@@ -4,7 +4,9 @@
 - اسم مشروع Supabase: `al-maaref-platform`
 - Project Ref: `llkxjglbxxsrhagjfhqx`
 - حالة المشروع وقت آخر فحص: ACTIVE_HEALTHY
-- الواجهة: `index.html`
+- بوابة المنصة العامة: `index.html`.
+- لوحة المالك والإدارة: `admin.html`.
+- واجهة العميل: `customer.html`، وواجهة مقدم الخدمة: `provider.html`.
 - مخطط قاعدة البيانات الأساسي: `supabase/schema.sql` (مرجع لإنشاء مشروع جديد فقط، لا تعِد تشغيله على المشروع الحالي).
 
 ## الترحيلات الموجودة
@@ -16,6 +18,9 @@
 6. `supabase/migrations/20261127194500_offer_decision_workflow.sql`
 7. `supabase/migrations/20261127200000_whatsapp_inbox_foundation.sql`
 8. `supabase/migrations/20261127201500_whatsapp_conversation_history.sql`
+9. `supabase/migrations/20261128224954_enforce_subscription_feature_limits.sql`
+10. `supabase/migrations/20261128225107_serialize_subscription_quota_checks.sql`
+11. `supabase/migrations/20261128225140_allow_first_owner_under_free_quota.sql`
 
 ## ما يعمل في الواجهة
 - اتصال Supabase باستخدام Project URL وpublishable key.
@@ -36,7 +41,7 @@
 
 ## ما يجب إعداده يدويًا
 1. في Supabase: Authentication → Providers → Phone، فعّل تسجيل الهاتف.
-2. اربط مزود SMS وأكمل إعداد القوالب والحدود.
+2. لا تستخدم SMS كقناة بديلة. اربط Twilio Verify مع قناة WhatsApp، وأدخل بيانات Verify Service في إعداد Phone Provider وفق `WHATSAPP_LOGIN_SETUP.md`.
 3. اختبر إرسال الرمز والتحقق منه على هاتف فعلي.
 4. سجّل دخول المؤسس، ثم أضف معرّف المستخدم الموثق إلى `public.platform_admins` من SQL Editor بواسطة مسؤول المشروع فقط.
 5. اختبر حسابين مختلفين للتأكد من أن كل حساب يرى بياناته الخاصة وما هو معلن للعامة فقط.
@@ -51,8 +56,8 @@
 - لا تعتمد عرض سعر أو اتفاقًا ماليًا دون موافقة بشرية.
 
 ## ما لم يكتمل
-- WhatsApp Business Cloud API وWebhook.
-- مساعد ذكاء اصطناعي بمفتاح محفوظ في أسرار الخادم.
+- إعداد Meta WhatsApp Business Cloud API وربط Webhook بالأسرار الفعلية (الكود منشور، لكنه لا يرد قبل الإعداد).
+- إضافة مفتاح OpenAI الصحيح واختبار الردود الآلية على واتساب.
 - بوابة دفع إلكتروني مصرية.
-- تذكيرات الاشتراك وتطبيق حدود الخطط.
+- تذكيرات الاشتراك، وربط بوابة الدفع، وتفعيل التجديد التلقائي بعد موافقة المستخدم. حدود الطلبات والعروض وأعضاء الفريق أصبحت مفروضة من قاعدة البيانات.
 - اختبار OTP وRLS على حسابات حقيقية قبل الإطلاق.
