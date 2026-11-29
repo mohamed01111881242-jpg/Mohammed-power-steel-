@@ -24,6 +24,7 @@
 
 ## ما يعمل في الواجهة
 - اتصال Supabase باستخدام Project URL وpublishable key.
+- لوحة المالك محمية بصلاحية `platform_admins` عبر دالة تحقق من جهة قاعدة البيانات؛ لا يكفي إخفاء رابطها.
 - تسجيل الدخول عبر OTP للهاتف.
 - إنشاء نشاط وعضوية مالك في معاملة واحدة بواسطة `create_organization_with_owner`.
 - دليل الأنشطة العامة.
@@ -43,9 +44,9 @@
 1. في Supabase: Authentication → Providers → Phone، فعّل تسجيل الهاتف.
 2. لا تستخدم SMS كقناة بديلة. اربط Twilio Verify مع قناة WhatsApp، وأدخل بيانات Verify Service في إعداد Phone Provider وفق `WHATSAPP_LOGIN_SETUP.md`.
 3. اختبر إرسال الرمز والتحقق منه على هاتف فعلي.
-4. سجّل دخول المؤسس، ثم أضف معرّف المستخدم الموثق إلى `public.platform_admins` من SQL Editor بواسطة مسؤول المشروع فقط.
+4. تم بالفعل تفعيل مالك واحد في `public.platform_admins` باستخدام رمز التفعيل لمرة واحدة. لا تعِد تنفيذ خطوة إضافة المالك ولا تنشئ مالكًا ثانيًا. لوحة الإدارة تتحقق من الصلاحية عبر `get_platform_subscription_dashboard`.
 5. اختبر حسابين مختلفين للتأكد من أن كل حساب يرى بياناته الخاصة وما هو معلن للعامة فقط.
-6. من Supabase → Edge Functions → Secrets أضف: `WHATSAPP_VERIFY_TOKEN` (قيمة تختارها أنت وتضعها نفسها في إعداد Meta)، و`WHATSAPP_APP_SECRET`، و`WHATSAPP_ACCESS_TOKEN`، و`WHATSAPP_PHONE_NUMBER_ID`، و`OPENAI_API_KEY`. اترك `SUPABASE_SERVICE_ROLE_KEY` ضمن أسرار Supabase الافتراضية ولا تنشره. يمكن ضبط `OPENAI_MODEL` اختياريًا؛ الافتراضي `gpt-6.2-astra`، ويمكن ضبط `WHATSAPP_GRAPH_VERSION` اختياريًا؛ الافتراضي `v27.0`.
+6. من Supabase → Edge Functions → Secrets أضف: `WHATSAPP_VERIFY_TOKEN` (قيمة تختارها أنت وتضعها نفسها في إعداد Meta)، و`WHATSAPP_APP_SECRET`، و`WHATSAPP_ACCESS_TOKEN`، و`WHATSAPP_PHONE_NUMBER_ID`، و`OPENAI_API_KEY`. اترك `SUPABASE_SERVICE_ROLE_KEY` ضمن أسرار Supabase الافتراضية ولا تنشره. متغير `OPENAI_MODEL` اختياري؛ الافتراضي للمفاوض الذكي `gpt-6.1-sol`، والافتراضي لردود واتساب `gpt-6-luna`. إذا ضبطت `OPENAI_MODEL` فسيتم استخدام القيمة نفسها في الوظيفتين. يمكن ضبط `WHATSAPP_GRAPH_VERSION` اختياريًا؛ الافتراضي `v27.0`.
 7. في لوحة Meta أضف رابط Webhook أعلاه ورمز التحقق نفسه، ثم اشترك في حقل `messages`.
 8. اختبر برسالة من رقم آخر. لا يبدأ الرد التلقائي قبل إضافة أسرار OpenAI وWhatsApp الصحيحة.
 
@@ -56,8 +57,8 @@
 - لا تعتمد عرض سعر أو اتفاقًا ماليًا دون موافقة بشرية.
 
 ## ما لم يكتمل
-- إعداد Meta WhatsApp Business Cloud API وربط Webhook بالأسرار الفعلية (الكود منشور، لكنه لا يرد قبل الإعداد).
-- إضافة مفتاح OpenAI الصحيح واختبار الردود الآلية على واتساب.
+- إعداد Meta WhatsApp Business Cloud API وربط Webhook بالأسرار الفعلية (الوظيفة منشورة ونشطة، لكنها لا ترد قبل الإعداد).
+- إضافة مفتاح OpenAI الصحيح واختبار الردود الآلية على واتساب والمفاوض الذكي.
 - بوابة دفع إلكتروني مصرية.
 - تذكيرات الاشتراك، وربط بوابة الدفع، وتفعيل التجديد التلقائي بعد موافقة المستخدم. حدود الطلبات والعروض وأعضاء الفريق أصبحت مفروضة من قاعدة البيانات.
-- اختبار OTP وRLS على حسابات حقيقية قبل الإطلاق.
+- اختبار OTP وRLS على حسابات حقيقية قبل الإطلاق. فعّل أيضًا حماية كلمات المرور المسربة من إعدادات Supabase Auth؛ أظهر فحص الأمان أنها غير مفعلة حاليًا.
