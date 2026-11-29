@@ -21,6 +21,7 @@
 9. `supabase/migrations/20261128224954_enforce_subscription_feature_limits.sql`
 10. `supabase/migrations/20261128225107_serialize_subscription_quota_checks.sql`
 11. `supabase/migrations/20261128225140_allow_first_owner_under_free_quota.sql`
+12. `supabase/migrations/20261129040000_lock_used_platform_owner_bootstrap.sql`
 
 ## ما يعمل في الواجهة
 - اتصال Supabase باستخدام Project URL وpublishable key.
@@ -44,7 +45,7 @@
 1. في Supabase: Authentication → Providers → Phone، فعّل تسجيل الهاتف.
 2. لا تستخدم SMS كقناة بديلة. اربط Twilio Verify مع قناة WhatsApp، وأدخل بيانات Verify Service في إعداد Phone Provider وفق `WHATSAPP_LOGIN_SETUP.md`.
 3. اختبر إرسال الرمز والتحقق منه على هاتف فعلي.
-4. تم بالفعل تفعيل مالك واحد في `public.platform_admins` باستخدام رمز التفعيل لمرة واحدة. لا تعِد تنفيذ خطوة إضافة المالك ولا تنشئ مالكًا ثانيًا. لوحة الإدارة تتحقق من الصلاحية عبر `get_platform_subscription_dashboard`.
+4. تم بالفعل تفعيل مالك واحد في `public.platform_admins` باستخدام رمز التفعيل لمرة واحدة. بعد نجاح التفعيل سُحبت صلاحية استدعاء وظيفة التفعيل من حسابات المستخدمين. لا تعِد تنفيذ خطوة إضافة المالك ولا تنشئ مالكًا ثانيًا. لوحة الإدارة تتحقق من الصلاحية عبر `get_platform_subscription_dashboard`.
 5. اختبر حسابين مختلفين للتأكد من أن كل حساب يرى بياناته الخاصة وما هو معلن للعامة فقط.
 6. من Supabase → Edge Functions → Secrets أضف: `WHATSAPP_VERIFY_TOKEN` (قيمة تختارها أنت وتضعها نفسها في إعداد Meta)، و`WHATSAPP_APP_SECRET`، و`WHATSAPP_ACCESS_TOKEN`، و`WHATSAPP_PHONE_NUMBER_ID`، و`OPENAI_API_KEY`. اترك `SUPABASE_SERVICE_ROLE_KEY` ضمن أسرار Supabase الافتراضية ولا تنشره. متغير `OPENAI_MODEL` اختياري؛ الافتراضي للمفاوض الذكي `gpt-6.1-sol`، والافتراضي لردود واتساب `gpt-6-luna`. إذا ضبطت `OPENAI_MODEL` فسيتم استخدام القيمة نفسها في الوظيفتين. يمكن ضبط `WHATSAPP_GRAPH_VERSION` اختياريًا؛ الافتراضي `v27.0`.
 7. في لوحة Meta أضف رابط Webhook أعلاه ورمز التحقق نفسه، ثم اشترك في حقل `messages`.
