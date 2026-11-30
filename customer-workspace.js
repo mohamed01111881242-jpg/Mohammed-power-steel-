@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var approve = e.target.closest('[data-approve-agreement]');
     if (approve) { if (!confirm('هل توافق على جميع الشروط النهائية؟ لا يكتمل الاتفاق إلا بموافقة الطرف الآخر أيضًا.')) return; var ap=await db.rpc('approve_negotiated_agreement',{p_agreement_id:approve.dataset.approveAgreement}); if(ap.error){alert('تعذر تسجيل الموافقة: '+ap.error.message);return;} alert(ap.data==='agreed'?'تم الاتفاق النهائي بموافقة الطرفين.':'تم تسجيل موافقتك وننتظر الطرف الآخر.'); await loadWorkspace(); return; }
     var complete = e.target.closest('[data-complete-request]');
-    if (complete) { if (!confirm('هل انتهت الخدمة بالفعل؟ سيتم فتح التقييم بعد التأكيد.')) return; var c = await db.from('service_requests').update({status:'completed',updated_at:new Date().toISOString()}).eq('id', complete.dataset.completeRequest); if (c.error) { alert('تعذر إكمال الطلب: ' + c.error.message); return; } await loadWorkspace(); }
+    if (complete) { if (!confirm('هل انتهت الخدمة بالفعل؟ سيتم فتح التقييم بعد التأكيد.')) return; var c = await db.rpc('complete_service_request', {p_request_id:complete.dataset.completeRequest}); if (c.error) { alert('تعذر إكمال الطلب: ' + c.error.message); return; } await loadWorkspace(); }
   }
   async function submitNegotiation(e) {
     var form=e.target.closest('[data-negotiation-form]'); if(!form)return; e.preventDefault();
