@@ -17,6 +17,22 @@
 <div class="wrap">
 <section class="card" id="authCard"><h3>حساب مقدم الخدمة</h3><p class="muted">أنشئ حسابًا ببريدك الإلكتروني وكلمة مرور، أو ادخل إلى حسابك الحالي. لا نحتاج رقم هاتف أو رمز واتساب.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="8 أحرف على الأقل" required></div><div class="field"><button id="signUpEmail" type="button">إنشاء حساب جديد</button></div><div class="field"><button class="light" id="signInEmail" type="button">دخول</button></div></div><div id="authStatus" class="notice">اكتب بريدك الإلكتروني وكلمة المرور للبدء.</div></section>
 <div id="workspace" class="hidden">
+<section class="card hidden" id="providerSetup">
+<h2>سجّل نشاطك على معارف</h2>
+<p class="muted">املأ بيانات نشاطك مرة واحدة ليظهر في الدليل وتوصلك الطلبات المناسبة. لا يلزم ربط واتساب لتسجيل النشاط.</p>
+<form id="providerSetupForm" class="formgrid">
+<div class="field"><label>اسم النشاط</label><input name="name" required maxlength="120" placeholder="مثال: ورشة محمد للأعمال المعدنية"></div>
+<div class="field"><label>نوع النشاط</label><select name="account_type" required><option value="">اختر النشاط</option><option value="professional">صنايعي / مهني</option><option value="workshop">ورشة</option><option value="company">شركة</option><option value="contractor">مقاول</option><option value="factory">مصنع</option><option value="supplier">مورد خامات</option><option value="restaurant">مطعم</option><option value="delivery_company">شركة توصيل</option></select></div>
+<div class="field"><label>المدينة / المنطقة</label><input name="city" required maxlength="120" placeholder="مثال: العبور"></div>
+<div class="field"><label>رقم التواصل (اختياري)</label><input name="phone" type="tel" autocomplete="tel" placeholder="+20..."></div>
+<div class="field"><label>واتساب النشاط (اختياري)</label><input name="whatsapp_phone" type="tel" placeholder="+20..."></div>
+<div class="field"><label>التخصصات (افصل بينها بفاصلة)</label><input name="specialties" placeholder="أبواب حديد، شبابيك، مصفح"></div>
+<div class="field full"><label>مناطق الخدمة (افصل بينها بفاصلة)</label><input name="service_areas" placeholder="العبور، القاهرة، الجيزة"></div>
+<div class="field full"><label>وصف النشاط</label><textarea name="description" maxlength="1500" placeholder="اكتب نبذة مختصرة عن الخدمات التي تقدمها"></textarea></div>
+<div class="field full"><button type="submit">حفظ النشاط وفتح مساحة العمل</button></div>
+</form>
+<div id="providerSetupStatus" class="notice">بعد الحفظ ستتم إضافتك كمالك للنشاط.</div>
+</section>
 <section class="welcome"><h1 id="welcomeTitle">أهلاً بك في مساحة عملك</h1><p>هنا هتلاقي الطلبات المناسبة لنشاطك، وتبعت عروضك، وتتابع التفاوض لحد الاتفاق النهائي.</p></section>
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="requests">شوف الطلبات المناسبة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
@@ -44,8 +60,8 @@ async function loadAll(){
  if(error){status('تعذر تحميل أنشطتك: '+error.message,true);return;}
  orgs=(data||[]).filter(x=>x.organizations&&providerTypes.includes(x.organizations.account_type)).map(x=>({...x.organizations,role:x.member_role}));
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
- if(!orgs.length){$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#profileList').innerHTML='<div class="empty">لا يوجد نشاط مقدم خدمة مرتبط بهذا الحساب. يمكنك تسجيل ورشة أو شركة أو مهني أو مطعم أو شركة توصيل من صفحة <a href="./">تسجيل الأنشطة</a>، ثم العودة إلى هنا.</div>';fillOrgs();return;}
- $('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();
+ if(!orgs.length){$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
+ $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();
  await Promise.all([loadMatches(),loadOffers(),loadNegotiations()]);
  renderProfile();
 }
@@ -96,6 +112,24 @@ async function loadNegotiations(){
 async function negotiationSubmit(e){const f=e.target.closest('[data-neg-form]');if(!f)return;e.preventDefault();const d=new FormData(f),btn=f.querySelector('button');btn.disabled=true;btn.textContent='المفاوض يراجع...';const {error}=await db.functions.invoke('ai-negotiator',{body:{session_id:f.dataset.negForm,message:d.get('message'),share_with_other_party:d.get('share')==='yes'}});if(error){alert('المفاوض الذكي غير متاح حاليًا: '+error.message);btn.disabled=false;btn.textContent='إرسال للمفاوض';return;}await loadNegotiations();}
 async function approve(e){const b=e.target.closest('[data-approve]');if(!b)return;if(!confirm('هل توافق على كل الشروط النهائية؟ لا يكتمل الاتفاق إلا بموافقة العميل أيضًا.'))return;const {data,error}=await db.rpc('approve_negotiated_agreement',{p_agreement_id:b.dataset.approve});if(error){alert('تعذر تسجيل الموافقة: '+error.message);return;}alert(data==='agreed'?'تم الاتفاق النهائي بموافقة الطرفين.':'تم تسجيل موافقتك وننتظر موافقة العميل.');await loadNegotiations();}
 function renderProfile(){$('#profileList').innerHTML=orgs.map(o=>'<article class="card"><h3>'+esc(o.name)+'</h3><span class="pill">'+esc(typeNames[o.account_type]||o.account_type)+'</span><p>'+esc(o.description||'')+'</p><p class="muted">📍 '+esc(o.city||'')+'</p><p class="muted">التخصصات: '+esc((o.specialties||[]).join('، ')||'لم تحدد')+'</p><p class="muted">التوثيق: '+(o.is_verified?'موثّق':'لم يتم التوثيق بعد')+'</p></article>').join('');}
+function splitCsv(value){return String(value||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,30);}
+$('#providerSetupForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!user){status('سجّل الدخول أولًا.',true);return;}
+ const form=e.currentTarget,fd=new FormData(form),button=form.querySelector('button[type="submit"]'),note=$('#providerSetupStatus');
+ const name=String(fd.get('name')||'').trim(),accountType=String(fd.get('account_type')||''),city=String(fd.get('city')||'').trim();
+ if(!name||!accountType||!city){note.textContent='أكمل اسم النشاط ونوعه والمنطقة.';return;}
+ button.disabled=true;button.textContent='جارٍ حفظ النشاط...';note.textContent='يتم إنشاء النشاط وربطه بحسابك كمالك.';
+ const {data,error}=await db.rpc('create_organization_with_owner',{
+  p_name:name,p_account_type:accountType,p_description:String(fd.get('description')||'').trim()||null,
+  p_city:city,p_phone:String(fd.get('phone')||'').trim()||null,
+  p_whatsapp_phone:String(fd.get('whatsapp_phone')||'').trim()||null,
+  p_specialties:splitCsv(fd.get('specialties')),p_service_areas:splitCsv(fd.get('service_areas'))
+ });
+ if(error){note.textContent='تعذر حفظ النشاط: '+error.message;button.disabled=false;button.textContent='حفظ النشاط وفتح مساحة العمل';return;}
+ note.textContent='تم حفظ النشاط بنجاح. جارٍ تحميل مساحة العمل...';form.reset();await loadAll();
+ button.disabled=false;button.textContent='حفظ النشاط وفتح مساحة العمل';
+});
 async function authEmailAction(mode){if(!db){status('الاتصال غير متاح.',true);return;}const email=$('#authEmail').value.trim().toLowerCase(),password=$('#authPassword').value;if(!email||password.length<8){status('اكتب بريدًا إلكترونيًا صحيحًا وكلمة مرور من 8 أحرف على الأقل.',true);return;}status(mode==='signup'?'جارٍ إنشاء الحساب...':'جارٍ تسجيل الدخول...');const result=mode==='signup'?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});if(result.error){status('تعذر إتمام العملية: '+result.error.message,true);return;}user=result.data.user||null;if(mode==='signup'&&!result.data.session){status('تم إنشاء الحساب. راجع بريدك لتأكيده ثم ارجع وسجّل الدخول. إذا لم تصلك رسالة، راجع إعداد تأكيد البريد في Supabase.');return;}await loadAll();}
 $('#signUpEmail').addEventListener('click',()=>authEmailAction('signup'));
 $('#signInEmail').addEventListener('click',()=>authEmailAction('signin'));
