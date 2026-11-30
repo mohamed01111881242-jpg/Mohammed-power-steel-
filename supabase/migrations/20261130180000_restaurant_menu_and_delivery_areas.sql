@@ -37,9 +37,17 @@ create index if not exists delivery_service_areas_org_idx
 alter table public.restaurant_menu_items enable row level security;
 alter table public.delivery_service_areas enable row level security;
 
-drop policy if exists restaurant_menu_public_read on public.restaurant_menu_items;
-create policy restaurant_menu_public_read on public.restaurant_menu_items
-for select to anon, authenticated
+drop policy if exists restaurant_menu_anon_read on public.restaurant_menu_items;
+create policy restaurant_menu_anon_read on public.restaurant_menu_items
+for select to anon
+using (is_available and exists (
+  select 1 from public.organizations o
+  where o.id = organization_id and o.account_type = 'restaurant' and o.is_listed = true
+));
+
+drop policy if exists restaurant_menu_authenticated_read on public.restaurant_menu_items;
+create policy restaurant_menu_authenticated_read on public.restaurant_menu_items
+for select to authenticated
 using (
   (is_available and exists (
     select 1 from public.organizations o
@@ -73,9 +81,17 @@ create policy restaurant_menu_manager_delete on public.restaurant_menu_items
 for delete to authenticated
 using (private.has_org_role(organization_id, array['owner','admin','manager']));
 
-drop policy if exists delivery_areas_public_read on public.delivery_service_areas;
-create policy delivery_areas_public_read on public.delivery_service_areas
-for select to anon, authenticated
+drop policy if exists delivery_areas_anon_read on public.delivery_service_areas;
+create policy delivery_areas_anon_read on public.delivery_service_areas
+for select to anon
+using (is_active and exists (
+  select 1 from public.organizations o
+  where o.id = organization_id and o.account_type = 'delivery_company' and o.is_listed = true
+));
+
+drop policy if exists delivery_areas_authenticated_read on public.delivery_service_areas;
+create policy delivery_areas_authenticated_read on public.delivery_service_areas
+for select to authenticated
 using (
   (is_active and exists (
     select 1 from public.organizations o
