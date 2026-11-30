@@ -58,7 +58,10 @@
 
 ## وظائف الذكاء الاصطناعي وواتساب
 
-- أضيف مصدر `supabase/functions/ai-negotiator/index.ts` للمفاوض الذكي، مع تحقق JWT وعضوية أحد طرفي التفاوض، ورسائل خاصة افتراضيًا لا تظهر للطرف الآخر، ورسائل مشتركة فقط عند موافقة المرسل. المفاوض يقدم اقتراحات ولا يغيّر السعر أو ينشئ اتفاقًا ملزمًا بنفسه.\n- أضيف ملف ترحيل `20261130160000_negotiation_foundation_and_private_messages.sql` لإنشاء جلسات التفاوض والرسائل والاتفاقات وربط كل عرض بجلسة. هذا الملف محفوظ في GitHub فقط ولم يُطبّق على قاعدة الإنتاج بعد؛ يجب مطابقة الجداول الموجودة وسجل الترحيلات أولًا لتجنب التعارض.\n- يتطلب نشر وظيفة المفاوض ضبط أسرار `OPENAI_API_KEY` و`OPENAI_MODEL` في Supabase Edge Function Secrets. لا تضع أي مفتاح في ملفات الواجهة أو GitHub.
+- أضيف مصدر `supabase/functions/ai-negotiator/index.ts` للمفاوض الذكي، مع تحقق JWT وعضوية أحد طرفي التفاوض، ورسائل خاصة افتراضيًا لا تظهر للطرف الآخر، ورسائل مشتركة فقط عند موافقة المرسل. المفاوض يقدم اقتراحات ولا يغيّر السعر أو ينشئ اتفاقًا ملزمًا بنفسه.
+- أضيف ملف ترحيل `20261130160000_negotiation_foundation_and_private_messages.sql` لإنشاء جلسات التفاوض والرسائل والاتفاقات وربط كل عرض بجلسة. هذا الملف محفوظ في GitHub فقط ولم يُطبّق على قاعدة الإنتاج بعد؛ يجب مطابقة الجداول الموجودة وسجل الترحيلات أولًا لتجنب التعارض.
+- يتطلب نشر وظيفة المفاوض وWebhook ضبط `OPENAI_API_KEY` و`OPENAI_MODEL` في Supabase Edge Function Secrets. ويتطلب Webhook أيضًا أسرار Meta: `WHATSAPP_APP_SECRET` و`WHATSAPP_VERIFY_TOKEN` و`WHATSAPP_ACCESS_TOKEN` و`WHATSAPP_PHONE_NUMBER_ID`، إضافة إلى متغيرات Supabase الافتراضية. لا تضع أي مفتاح في ملفات الواجهة أو GitHub.
+- وجود ملفات الوظائف في GitHub لا يعني أنها منشورة في Supabase. يجب نشر `ai-negotiator` و`whatsapp-webhook` بشكل منفصل بعد التحقق من ترحيل قاعدة البيانات وإعداد الأسرار.
 - يوجد مصدر `supabase/functions/whatsapp-webhook/index.ts` لاستقبال رسائل WhatsApp Business Cloud API. هذا ليس تسجيل دخول ولا OTP.
 - لا تفترض أن Webhook منشور أو أن أسرار Meta/OpenAI موجودة لمجرد وجود الملف.
 - عند تفعيل واتساب لاحقًا، تحفظ الأسرار في Supabase Edge Function Secrets فقط، ولا تضعها في الواجهة أو GitHub.
