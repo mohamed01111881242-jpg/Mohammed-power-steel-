@@ -45,7 +45,7 @@ begin
     raise exception 'Business name is required';
   end if;
 
-  if p_account_type not in (
+  if p_account_type is null or p_account_type not in (
     'company','contractor','workshop','factory','professional','supplier','customer',
     'restaurant','delivery_company'
   ) then
