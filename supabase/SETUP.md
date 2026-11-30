@@ -22,6 +22,7 @@
 10. `supabase/migrations/20261128225107_serialize_subscription_quota_checks.sql`
 11. `supabase/migrations/20261128225140_allow_first_owner_under_free_quota.sql`
 12. `supabase/migrations/20261129040000_lock_used_platform_owner_bootstrap.sql`
+13. `supabase/migrations/20261130004355_restrict_identity_policies_to_authenticated.sql`
 
 ## ما يعمل في الواجهة
 - اتصال Supabase باستخدام Project URL وpublishable key.
