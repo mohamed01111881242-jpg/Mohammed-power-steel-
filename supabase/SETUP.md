@@ -60,10 +60,13 @@
 
 ## وظائف الذكاء الاصطناعي وواتساب
 
+- أضيف مصدر `supabase/functions/platform-assistant/index.ts` لمساعد عام داخل واجهتي العميل ومقدم الخدمة، يعمل بعد تسجيل الدخول ويستخدم سياق أنشطة المستخدم فقط، ويقدم إرشادًا ولا ينفذ إجراءات أو التزامات مالية بنفسه.
+- أضيفت واجهة محادثة عائمة بعنوان «مساعد معارف» في `customer.html` و`provider.html`، وتستدعي `platform-assistant` مع سجل محادثة قصير داخل جلسة الصفحة.
 - أضيف مصدر `supabase/functions/ai-negotiator/index.ts` للمفاوض الذكي، مع تحقق JWT وعضوية أحد طرفي التفاوض، ورسائل خاصة افتراضيًا لا تظهر للطرف الآخر، ورسائل مشتركة فقط عند موافقة المرسل. المفاوض يقدم اقتراحات ولا يغيّر السعر أو ينشئ اتفاقًا ملزمًا بنفسه.
 - أضيف ملف ترحيل `20261130160000_negotiation_foundation_and_private_messages.sql` لإنشاء جلسات التفاوض والرسائل والاتفاقات وربط كل عرض بجلسة. هذا الملف محفوظ في GitHub فقط ولم يُطبّق على قاعدة الإنتاج بعد؛ يجب مطابقة الجداول الموجودة وسجل الترحيلات أولًا لتجنب التعارض.
-- يتطلب نشر وظيفة المفاوض وWebhook ضبط `OPENAI_API_KEY` و`OPENAI_MODEL` في Supabase Edge Function Secrets. ويتطلب Webhook أيضًا أسرار Meta: `WHATSAPP_APP_SECRET` و`WHATSAPP_VERIFY_TOKEN` و`WHATSAPP_ACCESS_TOKEN` و`WHATSAPP_PHONE_NUMBER_ID`، إضافة إلى متغيرات Supabase الافتراضية. لا تضع أي مفتاح في ملفات الواجهة أو GitHub.
-- وجود ملفات الوظائف في GitHub لا يعني أنها منشورة في Supabase. يجب نشر `ai-negotiator` و`whatsapp-webhook` بشكل منفصل بعد التحقق من ترحيل قاعدة البيانات وإعداد الأسرار.
+- يتطلب نشر المساعد العام والمفاوض الذكي وWebhook ضبط `OPENAI_API_KEY` و`OPENAI_MODEL` في Supabase Edge Function Secrets. يتطلب المساعد العام والمفاوض جلسة مستخدم صالحة؛ ولا يعتمد المساعد العام أي إجراء داخل المنصة.
+- أضيف سير عمل يدوي للنشر في `.github/workflows/deploy-supabase-functions.yml`. بعد إضافة `SUPABASE_ACCESS_TOKEN` إلى GitHub Repository Secrets، يمكن تشغيله من Actions بكتابة `DEPLOY` حرفيًا. هذا السير ينشر الوظائف الثلاث فقط ولا يطبق أي migrations. وظيفة WhatsApp وحدها تنشر مع `--no-verify-jwt` لأن Meta لا ترسل JWT من Supabase، بينما يتحقق الكود من توقيع Meta HMAC بنفسه. ويتطلب Webhook أيضًا أسرار Meta: `WHATSAPP_APP_SECRET` و`WHATSAPP_VERIFY_TOKEN` و`WHATSAPP_ACCESS_TOKEN` و`WHATSAPP_PHONE_NUMBER_ID`، إضافة إلى متغيرات Supabase الافتراضية. لا تضع أي مفتاح في ملفات الواجهة أو GitHub.
+- وجود ملفات الوظائف أو سير النشر في GitHub لا يعني أنها منشورة في Supabase. يجب تشغيل سير النشر يدويًا بعد إعداد الأسرار، ومراجعة إعدادات الوظائف. لا تشغّل النشر قبل ضبط `OPENAI_API_KEY` و`OPENAI_MODEL` في Supabase.
 - يوجد مصدر `supabase/functions/whatsapp-webhook/index.ts` لاستقبال رسائل WhatsApp Business Cloud API. هذا ليس تسجيل دخول ولا OTP.
 - لا تفترض أن Webhook منشور أو أن أسرار Meta/OpenAI موجودة لمجرد وجود الملف.
 - عند تفعيل واتساب لاحقًا، تحفظ الأسرار في Supabase Edge Function Secrets فقط، ولا تضعها في الواجهة أو GitHub.
