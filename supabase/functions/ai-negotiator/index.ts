@@ -150,7 +150,7 @@ Deno.serve(async (req: Request) => {
     const { error: replyError } = await admin.from("negotiation_messages").insert({
       session_id: sessionId,
       sender_type: "ai",
-      sender_user_id: null,
+      sender_user_id: share ? null : user.id,
       body: reply.slice(0, 3500),
       is_shared: share,
     });
