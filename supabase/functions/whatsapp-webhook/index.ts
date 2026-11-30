@@ -42,7 +42,8 @@ function outputText(data: any): string {
 
 async function generateReply(supabase: any, phone: string): Promise<string> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) throw new Error("OPENAI_API_KEY is not configured");
+  const model = Deno.env.get("OPENAI_MODEL");
+  if (!apiKey || !model) throw new Error("OPENAI_API_KEY and OPENAI_MODEL must be configured");
   const { data: history, error } = await supabase
     .from("whatsapp_inbox")
     .select("direction,body")
@@ -66,7 +67,7 @@ async function generateReply(supabase: any, phone: string): Promise<string> {
     method: "POST",
     headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: Deno.env.get("OPENAI_MODEL") ?? "gpt-6.2-astra",
+      model,
       instructions,
       input,
       max_output_tokens: 260,
@@ -183,7 +184,7 @@ Deno.serve(async (req: Request) => {
         if (claimError || !claimed) continue;
 
         // Keep receiving messages even before the owner adds the AI and WhatsApp sending secrets.
-        if (!Deno.env.get("OPENAI_API_KEY") || !Deno.env.get("WHATSAPP_ACCESS_TOKEN") || !Deno.env.get("WHATSAPP_PHONE_NUMBER_ID")) {
+        if (!Deno.env.get("OPENAI_API_KEY") || !Deno.env.get("OPENAI_MODEL") || !Deno.env.get("WHATSAPP_ACCESS_TOKEN") || !Deno.env.get("WHATSAPP_PHONE_NUMBER_ID")) {
           await supabase.from("whatsapp_inbox").update({ processing_status: "received" }).eq("wa_message_id", message.id);
           continue;
         }
