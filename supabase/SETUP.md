@@ -25,6 +25,7 @@
 13. `supabase/migrations/20261130004355_restrict_identity_policies_to_authenticated.sql`
 14. `supabase/migrations/20261130004520_platform_admin_read_analytics_data.sql`
 15. `supabase/migrations/20261130004646_require_authorized_roles_for_agreement_approval.sql`
+16. `supabase/migrations/20261130004741_consolidate_admin_rls_and_fix_public_plan_read.sql`
 
 ## ما يعمل في الواجهة
 - اتصال Supabase باستخدام Project URL وpublishable key.
