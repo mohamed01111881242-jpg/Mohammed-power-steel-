@@ -383,7 +383,7 @@ function render(){
  fillOrganizationSelectors();
 }
 $('#organizationForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!cloudUser){alert('سجّل الدخول برقم الهاتف أولًا.');return;}
+ e.preventDefault();if(!cloudUser){alert('سجّل الدخول بالبريد الإلكتروني وكلمة المرور أولًا.');return;}
  const d=formData(e.target),specialties=String(d.specialty||'').split(/[,،\n]/).map(x=>x.trim()).filter(Boolean),phone=egyptPhone(d.phone);
  const {data:orgId,error}=await cloud.rpc('create_organization_with_owner',{p_name:d.name,p_account_type:d.type,p_description:d.specialty,p_city:d.city,p_phone:phone,p_whatsapp_phone:phone,p_specialties:specialties,p_service_areas:[d.city]});
  if(error){alert('لم يتم حفظ النشاط: '+error.message);return;}
@@ -392,13 +392,13 @@ $('#organizationForm').addEventListener('submit',async e=>{
  e.target.reset();toggle('orgForm');await loadWorkspaceData();await loadSubscriptionWorkspace();alert('تم تسجيل النشاط في قاعدة البيانات المشتركة.');
 });
 $('#requestForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!cloudUser){alert('سجّل الدخول برقم الهاتف أولًا.');return;}const d=formData(e.target);
+ e.preventDefault();if(!cloudUser){alert('سجّل الدخول بالبريد الإلكتروني وكلمة المرور أولًا.');return;}const d=formData(e.target);
  if(!d.organizationId){alert('اختر النشاط صاحب الطلب.');return;}
  const {error}=await cloud.from('service_requests').insert({organization_id:d.organizationId,created_by:cloudUser.id,request_type:requestTypeMap[d.kind]||'other',title:d.kind,details:d.details,city:d.city,budget_min:d.budgetMin?Number(d.budgetMin):null,budget_max:d.budgetMax?Number(d.budgetMax):null,status:'open',is_public:true});
  if(error){alert('لم يتم نشر الطلب: '+error.message);return;}e.target.reset();toggle('requestFormBox');await loadWorkspaceData();alert('تم نشر الطلب لمقدمي الخدمات.');
 });
 $('#offerForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!cloudUser){alert('سجّل الدخول برقم الهاتف أولًا.');return;}const d=formData(e.target);
+ e.preventDefault();if(!cloudUser){alert('سجّل الدخول بالبريد الإلكتروني وكلمة المرور أولًا.');return;}const d=formData(e.target);
  if(!d.providerOrganizationId){alert('اختر نشاطك كمقدم عرض.');return;}
  const {error}=await cloud.from('offers').insert({request_id:d.requestId,provider_organization_id:d.providerOrganizationId,created_by:cloudUser.id,price:Number(d.price),details:d.details,estimated_days:d.days?Number(d.days):null,status:'submitted'});
  if(error){alert('لم يتم إرسال العرض: '+error.message);return;}e.target.reset();toggle('offerFormBox');await loadWorkspaceData();alert('تم إرسال العرض وحفظه سحابيًا. القبول النهائي لصاحب الطلب.');
