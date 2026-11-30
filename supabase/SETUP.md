@@ -24,6 +24,7 @@
 12. `supabase/migrations/20261129040000_lock_used_platform_owner_bootstrap.sql`
 13. `supabase/migrations/20261130004355_restrict_identity_policies_to_authenticated.sql`
 14. `supabase/migrations/20261130004520_platform_admin_read_analytics_data.sql`
+15. `supabase/migrations/20261130004646_require_authorized_roles_for_agreement_approval.sql`
 
 ## ما يعمل في الواجهة
 - اتصال Supabase باستخدام Project URL وpublishable key.
