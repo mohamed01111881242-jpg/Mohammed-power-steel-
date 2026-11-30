@@ -1,0 +1,8 @@
+# Keep private database sources and internal docs out of static Worker assets
+/supabase/**
+/database/**
+/docs/**
+/.github/**
+/*.md
+/.gitignore
+/.assetsignore
