@@ -6,6 +6,7 @@
 <style>
 :root{--green:#176b4a;--dark:#123b2c;--bg:#f4f8f5;--ink:#1c2c23;--muted:#6c7c73;--line:#e1eae4;--gold:#d6ad59}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{border:0;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.light{background:#e8f2ec;color:var(--green)}.layout{display:grid;grid-template-columns:235px 1fr;min-height:100vh}.side{background:var(--dark);color:white;padding:22px 16px}.brand{font-size:20px;font-weight:bold;margin-bottom:8px}.brand small{display:block;font-size:11px;color:#c3d9cc;font-weight:normal}.nav{display:grid;gap:7px;margin-top:24px}.nav button{text-align:right;background:transparent;color:#dce9e1;font-weight:normal}.nav button.active,.nav button:hover{background:#24513c}.side-note{font-size:11px;color:#b6cdbf;margin-top:30px}.main{min-width:0}.top{background:white;border-bottom:1px solid var(--line);padding:13px 24px;display:flex;justify-content:space-between;align-items:center}.top small,.muted{color:var(--muted);font-size:13px}.wrap{max-width:1180px;margin:auto;padding:22px}.welcome{background:linear-gradient(115deg,#123b2c,#28734f);color:white;padding:24px;border-radius:18px;margin-bottom:18px}.welcome h1{margin:0 0 5px;font-size:27px}.welcome p{margin:0;color:#e0eee5}.page{display:none}.page.active{display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px;margin:15px 0}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:13px;box-shadow:0 4px 16px #123b2c08}.stat{font-size:27px;font-weight:bold;color:var(--green)}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:7px 0 13px}.head h2{font-size:20px;margin:0}.field{display:flex;flex-direction:column;gap:5px}.field label{font-weight:bold;font-size:13px}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:white}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.full{grid-column:1/-1}.notice{background:#fff8e8;border:1px solid #f0e1bc;border-radius:11px;padding:11px;margin:12px 0;font-size:13px}.list{display:grid;gap:11px}.item{border:1px solid var(--line);border-radius:12px;padding:13px;background:white}.pill{display:inline-block;background:#e7f2eb;color:var(--green);padding:3px 9px;border-radius:30px;font-size:11px}.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:13px;background:white}.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.chat{background:#f7faf8;border-radius:10px;padding:10px;margin:8px 0}.chat p{margin:3px 0}.top-actions{display:flex;gap:8px;align-items:center}@media(max-width:780px){.layout{grid-template-columns:1fr}.side{padding:12px}.nav{display:flex;overflow:auto;margin-top:10px}.nav button{white-space:nowrap;padding:8px 11px}.side-note{display:none}.wrap{padding:14px}.top{padding:12px 14px}.formgrid{grid-template-columns:1fr}}
+.maaref-ai-widget{position:fixed;z-index:9999;bottom:18px;left:18px;font-family:inherit}.maaref-ai-toggle{border:0;border-radius:28px;padding:13px 18px;background:#145c45;color:#fff;font-weight:700;box-shadow:0 5px 22px #0003;cursor:pointer}.maaref-ai-panel{width:min(360px,calc(100vw - 28px));height:min(500px,70vh);background:#fff;border:1px solid #dce6e0;border-radius:16px;box-shadow:0 10px 35px #0003;display:flex;flex-direction:column;margin-bottom:10px;overflow:hidden}.maaref-ai-panel[hidden]{display:none}.maaref-ai-panel header{background:#145c45;color:#fff;padding:13px;display:flex;justify-content:space-between;align-items:center}.maaref-ai-panel header button{background:transparent;border:0;color:#fff;font-size:24px;cursor:pointer}.maaref-ai-messages{flex:1;overflow:auto;padding:12px;background:#f6faf7}.maaref-ai-msg{padding:9px 11px;border-radius:12px;margin:7px 0;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.maaref-ai-msg.user{background:#e0f1e8;margin-right:auto}.maaref-ai-msg.assistant{background:#fff;border:1px solid #e1e9e4;margin-left:auto}.maaref-ai-note{font-size:13px;color:#68776e}.maaref-ai-panel form{display:flex;gap:7px;padding:9px;border-top:1px solid #e4ebe6}.maaref-ai-panel textarea{flex:1;min-width:0;resize:vertical;border:1px solid #d4ded7;border-radius:9px;padding:9px;font:inherit}.maaref-ai-panel form button{background:#145c45;color:#fff;border:0;border-radius:9px;padding:0 14px;font-weight:700}.maaref-ai-panel small{padding:0 10px 9px;color:#748078;font-size:10px}@media(max-width:480px){.maaref-ai-widget{bottom:10px;left:10px}.maaref-ai-panel{height:65vh}}
 </style>
 </head>
 <body>
@@ -41,6 +42,15 @@
 <section class="page" id="negotiation"><div class="head"><h2>المفاوض الذكي</h2><button class="light" id="refreshNegotiations">تحديث الجلسات</button></div><div class="notice">اكتب للمفاوض ما تريد توضيحه أو التفاوض عليه. رسالتك خاصة بك افتراضيًا، ولا تُشارك مع العميل إلا إذا اخترت السماح بالمشاركة. الاتفاق لا يصبح نهائيًا إلا بعد موافقة الطرفين على نفس الشروط.</div><div id="negotiationList" class="list"></div></section>
 <section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div id="profileList" class="list"></div></section>
 </div></div></main></div>
+<div id="maarefAiWidget" class="maaref-ai-widget">
+  <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف">✦ مساعد معارف</button>
+  <section id="maarefAiPanel" class="maaref-ai-panel" hidden aria-label="مساعد معارف الذكي">
+    <header><strong>✦ مساعد معارف الذكي</strong><button type="button" id="maarefAiClose" aria-label="إغلاق">×</button></header>
+    <div id="maarefAiMessages" class="maaref-ai-messages" aria-live="polite"><p class="maaref-ai-note">اسألني عن استخدام المنصة أو الطلبات أو العروض أو التفاوض أو الاشتراكات.</p></div>
+    <form id="maarefAiForm"><textarea id="maarefAiInput" maxlength="3000" rows="2" placeholder="اكتب سؤالك هنا..." required></textarea><button id="maarefAiSend" type="submit">إرسال</button></form>
+    <small>المساعد يقدم إرشادًا؛ لا يعتمد الأسعار أو الاتفاقات نيابةً عنك.</small>
+  </section>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
@@ -142,4 +152,25 @@ $('#refreshMatches').addEventListener('click',loadMatches);$('#homeRefresh').add
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)loadAll();});
 db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadAll();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 if(db){db.channel('provider-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)Promise.all([loadOffers(),loadNegotiations(),loadMatches()]);}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user)Promise.all([loadMatches(),loadOffers()]);}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadNegotiations();}).on('postgres_changes',{event:'*',schema:'public',table:'negotiation_messages'},()=>{if(user)loadNegotiations();}).subscribe();}
+
+const maarefAiHistory=[];
+const maarefAiPanel=document.getElementById('maarefAiPanel');
+const maarefAiMessages=document.getElementById('maarefAiMessages');
+function maarefAiAdd(role,text){const node=document.createElement('div');node.className='maaref-ai-msg '+role;node.textContent=text;maarefAiMessages.appendChild(node);maarefAiMessages.scrollTop=maarefAiMessages.scrollHeight;}
+document.getElementById('maarefAiToggle').addEventListener('click',()=>{maarefAiPanel.hidden=!maarefAiPanel.hidden;if(!maarefAiPanel.hidden)document.getElementById('maarefAiInput').focus();});
+document.getElementById('maarefAiClose').addEventListener('click',()=>{maarefAiPanel.hidden=true;});
+document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const input=document.getElementById('maarefAiInput'),send=document.getElementById('maarefAiSend'),message=input.value.trim();
+ if(!message)return;
+ if(!db){maarefAiAdd('assistant','الاتصال بالخدمة غير متاح الآن.');return;}
+ const {data:sessionData}=await db.auth.getSession();
+ if(!sessionData.session){maarefAiAdd('assistant','سجّل الدخول أولًا لاستخدام مساعد معارف.');return;}
+ maarefAiAdd('user',message);input.value='';send.disabled=true;send.textContent='يفكر...';
+ const {data,error}=await db.functions.invoke('platform-assistant',{body:{message,history:maarefAiHistory}});
+ if(error||!data?.reply){maarefAiAdd('assistant',data?.error||error?.message||'المساعد غير متاح حاليًا.');}
+ else{maarefAiAdd('assistant',data.reply);maarefAiHistory.push({role:'user',content:message},{role:'assistant',content:data.reply});if(maarefAiHistory.length>8)maarefAiHistory.splice(0,maarefAiHistory.length-8);}
+ send.disabled=false;send.textContent='إرسال';input.focus();
+});
+
 </script></body></html>
