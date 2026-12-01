@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
     }
     const price = priceRows[0];
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const { error: quoteSaveError } = await admin.rpc("save_delivery_route_quote", {
+    const { data: quoteId, error: quoteSaveError } = await admin.rpc("save_delivery_route_quote", {
       p_delivery_request_id: requestId,
       p_organization_id: companyId,
       p_pricing_rule_id: price.pricing_rule_id,
@@ -95,6 +95,8 @@ Deno.serve(async (req: Request) => {
 
     return json({
       success: true,
+      quote_id: quoteId,
+      company_organization_id: companyId,
       trip_type: route.trip_type,
       road_distance_km: distanceKm,
       estimated_minutes: Math.ceil(road.duration / 60),
