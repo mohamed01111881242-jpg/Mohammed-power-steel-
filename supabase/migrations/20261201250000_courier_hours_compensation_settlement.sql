@@ -308,7 +308,7 @@ begin
  if not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
   raise exception 'Organization manager access required' using errcode='42501';
  end if;
- if jsonb_typeof(p_hours)<>'array' or jsonb_array_length(p_hours)>7 then
+ if p_hours is null or jsonb_typeof(p_hours)<>'array' or jsonb_array_length(p_hours)>7 then
   raise exception 'Hours must be an array with at most seven weekdays';
  end if;
  if exists(select 1 from jsonb_array_elements(p_hours) x
@@ -431,7 +431,7 @@ begin
   or not exists(select 1 from public.organizations where id=p_organization_id and account_type='delivery_company') then
   raise exception 'Delivery company manager access required' using errcode='42501';
  end if;
- if jsonb_typeof(p_areas)<>'array' or jsonb_array_length(p_areas)>300 then
+ if p_areas is null or jsonb_typeof(p_areas)<>'array' or jsonb_array_length(p_areas)>300 then
   raise exception 'Coverage areas must be an array of at most 300 entries';
  end if;
  if exists(select 1 from jsonb_array_elements(p_areas) x
