@@ -1,0 +1,61 @@
+-- READ ONLY rollout check for Maaref delivery, chat and route-pricing work.
+-- It only reads schema metadata. It does not change the database.
+
+with expected_migrations(version) as (
+ values
+ ('20261201220000'),('20261201230000'),('20261201240000'),
+ ('20261201250000'),('20261201260000'),('20261201270000'),
+ ('20261201280000'),('20261201290000'),('20261202010000')
+),
+migration_checks as (
+ select 'MIGRATION'::text as check_type,e.version as item,
+  case when m.version is null then 'MISSING' else 'APPLIED: '||coalesce(m.name,'') end as result
+ from expected_migrations e
+ left join supabase_migrations.schema_migrations m on m.version::text=e.version
+),
+required_columns(table_name,column_name) as (
+ values
+ ('service_requests','id'),('service_requests','created_by'),('service_requests','parent_request_id'),('service_requests','request_type'),
+ ('offers','request_id'),('offers','provider_organization_id'),('offers','status'),
+ ('organizations','id'),('organizations','name'),('organizations','account_type'),
+ ('memberships','organization_id'),('memberships','user_id'),('memberships','member_role'),
+ ('delivery_courier_presence','organization_id'),('delivery_courier_presence','user_id'),
+ ('delivery_courier_assignments','delivery_request_id'),('delivery_courier_assignments','provider_organization_id'),
+ ('delivery_courier_assignments','courier_user_id'),('delivery_courier_assignments','assigned_by'),
+ ('delivery_courier_assignments','status'),('delivery_courier_assignments','offered_at'),
+ ('delivery_request_pickup_locations','delivery_request_id'),('delivery_request_pickup_locations','pickup_address'),
+ ('delivery_request_pickup_locations','pickup_latitude'),('delivery_request_pickup_locations','pickup_longitude'),
+ ('delivery_handoff_details','request_id'),('delivery_handoff_details','dropoff_address'),
+ ('delivery_handoff_details','dropoff_latitude'),('delivery_handoff_details','dropoff_longitude')
+),
+column_checks as (
+ select 'COLUMN'::text as check_type,c.table_name||'.'||c.column_name as item,
+  case when exists(select 1 from information_schema.columns i
+   where i.table_schema='public' and i.table_name=c.table_name and i.column_name=c.column_name)
+   then 'OK' else 'MISSING' end as result
+ from required_columns c
+),
+required_tables(table_name) as (
+ values ('service_requests'),('offers'),('organizations'),('memberships'),
+ ('delivery_courier_presence'),('delivery_courier_assignments'),
+ ('delivery_request_pickup_locations'),('delivery_handoff_details')
+),
+table_checks as (
+ select 'TABLE'::text as check_type,t.table_name as item,
+  case when to_regclass('public.'||t.table_name) is not null then 'OK' else 'MISSING' end as result
+ from required_tables t
+),
+function_checks as (
+ select 'FUNCTION'::text as check_type,x.signature as item,
+  case when to_regprocedure(x.signature) is not null then 'OK' else 'MISSING' end as result
+ from (values
+  ('private.is_org_member(uuid)'),
+  ('private.is_platform_admin()'),
+  ('private.has_org_role(uuid,text[])')
+ ) x(signature)
+)
+select * from migration_checks
+union all select * from table_checks
+union all select * from column_checks
+union all select * from function_checks
+order by check_type,item;
