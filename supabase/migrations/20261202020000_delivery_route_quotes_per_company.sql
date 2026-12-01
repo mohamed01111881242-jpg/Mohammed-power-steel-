@@ -48,6 +48,30 @@ after update on public.delivery_route_details
 for each row execute function public.invalidate_delivery_route_quotes_on_route_change();
 revoke all on function public.invalidate_delivery_route_quotes_on_route_change() from public,anon,authenticated;
 
+create or replace function public.validate_offer_delivery_route_quote()
+returns trigger
+language plpgsql security definer set search_path=''
+as $
+begin
+ if new.delivery_route_quote_id is not null and not exists(
+   select 1 from public.delivery_route_quotes q
+   where q.id=new.delivery_route_quote_id
+     and q.delivery_request_id=new.request_id
+     and q.organization_id=new.provider_organization_id
+ ) then
+   raise exception 'Delivery route quote must belong to this request and this delivery company'
+     using errcode='23514';
+ end if;
+ return new;
+end;
+$;
+drop trigger if exists validate_offer_delivery_route_quote on public.offers;
+create trigger validate_offer_delivery_route_quote
+before insert or update of delivery_route_quote_id,request_id,provider_organization_id
+on public.offers
+for each row execute function public.validate_offer_delivery_route_quote();
+revoke all on function public.validate_offer_delivery_route_quote() from public,anon,authenticated;
+
 create or replace function public.save_delivery_route_quote(
  p_delivery_request_id uuid,p_organization_id uuid,p_pricing_rule_id uuid,
  p_road_distance_km numeric,p_delivery_fee_egp numeric,p_quote_expires_at timestamptz
