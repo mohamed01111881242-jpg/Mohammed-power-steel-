@@ -19,7 +19,6 @@ npx web-push generate-vapid-keys
 - `MAAREF_VAPID_PUBLIC_KEY`: المفتاح العام الناتج.
 - `MAAREF_VAPID_PRIVATE_KEY`: المفتاح الخاص الناتج. لا تضعه في GitHub أو ملفات الموقع.
 - `MAAREF_VAPID_SUBJECT`: رابط موقعك الرسمي أو بريد إداري بصيغة mailto.
-- `MAAREF_DISPATCH_SECRET`: قيمة عشوائية طويلة وفريدة (32 بايت عشوائية على الأقل).
 
 بعد ذلك افتح صفحة العميل أو مقدم الخدمة أو المندوب من رابط HTTPS، سجّل الدخول، وافتح «الإشعارات» ثم اضغط «تفعيل إشعارات الهاتف» واسمح للمتصفح بإظهارها. كل جهاز يحتاج تفعيلًا مستقلًا.
 
@@ -28,13 +27,13 @@ npx web-push generate-vapid-keys
 وظيفة `maaref-notification-dispatcher` منشورة باسم:
 `/functions/v1/maaref-notification-dispatcher`
 
-تقبل مهمة الإرسال فقط عند وجود ترويسة `x-maaref-dispatch-secret` المطابقة للسر المخزن في أسرار Edge Functions. لا تستدعِ مسار dispatch من الواجهة العامة.
+تم تفعيل امتداد `pg_net` في قاعدة البيانات، وامتدادا `pg_cron` و`supabase_vault` موجودان بالفعل. وظيفة الإرسال لا تقبل التشغيل المجدول إلا إذا وصلها مفتاح الخدمة السري نفسه عبر ترويسة Authorization، أو سر `MAAREF_DISPATCH_SECRET` اختياريًا.
 
-من Supabase Dashboard > Database > Extensions فعّل `pg_cron` و`pg_net`، ثم نفّذ في SQL Editor بعد استبدال قيمة السر بنفس قيمة `MAAREF_DISPATCH_SECRET` التي أضفتها إلى Edge Function Secrets:
+بعد إدخال مفاتيح VAPID وأسرار WhatsApp التي تحتاجها، نفّذ في SQL Editor. استبدل فقط `YOUR_SUPABASE_SERVICE_ROLE_KEY` بمفتاح service_role من إعدادات مشروع Supabase. أدخل المفتاح داخل SQL Editor ولا ترسله في المحادثة أو تضعه في GitHub:
 
 ```sql
 select vault.create_secret('https://llkxjglbxxsrhagjfhqx.supabase.co', 'maaref_project_url');
-select vault.create_secret('YOUR_MAREEF_DISPATCH_SECRET', 'maaref_dispatch_secret');
+select vault.create_secret('YOUR_SUPABASE_SERVICE_ROLE_KEY', 'maaref_service_role_key');
 
 select cron.schedule(
   'maaref-notification-dispatch-every-minute',
@@ -45,8 +44,8 @@ select cron.schedule(
       || '/functions/v1/maaref-notification-dispatcher',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-maaref-dispatch-secret',
-      (select decrypted_secret from vault.decrypted_secrets where name = 'maaref_dispatch_secret')
+      'Authorization', 'Bearer ' ||
+        (select decrypted_secret from vault.decrypted_secrets where name = 'maaref_service_role_key')
     ),
     body := '{"action":"dispatch"}'::jsonb
   );
@@ -54,11 +53,11 @@ select cron.schedule(
 );
 ```
 
-لا تضع السر الحقيقي في GitHub أو في رسائل عامة. لم يُنشأ الجدول الزمني تلقائيًا لأن تفعيل الإضافات وتخزين السر يحتاجان موافقة وإدخالًا من مالك المشروع. لمراجعة المهام المجدولة استخدم:
+هذا الجدول يشغّل عامل الإرسال كل دقيقة. راجع حالة الجدولة:
 ```sql
 select * from cron.job where jobname = 'maaref-notification-dispatch-every-minute';
 ```
-ولإيقافه:
+ولإيقافها:
 ```sql
 select cron.unschedule('maaref-notification-dispatch-every-minute');
 ```
