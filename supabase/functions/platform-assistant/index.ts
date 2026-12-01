@@ -129,6 +129,20 @@ Deno.serve(async (req: Request) => {
     }
     const reply = extractText(result);
     if (!reply) return json({ error: "لم يصل رد واضح من المساعد. حاول مرة أخرى." }, 502);
+    // Store a privacy-minimized operational event; never persist the user prompt or model reply.
+    const { error: auditError } = await admin.from("ai_action_log").insert({
+      actor_user_id: authData.user.id,
+      source: "platform-assistant",
+      action_key: "assistant.reply",
+      action_label: "رد مساعد معارف",
+      status: "completed",
+      risk_level: "low",
+      requires_approval: false,
+      summary: "تم إنشاء رد إرشادي للمستخدم دون تنفيذ إجراء على بيانات المنصة.",
+      metadata: { model, history_messages: history.length },
+      completed_at: new Date().toISOString(),
+    });
+    if (auditError) console.error("AI operations audit insert failed", auditError.message);
     return json({ success: true, reply: reply.slice(0, 3500) });
   } catch (error) {
     console.error("Platform assistant failed", error);
