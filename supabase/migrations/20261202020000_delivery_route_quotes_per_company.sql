@@ -1,0 +1,67 @@
+-- Isolated per-company parcel route quotes.
+-- Additive migration: preserve every company's quote independently.
+create table if not exists public.delivery_route_quotes (
+  id uuid primary key default gen_random_uuid(),
+  delivery_request_id uuid not null references public.service_requests(id) on delete cascade,
+  organization_id uuid references public.organizations(id) on delete cascade,
+  pricing_rule_id uuid not null references public.delivery_pricing_rules(id) on delete restrict,
+  road_distance_km numeric(10,2) not null check (road_distance_km > 0 and road_distance_km <= 2000),
+  delivery_fee_egp numeric(12,2) not null check (delivery_fee_egp >= 0),
+  quote_created_at timestamptz not null default now(),
+  quote_expires_at timestamptz not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (quote_expires_at > quote_created_at)
+);
+create unique index if not exists delivery_route_quotes_global_uidx
+  on public.delivery_route_quotes(delivery_request_id) where organization_id is null;
+create unique index if not exists delivery_route_quotes_company_uidx
+  on public.delivery_route_quotes(delivery_request_id,organization_id) where organization_id is not null;
+create index if not exists delivery_route_quotes_expiry_idx
+  on public.delivery_route_quotes(quote_expires_at);
+alter table public.delivery_route_quotes enable row level security;
+revoke all on public.delivery_route_quotes from public,anon,authenticated;
+
+create or replace function public.save_delivery_route_quote(
+ p_delivery_request_id uuid,p_organization_id uuid,p_pricing_rule_id uuid,
+ p_road_distance_km numeric,p_delivery_fee_egp numeric,p_quote_expires_at timestamptz
+) returns uuid
+language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;
+begin
+ if p_road_distance_km is null or p_road_distance_km<=0 or p_road_distance_km>2000
+    or p_delivery_fee_egp is null or p_delivery_fee_egp<0
+    or p_quote_expires_at<=now() then
+   raise exception 'Invalid route quote values';
+ end if;
+ if not exists(select 1 from public.service_requests r
+   where r.id=p_delivery_request_id and r.request_type='delivery') then
+   raise exception 'Delivery request not found';
+ end if;
+ if not exists(select 1 from public.delivery_pricing_rules r
+   where r.id=p_pricing_rule_id and r.is_active) then
+   raise exception 'Pricing rule is not active';
+ end if;
+ if p_organization_id is null then
+   insert into public.delivery_route_quotes(delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at)
+   values(p_delivery_request_id,null,p_pricing_rule_id,p_road_distance_km,p_delivery_fee_egp,p_quote_expires_at)
+   on conflict (delivery_request_id) where organization_id is null
+   do update set pricing_rule_id=excluded.pricing_rule_id,road_distance_km=excluded.road_distance_km,
+     delivery_fee_egp=excluded.delivery_fee_egp,quote_created_at=now(),
+     quote_expires_at=excluded.quote_expires_at,updated_at=now()
+   returning id into v_id;
+ else
+   insert into public.delivery_route_quotes(delivery_request_id,organization_id,pricing_rule_id,road_distance_km,delivery_fee_egp,quote_expires_at)
+   values(p_delivery_request_id,p_organization_id,p_pricing_rule_id,p_road_distance_km,p_delivery_fee_egp,p_quote_expires_at)
+   on conflict (delivery_request_id,organization_id) where organization_id is not null
+   do update set pricing_rule_id=excluded.pricing_rule_id,road_distance_km=excluded.road_distance_km,
+     delivery_fee_egp=excluded.delivery_fee_egp,quote_created_at=now(),
+     quote_expires_at=excluded.quote_expires_at,updated_at=now()
+   returning id into v_id;
+ end if;
+ return v_id;
+end;
+$$;
+revoke all on function public.save_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamptz) from public,anon,authenticated;
+grant execute on function public.save_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamptz) to service_role;
