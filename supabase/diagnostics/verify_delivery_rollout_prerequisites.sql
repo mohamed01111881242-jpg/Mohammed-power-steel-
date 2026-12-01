@@ -15,7 +15,7 @@ migration_checks as (
 ),
 required_columns(table_name,column_name) as (
  values
- ('service_requests','id'),('service_requests','created_by'),('service_requests','parent_request_id'),('service_requests','request_type'),
+ ('service_requests','id'),('service_requests','created_by'),('service_requests','parent_request_id'),('service_requests','request_type'),('service_requests','is_public'),('service_requests','status'),
  ('offers','request_id'),('offers','provider_organization_id'),('offers','status'),('offers','delivery_route_quote_id'),
  ('organizations','id'),('organizations','name'),('organizations','account_type'),
  ('memberships','organization_id'),('memberships','user_id'),('memberships','member_role'),
@@ -29,7 +29,9 @@ required_columns(table_name,column_name) as (
  ('delivery_handoff_details','dropoff_latitude'),('delivery_handoff_details','dropoff_longitude'),
  ('delivery_route_quotes','delivery_request_id'),('delivery_route_quotes','organization_id'),
  ('delivery_route_quotes','pricing_rule_id'),('delivery_route_quotes','road_distance_km'),
- ('delivery_route_quotes','delivery_fee_egp'),('delivery_route_quotes','quote_expires_at')
+ ('delivery_route_quotes','delivery_fee_egp'),('delivery_route_quotes','quote_expires_at'),
+ ('delivery_route_details','delivery_request_id'),('delivery_route_details','trip_type'),
+ ('delivery_route_details','pickup_latitude'),('delivery_route_details','dropoff_latitude')
 ),
 column_checks as (
  select 'COLUMN'::text as check_type,c.table_name||'.'||c.column_name as item,
@@ -56,6 +58,10 @@ function_checks as (
   ('private.is_platform_admin()'),
   ('private.has_org_role(uuid,text[])'),
   ('public.save_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)'),
+  ('public.save_customer_parcel_route(uuid,text,text,double precision,double precision,text,double precision,double precision)'),
+  ('public.get_courier_delivery_route(uuid)'),
+  ('public.save_delivery_pricing_rule(uuid,text,numeric,numeric,numeric)'),
+  ('public.calculate_delivery_price(uuid,text,numeric)'),
   ('public.validate_offer_delivery_route_quote()'),
   ('public.invalidate_delivery_route_quotes_on_route_change()')
  ) x(signature)
