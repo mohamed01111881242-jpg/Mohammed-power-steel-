@@ -188,6 +188,7 @@ as $$
   join public.service_requests r on r.id=a.delivery_request_id
   join public.organizations o on o.id=a.provider_organization_id
   where a.courier_user_id=(select auth.uid())
+    and (a.status<>'offered' or a.offered_at>now()-interval '45 seconds')
   order by a.offered_at desc
   limit 50;
 $$;
@@ -223,7 +224,7 @@ begin
   update public.delivery_courier_assignments set status=p_decision,responded_at=now(),updated_at=now()
   where id=p_assignment_id;
   if p_decision='accepted' then
-    update public.delivery_courier_presence set is_available=false,updated_at=now()
+    update public.delivery_courier_presence set is_available=(v_active+1<2),updated_at=now()
     where organization_id=v_org and user_id=(select auth.uid());
   end if;
   insert into public.delivery_assignment_events(assignment_id,actor_user_id,event_type)
