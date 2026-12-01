@@ -141,7 +141,8 @@ begin
     case when v_status in ('picked_up','heading_to_customer','delivered') then h.dropoff_longitude else null end,
     (v_status in ('picked_up','heading_to_customer','delivered'))
   from public.delivery_request_pickup_locations p
-  left join public.delivery_handoff_details h on h.request_id=p.delivery_request_id
+  join public.service_requests d on d.id=p.delivery_request_id
+  left join public.delivery_handoff_details h on h.request_id=coalesce(d.parent_request_id,d.id)
   where p.delivery_request_id=p_delivery_request_id;
 end;
 $$;
