@@ -22,6 +22,7 @@
 - تأكيد السماح لـ authenticated بالقراءة على مستوى GRANT، مع بقاء التصفية عبر RLS.
 - تأكيد منع anon من استدعاء RPC الموافقات.
 - تأكيد أن Edge Function `platform-assistant` نشطة بعد نشر الإصدار 3.
+- تأكيد أن Edge Function `ai-negotiator` نشطة بعد نشر الإصدار 12.
 - تأكيد ظهور ترحيل قاعدة البيانات في سجل Supabase باسم `maaref_ai_operations_governance`.
 
 ## ما لم يكتمل اختباره بعد
