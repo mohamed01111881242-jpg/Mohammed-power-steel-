@@ -68,7 +68,8 @@ begin
   v_company:=p_target_organization_id;v_courier:=p_target_user_id;
   if v_company is null or v_courier is null or not private.is_org_member(v_company)
    or not exists(select 1 from public.organizations where id=v_company and account_type='delivery_company')
-   or not exists(select 1 from public.memberships where organization_id=v_company and user_id=v_courier) then
+   or not exists(select 1 from public.memberships where organization_id=v_company and user_id=v_courier)
+   or not exists(select 1 from public.delivery_courier_presence where organization_id=v_company and user_id=v_courier) then
    raise exception 'Company and courier relationship not authorized' using errcode='42501'; end if;
   v_org:=v_company;
  elsif p_type='courier_restaurant' then
@@ -114,12 +115,12 @@ begin
   v_org:=v_restaurant;
  elsif p_type='restaurant_platform' then
   v_org:=p_target_organization_id;
-  if v_org is null or not private.is_org_member(v_org)
+  if v_org is null or (not private.is_org_member(v_org) and not private.is_platform_admin())
    or not exists(select 1 from public.organizations where id=v_org and account_type='restaurant') then
    raise exception 'Restaurant membership required' using errcode='42501'; end if;
  elsif p_type='delivery_company_platform' then
   v_org:=p_target_organization_id;
-  if v_org is null or not private.is_org_member(v_org)
+  if v_org is null or (not private.is_org_member(v_org) and not private.is_platform_admin())
    or not exists(select 1 from public.organizations where id=v_org and account_type='delivery_company') then
    raise exception 'Delivery company membership required' using errcode='42501'; end if;
  end if;
@@ -272,6 +273,7 @@ begin
  from public.memberships mine
  join public.organizations co on co.id=mine.organization_id and co.account_type='delivery_company'
  join public.memberships m on m.organization_id=mine.organization_id and m.user_id<>(select auth.uid())
+ join public.delivery_courier_presence presence on presence.organization_id=m.organization_id and presence.user_id=m.user_id
  left join auth.users u on u.id=m.user_id
  where mine.user_id=(select auth.uid())
  union all
@@ -318,8 +320,45 @@ begin
  union all
  select 'delivery_company_platform'::text,null::uuid,mine.organization_id,null::uuid,'دعم منصة معارف'::text
  from public.memberships mine join public.organizations o on o.id=mine.organization_id
- where mine.user_id=(select auth.uid()) and o.account_type='delivery_company';
+ where mine.user_id=(select auth.uid()) and o.account_type='delivery_company'
+ union all
+ select 'restaurant_platform'::text,null::uuid,o.id,null::uuid,'دعم مطعم: '||o.name
+ from public.organizations o where private.is_platform_admin() and o.account_type='restaurant'
+ union all
+ select 'delivery_company_platform'::text,null::uuid,o.id,null::uuid,'دعم شركة توصيل: '||o.name
+ from public.organizations o where private.is_platform_admin() and o.account_type='delivery_company';
 end;
 $$;
 revoke all on function public.list_my_maaref_chat_targets() from public,anon;
 grant execute on function public.list_my_maaref_chat_targets() to authenticated;
+
+-- Avoid duplicate rows for platform administrators and show the actual counterpart.
+create or replace function public.list_my_maaref_conversations()
+returns table(conversation_id uuid,conversation_type text,service_request_id uuid,
+ organization_id uuid,customer_user_id uuid,courier_user_id uuid,last_message_at timestamptz,
+ unread_count bigint,other_party text)
+language sql stable security definer set search_path=''
+as $$
+ select c.id,c.conversation_type,c.service_request_id,c.organization_id,c.customer_user_id,
+  c.courier_user_id,c.last_message_at,
+  (select count(*) from public.maaref_chat_messages m
+   where m.conversation_id=c.id and m.sender_user_id<>(select auth.uid())
+    and m.created_at>coalesce((select p.last_read_at from public.maaref_conversation_participants p
+      where p.conversation_id=c.id and p.user_id=(select auth.uid()) limit 1),'epoch'::timestamptz)),
+  case
+   when c.conversation_type in ('company_courier','customer_courier','restaurant_customer')
+    then coalesce((select u.email from auth.users u where u.id=case when c.conversation_type='restaurant_customer' then c.customer_user_id else c.courier_user_id end),'طرف المحادثة')
+   when c.conversation_type='company_restaurant'
+    then coalesce((select o.name from public.maaref_conversation_participants p join public.organizations o on o.id=p.organization_id
+      where p.conversation_id=c.id and p.participant_role='restaurant' limit 1),'المطعم')
+   when c.conversation_type in ('restaurant_platform','delivery_company_platform') and private.is_platform_admin()
+    then coalesce(o.name,'نشاط على معارف')
+   else coalesce(o.name,'طرف المحادثة')
+  end
+ from public.maaref_conversations c
+ left join public.organizations o on o.id=c.organization_id
+ where exists(select 1 from public.maaref_conversation_participants p
+   where p.conversation_id=c.id and p.user_id=(select auth.uid()))
+  or (private.is_platform_admin() and c.conversation_type in ('restaurant_platform','delivery_company_platform'))
+ order by c.last_message_at desc limit 200;
+$$;
