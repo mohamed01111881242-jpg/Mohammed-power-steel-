@@ -49,6 +49,7 @@ Deno.serve(async (req: Request) => {
     isCompanyManager = org?.account_type === "delivery_company" &&
       ["owner", "admin", "manager"].includes(String(membership?.member_role ?? ""));
   }
+  if (companyId && !isCompanyManager) return json({ error: "لا يمكنك استخدام تعريفة شركة لا تديرها." }, 403);
   if (!isRequester && !(isCompanyManager && request.is_public === true && request.status === "open")) return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
 
   const { data: route, error: routeError } = await admin.from("delivery_route_details")
