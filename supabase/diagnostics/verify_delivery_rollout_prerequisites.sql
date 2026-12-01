@@ -1,19 +1,25 @@
 -- READ ONLY rollout check for Maaref delivery, chat and route-pricing work.
 -- It only reads schema metadata. It does not change the database.
 
-with expected_migrations(version) as (
+with expected_migrations(name) as (
  values
- ('20261201220000'),('20261201230000'),('20261201240000'),
- ('20261201250000'),('20261201280000'),('20261201290000'),
- ('20261202010000'),('20261202020000')
+ ('courier_dispatch_accountability'),
+ ('restaurant_delivery_partners'),
+ ('courier_leave_wallet_incentives'),
+ ('courier_hours_compensation_settlement'),
+ ('courier_schedule_eligibility'),
+ ('delivery_finance_ledger_review'),
+ ('maaref_private_conversations'),
+ ('delivery_routes_and_km_pricing'),
+ ('delivery_route_quotes_per_company')
 ),
 migration_checks as (
- select 'MIGRATION'::text as check_type,e.version as item,
-  case when m.version is not null then 'APPLIED: '||coalesce(m.name,'')
-       when e.version in ('20261202010000','20261202020000') then 'READY_TO_APPLY'
+ select 'MIGRATION'::text as check_type,e.name as item,
+  case when m.name is not null then 'APPLIED'
+       when e.name in ('delivery_routes_and_km_pricing','delivery_route_quotes_per_company') then 'READY_TO_APPLY'
        else 'MISSING_REQUIRED_MIGRATION' end as result
  from expected_migrations e
- left join supabase_migrations.schema_migrations m on m.version::text=e.version
+ left join supabase_migrations.schema_migrations m on m.name=e.name
 ),
 required_columns(table_name,column_name) as (
  values
