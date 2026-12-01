@@ -357,7 +357,7 @@ begin
     'no_response',count(*) filter(where event_type='no_response' and status='recorded'),
     'late_pickup',count(*) filter(where event_type='late_pickup' and status='recorded'),
     'score_impact',coalesce(sum(impact) filter(where status='recorded'),0),
-    'events',coalesce(jsonb_agg(jsonb_build_object('event_type',event_type,'reason',reason,'status',status,'created_at',created_at) order by created_at desc),'[]'::jsonb)
+    'events',coalesce(jsonb_agg(jsonb_build_object('id',id,'event_type',event_type,'reason',reason,'status',status,'created_at',created_at) order by created_at desc),'[]'::jsonb)
   ) into v_result
   from public.courier_reliability_events
   where organization_id=p_organization_id and courier_user_id=v_user;
