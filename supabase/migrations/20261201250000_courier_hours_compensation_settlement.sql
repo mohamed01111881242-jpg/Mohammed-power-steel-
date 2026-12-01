@@ -3,12 +3,12 @@
 
 -- Explicit delivery-fee basis; NULL means the delivery has not been priced yet.
 alter table public.service_requests add column if not exists delivery_fee_egp numeric(12,2);
-do $ begin
+do $$ begin
  if not exists(select 1 from pg_constraint where conname='service_requests_delivery_fee_nonnegative') then
   alter table public.service_requests add constraint service_requests_delivery_fee_nonnegative
    check(delivery_fee_egp is null or delivery_fee_egp>=0);
  end if;
-end $;
+end $$;
 
 create table if not exists public.organization_operating_hours (
  id uuid primary key default gen_random_uuid(),
