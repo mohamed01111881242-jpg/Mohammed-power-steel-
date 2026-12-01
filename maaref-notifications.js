@@ -36,7 +36,7 @@ document.body.insertAdjacentHTML('beforeend',\`
   <div id="mn-list"><p style="text-align:center;color:#75847a">جارٍ تحميل الإشعارات...</p></div>
   <div id="mn-settings">
    <strong>إعدادات التنبيهات</strong>
-   <label><input id="mn-inapp" type="checkbox" checked> إشعارات داخل معارف</label>
+   <label><input id="mn-inapp" type="checkbox" checked> تنبيهات منبثقة داخل معارف</label>
    <label><input id="mn-push" type="checkbox" checked> السماح بإشعارات الهاتف</label>
    <label><input id="mn-wa" type="checkbox"> أوافق على استقبال إشعارات معارف عبر واتساب</label>
    <input id="mn-phone" type="tel" inputmode="tel" placeholder="رقم واتساب بصيغة دولية مثل +2010xxxxxxxx">
