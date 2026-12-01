@@ -5,7 +5,7 @@ with expected_migrations(version) as (
  values
  ('20261201220000'),('20261201230000'),('20261201240000'),
  ('20261201250000'),('20261201260000'),('20261201270000'),
- ('20261201280000'),('20261201290000'),('20261202010000')
+ ('20261201280000'),('20261201290000'),('20261202010000'),('20261202020000')
 ),
 migration_checks as (
  select 'MIGRATION'::text as check_type,e.version as item,
@@ -26,7 +26,10 @@ required_columns(table_name,column_name) as (
  ('delivery_request_pickup_locations','delivery_request_id'),('delivery_request_pickup_locations','pickup_address'),
  ('delivery_request_pickup_locations','pickup_latitude'),('delivery_request_pickup_locations','pickup_longitude'),
  ('delivery_handoff_details','request_id'),('delivery_handoff_details','dropoff_address'),
- ('delivery_handoff_details','dropoff_latitude'),('delivery_handoff_details','dropoff_longitude')
+ ('delivery_handoff_details','dropoff_latitude'),('delivery_handoff_details','dropoff_longitude'),
+ ('delivery_route_quotes','delivery_request_id'),('delivery_route_quotes','organization_id'),
+ ('delivery_route_quotes','pricing_rule_id'),('delivery_route_quotes','road_distance_km'),
+ ('delivery_route_quotes','delivery_fee_egp'),('delivery_route_quotes','quote_expires_at')
 ),
 column_checks as (
  select 'COLUMN'::text as check_type,c.table_name||'.'||c.column_name as item,
@@ -38,7 +41,7 @@ column_checks as (
 required_tables(table_name) as (
  values ('service_requests'),('offers'),('organizations'),('memberships'),
  ('delivery_courier_presence'),('delivery_courier_assignments'),
- ('delivery_request_pickup_locations'),('delivery_handoff_details')
+ ('delivery_request_pickup_locations'),('delivery_handoff_details'),('delivery_route_details'),('delivery_pricing_rules'),('delivery_route_quotes')
 ),
 table_checks as (
  select 'TABLE'::text as check_type,t.table_name as item,
@@ -51,7 +54,8 @@ function_checks as (
  from (values
   ('private.is_org_member(uuid)'),
   ('private.is_platform_admin()'),
-  ('private.has_org_role(uuid,text[])')
+  ('private.has_org_role(uuid,text[])'),
+  ('public.save_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)')
  ) x(signature)
 )
 select * from migration_checks
