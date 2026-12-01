@@ -38,7 +38,7 @@ document.body.insertAdjacentHTML('beforeend',`
 const $=id=>document.getElementById(id),panel=$('maarefChatPanel');
 $('maarefChatLauncher').addEventListener('click',()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))refreshAll();});
 $('mcClose').addEventListener('click',()=>panel.classList.remove('open'));
-let client=null,uid=null,targets=[],threads=[],active=null,busy=false;
+let client=null,uid=null,targets=[],threads=[],active=null,busy=false;$('maarefChatLauncher').style.display='none';
 function typeName(t){return ({company_courier:'الشركة ↔ المندوب',courier_restaurant:'المندوب ↔ المطعم',customer_courier:'العميل ↔ المندوب',company_restaurant:'الشركة ↔ المطعم',restaurant_customer:'المطعم ↔ العميل',restaurant_platform:'المطعم ↔ معارف',delivery_company_platform:'شركة التوصيل ↔ معارف'})[t]||'محادثة';}
 async function refreshTargets(){
  const {data,error}=await client.rpc('list_my_maaref_chat_targets');
@@ -84,9 +84,9 @@ async function init(){
  if(!client)return;
  const {data}=await client.auth.getUser();uid=data?.user?.id||null;
  setInterval(()=>{if(panel.classList.contains('open')&&uid){refreshThreads();if(active)loadMessages();}},6000);
- if(!uid){client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;if(uid)refreshAll();});return;}
- await refreshAll();
- client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;if(uid)refreshAll();});
+ if(!uid){client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;$('maarefChatLauncher').style.display=uid?'block':'none';if(uid)refreshAll();});return;}
+ $('maarefChatLauncher').style.display='block';await refreshAll();
+ client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;$('maarefChatLauncher').style.display=uid?'block':'none';if(!uid){panel.classList.remove('open');active=null;}else refreshAll();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
