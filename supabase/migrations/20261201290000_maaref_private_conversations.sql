@@ -362,3 +362,21 @@ as $$
   or (private.is_platform_admin() and c.conversation_type in ('restaurant_platform','delivery_company_platform'))
  order by c.last_message_at desc limit 200;
 $$;
+
+create or replace function public.mark_maaref_chat_read(p_conversation_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $$
+begin
+ if not private.can_access_maaref_conversation(p_conversation_id) then
+  raise exception 'Conversation access denied' using errcode='42501'; end if;
+ if private.is_platform_admin() then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,participant_role)
+  select p_conversation_id,(select auth.uid()),'platform'
+  where exists(select 1 from public.maaref_conversations c where c.id=p_conversation_id
+   and c.conversation_type in ('restaurant_platform','delivery_company_platform'))
+  on conflict do nothing;
+ end if;
+ update public.maaref_conversation_participants set last_read_at=now()
+ where conversation_id=p_conversation_id and user_id=(select auth.uid());
+end;
+$$;
