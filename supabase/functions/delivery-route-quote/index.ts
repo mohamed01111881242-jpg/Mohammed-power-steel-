@@ -50,7 +50,17 @@ Deno.serve(async (req: Request) => {
       ["owner", "admin", "manager"].includes(String(membership?.member_role ?? ""));
   }
   if (companyId && !isCompanyManager) return json({ error: "لا يمكنك استخدام تعريفة شركة لا تديرها." }, 403);
-  if (!isRequester && !(isCompanyManager && request.is_public === true && request.status === "open")) return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
+  let isPartnerDispatch = false;
+  if (companyId && isCompanyManager && request.status === "open") {
+    const { data: partnerRequest } = await admin.from("restaurant_external_delivery_dispatch")
+      .select("id").eq("delivery_request_id", requestId)
+      .eq("delivery_organization_id", companyId).eq("status", "pending").maybeSingle();
+    isPartnerDispatch = !!partnerRequest;
+  }
+  if (!isRequester && !(isCompanyManager && request.status === "open" &&
+      (request.is_public === true || isPartnerDispatch))) {
+    return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
+  }
 
   const { data: route, error: routeError } = await admin.from("delivery_route_details")
     .select("trip_type,pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude")
@@ -92,7 +102,7 @@ Deno.serve(async (req: Request) => {
     if (quoteSaveError) return json({ error: "تم حساب السعر لكن تعذر حفظ عرض الشركة بشكل مستقل." }, 500);
 
     // The exact route geometry is returned only to the customer who created the request.
-    // A company receives distance and price only while the request is public and open.
+    // A company receives distance and price only while a public request is open or it is an active partner recipient.
 
     return json({
       success: true,
