@@ -149,12 +149,11 @@ $('#externalDeliveryForm').addEventListener('submit',async e=>{
   p_pickup_longitude:Number($('#pickupLng').value),p_ready_at:ready,
   p_contact_name:$('#dropName').value.trim(),p_contact_phone:$('#dropPhone').value.trim(),
   p_dropoff_address:$('#dropAddress').value.trim(),p_dropoff_latitude:Number($('#dropLat').value),
-  p_dropoff_longitude:Number($('#dropLng').value),p_notes:$('#externalNotes').value.trim()||null
+  p_dropoff_longitude:Number($('#dropLng').value),p_notes:$('#externalNotes').value.trim()||null,
+  p_dropoff_city:$('#dropoffCity').value.trim()
  };
  const {data,error}=await db.rpc('create_external_delivery_request',args);
  if(error){note.textContent='تعذر إنشاء طلب المندوب: '+error.message;btn.disabled=false;btn.textContent='اطلب مندوب من معارف';return;}
- const {data:routeType,error:routeSaveError}=await db.rpc('save_external_delivery_route_details',{p_delivery_request_id:data,p_dropoff_city:$('#dropoffCity').value.trim()});
- if(routeSaveError){note.textContent='تم إنشاء الطلب رقم '+data+'، لكن تعذر حفظ مسار الرحلة: '+routeSaveError.message+'. لم يتم إرساله للتسعير بعد.';btn.disabled=false;btn.textContent='اطلب مندوب من معارف';return;}
  const {data:partnerRows,error:partnerError}=await db.rpc('list_restaurant_external_delivery_status',{p_delivery_request_id:data});
  const rows=partnerRows||[];
  if(partnerError){note.textContent='تم إنشاء الطلب رقم '+data+'، لكن تعذر قراءة حالة إرساله للشركات: '+partnerError.message;}
