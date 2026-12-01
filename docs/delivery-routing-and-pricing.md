@@ -19,7 +19,7 @@
 - `supabase/migrations/20261202010000_delivery_routes_and_km_pricing.sql`: جداول نقاط الرحلة والتعريفات ودوال الحفظ والتسعير والتحقق من صلاحية المندوب.
 - `supabase/migrations/20261202020000_delivery_route_quotes_per_company.sql`: سجل مستقل لعرض كل شركة توصيل، حتى لا يستبدل سعر شركة سعر شركة أخرى.
 - `supabase/functions/delivery-route-quote/index.ts`: حساب المسافة على الطريق، جلب التعريفة، حفظ عرض السعر لمدة 15 دقيقة.
-- `.github/workflows/deploy-supabase-functions.yml`: أضيف نشر وظيفة تسعير المسار إلى مسار النشر اليدوي.
+- `.github/workflows/deploy-delivery-route-quote.yml`: مسار نشر يدوي مستقل لوظيفة تسعير المسار فقط، دون إعادة نشر بقية الوظائف.
 
 ## معادلة التسعير
 `delivery_fee = max(minimum_fee, base_fee + road_distance_km * price_per_km)`
@@ -48,6 +48,6 @@
 - أضيف تخزين مؤقت لمسارات الطرق لمدة 10 دقائق لتقليل طلبات الخرائط المتكررة عند تحديث شاشة المندوب.
 - فحص تركيب JavaScript يتم بعد كل تحديث.
 - لم يتم تشغيل Migration على Supabase الحية.
-- لم يتم نشر Edge Function الجديدة إلى Supabase بعد؛ مسار النشر ما زال يدويًا ويتطلب تشغيل GitHub Actions بإجراء صريح.
+- لم يتم نشر Edge Function الجديدة إلى Supabase بعد؛ بعد تطبيق الـ migrations، شغّل GitHub Actions ثم اختر `Deploy Maaref Delivery Route Quote` واكتب `DEPLOY`. يتطلب ذلك وجود سر GitHub باسم `SUPABASE_ACCESS_TOKEN`.
 - لا تعتبر ميزة التسعير أو خريطة المندوب جاهزة للإنتاج قبل التحقق من تاريخ migrations في Supabase، تطبيق migration الجديدة بالترتيب، نشر Edge Function، ضبط تعريفة فعلية، ثم اختبار عميل/شركة/مندوب بحسابات حقيقية.
 - لم يُنفذ بعد توزيع مراحل الشحن بين المدن على مراكز تجميع ومندوبين متعددين؛ هذا هو الجزء التالي بعد نجاح دورة الشحنة الواحدة.
