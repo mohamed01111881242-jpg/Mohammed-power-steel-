@@ -93,7 +93,7 @@ $$;
 
 create or replace function public.get_delivery_assignment_status(p_delivery_request_id uuid)
 returns jsonb language plpgsql stable security definer set search_path = ''
-as $
+as $$
 declare v_org uuid; v_result jsonb;
 begin
   select o.provider_organization_id into v_org
@@ -113,7 +113,7 @@ begin
     and a.provider_organization_id=v_org;
   return coalesce(v_result,'{}'::jsonb);
 end;
-$;
+$$;
 
 create or replace function public.update_courier_presence(
   p_organization_id uuid, p_is_available boolean,
