@@ -31,6 +31,7 @@
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+window.MAAREF_AI_DB=db;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=null,orgs=[],tasks=[],availabilityEnabled=false;
 function authMsg(t,bad=false){$('#authStatus').textContent=t;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
@@ -210,4 +211,5 @@ db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)lo
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
 setInterval(courierHeartbeat,60000);
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
+<script src="./maaref-ai-widget.js?v=20261202-1"></script>
 </body></html>
