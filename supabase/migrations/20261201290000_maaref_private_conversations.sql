@@ -85,12 +85,20 @@ begin
    raise exception 'Courier or restaurant is not linked to this order' using errcode='42501'; end if;
   v_org:=v_restaurant;
  elsif p_type='customer_courier' then
-  v_customer:=coalesce(p_target_user_id,v_user);
-  select r.created_by,a.courier_user_id,a.provider_organization_id into v_customer,v_courier,v_company
+  if exists(select 1 from public.service_requests r where r.id=p_service_request_id and r.created_by=v_user) then
+   v_customer:=v_user;
+   select r.created_by,a.courier_user_id,a.provider_organization_id into v_customer,v_courier,v_company
    from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
    where r.id=p_service_request_id and r.created_by=v_customer
-    and (r.created_by=v_user or a.courier_user_id=v_user)
+    and (p_target_user_id is null or a.courier_user_id=p_target_user_id)
    order by a.created_at desc limit 1;
+  else
+   v_customer:=p_target_user_id;
+   select r.created_by,a.courier_user_id,a.provider_organization_id into v_customer,v_courier,v_company
+   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   where r.id=p_service_request_id and r.created_by=v_customer and a.courier_user_id=v_user
+   order by a.created_at desc limit 1;
+  end if;
   if v_courier is null then
    raise exception 'Customer and courier are not linked to this order' using errcode='42501'; end if;
  elsif p_type='company_restaurant' then
@@ -319,7 +327,7 @@ begin
  where r.created_by=(select auth.uid())
  union all
  -- Courier may start a chat with the customer who owns the assigned order.
- select 'customer_courier'::text,r.id,a.provider_organization_id,a.courier_user_id,
+ select 'customer_courier'::text,r.id,a.provider_organization_id,r.created_by,
   coalesce(u.email,'العميل')::text
  from public.delivery_courier_assignments a
  join public.service_requests r on r.id=a.delivery_request_id
