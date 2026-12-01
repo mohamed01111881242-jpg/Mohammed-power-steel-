@@ -37,6 +37,9 @@ begin
     or old.dropoff_address is distinct from new.dropoff_address
     or old.dropoff_latitude is distinct from new.dropoff_latitude
     or old.dropoff_longitude is distinct from new.dropoff_longitude then
+   if exists(select 1 from public.offers o where o.request_id=new.delivery_request_id) then
+     raise exception 'Parcel route cannot be changed after a company offer has been submitted';
+   end if;
    delete from public.delivery_route_quotes where delivery_request_id=new.delivery_request_id;
  end if;
  return new;
