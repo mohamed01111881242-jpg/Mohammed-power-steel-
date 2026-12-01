@@ -225,7 +225,9 @@ declare v_contract public.courier_compensation_contracts%rowtype;
  v_courier_amount numeric(12,2); v_company_amount numeric(12,2); v_platform_amount numeric(12,2);
 begin
  if new.status='delivered' and old.status is distinct from new.status then
-  select r.delivery_fee_egp into v_fee from public.service_requests r
+  select coalesce(r.delivery_fee_egp,o.price) into v_fee
+   from public.service_requests r
+   left join public.offers o on o.request_id=r.id and o.provider_organization_id=new.provider_organization_id and o.status='accepted'
    where r.id=new.delivery_request_id;
   if v_fee is null or v_fee<0 then
    raise exception 'Set a valid delivery_fee_egp before completing the delivery';
