@@ -55,7 +55,9 @@ function_checks as (
   ('private.is_org_member(uuid)'),
   ('private.is_platform_admin()'),
   ('private.has_org_role(uuid,text[])'),
-  ('public.save_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)')
+  ('public.save_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)'),
+  ('public.validate_offer_delivery_route_quote()'),
+  ('public.invalidate_delivery_route_quotes_on_route_change()')
  ) x(signature)
 )
 select * from migration_checks
