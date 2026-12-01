@@ -62,7 +62,7 @@
   if(valid(opts.pickup))addMarker('pickup',opts.pickup,'نقطة الاستلام',opts.editable==='pickup');
   if(valid(opts.dropoff))addMarker('dropoff',opts.dropoff,'نقطة التسليم',opts.editable==='dropoff');
   if(opts.editable==='pickup'||opts.editable==='dropoff'){
-   map.on('click',e=>opts.onPointChange?.({lat:e.latlng.lat,lng:e.latlng.lng}));
+   map.on('click',e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);});
   }
   if(valid(opts.from)&&valid(opts.to)){
    try{
