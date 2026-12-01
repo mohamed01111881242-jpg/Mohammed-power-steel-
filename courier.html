@@ -118,6 +118,28 @@ async function loadTasks(){
   (action?'<div class="actions"><button data-next="'+action[0]+'" data-id="'+esc(t.assignment_id)+'">'+action[1]+'</button>'+(s==='accepted'||s==='heading_to_pickup'||s==='picked_up'||s==='heading_to_customer'?'<button class="light" data-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button>':'')+'</div>':'')+
   '</article>';
  }).join(''):'<p class="muted">لا توجد مهام مسندة إليك حاليًا. فعّل التوفر ليتم ترشيحك.</p>';
+ for(const task of tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status))){
+  const mapId='courier-map-'+task.delivery_request_id,infoId='courier-route-info-'+task.delivery_request_id;
+  const info=document.getElementById(infoId);if(!info)continue;
+  try{
+   const {data:routeRows,error:routeError}=await db.rpc('get_courier_delivery_route',{p_delivery_request_id:task.delivery_request_id});
+   if(routeError||!routeRows?.length){info.textContent='خريطة المسار ستظهر بعد تفعيل تحديث بيانات المواقع على قاعدة البيانات.';continue;}
+   const route=routeRows[0],target=route.destination_visible&&route.dropoff_latitude!=null
+    ?{lat:Number(route.dropoff_latitude),lng:Number(route.dropoff_longitude)}
+    :{lat:Number(route.pickup_latitude),lng:Number(route.pickup_longitude)};
+   if(!MaarefRouting.isValidPoint(target)){info.textContent='إحداثيات نقطة الاستلام غير متاحة لهذه المهمة.';continue;}
+   const here=await MaarefRouting.getCurrentPosition();
+   const mapResult=await MaarefRouting.mountMap(mapId,{
+    current:here,pickup:{lat:Number(route.pickup_latitude),lng:Number(route.pickup_longitude)},
+    dropoff:route.destination_visible?target:null,from:here,to:target,zoom:13,height:'250px'
+   });
+   const stage=route.destination_visible?'طريق التسليم إلى العميل':'طريق الوصول إلى نقطة الاستلام';
+   if(mapResult?.route){
+    const nav=MaarefRouting.navigationUrl(target,here);
+    info.innerHTML=stage+' · '+mapResult.route.distanceKm.toFixed(1)+' كم · '+Math.ceil(mapResult.route.durationMinutes)+' دقيقة تقريبًا · <a target="_blank" rel="noopener" href="'+esc(nav)+'">ابدأ الملاحة</a>';
+   }else info.textContent='تم تحديد النقطة، لكن تعذر حساب الطريق الآن. افتح تطبيق الخرائط للملاحة.';
+  }catch(routeError){info.textContent='تعذر تجهيز الخريطة: '+routeError.message;}
+ }
  for(const box of document.querySelectorAll('[data-handoff]')){
   const id=box.dataset.handoff;const {data:h,error:he}=await db.rpc('get_delivery_handoff',{p_delivery_request_id:id});
   if(he){box.textContent='تعذر تحميل بيانات التسليم: '+he.message;continue;}
