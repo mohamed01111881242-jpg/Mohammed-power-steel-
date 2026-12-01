@@ -20,7 +20,8 @@ with expected_migrations(name) as (
  ('delivery_partner_coverage_and_offer_flow'),
  ('intercity_partner_coverage'),
  ('external_dispatch_quota_exemption'),
- ('atomic_external_request_creation')
+ ('atomic_external_request_creation'),
+ ('restrict_external_request_rpc')
 ),
 migration_checks as (
  select 'MIGRATION'::text as check_type,e.name as item,
@@ -114,8 +115,17 @@ function_checks as (
   ('public.invalidate_delivery_route_quotes_on_route_change()')
  ) x(signature)
 )
+privilege_checks as (
+ select 'PRIVILEGE'::text as check_type,
+  'public.create_external_delivery_request(...)'::text as item,
+  case when to_regprocedure('public.create_external_delivery_request(uuid,text,text,text,double precision,double precision,timestamp with time zone,text,text,text,double precision,double precision,text,text)') is not null
+    and not has_function_privilege('anon',to_regprocedure('public.create_external_delivery_request(uuid,text,text,text,double precision,double precision,timestamp with time zone,text,text,text,double precision,double precision,text,text)'),'EXECUTE')
+    and has_function_privilege('authenticated',to_regprocedure('public.create_external_delivery_request(uuid,text,text,text,double precision,double precision,timestamp with time zone,text,text,text,double precision,double precision,text,text)'),'EXECUTE')
+   then 'OK' else 'SECURITY_GRANT_MISMATCH' end as result
+)
 select * from migration_checks
 union all select * from table_checks
 union all select * from column_checks
 union all select * from function_checks
+union all select * from privilege_checks
 order by check_type,item;
