@@ -74,7 +74,7 @@ The migration `20261201200000_secure_delivery_handoff_details.sql` creates the p
 - `save_delivery_handoff`: only a member of the customer organization can save or update the destination details.
 - `get_delivery_handoff`: returns the recipient and map data only to the customer organization or a member of the delivery-company organization whose offer was accepted for that delivery request.
 
-The provider portal displays the customer's address, phone, an embedded OpenStreetMap preview, and a link to open navigation after the delivery offer is accepted. The accepted company's authorized organization members can currently access the handoff; assigning one named driver within a delivery company and live GPS tracking are separate future features.
+The assigned courier receives the customer's address, phone, an embedded OpenStreetMap preview, and a navigation link only after the courier confirms pickup. The delivery company portal does not receive the customer's private handoff details. Courier assignment and pickup-gated access are implemented in the subsequent hybrid-dispatch migration.
 
 This is a static customer destination pin, not continuous driver tracking. Apply the migration and test the customer and accepted-provider roles before using it with real customer addresses.
 
