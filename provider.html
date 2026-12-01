@@ -143,7 +143,7 @@ async function loadDeliveryDispatch(){
  const companyOptions=orgs.filter(o=>o.account_type==='delivery_company');
  $('#campaignOrg').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  const teamResults=await Promise.all(companyOptions.map(o=>db.rpc('list_company_courier_team',{p_organization_id:o.id})));
- const team=teamResults.flatMap((x,i)=>(x.data||[]).map(m=>({...m,company:companyOptions[i].name})));
+ const team=teamResults.flatMap((x,i)=>(x.data||[]).map(m=>({...m,company:companyOptions[i].name,organization_id:companyOptions[i].id})));window.companyCourierTeam=team;
  $('#hoursCompany').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  $('#contractCompany').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  fillCourierContractOptions(team);
@@ -200,6 +200,7 @@ $('#contractModel').addEventListener('change',syncContractModel);
 async function loadCompanySchedule(){
  const id=$('#hoursCompany').value;if(!id)return;
  $('#contractCompany').value=id;
+ fillCourierContractOptions((window.companyCourierTeam||[]).filter(m=>m.organization_id===id));
  const [hours,areas]=await Promise.all([
   db.rpc('get_organization_weekly_hours',{p_organization_id:id}),
   db.rpc('get_delivery_coverage_areas',{p_organization_id:id})
