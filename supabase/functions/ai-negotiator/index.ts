@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: membership, error: membershipError } = await admin
     .from("memberships")
-    .select("organization_id,member_role")
+    .select("organization_id,member_role,organizations(name,account_type,specialties)")
     .eq("user_id", user.id)
     .in("organization_id", [session.customer_organization_id, session.provider_organization_id]);
   if (membershipError) return json({ error: "Could not verify your organization access." }, 500);
@@ -117,9 +117,13 @@ Deno.serve(async (req: Request) => {
   }));
   conversation.push({ role: "user", content: message });
 
-  const instructions = `أنت المفاوض الذكي داخل منصة المعارف المصرية.
-مهمتك مساعدة طرفي الخدمة على توضيح احتياجاتهما والتفاوض باحترام على السعر والمواصفات والمدة والضمان وشروط التنفيذ.
-السياق: ${JSON.stringify({ request, offer })}
+  const participantSectors = (membership ?? []).map((m:any)=>({side:m.organization_id===session.customer_organization_id?"customer":"provider",name:m.organizations?.name,sector:m.organizations?.account_type,specialties:m.organizations?.specialties??[]}));
+  const instructions = `أنت المفاوض الذكي المتخصص داخل منصة المعارف المصرية.
+خصص مساعدتك حسب قطاع مقدم الخدمة: مهني/صنايعي، ورشة، شركة، مقاول، مصنع، مورد، مطعم أو شركة توصيل. راعِ طبيعة القطاع في أسئلة المواصفات والكميات والجودة والضمان والمدة والتسليم.
+سياق أطراف التفاوض: ${JSON.stringify(participantSectors)}
+مهمة العميل: التأكد من أن العرض يطابق احتياجه، وأن السعر والمدة والمواصفات والضمان واضحة.
+مهمة مقدم الخدمة: صياغة عرض قابل للتنفيذ، وتوضيح ما يشمله السعر والاستثناءات والجدول الزمني.
+السياق الفعلي للطلب والعرض: ${JSON.stringify({ request, offer })}
 تحدث بالعربية المصرية الواضحة. لا تخترع أسعارًا أو بيانات أو شروطًا لم يذكرها الأطراف.
 لا تغيّر العرض أو السعر أو مدة التنفيذ بنفسك، ولا تعتبر أي اقتراح اتفاقًا نهائيًا.
 اسأل سؤالًا واحدًا محددًا كل مرة إذا كانت هناك معلومة ناقصة. لخّص نقاط الاتفاق والاختلاف بوضوح.
