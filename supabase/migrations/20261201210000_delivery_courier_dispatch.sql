@@ -166,8 +166,11 @@ begin
   if v_org is null or not private.has_org_role(v_org,array['owner','admin','manager']) then
     raise exception 'Only the accepted delivery company manager can assign a courier' using errcode='42501';
   end if;
-  if not exists(select 1 from public.memberships m
-      where m.organization_id=v_org and m.user_id=p_courier_user_id) then
+  -- Lock the courier's membership row so simultaneous company assignments
+  -- cannot race past the two-active-task limit.
+  perform 1 from public.memberships m
+    where m.organization_id=v_org and m.user_id=p_courier_user_id for update;
+  if not found then
     raise exception 'Courier must be a member of this delivery company';
   end if;
   select count(*)::integer into v_active
@@ -240,7 +243,8 @@ begin
     update public.delivery_courier_assignments set status='declined',responded_at=now(),updated_at=now() where id=p_assignment_id;
     insert into public.delivery_assignment_events(assignment_id,actor_user_id,event_type)
     values(p_assignment_id,(select auth.uid()),'expired');
-    raise exception 'The 45-second acceptance window has expired';
+    -- Do not raise here: an exception would roll back the expiry update and event.
+    return;
   end if;
   if p_decision='accepted' then
     select count(*)::integer into v_active from public.delivery_courier_assignments
