@@ -66,7 +66,7 @@ begin
 
  if p_type='company_courier' then
   v_company:=p_target_organization_id;v_courier:=coalesce(p_target_user_id,v_user);
-  if v_company is null or not private.is_org_member(v_company)
+  if v_company is null or (not private.is_org_member(v_company) and v_courier<>v_user)
    or not exists(select 1 from public.organizations where id=v_company and account_type='delivery_company')
    or not exists(select 1 from public.memberships where organization_id=v_company and user_id=v_courier)
    or not exists(select 1 from public.delivery_courier_presence where organization_id=v_company and user_id=v_courier) then
@@ -76,7 +76,7 @@ begin
   v_courier:=coalesce(p_target_user_id,v_user);
   select r.created_by,o.provider_organization_id,a.provider_organization_id into v_customer,v_restaurant,v_company
    from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
-   join public.offers o on o.request_id=r.id and o.status='accepted'
+   join public.offers o on o.request_id=coalesce(r.parent_request_id,r.id) and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.courier_user_id=v_courier
    order by a.created_at desc limit 1;
@@ -88,14 +88,18 @@ begin
   if exists(select 1 from public.service_requests r where r.id=p_service_request_id and r.created_by=v_user) then
    v_customer:=v_user;
    select r.created_by,a.courier_user_id,a.provider_organization_id into v_customer,v_courier,v_company
-   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   from public.service_requests r
+   join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+   join public.delivery_courier_assignments a on a.delivery_request_id=d.id
    where r.id=p_service_request_id and r.created_by=v_customer
     and (p_target_user_id is null or a.courier_user_id=p_target_user_id)
    order by a.created_at desc limit 1;
   else
    v_customer:=p_target_user_id;
    select r.created_by,a.courier_user_id,a.provider_organization_id into v_customer,v_courier,v_company
-   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   from public.service_requests r
+   join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+   join public.delivery_courier_assignments a on a.delivery_request_id=d.id
    where r.id=p_service_request_id and r.created_by=v_customer and a.courier_user_id=v_user
    order by a.created_at desc limit 1;
   end if;
@@ -105,7 +109,7 @@ begin
   v_company:=p_target_organization_id;
   select o.provider_organization_id,r.created_by,a.courier_user_id into v_restaurant,v_customer,v_courier
    from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
-   join public.offers o on o.request_id=r.id and o.status='accepted'
+   join public.offers o on o.request_id=coalesce(r.parent_request_id,r.id) and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.provider_organization_id=v_company
    order by a.created_at desc limit 1;
@@ -120,7 +124,8 @@ begin
    into v_restaurant,v_customer,v_courier,v_company
    from public.service_requests r join public.offers o on o.request_id=r.id and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
-   left join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   left join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+   left join public.delivery_courier_assignments a on a.delivery_request_id=d.id
    where r.id=p_service_request_id and (r.created_by=v_user or o.provider_organization_id in
     (select organization_id from public.memberships where user_id=v_user));
   if v_restaurant is null or not exists(select 1 from public.organizations where id=v_restaurant and account_type='restaurant') then
@@ -242,7 +247,7 @@ declare v_id uuid;v_body text:=trim(coalesce(p_body,''));
 begin
  if not private.can_access_maaref_conversation(p_conversation_id) then
   raise exception 'Conversation access denied' using errcode='42501'; end if;
- if length(v_body)>5000 or (v_body='' and p_attachment_url is null) then
+ if length(v_body)>5000 or v_body='' then
   raise exception 'Message must contain text or an attachment'; end if;
  insert into public.maaref_chat_messages(conversation_id,sender_user_id,body,attachment_url,attachment_name)
  values(p_conversation_id,(select auth.uid()),coalesce(v_body,''),p_attachment_url,p_attachment_name)
@@ -303,7 +308,7 @@ begin
   coalesce(rest.name,'المطعم')::text
  from public.delivery_courier_assignments a
  join public.service_requests r on r.id=a.delivery_request_id
- join public.offers accepted on accepted.request_id=r.id and accepted.status='accepted'
+ join public.offers accepted on accepted.request_id=coalesce(r.parent_request_id,r.id) and accepted.status='accepted'
  join public.organizations rest on rest.id=accepted.provider_organization_id and rest.account_type='restaurant'
  where a.courier_user_id=(select auth.uid()) and r.organization_id is not null
  union all
@@ -330,7 +335,8 @@ begin
  select 'customer_courier'::text,r.id,a.provider_organization_id,r.created_by,
   coalesce(u.email,'العميل')::text
  from public.delivery_courier_assignments a
- join public.service_requests r on r.id=a.delivery_request_id
+ join public.service_requests d on d.id=a.delivery_request_id
+ join public.service_requests r on r.id=d.parent_request_id
  left join auth.users u on u.id=r.created_by
  where a.courier_user_id=(select auth.uid())
  union all
