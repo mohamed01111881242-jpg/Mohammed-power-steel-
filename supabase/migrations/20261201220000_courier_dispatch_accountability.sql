@@ -42,7 +42,7 @@ create table if not exists public.delivery_company_ledger (
   organization_id uuid not null references public.organizations(id) on delete restrict,
   delivery_request_id uuid not null references public.service_requests(id) on delete restrict,
   attempt_id uuid not null references public.delivery_dispatch_attempts(id) on delete restrict,
-  amount_egp numeric(12,2) not null check (amount_egp > 0),
+  amount_egp numeric(12,2) not null check (amount_egp <> 0),
   entry_type text not null check (entry_type in ('non_response_fee','reversal')),
   status text not null default 'pending_review'
     check (status in ('pending_review','disputed','posted','reversed','waived')),
@@ -449,8 +449,18 @@ begin
  end if;
  update public.delivery_company_ledger set status=p_decision,reviewed_by=(select auth.uid()),reviewed_at=now()
  where id=p_ledger_id;
+ if p_decision='reversed' then
+  insert into public.delivery_company_ledger(
+   organization_id,delivery_request_id,attempt_id,amount_egp,entry_type,status,
+   description,reviewed_by,reviewed_at,reversal_of
+  ) values(
+   v_entry.organization_id,v_entry.delivery_request_id,v_entry.attempt_id,
+   -v_entry.amount_egp,'reversal','posted','عكس رسم رفض/عدم استجابة بعد المراجعة',
+   (select auth.uid()),now(),v_entry.id
+  ) on conflict(attempt_id,entry_type) do nothing;
+ end if;
 end;
-$$;
+$;
 
 create or replace function public.dispute_courier_reliability_event(p_event_id uuid,p_reason text)
 returns void language plpgsql security definer set search_path=''
