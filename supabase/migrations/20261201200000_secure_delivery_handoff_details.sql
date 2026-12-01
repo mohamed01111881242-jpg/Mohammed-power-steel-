@@ -119,6 +119,9 @@ begin
     select exists (
       select 1
       from public.offers o
+      join public.organizations provider_org
+        on provider_org.id = o.provider_organization_id
+       and provider_org.account_type = 'delivery_company'
       where o.request_id = p_delivery_request_id
         and o.status = 'accepted'
         and private.is_org_member(o.provider_organization_id)
