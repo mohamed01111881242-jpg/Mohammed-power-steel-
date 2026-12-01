@@ -99,13 +99,13 @@ async function loadMatches(){
 async function createOffer(requestId){
  const orgId=$('#requestOrg').value||$('#homeOrg').value;
  const req=matches.find(x=>x.request_id===requestId);if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
- let suggestedPrice='',deliveryRouteQuoteId=null;
+ let suggestedPrice='',deliveryRouteQuoteId=null,routeDistanceKm='',routeMinutes='';
  const {data:requestInfo}=await db.from('service_requests').select('request_type').eq('id',requestId).maybeSingle();
  if(requestInfo?.request_type==='delivery'&&orgs.some(o=>o.id===orgId&&o.account_type==='delivery_company')){
   const {data:routeQuote,error:routeQuoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:requestId,company_organization_id:orgId}});
-  if(!routeQuoteError&&routeQuote?.success){suggestedPrice=String(routeQuote.delivery_fee_egp);deliveryRouteQuoteId=routeQuote.quote_id||null;}
+  if(!routeQuoteError&&routeQuote?.success){suggestedPrice=String(routeQuote.delivery_fee_egp);deliveryRouteQuoteId=routeQuote.quote_id||null;routeDistanceKm=String(routeQuote.road_distance_km||'');routeMinutes=String(routeQuote.estimated_minutes||'');}
  }
- const price=prompt(suggestedPrice?'سعر التوصيل المقترح حسب المسافة '+suggestedPrice+' جنيه. يمكنك اعتماده أو تعديله:':'اكتب السعر بالجنيه المصري:',suggestedPrice);if(price===null)return;
+ const price=prompt(suggestedPrice?'المسافة على الطريق '+routeDistanceKm+' كم · الوقت المتوقع '+routeMinutes+' دقيقة · السعر المقترح '+suggestedPrice+' جنيه. يمكنك اعتماده أو تعديله:':'اكتب السعر بالجنيه المصري:',suggestedPrice);if(price===null)return;
  const n=Number(price);if(!Number.isFinite(n)||n<0){alert('اكتب سعرًا صحيحًا.');return;}
  const days=prompt('مدة التنفيذ بالأيام (اختياري):','');if(days===null)return;
  const details=prompt('اشرح تفاصيل العرض والخامات أو الخدمة والضمان:','');if(details===null||!details.trim())return;
