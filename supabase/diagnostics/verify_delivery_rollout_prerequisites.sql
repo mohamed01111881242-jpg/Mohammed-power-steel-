@@ -19,7 +19,8 @@ with expected_migrations(name) as (
  ('secure_partner_external_routes'),
  ('delivery_partner_coverage_and_offer_flow'),
  ('intercity_partner_coverage'),
- ('external_dispatch_quota_exemption')
+ ('external_dispatch_quota_exemption'),
+ ('atomic_external_request_creation')
 ),
 migration_checks as (
  select 'MIGRATION'::text as check_type,e.name as item,
@@ -108,6 +109,7 @@ function_checks as (
   ('public.respond_external_delivery_request(uuid,uuid,boolean,text)'),
   ('public.list_restaurant_external_delivery_status(uuid)'),
   ('public.save_external_delivery_route_details(uuid,text)'),
+  ('public.create_external_delivery_request(uuid,text,text,text,double precision,double precision,timestamp with time zone,text,text,text,double precision,double precision,text,text)'),
   ('public.validate_offer_delivery_route_quote()'),
   ('public.invalidate_delivery_route_quotes_on_route_change()')
  ) x(signature)
