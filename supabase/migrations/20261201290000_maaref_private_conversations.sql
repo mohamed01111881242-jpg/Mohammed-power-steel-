@@ -12,6 +12,14 @@ create table if not exists public.maaref_conversations(
  created_at timestamptz not null default now(),
  last_message_at timestamptz not null default now()
 );
+create unique index if not exists maaref_conversations_relationship_uidx
+ on public.maaref_conversations(
+  conversation_type,
+  coalesce(service_request_id,'00000000-0000-0000-0000-000000000000'::uuid),
+  coalesce(organization_id,'00000000-0000-0000-0000-000000000000'::uuid),
+  coalesce(customer_user_id,'00000000-0000-0000-0000-000000000000'::uuid),
+  coalesce(courier_user_id,'00000000-0000-0000-0000-000000000000'::uuid)
+ );
 create index if not exists maaref_conversations_recent_idx on public.maaref_conversations(last_message_at desc);
 create table if not exists public.maaref_conversation_participants(
  conversation_id uuid not null references public.maaref_conversations(id) on delete cascade,
@@ -159,7 +167,18 @@ begin
 
  insert into public.maaref_conversations(conversation_type,service_request_id,organization_id,
   customer_user_id,courier_user_id,created_by)
- values(p_type,p_service_request_id,v_org,v_customer,v_courier,v_user) returning id into v_id;
+ values(p_type,p_service_request_id,v_org,v_customer,v_courier,v_user)
+ on conflict do nothing returning id into v_id;
+ if v_id is null then
+  select c.id into v_id from public.maaref_conversations c
+  where c.conversation_type=p_type
+   and c.service_request_id is not distinct from p_service_request_id
+   and c.organization_id is not distinct from v_org
+   and c.customer_user_id is not distinct from v_customer
+   and c.courier_user_id is not distinct from v_courier
+  order by c.created_at desc limit 1;
+  return v_id;
+ end if;
 
  if p_type='company_courier' then
   insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
@@ -420,11 +439,30 @@ as $$
     and m.created_at>coalesce((select p.last_read_at from public.maaref_conversation_participants p
       where p.conversation_id=c.id and p.user_id=(select auth.uid()) limit 1),'epoch'::timestamptz)),
   case
-   when c.conversation_type in ('company_courier','customer_courier','restaurant_customer')
-    then coalesce((select u.email from auth.users u where u.id=case when c.conversation_type='restaurant_customer' then c.customer_user_id else c.courier_user_id end),'طرف المحادثة')
-   when c.conversation_type='company_restaurant'
-    then coalesce((select o.name from public.maaref_conversation_participants p join public.organizations o on o.id=p.organization_id
-      where p.conversation_id=c.id and p.participant_role='restaurant' limit 1),'المطعم')
+   when c.conversation_type='company_courier' then
+    case when exists(select 1 from public.maaref_conversation_participants p
+       where p.conversation_id=c.id and p.user_id=(select auth.uid()) and p.participant_role='courier')
+     then coalesce(o.name,'شركة التوصيل')
+     else coalesce((select u.email from auth.users u where u.id=c.courier_user_id),'المندوب') end
+   when c.conversation_type='customer_courier' then
+    case when c.customer_user_id=(select auth.uid())
+     then coalesce((select u.email from auth.users u where u.id=c.courier_user_id),'المندوب')
+     else coalesce((select u.email from auth.users u where u.id=c.customer_user_id),'العميل') end
+   when c.conversation_type='courier_restaurant' then
+    case when c.courier_user_id=(select auth.uid())
+     then coalesce(o.name,'المطعم')
+     else coalesce((select u.email from auth.users u where u.id=c.courier_user_id),'المندوب') end
+   when c.conversation_type='restaurant_customer' then
+    case when c.customer_user_id=(select auth.uid())
+     then coalesce(o.name,'المطعم')
+     else coalesce((select u.email from auth.users u where u.id=c.customer_user_id),'العميل') end
+   when c.conversation_type='company_restaurant' then
+    case when exists(select 1 from public.maaref_conversation_participants p
+       where p.conversation_id=c.id and p.user_id=(select auth.uid()) and p.participant_role='company')
+     then coalesce((select org.name from public.maaref_conversation_participants p
+       join public.organizations org on org.id=p.organization_id
+       where p.conversation_id=c.id and p.participant_role='restaurant' limit 1),'المطعم')
+     else coalesce(o.name,'شركة التوصيل') end
    when c.conversation_type in ('restaurant_platform','delivery_company_platform')
     then case when private.is_platform_admin() then coalesce(o.name,'نشاط على معارف') else 'دعم منصة معارف' end
    else coalesce(o.name,'طرف المحادثة')
