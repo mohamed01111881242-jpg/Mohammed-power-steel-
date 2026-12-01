@@ -139,7 +139,7 @@
 <div class="field"><label>رقم مرجعي (اختياري)</label><input name="reference" maxlength="120" placeholder="رقم إيصال أو مرجع"></div>
 <div class="field" style="align-self:end"><button type="submit">حفظ الحركة المالية</button></div>
 </form><div id="financeFormStatus" class="muted"></div></div>
-<div class="exec-panel"><div class="section-head"><h3>آخر الحركات المالية</h3><span class="muted">يمكن إلغاء الحركة الخاطئة دون حذف أثرها</span></div><div id="financeEntriesList"><div class="empty">جارٍ تحميل السجل المالي...</div></div></div>
+<div class="exec-panel"><div class="section-head"><h3>آخر الحركات المالية</h3><span class="muted">يمكن إلغاء الحركة الخاطئة دون حذف أثرها</span></div><div id="financeEntriesList"><div class="empty">جارٍ تحميل السجل المالي...</div></div><div class="exec-panel" style="margin-top:14px"><div class="section-head"><h3>حصة معارف من خدمات التوصيل</h3><span class="pill">مراجعة مدير المنصة</span></div><p class="muted">تظهر حصة المنصة 5% بعد اكتمال التوصيل ومراجعة شركة التوصيل. اعتماد هذا القيد يثبت مستحقات المنصة في الدفتر المالي.</p><div id="platformDeliveryFees" class="list">جارٍ تحميل مستحقات التوصيل...</div></div></div>
 </div></section>
 <section class="page" id="settings"><div class="section-head"><h2>إعدادات المنصة</h2></div><div class="card"><h3>حالة الاتصال</h3><p><span class="pill">اتصال Supabase مضاف</span></p><p class="muted">تسجيل الهاتف والأنشطة والطلبات والعروض وقوائم المطاعم ومناطق التوصيل والاشتراكات تستخدم قاعدة بيانات Supabase المشتركة.</p><h3>قنوات التواصل</h3><p class="muted">واتساب هو قناة التواصل الأساسية المخطط لها. لم يتم توصيل WhatsApp Business Cloud API أو تشغيل رسائل آلية في هذه النسخة.</p><h3>حماية البيانات</h3><p class="muted">لا تدخل بيانات حساسة غير لازمة. صلاحيات الوصول تحكمها سياسات قاعدة البيانات، وما زالت مراجعة الأمان الشاملة والاختبارات التشغيلية مطلوبة.</p></div></section>
 <div class="notice">تنبيه: تسجيل الدخول وملفات الأنشطة والاشتراكات متصلة بـ Supabase. تظل بعض التكاملات الخارجية والاختبارات التشغيلية قيد الاستكمال. لم يتم توصيل WhatsApp Business API أو بوابة الدفع بعد.</div>
@@ -274,6 +274,8 @@ async function loadFinanceDashboard(){
  $('#financeBreakdown').innerHTML=breakdown.map(x=>'<div class="exec-hrow"><span>'+x[0]+'</span><div class="exec-track"><div class="exec-fill" style="width:'+Math.max(0,x[1])/bmax*100+'%"></div></div><strong>'+financeFmt(x[1])+'</strong></div>').join('');
  const rows=financeRows.slice(0,30);
  $('#financeEntriesList').innerHTML=rows.length?rows.map(x=>'<div class="finance-entry-row"><div><strong>'+safeText(x.description)+'</strong><div class="muted">'+safeText(x.category)+' · '+safeText(x.entry_date)+(x.reference?' · '+safeText(x.reference):'')+'</div></div><span class="finance-type '+x.entry_type+'">'+(x.entry_type==='income'?'إيراد':'مصروف')+'</span><strong>'+financeFmt(x.amount_egp)+' ج</strong><span class="pill">'+(x.status==='posted'?'مسجل':'ملغي')+'</span>'+(x.status==='posted'?'<button class="btn-light" data-finance-void="'+safeText(x.id)+'">إلغاء الحركة</button>':'—')+'</div>').join(''):'<div class="empty">لا توجد حركات مالية مسجلة بعد. ابدأ بإضافة أول مصروف أو عمولة محصلة.</div>';
+ const {data:platformFees,error:platformFeesError}=await cloud.rpc('list_pending_platform_delivery_fees');
+ $('#platformDeliveryFees').innerHTML=platformFeesError?'<div class="notice">تعذر تحميل حصة التوصيل: '+safeText(platformFeesError.message)+'</div>':(platformFees||[]).map(x=>'<article class="finance-entry-row"><div><strong>'+safeText(x.company_name||'شركة توصيل')+'</strong><div class="muted">طلب '+safeText(x.delivery_request_id)+' · '+safeText(x.description||'')+'</div></div><strong>'+financeFmt(x.amount_egp)+' جنيه</strong><span class="pill">قيد المراجعة</span><button type="button" data-platform-fee="'+safeText(x.delivery_request_id)+'" data-decision="approved">اعتماد</button><button type="button" class="btn-light" data-platform-fee="'+safeText(x.delivery_request_id)+'" data-decision="rejected">رفض</button></article>').join('')||'<div class="empty">لا توجد حصص توصيل معلقة للمراجعة.</div>';
  access.classList.add('hidden');dash.classList.remove('hidden');$('#financeUpdatedAt').textContent='آخر تحديث: '+new Date().toLocaleString('ar-EG');
 }
 $('#financeRefreshBtn')?.addEventListener('click',loadFinanceDashboard);
@@ -283,6 +285,14 @@ $('#financeEntryForm')?.addEventListener('submit',async e=>{
  const {error}=await cloud.from('platform_financial_entries').insert({entry_type:d.entry_type,category:d.category,description:d.description.trim(),amount_egp:Number(d.amount_egp),entry_date:d.entry_date,reference:d.reference||null});
  if(error){status.textContent='لم يتم الحفظ: '+error.message;return;}
  status.textContent='تم حفظ الحركة المالية.';form.reset();form.elements.entry_date.value=new Date().toISOString().slice(0,10);await loadFinanceDashboard();
+});
+$('#platformDeliveryFees')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-platform-fee]');if(!b)return;
+ const decision=b.dataset.decision;
+ if(!confirm(decision==='approved'?'اعتماد حصة معارف من أجرة التوصيل؟':'رفض حصة معارف لهذه المهمة؟'))return;
+ const {error}=await cloud.rpc('review_platform_delivery_fee',{p_delivery_request_id:b.dataset.platformFee,p_decision:decision});
+ if(error){alert('تعذر مراجعة الحصة: '+error.message);return;}
+ await loadFinanceDashboard();
 });
 $('#financeEntriesList')?.addEventListener('click',async e=>{
  const b=e.target.closest('[data-finance-void]');if(!b)return;if(!confirm('تأكيد إلغاء هذه الحركة؟ ستبقى محفوظة في السجل ولن تدخل في الحسابات.'))return;
