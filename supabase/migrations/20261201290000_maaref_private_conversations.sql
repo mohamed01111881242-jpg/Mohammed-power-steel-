@@ -1,0 +1,255 @@
+-- Private, role-scoped conversations for the seven approved Maaref communication channels.
+create table if not exists public.maaref_conversations(
+ id uuid primary key default gen_random_uuid(),
+ conversation_type text not null check(conversation_type in
+  ('company_courier','courier_restaurant','customer_courier','company_restaurant',
+   'restaurant_customer','restaurant_platform','delivery_company_platform')),
+ service_request_id uuid references public.service_requests(id) on delete set null,
+ organization_id uuid references public.organizations(id) on delete restrict,
+ customer_user_id uuid references auth.users(id) on delete restrict,
+ courier_user_id uuid references auth.users(id) on delete restrict,
+ created_by uuid not null references auth.users(id) on delete restrict,
+ created_at timestamptz not null default now(),
+ last_message_at timestamptz not null default now()
+);
+create index if not exists maaref_conversations_recent_idx on public.maaref_conversations(last_message_at desc);
+create table if not exists public.maaref_conversation_participants(
+ conversation_id uuid not null references public.maaref_conversations(id) on delete cascade,
+ user_id uuid references auth.users(id) on delete cascade,
+ organization_id uuid references public.organizations(id) on delete cascade,
+ participant_role text not null check(participant_role in ('company','courier','restaurant','customer','platform')),
+ last_read_at timestamptz,
+ joined_at timestamptz not null default now(),
+ check(user_id is not null or participant_role='platform'),
+ unique(conversation_id,user_id,participant_role)
+);
+create index if not exists maaref_chat_participant_user_idx on public.maaref_conversation_participants(user_id,conversation_id);
+create table if not exists public.maaref_chat_messages(
+ id uuid primary key default gen_random_uuid(),
+ conversation_id uuid not null references public.maaref_conversations(id) on delete cascade,
+ sender_user_id uuid not null references auth.users(id) on delete restrict,
+ body text not null check(length(trim(body)) between 1 and 5000),
+ attachment_url text,
+ attachment_name text,
+ created_at timestamptz not null default now(),
+ edited_at timestamptz
+);
+create index if not exists maaref_chat_messages_recent_idx on public.maaref_chat_messages(conversation_id,created_at desc);
+alter table public.maaref_conversations enable row level security;
+alter table public.maaref_conversation_participants enable row level security;
+alter table public.maaref_chat_messages enable row level security;
+revoke all on public.maaref_conversations,public.maaref_conversation_participants,public.maaref_chat_messages from public,anon,authenticated;
+
+create or replace function private.can_access_maaref_conversation(p_conversation_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $$
+ select exists(select 1 from public.maaref_conversation_participants p
+  where p.conversation_id=p_conversation_id and p.user_id=(select auth.uid()))
+ or (private.is_platform_admin() and exists(
+  select 1 from public.maaref_conversations c where c.id=p_conversation_id
+   and c.conversation_type in ('restaurant_platform','delivery_company_platform')));
+$$;
+
+create or replace function public.create_maaref_conversation(
+ p_type text,p_service_request_id uuid default null,
+ p_target_organization_id uuid default null,p_target_user_id uuid default null
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid; v_user uuid:=auth.uid(); v_customer uuid; v_courier uuid;
+ v_org uuid; v_restaurant uuid; v_company uuid; v_kind text;
+begin
+ if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if p_type not in ('company_courier','courier_restaurant','customer_courier','company_restaurant',
+  'restaurant_customer','restaurant_platform','delivery_company_platform') then
+  raise exception 'Invalid conversation type';
+ end if;
+
+ if p_type='company_courier' then
+  v_company:=p_target_organization_id;v_courier:=p_target_user_id;
+  if v_company is null or v_courier is null or not private.is_org_member(v_company)
+   or not exists(select 1 from public.organizations where id=v_company and account_type='delivery_company')
+   or not exists(select 1 from public.memberships where organization_id=v_company and user_id=v_courier) then
+   raise exception 'Company and courier relationship not authorized' using errcode='42501'; end if;
+  v_org:=v_company;
+ elsif p_type='courier_restaurant' then
+  v_courier:=v_user;
+  select r.created_by,r.organization_id,a.provider_organization_id into v_customer,v_restaurant,v_company
+   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   where r.id=p_service_request_id and a.courier_user_id=v_user
+   order by a.created_at desc limit 1;
+  if v_restaurant is null or (p_target_organization_id is not null and p_target_organization_id<>v_restaurant) then
+   raise exception 'Courier is not assigned to this restaurant order' using errcode='42501'; end if;
+  v_org:=v_restaurant;
+ elsif p_type='customer_courier' then
+  select r.created_by,a.courier_user_id,a.provider_organization_id into v_customer,v_courier,v_company
+   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   where r.id=p_service_request_id and r.created_by=v_user
+   order by a.created_at desc limit 1;
+  if v_courier is null or (p_target_user_id is not null and p_target_user_id<>v_courier) then
+   raise exception 'Customer can chat only with the courier assigned to their order' using errcode='42501'; end if;
+ elsif p_type='company_restaurant' then
+  v_company:=p_target_organization_id;
+  select r.organization_id,r.created_by,a.courier_user_id into v_restaurant,v_customer,v_courier
+   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   where r.id=p_service_request_id and a.provider_organization_id=v_company
+   order by a.created_at desc limit 1;
+  if v_company is null or not private.is_org_member(v_company) or v_restaurant is null
+   or not exists(select 1 from public.organizations where id=v_restaurant and account_type='restaurant') then
+   raise exception 'Company and restaurant are not linked by this delivery' using errcode='42501'; end if;
+  v_org:=v_company;
+ elsif p_type='restaurant_customer' then
+  select r.organization_id,r.created_by,a.courier_user_id,a.provider_organization_id
+   into v_restaurant,v_customer,v_courier,v_company
+   from public.service_requests r left join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   where r.id=p_service_request_id and r.organization_id in
+    (select organization_id from public.memberships where user_id=v_user);
+  if v_restaurant is null or not exists(select 1 from public.organizations where id=v_restaurant and account_type='restaurant') then
+   raise exception 'Restaurant can chat only about its own customer order' using errcode='42501'; end if;
+  v_org:=v_restaurant;
+ elsif p_type='restaurant_platform' then
+  v_org:=p_target_organization_id;
+  if v_org is null or not private.is_org_member(v_org)
+   or not exists(select 1 from public.organizations where id=v_org and account_type='restaurant') then
+   raise exception 'Restaurant membership required' using errcode='42501'; end if;
+ elsif p_type='delivery_company_platform' then
+  v_org:=p_target_organization_id;
+  if v_org is null or not private.is_org_member(v_org)
+   or not exists(select 1 from public.organizations where id=v_org and account_type='delivery_company') then
+   raise exception 'Delivery company membership required' using errcode='42501'; end if;
+ end if;
+
+ -- Reuse the active thread for the same relationship/order.
+ select c.id into v_id from public.maaref_conversations c
+ where c.conversation_type=p_type
+  and c.service_request_id is not distinct from p_service_request_id
+  and c.organization_id is not distinct from v_org
+  and c.customer_user_id is not distinct from v_customer
+  and c.courier_user_id is not distinct from v_courier
+ order by c.created_at desc limit 1;
+ if v_id is not null then return v_id; end if;
+
+ insert into public.maaref_conversations(conversation_type,service_request_id,organization_id,
+  customer_user_id,courier_user_id,created_by)
+ values(p_type,p_service_request_id,v_org,v_customer,v_courier,v_user) returning id into v_id;
+
+ if p_type='company_courier' then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  select v_id,m.user_id,v_company,'company' from public.memberships m where m.organization_id=v_company
+  on conflict do nothing;
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  values(v_id,v_courier,v_company,'courier') on conflict do nothing;
+ elsif p_type='courier_restaurant' then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  values(v_id,v_courier,v_company,'courier') on conflict do nothing;
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  select v_id,m.user_id,v_restaurant,'restaurant' from public.memberships m where m.organization_id=v_restaurant
+  on conflict do nothing;
+ elsif p_type='customer_courier' then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,participant_role)
+  values(v_id,v_customer,'customer'),(v_id,v_courier,'courier') on conflict do nothing;
+ elsif p_type='company_restaurant' then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  select v_id,m.user_id,v_company,'company' from public.memberships m where m.organization_id=v_company
+  on conflict do nothing;
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  select v_id,m.user_id,v_restaurant,'restaurant' from public.memberships m where m.organization_id=v_restaurant
+  on conflict do nothing;
+ elsif p_type='restaurant_customer' then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  select v_id,m.user_id,v_restaurant,'restaurant' from public.memberships m where m.organization_id=v_restaurant
+  on conflict do nothing;
+  insert into public.maaref_conversation_participants(conversation_id,user_id,participant_role)
+  values(v_id,v_customer,'customer') on conflict do nothing;
+ elsif p_type='restaurant_platform' then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  select v_id,m.user_id,v_org,'restaurant' from public.memberships m where m.organization_id=v_org
+  on conflict do nothing;
+  insert into public.maaref_conversation_participants(conversation_id,participant_role)
+  values(v_id,'platform') on conflict do nothing;
+ elsif p_type='delivery_company_platform' then
+  insert into public.maaref_conversation_participants(conversation_id,user_id,organization_id,participant_role)
+  select v_id,m.user_id,v_org,'company' from public.memberships m where m.organization_id=v_org
+  on conflict do nothing;
+  insert into public.maaref_conversation_participants(conversation_id,participant_role)
+  values(v_id,'platform') on conflict do nothing;
+ end if;
+ return v_id;
+end;
+$$;
+
+create or replace function public.list_my_maaref_conversations()
+returns table(conversation_id uuid,conversation_type text,service_request_id uuid,
+ organization_id uuid,customer_user_id uuid,courier_user_id uuid,last_message_at timestamptz,
+ unread_count bigint,other_party text)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ return query
+ select c.id,c.conversation_type,c.service_request_id,c.organization_id,c.customer_user_id,
+  c.courier_user_id,c.last_message_at,
+  (select count(*) from public.maaref_chat_messages m
+   where m.conversation_id=c.id and m.sender_user_id<>(select auth.uid())
+    and m.created_at>coalesce(p.last_read_at,'epoch'::timestamptz)),
+  coalesce(o.name,case when c.conversation_type in ('restaurant_platform','delivery_company_platform') then 'دعم منصة معارف' else 'محادثة خدمة' end)
+ from public.maaref_conversations c
+ join public.maaref_conversation_participants p on p.conversation_id=c.id
+ left join public.organizations o on o.id=c.organization_id
+ where p.user_id=(select auth.uid()) or
+  (private.is_platform_admin() and c.conversation_type in ('restaurant_platform','delivery_company_platform'))
+ order by c.last_message_at desc limit 200;
+end;
+$$;
+
+create or replace function public.list_maaref_chat_messages(p_conversation_id uuid,p_before timestamptz default null)
+returns table(id uuid,sender_user_id uuid,body text,attachment_url text,attachment_name text,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if not private.can_access_maaref_conversation(p_conversation_id) then
+  raise exception 'Conversation access denied' using errcode='42501'; end if;
+ return query select m.id,m.sender_user_id,m.body,m.attachment_url,m.attachment_name,m.created_at
+ from public.maaref_chat_messages m where m.conversation_id=p_conversation_id
+  and (p_before is null or m.created_at<p_before)
+ order by m.created_at desc limit 100;
+end;
+$$;
+
+create or replace function public.send_maaref_chat_message(
+ p_conversation_id uuid,p_body text,p_attachment_url text default null,p_attachment_name text default null
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;v_body text:=trim(coalesce(p_body,''));
+begin
+ if not private.can_access_maaref_conversation(p_conversation_id) then
+  raise exception 'Conversation access denied' using errcode='42501'; end if;
+ if length(v_body)>5000 or (v_body='' and p_attachment_url is null) then
+  raise exception 'Message must contain text or an attachment'; end if;
+ insert into public.maaref_chat_messages(conversation_id,sender_user_id,body,attachment_url,attachment_name)
+ values(p_conversation_id,(select auth.uid()),coalesce(v_body,''),p_attachment_url,p_attachment_name)
+ returning id into v_id;
+ update public.maaref_conversations set last_message_at=now() where id=p_conversation_id;
+ return v_id;
+end;
+$$;
+
+create or replace function public.mark_maaref_chat_read(p_conversation_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $$
+begin
+ if not private.can_access_maaref_conversation(p_conversation_id) then
+  raise exception 'Conversation access denied' using errcode='42501'; end if;
+ update public.maaref_conversation_participants set last_read_at=now()
+ where conversation_id=p_conversation_id and user_id=(select auth.uid());
+end;
+$$;
+
+revoke all on function public.create_maaref_conversation(text,uuid,uuid,uuid) from public,anon;
+revoke all on function public.list_my_maaref_conversations() from public,anon;
+revoke all on function public.list_maaref_chat_messages(uuid,timestamptz) from public,anon;
+revoke all on function public.send_maaref_chat_message(uuid,text,text,text) from public,anon;
+revoke all on function public.mark_maaref_chat_read(uuid) from public,anon;
+grant execute on function public.create_maaref_conversation(text,uuid,uuid,uuid) to authenticated;
+grant execute on function public.list_my_maaref_conversations() to authenticated;
+grant execute on function public.list_maaref_chat_messages(uuid,timestamptz) to authenticated;
+grant execute on function public.send_maaref_chat_message(uuid,text,text,text) to authenticated;
+grant execute on function public.mark_maaref_chat_read(uuid) to authenticated;
