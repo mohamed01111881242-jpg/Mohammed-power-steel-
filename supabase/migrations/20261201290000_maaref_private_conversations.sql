@@ -351,8 +351,8 @@ as $$
    when c.conversation_type='company_restaurant'
     then coalesce((select o.name from public.maaref_conversation_participants p join public.organizations o on o.id=p.organization_id
       where p.conversation_id=c.id and p.participant_role='restaurant' limit 1),'المطعم')
-   when c.conversation_type in ('restaurant_platform','delivery_company_platform') and private.is_platform_admin()
-    then coalesce(o.name,'نشاط على معارف')
+   when c.conversation_type in ('restaurant_platform','delivery_company_platform')
+    then case when private.is_platform_admin() then coalesce(o.name,'نشاط على معارف') else 'دعم منصة معارف' end
    else coalesce(o.name,'طرف المحادثة')
   end
  from public.maaref_conversations c
