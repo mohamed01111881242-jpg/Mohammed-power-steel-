@@ -160,7 +160,7 @@ $('#externalDeliveryForm').addEventListener('submit',async e=>{
  if(partnerError){note.textContent='تم إنشاء الطلب رقم '+data+'، لكن تعذر قراءة حالة إرساله للشركات: '+partnerError.message;}
  else if(!rows.length){note.textContent='تم إنشاء الطلب رقم '+data+'، لكن لا توجد شركة توصيل شريكة مفعّلة. أضف شركة من قسم الشركات المفضلة والبدائل ثم أنشئ الطلب مرة أخرى.';}
  else{
-  const labels=rows.map(x=>x.company_name+' ('+(x.status==='pending'?'بانتظار رد الشركة':x.status==='accepted'?'قبلت الطلب':x.status==='rejected'?'اعتذرت':'تم إغلاق الطلب')+')');
+  const labels=rows.map(x=>x.company_name+' ('+(x.status==='pending'?'بانتظار رد الشركة':x.status==='accepted'?'قبلت الطلب':x.status==='rejected'?'اعتذرت':x.status==='no_coverage'?'لا تغطي منطقة الاستلام':'تم إغلاق الطلب')+')');
   note.textContent='تم إنشاء الطلب رقم '+data+' وإرساله إلى '+rows.length+' شركة شريكة: '+labels.join('، ')+'. أول شركة تقبل الطلب تتولى تنفيذه، ثم ترشح معارف أقرب مندوب وتترك اعتماد التعيين للشركة.';
  }
  e.currentTarget.reset();$('#externalCity').value=current.organizations.city||'';$('#dropoffCity').value=current.organizations.city||'';
