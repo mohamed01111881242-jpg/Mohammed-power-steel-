@@ -26,7 +26,7 @@
 </div>
 <p class="muted"><a href="./provider.html">العودة إلى بوابة مقدم الخدمة / إدارة الشركة</a></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-delivery-routing.js?v=20261202-1"></script>
 <script>
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
@@ -112,7 +112,7 @@ async function loadTasks(){
  $('#activeCount').textContent=active+' / 2 نشطة';
  $('#tasks').innerHTML=tasks.length?tasks.map(t=>{
   const s=t.assignment_status,action=statusAction(s),privateData=['picked_up','heading_to_customer','delivered'].includes(s),remaining=Math.max(0,45-Math.floor((Date.now()-new Date(t.offered_at).getTime())/1000));
-  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'مهمة توصيل')+'</strong><span class="pill">'+esc(({offered:'بانتظار قبولك',accepted:'مقبول',declined:'مرفوض',heading_to_pickup:'في الطريق للمطعم',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',failed:'تعذر التسليم'}[s]||s))+'</span></div><p><b>الشركة:</b> '+esc(t.provider_name)+'</p><p><b>منطقة الطلب:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+
+  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'مهمة توصيل')+'</strong><span class="pill">'+esc(({offered:'بانتظار قبولك',accepted:'مقبول',declined:'مرفوض',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',failed:'تعذر التسليم'}[s]||s))+'</span></div><p><b>الشركة:</b> '+esc(t.provider_name)+'</p><p><b>منطقة الطلب:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p><div id="courier-map-'+esc(t.delivery_request_id)+'" style="height:250px;width:100%;border-radius:10px;overflow:hidden;margin:10px 0"></div><p class="muted" id="courier-route-info-'+esc(t.delivery_request_id)+'">جارٍ تجهيز الخريطة والمسار...</p>'+
   (s==='offered'?'<p class="notice">متبقي لك '+remaining+' ثانية لقبول المهمة أو الاعتذار. بعد انتهاء المهلة تختفي المهمة من قائمتك وتعود للشركة لإعادة التوزيع.</p><div class="actions"><button data-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+
   (privateData?'<div class="notice" data-handoff="'+esc(t.delivery_request_id)+'">جارٍ تحميل بيانات العميل بعد استلام الطعام...</div>':'')+
   (action?'<div class="actions"><button data-next="'+action[0]+'" data-id="'+esc(t.assignment_id)+'">'+action[1]+'</button>'+(s==='accepted'||s==='heading_to_pickup'||s==='picked_up'||s==='heading_to_customer'?'<button class="light" data-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button>':'')+'</div>':'')+
@@ -122,7 +122,15 @@ async function loadTasks(){
   const id=box.dataset.handoff;const {data:h,error:he}=await db.rpc('get_delivery_handoff',{p_delivery_request_id:id});
   if(he){box.textContent='تعذر تحميل بيانات التسليم: '+he.message;continue;}
   const lat=Number(h.dropoff_latitude),lng=Number(h.dropoff_longitude);
-  box.innerHTML='<strong>بيانات العميل — ظهرت بعد تأكيد استلام الطعام</strong><p>المستلم: '+esc(h.contact_name)+'</p><p>الهاتف: <a href="tel:'+esc(h.contact_phone)+'">'+esc(h.contact_phone)+'</a></p><p>العنوان: '+esc(h.dropoff_address)+'</p><p><a target="_blank" rel="noopener" href="'+esc(h.map_url)+'">افتح موقع العميل على الخريطة</a></p><iframe title="خريطة العميل" loading="lazy" style="width:100%;height:220px;border:0;border-radius:9px" src="https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent([lng-.008,lat-.008,lng+.008,lat+.008].join(','))+'&layer=mapnik&marker='+lat+'%2C'+lng+'"></iframe>';
+  box.innerHTML='<strong>بيانات العميل — ظهرت بعد تأكيد استلام الطعام</strong><p>المستلم: '+esc(h.contact_name)+'</p><p>الهاتف: <a href="tel:'+esc(h.contact_phone)+'">'+esc(h.contact_phone)+'</a></p><p>العنوان: '+esc(h.dropoff_address)+'</p><p><a target="_blank" rel="noopener" href="'+esc(h.map_url)+'">افتح الملاحة إلى العميل</a></p>';
+  try{
+   const here=await MaarefRouting.getCurrentPosition();
+   const routeMap=await MaarefRouting.mountMap('courier-map-'+id,{current:here,dropoff:{lat,lng},from:here,to:{lat,lng},height:'250px'});
+   const info=document.getElementById('courier-route-info-'+id);
+   if(routeMap?.route)info.textContent='المسافة على الطريق: '+routeMap.route.distanceKm.toFixed(1)+' كم · الوقت المتوقع: '+Math.round(routeMap.route.durationMinutes)+' دقيقة (تقديري).';
+   else info.textContent='تعذر حساب الطريق الآن؛ يمكنك فتح الملاحة الخارجية.';
+  }catch(routeError){const info=document.getElementById('courier-route-info-'+id);if(info)info.textContent='اسمح بالموقع لحساب الطريق تلقائيًا: '+routeError.message;}
+  
  }
  const orgId=$('#orgSelect').value;
  const {data:reliability,error:reliabilityError}=await db.rpc('get_my_courier_reliability',{p_organization_id:orgId});
