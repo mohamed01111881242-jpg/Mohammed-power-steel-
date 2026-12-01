@@ -20,9 +20,9 @@ async function sendWhatsApp(phone: string, title: string, body: string, targetPa
   const baseUrl = Deno.env.get("MAAREF_APP_BASE_URL");
   if (!token || !phoneId || !template || !version || !baseUrl) throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
   const url = new URL(targetPath.replace(/^\/+/, ""), baseUrl.endsWith("/") ? baseUrl : baseUrl + "/").toString();
-  const response = await fetch(\`https://graph.facebook.com/\${version}/\${phoneId}/messages\`, {
+  const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
     method: "POST",
-    headers: { "Authorization": \`Bearer \${token}\`, "Content-Type": "application/json" },
+    headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       messaging_product: "whatsapp", recipient_type: "individual", to: phone.replace(/\D/g, ""), type: "template",
       template: { name: template, language: { code: language }, components: [{ type: "body", parameters: [
@@ -30,7 +30,7 @@ async function sendWhatsApp(phone: string, title: string, body: string, targetPa
       ] }] },
     }),
   });
-  if (!response.ok) throw new Error(\`WhatsApp API returned HTTP \${response.status}: \${(await response.text()).slice(0, 400)}\`);
+  if (!response.ok) throw new Error(`WhatsApp API returned HTTP ${response.status}: ${(await response.text()).slice(0, 400)}`);
 }
 
 Deno.serve(async (req) => {
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   try { input = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
 
   if (input.action === "get-config") {
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Authentication required" }, 401);
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data.user) return json({ error: "Invalid session" }, 401);
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
         const pub = Deno.env.get("MAAREF_VAPID_PUBLIC_KEY"), priv = Deno.env.get("MAAREF_VAPID_PRIVATE_KEY"), subject = Deno.env.get("MAAREF_VAPID_SUBJECT");
         if (!pub || !priv || !subject) throw new Error("VAPID secrets are not configured");
         webpush.setVapidDetails(subject, pub, priv);
-        const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: notification.target_path, tag: \`maaref-\${notification.id}\` });
+        const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: notification.target_path, tag: `maaref-${notification.id}` });
         for (const sub of subscriptions) {
           try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } }, payload); }
           catch (error) {
