@@ -1,0 +1,11 @@
+{
+  "name": "منصة معارف",
+  "short_name": "معارف",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./customer.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f8f5",
+  "theme_color": "#123b2c"
+}
