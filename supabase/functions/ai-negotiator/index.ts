@@ -164,6 +164,21 @@ Deno.serve(async (req: Request) => {
       .update({ updated_at: new Date().toISOString() })
       .eq("id", sessionId);
 
+    // Record metadata only; the conversation text remains in the protected negotiation thread.
+    const { error: auditError } = await admin.from("ai_action_log").insert({
+      actor_user_id: user.id,
+      source: "ai-negotiator",
+      action_key: "negotiation.reply",
+      action_label: "رد المفاوض الذكي",
+      status: "completed",
+      risk_level: "medium",
+      requires_approval: false,
+      summary: "تم إنشاء رد تفاوضي إرشادي؛ لا يمثل موافقة أو اتفاقًا ملزمًا.",
+      metadata: { session_id: sessionId, shared_with_other_party: share },
+      completed_at: new Date().toISOString(),
+    });
+    if (auditError) console.error("Negotiation audit insert failed", auditError.message);
+
     return json({ success: true, reply, shared_with_other_party: share });
   } catch (error) {
     console.error("Negotiation function failed", error);
