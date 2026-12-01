@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: request, error: requestError } = await admin.from("service_requests")
-    .select("id,created_by,request_type").eq("id", requestId).maybeSingle();
+    .select("id,created_by,request_type,is_public,status").eq("id", requestId).maybeSingle();
   if (requestError || !request || request.request_type !== "delivery") return json({ error: "طلب التوصيل غير موجود." }, 404);
 
   const isRequester = request.created_by === authData.user.id;
@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
     isCompanyManager = org?.account_type === "delivery_company" &&
       ["owner", "admin", "manager"].includes(String(membership?.member_role ?? ""));
   }
-  if (!isRequester && !isCompanyManager) return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
+  if (!isRequester && !(isCompanyManager && request.is_public === true && request.status === "open")) return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
 
   const { data: route, error: routeError } = await admin.from("delivery_route_details")
     .select("trip_type,pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude")
