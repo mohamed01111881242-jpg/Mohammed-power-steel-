@@ -36,7 +36,7 @@ async function loadOrgs(){
 async function sendCode(){
  if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل التطبيق.',true);return;}
  const email=$('#email').value.trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){authMsg('اكتب بريدًا إلكترونيًا صحيحًا.',true);return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authMsg('اكتب بريدًا إلكترونيًا صحيحًا.',true);return;}
  const button=$('#sendCode');button.disabled=true;button.textContent='جارٍ الإرسال...';
  authMsg('جارٍ إرسال رمز التحقق إلى بريدك...');
  try{
@@ -52,7 +52,7 @@ async function verifyCode(){
  if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد المحاولة.',true);return;}
  const email=$('#email').value.trim().toLowerCase(),token=$('#code').value.trim();
  if(!sentTo||email!==sentTo){authMsg('أرسل الرمز إلى البريد الحالي أولًا.',true);return;}
- if(!/^\\d{6}$/.test(token)){authMsg('اكتب رمز التحقق المكوّن من 6 أرقام.',true);return;}
+ if(!/^\d{6}$/.test(token)){authMsg('اكتب رمز التحقق المكوّن من 6 أرقام.',true);return;}
  const button=$('#verifyCode');button.disabled=true;button.textContent='جارٍ التأكيد...';
  authMsg('جارٍ التحقق من الرمز...');
  try{
