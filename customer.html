@@ -114,7 +114,7 @@ $('#deliveryUseLocation').addEventListener('click',()=>{
   updateDeliveryMap();
  },()=>{msg.textContent='تعذر تحديد الموقع. اسمح للمتصفح بالموقع أو أدخل الإحداثيات يدويًا.';},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 });
-requestForm').addEventListener('submit',async e=>{
+$('#requestForm').addEventListener('submit',async e=>{
  e.preventDefault();const status=$('#requestStatus');
  if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}
  if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}
