@@ -7,7 +7,7 @@ alter table public.restaurant_menu_items
 
 alter table public.restaurant_menu_items
   add constraint restaurant_menu_items_addons_check
-  check (jsonb_typeof(addons) = 'array' and jsonb_array_length(addons) <= 20);
+  check (case when jsonb_typeof(addons) = 'array' then jsonb_array_length(addons) <= 20 else false end);
 
 comment on column public.restaurant_menu_items.addons is
   'Optional list of customer-selectable add-ons for this menu item; each entry is a short text label.';
