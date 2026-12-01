@@ -208,8 +208,8 @@ begin
 end;
 $$;
 
-revoke all on function public.start_organization_trial(uuid, text) from public;
-grant execute on function public.start_organization_trial(uuid, text) to authenticated;
+revoke all on function public.start_organization_trial(uuid, text) from public, anon, authenticated;
+-- Paid-plan trials are disabled by the current platform policy.
 
 create or replace function public.get_organization_subscription_access(p_organization_id uuid)
 returns jsonb
