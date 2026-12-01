@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><title>معارف | بوابة المندوب</title>
+<style>
+:root{--green:#176b4a;--dark:#123b2c;--bg:#f4f8f5;--ink:#1c2c23;--muted:#6c7c73;--line:#e1eae4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select{font:inherit}button{border:0;border-radius:10px;padding:10px 15px;background:var(--green);color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}.light{background:#e8f2ec;color:var(--green)}.wrap{max-width:900px;margin:auto;padding:18px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}.muted{color:var(--muted);font-size:13px}.field{display:grid;gap:5px;margin:9px 0}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.notice{background:#fff8e8;border:1px solid #f0e1bc;border-radius:10px;padding:11px;font-size:13px}.pill{display:inline-block;background:#e7f2eb;color:var(--green);padding:3px 9px;border-radius:30px;font-size:12px}.hidden{display:none!important}.task{border:1px solid var(--line);border-radius:13px;padding:14px;background:white}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}a{color:var(--green)}@media(max-width:600px){.wrap{padding:12px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
+<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">سجّل ببريدك الإلكتروني. يجب أن يكون حسابك عضوًا في شركة توصيل مسجلة على معارف.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" placeholder="name@gmail.com"></div><div class="field"><label>رمز التحقق</label><input id="code" inputmode="numeric" maxlength="6" placeholder="••••••"></div></div><div class="actions"><button id="sendCode" type="button">إرسال الرمز</button><button id="verifyCode" type="button" class="light">تأكيد الدخول</button></div><p id="authStatus" class="notice">أدخل بريدك الإلكتروني لإرسال رمز التحقق.</p></section>
+<div id="workspace" class="hidden">
+<section class="card"><h3>حالة العمل والموقع</h3><div class="field"><label>شركة التوصيل</label><select id="orgSelect"></select></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
+<section class="card"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
+</div>
+<p class="muted"><a href="./provider.html">العودة إلى بوابة مقدم الخدمة / إدارة الشركة</a></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let user=null,orgs=[],tasks=[],sentTo='';
+function authMsg(t,bad=false){$('#authStatus').textContent=t;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
+async function loadOrgs(){
+ const {data,error}=await db.from('memberships').select('organization_id,organizations(id,name,account_type)').eq('user_id',user.id);
+ if(error){authMsg('تعذر تحميل عضوياتك: '+error.message,true);return;}
+ orgs=(data||[]).map(x=>x.organizations).filter(x=>x&&x.account_type==='delivery_company');
+ if(!orgs.length){authMsg('هذا الحساب ليس عضوًا في شركة توصيل على معارف. اطلب من مسؤول الشركة إضافتك أولًا.',true);return;}
+ $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
+ $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');await loadTasks();
+}
+async function sendCode(){
+ const email=$('#email').value.trim().toLowerCase();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authMsg('اكتب بريدًا إلكترونيًا صحيحًا.',true);return;}
+ authMsg('جارٍ إرسال رمز التحقق...');
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+ if(error){authMsg('تعذر إرسال الرمز: '+error.message,true);return;}
+ sentTo=email;authMsg('تم طلب إرسال الرمز. افحص البريد الوارد والرسائل غير المرغوب فيها.');
+}
+async function verifyCode(){
+ const email=$('#email').value.trim().toLowerCase(),token=$('#code').value.trim();
+ if(email!==sentTo||!/^\d{6}$/.test(token)){authMsg('أرسل الرمز إلى البريد الحالي واكتب 6 أرقام.',true);return;}
+ authMsg('جارٍ التحقق...');
+ const {error}=await db.auth.verifyOtp({email,token,type:'email'});
+ if(error){authMsg('لم يتم قبول الرمز: '+error.message,true);return;}
+}
+function getLocation(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('المتصفح لا يدعم تحديد الموقع'));navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),reject,{enableHighAccuracy:true,timeout:12000,maximumAge:60000});});}
+async function setAvailability(on){
+ const orgId=$('#orgSelect').value;if(!orgId)return;
+ let pos={lat:null,lng:null};
+ if(on){try{pos=await getLocation();}catch(e){alert('اسمح للموقع بالوصول إلى موقعك لتفعيل التوفر: '+e.message);return;}}
+ const {error}=await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
+ if(error){alert('تعذر تحديث حالتك: '+error.message);return;}
+ $('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';alert(on?'تم تفعيل التوفر وتحديث موقعك.':'تم إيقاف استقبال المهام.');
+}
+function statusAction(a){
+ if(a==='accepted')return ['heading_to_pickup','توجه إلى المطعم'];
+ if(a==='heading_to_pickup')return ['picked_up','تأكيد استلام الطعام'];
+ if(a==='picked_up')return ['heading_to_customer','في الطريق إلى العميل'];
+ if(a==='heading_to_customer')return ['delivered','تأكيد التسليم'];
+ return null;
+}
+async function loadTasks(){
+ const {data,error}=await db.rpc('list_my_delivery_tasks');
+ if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
+ tasks=data||[];
+ const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
+ $('#activeCount').textContent=active+' / 2 نشطة';
+ $('#tasks').innerHTML=tasks.length?tasks.map(t=>{
+  const s=t.assignment_status,action=statusAction(s),privateData=['picked_up','heading_to_customer','delivered'].includes(s);
+  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'مهمة توصيل')+'</strong><span class="pill">'+esc(({offered:'بانتظار قبولك',accepted:'مقبول',declined:'مرفوض',heading_to_pickup:'في الطريق للمطعم',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',failed:'تعذر التسليم'}[s]||s))+'</span></div><p><b>الشركة:</b> '+esc(t.provider_name)+'</p><p><b>منطقة الطلب:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+
+  (s==='offered'?'<p class="notice">أمامك 45 ثانية لقبول المهمة أو الاعتذار. بعد انتهاء المهلة تعود للشركة لإعادة التوزيع.</p><div class="actions"><button data-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+
+  (privateData?'<div class="notice" data-handoff="'+esc(t.delivery_request_id)+'">جارٍ تحميل بيانات العميل بعد استلام الطعام...</div>':'')+
+  (action?'<div class="actions"><button data-next="'+action[0]+'" data-id="'+esc(t.assignment_id)+'">'+action[1]+'</button>'+(s==='accepted'||s==='heading_to_pickup'||s==='picked_up'||s==='heading_to_customer'?'<button class="light" data-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button>':'')+'</div>':'')+
+  '</article>';
+ }).join(''):'<p class="muted">لا توجد مهام مسندة إليك حاليًا. فعّل التوفر ليتم ترشيحك.</p>';
+ for(const box of document.querySelectorAll('[data-handoff]')){
+  const id=box.dataset.handoff;const {data:h,error:he}=await db.rpc('get_delivery_handoff',{p_delivery_request_id:id});
+  if(he){box.textContent='تعذر تحميل بيانات التسليم: '+he.message;continue;}
+  const lat=Number(h.dropoff_latitude),lng=Number(h.dropoff_longitude);
+  box.innerHTML='<strong>بيانات العميل — ظهرت بعد تأكيد استلام الطعام</strong><p>المستلم: '+esc(h.contact_name)+'</p><p>الهاتف: <a href="tel:'+esc(h.contact_phone)+'">'+esc(h.contact_phone)+'</a></p><p>العنوان: '+esc(h.dropoff_address)+'</p><p><a target="_blank" rel="noopener" href="'+esc(h.map_url)+'">افتح موقع العميل على الخريطة</a></p><iframe title="خريطة العميل" loading="lazy" style="width:100%;height:220px;border:0;border-radius:9px" src="https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent([lng-.008,lat-.008,lng+.008,lat+.008].join(','))+'&layer=mapnik&marker='+lat+'%2C'+lng+'"></iframe>';
+ }
+}
+async function respond(id,decision){
+ const {error}=await db.rpc('respond_to_delivery_assignment',{p_assignment_id:id,p_decision:decision});
+ if(error){alert('تعذر تسجيل الرد: '+error.message);return;}
+ await loadTasks();
+}
+async function nextStatus(id,status){
+ const {error}=await db.rpc('update_delivery_assignment_status',{p_assignment_id:id,p_new_status:status});
+ if(error){alert('تعذر تحديث حالة المهمة: '+error.message);return;}
+ await loadTasks();
+}
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-decision]');if(d)respond(d.dataset.id,d.dataset.decision);
+ const n=e.target.closest('[data-next]');if(n)nextStatus(n.dataset.id,n.dataset.next);
+});
+$('#sendCode').addEventListener('click',sendCode);$('#verifyCode').addEventListener('click',verifyCode);
+$('#availableBtn').addEventListener('click',()=>setAvailability(true));$('#unavailableBtn').addEventListener('click',()=>setAvailability(false));$('#refreshTasks').addEventListener('click',loadTasks);
+$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
+db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)loadOrgs();});
+db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadOrgs();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+</script></body></html>
