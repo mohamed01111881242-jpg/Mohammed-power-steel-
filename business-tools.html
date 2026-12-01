@@ -79,6 +79,7 @@
 <script>
 const URL="https://llkxjglbxxsrhagjfhqx.supabase.co",KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase.createClient(URL,KEY),$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.MAAREF_AI_DB=db;
 let user=null,orgs=[],current=null;
 const say=(s,bad=false)=>{$('#authStatus').textContent=s;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';};
 async function signIn(){const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(!email||!password){say('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}say('جارٍ تسجيل الدخول...');const {data,error}=await db.auth.signInWithPassword({email,password});if(error){say('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user;await boot();}
@@ -217,4 +218,5 @@ $('#areaCancel').addEventListener('click',resetArea);
 $('#areaList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!current||!roleCanManage(current))return;const id=b.dataset.editArea||b.dataset.toggleArea||b.dataset.deleteArea,row=(window.areaRows||[]).find(x=>x.id===id);if(!row)return;if(b.dataset.editArea){$('#areaId').value=row.id;$('#areaCity').value=row.city;$('#areaDistrict').value=row.district||'';$('#areaType').value=row.service_type;$('#areaFee').value=row.base_fee_egp;$('#areaMinutes').value=row.estimated_minutes||'';return;}if(b.dataset.toggleArea){const {error}=await db.from('delivery_service_areas').update({is_active:b.dataset.active!=='true'}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();return;}if(b.dataset.deleteArea&&confirm('حذف منطقة التوصيل نهائيًا؟')){const {error}=await db.from('delivery_service_areas').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();}});
 $('#signIn').addEventListener('click',signIn);$('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});db.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)boot();});db.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)boot();else{$('#app').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
+<script src="./maaref-ai-widget.js?v=20261202-1"></script>
 </body></html>
