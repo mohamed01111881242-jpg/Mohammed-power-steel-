@@ -9,7 +9,8 @@
  const OSRM_BASE='https://router.project-osrm.org';
  let leafletPromise=null;
  const maps=new Map();
- const routeCache=new Map();\n const ROUTE_CACHE_MS=10*60*1000;
+ const routeCache=new Map();
+ const ROUTE_CACHE_MS=10*60*1000;
  function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
