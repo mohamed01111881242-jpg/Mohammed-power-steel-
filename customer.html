@@ -116,7 +116,7 @@ $('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[dat
 $('#restaurantMenuList').addEventListener('click',e=>{
  const b=e.target.closest('[data-order-item]');if(!b)return;
  const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
- const card=b.closest('.card'),selected=[...card.querySelectorAll('input[data-addon]:checked')].map(x=>x.value),quantity=Math.max(1,Math.min(50,Number(card.querySelector('[data-item-quantity]')?.value)||1));
+ const card=b.closest('.item'),selected=[...card.querySelectorAll('input[data-addon]:checked')].map(x=>x.value),quantity=Math.max(1,Math.min(50,Number(card.querySelector('[data-item-quantity]')?.value)||1));
  $('#requestKind').value='food_order';$('#requestCity').value=restaurant.city||'';
  $('#requestDetails').value='المطعم: '+restaurant.name+'\nالصنف: '+item.name+'\nالكمية: '+quantity+'\nالسعر الأساسي للوحدة: '+Number(item.price_egp||0).toFixed(2)+' جنيه\nالإضافات: '+(selected.join('، ')||'بدون إضافات')+'\nيرجى تأكيد التوفر والإجمالي ووقت التوصيل.';
  $('#request').scrollIntoView({behavior:'smooth'});
