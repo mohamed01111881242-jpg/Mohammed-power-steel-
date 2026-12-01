@@ -12,7 +12,7 @@
 <body>
 <div class="layout">
 <aside class="side"><div class="brand">🛠 منصة المعارف<small>بوابة مقدم الخدمة</small></div>
-<nav class="nav"><button class="active" data-page="home">الرئيسية</button><button data-page="requests">الطلبات المناسبة</button><button data-page="offers">عروضي</button><button data-page="negotiation">التفاوض الذكي</button><button data-page="profile">ملف نشاطي</button></nav>
+<nav class="nav"><button class="active" data-page="home">الرئيسية</button><button data-page="requests">الطلبات المناسبة</button><button data-page="offers">عروضي</button><button data-page="negotiation">التفاوض الذكي</button><button data-page="profile">ملف نشاطي</button><button data-page="delivery">إدارة التوصيل</button></nav>
 <div class="side-note">هذه مساحة العمل الخاصة بمقدم الخدمة، وليست لوحة إدارة المنصة.</div></aside>
 <main class="main"><header class="top"><div><strong>مساحة مقدم الخدمة</strong><br><small id="subtitle">طلبات مناسبة، عروض أسعار، واتفاقات</small></div><div class="top-actions"><span class="pill">حساب مقدم خدمة</span><button class="light" id="signOut" type="button">خروج</button></div></header>
 <div class="wrap">
@@ -38,7 +38,7 @@
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="requests">شوف الطلبات المناسبة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
 <section class="page" id="requests"><div class="head"><h2>الطلبات المناسبة لنشاطك</h2><button class="light" id="refreshMatches">تحديث الطلبات</button></div><div class="card"><div class="field"><label>اختر النشاط</label><select id="requestOrg"></select></div><p class="muted">تُحدد المطابقة حسب تخصص النشاط والمنطقة وفق بيانات الطلب.</p></div><div id="matchedRequests" class="list"><div class="empty">اختر نشاطًا لعرض الطلبات المناسبة.</div></div></section>
-<section class="page" id="offers"><div class="head"><h2>عروض الأسعار التي أرسلتها</h2><button class="light" id="refreshOffers">تحديث</button></div><div id="myOffers" class="list"></div></section>
+<section class="page" id="delivery"><div class="head"><h2>توزيع مهام التوصيل</h2><button class="light" id="refreshDeliveryDispatch">تحديث المهام</button></div><div class="notice">النظام يقترح المندوبين المتاحين حسب حداثة الموقع وعدد المهام النشطة، ومسؤول الشركة يعتمد التعيين. الحد الأقصى للمندوب طلبان نشطان، ومهلة القبول 45 ثانية. لا تظهر بيانات العميل للمندوب إلا بعد تأكيد استلام الطعام.</div><div id="deliveryDispatchList" class="list"><div class="empty">جارٍ تحميل مهام التوصيل المقبولة.</div></div><p class="muted">بوابة المندوب: <a href="./courier.html">افتح شاشة المندوب</a></p></section><section class="page" id="offers"><div class="head"><h2>عروض الأسعار التي أرسلتها</h2><button class="light" id="refreshOffers">تحديث</button></div><div id="myOffers" class="list"></div></section>
 <section class="page" id="negotiation"><div class="head"><h2>المفاوض الذكي</h2><button class="light" id="refreshNegotiations">تحديث الجلسات</button></div><div class="notice">اكتب للمفاوض ما تريد توضيحه أو التفاوض عليه. رسالتك خاصة بك افتراضيًا، ولا تُشارك مع العميل إلا إذا اخترت السماح بالمشاركة. الاتفاق لا يصبح نهائيًا إلا بعد موافقة الطرفين على نفس الشروط.</div><div id="negotiationList" class="list"></div></section>
 <section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div class="card"><h3>أدوات المطاعم وشركات التوصيل</h3><p class="muted">إدارة قائمة الطعام والأسعار للمطاعم، أو مناطق التغطية ورسوم التوصيل لشركات التوصيل.</p><a href="./business-tools.html"><button type="button">فتح إدارة المطعم والتوصيل</button></a></div><div id="profileList" class="list"></div></section>
 </div></div></main></div>
@@ -61,7 +61,7 @@ const providerTypes=['company','contractor','workshop','factory','professional',
 const typeNames={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 let user=null,orgs=[],matches=[],offers=[],sessions=[];
 function status(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
-function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('#subtitle').textContent=({home:'ملخص نشاطك',requests:'الطلبات المطابقة لتخصصك ومنطقتك',offers:'عروض الأسعار المرسلة',negotiation:'التفاوض والاتفاقات',profile:'بيانات أنشطتك'}[page]||'مساحة مقدم الخدمة');}
+function go(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('#subtitle').textContent=({home:'ملخص نشاطك',requests:'الطلبات المطابقة لتخصصك ومنطقتك',offers:'عروض الأسعار المرسلة',negotiation:'التفاوض والاتفاقات',profile:'بيانات أنشطتك',delivery:'إدارة وتوزيع مهام التوصيل'}[page]||'مساحة مقدم الخدمة');}
 function ownIds(){return orgs.map(o=>o.id);}
 function fillOrgs(){const opts=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+' — '+esc(typeNames[o.account_type]||o.account_type)+'</option>').join('');['homeOrg','requestOrg'].forEach(id=>{const el=$('#'+id);if(el)el.innerHTML=opts||'<option value="">لا توجد أنشطة مقدمي خدمة مرتبطة بحسابك</option>';});}
 async function loadAll(){
@@ -72,7 +72,7 @@ async function loadAll(){
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  if(!orgs.length){$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
  $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();
- await Promise.all([loadMatches(),loadOffers(),loadNegotiations()]);
+ await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch()]);
  renderProfile();
 }
 async function loadMatches(){
@@ -106,6 +106,37 @@ async function loadOffers(){
   const pickupInfo=o.request?.request_type==='delivery'?'<div class="notice"><strong>بيانات المطعم والطلب للاستلام</strong><p>'+esc(o.request?.details||'راجع تفاصيل الطلب مع المطعم قبل التحرك.')+'</p></div>':'';
   return '<article class="card"><div class="head"><strong>'+esc(o.request?.title||'طلب خدمة')+'</strong><span class="pill">'+({submitted:'مرسل للعميل',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'}[o.status]||esc(o.status))+'</span></div><strong>'+Number(o.price).toLocaleString('ar-EG')+' جنيه</strong><p>'+esc(o.estimated_days??'حسب الاتفاق')+' يوم · '+esc(o.details)+'</p><p class="muted">'+esc(o.request?.city||'')+' · حالة الطلب: '+({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي'}[o.request?.status]||esc(o.request?.status||'غير محدد'))+'</p>'+pickupInfo+handoff+'</article>';
  }).join(''):'<div class="empty">لم ترسل عروض أسعار بعد. افتح الطلبات المناسبة وابدأ بأول عرض.</div>';
+}
+
+async function loadDeliveryDispatch(){
+ const host=$('#deliveryDispatchList');if(!host)return;
+ const companyIds=orgs.filter(o=>o.account_type==='delivery_company').map(o=>o.id);
+ if(!companyIds.length){host.innerHTML='<div class="empty">لا يوجد حساب شركة توصيل مرتبط بحسابك.</div>';return;}
+ const {data,error}=await db.from('offers').select('id,request_id,provider_organization_id,status,price,request:service_requests(id,title,city,request_type,details)').in('provider_organization_id',companyIds).eq('status','accepted').order('updated_at',{ascending:false}).limit(50);
+ if(error){host.innerHTML='<div class="empty">تعذر تحميل مهام التوصيل: '+esc(error.message)+'</div>';return;}
+ const tasks=(data||[]).filter(x=>x.request?.request_type==='delivery');
+ if(!tasks.length){host.innerHTML='<div class="empty">لا توجد مهام توصيل مقبولة تحتاج إلى توزيع حاليًا.</div>';return;}
+ const cards=await Promise.all(tasks.map(async t=>{
+  const {data:couriers,error:ce}=await db.rpc('list_delivery_couriers',{p_delivery_request_id:t.request_id});
+  const list=couriers||[];
+  const suggested=list.filter(x=>x.is_available&&Number(x.active_task_count)<2&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000)
+    .sort((a,b)=>Number(a.active_task_count)-Number(b.active_task_count));
+  const options=list.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.email||x.user_id)+' — '+(x.is_available?'متاح':'غير متاح')+' — '+Number(x.active_task_count)+' مهام نشطة'+(suggested[0]?.user_id===x.user_id?' — ترشيح النظام':'')+'</option>').join('');
+  return '<article class="card"><div class="head"><strong>'+esc(t.request?.title||'طلب توصيل')+'</strong><span class="pill">عرض مقبول</span></div><p class="muted">المنطقة: '+esc(t.request?.city||'غير محددة')+' · رسوم التوصيل: '+Number(t.price||0).toLocaleString('ar-EG')+' جنيه</p><p>'+esc((t.request?.details||'').slice(0,500))+'</p>'+
+   (ce?'<p class="notice">تعذر تحميل فريق المندوبين: '+esc(ce.message)+'</p>':
+   '<div class="field"><label>المندوب المرشح / اختيار الشركة</label><select id="courier-'+esc(t.request_id)+'">'+(options||'<option value="">لا يوجد أعضاء في فريق الشركة</option>')+'</select></div>'+
+   '<p class="muted">'+(suggested.length?'ترشيح النظام: '+esc(suggested[0].email||'مندوب متاح')+' — '+Number(suggested[0].active_task_count)+' طلبات نشطة':'لا يوجد مندوب متاح بموقع حديث وحمولة أقل من طلبين؛ يمكنك اختيار عضو يدويًا إذا كان مناسبًا.')+'</p>'+
+   '<div class="actions"><button type="button" data-assign-delivery="'+esc(t.request_id)+'" '+(!list.length?'disabled':'')+'>اعتماد تعيين المندوب</button><a href="./courier.html">بوابة المندوب</a></div>')+'</article>';
+ }));
+ host.innerHTML=cards.join('');
+}
+async function assignDeliveryCourier(requestId){
+ const el=$('#courier-'+CSS.escape(requestId));const courierId=el?.value;
+ if(!courierId){alert('اختر مندوبًا من فريق الشركة أولًا.');return;}
+ const {error}=await db.rpc('assign_delivery_courier',{p_delivery_request_id:requestId,p_courier_user_id:courierId});
+ if(error){alert('لم يتم تعيين المندوب: '+error.message);return;}
+ alert('تم إرسال المهمة للمندوب. أمامه 45 ثانية للقبول أو الاعتذار.');
+ await loadDeliveryDispatch();
 }
 async function loadNegotiations(){
  const ids=ownIds();if(!ids.length)return;
@@ -152,7 +183,7 @@ $('#sendEmailCode').addEventListener('click',sendProviderEmailCode);$('#resendEm
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();user=null;$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');status('تم تسجيل الخروج.');});
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const offer=e.target.closest('[data-create-offer]');if(offer)createOffer(offer.dataset.createOffer);const assign=e.target.closest('[data-assign-delivery]');if(assign)assignDeliveryCourier(assign.dataset.assignDelivery);});
-$('#refreshMatches').addEventListener('click',loadMatches);$('#homeRefresh').addEventListener('click',loadMatches);$('#requestOrg').addEventListener('change',loadMatches);$('#homeOrg').addEventListener('change',loadMatches);$('#refreshOffers').addEventListener('click',loadOffers);$('#refreshNegotiations').addEventListener('click',loadNegotiations);$('#negotiationList').addEventListener('submit',negotiationSubmit);$('#negotiationList').addEventListener('click',e=>{approve(e);proposeAgreement(e);});
+$('#refreshMatches').addEventListener('click',loadMatches);$('#homeRefresh').addEventListener('click',loadMatches);$('#requestOrg').addEventListener('change',loadMatches);$('#homeOrg').addEventListener('change',loadMatches);$('#refreshOffers').addEventListener('click',loadOffers);$('#refreshNegotiations').addEventListener('click',loadNegotiations);$('#refreshDeliveryDispatch')?.addEventListener('click',loadDeliveryDispatch);$('#negotiationList').addEventListener('submit',negotiationSubmit);$('#negotiationList').addEventListener('click',e=>{approve(e);proposeAgreement(e);});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)loadAll();});
 db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadAll();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 if(db){db.channel('provider-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)Promise.all([loadOffers(),loadNegotiations(),loadMatches()]);}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user)Promise.all([loadMatches(),loadOffers()]);}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadNegotiations();}).on('postgres_changes',{event:'*',schema:'public',table:'negotiation_messages'},()=>{if(user)loadNegotiations();}).subscribe();}
