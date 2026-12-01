@@ -221,6 +221,7 @@ async function loadCompanySchedule(){
  else $('#coverageInput').value=(areas.data||[]).map(x=>[x.city,x.area,x.max_concurrent_deliveries||''].join(' | ')).join('\n');
 }
 $('#hoursCompany').addEventListener('change',loadCompanySchedule);
+$('#contractCompany').addEventListener('change',()=>fillCourierContractOptions((window.companyCourierTeam||[]).filter(m=>m.organization_id===$('#contractCompany').value)));
 $('#saveCompanyHours').addEventListener('click',async()=>{
  const id=$('#hoursCompany').value;if(!id)return alert('اختر شركة التوصيل.');
  const {data,error}=await db.rpc('save_organization_weekly_hours',{p_organization_id:id,p_hours:readHoursRows('companyHoursRows')});
