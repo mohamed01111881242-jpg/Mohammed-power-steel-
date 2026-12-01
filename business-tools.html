@@ -33,6 +33,7 @@
 <div class="row"><button class="btn" type="submit" id="externalDeliverySubmit">اطلب مندوب من معارف</button></div>
 <p id="externalDeliveryStatus" class="notice">لن تظهر بيانات العميل للمندوب إلا بعد تأكيد استلام الطعام.</p>
 </form>
+<div class="card"><h3>ساعات استقبال طلبات التوصيل</h3><p class="muted">حدد مواعيد عمل المطعم/الفرع. لن يتم تعيين مندوب لطلب المطعم خارج ساعات التشغيل.</p><div id="restaurantHoursRows" class="grid"></div><div class="row"><button type="button" class="btn" id="saveRestaurantHours">حفظ ساعات المطعم</button></div><p id="restaurantHoursStatus" class="notice">حدد مواعيد العمل ثم احفظها.</p></div>
 </section>
 <section id="partnerPanel" class="card hidden">
 <h2>شركات التوصيل المفضلة والبدائل</h2>
@@ -69,7 +70,31 @@ const say=(s,bad=false)=>{$('#authStatus').textContent=s;$('#authStatus').style.
 async function signIn(){const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(!email||!password){say('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}say('جارٍ تسجيل الدخول...');const {data,error}=await db.auth.signInWithPassword({email,password});if(error){say('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user;await boot();}
 function roleCanManage(o){return ['owner','admin','manager'].includes(o.member_role);}
 async function boot(){if(!user)return;const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,city)').eq('user_id',user.id);if(error){say('تعذر تحميل الأنشطة: '+error.message,true);return;}orgs=(data||[]).filter(x=>x.organizations&&['restaurant','delivery_company'].includes(x.organizations.account_type));$('#authCard').classList.add('hidden');$('#app').classList.remove('hidden');if(!orgs.length){$('#orgInfo').textContent='لا يوجد مطعم أو شركة توصيل مرتبط بهذا الحساب.';$('#orgSelect').innerHTML='';$('#restaurantPanel').classList.add('hidden');$('#deliveryPanel').classList.add('hidden');return;}$('#orgSelect').innerHTML=orgs.map((x,i)=>'<option value="'+i+'">'+esc(x.organizations.name)+' — '+(x.organizations.account_type==='restaurant'?'مطعم':'شركة توصيل')+'</option>').join('');await chooseOrg();}
-async function chooseOrg(){const x=orgs[Number($('#orgSelect').value)||0];if(!x)return;current=x;const o=x.organizations,can=roleCanManage(x);$('#orgInfo').textContent=o.name+' — '+o.city+' — '+(can?'صلاحية إدارة':'صلاحية عرض فقط');$('#roleNotice').classList.toggle('hidden',can);$('#roleNotice').textContent=can?'يمكنك إدارة البيانات.':'حسابك لا يملك صلاحية تعديل بيانات النشاط؛ اطلب من المالك أو المدير منحك دورًا مناسبًا.';$('#menuForm').classList.toggle('hidden',!can);$('#areaForm').classList.toggle('hidden',!can);$('#partnerForm').classList.toggle('hidden',!can);$('#externalDeliveryForm').classList.toggle('hidden',!can);$('#restaurantPanel').classList.toggle('read-only',!can);$('#deliveryPanel').classList.toggle('read-only',!can);$('#restaurantPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#restaurantMenuPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#deliveryPanel').classList.toggle('hidden',o.account_type!=='delivery_company');$('#externalCity').value=o.city||'';if(o.account_type==='restaurant'){await Promise.all([loadMenu(),loadRestaurantPartners()]);$('#partnerPanel').classList.remove('hidden');}else{$('#partnerPanel').classList.add('hidden');await loadAreas();}}
+async function chooseOrg(){const x=orgs[Number($('#orgSelect').value)||0];if(!x)return;current=x;const o=x.organizations,can=roleCanManage(x);$('#orgInfo').textContent=o.name+' — '+o.city+' — '+(can?'صلاحية إدارة':'صلاحية عرض فقط');$('#roleNotice').classList.toggle('hidden',can);$('#roleNotice').textContent=can?'يمكنك إدارة البيانات.':'حسابك لا يملك صلاحية تعديل بيانات النشاط؛ اطلب من المالك أو المدير منحك دورًا مناسبًا.';$('#menuForm').classList.toggle('hidden',!can);$('#saveRestaurantHours').classList.toggle('hidden',!can);$('#areaForm').classList.toggle('hidden',!can);$('#partnerForm').classList.toggle('hidden',!can);$('#externalDeliveryForm').classList.toggle('hidden',!can);$('#restaurantPanel').classList.toggle('read-only',!can);$('#deliveryPanel').classList.toggle('read-only',!can);$('#restaurantPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#restaurantMenuPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#deliveryPanel').classList.toggle('hidden',o.account_type!=='delivery_company');$('#externalCity').value=o.city||'';if(o.account_type==='restaurant'){await Promise.all([loadMenu(),loadRestaurantPartners(),loadRestaurantHours()]);$('#partnerPanel').classList.remove('hidden');}else{$('#partnerPanel').classList.add('hidden');await loadAreas();}}
+const weekNames=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function renderRestaurantHours(){
+ $('#restaurantHoursRows').innerHTML=weekNames.map((d,i)=>'<div class="item"><strong>'+d+'</strong><label class="field">من<input type="time" data-open value="10:00"></label><label class="field">إلى<input type="time" data-close value="23:00"></label><label><input type="checkbox" data-closed '+(i===5?'checked':'')+'> مغلق</label></div>').join('');
+}
+async function loadRestaurantHours(){
+ if(!current||current.organizations.account_type!=='restaurant')return;
+ const {data,error}=await db.rpc('get_restaurant_weekly_hours',{p_restaurant_organization_id:current.organization_id});
+ if(error){$('#restaurantHoursStatus').textContent='تعذر تحميل ساعات المطعم: '+error.message;return;}
+ const rows=data||[];
+ document.querySelectorAll('#restaurantHoursRows .item').forEach((row,i)=>{
+  const v=rows.find(x=>Number(x.weekday)===i);
+  row.querySelector('[data-open]').value=v?String(v.opens_at).slice(0,5):'10:00';
+  row.querySelector('[data-close]').value=v?String(v.closes_at).slice(0,5):'23:00';
+  row.querySelector('[data-closed]').checked=v?!!v.is_closed:true;
+ });
+ $('#restaurantHoursStatus').textContent=rows.length?'تم تحميل جدول تشغيل المطعم.':'لم يتم حفظ ساعات العمل بعد.';
+}
+renderRestaurantHours();
+$('#saveRestaurantHours').addEventListener('click',async()=>{
+ if(!current||!roleCanManage(current))return;
+ const hours=[...document.querySelectorAll('#restaurantHoursRows .item')].map((row,i)=>({weekday:i,opens_at:row.querySelector('[data-open]').value,closes_at:row.querySelector('[data-close]').value,is_closed:row.querySelector('[data-closed]').checked,timezone:'Africa/Cairo'}));
+ const {data,error}=await db.rpc('save_restaurant_weekly_hours',{p_restaurant_organization_id:current.organization_id,p_hours:hours});
+ $('#restaurantHoursStatus').textContent=error?'تعذر حفظ ساعات المطعم: '+error.message:'تم حفظ '+data+' أيام تشغيل.';
+});
 async function loadRestaurantPartners(){
  if(!current||current.organizations.account_type!=='restaurant')return;
  const [directory,partners]=await Promise.all([
