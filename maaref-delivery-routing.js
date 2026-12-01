@@ -1,0 +1,88 @@
+/* Maaref delivery maps and road routing.
+ * Leaflet + OpenStreetMap tiles; OSRM public demo is for development/testing only.
+ * Production must use a contracted or self-hosted routing endpoint with an SLA.
+ */
+(function(){
+ 'use strict';
+ const LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+ const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+ const OSRM_BASE='https://router.project-osrm.org';
+ let leafletPromise=null;
+ const maps=new Map();
+ function loadLeaflet(){
+  if(window.L)return Promise.resolve(window.L);
+  if(leafletPromise)return leafletPromise;
+  leafletPromise=new Promise((resolve,reject)=>{
+   if(!document.querySelector('link[data-maaref-leaflet]')){
+    const link=document.createElement('link');link.rel='stylesheet';link.href=LEAFLET_CSS;link.dataset.maarefLeaflet='1';document.head.appendChild(link);
+   }
+   let script=document.querySelector('script[data-maaref-leaflet]');
+   if(script){script.addEventListener('load',()=>resolve(window.L),{once:true});script.addEventListener('error',reject,{once:true});return;}
+   script=document.createElement('script');script.src=LEAFLET_JS;script.async=true;script.dataset.maarefLeaflet='1';
+   script.onload=()=>window.L?resolve(window.L):reject(new Error('تعذر تحميل مكتبة الخرائط'));
+   script.onerror=()=>reject(new Error('تعذر تحميل مكتبة الخرائط'));document.head.appendChild(script);
+  });
+  return leafletPromise;
+ }
+ function valid(p){return p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))&&Math.abs(Number(p.lat))<=90&&Math.abs(Number(p.lng))<=180;}
+ function point(p){return [Number(p.lat),Number(p.lng)];}
+ function getCurrentPosition(options){
+  return new Promise((resolve,reject)=>{
+   if(!navigator.geolocation)return reject(new Error('تحديد الموقع غير مدعوم على هذا الجهاز'));
+   navigator.geolocation.getCurrentPosition(x=>resolve({lat:x.coords.latitude,lng:x.coords.longitude,accuracy:x.coords.accuracy}),reject,
+    Object.assign({enableHighAccuracy:true,timeout:15000,maximumAge:30000},options||{}));
+  });
+ }
+ async function getRoadRoute(from,to,profile){
+  if(!valid(from)||!valid(to))throw new Error('إحداثيات الاستلام والتسليم غير مكتملة');
+  const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=full&geometries=geojson&steps=true';
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('خدمة حساب الطريق غير متاحة الآن');
+  const data=await response.json(),route=data.routes&&data.routes[0];
+  if(data.code!=='Ok'||!route)throw new Error('لم يتم العثور على طريق صالح بين الموقعين');
+  return {distanceKm:route.distance/1000,durationMinutes:route.duration/60,geometry:route.geometry,steps:route.legs?.[0]?.steps||[],provider:'osrm'};
+ }
+ async function mountMap(containerId,options){
+  const el=document.getElementById(containerId);if(!el)return null;
+  const opts=options||{},L=await loadLeaflet();
+  let map=maps.get(containerId);
+  if(map){map.remove();maps.delete(containerId);}
+  el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
+  map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  const result={map,markers:{},routeLayer:null};
+  const addMarker=(key,p,label,draggable)=>{
+   if(!valid(p))return;
+   if(result.markers[key])map.removeLayer(result.markers[key]);
+   const marker=L.marker(point(p),{draggable:!!draggable}).addTo(map).bindPopup(label||'الموقع');
+   if(draggable&&typeof opts.onPointChange==='function')marker.on('dragend',()=>{const q=marker.getLatLng();opts.onPointChange({lat:q.lat,lng:q.lng});});
+   result.markers[key]=marker;return marker;
+  };
+  if(valid(opts.current))addMarker('current',opts.current,'موقعك الحالي');
+  if(valid(opts.pickup))addMarker('pickup',opts.pickup,'نقطة الاستلام',opts.editable==='pickup');
+  if(valid(opts.dropoff))addMarker('dropoff',opts.dropoff,'نقطة التسليم',opts.editable==='dropoff');
+  if(opts.editable==='pickup'||opts.editable==='dropoff'){
+   map.on('click',e=>opts.onPointChange?.({lat:e.latlng.lat,lng:e.latlng.lng}));
+  }
+  if(valid(opts.from)&&valid(opts.to)){
+   try{
+    const route=await getRoadRoute(opts.from,opts.to,opts.profile||'driving');
+    result.route=route;
+    result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:6,opacity:.85}}).addTo(map);
+    map.fitBounds(result.routeLayer.getBounds().pad(.15));
+   }catch(error){result.routeError=error;}
+  }else{
+   const points=Object.values(result.markers).map(m=>m.getLatLng());
+   if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
+   else if(points.length===1)map.setView(points[0],15);
+  }
+  maps.set(containerId,map);setTimeout(()=>map.invalidateSize(),100);
+  return result;
+ }
+ function navigationUrl(destination,origin){
+  if(!valid(destination))return '';
+  const base='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(Number(destination.lat)+','+Number(destination.lng));
+  return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
+ }
+ window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,navigationUrl,isValidPoint:valid};
+})();
