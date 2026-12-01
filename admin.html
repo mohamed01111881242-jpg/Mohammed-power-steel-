@@ -51,6 +51,7 @@
 <section class="page active" id="home"><div class="welcome"><h1>أهلاً بك في منصة المعارف</h1><p>مكان واحد للشركات والمقاولين والورش والمصانع والمهنيين والموردين والمطاعم وشركات التوصيل والعملاء.</p></div>
 <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · OWNER COMMAND CENTER</div><div class="exec-title">مركز قيادة منصة المعارف</div><p class="exec-sub">نظرة شاملة على نبض المنصة: المستخدمون، الأنشطة، الطلبات، الصفقات، الاشتراكات، الإيرادات، وثقة المجتمع.</p><div class="exec-actions"><button type="button" id="dashboardRefreshBtn">↻ تحديث المؤشرات</button><span class="exec-kicker" id="dashboardUpdatedAt">بانتظار تحميل بيانات الإدارة</span></div></div>
 <div id="executiveDashboard"><div class="exec-lock">تم تفعيل مالك المنصة مسبقًا. سجّل الدخول بالحساب المعتمد لفتح المؤشرات والإدارة المالية.</div></div>
+<div class="exec-panel" style="margin:14px 0"><div class="section-head"><h3>✦ تقرير ذكاء معارف التشغيلي</h3><button type="button" class="btn-light" id="refreshMaarefReport">تحديث التقرير</button></div><p class="muted">مؤشرات القطاعات والطلبات والعروض والتوصيل، مع تنبيهات تشغيلية مبنية على بيانات فعلية.</p><div id="maarefAiReport"><div class="empty">سجّل الدخول لعرض التقرير.</div></div></div>
 <div class="grid">
 <div class="card"><span class="muted">الأنشطة المسجلة</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات الشغل</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروض الأسعار</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">طلبات مفتوحة</span><div class="stat" id="statOpen">0</div></div>
 </div>
@@ -248,9 +249,28 @@ async function loadExecutiveDashboard(){
  const reviewText=approvedReviews.length?'متوسط '+avgRating.toFixed(1)+' من 5 نجوم · '+fmt(approvedReviews.length)+' تقييم معتمد':'لا توجد تقييمات معتمدة حتى الآن';
  host.innerHTML='<div class="exec-metrics">'+metricHtml+'</div><div class="exec-panels">'+bar('نمو الأنشطة الجديدة',monthly(orgs))+bar('حركة الطلبات الجديدة',monthly(reqs))+'</div><div class="exec-panels"><div class="exec-panel"><h3>توزيع قطاعات المنصة</h3><p class="muted">حجم كل قطاع من إجمالي الأنشطة المسجلة</p><div class="exec-hbar">'+typeHtml+'</div></div><div class="exec-panel"><h3>حالة الطلبات</h3><p class="muted">مراحل الطلبات داخل المنصة</p><div class="exec-hbar">'+reqStatus+'</div><div class="notice">معدل قبول العروض: <strong>'+conversion.toFixed(1)+'%</strong> · متوسط التقييم: <strong>'+avgRating.toFixed(1)+'/5</strong></div></div></div><div class="exec-panels"><div class="exec-panel"><h3>الاشتراكات والإيرادات</h3><p class="muted">مؤشرات الاشتراك من لوحة المالك المعتمدة</p><div class="exec-split"><div><div class="metric-value">'+fmt(sub.active_count)+'</div><div class="metric-note">اشتراكات نشطة</div></div><div><div class="metric-value">'+fmt(sub.trial_count)+'</div><div class="metric-note">فترات تجريبية</div></div><div><div class="metric-value">'+fmt(sub.grace_count)+'</div><div class="metric-note">فترة سماح</div></div><div><div class="metric-value">'+fmt(sub.ending_soon_count)+'</div><div class="metric-note">تنتهي خلال 7 أيام</div></div></div><div class="notice">إيراد الاشتراكات لهذا الشهر وفق لوحة الاشتراكات: <strong>'+fmt(sub.paid_revenue_this_month)+' جنيه</strong></div></div><div class="exec-panel"><h3>مؤشر الثقة والجودة</h3><div class="metric-value">'+(avgRating?avgRating.toFixed(1)+'/5':'—')+'</div><p class="muted">'+reviewText+'</p><div class="exec-hbar"><div class="exec-hrow"><span>تقييمات معتمدة</span><div class="exec-track"><div class="exec-fill" style="width:'+(approvedReviews.length?100:0)+'%"></div></div><strong>'+fmt(approvedReviews.length)+'</strong></div><div class="exec-hrow"><span>بانتظار المراجعة</span><div class="exec-track"><div class="exec-fill" style="width:'+(reviews.filter(x=>x.moderation_status==='pending').length?100:0)+'%"></div></div><strong>'+fmt(reviews.filter(x=>x.moderation_status==='pending').length)+'</strong></div></div></div></div><div class="exec-panel"><h3>آخر حركة داخل المنصة</h3><p class="muted">سجل الأحداث المتاح للإدارة</p>'+activity+'</div>';
  $('#dashboardUpdatedAt').textContent='آخر تحديث: '+new Date().toLocaleString('ar-EG');
+ loadMaarefAiReport();
  const unavailable=specs.filter(([table],i)=>results[i].error).map(([table])=>table);
  if(unavailable.length)host.insertAdjacentHTML('beforeend','<div class="notice">بعض المؤشرات غير متاحة بسبب صلاحيات الجداول أو عدم تهيئتها: '+unavailable.join('، ')+' — لن نعرض لها أرقامًا تخمينية.</div>');
 }
+
+async function loadMaarefAiReport(){
+ const host=$('#maarefAiReport');if(!host||!cloudUser)return;
+ host.innerHTML='<div class="empty">جارٍ تجهيز التقرير...</div>';
+ const {data,error}=await cloud.rpc('get_maaref_dashboard_report',{p_organization_id:null});
+ if(error||!data){host.innerHTML='<div class="notice">تعذر تحميل التقرير: '+safeText(error?.message||'غير متاح')+'</div>';return;}
+ const names={professional:'مهنيون',workshop:'ورش',company:'شركات',contractor:'مقاولون',factory:'مصانع',supplier:'موردون',restaurant:'مطاعم',delivery_company:'شركات توصيل',customer:'عملاء'};
+ const sectors=Object.entries(data.organizations_by_sector||{}).map(([k,v])=>'<span class="pill">'+(names[k]||safeText(k))+': '+Number(v).toLocaleString('ar-EG')+'</span>').join(' ');
+ const fmt=v=>Number(v||0).toLocaleString('ar-EG');
+ const insights=[];
+ if(Number(data.requests_open||0)>Number(data.requests_last_30_days||0))insights.push('هناك طلبات مفتوحة متراكمة؛ راجع سرعة استجابة مقدمي الخدمة.');
+ if(Number(data.offers_last_30_days||0)===0&&Number(data.requests_last_30_days||0)>0)insights.push('هناك طلبات جديدة دون عروض خلال آخر 30 يومًا؛ راجع التغطية والتخصصات وتنبيهات مقدمي الخدمة.');
+ if(Number(data.delivery_active||0)>0)insights.push('توجد مهام توصيل نشطة؛ راقب الالتزام بمواعيد الاستلام والتسليم.');
+ if(Number(data.active_partnerships||0)===0)insights.push('لا توجد شراكات توصيل نشطة مرصودة في بيانات التقرير؛ فعّل الشراكات قبل اختبار طلبات المطاعم الخارجية.');
+ host.innerHTML='<div class="exec-metrics">'+[['الأنشطة',data.organizations_total],['الطلبات المفتوحة',data.requests_open],['طلبات آخر 30 يومًا',data.requests_last_30_days],['عروض آخر 30 يومًا',data.offers_last_30_days],['عروض مقبولة',data.offers_accepted],['جلسات تفاوض مفتوحة',data.negotiations_open],['مهام توصيل نشطة',data.delivery_active],['توصيلات مكتملة آخر 30 يومًا',data.delivery_completed_30d]].map(x=>'<div class="metric"><div class="metric-top">'+x[0]+'</div><div class="metric-value">'+fmt(x[1])+'</div></div>').join('')+'</div><h4>توزيع القطاعات</h4><div>'+ (sectors||'لا توجد بيانات قطاعات بعد')+'</div><h4>اقتراحات الذكاء الاصطناعي</h4><ul>'+ (insights.length?insights.map(x=>'<li>'+x+'</li>').join(''):'<li>المؤشرات الحالية لا تعرض تنبيهًا آليًا؛ راجع التقارير دوريًا.</li>')+'</ul><p class="muted">متوسط التقييم العام: '+(data.reviews_avg??'—')+' / 5 · الاشتراكات النشطة: '+fmt(data.subscriptions_active)+'</p>';
+}
+$('#refreshMaarefReport')?.addEventListener('click',loadMaarefAiReport);
+
 $('#dashboardRefreshBtn')?.addEventListener('click',loadExecutiveDashboard);
 
 
