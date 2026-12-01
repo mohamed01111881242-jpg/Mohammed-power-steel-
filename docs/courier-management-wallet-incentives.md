@@ -473,3 +473,6 @@ pending, approved, rejected, cancelled, active, completed, early_return_requeste
 - تم ضبط اسم الطرف الآخر في قائمة المحادثات بحسب دور المستخدم.
 - فحص ثابت لملف JavaScript ناجح، وفحوص الاتساق النصية للمigration ناجحة. هذه ليست بديلًا عن تنفيذ SQL على PostgreSQL أو اختبار RLS بحسابات مختلفة.
 - لم يتم تشغيل أي Migration على مشروع Supabase الحي من هذه الجلسة؛ لا توجد نتيجة تنفيذ مباشرة من قاعدة البيانات تؤكد نجاح النشر.
+
+- تمت مطابقة طابع التعيين الزمني مع المخطط الأساسي: `delivery_courier_assignments.offered_at` (وليس `created_at`).
+- أضيف ملف فحص تمهيدي للقراءة فقط: `supabase/diagnostics/verify_maaref_chat_prerequisites.sql`، للتحقق من الجداول والأعمدة والدوال المطلوبة قبل تشغيل Migration المحادثات.
