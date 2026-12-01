@@ -28,7 +28,7 @@ revoke all on public.delivery_route_quotes from public,anon,authenticated;
 create or replace function public.invalidate_delivery_route_quotes_on_route_change()
 returns trigger
 language plpgsql security definer set search_path=''
-as $
+as $$
 begin
  if old.trip_type is distinct from new.trip_type
     or old.pickup_address is distinct from new.pickup_address
@@ -41,7 +41,7 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 drop trigger if exists invalidate_delivery_route_quotes_on_route_change on public.delivery_route_details;
 create trigger invalidate_delivery_route_quotes_on_route_change
 after update on public.delivery_route_details
@@ -51,7 +51,7 @@ revoke all on function public.invalidate_delivery_route_quotes_on_route_change()
 create or replace function public.validate_offer_delivery_route_quote()
 returns trigger
 language plpgsql security definer set search_path=''
-as $
+as $$
 begin
  if new.delivery_route_quote_id is not null and not exists(
    select 1 from public.delivery_route_quotes q
@@ -64,7 +64,7 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 drop trigger if exists validate_offer_delivery_route_quote on public.offers;
 create trigger validate_offer_delivery_route_quote
 before insert or update of delivery_route_quote_id,request_id,provider_organization_id
