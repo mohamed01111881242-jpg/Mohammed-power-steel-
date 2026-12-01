@@ -42,10 +42,18 @@
 <div id="deliveryHandoffPanel" class="field full hidden">
 <div class="notice"><strong>بيانات استلام الطلب والتوصيل</strong><p class="muted">لن تظهر هذه البيانات لمقدمي الخدمة جميعًا؛ تظهر للعميل وشركة التوصيل التي تقبل الطلب فقط.</p></div>
 <div class="formgrid">
+<div id="parcelPickupFields" class="field full">
+<div class="notice"><strong>بيانات استلام الطرد</strong><p class="muted">يتم تحديد موقع الاستلام تلقائيًا من GPS، ويمكنك تعديل العنوان والإحداثيات.</p></div>
+<div class="field"><label>نوع الرحلة</label><select id="deliveryTripType"><option value="in_city">داخل المدينة</option><option value="intercity">بين المدن والمحافظات</option></select></div>
+<div class="field full"><label>عنوان الاستلام</label><input id="deliveryPickupAddress" maxlength="500" placeholder="عنوان المكان الذي سيستلم منه المندوب الطرد"></div>
+<div class="field"><label>خط عرض الاستلام</label><input id="deliveryPickupLatitude" type="number" step="any" min="-90" max="90"></div>
+<div class="field"><label>خط طول الاستلام</label><input id="deliveryPickupLongitude" type="number" step="any" min="-180" max="180"></div>
+<div class="field full"><button type="button" class="light" id="deliveryUsePickupLocation">حدد موقع الاستلام تلقائيًا من GPS</button></div>
+</div>
 <div class="field"><label>اسم المستلم</label><input id="deliveryContactName" maxlength="120" placeholder="الاسم بالكامل"></div>
 <div class="field"><label>رقم هاتف المستلم</label><input id="deliveryContactPhone" type="tel" maxlength="18" placeholder="رقم للتواصل وقت التوصيل"></div>
 <div class="field full"><label>عنوان التوصيل بالتفصيل</label><input id="deliveryDropoffAddress" maxlength="500" placeholder="اسم الشارع ورقم العقار والدور وعلامة مميزة"></div>
-<div class="field full"><button type="button" class="light" id="deliveryUseLocation">حدد موقعي الحالي على الخريطة</button><p id="deliveryMapStatus" class="muted">اسمح باستخدام موقعك أو أدخل الإحداثيات يدويًا.</p></div>
+<div class="field full"><button type="button" class="light" id="deliveryUseLocation">استخدم موقعي كنقطة التسليم</button><p id="deliveryMapStatus" class="muted">اسمح باستخدام موقعك أو أدخل الإحداثيات يدويًا.</p></div>
 <div class="field"><label>خط العرض</label><input id="deliveryLatitude" type="number" step="any" min="-90" max="90" placeholder="30.0444"></div>
 <div class="field"><label>خط الطول</label><input id="deliveryLongitude" type="number" step="any" min="-180" max="180" placeholder="31.2357"></div>
 <div class="field full"><div id="deliveryMapPreview" role="img" aria-label="خريطة موقع التوصيل" style="width:100%;height:280px;border:1px solid #dce7df;border-radius:12px;overflow:hidden"></div></div>
@@ -89,33 +97,43 @@ $('#searchBtn').addEventListener('click',drawProviders);
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)showStatus('أنت مسجل الدخول بالفعل.');});
 async function updateDeliveryMap(){
- const lat=Number($('#deliveryLatitude').value),lng=Number($('#deliveryLongitude').value);
- if(!window.MaarefRouting?.isValidPoint({lat,lng}))return;
- $('#deliveryMapStatus').textContent='جارٍ تحميل الخريطة...';
+ const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
+ const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
+ if(!MaarefRouting?.isValidPoint(dropoff))return;
+ $('#deliveryMapStatus').textContent='جارٍ تحميل الخريطة وحساب الطريق...';
  try{
-  await MaarefRouting.mountMap('deliveryMapPreview',{dropoff:{lat,lng},editable:'dropoff',zoom:15,
-   onPointChange:p=>{$('#deliveryLatitude').value=p.lat.toFixed(6);$('#deliveryLongitude').value=p.lng.toFixed(6);$('#deliveryMapStatus').textContent='تم تعديل نقطة التسليم على الخريطة.';}});
-  $('#deliveryMapStatus').textContent='تم تحديد نقطة التسليم. يمكنك تحريك العلامة أو الضغط على الخريطة لتعديل الموقع.';
- }catch(e){$('#deliveryMapStatus').textContent='تعذر تحميل الخريطة التفاعلية: '+e.message+' — يمكنك استخدام تحديد الموقع أو إدخال الإحداثيات.';}
+  const hasPickup=MaarefRouting.isValidPoint(pickup);
+  const result=await MaarefRouting.mountMap('deliveryMapPreview',{
+   pickup:hasPickup?pickup:null,dropoff,from:hasPickup?pickup:null,to:hasPickup?dropoff:null,
+   editable:'dropoff',zoom:13,
+   onPointChange:p=>{$('#deliveryLatitude').value=p.lat.toFixed(6);$('#deliveryLongitude').value=p.lng.toFixed(6);updateDeliveryMap();}
+  });
+  if(result?.route)$('#deliveryMapStatus').textContent='المسافة على الطريق: '+result.route.distanceKm.toFixed(1)+' كم · الوقت المتوقع: '+Math.ceil(result.route.durationMinutes)+' دقيقة. السعر النهائي يظهر بعد حساب تعريفة الشركة.';
+  else $('#deliveryMapStatus').textContent=hasPickup?'تم تحديد النقطتين، لكن تعذر حساب الطريق الآن.':'تم تحديد نقطة التسليم. حدّد نقطة الاستلام لعرض المسار والمسافة.';
+ }catch(e){$('#deliveryMapStatus').textContent='تعذر تحميل الخريطة أو حساب الطريق: '+e.message+' — يمكنك إدخال الإحداثيات والمحاولة مرة أخرى.';}
 }
 function refreshDeliveryFields(){
  const active=['food_order','delivery'].includes($('#requestKind').value);
  $('#deliveryHandoffPanel').classList.toggle('hidden',!active);
  ['deliveryContactName','deliveryContactPhone','deliveryDropoffAddress','deliveryLatitude','deliveryLongitude'].forEach(id=>$('#'+id).required=active);
+ $('#parcelPickupFields').classList.toggle('hidden',$('#requestKind').value!=='delivery');
+ ['deliveryPickupAddress','deliveryPickupLatitude','deliveryPickupLongitude'].forEach(id=>$('#'+id).required=$('#requestKind').value==='delivery');
  if(active)updateDeliveryMap();
 }
 $('#requestKind').addEventListener('change',refreshDeliveryFields);
-['deliveryLatitude','deliveryLongitude'].forEach(id=>$('#'+id).addEventListener('change',updateDeliveryMap));
-$('#deliveryUseLocation').addEventListener('click',()=>{
+['deliveryLatitude','deliveryLongitude','deliveryPickupLatitude','deliveryPickupLongitude'].forEach(id=>$('#'+id).addEventListener('change',updateDeliveryMap));
+function fillCurrentLocation(latId,lngId){
  const msg=$('#deliveryMapStatus');
  if(!navigator.geolocation){msg.textContent='تحديد الموقع غير مدعوم. أدخل الإحداثيات يدويًا.';return;}
  msg.textContent='جارٍ تحديد موقعك...';
- navigator.geolocation.getCurrentPosition(pos=>{
-  $('#deliveryLatitude').value=pos.coords.latitude.toFixed(6);
-  $('#deliveryLongitude').value=pos.coords.longitude.toFixed(6);
+ MaarefRouting.getCurrentPosition().then(pos=>{
+  $('#'+latId).value=pos.lat.toFixed(6);$('#'+lngId).value=pos.lng.toFixed(6);
+  if(latId==='deliveryPickupLatitude'&&!$('#deliveryPickupAddress').value.trim())$('#deliveryPickupAddress').value='موقعي الحالي';
   updateDeliveryMap();
- },()=>{msg.textContent='تعذر تحديد الموقع. اسمح للمتصفح بالموقع أو أدخل الإحداثيات يدويًا.';},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
-});
+ }).catch(()=>{msg.textContent='تعذر تحديد الموقع. اسمح للمتصفح بالموقع أو أدخل الإحداثيات يدويًا.';});
+}
+$('#deliveryUseLocation').addEventListener('click',()=>fillCurrentLocation('deliveryLatitude','deliveryLongitude'));
+$('#deliveryUsePickupLocation').addEventListener('click',()=>fillCurrentLocation('deliveryPickupLatitude','deliveryPickupLongitude'));
 $('#requestForm').addEventListener('submit',async e=>{
  e.preventDefault();const status=$('#requestStatus');
  if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}
@@ -128,6 +146,22 @@ $('#requestForm').addEventListener('submit',async e=>{
   if(['food_order','delivery'].includes(kind)){
    const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
+   if(kind==='delivery'){
+    const {error:routeError}=await db.rpc('save_customer_parcel_route',{
+     p_delivery_request_id:created.id,p_trip_type:$('#deliveryTripType').value,
+     p_pickup_address:$('#deliveryPickupAddress').value.trim(),
+     p_pickup_latitude:Number($('#deliveryPickupLatitude').value),p_pickup_longitude:Number($('#deliveryPickupLongitude').value),
+     p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),
+     p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)
+    });
+    if(routeError){status.textContent='تم نشر طلب التوصيل، لكن تعذر حفظ مسار الطرد: '+routeError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
+    const {data:quote,error:quoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:created.id}});
+    if(quoteError||!quote?.success){
+     status.textContent='تم إرسال طلب الطرد وحفظ موقعي الاستلام والتسليم. تعريفة الكيلومتر لم تُضبط بعد أو خدمة التسعير غير متاحة؛ رقم الطلب '+created.id+'.';
+    }else{
+     status.textContent='تم إرسال طلب الطرد. المسافة على الطريق '+quote.road_distance_km+' كم، وأجرة التوصيل التقديرية '+Number(quote.delivery_fee_egp).toFixed(2)+' جنيه. رقم الطلب '+created.id+'.';
+    }
+   }
   }
   status.textContent='تم إرسال طلبك بنجاح. بيانات التوصيل محفوظة بشكل خاص وستظهر لشركة التوصيل التي تقبل الطلب فقط.';
   e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
