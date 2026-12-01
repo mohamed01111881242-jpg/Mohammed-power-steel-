@@ -185,10 +185,10 @@ async function loadDeliveryDispatch(){
    const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
    return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
   };
-  const suggested=list.filter(x=>x.is_available&&Number(x.active_task_count)<2&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000)
-   .map(x=>({...x,distance_km:straightLineKm(x)}))
+  const ranked=list.map(x=>({...x,distance_km:straightLineKm(x)}));
+  const suggested=ranked.filter(x=>x.is_available&&Number(x.active_task_count)<2&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000)
    .sort((a,b)=>a.distance_km-b.distance_km||Number(a.active_task_count)-Number(b.active_task_count));
-  const options=list.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.email||x.user_id)+' — '+(x.is_available?'متاح':'غير متاح')+' — '+Number(x.active_task_count)+' مهام نشطة'+(suggested[0]?.user_id===x.user_id?' — ترشيح النظام':'')+(Number.isFinite(x.distance_km)?' — '+x.distance_km.toFixed(1)+' كم من الاستلام':'')+'</option>').join('');
+  const options=ranked.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.email||x.user_id)+' — '+(x.is_available?'متاح':'غير متاح')+' — '+Number(x.active_task_count)+' مهام نشطة'+(suggested[0]?.user_id===x.user_id?' — ترشيح النظام':'')+(Number.isFinite(x.distance_km)?' — '+x.distance_km.toFixed(1)+' كم من الاستلام':'')+'</option>').join('');
   const assignmentLabel=assignment?.status==='offered'&&Date.now()-new Date(assignment.offered_at).getTime()>45000?'انتهت مهلة القبول — أعد التعيين':({offered:'مرسل للمندوب — ينتظر القبول',accepted:'قبله المندوب',declined:'المندوب اعتذر',heading_to_pickup:'في طريقه للمطعم',picked_up:'استلم الطعام',heading_to_customer:'في طريقه للعميل',delivered:'تم التسليم',failed:'تعذر إكمال المهمة'}[assignment?.status]||assignment?.status||'');
   return '<article class="card"><div class="head"><strong>'+esc(t.request?.title||'طلب توصيل')+'</strong><span class="pill">عرض مقبول</span></div>'+(assignment?.status?'<p class="notice">حالة التعيين: '+esc(assignmentLabel)+' · '+esc(assignment.courier_email||'')+'</p>':'<p class="muted">لم يتم تعيين مندوب بعد.</p>')+'<p class="muted">المنطقة: '+esc(t.request?.city||'غير محددة')+' · رسوم التوصيل: '+Number(t.price||0).toLocaleString('ar-EG')+' جنيه</p><p>'+esc((t.request?.details||'').slice(0,500))+'</p>'+
    (ce?'<p class="notice">تعذر تحميل فريق المندوبين: '+esc(ce.message)+'</p>':
