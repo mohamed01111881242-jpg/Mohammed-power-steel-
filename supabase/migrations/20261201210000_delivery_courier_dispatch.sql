@@ -90,6 +90,31 @@ begin
 end;
 $$;
 
+
+create or replace function public.get_delivery_assignment_status(p_delivery_request_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $
+declare v_org uuid; v_result jsonb;
+begin
+  select o.provider_organization_id into v_org
+  from public.offers o
+  join public.organizations org on org.id=o.provider_organization_id and org.account_type='delivery_company'
+  where o.request_id=p_delivery_request_id and o.status='accepted';
+  if v_org is null or not private.has_org_role(v_org,array['owner','admin','manager']) then
+    raise exception 'Delivery company manager access required' using errcode='42501';
+  end if;
+  select jsonb_build_object(
+    'assignment_id',a.id,'courier_user_id',a.courier_user_id,'courier_email',u.email,
+    'status',a.status,'offered_at',a.offered_at,'updated_at',a.updated_at
+  ) into v_result
+  from public.delivery_courier_assignments a
+  join auth.users u on u.id=a.courier_user_id
+  where a.delivery_request_id=p_delivery_request_id
+    and a.provider_organization_id=v_org;
+  return coalesce(v_result,'{}'::jsonb);
+end;
+$;
+
 create or replace function public.update_courier_presence(
   p_organization_id uuid, p_is_available boolean,
   p_latitude double precision default null, p_longitude double precision default null,
@@ -311,12 +336,14 @@ end;
 $$;
 
 revoke all on function public.list_delivery_couriers(uuid) from public,anon;
+revoke all on function public.get_delivery_assignment_status(uuid) from public,anon;
 revoke all on function public.update_courier_presence(uuid,boolean,double precision,double precision,text) from public,anon;
 revoke all on function public.assign_delivery_courier(uuid,uuid) from public,anon;
 revoke all on function public.list_my_delivery_tasks() from public,anon;
 revoke all on function public.respond_to_delivery_assignment(uuid,text) from public,anon;
 revoke all on function public.update_delivery_assignment_status(uuid,text) from public,anon;
 grant execute on function public.list_delivery_couriers(uuid) to authenticated;
+grant execute on function public.get_delivery_assignment_status(uuid) to authenticated;
 grant execute on function public.update_courier_presence(uuid,boolean,double precision,double precision,text) to authenticated;
 grant execute on function public.assign_delivery_courier(uuid,uuid) to authenticated;
 grant execute on function public.list_my_delivery_tasks() to authenticated;
