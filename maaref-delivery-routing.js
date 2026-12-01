@@ -8,7 +8,7 @@
  const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
  const OSRM_BASE='https://router.project-osrm.org';
  let leafletPromise=null;
- const maps=new Map();
+ const maps=new Map();\n const routeCache=new Map();\n const ROUTE_CACHE_MS=10*60*1000;
  function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
@@ -35,12 +35,18 @@
  }
  async function getRoadRoute(from,to,profile){
   if(!valid(from)||!valid(to))throw new Error('إحداثيات الاستلام والتسليم غير مكتملة');
+  const key=[profile||'driving',Number(from.lat).toFixed(5),Number(from.lng).toFixed(5),Number(to.lat).toFixed(5),Number(to.lng).toFixed(5)].join(':');
+  const cached=routeCache.get(key);
+  if(cached&&Date.now()-cached.savedAt<ROUTE_CACHE_MS)return cached.value;
   const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=full&geometries=geojson&steps=true';
   const response=await fetch(url,{headers:{'Accept':'application/json'}});
   if(!response.ok)throw new Error('خدمة حساب الطريق غير متاحة الآن');
   const data=await response.json(),route=data.routes&&data.routes[0];
   if(data.code!=='Ok'||!route)throw new Error('لم يتم العثور على طريق صالح بين الموقعين');
-  return {distanceKm:route.distance/1000,durationMinutes:route.duration/60,geometry:route.geometry,steps:route.legs?.[0]?.steps||[],provider:'osrm'};
+  const value={distanceKm:route.distance/1000,durationMinutes:route.duration/60,geometry:route.geometry,steps:route.legs?.[0]?.steps||[],provider:'osrm'};
+  if(routeCache.size>150)routeCache.delete(routeCache.keys().next().value);
+  routeCache.set(key,{savedAt:Date.now(),value});
+  return value;
  }
  async function mountMap(containerId,options){
   const el=document.getElementById(containerId);if(!el)return null;
