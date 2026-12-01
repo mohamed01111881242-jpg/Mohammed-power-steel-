@@ -173,17 +173,27 @@ async function loadDeliveryDispatch(){
   try{await db.rpc('advance_delivery_courier',{p_delivery_request_id:t.request_id});}catch(_){}
   const {data:couriers,error:ce}=await db.rpc('list_delivery_couriers',{p_delivery_request_id:t.request_id});
   const {data:assignment}=await db.rpc('get_delivery_assignment_status',{p_delivery_request_id:t.request_id});
-  const {data:pickup}=await db.from('delivery_request_pickup_locations').select('ready_at').eq('delivery_request_id',t.request_id).maybeSingle();
+  const {data:pickup}=await db.from('delivery_request_pickup_locations').select('ready_at,pickup_latitude,pickup_longitude').eq('delivery_request_id',t.request_id).maybeSingle();
   const latePickup=assignment?.status==='heading_to_pickup'&&pickup?.ready_at&&Date.now()>new Date(pickup.ready_at).getTime()+15*60*1000;
   const list=couriers||[];
+  const pickupPoint=pickup?.pickup_latitude!=null&&pickup?.pickup_longitude!=null
+   ?{lat:Number(pickup.pickup_latitude),lng:Number(pickup.pickup_longitude)}:null;
+  const straightLineKm=x=>{
+   if(!pickupPoint||x.current_latitude==null||x.current_longitude==null)return Number.POSITIVE_INFINITY;
+   const rad=v=>v*Math.PI/180,lat1=rad(pickupPoint.lat),lat2=rad(Number(x.current_latitude));
+   const dLat=lat2-lat1,dLng=rad(Number(x.current_longitude)-pickupPoint.lng);
+   const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLng/2)**2;
+   return 6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+  };
   const suggested=list.filter(x=>x.is_available&&Number(x.active_task_count)<2&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000)
-    .sort((a,b)=>Number(a.active_task_count)-Number(b.active_task_count));
-  const options=list.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.email||x.user_id)+' — '+(x.is_available?'متاح':'غير متاح')+' — '+Number(x.active_task_count)+' مهام نشطة'+(suggested[0]?.user_id===x.user_id?' — ترشيح النظام':'')+'</option>').join('');
+   .map(x=>({...x,distance_km:straightLineKm(x)}))
+   .sort((a,b)=>a.distance_km-b.distance_km||Number(a.active_task_count)-Number(b.active_task_count));
+  const options=list.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.email||x.user_id)+' — '+(x.is_available?'متاح':'غير متاح')+' — '+Number(x.active_task_count)+' مهام نشطة'+(suggested[0]?.user_id===x.user_id?' — ترشيح النظام':'')+(Number.isFinite(x.distance_km)?' — '+x.distance_km.toFixed(1)+' كم من الاستلام':'')+'</option>').join('');
   const assignmentLabel=assignment?.status==='offered'&&Date.now()-new Date(assignment.offered_at).getTime()>45000?'انتهت مهلة القبول — أعد التعيين':({offered:'مرسل للمندوب — ينتظر القبول',accepted:'قبله المندوب',declined:'المندوب اعتذر',heading_to_pickup:'في طريقه للمطعم',picked_up:'استلم الطعام',heading_to_customer:'في طريقه للعميل',delivered:'تم التسليم',failed:'تعذر إكمال المهمة'}[assignment?.status]||assignment?.status||'');
   return '<article class="card"><div class="head"><strong>'+esc(t.request?.title||'طلب توصيل')+'</strong><span class="pill">عرض مقبول</span></div>'+(assignment?.status?'<p class="notice">حالة التعيين: '+esc(assignmentLabel)+' · '+esc(assignment.courier_email||'')+'</p>':'<p class="muted">لم يتم تعيين مندوب بعد.</p>')+'<p class="muted">المنطقة: '+esc(t.request?.city||'غير محددة')+' · رسوم التوصيل: '+Number(t.price||0).toLocaleString('ar-EG')+' جنيه</p><p>'+esc((t.request?.details||'').slice(0,500))+'</p>'+
    (ce?'<p class="notice">تعذر تحميل فريق المندوبين: '+esc(ce.message)+'</p>':
    '<div class="field"><label>المندوب المرشح / اختيار الشركة</label><select id="courier-'+esc(t.request_id)+'">'+(options||'<option value="">لا يوجد أعضاء في فريق الشركة</option>')+'</select></div>'+
-   '<p class="muted">'+(suggested.length?'ترشيح النظام: '+esc(suggested[0].email||'مندوب متاح')+' — '+Number(suggested[0].active_task_count)+' طلبات نشطة':'لا يوجد مندوب متاح بموقع حديث وحمولة أقل من طلبين؛ يمكنك اختيار عضو يدويًا إذا كان مناسبًا.')+'</p>'+
+   '<p class="muted">'+(suggested.length?'ترشيح النظام: '+esc(suggested[0].email||'مندوب متاح')+' — '+Number(suggested[0].active_task_count)+' طلبات نشطة'+(Number.isFinite(suggested[0].distance_km)?' · الأقرب للاستلام '+suggested[0].distance_km.toFixed(1)+' كم':''):'لا يوجد مندوب متاح بموقع حديث وحمولة أقل من طلبين؛ يمكنك اختيار عضو يدويًا إذا كان مناسبًا.')+'</p>'+
    '<div class="actions"><button type="button" data-assign-delivery="'+esc(t.request_id)+'" '+(!list.length?'disabled':'')+'>اعتماد تعيين المندوب</button><a href="./courier.html">بوابة المندوب</a></div>')+
    (latePickup?'<button class="light" data-mark-late-pickup="'+esc(assignment.assignment_id)+'">تسجيل تأخر الاستلام بعد مهلة السماح</button>':'')+'</article>';
  }));
