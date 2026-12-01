@@ -154,6 +154,8 @@ async function loadDeliveryDispatch(){
   try{await db.rpc('advance_delivery_courier',{p_delivery_request_id:t.request_id});}catch(_){}
   const {data:couriers,error:ce}=await db.rpc('list_delivery_couriers',{p_delivery_request_id:t.request_id});
   const {data:assignment}=await db.rpc('get_delivery_assignment_status',{p_delivery_request_id:t.request_id});
+  const {data:pickup}=await db.from('delivery_request_pickup_locations').select('ready_at').eq('delivery_request_id',t.request_id).maybeSingle();
+  const latePickup=assignment?.status==='heading_to_pickup'&&pickup?.ready_at&&Date.now()>new Date(pickup.ready_at).getTime()+15*60*1000;
   const list=couriers||[];
   const suggested=list.filter(x=>x.is_available&&Number(x.active_task_count)<2&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000)
     .sort((a,b)=>Number(a.active_task_count)-Number(b.active_task_count));
@@ -163,7 +165,8 @@ async function loadDeliveryDispatch(){
    (ce?'<p class="notice">تعذر تحميل فريق المندوبين: '+esc(ce.message)+'</p>':
    '<div class="field"><label>المندوب المرشح / اختيار الشركة</label><select id="courier-'+esc(t.request_id)+'">'+(options||'<option value="">لا يوجد أعضاء في فريق الشركة</option>')+'</select></div>'+
    '<p class="muted">'+(suggested.length?'ترشيح النظام: '+esc(suggested[0].email||'مندوب متاح')+' — '+Number(suggested[0].active_task_count)+' طلبات نشطة':'لا يوجد مندوب متاح بموقع حديث وحمولة أقل من طلبين؛ يمكنك اختيار عضو يدويًا إذا كان مناسبًا.')+'</p>'+
-   '<div class="actions"><button type="button" data-assign-delivery="'+esc(t.request_id)+'" '+(!list.length?'disabled':'')+'>اعتماد تعيين المندوب</button><a href="./courier.html">بوابة المندوب</a></div>')+'</article>';
+   '<div class="actions"><button type="button" data-assign-delivery="'+esc(t.request_id)+'" '+(!list.length?'disabled':'')+'>اعتماد تعيين المندوب</button><a href="./courier.html">بوابة المندوب</a></div>')+
+   (latePickup?'<button class="light" data-mark-late-pickup="'+esc(assignment.assignment_id)+'">تسجيل تأخر الاستلام بعد مهلة السماح</button>':'')+'</article>';
  }));
  host.innerHTML=cards.join('');
 }
@@ -236,6 +239,7 @@ document.addEventListener('click',async e=>{
  const award=e.target.closest('[data-review-award]');if(award){const {error}=await db.rpc('review_courier_incentive_award',{p_award_id:award.dataset.reviewAward,p_decision:award.dataset.decision});if(error)alert(error.message);else await loadDeliveryDispatch();}
  const fee=e.target.closest('[data-review-fee]');if(fee){const {error}=await db.rpc('review_delivery_company_fee',{p_ledger_id:fee.dataset.reviewFee,p_decision:fee.dataset.decision});if(error)alert(error.message);else await loadDeliveryDispatch();}
  const reliabilityEvent=e.target.closest('[data-review-reliability]');if(reliabilityEvent){const reason=prompt('ملاحظة المراجعة (اختياري):','');const {error}=await db.rpc('review_courier_reliability_event',{p_event_id:reliabilityEvent.dataset.reviewReliability,p_decision:reliabilityEvent.dataset.decision,p_reason:reason});if(error)alert(error.message);else await loadDeliveryDispatch();}
+ const late=e.target.closest('[data-mark-late-pickup]');if(late){const reason=prompt('سبب التأخير / ما الذي تم التحقق منه؟','');const {error}=await db.rpc('report_courier_late_pickup',{p_assignment_id:late.dataset.markLatePickup,p_reason:reason});if(error)alert(error.message);else await loadDeliveryDispatch();}
 });
 $('#refreshMatches').addEventListener('click',loadMatches);$('#homeRefresh').addEventListener('click',loadMatches);$('#requestOrg').addEventListener('change',loadMatches);$('#homeOrg').addEventListener('change',loadMatches);$('#refreshOffers').addEventListener('click',loadOffers);$('#refreshNegotiations').addEventListener('click',loadNegotiations);$('#refreshDeliveryDispatch')?.addEventListener('click',loadDeliveryDispatch);$('#negotiationList').addEventListener('submit',negotiationSubmit);$('#negotiationList').addEventListener('click',e=>{approve(e);proposeAgreement(e);});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)loadAll();});
