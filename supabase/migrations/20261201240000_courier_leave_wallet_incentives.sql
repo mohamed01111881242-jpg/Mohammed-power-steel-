@@ -198,6 +198,7 @@ begin
  if v_user is null or not private.is_org_member(p_organization_id) then
   raise exception 'Courier membership required' using errcode='42501';
  end if;
+ perform 1 from public.memberships where organization_id=p_organization_id and user_id=v_user for update;
  if p_amount_egp is null or p_amount_egp<=0 then raise exception 'Enter a valid payout amount'; end if;
  select coalesce(sum(amount_egp),0) into v_available from public.courier_wallet_ledger
  where organization_id=p_organization_id and courier_user_id=v_user and status='posted';
