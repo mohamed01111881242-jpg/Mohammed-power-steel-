@@ -16,7 +16,7 @@ migration_checks as (
 required_columns(table_name,column_name) as (
  values
  ('service_requests','id'),('service_requests','created_by'),('service_requests','parent_request_id'),('service_requests','request_type'),
- ('offers','request_id'),('offers','provider_organization_id'),('offers','status'),
+ ('offers','request_id'),('offers','provider_organization_id'),('offers','status'),('offers','delivery_route_quote_id'),
  ('organizations','id'),('organizations','name'),('organizations','account_type'),
  ('memberships','organization_id'),('memberships','user_id'),('memberships','member_role'),
  ('delivery_courier_presence','organization_id'),('delivery_courier_presence','user_id'),
