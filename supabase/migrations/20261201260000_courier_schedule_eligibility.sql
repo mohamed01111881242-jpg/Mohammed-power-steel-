@@ -148,6 +148,17 @@ begin
  if v_restaurant_type='restaurant' and not public.is_restaurant_open_now(v_restaurant) then
   raise exception 'Restaurant is outside its delivery operating hours';
  end if;
+ -- Apply the approved default commission contract on first assignment when no contract exists.
+ insert into public.courier_compensation_contracts(
+  organization_id,courier_user_id,pay_model,courier_share_percent,
+  company_commission_percent,platform_fee_percent,base_salary_egp,approved_by
+ )
+ select new.provider_organization_id,new.courier_user_id,'commission',85,10,5,0,(select auth.uid())
+ where not exists(select 1 from public.courier_compensation_contracts c
+  where c.organization_id=new.provider_organization_id and c.courier_user_id=new.courier_user_id
+   and c.is_active and c.effective_from<=now()
+   and (c.effective_until is null or c.effective_until>now()))
+ on conflict(organization_id,courier_user_id) where is_active=true and effective_until is null do nothing;
  return new;
 end;
 $$;
