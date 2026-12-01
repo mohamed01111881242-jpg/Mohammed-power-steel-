@@ -102,7 +102,7 @@ async function loadTasks(){
  else{
   $('#reliabilitySummary').innerHTML='<strong>ملخص الالتزام</strong><p>رفض عروض: '+Number(reliability.rejected||0)+' · عدم استجابة: '+Number(reliability.no_response||0)+' · تأخر استلام مسجل: '+Number(reliability.late_pickup||0)+'</p><p>أثر النقاط المسجل: '+Number(reliability.score_impact||0)+'</p>';
   const events=reliability.events||[];
-  $('#reliabilityEvents').innerHTML=events.slice(0,8).map(x=>'<div class="task"><strong>'+esc(({rejected:'رفض عرض',no_response:'لم يرد خلال 45 ثانية',late_pickup:'تأخر في الاستلام',excused:'مستثنى بعد المراجعة',corrected:'تصحيح سجل'}[x.event_type]||x.event_type))+'</strong><p class="muted">'+esc(x.reason||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div>').join('')||'<p class="muted">لا توجد ملاحظات مسجلة عليك حتى الآن.</p>';
+  $('#reliabilityEvents').innerHTML=events.slice(0,8).map(x=>'<div class="task"><strong>'+esc(({rejected:'رفض عرض',no_response:'لم يرد خلال 45 ثانية',late_pickup:'تأخر في الاستلام',excused:'مستثنى بعد المراجعة',corrected:'تصحيح سجل'}[x.event_type]||x.event_type))+'</strong><p class="muted">'+esc(x.reason||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+' · '+esc(x.status)+'</p>'+(x.status==='recorded'?'<button class="light" data-dispute-event="'+esc(x.id)+'">طلب مراجعة الواقعة</button>':'')+'</div>').join('')||'<p class="muted">لا توجد ملاحظات مسجلة عليك حتى الآن.</p>';
  }
  const {data:wallet,error:walletError}=await db.rpc('get_courier_wallet_summary',{p_organization_id:orgId});
  if(walletError){$('#walletSummary').textContent='تعذر تحميل المحفظة: '+walletError.message;}
@@ -140,6 +140,7 @@ async function nextStatus(id,status){
  await loadTasks();
 }
 document.addEventListener('click',e=>{
+ const dispute=e.target.closest('[data-dispute-event]');if(dispute){const reason=prompt('اشرح سبب اعتراضك على الواقعة:');if(!reason||!reason.trim())return;const {error}=await db.rpc('dispute_courier_reliability_event',{p_event_id:dispute.dataset.disputeEvent,p_reason:reason.trim()});if(error)alert('تعذر إرسال الاعتراض: '+error.message);else await loadTasks();}
  const d=e.target.closest('[data-decision]');if(d)respond(d.dataset.id,d.dataset.decision);
  const n=e.target.closest('[data-next]');if(n)nextStatus(n.dataset.id,n.dataset.next);
 });
