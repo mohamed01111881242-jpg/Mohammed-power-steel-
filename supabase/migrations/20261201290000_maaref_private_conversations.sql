@@ -89,7 +89,7 @@ begin
    join public.offers o on o.request_id=r.id and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.courier_user_id=v_courier
-   order by a.created_at desc limit 1;
+   order by a.offered_at desc limit 1;
   if v_restaurant is null or (v_user<>v_courier and not private.is_org_member(v_restaurant))
    or (p_target_organization_id is not null and p_target_organization_id<>v_restaurant) then
    raise exception 'Courier or restaurant is not linked to this order' using errcode='42501'; end if;
@@ -103,7 +103,7 @@ begin
    join public.delivery_courier_assignments a on a.delivery_request_id=d.id
    where r.id=p_service_request_id and r.created_by=v_customer
     and (p_target_user_id is null or a.courier_user_id=p_target_user_id)
-   order by a.created_at desc limit 1;
+   order by a.offered_at desc limit 1;
   else
    v_customer:=p_target_user_id;
    select r.created_by,a.courier_user_id,a.provider_organization_id into v_customer,v_courier,v_company
@@ -111,7 +111,7 @@ begin
    join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
    join public.delivery_courier_assignments a on a.delivery_request_id=d.id
    where r.id=p_service_request_id and r.created_by=v_customer and a.courier_user_id=v_user
-   order by a.created_at desc limit 1;
+   order by a.offered_at desc limit 1;
   end if;
   if v_courier is null then
    raise exception 'Customer and courier are not linked to this order' using errcode='42501'; end if;
@@ -124,7 +124,7 @@ begin
    join public.offers o on o.request_id=r.id and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.provider_organization_id=v_company
-   order by a.created_at desc limit 1;
+   order by a.offered_at desc limit 1;
   if v_company is null or v_restaurant is null
    or not exists(select 1 from public.organizations where id=v_company and account_type='delivery_company')
    or not exists(select 1 from public.organizations where id=v_restaurant and account_type='restaurant')
