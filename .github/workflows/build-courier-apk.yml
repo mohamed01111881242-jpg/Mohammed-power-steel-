@@ -52,7 +52,9 @@ jobs:
           from pathlib import Path
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text()
-          permissions = """    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n"""
+          permissions = """    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+"""
           if "android.permission.ACCESS_FINE_LOCATION" not in source:
               source = source.replace("    <application", permissions + "    <application", 1)
           manifest.write_text(source)
