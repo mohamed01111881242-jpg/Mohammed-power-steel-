@@ -23,7 +23,7 @@ const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,orgs=[],tasks=[],sentTo='';
+let user=null,orgs=[],tasks=[],sentTo='',availabilityEnabled=false;
 function authMsg(t,bad=false){$('#authStatus').textContent=t;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 async function loadOrgs(){
  const {data,error}=await db.from('memberships').select('organization_id,organizations(id,name,account_type)').eq('user_id',user.id);
@@ -55,7 +55,16 @@ async function setAvailability(on){
  if(on){try{pos=await getLocation();}catch(e){alert('اسمح للموقع بالوصول إلى موقعك لتفعيل التوفر: '+e.message);return;}}
  const {error}=await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
  if(error){alert('تعذر تحديث حالتك: '+error.message);return;}
- $('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';alert(on?'تم تفعيل التوفر وتحديث موقعك.':'تم إيقاف استقبال المهام.');
+ availabilityEnabled=on;$('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';alert(on?'تم تفعيل التوفر وتحديث موقعك. سيحدّث النظام موقعك كل دقيقة أثناء فتح البوابة.':'تم إيقاف استقبال المهام.');
+}
+
+async function courierHeartbeat(){
+ if(!availabilityEnabled||!user)return;
+ const orgId=$('#orgSelect').value;if(!orgId)return;
+ try{
+  const pos=await getLocation();
+  await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
+ }catch(e){console.warn('Courier location heartbeat unavailable',e);}
 }
 function statusAction(a){
  if(a==='accepted')return ['heading_to_pickup','توجه إلى المطعم'];
@@ -104,4 +113,6 @@ $('#availableBtn').addEventListener('click',()=>setAvailability(true));$('#unava
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)loadOrgs();});
 db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadOrgs();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
+setInterval(courierHeartbeat,60000);
 </script></body></html>
