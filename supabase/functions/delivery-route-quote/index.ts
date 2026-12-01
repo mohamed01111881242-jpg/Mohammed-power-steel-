@@ -80,20 +80,18 @@ Deno.serve(async (req: Request) => {
     }
     const price = priceRows[0];
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const { error: updateRouteError } = await admin.from("delivery_route_details").update({
-      road_distance_meters: Math.round(road.distance),
-      road_duration_seconds: Math.round(road.duration),
-      route_geometry: road.geometry,
-      route_provider: "osrm",
-      quoted_delivery_fee_egp: price.delivery_fee_egp,
-      pricing_rule_id: price.pricing_rule_id,
-      quote_created_at: new Date().toISOString(),
-      quote_expires_at: expiresAt,
-      updated_at: new Date().toISOString(),
-    }).eq("delivery_request_id", requestId);
-    if (updateRouteError) return json({ error: "تعذر حفظ عرض السعر. حاول مرة أخرى." }, 500);
+    const { error: quoteSaveError } = await admin.rpc("save_delivery_route_quote", {
+      p_delivery_request_id: requestId,
+      p_organization_id: companyId,
+      p_pricing_rule_id: price.pricing_rule_id,
+      p_road_distance_km: distanceKm,
+      p_delivery_fee_egp: price.delivery_fee_egp,
+      p_quote_expires_at: expiresAt,
+    });
+    if (quoteSaveError) return json({ error: "تم حساب السعر لكن تعذر حفظ عرض الشركة بشكل مستقل." }, 500);
 
-    // Keep each company's quote on its route/offer; do not overwrite the settlement fee while multiple companies quote.
+    // The exact route geometry is returned only to the customer who created the request.
+    // A company receives distance and price only while the request is public and open.
 
     return json({
       success: true,
@@ -105,8 +103,8 @@ Deno.serve(async (req: Request) => {
       minimum_fee_egp: price.minimum_fee_egp,
       delivery_fee_egp: price.delivery_fee_egp,
       quote_expires_at: expiresAt,
-      route_geometry: road.geometry,
-      route_provider: "osrm",
+      route_geometry: isRequester ? road.geometry : null,
+      route_provider: isRequester ? "osrm" : null,
       note: "المسافة محسوبة على الطريق. السعر صالح لمدة 15 دقيقة، ويعاد حسابه عند تغيير المسار أو التعريفة.",
     });
   } catch (error) {
