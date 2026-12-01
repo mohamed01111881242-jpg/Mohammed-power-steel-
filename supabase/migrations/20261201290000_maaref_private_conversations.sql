@@ -65,8 +65,8 @@ begin
  end if;
 
  if p_type='company_courier' then
-  v_company:=p_target_organization_id;v_courier:=p_target_user_id;
-  if v_company is null or v_courier is null or not private.is_org_member(v_company)
+  v_company:=p_target_organization_id;v_courier:=coalesce(p_target_user_id,v_user);
+  if v_company is null or not private.is_org_member(v_company)
    or not exists(select 1 from public.organizations where id=v_company and account_type='delivery_company')
    or not exists(select 1 from public.memberships where organization_id=v_company and user_id=v_courier)
    or not exists(select 1 from public.delivery_courier_presence where organization_id=v_company and user_id=v_courier) then
@@ -108,8 +108,8 @@ begin
    from public.service_requests r join public.offers o on o.request_id=r.id and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    left join public.delivery_courier_assignments a on a.delivery_request_id=r.id
-   where r.id=p_service_request_id and o.provider_organization_id in
-    (select organization_id from public.memberships where user_id=v_user);
+   where r.id=p_service_request_id and (r.created_by=v_user or o.provider_organization_id in
+    (select organization_id from public.memberships where user_id=v_user));
   if v_restaurant is null or not exists(select 1 from public.organizations where id=v_restaurant and account_type='restaurant') then
    raise exception 'Restaurant can chat only about its own customer order' using errcode='42501'; end if;
   v_org:=v_restaurant;
@@ -277,6 +277,14 @@ begin
  left join auth.users u on u.id=m.user_id
  where mine.user_id=(select auth.uid())
  union all
+ -- Courier can start the same company/courier thread from their own account.
+ select 'company_courier'::text,null::uuid,mine.organization_id,null::uuid,
+  coalesce(co.name,'شركة التوصيل')::text
+ from public.memberships mine
+ join public.organizations co on co.id=mine.organization_id and co.account_type='delivery_company'
+ join public.delivery_courier_presence own_presence on own_presence.organization_id=mine.organization_id and own_presence.user_id=mine.user_id
+ where mine.user_id=(select auth.uid())
+ union all
  -- Courier to the restaurant handling a delivery assigned to this courier.
  select 'courier_restaurant'::text,r.id,rest.id,null::uuid,
   coalesce(rest.name,'المطعم')::text
@@ -313,6 +321,14 @@ begin
  join public.organizations o on o.id=mine.organization_id and o.account_type='restaurant'
  left join auth.users u on u.id=r.created_by
  where mine.user_id=(select auth.uid())
+ union all
+ -- Customer may also start the restaurant/customer thread for their own accepted restaurant order.
+ select 'restaurant_customer'::text,r.id,accepted.provider_organization_id,r.created_by,
+  coalesce(rest.name,'المطعم')::text
+ from public.service_requests r
+ join public.offers accepted on accepted.request_id=r.id and accepted.status='accepted'
+ join public.organizations rest on rest.id=accepted.provider_organization_id and rest.account_type='restaurant'
+ where r.created_by=(select auth.uid())
  union all
  select 'restaurant_platform'::text,null::uuid,mine.organization_id,null::uuid,'دعم منصة معارف'::text
  from public.memberships mine join public.organizations o on o.id=mine.organization_id
