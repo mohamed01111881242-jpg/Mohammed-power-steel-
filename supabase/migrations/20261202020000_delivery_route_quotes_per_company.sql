@@ -22,6 +22,28 @@ create index if not exists delivery_route_quotes_expiry_idx
 alter table public.delivery_route_quotes enable row level security;
 revoke all on public.delivery_route_quotes from public,anon,authenticated;
 
+create or replace function public.invalidate_delivery_route_quotes_on_route_change()
+returns trigger
+language plpgsql security definer set search_path=''
+as $
+begin
+ if old.trip_type is distinct from new.trip_type
+    or old.pickup_address is distinct from new.pickup_address
+    or old.pickup_latitude is distinct from new.pickup_latitude
+    or old.pickup_longitude is distinct from new.pickup_longitude
+    or old.dropoff_address is distinct from new.dropoff_address
+    or old.dropoff_latitude is distinct from new.dropoff_latitude
+    or old.dropoff_longitude is distinct from new.dropoff_longitude then
+   delete from public.delivery_route_quotes where delivery_request_id=new.delivery_request_id;
+ end if;
+ return new;
+end;
+$;
+drop trigger if exists invalidate_delivery_route_quotes_on_route_change on public.delivery_route_details;
+create trigger invalidate_delivery_route_quotes_on_route_change
+after update on public.delivery_route_details
+for each row execute function public.invalidate_delivery_route_quotes_on_route_change();
+
 create or replace function public.save_delivery_route_quote(
  p_delivery_request_id uuid,p_organization_id uuid,p_pricing_rule_id uuid,
  p_road_distance_km numeric,p_delivery_fee_egp numeric,p_quote_expires_at timestamptz
