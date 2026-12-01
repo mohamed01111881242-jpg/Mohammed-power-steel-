@@ -40,7 +40,7 @@ jobs:
               count = 0
               for name in files:
                   source = Path(name).read_text(encoding="utf-8")
-                  scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script\\s*>", source, re.I)
+                  scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
                   for index, script in enumerate(scripts):
                       if not script.strip():
                           continue
