@@ -46,6 +46,7 @@ drop trigger if exists invalidate_delivery_route_quotes_on_route_change on publi
 create trigger invalidate_delivery_route_quotes_on_route_change
 after update on public.delivery_route_details
 for each row execute function public.invalidate_delivery_route_quotes_on_route_change();
+revoke all on function public.invalidate_delivery_route_quotes_on_route_change() from public,anon,authenticated;
 
 create or replace function public.save_delivery_route_quote(
  p_delivery_request_id uuid,p_organization_id uuid,p_pricing_rule_id uuid,
