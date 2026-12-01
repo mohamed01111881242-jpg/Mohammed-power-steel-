@@ -384,6 +384,10 @@ begin
 end;
 $$;
 
+create unique index if not exists courier_late_pickup_once_idx
+ on public.courier_reliability_events(delivery_request_id,event_type)
+ where event_type='late_pickup';
+
 create or replace function public.report_courier_late_pickup(
   p_assignment_id uuid, p_reason text default null
 )
@@ -394,11 +398,11 @@ declare v_assignment public.delivery_courier_assignments%rowtype;
 begin
   select * into v_assignment from public.delivery_courier_assignments
     where id=p_assignment_id for update;
-  if v_assignment.id is null or v_assignment.courier_user_id is distinct from (select auth.uid()) then
-    raise exception 'Assigned courier access required' using errcode='42501';
+  if v_assignment.id is null or not private.has_org_role(v_assignment.provider_organization_id,array['owner','admin','manager']) then
+    raise exception 'Company manager access required' using errcode='42501';
   end if;
-  if v_assignment.status not in ('heading_to_pickup','accepted') then
-    raise exception 'Pickup delay can only be reported before pickup';
+  if v_assignment.status<>'heading_to_pickup' then
+    raise exception 'Courier must be heading to pickup';
   end if;
   select * into v_pickup from public.delivery_request_pickup_locations
     where delivery_request_id=v_assignment.delivery_request_id;
@@ -411,7 +415,7 @@ begin
     v_assignment.provider_organization_id,v_assignment.courier_user_id,
     v_assignment.delivery_request_id,'late_pickup',-1,
     coalesce(nullif(trim(p_reason),''),'تجاوز مهلة الاستلام بعد جاهزية المطعم وفترة السماح')
-  );
+  ) on conflict do nothing;
 end;
 $$;
 
