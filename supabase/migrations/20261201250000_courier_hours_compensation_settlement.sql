@@ -294,3 +294,170 @@ $$;
 revoke all on function public.is_organization_open_now(uuid) from public,anon;
 grant execute on function public.is_organization_open_now(uuid) to authenticated;
 
+
+
+-- Atomic weekly-hours editors. The JSON payload is an array of up to seven weekday rows:
+-- [{"weekday":0,"opens_at":"09:00","closes_at":"22:00","is_closed":false,"timezone":"Africa/Cairo"}]
+create or replace function public.save_organization_weekly_hours(
+ p_organization_id uuid,p_hours jsonb
+)
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_count integer;
+begin
+ if not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+  raise exception 'Organization manager access required' using errcode='42501';
+ end if;
+ if jsonb_typeof(p_hours)<>'array' or jsonb_array_length(p_hours)>7 then
+  raise exception 'Hours must be an array with at most seven weekdays';
+ end if;
+ if exists(select 1 from jsonb_array_elements(p_hours) x
+  where (x->>'weekday') is null or (x->>'weekday')::integer not between 0 and 6
+   or coalesce((x->>'is_closed')::boolean,false)=false
+    and ((x->>'opens_at') is null or (x->>'closes_at') is null
+      or (x->>'opens_at')::time=(x->>'closes_at')::time)) then
+  raise exception 'Invalid weekly hours row';
+ end if;
+ if (select count(*) from jsonb_array_elements(p_hours) x)
+  <> (select count(distinct (x->>'weekday')::integer) from jsonb_array_elements(p_hours) x) then
+  raise exception 'Duplicate weekday';
+ end if;
+ delete from public.organization_operating_hours where organization_id=p_organization_id;
+ insert into public.organization_operating_hours(
+  organization_id,weekday,opens_at,closes_at,is_closed,timezone
+ )
+ select p_organization_id,(x->>'weekday')::smallint,
+  coalesce((x->>'opens_at')::time,'00:00'::time),
+  coalesce((x->>'closes_at')::time,'00:00'::time),
+  coalesce((x->>'is_closed')::boolean,false),
+  coalesce(nullif(x->>'timezone',''),'Africa/Cairo')
+ from jsonb_array_elements(p_hours) x;
+ get diagnostics v_count=row_count;
+ return v_count;
+end;
+$$;
+
+create or replace function public.save_courier_weekly_hours(
+ p_organization_id uuid,p_hours jsonb
+)
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_user uuid:=(select auth.uid()); v_count integer;
+begin
+ if v_user is null or not private.is_org_member(p_organization_id)
+  or not exists(select 1 from public.organizations where id=p_organization_id and account_type='delivery_company') then
+  raise exception 'Courier company membership required' using errcode='42501';
+ end if;
+ if jsonb_typeof(p_hours)<>'array' or jsonb_array_length(p_hours)>7 then
+  raise exception 'Hours must be an array with at most seven weekdays';
+ end if;
+ if exists(select 1 from jsonb_array_elements(p_hours) x
+  where (x->>'weekday') is null or (x->>'weekday')::integer not between 0 and 6
+   or coalesce((x->>'is_off')::boolean,false)=false
+    and ((x->>'opens_at') is null or (x->>'closes_at') is null
+      or (x->>'opens_at')::time=(x->>'closes_at')::time)) then
+  raise exception 'Invalid courier weekly hours row';
+ end if;
+ if (select count(*) from jsonb_array_elements(p_hours) x)
+  <> (select count(distinct (x->>'weekday')::integer) from jsonb_array_elements(p_hours) x) then
+  raise exception 'Duplicate weekday';
+ end if;
+ delete from public.courier_operating_hours
+  where organization_id=p_organization_id and courier_user_id=v_user;
+ insert into public.courier_operating_hours(
+  organization_id,courier_user_id,weekday,opens_at,closes_at,is_off,timezone
+ )
+ select p_organization_id,v_user,(x->>'weekday')::smallint,
+  coalesce((x->>'opens_at')::time,'00:00'::time),
+  coalesce((x->>'closes_at')::time,'00:00'::time),
+  coalesce((x->>'is_off')::boolean,false),
+  coalesce(nullif(x->>'timezone',''),'Africa/Cairo')
+ from jsonb_array_elements(p_hours) x;
+ get diagnostics v_count=row_count;
+ return v_count;
+end;
+$$;
+
+create or replace function public.save_restaurant_weekly_hours(
+ p_restaurant_organization_id uuid,p_hours jsonb
+)
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_count integer;
+begin
+ if not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
+  or not exists(select 1 from public.organizations
+   where id=p_restaurant_organization_id and account_type='restaurant') then
+  raise exception 'Restaurant manager access required' using errcode='42501';
+ end if;
+ if jsonb_typeof(p_hours)<>'array' or jsonb_array_length(p_hours)>7 then
+  raise exception 'Hours must be an array with at most seven weekdays';
+ end if;
+ if exists(select 1 from jsonb_array_elements(p_hours) x
+  where (x->>'weekday') is null or (x->>'weekday')::integer not between 0 and 6
+   or coalesce((x->>'is_closed')::boolean,false)=false
+    and ((x->>'opens_at') is null or (x->>'closes_at') is null
+      or (x->>'opens_at')::time=(x->>'closes_at')::time)) then
+  raise exception 'Invalid restaurant weekly hours row';
+ end if;
+ if (select count(*) from jsonb_array_elements(p_hours) x)
+  <> (select count(distinct (x->>'weekday')::integer) from jsonb_array_elements(p_hours) x) then
+  raise exception 'Duplicate weekday';
+ end if;
+ delete from public.restaurant_operating_hours
+  where restaurant_organization_id=p_restaurant_organization_id;
+ insert into public.restaurant_operating_hours(
+  restaurant_organization_id,weekday,opens_at,closes_at,is_closed,timezone
+ )
+ select p_restaurant_organization_id,(x->>'weekday')::smallint,
+  coalesce((x->>'opens_at')::time,'00:00'::time),
+  coalesce((x->>'closes_at')::time,'00:00'::time),
+  coalesce((x->>'is_closed')::boolean,false),
+  coalesce(nullif(x->>'timezone',''),'Africa/Cairo')
+ from jsonb_array_elements(p_hours) x;
+ get diagnostics v_count=row_count;
+ return v_count;
+end;
+$$;
+
+create or replace function public.save_delivery_coverage_areas(
+ p_organization_id uuid,p_areas jsonb
+)
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_count integer;
+begin
+ if not private.has_org_role(p_organization_id,array['owner','admin','manager'])
+  or not exists(select 1 from public.organizations where id=p_organization_id and account_type='delivery_company') then
+  raise exception 'Delivery company manager access required' using errcode='42501';
+ end if;
+ if jsonb_typeof(p_areas)<>'array' or jsonb_array_length(p_areas)>300 then
+  raise exception 'Coverage areas must be an array of at most 300 entries';
+ end if;
+ if exists(select 1 from jsonb_array_elements(p_areas) x
+  where nullif(trim(x->>'city'),'') is null
+   or coalesce((x->>'max_concurrent_deliveries')::integer,1)<=0) then
+  raise exception 'Each coverage area needs a city and a positive capacity';
+ end if;
+ delete from public.delivery_coverage_areas where organization_id=p_organization_id;
+ insert into public.delivery_coverage_areas(
+  organization_id,city,area,is_active,max_concurrent_deliveries
+ )
+ select p_organization_id,trim(x->>'city'),coalesce(trim(x->>'area'),''),
+  coalesce((x->>'is_active')::boolean,true),
+  nullif(x->>'max_concurrent_deliveries','')::integer
+ from jsonb_array_elements(p_areas) x;
+ get diagnostics v_count=row_count;
+ return v_count;
+end;
+$$;
+
+revoke all on function public.save_organization_weekly_hours(uuid,jsonb) from public,anon;
+revoke all on function public.save_courier_weekly_hours(uuid,jsonb) from public,anon;
+revoke all on function public.save_restaurant_weekly_hours(uuid,jsonb) from public,anon;
+revoke all on function public.save_delivery_coverage_areas(uuid,jsonb) from public,anon;
+grant execute on function public.save_organization_weekly_hours(uuid,jsonb) to authenticated;
+grant execute on function public.save_courier_weekly_hours(uuid,jsonb) to authenticated;
+grant execute on function public.save_restaurant_weekly_hours(uuid,jsonb) to authenticated;
+grant execute on function public.save_delivery_coverage_areas(uuid,jsonb) to authenticated;
+
