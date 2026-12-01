@@ -34,6 +34,15 @@
 <p id="externalDeliveryStatus" class="notice">لن تظهر بيانات العميل للمندوب إلا بعد تأكيد استلام الطعام.</p>
 </form>
 </section>
+<section id="partnerPanel" class="card hidden">
+<h2>شركات التوصيل المفضلة والبدائل</h2>
+<p class="muted">رتّب شركاتك: الأولوية 1 هي الشركة المفضلة، ثم البدائل. تستخدم معارف هذا الترتيب قبل توسيع البحث لبقية الشركات المؤهلة.</p>
+<form id="partnerForm"><div class="grid">
+<label class="field">شركة التوصيل<select id="partnerCompany" required></select></label>
+<label class="field">ترتيب الأولوية<input id="partnerPriority" type="number" min="1" max="20" value="1" required></label>
+</div><div class="row"><button class="btn" type="submit">حفظ الشركة في القائمة</button></div></form>
+<div id="partnerList"></div>
+</section>
 <section id="restaurantMenuPanel" class="card hidden"><h2>قائمة الطعام والأسعار</h2><p class="muted">أضف الأصناف وعدّل الأسعار أو أوقف الصنف مؤقتًا. التغييرات تخضع لصلاحيات النشاط في قاعدة البيانات.</p>
 <form id="menuForm"><input type="hidden" id="menuId"><div class="grid">
 <label class="field">اسم الصنف<input id="menuName" maxlength="120" required></label>
@@ -60,7 +69,33 @@ const say=(s,bad=false)=>{$('#authStatus').textContent=s;$('#authStatus').style.
 async function signIn(){const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(!email||!password){say('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}say('جارٍ تسجيل الدخول...');const {data,error}=await db.auth.signInWithPassword({email,password});if(error){say('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user;await boot();}
 function roleCanManage(o){return ['owner','admin','manager'].includes(o.member_role);}
 async function boot(){if(!user)return;const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,city)').eq('user_id',user.id);if(error){say('تعذر تحميل الأنشطة: '+error.message,true);return;}orgs=(data||[]).filter(x=>x.organizations&&['restaurant','delivery_company'].includes(x.organizations.account_type));$('#authCard').classList.add('hidden');$('#app').classList.remove('hidden');if(!orgs.length){$('#orgInfo').textContent='لا يوجد مطعم أو شركة توصيل مرتبط بهذا الحساب.';$('#orgSelect').innerHTML='';$('#restaurantPanel').classList.add('hidden');$('#deliveryPanel').classList.add('hidden');return;}$('#orgSelect').innerHTML=orgs.map((x,i)=>'<option value="'+i+'">'+esc(x.organizations.name)+' — '+(x.organizations.account_type==='restaurant'?'مطعم':'شركة توصيل')+'</option>').join('');await chooseOrg();}
-async function chooseOrg(){const x=orgs[Number($('#orgSelect').value)||0];if(!x)return;current=x;const o=x.organizations,can=roleCanManage(x);$('#orgInfo').textContent=o.name+' — '+o.city+' — '+(can?'صلاحية إدارة':'صلاحية عرض فقط');$('#roleNotice').classList.toggle('hidden',can);$('#roleNotice').textContent=can?'يمكنك إدارة البيانات.':'حسابك لا يملك صلاحية تعديل بيانات النشاط؛ اطلب من المالك أو المدير منحك دورًا مناسبًا.';$('#menuForm').classList.toggle('hidden',!can);$('#areaForm').classList.toggle('hidden',!can);$('#restaurantPanel').classList.toggle('read-only',!can);$('#deliveryPanel').classList.toggle('read-only',!can);$('#restaurantPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#restaurantMenuPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#deliveryPanel').classList.toggle('hidden',o.account_type!=='delivery_company');$('#externalCity').value=o.city||'';if(o.account_type==='restaurant')await loadMenu();else await loadAreas();}
+async function chooseOrg(){const x=orgs[Number($('#orgSelect').value)||0];if(!x)return;current=x;const o=x.organizations,can=roleCanManage(x);$('#orgInfo').textContent=o.name+' — '+o.city+' — '+(can?'صلاحية إدارة':'صلاحية عرض فقط');$('#roleNotice').classList.toggle('hidden',can);$('#roleNotice').textContent=can?'يمكنك إدارة البيانات.':'حسابك لا يملك صلاحية تعديل بيانات النشاط؛ اطلب من المالك أو المدير منحك دورًا مناسبًا.';$('#menuForm').classList.toggle('hidden',!can);$('#areaForm').classList.toggle('hidden',!can);$('#restaurantPanel').classList.toggle('read-only',!can);$('#deliveryPanel').classList.toggle('read-only',!can);$('#restaurantPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#restaurantMenuPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#deliveryPanel').classList.toggle('hidden',o.account_type!=='delivery_company');$('#externalCity').value=o.city||'';if(o.account_type==='restaurant'){await Promise.all([loadMenu(),loadRestaurantPartners()]);$('#partnerPanel').classList.remove('hidden');}else{$('#partnerPanel').classList.add('hidden');await loadAreas();}}
+async function loadRestaurantPartners(){
+ if(!current||current.organizations.account_type!=='restaurant')return;
+ const [directory,partners]=await Promise.all([
+  db.rpc('list_delivery_company_directory'),
+  db.rpc('list_restaurant_delivery_partners',{p_restaurant_organization_id:current.organization_id})
+ ]);
+ if(directory.error){$('#partnerList').textContent='تعذر تحميل دليل شركات التوصيل: '+directory.error.message;return;}
+ const companies=directory.data||[];
+ $('#partnerCompany').innerHTML=companies.map(x=>'<option value="'+esc(x.organization_id)+'">'+esc(x.company_name)+' — '+esc(x.city||'')+'</option>').join('')||'<option value="">لا توجد شركات توصيل مدرجة</option>';
+ if(partners.error){$('#partnerList').textContent='تعذر تحميل الشركات المفضلة: '+partners.error.message;return;}
+ window.restaurantPartners=partners.data||[];
+ $('#partnerList').innerHTML=window.restaurantPartners.map(x=>'<article class="item"><strong>'+esc(x.priority===1?'الشركة المفضلة':'بديل رقم '+x.priority)+' — '+esc(x.company_name)+'</strong><p class="muted">'+esc(x.city||'')+' · '+(x.is_active?'مفعلة':'موقوفة')+'</p><div class="row"><button class="btn light" type="button" data-remove-partner="'+esc(x.partner_id)+'">إزالة</button></div></article>').join('')||'<p class="muted">لم تحدد شركات بعد. أضف الشركة المفضلة ثم البدائل.</p>';
+}
+$('#partnerForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!current||!roleCanManage(current))return;
+ const company=$('#partnerCompany').value,priority=Number($('#partnerPriority').value);
+ if(!company||priority<1||priority>20){alert('اختر شركة وحدد أولوية من 1 إلى 20.');return;}
+ const {error}=await db.rpc('save_restaurant_delivery_partner',{p_restaurant_organization_id:current.organization_id,p_delivery_organization_id:company,p_priority:priority,p_is_active:true});
+ if(error){alert('تعذر حفظ الشركة: '+error.message);return;}
+ await loadRestaurantPartners();
+});
+$('#partnerList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-remove-partner]');if(!b||!current||!roleCanManage(current))return;
+ const {error}=await db.rpc('remove_restaurant_delivery_partner',{p_restaurant_organization_id:current.organization_id,p_partner_id:b.dataset.removePartner});
+ if(error){alert('تعذر إزالة الشركة: '+error.message);return;}await loadRestaurantPartners();
+});
 async function loadMenu(){const {data,error}=await db.from('restaurant_menu_items').select('*').eq('organization_id',current.organization_id).order('display_order').order('created_at',{ascending:false});if(error){$('#menuList').textContent='تعذر تحميل القائمة: '+error.message;return;}$('#menuList').innerHTML=(data||[]).map(x=>'<article class="item"><strong>'+esc(x.name)+'</strong> — '+Number(x.price_egp).toFixed(2)+' جنيه <span class="muted">('+esc(x.category)+') '+(x.is_available?'متاح':'غير متاح')+'</span><p>'+esc(x.description)+'</p><div class="row"><button class="btn light" data-edit-menu="'+esc(x.id)+'">تعديل</button><button class="btn light" data-toggle-menu="'+esc(x.id)+'" data-available="'+x.is_available+'">'+(x.is_available?'إيقاف مؤقت':'إتاحة')+'</button><button class="btn danger" data-delete-menu="'+esc(x.id)+'">حذف</button></div></article>').join('')||'<p class="muted">لم تضف أصنافًا بعد.</p>';window.menuRows=data||[];}
 function resetMenu(){$('#menuId').value='';$('#menuForm').reset();$('#menuCategory').value='عام';$('#menuAddons').value='';$('#menuSave').textContent='حفظ الصنف';}
 $('#externalDeliveryForm').addEventListener('submit',async e=>{
