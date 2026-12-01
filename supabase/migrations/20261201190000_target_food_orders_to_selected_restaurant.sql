@@ -102,6 +102,7 @@ begin
         select 1 from public.delivery_service_areas a
         where a.organization_id = p_provider_organization_id
           and a.is_active
+          and a.service_type = 'food'
           and lower(trim(a.city)) = lower(trim(coalesce(r.city, '')))
           and (a.district is null or trim(a.district) = ''
                or r.details ilike '%' || trim(a.district) || '%')
@@ -124,6 +125,7 @@ begin
           select 1 from public.delivery_service_areas a
           where a.organization_id = p_provider_organization_id
             and a.is_active
+            and a.service_type = 'food'
             and lower(trim(a.city)) = lower(trim(coalesce(r.city, '')))
             and (a.district is null or trim(a.district) = ''
                  or r.details ilike '%' || trim(a.district) || '%')
@@ -139,6 +141,7 @@ begin
         select 1 from public.delivery_service_areas a
         where a.organization_id = p_provider_organization_id
           and a.is_active
+          and a.service_type = 'food'
           and lower(trim(a.city)) = lower(trim(coalesce(r.city, '')))
           and (a.district is null or trim(a.district) = ''
                or r.details ilike '%' || trim(a.district) || '%')
