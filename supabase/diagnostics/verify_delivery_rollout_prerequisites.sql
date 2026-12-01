@@ -14,7 +14,12 @@ with expected_migrations(name) as (
  ('delivery_route_quotes_per_company'),
   ('delivery_pricing_management'),
   ('delivery_courier_schedule_guard'),
-  ('delivery_dispatch_background_worker')
+  ('delivery_dispatch_background_worker'),
+ ('restaurant_external_delivery_dispatch'),
+ ('secure_partner_external_routes'),
+ ('delivery_partner_coverage_and_offer_flow'),
+ ('intercity_partner_coverage'),
+ ('external_dispatch_quota_exemption')
 ),
 migration_checks as (
  select 'MIGRATION'::text as check_type,e.name as item,
@@ -42,7 +47,8 @@ required_columns(table_name,column_name) as (
  ('delivery_route_quotes','pricing_rule_id'),('delivery_route_quotes','road_distance_km'),
  ('delivery_route_quotes','delivery_fee_egp'),('delivery_route_quotes','quote_expires_at'),
  ('delivery_route_details','delivery_request_id'),('delivery_route_details','trip_type'),
- ('delivery_route_details','pickup_latitude'),('delivery_route_details','dropoff_latitude')
+ ('delivery_route_details','pickup_latitude'),('delivery_route_details','dropoff_latitude'),('delivery_route_details','dropoff_city'),
+ ('restaurant_external_delivery_dispatch','delivery_request_id'),('restaurant_external_delivery_dispatch','restaurant_organization_id'),('restaurant_external_delivery_dispatch','delivery_organization_id'),('restaurant_external_delivery_dispatch','status')
 ),
 column_checks as (
  select 'COLUMN'::text as check_type,c.table_name||'.'||c.column_name as item,
@@ -57,7 +63,7 @@ column_checks as (
 required_tables(table_name) as (
  values ('service_requests'),('offers'),('organizations'),('memberships'),
  ('delivery_courier_presence'),('delivery_courier_assignments'),
- ('delivery_request_pickup_locations'),('delivery_handoff_details'),('delivery_route_details'),('delivery_pricing_rules'),('delivery_route_quotes')
+ ('delivery_request_pickup_locations'),('delivery_handoff_details'),('delivery_route_details'),('delivery_pricing_rules'),('delivery_route_quotes'),('restaurant_external_delivery_dispatch')
 ),
 table_checks as (
  select 'TABLE'::text as check_type,t.table_name as item,
@@ -79,7 +85,11 @@ function_checks as (
         'public.calculate_delivery_price(uuid,text,numeric)',
         'public.get_delivery_pricing_rules(uuid)',
         'public.is_courier_scheduled_now(uuid,uuid)',
-        'public.process_expired_delivery_dispatches()'
+        'public.process_expired_delivery_dispatches()',
+        'public.list_external_delivery_partner_requests(uuid)',
+        'public.respond_external_delivery_request(uuid,uuid,boolean,text)',
+        'public.list_restaurant_external_delivery_status(uuid)',
+        'public.save_external_delivery_route_details(uuid,text)'
        ) then 'READY_TO_CREATE'
        else 'MISSING_REQUIRED_FUNCTION' end as result
  from (values
@@ -94,6 +104,10 @@ function_checks as (
   ('public.get_delivery_pricing_rules(uuid)'),
   ('public.is_courier_scheduled_now(uuid,uuid)'),
   ('public.process_expired_delivery_dispatches()'),
+  ('public.list_external_delivery_partner_requests(uuid)'),
+  ('public.respond_external_delivery_request(uuid,uuid,boolean,text)'),
+  ('public.list_restaurant_external_delivery_status(uuid)'),
+  ('public.save_external_delivery_route_details(uuid,text)'),
   ('public.validate_offer_delivery_route_quote()'),
   ('public.invalidate_delivery_route_quotes_on_route_change()')
  ) x(signature)
