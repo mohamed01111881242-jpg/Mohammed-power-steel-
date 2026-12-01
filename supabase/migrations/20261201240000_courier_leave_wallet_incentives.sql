@@ -281,3 +281,113 @@ end;
 $$;
 revoke all on function public.review_courier_payout_request(uuid,text,text) from public,anon;
 grant execute on function public.review_courier_payout_request(uuid,text,text) to authenticated;
+
+create or replace function public.create_courier_incentive_campaign(
+ p_organization_id uuid,p_name text,p_description text,p_starts_at timestamptz,
+ p_ends_at timestamptz,p_target_completed_deliveries integer,p_reward_egp numeric
+)
+returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;
+begin
+ if not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+  raise exception 'Company manager access required' using errcode='42501';
+ end if;
+ if nullif(trim(p_name),'') is null or p_starts_at is null or p_ends_at<=p_starts_at
+  or p_target_completed_deliveries<1 or p_reward_egp<0 then
+  raise exception 'Invalid incentive campaign details';
+ end if;
+ insert into public.courier_incentive_campaigns(
+  organization_id,name,description,starts_at,ends_at,target_completed_deliveries,
+  reward_egp,terms_snapshot,created_by
+ ) values(
+  p_organization_id,trim(p_name),coalesce(p_description,''),p_starts_at,p_ends_at,
+  p_target_completed_deliveries,p_reward_egp,
+  jsonb_build_object('target_completed_deliveries',p_target_completed_deliveries,'reward_egp',p_reward_egp),
+  (select auth.uid())
+ ) returning id into v_id;
+ return v_id;
+end;
+$$;
+
+create or replace function public.list_courier_incentive_campaigns(p_organization_id uuid)
+returns setof public.courier_incentive_campaigns
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if (select auth.uid()) is null or not private.is_org_member(p_organization_id) then
+  raise exception 'Courier membership required' using errcode='42501';
+ end if;
+ return query select * from public.courier_incentive_campaigns
+ where organization_id=p_organization_id and is_active=true order by starts_at desc limit 100;
+end;
+$$;
+
+create or replace function private.award_completed_courier_campaigns()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare c record; v_award uuid;
+begin
+ if new.status='delivered' and old.status is distinct from new.status then
+  for c in
+   select * from public.courier_incentive_campaigns x
+   where x.organization_id=new.provider_organization_id and x.is_active
+    and new.delivered_at between x.starts_at and x.ends_at
+  loop
+   if (select count(*) from public.delivery_courier_assignments a
+       where a.provider_organization_id=new.provider_organization_id
+        and a.courier_user_id=new.courier_user_id and a.status='delivered'
+        and a.delivered_at between c.starts_at and c.ends_at)>=c.target_completed_deliveries then
+    insert into public.courier_incentive_awards(
+     campaign_id,organization_id,courier_user_id,completed_deliveries,reward_egp,status
+    ) values(
+     c.id,new.provider_organization_id,new.courier_user_id,c.target_completed_deliveries,c.reward_egp,'pending_review'
+    ) on conflict(campaign_id,courier_user_id) do nothing returning id into v_award;
+    if v_award is not null then
+     insert into public.courier_wallet_ledger(
+      organization_id,courier_user_id,entry_type,amount_egp,status,description,idempotency_key,created_by
+     ) values(
+      new.provider_organization_id,new.courier_user_id,'bonus',c.reward_egp,'pending_review',
+      'مكافأة حملة: '||c.name,'campaign:'||c.id::text||':courier:'||new.courier_user_id::text,null
+     ) on conflict do nothing;
+    end if;
+    v_award:=null;
+   end if;
+  end loop;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists award_completed_courier_campaigns_trigger on public.delivery_courier_assignments;
+create trigger award_completed_courier_campaigns_trigger
+after update of status on public.delivery_courier_assignments
+for each row execute function private.award_completed_courier_campaigns();
+
+create or replace function public.review_courier_incentive_award(
+ p_award_id uuid,p_decision text
+)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare v_award public.courier_incentive_awards%rowtype;
+begin
+ select * into v_award from public.courier_incentive_awards where id=p_award_id for update;
+ if v_award.id is null or not private.has_org_role(v_award.organization_id,array['owner','admin','manager']) then
+  raise exception 'Company manager access required' using errcode='42501';
+ end if;
+ if p_decision not in ('earned','reversed') or v_award.status<>'pending_review' then
+  raise exception 'Award cannot be reviewed in its current state';
+ end if;
+ update public.courier_incentive_awards set status=p_decision where id=p_award_id;
+ update public.courier_wallet_ledger set status=case when p_decision='earned' then 'posted' else 'reversed' end,
+  reviewed_by=(select auth.uid()),reviewed_at=now()
+ where organization_id=v_award.organization_id and courier_user_id=v_award.courier_user_id
+  and idempotency_key='campaign:'||v_award.campaign_id::text||':courier:'||v_award.courier_user_id::text;
+end;
+$$;
+
+revoke all on function public.create_courier_incentive_campaign(uuid,text,text,timestamptz,timestamptz,integer,numeric) from public,anon;
+revoke all on function public.list_courier_incentive_campaigns(uuid) from public,anon;
+revoke all on function public.review_courier_incentive_award(uuid,text) from public,anon;
+grant execute on function public.create_courier_incentive_campaign(uuid,text,text,timestamptz,timestamptz,integer,numeric) to authenticated;
+grant execute on function public.list_courier_incentive_campaigns(uuid) to authenticated;
+grant execute on function public.review_courier_incentive_award(uuid,text) to authenticated;
