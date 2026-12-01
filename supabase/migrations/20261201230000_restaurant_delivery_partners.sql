@@ -10,6 +10,7 @@ create table if not exists public.restaurant_delivery_partners (
   unique(restaurant_organization_id,delivery_organization_id),
   unique(restaurant_organization_id,priority)
 );
+alter table public.restaurant_delivery_partners drop constraint if exists restaurant_delivery_partners_restaurant_organization_id_priority_key;
 alter table public.restaurant_delivery_partners enable row level security;
 revoke all on public.restaurant_delivery_partners from public,anon,authenticated;
 
