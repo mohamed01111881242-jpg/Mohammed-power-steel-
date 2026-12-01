@@ -22,7 +22,8 @@ with expected_migrations(name) as (
  ('external_dispatch_quota_exemption'),
  ('atomic_external_request_creation'),
  ('restrict_external_request_rpc'),
- ('sequential_restaurant_partner_dispatch')
+ ('sequential_restaurant_partner_dispatch'),
+ ('remove_legacy_external_route_rpc')
 ),
 migration_checks as (
  select 'MIGRATION'::text as check_type,e.name as item,
