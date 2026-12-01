@@ -45,7 +45,8 @@ create table if not exists public.delivery_company_ledger (
   amount_egp numeric(12,2) not null check (amount_egp > 0),
   entry_type text not null check (entry_type in ('non_response_fee','reversal')),
   status text not null default 'pending_review'
-    check (status in ('pending_review','posted','reversed','waived')),
+    check (status in ('pending_review','disputed','posted','reversed','waived')),
+  dispute_note text,
   description text not null,
   created_at timestamptz not null default now(),
   reviewed_by uuid references auth.users(id),
@@ -374,7 +375,7 @@ begin
     raise exception 'Delivery company manager access required' using errcode='42501';
   end if;
   select jsonb_build_object(
-    'pending_fees',coalesce(sum(amount_egp) filter(where status='pending_review'),0),
+    'pending_fees',coalesce(sum(amount_egp) filter(where status in ('pending_review','disputed')),0),
     'posted_fees',coalesce(sum(amount_egp) filter(where status='posted'),0),
     'reversed_fees',coalesce(sum(amount_egp) filter(where status='reversed'),0),
     'entries',coalesce(jsonb_agg(jsonb_build_object('id',id,'request_id',delivery_request_id,'attempt_id',attempt_id,'amount_egp',amount_egp,'status',status,'description',description,'created_at',created_at) order by created_at desc),'[]'::jsonb)
@@ -440,10 +441,10 @@ as $$
 declare v_entry public.delivery_company_ledger%rowtype;
 begin
  select * into v_entry from public.delivery_company_ledger where id=p_ledger_id for update;
- if v_entry.id is null or not private.has_org_role(v_entry.organization_id,array['owner','admin','manager']) then
-  raise exception 'Delivery company manager access required' using errcode='42501';
+ if v_entry.id is null or not private.is_platform_admin() then
+  raise exception 'Platform administrator access required' using errcode='42501';
  end if;
- if v_entry.status<>'pending_review' or p_decision not in ('posted','reversed','waived') then
+ if v_entry.status not in ('pending_review','disputed') or p_decision not in ('posted','reversed','waived') then
   raise exception 'Fee cannot be reviewed in its current state';
  end if;
  update public.delivery_company_ledger set status=p_decision,reviewed_by=(select auth.uid()),reviewed_at=now()
@@ -529,3 +530,37 @@ end;
 $$;
 revoke all on function public.list_company_courier_team(uuid) from public,anon;
 grant execute on function public.list_company_courier_team(uuid) to authenticated;
+
+create or replace function public.dispute_delivery_company_fee(p_ledger_id uuid,p_reason text)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare v_entry public.delivery_company_ledger%rowtype;
+begin
+ select * into v_entry from public.delivery_company_ledger where id=p_ledger_id for update;
+ if v_entry.id is null or not private.has_org_role(v_entry.organization_id,array['owner','admin','manager']) then
+  raise exception 'Delivery company manager access required' using errcode='42501';
+ end if;
+ if v_entry.status<>'pending_review' or nullif(trim(p_reason),'') is null then
+  raise exception 'A pending fee and a clear dispute reason are required';
+ end if;
+ update public.delivery_company_ledger set status='disputed',dispute_note=trim(p_reason)
+ where id=p_ledger_id;
+end;
+$$;
+
+create or replace function public.list_platform_delivery_fees()
+returns setof public.delivery_company_ledger
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if not private.is_platform_admin() then
+  raise exception 'Platform administrator access required' using errcode='42501';
+ end if;
+ return query select * from public.delivery_company_ledger
+ where status in ('pending_review','disputed') order by created_at asc limit 500;
+end;
+$$;
+revoke all on function public.dispute_delivery_company_fee(uuid,text) from public,anon;
+revoke all on function public.list_platform_delivery_fees() from public,anon;
+grant execute on function public.dispute_delivery_company_fee(uuid,text) to authenticated;
+grant execute on function public.list_platform_delivery_fees() to authenticated;
