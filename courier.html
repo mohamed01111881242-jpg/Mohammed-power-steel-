@@ -10,7 +10,7 @@
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
-<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">سجّل ببريدك الإلكتروني. يجب أن يكون حسابك عضوًا في شركة توصيل مسجلة على معارف.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" placeholder="name@gmail.com"></div><div class="field"><label>رمز التحقق</label><input id="code" inputmode="numeric" maxlength="6" placeholder="••••••"></div></div><div class="actions"><button id="sendCode" type="button">إرسال الرمز</button><button id="verifyCode" type="button" class="light">تأكيد الدخول</button></div><p id="authStatus" class="notice">أدخل بريدك الإلكتروني لإرسال رمز التحقق.</p></section>
+<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">سجّل ببريدك الإلكتروني. يجب أن يكون حسابك عضوًا في شركة توصيل مسجلة على معارف.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" placeholder="name@gmail.com"></div><div class="field"><label>رمز التحقق</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" disabled></div></div><div class="actions"><button id="sendCode" type="button">إرسال الرمز</button><button id="verifyCode" type="button" class="light" disabled>تأكيد الدخول</button></div><p id="authStatus" class="notice">أدخل بريدك الإلكتروني لإرسال رمز التحقق.</p></section>
 <div id="workspace" class="hidden">
 <section class="card"><h3>حالة العمل والموقع</h3><div class="field"><label>شركة التوصيل</label><select id="orgSelect"></select></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
 <section class="card"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
@@ -34,19 +34,33 @@ async function loadOrgs(){
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');await loadTasks();
 }
 async function sendCode(){
+ if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل التطبيق.',true);return;}
  const email=$('#email').value.trim().toLowerCase();
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authMsg('اكتب بريدًا إلكترونيًا صحيحًا.',true);return;}
- authMsg('جارٍ إرسال رمز التحقق...');
- const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
- if(error){authMsg('تعذر إرسال الرمز: '+error.message,true);return;}
- sentTo=email;authMsg('تم طلب إرسال الرمز. افحص البريد الوارد والرسائل غير المرغوب فيها.');
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){authMsg('اكتب بريدًا إلكترونيًا صحيحًا.',true);return;}
+ const button=$('#sendCode');button.disabled=true;button.textContent='جارٍ الإرسال...';
+ authMsg('جارٍ إرسال رمز التحقق إلى بريدك...');
+ try{
+  const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+  if(error){authMsg('تعذر إرسال الرمز: '+error.message,true);return;}
+  sentTo=email;$('#code').disabled=false;$('#verifyCode').disabled=false;
+  authMsg('تم طلب إرسال الرمز إلى '+email+'. افحص الوارد والرسائل غير المرغوب فيها، ثم أدخل الرمز المكوّن من 6 أرقام.');
+  $('#code').focus();
+ }catch(e){authMsg('حدث خطأ أثناء إرسال الرمز: '+(e?.message||String(e)),true);}
+ finally{button.disabled=false;button.textContent='إرسال الرمز';}
 }
 async function verifyCode(){
+ if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد المحاولة.',true);return;}
  const email=$('#email').value.trim().toLowerCase(),token=$('#code').value.trim();
- if(email!==sentTo||!/^\d{6}$/.test(token)){authMsg('أرسل الرمز إلى البريد الحالي واكتب 6 أرقام.',true);return;}
- authMsg('جارٍ التحقق...');
- const {error}=await db.auth.verifyOtp({email,token,type:'email'});
- if(error){authMsg('لم يتم قبول الرمز: '+error.message,true);return;}
+ if(!sentTo||email!==sentTo){authMsg('أرسل الرمز إلى البريد الحالي أولًا.',true);return;}
+ if(!/^\\d{6}$/.test(token)){authMsg('اكتب رمز التحقق المكوّن من 6 أرقام.',true);return;}
+ const button=$('#verifyCode');button.disabled=true;button.textContent='جارٍ التأكيد...';
+ authMsg('جارٍ التحقق من الرمز...');
+ try{
+  const {error}=await db.auth.verifyOtp({email,token,type:'email'});
+  if(error){authMsg('لم يتم قبول الرمز: '+error.message,true);return;}
+  authMsg('تم تأكيد البريد بنجاح. جارٍ تحميل حساب المندوب...');
+ }catch(e){authMsg('حدث خطأ أثناء تأكيد الرمز: '+(e?.message||String(e)),true);}
+ finally{button.disabled=false;button.textContent='تأكيد الدخول';}
 }
 function getLocation(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('المتصفح لا يدعم تحديد الموقع'));navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),reject,{enableHighAccuracy:true,timeout:12000,maximumAge:60000});});}
 async function setAvailability(on){
@@ -111,7 +125,7 @@ document.addEventListener('click',e=>{
 $('#sendCode').addEventListener('click',sendCode);$('#verifyCode').addEventListener('click',verifyCode);
 $('#availableBtn').addEventListener('click',()=>setAvailability(true));$('#unavailableBtn').addEventListener('click',()=>setAvailability(false));$('#refreshTasks').addEventListener('click',loadTasks);
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
-db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)loadOrgs();});
+if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#sendCode').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
 db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadOrgs();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
 setInterval(courierHeartbeat,60000);
