@@ -163,6 +163,7 @@
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const cloud=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+window.MAAREF_AI_DB=cloud;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let cloudUser=null;
 let subscriptionOrganizations=[];
@@ -533,5 +534,6 @@ $('#negotiationWorkspace').addEventListener('click',handleNegotiationAction);
 $('#negotiationWorkspace').addEventListener('submit',submitNegotiationMessage);
 
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
+<script src="./maaref-ai-widget.js?v=20261202-1"></script>
 </body></html>
 <!-- Trigger GitHub Pages branch deployment -->
