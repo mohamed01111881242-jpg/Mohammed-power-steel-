@@ -502,3 +502,30 @@ grant execute on function public.review_delivery_company_fee(uuid,text) to authe
 grant execute on function public.dispute_courier_reliability_event(uuid,text) to authenticated;
 grant execute on function public.list_company_courier_reliability_events(uuid) to authenticated;
 grant execute on function public.review_courier_reliability_event(uuid,text,text) to authenticated;
+
+create or replace function public.list_company_courier_team(p_organization_id uuid)
+returns table(
+ user_id uuid,email text,member_role text,is_available boolean,
+ active_task_count integer,last_seen_at timestamptz
+)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+  raise exception 'Delivery company manager access required' using errcode='42501';
+ end if;
+ return query
+ select m.user_id,u.email::text,m.member_role,coalesce(p.is_available,false),
+  (select count(*)::integer from public.delivery_courier_assignments a
+   where a.courier_user_id=m.user_id
+    and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')),
+  p.last_seen_at
+ from public.memberships m join auth.users u on u.id=m.user_id
+ left join public.delivery_courier_presence p
+  on p.organization_id=m.organization_id and p.user_id=m.user_id
+ where m.organization_id=p_organization_id
+ order by coalesce(p.is_available,false) desc,p.last_seen_at desc nulls last;
+end;
+$$;
+revoke all on function public.list_company_courier_team(uuid) from public,anon;
+grant execute on function public.list_company_courier_team(uuid) to authenticated;
