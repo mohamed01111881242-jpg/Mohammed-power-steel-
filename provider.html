@@ -99,17 +99,17 @@ async function loadMatches(){
 async function createOffer(requestId){
  const orgId=$('#requestOrg').value||$('#homeOrg').value;
  const req=matches.find(x=>x.request_id===requestId);if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
- let suggestedPrice='';
+ let suggestedPrice='',deliveryRouteQuoteId=null;
  const {data:requestInfo}=await db.from('service_requests').select('request_type').eq('id',requestId).maybeSingle();
  if(requestInfo?.request_type==='delivery'&&orgs.some(o=>o.id===orgId&&o.account_type==='delivery_company')){
   const {data:routeQuote,error:routeQuoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:requestId,company_organization_id:orgId}});
-  if(!routeQuoteError&&routeQuote?.success)suggestedPrice=String(routeQuote.delivery_fee_egp);
+  if(!routeQuoteError&&routeQuote?.success){suggestedPrice=String(routeQuote.delivery_fee_egp);deliveryRouteQuoteId=routeQuote.quote_id||null;}
  }
  const price=prompt(suggestedPrice?'سعر التوصيل المقترح حسب المسافة '+suggestedPrice+' جنيه. يمكنك اعتماده أو تعديله:':'اكتب السعر بالجنيه المصري:',suggestedPrice);if(price===null)return;
  const n=Number(price);if(!Number.isFinite(n)||n<0){alert('اكتب سعرًا صحيحًا.');return;}
  const days=prompt('مدة التنفيذ بالأيام (اختياري):','');if(days===null)return;
  const details=prompt('اشرح تفاصيل العرض والخامات أو الخدمة والضمان:','');if(details===null||!details.trim())return;
- const {error}=await db.from('offers').insert({request_id:requestId,provider_organization_id:orgId,created_by:user.id,price:n,details:details.trim(),estimated_days:days.trim()?Number(days):null,status:'submitted'});
+ const {error}=await db.from('offers').insert({request_id:requestId,provider_organization_id:orgId,created_by:user.id,price:n,details:details.trim(),estimated_days:days.trim()?Number(days):null,delivery_route_quote_id:deliveryRouteQuoteId,status:'submitted'});
  if(error){alert('تعذر إرسال العرض: '+error.message);return;}
  alert('تم إرسال عرضك. ستظهر جلسة تفاوض مرتبطة به عند تحديث الصفحة.');await loadOffers();await loadNegotiations();
 }
