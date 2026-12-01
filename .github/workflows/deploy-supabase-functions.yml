@@ -43,3 +43,8 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy whatsapp-webhook --project-ref llkxjglbxxsrhagjfhqx --no-verify-jwt --yes
+
+      - name: Deploy authenticated delivery route quote
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy delivery-route-quote --project-ref llkxjglbxxsrhagjfhqx --yes
