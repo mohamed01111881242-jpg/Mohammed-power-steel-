@@ -123,3 +123,24 @@ revoke all on function public.review_platform_delivery_fee(uuid,text) from publi
 grant execute on function public.list_company_delivery_fee_settlements(uuid) to authenticated;
 grant execute on function public.review_company_delivery_fee_settlement(uuid,text) to authenticated;
 grant execute on function public.review_platform_delivery_fee(uuid,text) to authenticated;
+
+create or replace function public.list_pending_platform_delivery_fees()
+returns table(
+ delivery_request_id uuid,organization_id uuid,company_name text,
+ amount_egp numeric,status text,description text,created_at timestamptz
+) language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if not private.is_platform_admin() then
+  raise exception 'Maaref platform administrator access required' using errcode='42501';
+ end if;
+ return query select l.delivery_request_id,l.organization_id,o.name,
+  l.amount_egp,l.status,l.description,l.created_at
+ from public.delivery_finance_ledger l
+ join public.organizations o on o.id=l.organization_id
+ where l.party_type='platform' and l.status in ('pending_review','disputed')
+ order by l.created_at desc limit 500;
+end;
+$$;
+revoke all on function public.list_pending_platform_delivery_fees() from public,anon;
+grant execute on function public.list_pending_platform_delivery_fees() to authenticated;
