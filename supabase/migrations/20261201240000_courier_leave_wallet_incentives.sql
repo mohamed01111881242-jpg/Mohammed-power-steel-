@@ -162,7 +162,7 @@ begin
  update public.courier_leave_requests set status=p_decision,reviewer_user_id=(select auth.uid()),
   review_reason=nullif(trim(p_reason),''),reviewed_at=now(),updated_at=now()
  where id=p_request_id;
- if p_decision='approved' then
+ if p_decision='approved' and v_request.starts_at<=now() then
   update public.delivery_courier_presence set is_available=false,updated_at=now()
    where organization_id=v_request.organization_id and user_id=v_request.courier_user_id;
  end if;
