@@ -93,9 +93,7 @@ Deno.serve(async (req: Request) => {
     }).eq("delivery_request_id", requestId);
     if (updateRouteError) return json({ error: "تعذر حفظ عرض السعر. حاول مرة أخرى." }, 500);
 
-    const { error: feeError } = await admin.from("service_requests")
-      .update({ delivery_fee_egp: price.delivery_fee_egp }).eq("id", requestId);
-    if (feeError) return json({ error: "تم حساب السعر لكن تعذر ربطه بطلب التوصيل." }, 500);
+    // Keep each company's quote on its route/offer; do not overwrite the settlement fee while multiple companies quote.
 
     return json({
       success: true,
