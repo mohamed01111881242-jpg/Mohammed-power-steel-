@@ -75,8 +75,10 @@ begin
  elsif p_type='courier_restaurant' then
   v_courier:=coalesce(p_target_user_id,v_user);
   select r.created_by,o.provider_organization_id,a.provider_organization_id into v_customer,v_restaurant,v_company
-   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
-   join public.offers o on o.request_id=coalesce(r.parent_request_id,r.id) and o.status='accepted'
+   from public.service_requests r
+   join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+   join public.delivery_courier_assignments a on a.delivery_request_id=d.id
+   join public.offers o on o.request_id=r.id and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.courier_user_id=v_courier
    order by a.created_at desc limit 1;
@@ -108,8 +110,10 @@ begin
  elsif p_type='company_restaurant' then
   v_company:=p_target_organization_id;
   select o.provider_organization_id,r.created_by,a.courier_user_id into v_restaurant,v_customer,v_courier
-   from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
-   join public.offers o on o.request_id=coalesce(r.parent_request_id,r.id) and o.status='accepted'
+   from public.service_requests r
+   join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+   join public.delivery_courier_assignments a on a.delivery_request_id=d.id
+   join public.offers o on o.request_id=r.id and o.status='accepted'
    join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.provider_organization_id=v_company
    order by a.created_at desc limit 1;
@@ -307,10 +311,11 @@ begin
  select 'courier_restaurant'::text,r.id,rest.id,null::uuid,
   coalesce(rest.name,'المطعم')::text
  from public.delivery_courier_assignments a
- join public.service_requests r on r.id=a.delivery_request_id
- join public.offers accepted on accepted.request_id=coalesce(r.parent_request_id,r.id) and accepted.status='accepted'
+ join public.service_requests d on d.id=a.delivery_request_id
+ join public.service_requests r on r.id=d.parent_request_id
+ join public.offers accepted on accepted.request_id=r.id and accepted.status='accepted'
  join public.organizations rest on rest.id=accepted.provider_organization_id and rest.account_type='restaurant'
- where a.courier_user_id=(select auth.uid()) and r.organization_id is not null
+ where a.courier_user_id=(select auth.uid())
  union all
  -- Restaurant may start a chat with the courier assigned to its accepted order.
  select 'courier_restaurant'::text,r.id,rest.id,a.courier_user_id,
@@ -318,7 +323,8 @@ begin
  from public.memberships mine
  join public.offers accepted on accepted.provider_organization_id=mine.organization_id and accepted.status='accepted'
  join public.service_requests r on r.id=accepted.request_id
- join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+ join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+ join public.delivery_courier_assignments a on a.delivery_request_id=d.id
  join public.organizations rest on rest.id=mine.organization_id and rest.account_type='restaurant'
  left join auth.users courier on courier.id=a.courier_user_id
  where mine.user_id=(select auth.uid())
@@ -327,7 +333,8 @@ begin
  select 'customer_courier'::text,r.id,a.provider_organization_id,a.courier_user_id,
   coalesce(u.email,'المندوب المكلف')::text
  from public.service_requests r
- join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+ join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+ join public.delivery_courier_assignments a on a.delivery_request_id=d.id
  left join auth.users u on u.id=a.courier_user_id
  where r.created_by=(select auth.uid())
  union all
@@ -345,7 +352,8 @@ begin
   coalesce(rest.name,'المطعم')::text
  from public.memberships mine
  join public.delivery_courier_assignments a on a.provider_organization_id=mine.organization_id
- join public.service_requests r on r.id=a.delivery_request_id
+ join public.service_requests d on d.id=a.delivery_request_id
+ join public.service_requests r on r.id=d.parent_request_id
  join public.offers accepted on accepted.request_id=r.id and accepted.status='accepted'
  join public.organizations rest on rest.id=accepted.provider_organization_id and rest.account_type='restaurant'
  where mine.user_id=(select auth.uid())
@@ -356,7 +364,8 @@ begin
  from public.memberships mine
  join public.offers accepted on accepted.provider_organization_id=mine.organization_id and accepted.status='accepted'
  join public.service_requests r on r.id=accepted.request_id
- join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+ join public.service_requests d on d.parent_request_id=r.id and d.request_type='delivery'
+ join public.delivery_courier_assignments a on a.delivery_request_id=d.id
  join public.organizations rest on rest.id=mine.organization_id and rest.account_type='restaurant'
  join public.organizations co on co.id=a.provider_organization_id and co.account_type='delivery_company'
  where mine.user_id=(select auth.uid())
