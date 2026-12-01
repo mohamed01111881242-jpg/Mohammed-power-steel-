@@ -80,9 +80,9 @@ async function loadTasks(){
  const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#activeCount').textContent=active+' / 2 نشطة';
  $('#tasks').innerHTML=tasks.length?tasks.map(t=>{
-  const s=t.assignment_status,action=statusAction(s),privateData=['picked_up','heading_to_customer','delivered'].includes(s);
+  const s=t.assignment_status,action=statusAction(s),privateData=['picked_up','heading_to_customer','delivered'].includes(s),remaining=Math.max(0,45-Math.floor((Date.now()-new Date(t.offered_at).getTime())/1000));
   return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'مهمة توصيل')+'</strong><span class="pill">'+esc(({offered:'بانتظار قبولك',accepted:'مقبول',declined:'مرفوض',heading_to_pickup:'في الطريق للمطعم',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',failed:'تعذر التسليم'}[s]||s))+'</span></div><p><b>الشركة:</b> '+esc(t.provider_name)+'</p><p><b>منطقة الطلب:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+
-  (s==='offered'?'<p class="notice">أمامك 45 ثانية لقبول المهمة أو الاعتذار. بعد انتهاء المهلة تعود للشركة لإعادة التوزيع.</p><div class="actions"><button data-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+
+  (s==='offered'?'<p class="notice">متبقي لك '+remaining+' ثانية لقبول المهمة أو الاعتذار. بعد انتهاء المهلة تختفي المهمة من قائمتك وتعود للشركة لإعادة التوزيع.</p><div class="actions"><button data-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+
   (privateData?'<div class="notice" data-handoff="'+esc(t.delivery_request_id)+'">جارٍ تحميل بيانات العميل بعد استلام الطعام...</div>':'')+
   (action?'<div class="actions"><button data-next="'+action[0]+'" data-id="'+esc(t.assignment_id)+'">'+action[1]+'</button>'+(s==='accepted'||s==='heading_to_pickup'||s==='picked_up'||s==='heading_to_customer'?'<button class="light" data-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button>':'')+'</div>':'')+
   '</article>';
