@@ -152,7 +152,14 @@ $('#externalDeliveryForm').addEventListener('submit',async e=>{
  };
  const {data,error}=await db.rpc('create_external_delivery_request',args);
  if(error){note.textContent='تعذر إنشاء طلب المندوب: '+error.message;btn.disabled=false;btn.textContent='اطلب مندوب من معارف';return;}
- note.textContent='تم إنشاء مهمة التوصيل بنجاح. رقم المهمة: '+data+'. ستظهر للشركات المؤهلة لتقديم/قبول عرض توصيل، ثم تعيين مندوب.';
+ const {data:partnerRows,error:partnerError}=await db.rpc('list_restaurant_external_delivery_status',{p_delivery_request_id:data});
+ const rows=partnerRows||[];
+ if(partnerError){note.textContent='تم إنشاء الطلب رقم '+data+'، لكن تعذر قراءة حالة إرساله للشركات: '+partnerError.message;}
+ else if(!rows.length){note.textContent='تم إنشاء الطلب رقم '+data+'، لكن لا توجد شركة توصيل شريكة مفعّلة. أضف شركة من قسم الشركات المفضلة والبدائل ثم أنشئ الطلب مرة أخرى.';}
+ else{
+  const labels=rows.map(x=>x.company_name+' ('+(x.status==='pending'?'بانتظار رد الشركة':x.status==='accepted'?'قبلت الطلب':x.status==='rejected'?'اعتذرت':'تم إغلاق الطلب')+')');
+  note.textContent='تم إنشاء الطلب رقم '+data+' وإرساله إلى '+rows.length+' شركة شريكة: '+labels.join('، ')+'. أول شركة تقبل الطلب تتولى تنفيذه، ثم ترشح معارف أقرب مندوب وتترك اعتماد التعيين للشركة.';
+ }
  e.currentTarget.reset();$('#externalCity').value=current.organizations.city||'';
  btn.disabled=false;btn.textContent='اطلب مندوب من معارف';
 });
