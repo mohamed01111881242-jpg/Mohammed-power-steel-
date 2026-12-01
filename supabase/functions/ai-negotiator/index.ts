@@ -135,6 +135,7 @@ Deno.serve(async (req: Request) => {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { Authorization: `Bearer ${openAiKey}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(25000),
       body: JSON.stringify({
         model,
         instructions,
@@ -145,7 +146,7 @@ Deno.serve(async (req: Request) => {
     });
     const result = await response.json();
     if (!response.ok) {
-      console.error("OpenAI negotiation response failed", result?.error?.message ?? response.status);
+      console.error("OpenAI negotiation request failed", { status: response.status, error_type: result?.error?.type ?? "unknown", error_code: result?.error?.code ?? "unknown" });
       return json({ error: "The AI negotiator is temporarily unavailable. Your message was saved." }, 502);
     }
     const reply = extractText(result);
