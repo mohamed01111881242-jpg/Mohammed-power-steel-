@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const client=typeof db!=='undefined'?db:null;
 if(!client||!document.body)return;
-const css=\`
+const css=`
 #mn-root{position:fixed;z-index:10020;top:14px;left:14px;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a}
 #mn-bell{border:0;border-radius:999px;background:#145c42;color:#fff;padding:10px 14px;box-shadow:0 4px 18px #0003;cursor:pointer;font-weight:700}
 #mn-count{display:inline-block;background:#c43b32;color:#fff;border-radius:20px;padding:0 6px;margin-right:5px;font-size:11px}
@@ -25,9 +25,9 @@ const css=\`
 #mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(360px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial}
 #mn-toast.show{display:block}
 @media(max-width:480px){#mn-root{top:8px;left:8px}#mn-toast{top:58px;left:8px}}
-\`;
+`;
 const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
-document.body.insertAdjacentHTML('beforeend',\`
+document.body.insertAdjacentHTML('beforeend',`
 <div id="mn-root">
  <button id="mn-bell" type="button" aria-label="الإشعارات">🔔 الإشعارات <span id="mn-count" hidden>0</span></button>
  <section id="mn-panel" aria-label="مركز إشعارات معارف">
@@ -45,7 +45,7 @@ document.body.insertAdjacentHTML('beforeend',\`
    <div id="mn-status">واتساب لا يعمل إلا بعد ربط Meta واعتماد قالب الرسالة وموافقتك الصريحة.</div>
   </div>
  </section>
-</div><div id="mn-toast" role="status" aria-live="polite"></div>\`);
+</div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null;
 function showToast(title,body){
@@ -94,7 +94,7 @@ async function enablePush(){
 async function savePrefs(){
  if(!uid)return;
  const wa=$('mn-wa').checked,phone=$('mn-phone').value.trim();
- if(wa&&!/^\\+[1-9]\\d{7,14}$/.test(phone)){$('mn-status').textContent='اكتب رقم واتساب بصيغة دولية صحيحة، مثل +2010xxxxxxxx.';return;}
+ if(wa&&!/^[+]?[1-9]\d{7,14}$/.test(phone)){$('mn-status').textContent='اكتب رقم واتساب بصيغة دولية صحيحة، مثل +2010xxxxxxxx.';return;}
  const next={user_id:uid,in_app_enabled:$('mn-inapp').checked,push_enabled:$('mn-push').checked,whatsapp_enabled:wa,whatsapp_phone:wa?phone:null,whatsapp_consent_at:wa?new Date().toISOString():null,updated_at:new Date().toISOString()};
  const {error}=await client.from('maaref_notification_preferences').upsert(next,{onConflict:'user_id'});
  if(error){$('mn-status').textContent='تعذر حفظ الإعدادات: '+error.message;return;}
