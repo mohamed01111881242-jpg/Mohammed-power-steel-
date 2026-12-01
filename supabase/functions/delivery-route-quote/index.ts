@@ -1,0 +1,118 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return json({ error: "سجّل الدخول أولًا." }, 401);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !anonKey || !serviceKey) return json({ error: "إعدادات خدمة التسعير غير مكتملة." }, 503);
+
+  const userClient = createClient(url, anonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: authData, error: authError } = await userClient.auth.getUser();
+  if (authError || !authData.user) return json({ error: "انتهت جلسة الدخول." }, 401);
+
+  let payload: any;
+  try { payload = await req.json(); } catch { return json({ error: "بيانات الطلب غير صحيحة." }, 400); }
+  const requestId = String(payload?.delivery_request_id ?? "");
+  const companyId = payload?.company_organization_id ? String(payload.company_organization_id) : null;
+  if (!/^[0-9a-f-]{36}$/i.test(requestId) || (companyId && !/^[0-9a-f-]{36}$/i.test(companyId))) {
+    return json({ error: "معرّف طلب التوصيل أو الشركة غير صحيح." }, 400);
+  }
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: request, error: requestError } = await admin.from("service_requests")
+    .select("id,created_by,request_type").eq("id", requestId).maybeSingle();
+  if (requestError || !request || request.request_type !== "delivery") return json({ error: "طلب التوصيل غير موجود." }, 404);
+
+  const isRequester = request.created_by === authData.user.id;
+  let isCompanyManager = false;
+  if (companyId) {
+    const { data: org } = await admin.from("organizations").select("id,account_type").eq("id", companyId).maybeSingle();
+    const { data: membership } = await admin.from("memberships").select("member_role")
+      .eq("organization_id", companyId).eq("user_id", authData.user.id).maybeSingle();
+    isCompanyManager = org?.account_type === "delivery_company" &&
+      ["owner", "admin", "manager"].includes(String(membership?.member_role ?? ""));
+  }
+  if (!isRequester && !isCompanyManager) return json({ error: "ليس لديك صلاحية تسعير هذا الطلب." }, 403);
+
+  const { data: route, error: routeError } = await admin.from("delivery_route_details")
+    .select("trip_type,pickup_address,pickup_latitude,pickup_longitude,dropoff_address,dropoff_latitude,dropoff_longitude")
+    .eq("delivery_request_id", requestId).maybeSingle();
+  if (routeError || !route) return json({ error: "بيانات الاستلام والتسليم غير مكتملة." }, 409);
+
+  try {
+    const coordinates = `${route.pickup_longitude},${route.pickup_latitude};${route.dropoff_longitude},${route.dropoff_latitude}`;
+    const routeResponse = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson`, {
+      headers: { "Accept": "application/json" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!routeResponse.ok) return json({ error: "تعذر حساب الطريق الآن. حاول مرة أخرى." }, 502);
+    const routeData = await routeResponse.json();
+    const road = routeData?.code === "Ok" ? routeData.routes?.[0] : null;
+    if (!road || !Number.isFinite(road.distance) || road.distance <= 0) {
+      return json({ error: "لم يتم العثور على طريق صالح بين الموقعين." }, 422);
+    }
+
+    const distanceKm = Math.round((road.distance / 1000) * 100) / 100;
+    const { data: priceRows, error: priceError } = await admin.rpc("calculate_delivery_price", {
+      p_organization_id: companyId,
+      p_trip_type: route.trip_type,
+      p_road_distance_km: distanceKm,
+    });
+    if (priceError || !priceRows?.length) {
+      return json({ error: "لا توجد تعريفة نشطة لهذه الشركة ونوع الرحلة. اطلب من الشركة أو إدارة معارف ضبط سعر الكيلومتر." }, 409);
+    }
+    const price = priceRows[0];
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    const { error: updateRouteError } = await admin.from("delivery_route_details").update({
+      road_distance_meters: Math.round(road.distance),
+      road_duration_seconds: Math.round(road.duration),
+      route_geometry: road.geometry,
+      route_provider: "osrm",
+      quoted_delivery_fee_egp: price.delivery_fee_egp,
+      pricing_rule_id: price.pricing_rule_id,
+      quote_created_at: new Date().toISOString(),
+      quote_expires_at: expiresAt,
+      updated_at: new Date().toISOString(),
+    }).eq("delivery_request_id", requestId);
+    if (updateRouteError) return json({ error: "تعذر حفظ عرض السعر. حاول مرة أخرى." }, 500);
+
+    const { error: feeError } = await admin.from("service_requests")
+      .update({ delivery_fee_egp: price.delivery_fee_egp }).eq("id", requestId);
+    if (feeError) return json({ error: "تم حساب السعر لكن تعذر ربطه بطلب التوصيل." }, 500);
+
+    return json({
+      success: true,
+      trip_type: route.trip_type,
+      road_distance_km: distanceKm,
+      estimated_minutes: Math.ceil(road.duration / 60),
+      base_fee_egp: price.base_fee_egp,
+      price_per_km_egp: price.price_per_km_egp,
+      minimum_fee_egp: price.minimum_fee_egp,
+      delivery_fee_egp: price.delivery_fee_egp,
+      quote_expires_at: expiresAt,
+      route_geometry: road.geometry,
+      route_provider: "osrm",
+      note: "المسافة محسوبة على الطريق. السعر صالح لمدة 15 دقيقة، ويعاد حسابه عند تغيير المسار أو التعريفة.",
+    });
+  } catch (error) {
+    console.error("Delivery route quote failed", error);
+    return json({ error: "خدمة حساب المسار غير متاحة حاليًا." }, 502);
+  }
+});
