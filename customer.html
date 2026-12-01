@@ -99,7 +99,8 @@ db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)show
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
- const isParcel=$('#requestKind').value==='delivery';\n const hasPickup=isParcel&&(window.MaarefRouting?.isValidPoint(pickup)||false);
+ const isParcel=$('#requestKind').value==='delivery';
+ const hasPickup=isParcel&&(window.MaarefRouting?.isValidPoint(pickup)||false);
  const hasDropoff=window.MaarefRouting?.isValidPoint(dropoff)||false;
  if(!hasPickup&&!hasDropoff)return;
  $('#deliveryMapStatus').textContent='جارٍ تحميل الخريطة وحساب الطريق...';
