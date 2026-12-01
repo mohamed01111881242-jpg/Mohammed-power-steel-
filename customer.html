@@ -26,6 +26,12 @@
 <div class="sector" data-sector="contractor"><span>👷</span><strong>مقاول</strong><small class="muted">تنفيذ مشروعات</small></div>
 </div></section>
 <section class="section" id="providers"><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
+<section class="section" id="restaurantCatalog">
+<h2>🍽️ المطاعم وقوائم الطعام</h2>
+<p class="muted">تصفّح كل المطاعم، اختار نوع المطبخ، وشوف الأصناف والإضافات المتاحة لكل صنف.</p>
+<div id="cuisineFilters" class="sectors"></div>
+<div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل قوائم المطاعم...</div></div>
+</section>
 <section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
 <form id="requestForm" class="formgrid">
 <div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="food_order">طلب وجبة من مطعم</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
@@ -59,7 +65,7 @@ const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',fac
 let user=null,providers=[],sector='all',customerOrgId=null;
 function showStatus(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 function filtered(){const q=$('#searchInput').value.trim().toLowerCase();return providers.filter(p=>(sector==='all'||p.account_type===sector)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' ')].join(' ').toLowerCase().includes(q)));}
-function drawProviders(){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\D/g,''))+'" target="_blank" rel="noopener"><button type="button" class="light">تواصل واتساب</button></a>':'')+'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button></div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='all'?'مقدمو الخدمات المسجلون':'مقدمو الخدمات — '+(labels[sector]||'');}
+function drawProviders(){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\D/g,''))+'" target="_blank" rel="noopener"><button type="button" class="light">تواصل واتساب</button></a>':'')+'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button></div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='all'?'مقدمو الخدمات المسجلون':'مقدمو الخدمات — '+(labels[sector]||'');if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}
 async function loadProviders(){if(!db){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الاتصال السحابي. تحقق من الإنترنت وحاول مرة أخرى.</div>';return;}const {data,error}=await db.from('organizations').select('id,name,account_type,description,city,specialties,phone,whatsapp_phone,is_verified').eq('is_listed',true).order('created_at',{ascending:false}).limit(100);if(error){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الدليل الآن. '+esc(error.message)+'</div>';return;}providers=data||[];const ids=providers.map(x=>x.id);if(ids.length){const {data:reviews}=await db.from('provider_reviews').select('provider_organization_id,rating').eq('is_approved',true).in('provider_organization_id',ids);const grouped={};(reviews||[]).forEach(r=>{const g=grouped[r.provider_organization_id]||(grouped[r.provider_organization_id]={sum:0,count:0});g.sum+=r.rating;g.count++;});providers.forEach(p=>{const g=grouped[p.id];p.reviewCount=g?g.count:0;p.averageRating=g?g.sum/g.count:0;});}drawProviders();}
 async function ensureCustomerOrg(){if(customerOrgId)return customerOrgId;const {data:members,error:memberError}=await db.from('memberships').select('organization_id,organizations!inner(account_type)').eq('user_id',user.id).eq('organizations.account_type','customer').limit(1);if(memberError)throw memberError;if(members&&members.length){customerOrgId=members[0].organization_id;const {error:hideExistingError}=await db.from('organizations').update({is_listed:false}).eq('id',customerOrgId);if(hideExistingError)throw hideExistingError;return customerOrgId;}const {data,error}=await db.rpc('create_organization_with_owner',{p_name:'حساب عميل',p_account_type:'customer',p_description:'حساب عميل على منصة المعارف',p_city:$('#requestCity').value.trim()||'غير محدد',p_phone:user.phone||null,p_whatsapp_phone:user.phone||null,p_specialties:[],p_service_areas:[]});if(error)throw error;const {error:hideError}=await db.from('organizations').update({is_listed:false}).eq('id',data);if(hideError)throw hideError;customerOrgId=data;return data;}
 let emailCodeSentTo='';
@@ -70,7 +76,43 @@ $('#searchBtn').addEventListener('click',drawProviders);
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)showStatus('أنت مسجل الدخول بالفعل.');});
 $('#requestForm').addEventListener('submit',async e=>{e.preventDefault();const status=$('#requestStatus');if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}status.textContent='جارٍ نشر طلبك...';try{const orgId=await ensureCustomerOrg();const kind=$('#requestKind').value;const {error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,status:'open',is_public:true});if(error)throw error;status.textContent='تم إرسال طلبك بنجاح. سيظهر لمقدمي الخدمات المناسبين بعد حفظه في المنصة.';e.target.reset();}catch(err){status.textContent='لم يتم نشر الطلب: '+err.message;}});
-loadProviders();
+
+let restaurantTypeFilter='all';
+let restaurantMenuCache=[];
+function drawCuisineFilters(){
+ const types=[...new Set(providers.filter(p=>p.account_type==='restaurant').flatMap(p=>(p.specialties||[]).map(x=>String(x).trim()).filter(Boolean)))].sort();
+ const all=[{value:'all',label:'كل المطاعم'},{value:'grills',label:'مشويات'},{value:'eastern',label:'مأكولات شرقية'},{value:'pizza',label:'بيتزا'},{value:'fast_food',label:'وجبات سريعة'},{value:'seafood',label:'مأكولات بحرية'},{value:'desserts',label:'حلويات ومخبوزات'}];
+ const opts=[...all,...types.map(x=>({value:'custom:'+x,label:x}))];
+ $('#cuisineFilters').innerHTML=opts.map(x=>'<button type="button" class="'+(restaurantTypeFilter===x.value?'':'light')+'" data-cuisine="'+esc(x.value)+'">'+esc(x.label)+'</button>').join('');
+}
+function drawRestaurantMenus(){
+ const rows=providers.filter(p=>p.account_type==='restaurant'&&(restaurantTypeFilter==='all'||(restaurantTypeFilter==='custom:'+String(restaurantTypeFilter).slice(7)?(p.specialties||[]).includes(String(restaurantTypeFilter).slice(7)):((p.specialties||[]).some(s=>String(s).toLowerCase().includes(({grills:'مشويات',eastern:'شرقي',pizza:'بيتزا',fast_food:'وجبات سريعة',seafood:'بحري',desserts:'حلويات'}[restaurantTypeFilter]||'لا شيء')))))));
+ const html=rows.map(p=>{
+  const items=restaurantMenuCache.filter(x=>x.organization_id===p.id&&x.is_available!==false);
+  return '<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(p.city||'')+' · '+esc((p.specialties||[]).join('، '))+'</p>'+
+   (items.length?items.map(x=>'<div class="item" style="border:1px solid #e2eae5;border-radius:12px;padding:10px;margin:9px 0"><strong>'+esc(x.name)+'</strong> — '+Number(x.price_egp||0).toFixed(2)+' جنيه'+(x.description?'<p class="muted">'+esc(x.description)+'</p>':'')+
+   ((x.addons||[]).length?'<div class="muted">إضافات اختيارية:</div>'+x.addons.map((a,i)=>'<label style="display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0"><input type="checkbox" data-addon="'+esc(i)+'" value="'+esc(a)+'"> '+esc(a)+'</label>').join(''):'')+
+   '<div class="actions"><button type="button" data-order-item="'+esc(x.id)+'" data-restaurant="'+esc(p.id)+'">أضف لطلبي</button></div></div>').join(''):'<p class="muted">قائمة الطعام لم تُضف بعد أو لا توجد أصناف متاحة.</p>')+'</article>';
+ }).join('');
+ $('#restaurantMenuList').innerHTML=html||'<div class="empty">لا توجد مطاعم مطابقة لهذا النوع حاليًا.</div>';
+}
+async function loadRestaurantMenus(){
+ const ids=providers.filter(p=>p.account_type==='restaurant').map(p=>p.id);
+ if(!ids.length){$('#restaurantMenuList').innerHTML='<div class="empty">لا توجد مطاعم مسجلة حاليًا.</div>';drawCuisineFilters();return;}
+ const {data,error}=await db.from('restaurant_menu_items').select('*').in('organization_id',ids).eq('is_available',true).order('category').order('display_order');
+ if(error){$('#restaurantMenuList').innerHTML='<div class="empty">تعذر تحميل قوائم الطعام حاليًا.</div>';return;}
+ restaurantMenuCache=data||[];drawCuisineFilters();drawRestaurantMenus();
+}
+$('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[data-cuisine]');if(!b)return;restaurantTypeFilter=b.dataset.cuisine;drawCuisineFilters();drawRestaurantMenus();});
+$('#restaurantMenuList').addEventListener('click',e=>{
+ const b=e.target.closest('[data-order-item]');if(!b)return;
+ const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
+ const card=b.closest('.card'),selected=[...card.querySelectorAll('input[data-addon]:checked')].map(x=>x.value);
+ $('#requestKind').value='food_order';$('#requestCity').value=restaurant.city||'';
+ $('#requestDetails').value='المطعم: '+restaurant.name+'\nالصنف: '+item.name+'\nالسعر الأساسي: '+Number(item.price_egp||0).toFixed(2)+' جنيه\nالإضافات: '+(selected.join('، ')||'بدون إضافات')+'\nيرجى تأكيد التوفر والإجمالي ووقت التوصيل.';
+ $('#request').scrollIntoView({behavior:'smooth'});
+});
+\nloadProviders();
 if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{document.getElementById('refreshCustomerWorkspace')?.click();}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{document.getElementById('refreshCustomerWorkspace')?.click();}).on('postgres_changes',{event:'*',schema:'public',table:'negotiation_messages'},()=>{document.getElementById('refreshCustomerWorkspace')?.click();}).subscribe();}
 
 const maarefAiHistory=[];
