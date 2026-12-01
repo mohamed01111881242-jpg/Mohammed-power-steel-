@@ -47,6 +47,8 @@ jobs:
           }
           EOF
           npx cap add android
+          # Enable foreground GPS permission prompts for the courier WebView.
+          sed -i '/<application/i\\    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Build standalone courier APK
