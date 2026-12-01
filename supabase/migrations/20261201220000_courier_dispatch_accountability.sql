@@ -429,3 +429,72 @@ grant execute on function public.advance_delivery_courier(uuid) to authenticated
 grant execute on function public.get_my_courier_reliability(uuid) to authenticated;
 grant execute on function public.get_delivery_company_accountability(uuid) to authenticated;
 grant execute on function public.report_courier_late_pickup(uuid,text) to authenticated;
+
+create or replace function public.review_delivery_company_fee(p_ledger_id uuid,p_decision text)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare v_entry public.delivery_company_ledger%rowtype;
+begin
+ select * into v_entry from public.delivery_company_ledger where id=p_ledger_id for update;
+ if v_entry.id is null or not private.has_org_role(v_entry.organization_id,array['owner','admin','manager']) then
+  raise exception 'Delivery company manager access required' using errcode='42501';
+ end if;
+ if v_entry.status<>'pending_review' or p_decision not in ('posted','reversed','waived') then
+  raise exception 'Fee cannot be reviewed in its current state';
+ end if;
+ update public.delivery_company_ledger set status=p_decision,reviewed_by=(select auth.uid()),reviewed_at=now()
+ where id=p_ledger_id;
+end;
+$$;
+
+create or replace function public.dispute_courier_reliability_event(p_event_id uuid,p_reason text)
+returns void language plpgsql security definer set search_path=''
+as $$
+begin
+ update public.courier_reliability_events set status='disputed',reason=coalesce(nullif(trim(p_reason),''),reason)
+ where id=p_event_id and courier_user_id=(select auth.uid()) and status='recorded';
+ if not found then raise exception 'Event not found or cannot be disputed'; end if;
+end;
+$$;
+
+create or replace function public.list_company_courier_reliability_events(p_organization_id uuid)
+returns setof public.courier_reliability_events
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+  raise exception 'Company manager access required' using errcode='42501';
+ end if;
+ return query select * from public.courier_reliability_events
+ where organization_id=p_organization_id order by created_at desc limit 200;
+end;
+$$;
+
+create or replace function public.review_courier_reliability_event(p_event_id uuid,p_decision text,p_reason text default null)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare v_event public.courier_reliability_events%rowtype;
+begin
+ select * into v_event from public.courier_reliability_events where id=p_event_id for update;
+ if v_event.id is null or not private.has_org_role(v_event.organization_id,array['owner','admin','manager']) then
+  raise exception 'Company manager access required' using errcode='42501';
+ end if;
+ if v_event.status not in ('recorded','disputed') or p_decision not in ('recorded','excused') then
+  raise exception 'Event cannot be reviewed in its current state';
+ end if;
+ update public.courier_reliability_events set status=p_decision,
+  impact=case when p_decision='excused' then 0 else impact end,
+  reason=coalesce(nullif(trim(p_reason),''),reason),
+  reviewed_by=(select auth.uid()),reviewed_at=now()
+ where id=p_event_id;
+end;
+$$;
+
+revoke all on function public.review_delivery_company_fee(uuid,text) from public,anon;
+revoke all on function public.dispute_courier_reliability_event(uuid,text) from public,anon;
+revoke all on function public.list_company_courier_reliability_events(uuid) from public,anon;
+revoke all on function public.review_courier_reliability_event(uuid,text,text) from public,anon;
+grant execute on function public.review_delivery_company_fee(uuid,text) to authenticated;
+grant execute on function public.dispute_courier_reliability_event(uuid,text) to authenticated;
+grant execute on function public.list_company_courier_reliability_events(uuid) to authenticated;
+grant execute on function public.review_courier_reliability_event(uuid,text,text) to authenticated;
