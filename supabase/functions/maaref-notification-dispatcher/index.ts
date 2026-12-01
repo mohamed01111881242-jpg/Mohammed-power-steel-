@@ -45,14 +45,17 @@ Deno.serve(async (req) => {
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data.user) return json({ error: "Invalid session" }, 401);
     const publicKey = Deno.env.get("MAAREF_VAPID_PUBLIC_KEY");
-    if (!publicKey) return json({ error: "Push notifications are not configured" }, 503);
+    if (!publicKey || !Deno.env.get("MAAREF_VAPID_PRIVATE_KEY") || !Deno.env.get("MAAREF_VAPID_SUBJECT")) return json({ error: "Push notifications are not fully configured" }, 503);
     return json({ vapid_public_key: publicKey });
   }
 
   if (input.action !== "dispatch") return json({ error: "Unsupported action" }, 400);
   const expectedSecret = Deno.env.get("MAAREF_DISPATCH_SECRET");
   const suppliedSecret = req.headers.get("x-maaref-dispatch-secret");
-  if (!expectedSecret || !suppliedSecret || suppliedSecret !== expectedSecret) return json({ error: "Forbidden" }, 403);
+  const bearerToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const isServiceRoleCall = bearerToken.length > 0 && bearerToken === serviceRoleKey;
+  const isSharedSecretCall = Boolean(expectedSecret && suppliedSecret && suppliedSecret === expectedSecret);
+  if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
 
   const now = new Date().toISOString();
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
@@ -95,6 +98,11 @@ Deno.serve(async (req) => {
       } else if (job.channel === "whatsapp") {
         if (!prefs?.whatsapp_enabled || !prefs?.whatsapp_phone || !prefs?.whatsapp_consent_at) {
           await admin.from("maaref_notification_jobs").update({ status: "skipped" }).eq("id", job.id); skipped++; continue;
+        }
+        const waConfigured = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN") && Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID") && Deno.env.get("META_WHATSAPP_TEMPLATE_NAME") && Deno.env.get("META_GRAPH_VERSION") && Deno.env.get("MAAREF_APP_BASE_URL");
+        if (!waConfigured) {
+          await admin.from("maaref_notification_jobs").update({ status: "pending", attempts: Number(job.attempts || 0), next_attempt_at: new Date(Date.now() + 60 * 60_000).toISOString(), last_error: "WhatsApp integration is not configured yet" }).eq("id", job.id);
+          skipped++; continue;
         }
         await sendWhatsApp(prefs.whatsapp_phone, notification.title, notification.body, notification.target_path);
       }
