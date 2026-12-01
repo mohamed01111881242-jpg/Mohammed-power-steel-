@@ -98,9 +98,9 @@ async function courierHeartbeat(){
  }catch(e){console.warn('Courier location heartbeat unavailable',e);}
 }
 function statusAction(a){
- if(a==='accepted')return ['heading_to_pickup','توجه إلى المطعم'];
- if(a==='heading_to_pickup')return ['picked_up','تأكيد استلام الطعام'];
- if(a==='picked_up')return ['heading_to_customer','في الطريق إلى العميل'];
+ if(a==='accepted')return ['heading_to_pickup','توجه إلى نقطة الاستلام'];
+ if(a==='heading_to_pickup')return ['picked_up','تأكيد استلام الطرد'];
+ if(a==='picked_up')return ['heading_to_customer','في الطريق إلى المستلم'];
  if(a==='heading_to_customer')return ['delivered','تأكيد التسليم'];
  return null;
 }
