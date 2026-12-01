@@ -73,8 +73,10 @@ begin
   v_org:=v_company;
  elsif p_type='courier_restaurant' then
   v_courier:=v_user;
-  select r.created_by,r.organization_id,a.provider_organization_id into v_customer,v_restaurant,v_company
+  select r.created_by,o.provider_organization_id,a.provider_organization_id into v_customer,v_restaurant,v_company
    from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   join public.offers o on o.request_id=r.id and o.status='accepted'
+   join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.courier_user_id=v_user
    order by a.created_at desc limit 1;
   if v_restaurant is null or (p_target_organization_id is not null and p_target_organization_id<>v_restaurant) then
@@ -89,8 +91,10 @@ begin
    raise exception 'Customer can chat only with the courier assigned to their order' using errcode='42501'; end if;
  elsif p_type='company_restaurant' then
   v_company:=p_target_organization_id;
-  select r.organization_id,r.created_by,a.courier_user_id into v_restaurant,v_customer,v_courier
+  select o.provider_organization_id,r.created_by,a.courier_user_id into v_restaurant,v_customer,v_courier
    from public.service_requests r join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   join public.offers o on o.request_id=r.id and o.status='accepted'
+   join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
    where r.id=p_service_request_id and a.provider_organization_id=v_company
    order by a.created_at desc limit 1;
   if v_company is null or not private.is_org_member(v_company) or v_restaurant is null
@@ -98,10 +102,12 @@ begin
    raise exception 'Company and restaurant are not linked by this delivery' using errcode='42501'; end if;
   v_org:=v_company;
  elsif p_type='restaurant_customer' then
-  select r.organization_id,r.created_by,a.courier_user_id,a.provider_organization_id
+  select o.provider_organization_id,r.created_by,a.courier_user_id,a.provider_organization_id
    into v_restaurant,v_customer,v_courier,v_company
-   from public.service_requests r left join public.delivery_courier_assignments a on a.delivery_request_id=r.id
-   where r.id=p_service_request_id and r.organization_id in
+   from public.service_requests r join public.offers o on o.request_id=r.id and o.status='accepted'
+   join public.organizations ro on ro.id=o.provider_organization_id and ro.account_type='restaurant'
+   left join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+   where r.id=p_service_request_id and o.provider_organization_id in
     (select organization_id from public.memberships where user_id=v_user);
   if v_restaurant is null or not exists(select 1 from public.organizations where id=v_restaurant and account_type='restaurant') then
    raise exception 'Restaurant can chat only about its own customer order' using errcode='42501'; end if;
@@ -270,11 +276,12 @@ begin
  where mine.user_id=(select auth.uid())
  union all
  -- Courier to the restaurant handling a delivery assigned to this courier.
- select 'courier_restaurant'::text,r.id,r.organization_id,null::uuid,
-  coalesce(o.name,'المطعم')::text
+ select 'courier_restaurant'::text,r.id,rest.id,null::uuid,
+  coalesce(rest.name,'المطعم')::text
  from public.delivery_courier_assignments a
  join public.service_requests r on r.id=a.delivery_request_id
- join public.organizations o on o.id=r.organization_id and o.account_type='restaurant'
+ join public.offers accepted on accepted.request_id=r.id and accepted.status='accepted'
+ join public.organizations rest on rest.id=accepted.provider_organization_id and rest.account_type='restaurant'
  where a.courier_user_id=(select auth.uid()) and r.organization_id is not null
  union all
  -- Customer to the currently assigned courier.
@@ -287,18 +294,20 @@ begin
  union all
  -- Delivery company to restaurant for its assigned delivery.
  select 'company_restaurant'::text,r.id,a.provider_organization_id,null::uuid,
-  coalesce(o.name,'المطعم')::text
+  coalesce(rest.name,'المطعم')::text
  from public.memberships mine
  join public.delivery_courier_assignments a on a.provider_organization_id=mine.organization_id
  join public.service_requests r on r.id=a.delivery_request_id
- join public.organizations o on o.id=r.organization_id and o.account_type='restaurant'
+ join public.offers accepted on accepted.request_id=r.id and accepted.status='accepted'
+ join public.organizations rest on rest.id=accepted.provider_organization_id and rest.account_type='restaurant'
  where mine.user_id=(select auth.uid())
  union all
  -- Restaurant to the customer who placed the restaurant order.
- select 'restaurant_customer'::text,r.id,r.organization_id,r.created_by,
+ select 'restaurant_customer'::text,r.id,mine.organization_id,r.created_by,
   coalesce(u.email,'العميل')::text
  from public.memberships mine
- join public.service_requests r on r.organization_id=mine.organization_id
+ join public.offers accepted on accepted.provider_organization_id=mine.organization_id and accepted.status='accepted'
+ join public.service_requests r on r.id=accepted.request_id
  join public.organizations o on o.id=mine.organization_id and o.account_type='restaurant'
  left join auth.users u on u.id=r.created_by
  where mine.user_id=(select auth.uid())
