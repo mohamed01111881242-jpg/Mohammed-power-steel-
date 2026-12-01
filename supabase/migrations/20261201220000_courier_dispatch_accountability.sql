@@ -460,7 +460,7 @@ begin
   ) on conflict(attempt_id,entry_type) do nothing;
  end if;
 end;
-$;
+$$;
 
 create or replace function public.dispute_courier_reliability_event(p_event_id uuid,p_reason text)
 returns void language plpgsql security definer set search_path=''
