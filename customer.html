@@ -85,13 +85,21 @@ function drawCuisineFilters(){
  const opts=[...all,...types.map(x=>({value:'custom:'+x,label:x}))];
  $('#cuisineFilters').innerHTML=opts.map(x=>'<button type="button" class="'+(restaurantTypeFilter===x.value?'':'light')+'" data-cuisine="'+esc(x.value)+'">'+esc(x.label)+'</button>').join('');
 }
+function restaurantMatchesType(p){
+ if(restaurantTypeFilter==='all')return true;
+ const tags=(p.specialties||[]).map(x=>String(x).toLowerCase());
+ if(restaurantTypeFilter.startsWith('custom:'))return tags.includes(restaurantTypeFilter.slice(7).toLowerCase());
+ const words={grills:['مشويات','مشوي'],eastern:['شرقي','شرقية','مصري','مأكولات شرقية'],pizza:['بيتزا','pizzeria'],fast_food:['وجبات سريعة','فاست فود','برجر','سندوتش'],seafood:['بحري','أسماك','مأكولات بحرية'],desserts:['حلويات','مخبوزات','حلواني']};
+ return tags.some(tag=>(words[restaurantTypeFilter]||[]).some(word=>tag.includes(word)));
+}
 function drawRestaurantMenus(){
- const rows=providers.filter(p=>p.account_type==='restaurant'&&(restaurantTypeFilter==='all'||(restaurantTypeFilter==='custom:'+String(restaurantTypeFilter).slice(7)?(p.specialties||[]).includes(String(restaurantTypeFilter).slice(7)):((p.specialties||[]).some(s=>String(s).toLowerCase().includes(({grills:'مشويات',eastern:'شرقي',pizza:'بيتزا',fast_food:'وجبات سريعة',seafood:'بحري',desserts:'حلويات'}[restaurantTypeFilter]||'لا شيء')))))));
+ const rows=providers.filter(p=>p.account_type==='restaurant'&&restaurantMatchesType(p));
  const html=rows.map(p=>{
   const items=restaurantMenuCache.filter(x=>x.organization_id===p.id&&x.is_available!==false);
   return '<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(p.city||'')+' · '+esc((p.specialties||[]).join('، '))+'</p>'+
    (items.length?items.map(x=>'<div class="item" style="border:1px solid #e2eae5;border-radius:12px;padding:10px;margin:9px 0"><strong>'+esc(x.name)+'</strong> — '+Number(x.price_egp||0).toFixed(2)+' جنيه'+(x.description?'<p class="muted">'+esc(x.description)+'</p>':'')+
    ((x.addons||[]).length?'<div class="muted">إضافات اختيارية:</div>'+x.addons.map((a,i)=>'<label style="display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0"><input type="checkbox" data-addon="'+esc(i)+'" value="'+esc(a)+'"> '+esc(a)+'</label>').join(''):'')+
+   '<label class="muted" style="display:flex;gap:8px;align-items:center;margin-top:8px">الكمية <input type="number" min="1" max="50" value="1" data-item-quantity style="width:75px;padding:5px"></label>'+
    '<div class="actions"><button type="button" data-order-item="'+esc(x.id)+'" data-restaurant="'+esc(p.id)+'">أضف لطلبي</button></div></div>').join(''):'<p class="muted">قائمة الطعام لم تُضف بعد أو لا توجد أصناف متاحة.</p>')+'</article>';
  }).join('');
  $('#restaurantMenuList').innerHTML=html||'<div class="empty">لا توجد مطاعم مطابقة لهذا النوع حاليًا.</div>';
@@ -107,12 +115,13 @@ $('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[dat
 $('#restaurantMenuList').addEventListener('click',e=>{
  const b=e.target.closest('[data-order-item]');if(!b)return;
  const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
- const card=b.closest('.card'),selected=[...card.querySelectorAll('input[data-addon]:checked')].map(x=>x.value);
+ const card=b.closest('.card'),selected=[...card.querySelectorAll('input[data-addon]:checked')].map(x=>x.value),quantity=Math.max(1,Math.min(50,Number(card.querySelector('[data-item-quantity]')?.value)||1));
  $('#requestKind').value='food_order';$('#requestCity').value=restaurant.city||'';
- $('#requestDetails').value='المطعم: '+restaurant.name+'\nالصنف: '+item.name+'\nالسعر الأساسي: '+Number(item.price_egp||0).toFixed(2)+' جنيه\nالإضافات: '+(selected.join('، ')||'بدون إضافات')+'\nيرجى تأكيد التوفر والإجمالي ووقت التوصيل.';
+ $('#requestDetails').value='المطعم: '+restaurant.name+'\nالصنف: '+item.name+'\nالكمية: '+quantity+'\nالسعر الأساسي للوحدة: '+Number(item.price_egp||0).toFixed(2)+' جنيه\nالإضافات: '+(selected.join('، ')||'بدون إضافات')+'\nيرجى تأكيد التوفر والإجمالي ووقت التوصيل.';
  $('#request').scrollIntoView({behavior:'smooth'});
 });
-\nloadProviders();
+
+loadProviders();
 if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{document.getElementById('refreshCustomerWorkspace')?.click();}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{document.getElementById('refreshCustomerWorkspace')?.click();}).on('postgres_changes',{event:'*',schema:'public',table:'negotiation_messages'},()=>{document.getElementById('refreshCustomerWorkspace')?.click();}).subscribe();}
 
 const maarefAiHistory=[];
