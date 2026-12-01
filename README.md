@@ -77,3 +77,17 @@ The migration `20261201200000_secure_delivery_handoff_details.sql` creates the p
 The provider portal displays the customer's address, phone, an embedded OpenStreetMap preview, and a link to open navigation after the delivery offer is accepted. The accepted company's authorized organization members can currently access the handoff; assigning one named driver within a delivery company and live GPS tracking are separate future features.
 
 This is a static customer destination pin, not continuous driver tracking. Apply the migration and test the customer and accepted-provider roles before using it with real customer addresses.
+
+
+## Hybrid delivery courier dispatch
+
+The delivery workflow uses a company-controlled hybrid dispatch model:
+- The platform ranks eligible company members using opt-in availability, recent GPS heartbeat, and active workload; a company owner/admin/manager makes the final assignment.
+- A courier may hold at most two active tasks. The second task is subject to the company dispatch decision; route compatibility is not yet automatically calculated.
+- Each assignment has a 45-second acceptance window. A courier can accept or decline from `courier.html`.
+- Courier status transitions are server-validated: accepted → heading to pickup → picked up → heading to customer → delivered (or failed).
+- Customer phone, exact address and map are withheld from the company portal and courier until the assigned courier confirms pickup. The customer can still access their own handoff details.
+- The company dispatch screen is in `provider.html`; the courier task screen is `courier.html`.
+- A courier must already be a member of the delivery-company organization. Company team membership/invitations are managed separately; this dispatch feature does not create accounts or memberships.
+- The first dispatch ranking uses fresh opt-in location and workload. Exact nearest-courier routing needs pickup coordinates for each restaurant and route/distance services; live GPS refresh while working and push notifications are also future enhancements.
+- Migration `20261201210000_delivery_courier_dispatch.sql` must be applied after `20261201200000_secure_delivery_handoff_details.sql` before these features work in production. The migration is committed to GitHub; it is not applied to the Supabase database by a GitHub commit.
