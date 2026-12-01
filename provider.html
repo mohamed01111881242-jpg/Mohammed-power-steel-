@@ -38,7 +38,9 @@
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="requests">شوف الطلبات المناسبة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
 <section class="page" id="requests"><div class="head"><h2>الطلبات المناسبة لنشاطك</h2><button class="light" id="refreshMatches">تحديث الطلبات</button></div><div class="card"><div class="field"><label>اختر النشاط</label><select id="requestOrg"></select></div><p class="muted">تُحدد المطابقة حسب تخصص النشاط والمنطقة وفق بيانات الطلب.</p></div><div id="matchedRequests" class="list"><div class="empty">اختر نشاطًا لعرض الطلبات المناسبة.</div></div></section>
-<section class="page" id="delivery"><div class="head"><h2>توزيع مهام التوصيل</h2><button class="light" id="refreshDeliveryDispatch">تحديث المهام</button></div><div class="notice">النظام يقترح المندوبين المتاحين حسب حداثة الموقع وعدد المهام النشطة، ومسؤول الشركة يعتمد التعيين. الحد الأقصى للمندوب طلبان نشطان، ومهلة القبول 45 ثانية. لا تظهر بيانات العميل للمندوب إلا بعد تأكيد استلام الطعام.</div><div id="deliveryAccountability" class="notice">جارٍ تحميل رسوم رفض وعدم استجابة المندوبين...</div><div class="card"><h3>فريق المندوبين</h3><div id="companyCourierTeam" class="list">جارٍ تحميل الفريق...</div></div><div id="companyCourierRequests" class="list"></div>
+<section class="page" id="delivery"><div class="head"><h2>توزيع مهام التوصيل</h2><button class="light" id="refreshDeliveryDispatch">تحديث المهام</button></div><div class="notice">النظام يقترح المندوبين المتاحين حسب حداثة الموقع وعدد المهام النشطة، ومسؤول الشركة يعتمد التعيين. الحد الأقصى للمندوب طلبان نشطان، ومهلة القبول 45 ثانية. لا تظهر بيانات العميل للمندوب إلا بعد تأكيد استلام الطعام.</div><div id="deliveryAccountability" class="notice">جارٍ تحميل رسوم رفض وعدم استجابة المندوبين...</div><div class="card"><h3>ساعات عمل شركة التوصيل والتغطية</h3><p class="muted">حدد مواعيد استقبال مهام التوصيل. التوقيت الافتراضي القاهرة، ويمكنك إغلاق أي يوم.</p><div class="field"><label>الشركة</label><select id="hoursCompany"></select></div><div id="companyHoursRows" class="list"></div><div class="actions"><button type="button" id="saveCompanyHours">حفظ ساعات الشركة</button></div><hr><h4>مناطق التغطية</h4><p class="muted">كل سطر: المدينة | المنطقة/الحي | أقصى عدد مهام متزامنة (اختياري). مثال: العبور | الحي الأول | 10</p><div class="field"><textarea id="coverageInput" rows="4" placeholder="العبور | الحي الأول | 10&#10;القاهرة | مدينة نصر | 20"></textarea></div><button type="button" id="saveCoverage">حفظ مناطق التغطية</button><div id="coverageStatus" class="muted"></div></div>
+<div class="card"><h3>عقود أجور المندوبين</h3><p class="muted">الافتراضي للعمولة: 85% للمندوب، 10% للشركة، 5% لمعـارف. الراتب الثابت يجعل حصة التوصيلة للمندوب صفرًا، ويمكن ضبط النظام المختلط.</p><form id="courierContractForm" class="formgrid"><div class="field"><label>شركة التوصيل</label><select id="contractCompany" required></select></div><div class="field"><label>المندوب</label><select id="contractCourier" required></select></div><div class="field"><label>نظام الأجر</label><select id="contractModel"><option value="commission">عمولة فقط</option><option value="salary">راتب ثابت</option><option value="hybrid">راتب + عمولة</option></select></div><div class="field"><label>راتب شهري بالجنيه</label><input id="contractSalary" type="number" min="0" step="0.01" value="0"></div><div class="field"><label>حصة المندوب %</label><input id="contractCourierPct" type="number" min="0" max="100" step="0.01" value="85"></div><div class="field"><label>عمولة الشركة %</label><input id="contractCompanyPct" type="number" min="0" max="100" step="0.01" value="10"></div><div class="field"><label>حصة معارف % (افتراضي 5)</label><input id="contractPlatformPct" type="number" min="0" max="100" step="0.01" value="5" readonly></div><div class="field full"><button type="submit">حفظ عقد الأجر</button></div></form><div id="contractStatus" class="notice">لا يبدأ احتساب المستحقات إلا بعد وجود عقد ساري وإتمام التوصيل.</div></div>
+<div class="card"><h3>فريق المندوبين</h3><div id="companyCourierTeam" class="list">جارٍ تحميل الفريق...</div></div><div id="companyCourierRequests" class="list"></div>
 <div class="card"><h3>إنشاء هدف وحافز للمندوبين</h3><form id="courierCampaignForm" class="formgrid">
 <div class="field"><label>شركة التوصيل</label><select id="campaignOrg" required></select></div>
 <div class="field"><label>اسم الحملة</label><input id="campaignName" maxlength="140" required></div>
@@ -142,6 +144,9 @@ async function loadDeliveryDispatch(){
  $('#campaignOrg').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  const teamResults=await Promise.all(companyOptions.map(o=>db.rpc('list_company_courier_team',{p_organization_id:o.id})));
  const team=teamResults.flatMap((x,i)=>(x.data||[]).map(m=>({...m,company:companyOptions[i].name})));
+ $('#hoursCompany').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
+ $('#contractCompany').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
+ fillCourierContractOptions(team);
  $('#companyCourierTeam').innerHTML=team.map(m=>'<article class="item"><strong>'+esc(m.email||m.user_id)+'</strong><p>'+esc(m.company)+' · '+(m.is_available?'متاح':'غير متاح')+' · '+Number(m.active_task_count)+' / 2 مهام نشطة</p><small class="muted">آخر ظهور: '+(m.last_seen_at?esc(new Date(m.last_seen_at).toLocaleString('ar-EG')):'غير متصل')+'</small></article>').join('')||'<p class="muted">لا يوجد مندوبون مضافون لهذه الشركة بعد.</p>';
  const awardResults=await Promise.all(companyOptions.map(o=>db.rpc('list_company_courier_incentive_awards',{p_organization_id:o.id})));
  const awards=awardResults.flatMap((x,i)=>(x.data||[]).map(a=>({...a,company:companyOptions[i].name})));
@@ -173,6 +178,46 @@ async function loadDeliveryDispatch(){
  }));
  host.innerHTML=cards.join('');
 }
+const weekdayNames=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function renderHoursRows(hostId,closedKey='is_closed'){
+ const host=$('#'+hostId);if(!host)return;
+ host.innerHTML=weekdayNames.map((d,i)=>'<div class="item formgrid" data-weekday="'+i+'"><strong>'+d+'</strong><label class="field"><span>من</span><input type="time" data-open value="09:00"></label><label class="field"><span>إلى</span><input type="time" data-close value="22:00"></label><label><input type="checkbox" data-closed '+(i===5?'checked':'')+'> '+(closedKey==='is_off'?'إجازة':'مغلق')+'</label></div>').join('');
+}
+function readHoursRows(hostId,closedKey='is_closed'){
+ return [...document.querySelectorAll('#'+hostId+' [data-weekday]')].map(row=>({weekday:Number(row.dataset.weekday),opens_at:row.querySelector('[data-open]').value,closes_at:row.querySelector('[data-close]').value,[closedKey]:row.querySelector('[data-closed]').checked,timezone:'Africa/Cairo'}));
+}
+function fillCourierContractOptions(team){
+ $('#contractCourier').innerHTML=team.map(m=>'<option value="'+esc(m.user_id)+'">'+esc(m.email||m.user_id)+' — '+esc(m.company)+'</option>').join('')||'<option value="">لا يوجد مندوبون</option>';
+}
+function syncContractModel(){
+ const model=$('#contractModel').value;
+ if(model==='salary'){$('#contractCourierPct').value='0';$('#contractCompanyPct').value='95';$('#contractSalary').min='1';}
+ else{$('#contractCourierPct').value='85';$('#contractCompanyPct').value='10';$('#contractSalary').min='0';if(model==='commission')$('#contractSalary').value='0';}
+}
+renderHoursRows('companyHoursRows');
+$('#contractModel').addEventListener('change',syncContractModel);
+$('#hoursCompany').addEventListener('change',()=>{$('#contractCompany').value=$('#hoursCompany').value;});
+$('#saveCompanyHours').addEventListener('click',async()=>{
+ const id=$('#hoursCompany').value;if(!id)return alert('اختر شركة التوصيل.');
+ const {data,error}=await db.rpc('save_organization_weekly_hours',{p_organization_id:id,p_hours:readHoursRows('companyHoursRows')});
+ $('#coverageStatus').textContent=error?'تعذر حفظ الساعات: '+error.message:'تم حفظ '+data+' أيام تشغيل للشركة.';
+});
+$('#saveCoverage').addEventListener('click',async()=>{
+ const id=$('#hoursCompany').value;if(!id)return alert('اختر شركة التوصيل.');
+ const areas=$('#coverageInput').value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|').map(v=>v.trim());return {city:a[0],area:a[1]||'',max_concurrent_deliveries:a[2]?Number(a[2]):null,is_active:true};});
+ if(!areas.length)return alert('أدخل منطقة تغطية واحدة على الأقل.');
+ const {data,error}=await db.rpc('save_delivery_coverage_areas',{p_organization_id:id,p_areas:areas});
+ $('#coverageStatus').textContent=error?'تعذر حفظ التغطية: '+error.message:'تم حفظ '+data+' مناطق تغطية.';
+});
+$('#courierContractForm').addEventListener('submit',async e=>{
+ e.preventDefault();const id=$('#contractCompany').value,model=$('#contractModel').value;
+ const courier=Number($('#contractCourierPct').value),company=Number($('#contractCompanyPct').value),platform=5,salary=Number($('#contractSalary').value);
+ if(Math.round((courier+company+platform)*100)!==10000){alert('يجب أن يكون مجموع النسب 100%، وحصة معارف 5%.');return;}
+ if((model==='salary'||model==='hybrid')&&salary<=0){alert('أدخل راتبًا ثابتًا أكبر من صفر.');return;}
+ if(model==='commission'&&salary!==0){alert('نظام العمولة فقط لا يتضمن راتبًا ثابتًا.');return;}
+ const {error}=await db.rpc('create_courier_compensation_contract',{p_organization_id:id,p_courier_user_id:$('#contractCourier').value,p_pay_model:model,p_courier_share_percent:courier,p_company_commission_percent:company,p_platform_fee_percent:platform,p_base_salary_egp:salary});
+ $('#contractStatus').textContent=error?'تعذر حفظ العقد: '+error.message:'تم حفظ عقد الأجر. سيُستخدم في التوصيلات المكتملة القادمة فقط.';
+});
 async function assignDeliveryCourier(requestId){
  const el=$('#courier-'+CSS.escape(requestId));const courierId=el?.value;
  if(!courierId){alert('اختر مندوبًا من فريق الشركة أولًا.');return;}
