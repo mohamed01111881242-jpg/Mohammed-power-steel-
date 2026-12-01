@@ -99,3 +99,13 @@ The delivery workflow uses a company-controlled hybrid dispatch model:
 - The courier APK packages `courier.html` as its own start screen and uses the same Supabase project/backend with courier-specific authenticated permissions.
 - A successful GitHub Actions build uploads an installable artifact named `maaref-courier-android-apk`. Download it from the workflow run's Artifacts section; artifacts are retained for 14 days.
 - This separate build does not publish the app to Google Play. It also does not apply database migrations or replace the required production database setup and role-based testing.
+
+
+## AI operations center and human approval governance
+
+- The owner dashboard includes an AI Operations Center for reviewing recent assistant activity and pending human approvals.
+- `ai_action_log` stores privacy-minimized operational events; assistant prompts and generated replies are not stored in this log.
+- `ai_action_approvals` stores pending/approved/rejected decisions with the approving administrator and timestamp.
+- Row Level Security restricts log and approval reads to authenticated platform administrators. Anonymous users cannot read the records or execute the approval decision RPC.
+- `decide_ai_action_approval` records an administrator's decision. Approval is not execution; sensitive business actions still require a separate, explicitly authorized execution workflow.
+- The `platform-assistant` Edge Function records a minimal audit event after successful replies. Verify the AI provider secrets and run a signed-in end-to-end chat test before public launch.
