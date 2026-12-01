@@ -92,6 +92,20 @@
 </form>
 <div id="deliveryAreaList" class="list"></div>
 </div>
+<div class="card">
+<h3>التعريفة الافتراضية لمنصة معارف — سعر الكيلومتر</h3>
+<p class="muted">تُستخدم عندما لا تكون للشركة تعريفة خاصة. يمكن لكل شركة توصيل ضبط تعريفتها المستقلة من بوابتها.</p>
+<form id="platformDeliveryPricingForm" class="formgrid">
+<div class="field"><label>رسوم بداية الرحلة داخل المدينة</label><input name="cityBase" type="number" min="0" step="0.01" value="0" required></div>
+<div class="field"><label>سعر الكيلومتر داخل المدينة</label><input name="cityKm" type="number" min="0" step="0.01" required></div>
+<div class="field"><label>الحد الأدنى داخل المدينة</label><input name="cityMin" type="number" min="0" step="0.01" value="0" required></div>
+<div class="field"><label>رسوم بداية الرحلة بين المدن</label><input name="intercityBase" type="number" min="0" step="0.01" value="0" required></div>
+<div class="field"><label>سعر الكيلومتر بين المدن</label><input name="intercityKm" type="number" min="0" step="0.01" required></div>
+<div class="field"><label>الحد الأدنى بين المدن</label><input name="intercityMin" type="number" min="0" step="0.01" value="0" required></div>
+<div class="field full"><button type="submit">حفظ التعريفة الافتراضية</button></div>
+</form>
+<div id="platformDeliveryPricingStatus" class="notice">لم يتم ضبط التعريفة الافتراضية بعد.</div>
+</div>
 </div>
 </section>
 <section class="page" id="requests"><div class="section-head"><h2>طلبات الشغل والتوريد</h2><div><button class="btn-light" onclick="loadMatchedRequests()">طلبات مناسبة لنشاطي</button> <button onclick="toggle('requestFormBox')">+ طلب جديد</button></div></div><div class="card"><div class="field"><label>اعرض الطلبات المناسبة لهذا النشاط</label><select id="matchingOrganizationSelect"><option value="">سجّل الدخول واختر نشاطًا</option></select></div><div id="matchedRequests" class="list muted">اختر نشاطك لعرض الطلبات المطابقة للتخصص والمنطقة.</div></div>
@@ -347,6 +361,21 @@ async function saveMenuItem(e){
  if(error){alert('لم يتم حفظ الصنف: '+error.message);return;}
  e.target.reset();await loadSectorTools();alert('تم حفظ الصنف في قائمة المطعم.');
 }
+async function savePlatformDeliveryPricing(e){
+ e.preventDefault();if(!cloudUser){alert('سجّل الدخول بحساب إدارة المنصة أولًا.');return;}
+ const f=e.target.elements,values=[
+  {type:'in_city',base:Number(f.cityBase.value),km:Number(f.cityKm.value),min:Number(f.cityMin.value)},
+  {type:'intercity',base:Number(f.intercityBase.value),km:Number(f.intercityKm.value),min:Number(f.intercityMin.value)}
+ ];
+ if(values.some(v=>![v.base,v.km,v.min].every(Number.isFinite)||v.base<0||v.km<0||v.min<0)){alert('راجع قيم التعريفة.');return;}
+ $('#platformDeliveryPricingStatus').textContent='جارٍ حفظ التعريفة الافتراضية...';
+ for(const v of values){
+  const {error}=await cloud.rpc('save_delivery_pricing_rule',{p_organization_id:null,p_trip_type:v.type,p_base_fee_egp:v.base,p_price_per_km_egp:v.km,p_minimum_fee_egp:v.min});
+  if(error){$('#platformDeliveryPricingStatus').textContent='تعذر الحفظ: '+error.message;return;}
+ }
+ $('#platformDeliveryPricingStatus').textContent='تم حفظ تعريفة معارف الافتراضية داخل المدينة وبين المدن.';
+}
+$('#platformDeliveryPricingForm')?.addEventListener('submit',savePlatformDeliveryPricing);
 async function saveDeliveryArea(e){
  e.preventDefault();if(!cloudUser){alert('سجّل الدخول أولًا.');return;}
  const d=formData(e.target);if(!d.organizationId)return;
