@@ -207,6 +207,9 @@ begin
   if v_courier is distinct from (select auth.uid()) then
     raise exception 'Only the assigned courier can respond' using errcode='42501';
   end if;
+  -- Serialize acceptances for this courier so concurrent tabs cannot exceed two active tasks.
+  perform 1 from public.memberships
+    where organization_id=v_org and user_id=(select auth.uid()) for update;
   if v_status<>'offered' then raise exception 'This assignment is no longer awaiting a response'; end if;
   if now() > (select offered_at+interval '45 seconds' from public.delivery_courier_assignments where id=p_assignment_id) then
     update public.delivery_courier_assignments set status='declined',responded_at=now(),updated_at=now() where id=p_assignment_id;
