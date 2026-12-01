@@ -140,7 +140,7 @@ $('#requestForm').addEventListener('submit',async e=>{
  e.preventDefault();const status=$('#requestStatus');
  if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}
  if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}
- const kind=$('#requestKind').value;refreshDeliveryFields();if(!document.getElementById('requestForm').reportValidity())return;status.textContent='جارٍ نشر طلبك...';
+ const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();if(!document.getElementById('requestForm').reportValidity())return;status.textContent='جارٍ نشر طلبك...';
  try{
   const orgId=await ensureCustomerOrg();
   const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,status:'open',is_public:true}).select('id').single();
@@ -159,13 +159,13 @@ $('#requestForm').addEventListener('submit',async e=>{
     if(routeError){status.textContent='تم نشر طلب التوصيل، لكن تعذر حفظ مسار الطرد: '+routeError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
     const {data:quote,error:quoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:created.id}});
     if(quoteError||!quote?.success){
-     status.textContent='تم إرسال طلب الطرد وحفظ موقعي الاستلام والتسليم. تعريفة الكيلومتر لم تُضبط بعد أو خدمة التسعير غير متاحة؛ رقم الطلب '+created.id+'.';
+     deliverySuccessMessage='تم إرسال طلب الطرد وحفظ موقعي الاستلام والتسليم. تعريفة الكيلومتر لم تُضبط بعد أو خدمة التسعير غير متاحة؛ رقم الطلب '+created.id+'.';
     }else{
-     status.textContent='تم إرسال طلب الطرد. المسافة على الطريق '+quote.road_distance_km+' كم، وأجرة التوصيل التقديرية '+Number(quote.delivery_fee_egp).toFixed(2)+' جنيه. رقم الطلب '+created.id+'.';
+     deliverySuccessMessage='تم إرسال طلب الطرد. المسافة على الطريق '+quote.road_distance_km+' كم، وأجرة التوصيل التقديرية '+Number(quote.delivery_fee_egp).toFixed(2)+' جنيه. رقم الطلب '+created.id+'.';
     }
    }
   }
-  status.textContent='تم إرسال طلبك بنجاح. بيانات التوصيل محفوظة بشكل خاص وستظهر لشركة التوصيل التي تقبل الطلب فقط.';
+  status.textContent=deliverySuccessMessage||'تم إرسال طلبك بنجاح. بيانات التوصيل محفوظة بشكل خاص وستظهر لشركة التوصيل التي تقبل الطلب فقط.';
   e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
  }catch(err){status.textContent='لم يتم نشر الطلب: '+err.message;}
 });
