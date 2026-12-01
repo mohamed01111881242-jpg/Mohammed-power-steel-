@@ -109,3 +109,15 @@ The delivery workflow uses a company-controlled hybrid dispatch model:
 - Row Level Security restricts log and approval reads to authenticated platform administrators. Anonymous users cannot read the records or execute the approval decision RPC.
 - `decide_ai_action_approval` records an administrator's decision. Approval is not execution; sensitive business actions still require a separate, explicitly authorized execution workflow.
 - The `platform-assistant` Edge Function records a minimal audit event after successful replies. Verify the AI provider secrets and run a signed-in end-to-end chat test before public launch.
+
+## منظومة إشعارات معارف
+
+- مركز إشعارات داخل بوابات العميل ومقدم الخدمة والمندوب من خلال `maaref-notifications.js`.
+- إشعارات لحظية داخل الواجهة عبر Supabase Realtime، مع سجل خاص بكل مستخدم.
+- اشتراكات Web Push لكل جهاز عبر `maaref-sw.js` و`maaref.webmanifest`.
+- وظيفة `maaref-notification-dispatcher` لإرسال Push وWhatsApp Cloud API مع إعادة المحاولة وسجل حالة.
+- الإشعارات الآلية: طلب جديد لمقدم الخدمة المطابق، عرض جديد للعميل، وتحديث قبول/رفض العرض لمقدم الخدمة.
+- إشعارات WhatsApp اختيارية وتتطلب موافقة صريحة من المستخدم، وأسرار Meta، وقالبًا معتمدًا.
+- إشعارات الهاتف في الخلفية تتطلب مفاتيح VAPID وتشغيل مجدول لعامل الإرسال.
+
+راجع `docs/NOTIFICATIONS_SETUP.md` لإعداد الأسرار وامتدادات `pg_cron` و`pg_net` وربط Meta. وجود الكود أو ظهور مركز الإشعارات لا يعني أن الإرسال الخارجي أصبح فعالًا قبل إدخال الأسرار وتشغيل المجدول والاختبار على جهاز حقيقي.
