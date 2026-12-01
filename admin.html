@@ -452,7 +452,7 @@ async function loadNegotiationWorkspace(){
  if(!sessions?.length){host.innerHTML=empty('لا توجد جلسات تفاوض بعد. عند إرسال عرض سعر جديد ستنشأ جلسة تلقائيًا.');return;}
  const ids=sessions.map(x=>x.id),requestIds=[...new Set(sessions.map(x=>x.request_id))];
  const [msgs,agreements,requests]=await Promise.all([
-  cloud.from('negotiation_messages').select('id,session_id,sender_type,audience,body,created_at').in('session_id',ids).order('created_at',{ascending:true}),
+  cloud.from('negotiation_messages').select('id,session_id,sender_type,is_shared,body,created_at').in('session_id',ids).order('created_at',{ascending:true}),
   cloud.from('deal_agreements').select('id,session_id,final_terms,status,customer_approved_at,provider_approved_at').in('session_id',ids),
   cloud.from('service_requests').select('id,title,request_type,city').in('id',requestIds)
  ]);
