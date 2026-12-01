@@ -126,5 +126,5 @@ $('mn-close').addEventListener('click',()=>$('mn-panel').classList.remove('open'
 $('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-save').addEventListener('click',savePrefs);
 $('mn-list').addEventListener('click',e=>{const item=e.target.closest('[data-notification]');if(!item)return;const id=item.dataset.notification,row=rows.find(x=>x.id===id);markRead(id);if(row?.target_path)location.href=row.target_path;});
 client.auth.getSession().then(({data})=>start(data.session?.user)).catch(()=>{});
-client.auth.onAuthStateChange((_event,session)=>start(session?.user));
+client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>start(session?.user),0);});
 })();
