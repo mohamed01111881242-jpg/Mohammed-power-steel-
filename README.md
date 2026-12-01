@@ -64,3 +64,16 @@ A customer food-order submission creates two connected marketplace requests:
 Delivery companies are matched only when they have an active `delivery_service_areas` entry for the request city and, when specified, the district. The database migration `20261201160000_link_food_orders_to_delivery_requests.sql` must be applied after the restaurant/delivery foundation migrations before this workflow is active in production.
 
 The customer can review the restaurant offer and delivery offer separately. This does not yet implement automatic dispatch, payment collection, or automatic acceptance; the customer and provider still use the existing offer/approval flow.
+
+
+## Private delivery handoff and customer map
+
+For food orders and direct delivery requests, the customer form collects the recipient name, contact phone, detailed drop-off address, and a map pin (GPS location or manually entered coordinates). The exact handoff data is stored separately from the public request details.
+
+The migration `20261201200000_secure_delivery_handoff_details.sql` creates the private handoff table and two authenticated RPCs:
+- `save_delivery_handoff`: only a member of the customer organization can save or update the destination details.
+- `get_delivery_handoff`: returns the recipient and map data only to the customer organization or a member of the delivery-company organization whose offer was accepted for that delivery request.
+
+The provider portal displays the customer's address, phone, an embedded OpenStreetMap preview, and a link to open navigation after the delivery offer is accepted. The accepted company's authorized organization members can currently access the handoff; assigning one named driver within a delivery company and live GPS tracking are separate future features.
+
+This is a static customer destination pin, not continuous driver tracking. Apply the migration and test the customer and accepted-provider roles before using it with real customer addresses.
