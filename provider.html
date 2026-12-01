@@ -35,6 +35,7 @@
 <div id="providerSetupStatus" class="notice">بعد الحفظ ستتم إضافتك كمالك للنشاط.</div>
 </section>
 <section class="welcome"><h1 id="welcomeTitle">أهلاً بك في مساحة عملك</h1><p>هنا هتلاقي الطلبات المناسبة لنشاطك، وتبعت عروضك، وتتابع التفاوض لحد الاتفاق النهائي.</p></section>
+<section class="card"><div class="head"><h2>📊 تقرير أداء نشاطك</h2><button type="button" class="light" id="refreshProviderReport">تحديث التقرير</button></div><p class="muted">أرقام آخر 30 يومًا ومؤشرات تساعدك تحسن الاستجابة والعروض والتقييم.</p><div id="providerAiReport" class="grid"><div class="empty">جارٍ تحميل تقرير النشاط بعد تسجيل الدخول.</div></div></section>
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="requests">شوف الطلبات المناسبة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
 <section class="page" id="requests"><div class="head"><h2>الطلبات المناسبة لنشاطك</h2><button class="light" id="refreshMatches">تحديث الطلبات</button></div><div class="card"><div class="field"><label>اختر النشاط</label><select id="requestOrg"></select></div><p class="muted">تُحدد المطابقة حسب تخصص النشاط والمنطقة وفق بيانات الطلب.</p></div><div id="matchedRequests" class="list"><div class="empty">اختر نشاطًا لعرض الطلبات المناسبة.</div></div></section>
@@ -84,8 +85,20 @@ async function loadAll(){
  if(!orgs.length){$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
  $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();
  await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch()]);
- renderProfile();
+ renderProfile();await loadMaarefOrganizationReport();
 }
+
+async function loadMaarefOrganizationReport(){
+ const host=$('#providerAiReport'),id=$('#homeOrg')?.value||orgs[0]?.id;if(!host||!id)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';
+ const {data,error}=await db.rpc('get_maaref_dashboard_report',{p_organization_id:id});
+ if(error||!data){host.innerHTML='<div class="notice">التقرير غير متاح: '+String(error?.message||'').replace(/[<>]/g,'')+'</div>';return;}
+ const values=[['طلبات مفتوحة',data.requests_open],['طلبات آخر 30 يومًا',data.requests_last_30_days],['إجمالي العروض',data.offers_sent],['عروض آخر 30 يومًا',data.offers_last_30_days],['عروض مقبولة',data.offers_accepted],['جلسات تفاوض مفتوحة',data.negotiations_open],['تقييم العملاء',data.rating_avg??'—'],['تقييمات معتمدة',data.rating_count],['توصيلات مكتملة آخر 30 يومًا',data.delivery_completed_30d]];
+ host.innerHTML=values.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+(typeof x[1]==='number'?x[1].toLocaleString('ar-EG'):x[1])+'</div></div>').join('');
+}
+$('#refreshProviderReport')?.addEventListener('click',loadMaarefOrganizationReport);
+$('#homeOrg')?.addEventListener('change',loadMaarefOrganizationReport);
+
 async function loadMatches(){
  const id=$('#requestOrg')?.value||$('#homeOrg')?.value;const host=$('#matchedRequests');
  if(!id){if(host)host.innerHTML='<div class="empty">اختر نشاطًا أولًا.</div>';return;}
