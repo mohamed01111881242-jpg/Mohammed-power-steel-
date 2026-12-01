@@ -98,7 +98,7 @@ function drawRestaurantMenus(){
  const html=rows.map(p=>{
   const items=restaurantMenuCache.filter(x=>x.organization_id===p.id&&x.is_available!==false);
   return '<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(p.city||'')+' · '+esc((p.specialties||[]).join('، '))+'</p>'+
-   (items.length?items.map(x=>'<div class="item" style="border:1px solid #e2eae5;border-radius:12px;padding:10px;margin:9px 0"><strong>'+esc(x.name)+'</strong> — '+Number(x.price_egp||0).toFixed(2)+' جنيه'+(x.description?'<p class="muted">'+esc(x.description)+'</p>':'')+
+   (items.length?items.map(x=>'<div class="item" style="border:1px solid #e2eae5;border-radius:12px;padding:10px;margin:9px 0"><strong>'+esc(x.name)+'</strong> <span class="pill">'+esc(x.category||'عام')+'</span> — '+Number(x.price_egp||0).toFixed(2)+' جنيه'+(x.description?'<p class="muted">'+esc(x.description)+'</p>':'')+
    ((x.addons||[]).length?'<div class="muted">إضافات اختيارية:</div>'+x.addons.map((a,i)=>'<label style="display:inline-flex;gap:5px;align-items:center;margin:4px 8px 4px 0"><input type="checkbox" data-addon="'+esc(i)+'" value="'+esc(a)+'"> '+esc(a)+'</label>').join(''):'')+
    '<label class="muted" style="display:flex;gap:8px;align-items:center;margin-top:8px">الكمية <input type="number" min="1" max="50" value="1" data-item-quantity style="width:75px;padding:5px"></label>'+
    '<div class="actions"><button type="button" data-order-item="'+esc(x.id)+'" data-restaurant="'+esc(p.id)+'">أضف لطلبي</button></div></div>').join(''):'<p class="muted">قائمة الطعام لم تُضف بعد أو لا توجد أصناف متاحة.</p>')+'</article>';
