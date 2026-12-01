@@ -31,6 +31,7 @@
 <h2>🍽️ المطاعم وقوائم الطعام</h2>
 <p class="muted">تصفّح كل المطاعم، اختار نوع المطبخ، وشوف الأصناف والإضافات المتاحة لكل صنف.</p>
 <div id="cuisineFilters" class="sectors"></div>
+<p id="restaurantCartStatus" class="muted">سلة الطعام فارغة.</p>
 <div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل قوائم المطاعم...</div></div>
 </section>
 <section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
@@ -77,10 +78,13 @@ $('#sendEmailCode').addEventListener('click',sendCustomerEmailCode);$('#resendEm
 $('#searchBtn').addEventListener('click',drawProviders);
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)showStatus('أنت مسجل الدخول بالفعل.');});
-$('#requestForm').addEventListener('submit',async e=>{e.preventDefault();const status=$('#requestStatus');if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}status.textContent='جارٍ نشر طلبك...';try{const orgId=await ensureCustomerOrg();const kind=$('#requestKind').value;const {error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,status:'open',is_public:true});if(error)throw error;status.textContent='تم إرسال طلبك بنجاح. سيظهر لمقدمي الخدمات المناسبين بعد حفظه في المنصة.';e.target.reset();}catch(err){status.textContent='لم يتم نشر الطلب: '+err.message;}});
+$('#requestForm').addEventListener('submit',async e=>{e.preventDefault();const status=$('#requestStatus');if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}status.textContent='جارٍ نشر طلبك...';try{const orgId=await ensureCustomerOrg();const kind=$('#requestKind').value;const {error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,status:'open',is_public:true});if(error)throw error;status.textContent='تم إرسال طلبك بنجاح. سيظهر لمقدمي الخدمات المناسبين بعد حفظه في المنصة.';e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();}catch(err){status.textContent='لم يتم نشر الطلب: '+err.message;}});
 
 let restaurantTypeFilter='all';
 let restaurantMenuCache=[];
+let restaurantCart=[];
+let restaurantCartRestaurantId='';
+function refreshRestaurantCart(){const count=restaurantCart.reduce((n,x)=>n+x.quantity,0),total=restaurantCart.reduce((n,x)=>n+x.price*x.quantity,0);$('#restaurantCartStatus').textContent=restaurantCart.length?'سلة الطعام: '+restaurantCart.length+' صنف / '+count+' قطعة — إجمالي الأصناف الأساسي: '+total.toFixed(2)+' جنيه (الإضافات والتوصيل حسب تأكيد المطعم وشركة التوصيل).':'سلة الطعام فارغة.';}
 function drawCuisineFilters(){
  const types=[...new Set(providers.filter(p=>p.account_type==='restaurant').flatMap(p=>(p.specialties||[]).map(x=>String(x).trim()).filter(Boolean)))].sort();
  const all=[{value:'all',label:'كل المطاعم'},{value:'grills',label:'مشويات'},{value:'eastern',label:'مأكولات شرقية'},{value:'pizza',label:'بيتزا'},{value:'fast_food',label:'وجبات سريعة'},{value:'seafood',label:'مأكولات بحرية'},{value:'desserts',label:'حلويات ومخبوزات'}];
@@ -117,9 +121,16 @@ $('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[dat
 $('#restaurantMenuList').addEventListener('click',e=>{
  const b=e.target.closest('[data-order-item]');if(!b)return;
  const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
+ if(restaurantCartRestaurantId&&restaurantCartRestaurantId!==restaurant.id){
+  if(!confirm('سلة الطعام الحالية من مطعم آخر. هل تريد تفريغها والبدء مع هذا المطعم؟'))return;
+  restaurantCart=[];
+ }
+ restaurantCartRestaurantId=restaurant.id;
  const card=b.closest('.item'),selected=[...card.querySelectorAll('input[data-addon]:checked')].map(x=>x.value),quantity=Math.max(1,Math.min(50,Number(card.querySelector('[data-item-quantity]')?.value)||1));
+ restaurantCart.push({name:item.name,price:Number(item.price_egp||0),quantity,addons:selected});
  $('#requestKind').value='food_order';$('#requestCity').value=restaurant.city||'';
- $('#requestDetails').value='المطعم: '+restaurant.name+'\nالصنف: '+item.name+'\nالكمية: '+quantity+'\nالسعر الأساسي للوحدة: '+Number(item.price_egp||0).toFixed(2)+' جنيه\nالإضافات: '+(selected.join('، ')||'بدون إضافات')+'\nيرجى تأكيد التوفر والإجمالي ووقت التوصيل.';
+ $('#requestDetails').value='المطعم: '+restaurant.name+'\n'+restaurantCart.map((x,i)=>(i+1)+') '+x.name+' — الكمية: '+x.quantity+' — سعر الوحدة: '+x.price.toFixed(2)+' جنيه — الإضافات: '+(x.addons.join('، ')||'بدون إضافات')).join('\n')+'\nإجمالي الأصناف الأساسي: '+restaurantCart.reduce((n,x)=>n+x.price*x.quantity,0).toFixed(2)+' جنيه\nيرجى تأكيد التوفر وأسعار الإضافات والإجمالي النهائي ووقت التوصيل.';
+ refreshRestaurantCart();
  $('#request').scrollIntoView({behavior:'smooth'});
 });
 
