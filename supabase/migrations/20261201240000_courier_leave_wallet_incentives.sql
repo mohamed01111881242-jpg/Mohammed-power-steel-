@@ -294,7 +294,7 @@ begin
   raise exception 'Company manager access required' using errcode='42501';
  end if;
  if nullif(trim(p_name),'') is null or p_starts_at is null or p_ends_at<=p_starts_at
-  or p_target_completed_deliveries<1 or p_reward_egp<0 then
+  or p_target_completed_deliveries<1 or p_reward_egp<=0 then
   raise exception 'Invalid incentive campaign details';
  end if;
  insert into public.courier_incentive_campaigns(
@@ -391,3 +391,18 @@ revoke all on function public.review_courier_incentive_award(uuid,text) from pub
 grant execute on function public.create_courier_incentive_campaign(uuid,text,text,timestamptz,timestamptz,integer,numeric) to authenticated;
 grant execute on function public.list_courier_incentive_campaigns(uuid) to authenticated;
 grant execute on function public.review_courier_incentive_award(uuid,text) to authenticated;
+
+create or replace function public.list_company_courier_incentive_awards(p_organization_id uuid)
+returns setof public.courier_incentive_awards
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+  raise exception 'Company manager access required' using errcode='42501';
+ end if;
+ return query select * from public.courier_incentive_awards
+ where organization_id=p_organization_id order by created_at desc limit 200;
+end;
+$$;
+revoke all on function public.list_company_courier_incentive_awards(uuid) from public,anon;
+grant execute on function public.list_company_courier_incentive_awards(uuid) to authenticated;
