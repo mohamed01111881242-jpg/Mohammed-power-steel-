@@ -76,7 +76,10 @@ function_checks as (
         'public.save_customer_parcel_route(uuid,text,text,double precision,double precision,text,double precision,double precision)',
         'public.get_courier_delivery_route(uuid)',
         'public.save_delivery_pricing_rule(uuid,text,numeric,numeric,numeric)',
-        'public.calculate_delivery_price(uuid,text,numeric)'
+        'public.calculate_delivery_price(uuid,text,numeric)',
+        'public.get_delivery_pricing_rules(uuid)',
+        'public.is_courier_scheduled_now(uuid,uuid)',
+        'public.process_expired_delivery_dispatches()'
        ) then 'READY_TO_CREATE'
        else 'MISSING_REQUIRED_FUNCTION' end as result
  from (values
@@ -88,12 +91,11 @@ function_checks as (
   ('public.get_courier_delivery_route(uuid)'),
   ('public.save_delivery_pricing_rule(uuid,text,numeric,numeric,numeric)'),
   ('public.calculate_delivery_price(uuid,text,numeric)'),
-         ('public.get_delivery_pricing_rules(uuid)'),
-   ('public.is_courier_scheduled_now(uuid,uuid)',
-         'public.process_expired_delivery_dispatches()'),
+  ('public.get_delivery_pricing_rules(uuid)'),
+  ('public.is_courier_scheduled_now(uuid,uuid)'),
+  ('public.process_expired_delivery_dispatches()'),
   ('public.validate_offer_delivery_route_quote()'),
-  ('public.invalidate_delivery_route_quotes_on_route_change()'),
-   ('public.get_delivery_pricing_rules(uuid)')
+  ('public.invalidate_delivery_route_quotes_on_route_change()')
  ) x(signature)
 )
 select * from migration_checks
