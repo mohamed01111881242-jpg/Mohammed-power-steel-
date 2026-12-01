@@ -237,3 +237,46 @@ grant execute on function public.review_courier_leave_request(uuid,text,text) to
 grant execute on function public.get_courier_wallet_summary(uuid) to authenticated;
 grant execute on function public.request_courier_payout(uuid,numeric,text) to authenticated;
 grant execute on function public.list_company_courier_payouts(uuid) to authenticated;
+
+alter table public.courier_wallet_ledger
+ add column if not exists payout_request_id uuid references public.courier_payout_requests(id) on delete restrict;
+create unique index if not exists courier_wallet_payout_once_idx
+ on public.courier_wallet_ledger(payout_request_id) where payout_request_id is not null;
+
+create or replace function public.review_courier_payout_request(
+ p_payout_request_id uuid,p_decision text,p_note text default null
+)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare v_request public.courier_payout_requests%rowtype;
+begin
+ select * into v_request from public.courier_payout_requests
+  where id=p_payout_request_id for update;
+ if v_request.id is null or not private.has_org_role(v_request.organization_id,array['owner','admin','manager']) then
+  raise exception 'Company manager access required' using errcode='42501';
+ end if;
+ if p_decision not in ('approved','rejected','paid') then raise exception 'Invalid payout decision'; end if;
+ if p_decision='paid' and v_request.status not in ('approved','paid') then
+  raise exception 'Only an approved payout can be marked paid';
+ end if;
+ if p_decision in ('approved','rejected') and v_request.status<>'pending' then
+  raise exception 'Only pending payout requests can be reviewed';
+ end if;
+ update public.courier_payout_requests set status=p_decision,
+  reviewer_user_id=(select auth.uid()),reviewed_at=now(),
+  payout_note=coalesce(nullif(trim(p_note),''),payout_note)
+ where id=p_payout_request_id;
+ if p_decision='paid' then
+  insert into public.courier_wallet_ledger(
+   organization_id,courier_user_id,entry_type,amount_egp,status,description,
+   idempotency_key,created_by,reviewed_by,reviewed_at,payout_request_id
+  ) values(
+   v_request.organization_id,v_request.courier_user_id,'payout',-v_request.amount_egp,
+   'posted','صرف مستحقات مندوب','payout:'||v_request.id::text,
+   (select auth.uid()),(select auth.uid()),now(),v_request.id
+  ) on conflict do nothing;
+ end if;
+end;
+$$;
+revoke all on function public.review_courier_payout_request(uuid,text,text) from public,anon;
+grant execute on function public.review_courier_payout_request(uuid,text,text) to authenticated;
