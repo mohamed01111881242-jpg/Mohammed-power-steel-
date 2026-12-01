@@ -1,0 +1,64 @@
+name: Build Maaref Courier Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'courier.html'
+      - '.github/workflows/build-courier-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-courier-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare standalone courier Android app
+        run: |
+          mkdir -p courier-app/www
+          cp courier.html courier-app/www/index.html
+          cd courier-app
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.maaref.courier",
+            "appName": "معارف مندوب",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Build standalone courier APK
+        run: |
+          cd courier-app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload installable courier APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-courier-android-apk
+          path: courier-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
