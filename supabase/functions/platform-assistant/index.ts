@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
     });
     const result = await response.json();
     if (!response.ok) {
-      console.error("Platform assistant OpenAI error", result?.error?.message ?? response.status);
+      console.error("Platform assistant OpenAI request failed", { status: response.status, error_type: result?.error?.type ?? "unknown", error_code: result?.error?.code ?? "unknown" });
       return json({ error: "المساعد مشغول حاليًا. حاول مرة أخرى بعد قليل." }, 502);
     }
     const reply = extractText(result);
