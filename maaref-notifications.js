@@ -94,7 +94,7 @@ async function enablePush(){
 async function savePrefs(){
  if(!uid)return;
  const wa=$('mn-wa').checked,phone=$('mn-phone').value.trim();
- if(wa&&!/^[+]?[1-9]\d{7,14}$/.test(phone)){$('mn-status').textContent='اكتب رقم واتساب بصيغة دولية صحيحة، مثل +2010xxxxxxxx.';return;}
+ if(wa&&!/^[+][1-9]\d{7,14}$/.test(phone)){$('mn-status').textContent='اكتب رقم واتساب بصيغة دولية صحيحة، مثل +2010xxxxxxxx.';return;}
  const next={user_id:uid,in_app_enabled:$('mn-inapp').checked,push_enabled:$('mn-push').checked,whatsapp_enabled:wa,whatsapp_phone:wa?phone:null,whatsapp_consent_at:wa?new Date().toISOString():null,updated_at:new Date().toISOString()};
  const {error}=await client.from('maaref_notification_preferences').upsert(next,{onConflict:'user_id'});
  if(error){$('mn-status').textContent='تعذر حفظ الإعدادات: '+error.message;return;}
