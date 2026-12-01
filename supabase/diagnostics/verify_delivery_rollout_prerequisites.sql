@@ -114,7 +114,7 @@ function_checks as (
   ('public.validate_offer_delivery_route_quote()'),
   ('public.invalidate_delivery_route_quotes_on_route_change()')
  ) x(signature)
-)
+),
 privilege_checks as (
  select 'PRIVILEGE'::text as check_type,
   'public.create_external_delivery_request(...)'::text as item,
