@@ -39,6 +39,17 @@
 <div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="food_order">طلب وجبة من مطعم</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
 <div class="field"><label>المنطقة / المدينة</label><input id="requestCity" required placeholder="مثال: حدائق أكتوبر"></div>
 <div class="field"><label>الحي / المنطقة الفرعية (مهم للتوصيل) — اختياري</label><input id="requestDistrict" maxlength="120" placeholder="مثال: الحي السابع أو شارع..."></div>
+<div id="deliveryHandoffPanel" class="field full hidden">
+<div class="notice"><strong>بيانات استلام الطلب والتوصيل</strong><p class="muted">لن تظهر هذه البيانات لمقدمي الخدمة جميعًا؛ تظهر للعميل وشركة التوصيل التي تقبل الطلب فقط.</p></div>
+<div class="formgrid">
+<div class="field"><label>اسم المستلم</label><input id="deliveryContactName" maxlength="120" placeholder="الاسم بالكامل"></div>
+<div class="field"><label>رقم هاتف المستلم</label><input id="deliveryContactPhone" type="tel" maxlength="18" placeholder="رقم للتواصل وقت التوصيل"></div>
+<div class="field full"><label>عنوان التوصيل بالتفصيل</label><input id="deliveryDropoffAddress" maxlength="500" placeholder="اسم الشارع ورقم العقار والدور وعلامة مميزة"></div>
+<div class="field full"><button type="button" class="light" id="deliveryUseLocation">حدد موقعي الحالي على الخريطة</button><p id="deliveryMapStatus" class="muted">اسمح باستخدام موقعك أو أدخل الإحداثيات يدويًا.</p></div>
+<div class="field"><label>خط العرض</label><input id="deliveryLatitude" type="number" step="any" min="-90" max="90" placeholder="30.0444"></div>
+<div class="field"><label>خط الطول</label><input id="deliveryLongitude" type="number" step="any" min="-180" max="180" placeholder="31.2357"></div>
+<div class="field full"><iframe id="deliveryMapPreview" title="خريطة موقع التوصيل" style="width:100%;height:260px;border:1px solid #dce7df;border-radius:12px" loading="lazy"></iframe></div>
+</div></div>
 <div class="field"><label>ميزانيتك من (جنيه) — اختياري</label><input id="budgetMin" type="number" min="0"></div>
 <div class="field"><label>ميزانيتك إلى (جنيه) — اختياري</label><input id="budgetMax" type="number" min="0" placeholder="مثال: 7000"></div>
 <div class="field full"><label>اشرح المطلوب بالتفصيل</label><textarea id="requestDetails" required placeholder="مثال: محتاج باب شقة حديد بالمقاس..."></textarea></div>
@@ -78,7 +89,48 @@ $('#sendEmailCode').addEventListener('click',sendCustomerEmailCode);$('#resendEm
 $('#searchBtn').addEventListener('click',drawProviders);
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)showStatus('أنت مسجل الدخول بالفعل.');});
-$('#requestForm').addEventListener('submit',async e=>{e.preventDefault();const status=$('#requestStatus');if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}status.textContent='جارٍ نشر طلبك...';try{const orgId=await ensureCustomerOrg();const kind=$('#requestKind').value;const {error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,status:'open',is_public:true});if(error)throw error;status.textContent='تم إرسال طلبك بنجاح. سيظهر لمقدمي الخدمات المناسبين بعد حفظه في المنصة.';e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();}catch(err){status.textContent='لم يتم نشر الطلب: '+err.message;}});
+$('#function updateDeliveryMap(){
+ const lat=Number($('#deliveryLatitude').value),lng=Number($('#deliveryLongitude').value);
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||lat < -90||lat > 90||lng < -180||lng > 180)return;
+ const d=0.008,bbox=[lng-d,lat-d,lng+d,lat+d].join(',');
+ $('#deliveryMapPreview').src='https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent(bbox)+'&layer=mapnik&marker='+lat+'%2C'+lng;
+ $('#deliveryMapStatus').textContent='تم تحديد نقطة التوصيل على الخريطة.';
+}
+function refreshDeliveryFields(){
+ const active=['food_order','delivery'].includes($('#requestKind').value);
+ $('#deliveryHandoffPanel').classList.toggle('hidden',!active);
+ ['deliveryContactName','deliveryContactPhone','deliveryDropoffAddress','deliveryLatitude','deliveryLongitude'].forEach(id=>$('#'+id).required=active);
+ if(active)updateDeliveryMap();
+}
+$('#requestKind').addEventListener('change',refreshDeliveryFields);
+['deliveryLatitude','deliveryLongitude'].forEach(id=>$('#'+id).addEventListener('change',updateDeliveryMap));
+$('#deliveryUseLocation').addEventListener('click',()=>{
+ const msg=$('#deliveryMapStatus');
+ if(!navigator.geolocation){msg.textContent='تحديد الموقع غير مدعوم. أدخل الإحداثيات يدويًا.';return;}
+ msg.textContent='جارٍ تحديد موقعك...';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  $('#deliveryLatitude').value=pos.coords.latitude.toFixed(6);
+  $('#deliveryLongitude').value=pos.coords.longitude.toFixed(6);
+  updateDeliveryMap();
+ },()=>{msg.textContent='تعذر تحديد الموقع. اسمح للمتصفح بالموقع أو أدخل الإحداثيات يدويًا.';},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+});
+requestForm').addEventListener('submit',async e=>{
+ e.preventDefault();const status=$('#requestStatus');
+ if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}
+ if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}
+ const kind=$('#requestKind').value;refreshDeliveryFields();status.textContent='جارٍ نشر طلبك...';
+ try{
+  const orgId=await ensureCustomerOrg();
+  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,status:'open',is_public:true}).select('id').single();
+  if(error)throw error;
+  if(['food_order','delivery'].includes(kind)){
+   const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
+   if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
+  }
+  status.textContent='تم إرسال طلبك بنجاح. بيانات التوصيل محفوظة بشكل خاص وستظهر لشركة التوصيل التي تقبل الطلب فقط.';
+  e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
+ }catch(err){status.textContent='لم يتم نشر الطلب: '+err.message;}
+});
 
 let restaurantTypeFilter='all';
 let restaurantMenuCache=[];
