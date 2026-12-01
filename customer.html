@@ -99,17 +99,19 @@ db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)show
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
- if(!MaarefRouting?.isValidPoint(dropoff))return;
+ const hasPickup=window.MaarefRouting?.isValidPoint(pickup)||false;
+ const hasDropoff=window.MaarefRouting?.isValidPoint(dropoff)||false;
+ if(!hasPickup&&!hasDropoff)return;
  $('#deliveryMapStatus').textContent='جارٍ تحميل الخريطة وحساب الطريق...';
  try{
-  const hasPickup=MaarefRouting.isValidPoint(pickup);
   const result=await MaarefRouting.mountMap('deliveryMapPreview',{
-   pickup:hasPickup?pickup:null,dropoff,from:hasPickup?pickup:null,to:hasPickup?dropoff:null,
+   center:hasPickup?pickup:dropoff,pickup:hasPickup?pickup:null,dropoff:hasDropoff?dropoff:null,
+   from:hasPickup&&hasDropoff?pickup:null,to:hasPickup&&hasDropoff?dropoff:null,
    editable:'dropoff',zoom:13,
    onPointChange:p=>{$('#deliveryLatitude').value=p.lat.toFixed(6);$('#deliveryLongitude').value=p.lng.toFixed(6);updateDeliveryMap();}
   });
   if(result?.route)$('#deliveryMapStatus').textContent='المسافة على الطريق: '+result.route.distanceKm.toFixed(1)+' كم · الوقت المتوقع: '+Math.ceil(result.route.durationMinutes)+' دقيقة. السعر النهائي يظهر بعد حساب تعريفة الشركة.';
-  else $('#deliveryMapStatus').textContent=hasPickup?'تم تحديد النقطتين، لكن تعذر حساب الطريق الآن.':'تم تحديد نقطة التسليم. حدّد نقطة الاستلام لعرض المسار والمسافة.';
+  else $('#deliveryMapStatus').textContent=hasPickup?(hasDropoff?'تم تحديد النقطتين، لكن تعذر حساب الطريق الآن.':'تم تحديد نقطة الاستلام. اضغط على الخريطة لتحديد نقطة التسليم.'):'تم تحديد نقطة التسليم. حدّد نقطة الاستلام لعرض المسار والمسافة.';
  }catch(e){$('#deliveryMapStatus').textContent='تعذر تحميل الخريطة أو حساب الطريق: '+e.message+' — يمكنك إدخال الإحداثيات والمحاولة مرة أخرى.';}
 }
 function refreshDeliveryFields(){
