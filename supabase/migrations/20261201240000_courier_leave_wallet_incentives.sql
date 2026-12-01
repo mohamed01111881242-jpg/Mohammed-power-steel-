@@ -406,3 +406,26 @@ end;
 $$;
 revoke all on function public.list_company_courier_incentive_awards(uuid) from public,anon;
 grant execute on function public.list_company_courier_incentive_awards(uuid) to authenticated;
+
+create or replace function public.get_my_courier_campaign_progress(p_organization_id uuid)
+returns jsonb language plpgsql stable security definer set search_path=''
+as $$
+declare v_user uuid:=(select auth.uid()); v_result jsonb;
+begin
+ if v_user is null or not private.is_org_member(p_organization_id) then
+  raise exception 'Courier membership required' using errcode='42501';
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'id',c.id,'name',c.name,'description',c.description,'starts_at',c.starts_at,'ends_at',c.ends_at,
+  'target',c.target_completed_deliveries,'reward_egp',c.reward_egp,
+  'completed',coalesce((select count(*) from public.delivery_courier_assignments a
+   where a.provider_organization_id=p_organization_id and a.courier_user_id=v_user
+    and a.status='delivered' and a.delivered_at between c.starts_at and c.ends_at),0)
+ ) order by c.starts_at),'[]'::jsonb) into v_result
+ from public.courier_incentive_campaigns c
+ where c.organization_id=p_organization_id and c.is_active and c.ends_at>=now();
+ return coalesce(v_result,'[]'::jsonb);
+end;
+$$;
+revoke all on function public.get_my_courier_campaign_progress(uuid) from public,anon;
+grant execute on function public.get_my_courier_campaign_progress(uuid) to authenticated;
