@@ -29,14 +29,14 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN"
-          supabase functions deploy platform-assistant --project-ref llkxjglbxxsrhagjfhqx
+          supabase functions deploy platform-assistant --project-ref llkxjglbxxsrhagjfhqx --yes
 
       - name: Deploy authenticated AI negotiator
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy ai-negotiator --project-ref llkxjglbxxsrhagjfhqx
+        run: supabase functions deploy ai-negotiator --project-ref llkxjglbxxsrhagjfhqx --yes
 
       - name: Deploy WhatsApp webhook (Meta signature is verified inside the function)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy whatsapp-webhook --project-ref llkxjglbxxsrhagjfhqx --no-verify-jwt
+        run: supabase functions deploy whatsapp-webhook --project-ref llkxjglbxxsrhagjfhqx --no-verify-jwt --yes
