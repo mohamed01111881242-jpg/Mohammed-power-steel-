@@ -91,3 +91,11 @@ The delivery workflow uses a company-controlled hybrid dispatch model:
 - A courier must already be a member of the delivery-company organization. Company team membership/invitations are managed separately; this dispatch feature does not create accounts or memberships.
 - The first dispatch ranking uses fresh opt-in location and workload. Exact nearest-courier routing needs pickup coordinates for each restaurant and route/distance services; live GPS refresh while working and push notifications are also future enhancements.
 - Migration `20261201210000_delivery_courier_dispatch.sql` must be applied after `20261201200000_secure_delivery_handoff_details.sql` before these features work in production. The migration is committed to GitHub; it is not applied to the Supabase database by a GitHub commit.
+
+## Standalone courier Android app
+
+- The courier has a separate Android build workflow: `.github/workflows/build-courier-apk.yml`.
+- The courier APK uses application ID `com.maaref.courier` and app name `معارف مندوب`; it is built separately from the main `com.maaref.platform` app.
+- The courier APK packages `courier.html` as its own start screen and uses the same Supabase project/backend with courier-specific authenticated permissions.
+- A successful GitHub Actions build uploads an installable artifact named `maaref-courier-android-apk`. Download it from the workflow run's Artifacts section; artifacts are retained for 14 days.
+- This separate build does not publish the app to Google Play. It also does not apply database migrations or replace the required production database setup and role-based testing.
