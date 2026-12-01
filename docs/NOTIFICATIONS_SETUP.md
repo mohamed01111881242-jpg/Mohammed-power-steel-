@@ -1,0 +1,102 @@
+# إعداد إشعارات منصة معارف
+
+## ما الذي أصبح موجودًا
+
+- مركز إشعارات داخل صفحات العميل ومقدم الخدمة والمندوب.
+- تنبيه عند وصول طلب مناسب لمقدم الخدمة، وعند وصول عرض جديد لصاحب الطلب، وعند قبول/رفض العرض.
+- تفضيلات مستقلة للإشعارات داخل التطبيق، وإشعارات الهاتف، وواتساب.
+- اشتراكات Push لكل جهاز، مع حذف الاشتراك المنتهي تلقائيًا عند استجابة مزود الإشعارات بـ 404 أو 410.
+- طابور إرسال قابل لإعادة المحاولة، مع سجل للحالات والأخطاء.
+
+## 1) مفاتيح إشعارات الهاتف (Web Push)
+
+أنشئ زوج مفاتيح VAPID محليًا من جهازك باستخدام:
+```bash
+npx web-push generate-vapid-keys
+```
+
+في Supabase Dashboard افتح Edge Functions ثم Secrets، وأضف:
+- `MAAREF_VAPID_PUBLIC_KEY`: المفتاح العام الناتج.
+- `MAAREF_VAPID_PRIVATE_KEY`: المفتاح الخاص الناتج. لا تضعه في GitHub أو ملفات الموقع.
+- `MAAREF_VAPID_SUBJECT`: رابط موقعك الرسمي أو بريد إداري بصيغة mailto.
+- `MAAREF_DISPATCH_SECRET`: قيمة عشوائية طويلة وفريدة (32 بايت عشوائية على الأقل).
+
+بعد ذلك افتح صفحة العميل أو مقدم الخدمة أو المندوب من رابط HTTPS، سجّل الدخول، وافتح «الإشعارات» ثم اضغط «تفعيل إشعارات الهاتف» واسمح للمتصفح بإظهارها. كل جهاز يحتاج تفعيلًا مستقلًا.
+
+## 2) تشغيل عامل الإرسال المجدول
+
+وظيفة `maaref-notification-dispatcher` منشورة باسم:
+`/functions/v1/maaref-notification-dispatcher`
+
+تقبل مهمة الإرسال فقط عند وجود ترويسة `x-maaref-dispatch-secret` المطابقة للسر المخزن في أسرار Edge Functions. لا تستدعِ مسار dispatch من الواجهة العامة.
+
+من Supabase Dashboard > Database > Extensions فعّل `pg_cron` و`pg_net`، ثم نفّذ في SQL Editor بعد استبدال قيمة السر بنفس قيمة `MAAREF_DISPATCH_SECRET` التي أضفتها إلى Edge Function Secrets:
+
+```sql
+select vault.create_secret('https://llkxjglbxxsrhagjfhqx.supabase.co', 'maaref_project_url');
+select vault.create_secret('YOUR_MAREEF_DISPATCH_SECRET', 'maaref_dispatch_secret');
+
+select cron.schedule(
+  'maaref-notification-dispatch-every-minute',
+  '* * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'maaref_project_url')
+      || '/functions/v1/maaref-notification-dispatcher',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-maaref-dispatch-secret',
+      (select decrypted_secret from vault.decrypted_secrets where name = 'maaref_dispatch_secret')
+    ),
+    body := '{"action":"dispatch"}'::jsonb
+  );
+  $$
+);
+```
+
+لا تضع السر الحقيقي في GitHub أو في رسائل عامة. لم يُنشأ الجدول الزمني تلقائيًا لأن تفعيل الإضافات وتخزين السر يحتاجان موافقة وإدخالًا من مالك المشروع. لمراجعة المهام المجدولة استخدم:
+```sql
+select * from cron.job where jobname = 'maaref-notification-dispatch-every-minute';
+```
+ولإيقافه:
+```sql
+select cron.unschedule('maaref-notification-dispatch-every-minute');
+```
+
+## 3) ربط WhatsApp Cloud API
+
+أضف الأسرار التالية في Supabase Edge Functions Secrets:
+- `META_WHATSAPP_ACCESS_TOKEN`: رمز وصول Meta طويل الأجل/مناسب للإنتاج.
+- `META_WHATSAPP_PHONE_NUMBER_ID`: معرّف رقم WhatsApp Business API.
+- `META_WHATSAPP_TEMPLATE_NAME`: اسم قالب الرسالة المعتمد في WhatsApp Manager.
+- `META_WHATSAPP_TEMPLATE_LANGUAGE`: رمز اللغة المطابق للقالب، مثل `ar`.
+- `META_GRAPH_VERSION`: إصدار Graph API مدعوم في تطبيق Meta لديك.
+- `MAAREF_APP_BASE_URL`: عنوان الموقع المنشور، مع الشرطة المائلة النهائية إن أمكن.
+
+قالب الرسالة الذي تتوقعه الوظيفة يحتوي على ثلاثة متغيرات نصية داخل Body:
+1. عنوان الإشعار.
+2. تفاصيل مختصرة.
+3. رابط فتح الطلب أو العرض.
+
+مثال نص القالب المقترح لإرساله إلى Meta للمراجعة:
+```text
+إشعار من منصة معارف: {{1}}
+{{2}}
+افتح معارف لمراجعة التفاصيل: {{3}}
+```
+
+يجب اعتماد القالب من Meta قبل استخدامه لإرسال إشعار يبدأ محادثة خارج نافذة خدمة العميل. لا يتم إرسال واتساب لأي مستخدم إلا بعد إدخال رقم بصيغة دولية وتفعيل مربع الموافقة الصريحة داخل مركز الإشعارات. إلغاء الموافقة يوقف الإرسال مستقبلًا. قد تفرض Meta رسومًا حسب فئة الرسالة والسوق.
+
+## 4) اختبار ما قبل الإطلاق
+
+- أنشئ طلبًا عامًا من حساب عميل.
+- تحقق من ظهور إشعار في حساب مقدم خدمة مطابق، وليس في حساب غير مطابق.
+- أرسل عرضًا من مقدم الخدمة وتحقق من وصول إشعار لصاحب الطلب.
+- غيّر حالة العرض إلى مقبول أو مرفوض وتحقق من إشعار مقدم الخدمة.
+- فعّل Push على هاتف Android، أغلق الصفحة، ثم أرسل حدثًا جديدًا وتحقق من وصول إشعار الهاتف.
+- فعّل واتساب بعد اعتماد القالب واختبر رقمًا وافق صاحبه صراحة.
+- راجع جدول `maaref_notification_jobs` للتأكد من حالات `sent` أو `skipped` أو `failed`.
+
+## حدود الحالة الحالية
+
+الكود وقاعدة البيانات وخدمة Edge Function جاهزة ومتصلة، لكن وصول Push بالخلفية وWhatsApp ليسا مؤكدين حتى تُضاف الأسرار ويُفعّل المجدول ويُعتمد قالب Meta وتُجرى اختبارات فعلية على أجهزة وأرقام حقيقية. تسجيل الدخول بالبريد وكلمة المرور لم يتغير، ولا يوجد OTP عبر الهاتف.
