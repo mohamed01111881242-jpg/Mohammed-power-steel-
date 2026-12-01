@@ -26,7 +26,7 @@
 - تأكيد منع التعديل المباشر من `authenticated` على جدولي السجل والموافقات، وقصر القرار على RPC.
 - تأكيد أن Edge Function `platform-assistant` نشطة بعد نشر الإصدار 3.
 - تأكيد أن Edge Function `ai-negotiator` نشطة بعد نشر الإصدار 12.
-- تأكيد ظهور ترحيل قاعدة البيانات في سجل Supabase باسم `maaref_ai_operations_governance`.
+- تأكيد ظهور ترحيل قاعدة البيانات في سجل Supabase باسم `maaref_ai_operations_governance`، وترحيل التشديد الأمني `harden_maaref_ai_approval_rpc`.
 
 ## ما لم يكتمل اختباره بعد
 - اختبار الواجهة بتسجيل دخول مالك المنصة في متصفح فعلي.
