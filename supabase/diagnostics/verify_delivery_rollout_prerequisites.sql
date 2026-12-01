@@ -13,7 +13,8 @@ with expected_migrations(name) as (
  ('delivery_routes_and_km_pricing'),
  ('delivery_route_quotes_per_company'),
   ('delivery_pricing_management'),
-  ('delivery_courier_schedule_guard')
+  ('delivery_courier_schedule_guard'),
+  ('delivery_dispatch_background_worker')
 ),
 migration_checks as (
  select 'MIGRATION'::text as check_type,e.name as item,
@@ -88,7 +89,8 @@ function_checks as (
   ('public.save_delivery_pricing_rule(uuid,text,numeric,numeric,numeric)'),
   ('public.calculate_delivery_price(uuid,text,numeric)'),
          ('public.get_delivery_pricing_rules(uuid)'),
-   ('public.is_courier_scheduled_now(uuid,uuid)'),
+   ('public.is_courier_scheduled_now(uuid,uuid)',
+         'public.process_expired_delivery_dispatches()'),
   ('public.validate_offer_delivery_route_quote()'),
   ('public.invalidate_delivery_route_quotes_on_route_change()'),
    ('public.get_delivery_pricing_rules(uuid)')
