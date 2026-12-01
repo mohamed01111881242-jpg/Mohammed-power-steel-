@@ -67,7 +67,7 @@ begin
   values(v_assignment,(select auth.uid()),'assigned',jsonb_build_object('courier_user_id',p_courier_user_id,'attempt_number',v_attempt,'response_seconds',45));
   return v_assignment;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.advance_delivery_courier(p_delivery_request_id uuid)
  RETURNS jsonb
@@ -156,5 +156,4 @@ begin
   values(v_assignment.id,(select auth.uid()),'reassigned',jsonb_build_object('courier_user_id',v_next,'attempt_number',v_attempt_no,'response_seconds',45));
   return jsonb_build_object('state','offered','courier_user_id',v_next,'attempt_number',v_attempt_no,'response_seconds',45);
 end;
-$function$
-
+$function$;
