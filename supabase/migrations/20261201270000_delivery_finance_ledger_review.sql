@@ -90,6 +90,12 @@ begin
   reviewed_by=(select auth.uid()),reviewed_at=now()
  where delivery_request_id=v.delivery_request_id and party_type='delivery_company'
   and status='pending_review';
+ if p_decision='rejected' then
+  update public.delivery_finance_ledger set status='reversed',
+   reviewed_by=(select auth.uid()),reviewed_at=now()
+  where delivery_request_id=v.delivery_request_id and party_type='platform'
+   and status='pending_review';
+ end if;
 end;
 $$;
 
