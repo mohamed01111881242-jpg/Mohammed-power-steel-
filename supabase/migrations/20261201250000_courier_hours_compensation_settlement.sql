@@ -1,6 +1,15 @@
 -- Courier operating hours, coverage, compensation contracts, and delivery-fee settlement.
 -- Additive foundation. Apply only after reviewing the existing courier migrations.
 
+-- Explicit delivery-fee basis; NULL means the delivery has not been priced yet.
+alter table public.service_requests add column if not exists delivery_fee_egp numeric(12,2);
+do $ begin
+ if not exists(select 1 from pg_constraint where conname='service_requests_delivery_fee_nonnegative') then
+  alter table public.service_requests add constraint service_requests_delivery_fee_nonnegative
+   check(delivery_fee_egp is null or delivery_fee_egp>=0);
+ end if;
+end $;
+
 create table if not exists public.organization_operating_hours (
  id uuid primary key default gen_random_uuid(),
  organization_id uuid not null references public.organizations(id) on delete cascade,
@@ -175,6 +184,9 @@ begin
  if not exists(select 1 from public.organizations where id=p_organization_id and account_type='delivery_company')
   or not exists(select 1 from public.memberships where organization_id=p_organization_id and user_id=p_courier_user_id) then
   raise exception 'A valid courier member of this delivery company is required';
+ end if;
+ if (p_platform_fee_percent<>5 and not private.is_platform_admin()) then
+  raise exception 'Platform fee is controlled by Maaref; the default is 5 percent' using errcode='42501';
  end if;
  if p_pay_model not in ('commission','salary','hybrid')
   or p_courier_share_percent<0 or p_company_commission_percent<0 or p_platform_fee_percent<0
