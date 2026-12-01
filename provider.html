@@ -204,10 +204,16 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
  const {data:sessionData}=await db.auth.getSession();
  if(!sessionData.session){maarefAiAdd('assistant','سجّل الدخول أولًا لاستخدام مساعد معارف.');return;}
  maarefAiAdd('user',message);input.value='';send.disabled=true;send.textContent='يفكر...';
- const {data,error}=await db.functions.invoke('platform-assistant',{body:{message,history:maarefAiHistory}});
- if(error||!data?.reply){maarefAiAdd('assistant',data?.error||error?.message||'المساعد غير متاح حاليًا.');}
- else{maarefAiAdd('assistant',data.reply);maarefAiHistory.push({role:'user',content:message},{role:'assistant',content:data.reply});if(maarefAiHistory.length>8)maarefAiHistory.splice(0,maarefAiHistory.length-8);}
- send.disabled=false;send.textContent='إرسال';input.focus();
+ try{
+  const {data,error}=await db.functions.invoke('platform-assistant',{body:{message,history:maarefAiHistory}});
+  let detail=data?.error||'';
+  if(error){
+   try{const response=error.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();detail=body?.error||body?.message||detail;}}catch(_){}
+  }
+  if(error||!data?.reply){maarefAiAdd('assistant',detail||'تعذر تشغيل المساعد. قد تكون وظيفة الذكاء الاصطناعي أو مفاتيح تشغيلها غير مكتملة لدى إدارة المنصة.');}
+  else{maarefAiAdd('assistant',data.reply);maarefAiHistory.push({role:'user',content:message},{role:'assistant',content:data.reply});if(maarefAiHistory.length>8)maarefAiHistory.splice(0,maarefAiHistory.length-8);}
+ }catch(_){maarefAiAdd('assistant','حصل انقطاع أثناء الاتصال بالمساعد. جرّب مرة أخرى بعد قليل.');}
+ finally{send.disabled=false;send.textContent='إرسال';input.focus();}
 });
 
 </script></body></html>
