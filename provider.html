@@ -49,7 +49,7 @@
 <div class="field"><label>نهاية الحملة</label><input id="campaignEnd" type="datetime-local" required></div>
 <div class="field"><label>عدد الطلبات المكتملة المطلوبة</label><input id="campaignTarget" type="number" min="1" value="20" required></div>
 <div class="field"><label>المكافأة بالجنيه</label><input id="campaignReward" type="number" min="0.01" step="0.01" required></div>
-<div class="field full"><button type="submit">إنشاء الحملة</button></div></form><div id="companyCampaignAwards" class="list"></div><div id="companyCourierReliability" class="list"></div></div><div id="deliveryDispatchList" class="list"><div class="empty">جارٍ تحميل مهام التوصيل المقبولة.</div></div><p class="muted">بوابة المندوب: <a href="./courier.html">افتح شاشة المندوب</a></p></section><section class="page" id="offers"><div class="head"><h2>عروض الأسعار التي أرسلتها</h2><button class="light" id="refreshOffers">تحديث</button></div><div id="myOffers" class="list"></div></section>
+<div class="field full"><button type="submit">إنشاء الحملة</button></div></form><div id="companyCampaignAwards" class="list"></div><div id="companyCourierReliability" class="list"></div></div><div class="card"><h3>طلبات التوصيل الخارجية من المطاعم الشريكة</h3><p class="muted">تظهر هنا الطلبات الموجهة لشركتك. احسب معارف السعر من تعريفتك، ثم وافق أو اعتذر. لا يتم إسناد المندوب قبل موافقتك.</p><div id="externalPartnerRequests" class="list"><div class="empty">جارٍ تحميل طلبات المطاعم الشريكة.</div></div></div><div id="deliveryDispatchList" class="list"><div class="empty">جارٍ تحميل مهام التوصيل المقبولة.</div></div><p class="muted">بوابة المندوب: <a href="./courier.html">افتح شاشة المندوب</a></p></section><section class="page" id="offers"><div class="head"><h2>عروض الأسعار التي أرسلتها</h2><button class="light" id="refreshOffers">تحديث</button></div><div id="myOffers" class="list"></div></section>
 <section class="page" id="negotiation"><div class="head"><h2>المفاوض الذكي</h2><button class="light" id="refreshNegotiations">تحديث الجلسات</button></div><div class="notice">اكتب للمفاوض ما تريد توضيحه أو التفاوض عليه. رسالتك خاصة بك افتراضيًا، ولا تُشارك مع العميل إلا إذا اخترت السماح بالمشاركة. الاتفاق لا يصبح نهائيًا إلا بعد موافقة الطرفين على نفس الشروط.</div><div id="negotiationList" class="list"></div></section>
 <section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div class="card"><h3>أدوات المطاعم وشركات التوصيل</h3><p class="muted">إدارة قائمة الطعام والأسعار للمطاعم، أو مناطق التغطية ورسوم التوصيل لشركات التوصيل.</p><a href="./business-tools.html"><button type="button">فتح إدارة المطعم والتوصيل</button></a></div><div id="profileList" class="list"></div></section>
 </div></div></main></div>
@@ -125,10 +125,42 @@ async function loadOffers(){
  }).join(''):'<div class="empty">لم ترسل عروض أسعار بعد. افتح الطلبات المناسبة وابدأ بأول عرض.</div>';
 }
 
+async function loadExternalPartnerRequests(companyIds){
+ const target=$('#externalPartnerRequests');if(!target)return;
+ if(!companyIds.length){target.innerHTML='<div class="empty">لا توجد شركة توصيل مرتبطة بالحساب.</div>';return;}
+ const results=await Promise.all(companyIds.map(async organizationId=>{
+  const {data,error}=await db.rpc('list_external_delivery_partner_requests',{p_organization_id:organizationId});
+  return {organizationId,data:data||[],error};
+ }));
+ const errors=results.filter(x=>x.error);
+ const rows=results.flatMap(x=>x.data.map(row=>({...row,companyOrganizationId:x.organizationId})));
+ if(errors.length&&!rows.length){target.innerHTML='<div class="notice">تعذر تحميل طلبات الشراكة: '+esc(errors[0].error.message)+'</div>';return;}
+ target.innerHTML=rows.map(x=>'<article class="item"><strong>'+esc(x.request_title)+'</strong><p class="muted">المطعم: '+esc(x.restaurant_name)+' · '+esc(x.request_city||'')+' · أولوية الشراكة '+Number(x.partner_priority)+'</p><p>الاستلام: '+esc(x.pickup_address)+'<br>التسليم: '+esc(x.dropoff_address)+'</p><p class="muted">'+esc(x.request_details||'')+'</p><div class="actions"><button type="button" data-external-accept="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">احسب السعر ووافق</button><button type="button" class="light" data-external-reject="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">اعتذار عن الطلب</button></div></article>').join('')||'<div class="empty">لا توجد طلبات خارجية معلقة من المطاعم الشريكة.</div>';
+}
+$('#externalPartnerRequests')?.addEventListener('click',async e=>{
+ const accept=e.target.closest('[data-external-accept]'),reject=e.target.closest('[data-external-reject]');
+ const button=accept||reject;if(!button)return;
+ const requestId=button.dataset.externalAccept||button.dataset.externalReject,companyId=button.dataset.company;
+ button.disabled=true;
+ if(reject){
+  const {data,error}=await db.rpc('respond_external_delivery_request',{p_delivery_request_id:requestId,p_organization_id:companyId,p_accept:false,p_response_notes:null});
+  if(error){alert('تعذر تسجيل الاعتذار: '+error.message);button.disabled=false;return;}
+  await loadDeliveryDispatch();return;
+ }
+ const {data:quote,error:quoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:requestId,company_organization_id:companyId}});
+ if(quoteError||!quote?.success){alert('تعذر حساب سعر الرحلة: '+(quoteError?.message||quote?.error||'راجع تغطية الشركة وتعريفتها النشطة.'));button.disabled=false;return;}
+ const accepted=confirm('المسافة على الطريق: '+Number(quote.road_distance_km).toFixed(2)+' كم\nالوقت المتوقع: '+Number(quote.estimated_minutes||0)+' دقيقة\nأجرة التوصيل المقترحة: '+Number(quote.delivery_fee_egp).toFixed(2)+' جنيه\nهل توافق على تنفيذ الطلب بهذه الأجرة؟');
+ if(!accepted){button.disabled=false;return;}
+ const {data,error}=await db.rpc('respond_external_delivery_request',{p_delivery_request_id:requestId,p_organization_id:companyId,p_accept:true,p_response_notes:null});
+ if(error){alert('لم يتم قبول الطلب: '+error.message);button.disabled=false;return;}
+ alert('تم قبول طلب المطعم. انتقل إلى قسم توزيع مهام التوصيل لترشيح أقرب مندوب واعتماد تعيينه.');
+ await loadDeliveryDispatch();
+});
 async function loadDeliveryDispatch(){
  const host=$('#deliveryDispatchList');if(!host)return;
  const companyIds=orgs.filter(o=>o.account_type==='delivery_company').map(o=>o.id);
  if(!companyIds.length){host.innerHTML='<div class="empty">لا يوجد حساب شركة توصيل مرتبط بحسابك.</div>';$('#deliveryAccountability').textContent='تظهر المحاسبة هنا عند ربط شركة توصيل بحسابك.';return;}
+ await loadExternalPartnerRequests(companyIds);
  const feeResults=await Promise.all(companyIds.map(id=>db.rpc('get_delivery_company_accountability',{p_organization_id:id})));
  let pending=0,posted=0,entries=[];
  feeResults.forEach(x=>{if(!x.error&&x.data){pending+=Number(x.data.pending_fees||0);posted+=Number(x.data.posted_fees||0);entries.push(...(x.data.entries||[]));}});
