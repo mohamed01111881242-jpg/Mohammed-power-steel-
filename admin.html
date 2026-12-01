@@ -317,11 +317,11 @@ if($('#financeEntryForm'))$('#financeEntryForm').elements.entry_date.value=new D
 
 function authStatus(msg,isError=false){$('#cloudAuthStatus').textContent=msg;$('#cloudAuthStatus').style.background=isError?'#fff0ed':'#fff7e6';}
 function adminEmailValue(){return $('#adminEmail').value.trim().toLowerCase();}
-async function refreshCloudSession(){if(!cloud){authStatus('واجهة المنصة تعمل، لكن مكتبة الاتصال السحابي لم تُحمّل. تحقق من الإنترنت ثم حدّث الصفحة.',true);return;}const {data,error}=await cloud.auth.getSession();if(error){authStatus('تعذر فحص جلسة الدخول: '+error.message,true);return;}cloudUser=data.session?.user||null;if(cloudUser){authStatus('تم تسجيل الدخول بالبريد: '+(cloudUser.email||'حساب موثق')+'. يجري التحقق من صلاحية مالك المنصة.');$('#cloudOrgBox').classList.remove('hidden');await loadSubscriptionWorkspace();await loadWorkspaceData();loadExecutiveDashboard();loadFinanceDashboard();loadPlatformSubscriptionDashboard();}else{authStatus('الاتصال بالخدمة جاهز. أدخل بريد المالك وكلمة المرور للدخول.');$('#cloudOrgBox').classList.add('hidden');}}
+async function refreshCloudSession(){if(!cloud){authStatus('واجهة المنصة تعمل، لكن مكتبة الاتصال السحابي لم تُحمّل. تحقق من الإنترنت ثم حدّث الصفحة.',true);return;}const {data,error}=await cloud.auth.getSession();if(error){authStatus('تعذر فحص جلسة الدخول: '+error.message,true);return;}cloudUser=data.session?.user||null;if(cloudUser){authStatus('تم تسجيل الدخول بالبريد: '+(cloudUser.email||'حساب موثق')+'. يجري التحقق من صلاحية مالك المنصة.');$('#cloudOrgBox').classList.remove('hidden');await loadSubscriptionWorkspace();await loadWorkspaceData();loadExecutiveDashboard();loadFinanceDashboard();loadPlatformSubscriptionDashboard();loadPlatformDeliveryPricing();}else{authStatus('الاتصال بالخدمة جاهز. أدخل بريد المالك وكلمة المرور للدخول.');$('#cloudOrgBox').classList.add('hidden');}}
 $('#adminSignInBtn').addEventListener('click',async()=>{if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}const email=adminEmailValue(),password=$('#adminPassword').value;if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');const {data,error}=await cloud.auth.signInWithPassword({email,password});if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}cloudUser=data.user;await refreshCloudSession();});
 
 $('#createCloudOrgBtn').addEventListener('click',async()=>{if(!cloud){$('#cloudOrgStatus').textContent='الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.';return;}if(!cloudUser){authStatus('سجّل الدخول أولًا.',true);return;}const name=$('#cloudOrgName').value.trim(),city=$('#cloudOrgCity').value.trim(),description=$('#cloudOrgDesc').value.trim(),account_type=$('#cloudOrgType').value;if(!name||!city){$('#cloudOrgStatus').textContent='اكتب اسم النشاط والمنطقة.';return;}$('#cloudOrgStatus').textContent='جارٍ حفظ النشاط وربط حسابك به...';const specialties=description.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean);const phone=cloudUser.phone||null;const {data:orgId,error}=await cloud.rpc('create_organization_with_owner',{p_name:name,p_account_type:account_type,p_description:description,p_city:city,p_phone:phone,p_whatsapp_phone:phone,p_specialties:specialties,p_service_areas:[city]});if(error){$('#cloudOrgStatus').textContent='لم يتم حفظ النشاط: '+error.message;return;}$('#cloudOrgStatus').textContent='تم إنشاء النشاط وربط حسابك به بنجاح.';$('#cloudOrgName').value='';$('#cloudOrgCity').value='';$('#cloudOrgDesc').value='';await loadSubscriptionWorkspace();await loadWorkspaceData();});
-if(cloud)cloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(cloudUser){authStatus('تم تسجيل الدخول: '+(cloudUser.email||'حساب موثق')+'.');$('#cloudOrgBox').classList.remove('hidden');loadSubscriptionWorkspace();loadWorkspaceData();loadExecutiveDashboard();loadFinanceDashboard();loadPlatformSubscriptionDashboard();}else{subscriptionOrganizations=[];$('#subscriptionOrgSelect').innerHTML='<option value="">سجّل الدخول أولًا</option>';}});
+if(cloud)cloud.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(cloudUser){authStatus('تم تسجيل الدخول: '+(cloudUser.email||'حساب موثق')+'.');$('#cloudOrgBox').classList.remove('hidden');loadSubscriptionWorkspace();loadWorkspaceData();loadExecutiveDashboard();loadFinanceDashboard();loadPlatformSubscriptionDashboard();loadPlatformDeliveryPricing();}else{subscriptionOrganizations=[];$('#subscriptionOrgSelect').innerHTML='<option value="">سجّل الدخول أولًا</option>';}});
 refreshCloudSession();
 let cloudOrganizations=[],cloudRequests=[],cloudOffers=[],myOrganizations=[];
 const accountLabels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل',customer:'عميل'};
@@ -360,6 +360,21 @@ async function saveMenuItem(e){
  const {error}=await cloud.from('restaurant_menu_items').insert({organization_id:d.organizationId,name:d.name.trim(),description:d.description||'',category:d.category||'عام',price_egp:Number(d.price),is_available:true});
  if(error){alert('لم يتم حفظ الصنف: '+error.message);return;}
  e.target.reset();await loadSectorTools();alert('تم حفظ الصنف في قائمة المطعم.');
+}
+async function loadPlatformDeliveryPricing(){
+ if(!cloudUser)return;
+ const {data,error}=await cloud.rpc('get_delivery_pricing_rules',{p_organization_id:null});
+ if(error){$('#platformDeliveryPricingStatus').textContent='تعذر تحميل التعريفة: '+error.message;return;}
+ const rows=data||[];
+ for(const [type,prefix] of [['in_city','city'],['intercity','intercity']]){
+  const row=rows.find(x=>x.trip_type===type);
+  if(!row){$('#platformDeliveryPricingStatus').textContent='لم يتم ضبط التعريفة الافتراضية لكل أنواع الرحلات بعد.';continue;}
+  const f=$('#platformDeliveryPricingForm').elements;
+  f[prefix+'Base'].value=row.base_fee_egp;
+  f[prefix+'Km'].value=row.price_per_km_egp;
+  f[prefix+'Min'].value=row.minimum_fee_egp;
+ }
+ $('#platformDeliveryPricingStatus').textContent=rows.length?'تم تحميل التعريفة الافتراضية الحالية من قاعدة البيانات.':'لم يتم ضبط التعريفة الافتراضية بعد.';
 }
 async function savePlatformDeliveryPricing(e){
  e.preventDefault();if(!cloudUser){alert('سجّل الدخول بحساب إدارة المنصة أولًا.');return;}
