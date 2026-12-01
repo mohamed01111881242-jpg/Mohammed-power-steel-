@@ -179,4 +179,5 @@ if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأ�
 db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadOrgs();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
 setInterval(courierHeartbeat,60000);
-</script></body></html>
+</script><script src="./maaref-chat.js?v=20261201-1"></script>
+</body></html>
