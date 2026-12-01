@@ -39,7 +39,10 @@ column_checks as (
  select 'COLUMN'::text as check_type,c.table_name||'.'||c.column_name as item,
   case when exists(select 1 from information_schema.columns i
    where i.table_schema='public' and i.table_name=c.table_name and i.column_name=c.column_name)
-   then 'OK' else 'MISSING' end as result
+   then 'OK'
+   when c.table_name in ('delivery_route_details','delivery_route_quotes')
+     or (c.table_name='offers' and c.column_name='delivery_route_quote_id') then 'READY_TO_CREATE'
+   else 'MISSING_REQUIRED_COLUMN' end as result
  from required_columns c
 ),
 required_tables(table_name) as (
@@ -49,12 +52,24 @@ required_tables(table_name) as (
 ),
 table_checks as (
  select 'TABLE'::text as check_type,t.table_name as item,
-  case when to_regclass('public.'||t.table_name) is not null then 'OK' else 'MISSING' end as result
+  case when to_regclass('public.'||t.table_name) is not null then 'OK'
+       when t.table_name in ('delivery_route_details','delivery_pricing_rules','delivery_route_quotes') then 'READY_TO_CREATE'
+       else 'MISSING_REQUIRED_TABLE' end as result
  from required_tables t
 ),
 function_checks as (
  select 'FUNCTION'::text as check_type,x.signature as item,
-  case when to_regprocedure(x.signature) is not null then 'OK' else 'MISSING' end as result
+  case when to_regprocedure(x.signature) is not null then 'OK'
+       when x.signature in (
+        'public.save_delivery_route_quote(uuid,uuid,uuid,numeric,numeric,timestamp with time zone)',
+        'public.validate_offer_delivery_route_quote()',
+        'public.invalidate_delivery_route_quotes_on_route_change()',
+        'public.save_customer_parcel_route(uuid,text,text,double precision,double precision,text,double precision,double precision)',
+        'public.get_courier_delivery_route(uuid)',
+        'public.save_delivery_pricing_rule(uuid,text,numeric,numeric,numeric)',
+        'public.calculate_delivery_price(uuid,text,numeric)'
+       ) then 'READY_TO_CREATE'
+       else 'MISSING_REQUIRED_FUNCTION' end as result
  from (values
   ('private.is_org_member(uuid)'),
   ('private.is_platform_admin()'),
