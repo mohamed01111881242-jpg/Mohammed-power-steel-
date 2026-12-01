@@ -37,7 +37,7 @@
  }
  async function getRoadRoute(from,to,profile){
   if(!valid(from)||!valid(to))throw new Error('إحداثيات الاستلام والتسليم غير مكتملة');
-  const key=[profile||'driving',Number(from.lat).toFixed(5),Number(from.lng).toFixed(5),Number(to.lat).toFixed(5),Number(to.lng).toFixed(5)].join(':');
+  const key=[profile||'driving',Number(from.lat).toFixed(3),Number(from.lng).toFixed(3),Number(to.lat).toFixed(3),Number(to.lng).toFixed(3)].join(':');
   const cached=routeCache.get(key);
   if(cached&&Date.now()-cached.savedAt<ROUTE_CACHE_MS)return cached.value;
   const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=full&geometries=geojson&steps=true';
