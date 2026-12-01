@@ -253,3 +253,64 @@ grant execute on function public.list_my_maaref_conversations() to authenticated
 grant execute on function public.list_maaref_chat_messages(uuid,timestamptz) to authenticated;
 grant execute on function public.send_maaref_chat_message(uuid,text,text,text) to authenticated;
 grant execute on function public.mark_maaref_chat_read(uuid) to authenticated;
+
+create or replace function public.list_my_maaref_chat_targets()
+returns table(conversation_type text,service_request_id uuid,organization_id uuid,target_user_id uuid,label text)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ return query
+ -- A company manager/member can open a private team chat with its courier.
+ select 'company_courier'::text,null::uuid,m.organization_id,m.user_id,
+  coalesce(u.email,'مندوب')::text
+ from public.memberships mine
+ join public.organizations co on co.id=mine.organization_id and co.account_type='delivery_company'
+ join public.memberships m on m.organization_id=mine.organization_id and m.user_id<>(select auth.uid())
+ left join auth.users u on u.id=m.user_id
+ where mine.user_id=(select auth.uid())
+ union all
+ -- Courier to the restaurant handling a delivery assigned to this courier.
+ select 'courier_restaurant'::text,r.id,r.organization_id,null::uuid,
+  coalesce(o.name,'المطعم')::text
+ from public.delivery_courier_assignments a
+ join public.service_requests r on r.id=a.delivery_request_id
+ join public.organizations o on o.id=r.organization_id and o.account_type='restaurant'
+ where a.courier_user_id=(select auth.uid()) and r.organization_id is not null
+ union all
+ -- Customer to the currently assigned courier.
+ select 'customer_courier'::text,r.id,a.provider_organization_id,a.courier_user_id,
+  coalesce(u.email,'المندوب المكلف')::text
+ from public.service_requests r
+ join public.delivery_courier_assignments a on a.delivery_request_id=r.id
+ left join auth.users u on u.id=a.courier_user_id
+ where r.created_by=(select auth.uid())
+ union all
+ -- Delivery company to restaurant for its assigned delivery.
+ select 'company_restaurant'::text,r.id,a.provider_organization_id,null::uuid,
+  coalesce(o.name,'المطعم')::text
+ from public.memberships mine
+ join public.delivery_courier_assignments a on a.provider_organization_id=mine.organization_id
+ join public.service_requests r on r.id=a.delivery_request_id
+ join public.organizations o on o.id=r.organization_id and o.account_type='restaurant'
+ where mine.user_id=(select auth.uid())
+ union all
+ -- Restaurant to the customer who placed the restaurant order.
+ select 'restaurant_customer'::text,r.id,r.organization_id,r.created_by,
+  coalesce(u.email,'العميل')::text
+ from public.memberships mine
+ join public.service_requests r on r.organization_id=mine.organization_id
+ join public.organizations o on o.id=mine.organization_id and o.account_type='restaurant'
+ left join auth.users u on u.id=r.created_by
+ where mine.user_id=(select auth.uid())
+ union all
+ select 'restaurant_platform'::text,null::uuid,mine.organization_id,null::uuid,'دعم منصة معارف'::text
+ from public.memberships mine join public.organizations o on o.id=mine.organization_id
+ where mine.user_id=(select auth.uid()) and o.account_type='restaurant'
+ union all
+ select 'delivery_company_platform'::text,null::uuid,mine.organization_id,null::uuid,'دعم منصة معارف'::text
+ from public.memberships mine join public.organizations o on o.id=mine.organization_id
+ where mine.user_id=(select auth.uid()) and o.account_type='delivery_company';
+end;
+$$;
+revoke all on function public.list_my_maaref_chat_targets() from public,anon;
+grant execute on function public.list_my_maaref_chat_targets() to authenticated;
