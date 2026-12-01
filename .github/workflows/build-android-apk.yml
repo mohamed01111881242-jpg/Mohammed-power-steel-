@@ -10,6 +10,7 @@ on:
       - 'provider.html'
       - 'index.html'
       - 'customer-workspace.js'
+      - 'business-tools.html'
       - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
 
@@ -41,6 +42,7 @@ jobs:
           mkdir -p www
           cp mobile-home.html www/index.html
           cp customer.html provider.html www/
+          cp business-tools.html www/
           if [ -f customer-workspace.js ]; then cp customer-workspace.js www/; fi
           npx cap add android
           npx cap sync android
