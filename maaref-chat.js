@@ -83,10 +83,10 @@ async function init(){
  if(typeof db!=='undefined'&&db)client=db;else if(typeof cloud!=='undefined'&&cloud)client=cloud;
  if(!client)return;
  const {data}=await client.auth.getUser();uid=data?.user?.id||null;
- if(!uid){client.auth.onAuthStateChange((_e,session)=>{if(session?.user){uid=session.user.id;refreshAll();}});return;}
+ setInterval(()=>{if(panel.classList.contains('open')&&uid){refreshThreads();if(active)loadMessages();}},6000);
+ if(!uid){client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;if(uid)refreshAll();});return;}
  await refreshAll();
  client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;if(uid)refreshAll();});
- setInterval(()=>{if(panel.classList.contains('open')&&uid){refreshThreads();if(active)loadMessages();}},6000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
