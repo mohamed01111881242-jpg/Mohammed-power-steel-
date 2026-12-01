@@ -4,7 +4,7 @@
 create table if not exists public.delivery_handoff_details (
   request_id uuid primary key references public.service_requests(id) on delete cascade,
   contact_name text not null check (length(trim(contact_name)) between 2 and 120),
-  contact_phone text not null check (length(regexp_replace(contact_phone, '[^0-9+]', '', 'g')) between 8 and 18),
+  contact_phone text not null check (length(regexp_replace(contact_phone, '[^0-9]', '', 'g')) between 8 and 15),
   dropoff_address text not null check (length(trim(dropoff_address)) between 5 and 500),
   dropoff_latitude double precision not null check (dropoff_latitude between -90 and 90),
   dropoff_longitude double precision not null check (dropoff_longitude between -180 and 180),
