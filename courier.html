@@ -103,8 +103,7 @@ async function loadTasks(){
   const events=reliability.events||[];
   $('#reliabilityEvents').innerHTML=events.slice(0,8).map(x=>'<div class="task"><strong>'+esc(({rejected:'رفض عرض',no_response:'لم يرد خلال 45 ثانية',late_pickup:'تأخر في الاستلام',excused:'مستثنى بعد المراجعة',corrected:'تصحيح سجل'}[x.event_type]||x.event_type))+'</strong><p class="muted">'+esc(x.reason||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div>').join('')||'<p class="muted">لا توجد ملاحظات مسجلة عليك حتى الآن.</p>';
  }
-}
- const {data:wallet,walletError}=await db.rpc('get_courier_wallet_summary',{p_organization_id:orgId});
+ const {data:wallet,error:walletError}=await db.rpc('get_courier_wallet_summary',{p_organization_id:orgId});
  if(walletError){$('#walletSummary').textContent='تعذر تحميل المحفظة: '+walletError.message;}
  else{$('#walletSummary').innerHTML='<p>إجمالي الدائن: '+Number(wallet.posted_credit||0).toFixed(2)+' جنيه</p><p>إجمالي المدين: '+Number(wallet.posted_debit||0).toFixed(2)+' جنيه</p><p>حركات قيد المراجعة: '+Number(wallet.pending||0).toFixed(2)+' جنيه</p>';}
  const {data:leave, error:leaveError}=await db.rpc('list_my_courier_leave_requests',{p_organization_id:orgId});
