@@ -8,7 +8,8 @@
  const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
  const OSRM_BASE='https://router.project-osrm.org';
  let leafletPromise=null;
- const maps=new Map();\n const routeCache=new Map();\n const ROUTE_CACHE_MS=10*60*1000;
+ const maps=new Map();
+ const routeCache=new Map();\n const ROUTE_CACHE_MS=10*60*1000;
  function loadLeaflet(){
   if(window.L)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
