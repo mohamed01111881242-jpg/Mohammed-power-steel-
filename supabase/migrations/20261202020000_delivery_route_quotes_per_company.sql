@@ -19,6 +19,9 @@ create unique index if not exists delivery_route_quotes_company_uidx
   on public.delivery_route_quotes(delivery_request_id,organization_id) where organization_id is not null;
 create index if not exists delivery_route_quotes_expiry_idx
   on public.delivery_route_quotes(quote_expires_at);
+
+alter table public.offers add column if not exists delivery_route_quote_id uuid references public.delivery_route_quotes(id) on delete set null;
+create index if not exists offers_delivery_route_quote_id_idx on public.offers(delivery_route_quote_id) where delivery_route_quote_id is not null;
 alter table public.delivery_route_quotes enable row level security;
 revoke all on public.delivery_route_quotes from public,anon,authenticated;
 
