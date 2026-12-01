@@ -53,3 +53,14 @@
 ## قاعدة التشغيل
 
 الذكاء الاصطناعي يساعد في المطابقة والتلخيص وتجهيز المقترحات. لا يبرم اتفاقًا ملزمًا ولا ينفذ قرارًا ماليًا دون موافقة أصحاب الصلاحية.
+
+
+## Restaurant orders and linked delivery requests
+
+A customer food-order submission creates two connected marketplace requests:
+- A restaurant request (`food_order`) for the meal and selected options.
+- A separate delivery request (`delivery`) linked through `parent_request_id`, so delivery providers can quote the delivery fee independently of the food price.
+
+Delivery companies are matched only when they have an active `delivery_service_areas` entry for the request city and, when specified, the district. The database migration `20261201160000_link_food_orders_to_delivery_requests.sql` must be applied after the restaurant/delivery foundation migrations before this workflow is active in production.
+
+The customer can review the restaurant offer and delivery offer separately. This does not yet implement automatic dispatch, payment collection, or automatic acceptance; the customer and provider still use the existing offer/approval flow.
