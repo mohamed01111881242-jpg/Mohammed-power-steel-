@@ -1,0 +1,56 @@
+name: Validate Maaref web JavaScript
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "customer.html"
+      - "provider.html"
+      - "business-tools.html"
+      - "admin.html"
+      - "customer-workspace.js"
+      - ".github/workflows/validate-platform-js.yml"
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check inline and standalone JavaScript syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          files = ["customer.html", "provider.html", "business-tools.html", "admin.html"]
+          with tempfile.TemporaryDirectory() as temp:
+              count = 0
+              for name in files:
+                  source = Path(name).read_text(encoding="utf-8")
+                  scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script\\s*>", source, re.I)
+                  for index, script in enumerate(scripts):
+                      if not script.strip():
+                          continue
+                      target = Path(temp) / f"{Path(name).stem}-{index}.js"
+                      target.write_text(script, encoding="utf-8")
+                      subprocess.run(["node", "--check", str(target)], check=True)
+                      count += 1
+              standalone = Path("customer-workspace.js")
+              if standalone.exists():
+                  subprocess.run(["node", "--check", str(standalone)], check=True)
+                  count += 1
+              print(f"JavaScript syntax OK: {count} script files checked.")
+          PY
