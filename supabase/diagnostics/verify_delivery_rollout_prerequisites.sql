@@ -9,7 +9,9 @@ with expected_migrations(version) as (
 ),
 migration_checks as (
  select 'MIGRATION'::text as check_type,e.version as item,
-  case when m.version is null then 'MISSING' else 'APPLIED: '||coalesce(m.name,'') end as result
+  case when m.version is not null then 'APPLIED: '||coalesce(m.name,'')
+       when e.version in ('20261202010000','20261202020000') then 'READY_TO_APPLY'
+       else 'MISSING_REQUIRED_MIGRATION' end as result
  from expected_migrations e
  left join supabase_migrations.schema_migrations m on m.version::text=e.version
 ),
