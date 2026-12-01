@@ -16,6 +16,7 @@
 <section class="card"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
 <section class="card"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
 <section class="card"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><form id="payoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
+<section class="card"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
 <section class="card"><h3>طلب إجازة أو إيقاف مؤقت</h3><form id="leaveForm" class="grid">
 <label class="field">نوع الطلب<select id="leaveType"><option value="planned_leave">إجازة مخططة</option><option value="emergency_leave">إجازة طارئة</option><option value="temporary_pause">إيقاف مؤقت</option></select></label>
 <label class="field">سبب مختصر (اختياري)<input id="leaveReason" maxlength="300" placeholder="ظرف شخصي أو عطل وسيلة النقل"></label>
@@ -106,6 +107,9 @@ async function loadTasks(){
  const {data:wallet,error:walletError}=await db.rpc('get_courier_wallet_summary',{p_organization_id:orgId});
  if(walletError){$('#walletSummary').textContent='تعذر تحميل المحفظة: '+walletError.message;}
  else{$('#walletSummary').innerHTML='<p>إجمالي الدائن: '+Number(wallet.posted_credit||0).toFixed(2)+' جنيه</p><p>إجمالي المدين: '+Number(wallet.posted_debit||0).toFixed(2)+' جنيه</p><p>حركات قيد المراجعة: '+Number(wallet.pending||0).toFixed(2)+' جنيه</p>';}
+ const {data:campaigns,error:campaignError}=await db.rpc('list_courier_incentive_campaigns',{p_organization_id:orgId});
+ if(campaignError){$('#courierCampaigns').textContent='تعذر تحميل الأهداف: '+campaignError.message;}
+ else{$('#courierCampaigns').innerHTML=(campaigns||[]).map(x=>'<div class="task"><strong>'+esc(x.name)+'</strong><p>'+esc(x.description||'')+'</p><p>المطلوب: '+Number(x.target_completed_deliveries)+' طلب مكتمل · المكافأة: '+Number(x.reward_egp).toFixed(2)+' جنيه</p><p class="muted">'+esc(new Date(x.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.ends_at).toLocaleString('ar-EG'))+'</p></div>').join('')||'لا توجد حملات حوافز نشطة حاليًا.';}
  const {data:leave, error:leaveError}=await db.rpc('list_my_courier_leave_requests',{p_organization_id:orgId});
  if(leaveError){$('#leaveHistory').textContent='تعذر تحميل طلبات الإجازة: '+leaveError.message;}
  else{$('#leaveHistory').innerHTML=(leave||[]).map(x=>'<div class="task"><strong>'+esc(({planned_leave:'إجازة مخططة',emergency_leave:'إجازة طارئة',temporary_pause:'إيقاف مؤقت'}[x.request_type]||x.request_type))+'</strong><p>'+esc(x.status)+'</p><p class="muted">'+esc(new Date(x.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.ends_at).toLocaleString('ar-EG'))+'</p><p>'+esc(x.review_reason||x.reason||'')+'</p></div>').join('')||'<p class="muted">لا توجد طلبات إجازة مسجلة.</p>';}
