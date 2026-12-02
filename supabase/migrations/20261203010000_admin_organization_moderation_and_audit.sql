@@ -10,6 +10,7 @@ create table if not exists public.platform_admin_audit_log (
 );
 alter table public.platform_admin_audit_log enable row level security;
 revoke all on public.platform_admin_audit_log from anon, authenticated;
+grant select on public.platform_admin_audit_log to authenticated;
 drop policy if exists platform_admin_audit_read on public.platform_admin_audit_log;
 create policy platform_admin_audit_read on public.platform_admin_audit_log
 for select to authenticated using (private.is_platform_admin());
