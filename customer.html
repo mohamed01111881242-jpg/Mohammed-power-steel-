@@ -206,6 +206,31 @@ button:focus-visible,a:focus-visible{outline:3px solid #d7ad56;outline-offset:3p
 @media(max-width:900px){.market-promotion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.market-promotion-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.market-promo-image,.market-promo-placeholder{height:125px}.market-promo-content{padding:9px}.market-promo-content h3{font-size:14px}.market-promo-content p{font-size:12px}.market-filter-row button{padding:8px 12px;font-size:12px}}
 @media(max-width:360px){.market-promotion-grid{grid-template-columns:1fr}}
+
+/* MAAREF EXPERIENCE POLISH · customer */
+:root{--surface:#fff;--shadow-soft:0 12px 32px rgba(18,59,44,.075);--shadow-hover:0 18px 38px rgba(18,59,44,.13)}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{background:radial-gradient(ellipse at 90% 0%,#eaf4ed 0,transparent 34%),var(--bg)}
+button,.promo-contact,.section-link{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:hover,.promo-contact:hover{transform:translateY(-2px);box-shadow:0 7px 18px #123b2c1c}
+button:active,.promo-contact:active{transform:translateY(0)}
+.card,.sector,.formbox,.customer-sidebar{box-shadow:var(--shadow-soft);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.card:hover,.sector:hover{box-shadow:var(--shadow-hover);border-color:#c9dfd1}
+.hero,.maaref-hero{box-shadow:0 18px 42px #123b2c22}
+.market-promo-card,.menu-item-card{border-radius:18px}
+.market-promo-image,.menu-item-photo{background:#edf4ef}
+.market-promo-content h3{line-height:1.45}
+#marketplaceProductSearch{width:100%;min-height:46px;border:1px solid var(--line);border-radius:13px;padding:10px 14px;background:#fff}
+#marketplaceProductSearch:focus-visible{outline:3px solid #176b4a25;border-color:var(--green)}
+.customer-sidebar{border-radius:20px}
+.customer-sidebar a{transition:background .18s ease,transform .18s ease}
+.customer-sidebar a:hover{transform:translateX(-2px)}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px}
+.section-heading p{margin:3px 0 0}
+.market-filter-row button{min-height:42px}
+@media(max-width:760px){.customer-sidebar{box-shadow:0 10px 25px #123b2c12}.hero,.maaref-hero{box-shadow:0 12px 26px #123b2c1c}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card,.sector,.promo-contact{transition:none}}
+
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
