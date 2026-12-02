@@ -190,10 +190,16 @@ async function createOffer(requestId){
   if(!routeQuoteError&&routeQuote?.success){suggestedPrice=String(routeQuote.delivery_fee_egp);deliveryRouteQuoteId=routeQuote.quote_id||null;routeDistanceKm=String(routeQuote.road_distance_km||'');routeMinutes=String(routeQuote.estimated_minutes||'');}
  }
  const price=prompt(suggestedPrice?'المسافة على الطريق '+routeDistanceKm+' كم · الوقت المتوقع '+routeMinutes+' دقيقة · السعر المقترح '+suggestedPrice+' جنيه. يمكنك اعتماده أو تعديله:':'اكتب السعر بالجنيه المصري:',suggestedPrice);if(price===null)return;
- const n=Number(price);if(!Number.isFinite(n)||n<0){alert('اكتب سعرًا صحيحًا.');return;}
- const days=prompt('مدة التنفيذ بالأيام (اختياري):','');if(days===null)return;
- const details=prompt('اشرح تفاصيل العرض والخامات أو الخدمة والضمان:','');if(details===null||!details.trim())return;
- const {error}=await db.from('offers').insert({request_id:requestId,provider_organization_id:orgId,created_by:user.id,price:n,details:details.trim(),estimated_days:days.trim()?Number(days):null,delivery_route_quote_id:deliveryRouteQuoteId,status:'submitted'});
+ const n=Number(price);if(!Number.isFinite(n)||n<=0){alert('اكتب سعرًا أكبر من صفر بالجنيه المصري.');return;}
+ const days=prompt('مدة التنفيذ بالأيام (اختياري). اتركه فارغًا إذا كانت المدة حسب الاتفاق:','');if(days===null)return;
+ const daysValue=days.trim()?Number(days):null;
+ if(daysValue!==null&&(!Number.isInteger(daysValue)||daysValue<1||daysValue>3650)){alert('مدة التنفيذ يجب أن تكون عدد أيام صحيحًا من 1 إلى 3650، أو اتركها فارغة.');return;}
+ const details=prompt('اشرح تفاصيل العرض والخامات أو الخدمة وما يشمله السعر والضمان:','');if(details===null)return;
+ const cleanDetails=details.trim();if(!cleanDetails){alert('اكتب تفاصيل واضحة للعرض قبل الإرسال.');return;}
+ if(cleanDetails.length>4000){alert('تفاصيل العرض طويلة جدًا. اختصرها إلى 4000 حرف.');return;}
+ const summary='مراجعة العرض قبل الإرسال\n\nالطلب: '+(req.request_title||'طلب خدمة')+'\nالسعر: '+n.toLocaleString('ar-EG')+' جنيه\nمدة التنفيذ: '+(daysValue===null?'حسب الاتفاق':daysValue+' يوم')+'\nالتفاصيل: '+cleanDetails+'\n\nهل تؤكد إرسال العرض للعميل؟';
+ if(!confirm(summary))return;
+ const {error}=await db.from('offers').insert({request_id:requestId,provider_organization_id:orgId,created_by:user.id,price:n,details:cleanDetails,estimated_days:daysValue,delivery_route_quote_id:deliveryRouteQuoteId,status:'submitted'});
  if(error){alert('تعذر إرسال العرض: '+error.message);return;}
  alert('تم إرسال عرضك. ستظهر جلسة تفاوض مرتبطة به عند تحديث الصفحة.');await loadOffers();await loadNegotiations();
 }
