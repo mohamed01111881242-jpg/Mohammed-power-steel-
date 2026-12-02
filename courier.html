@@ -70,9 +70,9 @@ async function loadCourierAiReport(){
 }
 $('#refreshCourierReport')?.addEventListener('click',loadCourierAiReport);
 async function loadOrgs(){
- const {data,error}=await db.from('memberships').select('organization_id,organizations(id,name,account_type)').eq('user_id',user.id);
+ const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type)').eq('user_id',user.id);
  if(error){authMsg('تعذر تحميل عضوياتك: '+error.message,true);return;}
- orgs=(data||[]).map(x=>x.organizations).filter(x=>x&&x.account_type==='delivery_company');
+ orgs=(data||[]).filter(x=>x.member_role==='staff').map(x=>x.organizations).filter(x=>x&&x.account_type==='delivery_company');
  if(!orgs.length){authMsg('تم تسجيل الدخول، لكن الحساب غير مضاف إلى شركة توصيل. اطلب من مسؤول الشركة إضافتك ثم أعد الدخول.',true);return;}
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');await loadCourierHours();await loadTasks();await loadCourierAiReport();
