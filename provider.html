@@ -150,8 +150,22 @@ async function loadMaarefOrganizationReport(){
  host.innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';
  const {data,error}=await db.rpc('get_maaref_dashboard_report',{p_organization_id:id});
  if(error||!data){host.innerHTML='<div class="notice">التقرير غير متاح: '+String(error?.message||'').replace(/[<>]/g,'')+'</div>';return;}
+ const num=(v)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
+ const requestsOpen=num(data.requests_open),requests30=num(data.requests_last_30_days),offersSent=num(data.offers_sent),offers30=num(data.offers_last_30_days),accepted=num(data.offers_accepted),negotiations=num(data.negotiations_open),ratingCount=num(data.rating_count),ratingAvg=num(data.rating_avg),deliveries30=num(data.delivery_completed_30d);
  const values=[['طلبات مفتوحة',data.requests_open],['طلبات آخر 30 يومًا',data.requests_last_30_days],['إجمالي العروض',data.offers_sent],['عروض آخر 30 يومًا',data.offers_last_30_days],['عروض مقبولة',data.offers_accepted],['جلسات تفاوض مفتوحة',data.negotiations_open],['تقييم العملاء',data.rating_avg??'—'],['تقييمات معتمدة',data.rating_count],['توصيلات مكتملة آخر 30 يومًا',data.delivery_completed_30d]];
- host.innerHTML=values.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+(typeof x[1]==='number'?x[1].toLocaleString('ar-EG'):x[1])+'</div></div>').join('');
+ const rate=offersSent>0?Math.round(accepted/offersSent*100):null;
+ const tips=[];
+ if(requestsOpen===0)tips.push(['راجع ظهور نشاطك','تأكد من تحديث التخصصات والمدينة ومناطق الخدمة حتى تظهر لك الطلبات المناسبة عند توفرها.']);
+ if(requests30>0&&offers30===0)tips.push(['استفد من الطلبات الجديدة','ظهر نشاط طلبات خلال آخر 30 يومًا دون عروض مرسلة في الفترة نفسها؛ راجع الطلبات المطابقة وقدّم عرضًا واضحًا عندما يناسبك الطلب.']);
+ if(offersSent>0&&accepted===0)tips.push(['حسّن وضوح العرض','لا توجد عروض مقبولة ضمن الأرقام المسجلة حاليًا. وضّح الخامات أو نطاق الخدمة وما يشمله السعر والضمان ومدة التنفيذ، ولا تخفّض السعر قبل مراجعة التكلفة.']);
+ if(rate!==null&&rate>0)tips.push(['تابع قبول عروضك','نسبة العروض المقبولة إلى إجمالي العروض المسجلة '+rate.toLocaleString('ar-EG')+'%؛ راقبها مع زيادة عدد العروض، فهي مؤشر تقريبي وليست ضمانًا لجودة التنفيذ.']);
+ if(negotiations>0)tips.push(['تابع التفاوض المفتوح','لديك '+negotiations.toLocaleString('ar-EG')+' جلسة تفاوض مفتوحة؛ راجع الأسئلة والمعلومات الناقصة وردّ عليها بوضوح.']);
+ if(ratingCount===0)tips.push(['ابدأ بناء سمعتك','لا توجد تقييمات معتمدة حتى الآن. بعد إتمام العمل، اطلب من العميل تقييم التجربة من داخل المنصة دون طلب تقييم غير حقيقي.']);
+ else if(ratingCount>=3&&ratingAvg<4)tips.push(['راجع ملاحظات العملاء','متوسط التقييم الحالي أقل من 4 من 5؛ راجع الملاحظات المعتمدة وحدد أكثر نقطة تتكرر لتحسينها.']);
+ if(deliveries30>0)tips.push(['حافظ على انتظام التوصيل','سُجلت '+deliveries30.toLocaleString('ar-EG')+' عملية توصيل مكتملة خلال آخر 30 يومًا؛ تابع الالتزام بالمواعيد وجودة التسليم.']);
+ if(!tips.length)tips.push(['استمر في متابعة الأداء','حدّث بيانات نشاطك باستمرار، وراجع الطلبات والعروض والتقييمات عند وصول بيانات جديدة.']);
+ host.innerHTML=values.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+(typeof x[1]==='number'?x[1].toLocaleString('ar-EG'):x[1])+'</div></div>').join('')+
+ '<section class="card" style="grid-column:1/-1"><div class="head"><h3>خطوات نمو نشاطك</h3><span class="pill">مبنية على بياناتك</span></div><p class="muted">اقتراحات تشغيلية من الأرقام المتاحة حاليًا، وليست قرارات تلقائية أو وعودًا بالنتائج.</p>'+tips.map((tip,i)=>'<article class="item"><strong>'+String(i+1).toLocaleString('ar-EG')+'. '+tip[0]+'</strong><p>'+tip[1]+'</p></article>').join('')+'</section>';
 }
 $('#refreshProviderReport')?.addEventListener('click',loadMaarefOrganizationReport);
 $('#homeOrg')?.addEventListener('change',loadMaarefOrganizationReport);
