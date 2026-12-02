@@ -2,8 +2,8 @@
 const client=typeof db!=='undefined'?db:null;
 if(!client||!document.body)return;
 const css=`
-#mn-root{position:fixed;z-index:10020;top:14px;left:14px;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a}
-#mn-bell{border:0;border-radius:999px;background:#145c42;color:#fff;padding:10px 14px;box-shadow:0 4px 18px #0003;cursor:pointer;font-weight:700}
+#mn-root{position:relative;z-index:10020;top:auto;left:auto;margin-inline-start:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
+#mn-bell{border:0;border-radius:999px;background:#145c42;color:#fff;padding:9px 13px;box-shadow:0 3px 12px #0002;cursor:pointer;font-weight:700;white-space:nowrap}
 #mn-count{display:inline-block;background:#c43b32;color:#fff;border-radius:20px;padding:0 6px;margin-right:5px;font-size:11px}
 #mn-panel{display:none;position:absolute;top:48px;left:0;width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #dce8e0;border-radius:15px;box-shadow:0 12px 35px #0003}
 #mn-panel.open{display:block}
@@ -24,12 +24,12 @@ const css=`
 #mn-status{font-size:11px;color:#68786e;min-height:18px}
 #mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(360px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial}
 #mn-toast.show{display:block}
-@media(max-width:480px){#mn-root{top:8px;left:8px}#mn-toast{top:58px;left:8px}}
+@media(max-width:480px){#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:44px;left:0}#mn-toast{top:58px;left:8px}}
 `;
 const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
 document.body.insertAdjacentHTML('beforeend',`
 <div id="mn-root">
- <button id="mn-bell" type="button" aria-label="الإشعارات">🔔 الإشعارات <span id="mn-count" hidden>0</span></button>
+ <button id="mn-bell" type="button" aria-label="الإشعارات">🔔 <span class="mn-bell-label">الإشعارات</span> <span id="mn-count" hidden>0</span></button>
  <section id="mn-panel" aria-label="مركز إشعارات معارف">
   <header id="mn-head"><strong>مركز إشعارات معارف</strong><button id="mn-close" type="button" aria-label="إغلاق">×</button></header>
   <div id="mn-tabs"><button type="button" id="mn-refresh">تحديث</button><button type="button" id="mn-enable-push">تفعيل إشعارات الهاتف</button></div>
@@ -47,6 +47,7 @@ document.body.insertAdjacentHTML('beforeend',`
  </section>
 </div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
+const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null;
 function showToast(title,body){
  if(prefs.in_app_enabled===false)return;
