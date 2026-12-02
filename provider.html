@@ -146,7 +146,7 @@ async function loadOffers(){
  $('#statOffers').textContent=offers.length;
  $('#myOffers').innerHTML=offers.length?offers.map(o=>{
   const pickupInfo=o.request?.request_type==='delivery'?'<div class="notice"><strong>بيانات المطعم والطلب للاستلام</strong><p>'+esc(o.request?.details||'راجع تفاصيل الطلب مع المطعم قبل التحرك.')+'</p></div>':'';
-  return '<article class="card"><div class="head"><strong>'+esc(o.request?.title||'طلب خدمة')+'</strong><span class="pill">'+({submitted:'مرسل للعميل',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'}[o.status]||esc(o.status))+'</span></div><strong>'+Number(o.price).toLocaleString('ar-EG')+' جنيه</strong><p>'+esc(o.estimated_days??'حسب الاتفاق')+' يوم · '+esc(o.details)+'</p><p class="muted">'+esc(o.request?.city||'')+' · حالة الطلب: '+({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي'}[o.request?.status]||esc(o.request?.status||'غير محدد'))+'</p>'+pickupInfo+handoff+'</article>';
+  return '<article class="card"><div class="head"><strong>'+esc(o.request?.title||'طلب خدمة')+'</strong><span class="pill">'+({submitted:'مرسل للعميل',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'}[o.status]||esc(o.status))+'</span></div><strong>'+Number(o.price).toLocaleString('ar-EG')+' جنيه</strong><p>'+esc(o.estimated_days??'حسب الاتفاق')+' يوم · '+esc(o.details)+'</p><p class="muted">'+esc(o.request?.city||'')+' · حالة الطلب: '+({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي'}[o.request?.status]||esc(o.request?.status||'غير محدد'))+'</p>'+pickupInfo+'</article>';
  }).join(''):'<div class="empty">لم ترسل عروض أسعار بعد. افتح الطلبات المناسبة وابدأ بأول عرض.</div>';
 }
 
