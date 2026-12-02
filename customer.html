@@ -191,6 +191,21 @@ button:focus-visible,a:focus-visible{outline:3px solid #d7ad56;outline-offset:3p
 .menu-empty{padding:12px}
 @media(max-width:560px){.menu-items-grid{grid-template-columns:1fr 1fr;gap:9px}.menu-item-photo,.menu-item-placeholder{height:118px}.menu-item-body{padding:9px}.menu-item-title strong{font-size:13px}.menu-item-price{font-size:15px}.menu-item-buy{align-items:stretch;flex-direction:column}.menu-item-buy button{width:100%}.restaurant-store-card{padding:11px}}
 @media(max-width:360px){.menu-items-grid{grid-template-columns:1fr}}
+
+/* Filterable marketplace offers */
+.market-filter-row{display:flex;gap:8px;overflow-x:auto;padding:3px 0 13px;scrollbar-width:none}
+.market-filter-row button{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:24px;padding:9px 15px;font:inherit;font-size:13px;font-weight:800}
+.market-filter-row button.active{background:var(--green);border-color:var(--green);color:#fff}
+.market-promotion-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.market-promo-card{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.market-promo-image,.market-promo-placeholder{width:100%;height:185px;object-fit:cover;display:block}
+.market-promo-placeholder{display:grid;place-items:center;background:linear-gradient(145deg,#edf6f0,#dcece2);font-size:48px}
+.market-promo-content{padding:13px;display:flex;flex-direction:column;flex:1}
+.market-promo-content .promo-contact{margin-top:auto}
+.market-promo-content h3{margin:9px 0 4px}
+@media(max-width:900px){.market-promotion-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.market-promotion-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.market-promo-image,.market-promo-placeholder{height:125px}.market-promo-content{padding:9px}.market-promo-content h3{font-size:14px}.market-promo-content p{font-size:12px}.market-filter-row button{padding:8px 12px;font-size:12px}}
+@media(max-width:360px){.market-promotion-grid{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -207,7 +222,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #d7ad56;outline-offset:3p
 <a href="#trust">🛡️ الثقة والأمان</a>
 </aside>
 <div class="customer-content">
-<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">منصة واحدة… اختيارات أكتر</span><h1>كل اللي تحتاجه،<br><em>تلاقيه في معارف.</em></h1><p>اكتشف عروض الأنشطة والمنتجات والوجبات، أو اطلب خدمة واستقبل عروضًا من مقدمي الخدمة في منطقتك.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#marketPromotions">اكتشف العروض <b>←</b></a><a href="#request">اطلب خدمة الآن <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section><div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="#sectors">🧭 كل الأقسام<span>اختر النشاط الذي تبحث عنه</span></a><a href="#request">🛠️ اطلب خدمة<span>انشر طلبك واستقبل عروضًا</span></a></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 عروض تستحق الاكتشاف</h2><p class="muted">عروض معتمدة من مقدمي الخدمات والأنشطة المسجلة على معارف.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div id="marketPromotionList" class="cards"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
+<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">منصة واحدة… اختيارات أكتر</span><h1>كل اللي تحتاجه،<br><em>تلاقيه في معارف.</em></h1><p>اكتشف عروض الأنشطة والمنتجات والوجبات، أو اطلب خدمة واستقبل عروضًا من مقدمي الخدمة في منطقتك.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#marketPromotions">اكتشف العروض <b>←</b></a><a href="#request">اطلب خدمة الآن <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section><div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="#sectors">🧭 كل الأقسام<span>اختر النشاط الذي تبحث عنه</span></a><a href="#request">🛠️ اطلب خدمة<span>انشر طلبك واستقبل عروضًا</span></a></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
 <section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
 <section class="section" id="restaurantCatalog">
 <h2>🛍️ المنتجات والوجبات المتاحة</h2>
@@ -279,18 +294,34 @@ const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)|
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-async function loadMarketplacePromotions(){
- const host=$('#marketPromotionList');if(!host||!db)return;
- const {data,error}=await db.from('marketplace_promotions').select('id,title,description,promotion_type,discount_type,discount_value,original_price,promotional_price,image_url,ends_at,placement,organizations(name,account_type,city,is_verified)').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('placement',{ascending:false}).order('created_at',{ascending:false}).limit(12);
- if(error){host.innerHTML='<div class="empty">العروض غير متاحة حاليًا. حاول التحديث لاحقًا.</div>';return;}
- host.innerHTML=(data||[]).map(p=>{
+let marketplacePromotionsCache=[];
+let marketplacePromotionFilter='all';
+const promotionTypeLabels={service:'خدمة',product:'منتج',restaurant:'وجبة / مطعم',delivery:'توصيل'};
+function drawMarketplacePromotions(){
+ const host=$('#marketPromotionList');if(!host)return;
+ const rows=marketplacePromotionFilter==='all'?marketplacePromotionsCache:marketplacePromotionsCache.filter(p=>p.promotion_type===marketplacePromotionFilter);
+ host.innerHTML=rows.map(p=>{
   const org=p.organizations||{},price=p.promotional_price!=null?'<strong class="promo-price">'+Number(p.promotional_price).toLocaleString('ar-EG')+' جنيه</strong>':'';
   const old=p.original_price!=null?'<del class="muted">'+Number(p.original_price).toLocaleString('ar-EG')+' جنيه</del>':'';
   const discount=p.discount_type==='percentage'?'<span class="pill">خصم '+Number(p.discount_value).toLocaleString('ar-EG')+'%</span>':p.discount_type==='fixed'?'<span class="pill">خصم '+Number(p.discount_value).toLocaleString('ar-EG')+' جنيه</span>':'';
-  const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.title)+'" loading="lazy" style="width:100%;height:150px;object-fit:cover;border-radius:12px;margin-bottom:9px">':'';
-  return '<article class="card market-promo-card">'+img+'<div class="head"><span class="pill">'+(p.placement==='featured'?'عرض مميز':'عرض متاح')+'</span>'+discount+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(org.name||'نشاط على معارف')+' · '+esc(org.city||'')+'</p><p>'+esc(p.description||'')+'</p><div class="promo-prices">'+price+' '+old+'</div><p class="muted">ساري حتى '+new Date(p.ends_at).toLocaleDateString('ar-EG')+'</p><a class="promo-contact" href="#request" data-promo-title="'+esc(p.title)+'">اطلب العرض</a></article>';
- }).join('')||'<div class="empty">لا توجد عروض معتمدة حاليًا. ارجع قريبًا لاكتشاف العروض الجديدة.</div>';
+  const img=p.image_url?'<img class="market-promo-image" src="'+esc(p.image_url)+'" alt="'+esc(p.title)+'" loading="lazy">':'<div class="market-promo-placeholder" aria-hidden="true">'+(p.promotion_type==='product'?'🛍️':p.promotion_type==='restaurant'?'🍽️':p.promotion_type==='delivery'?'🚚':'🛠️')+'</div>';
+  const kind=promotionTypeLabels[p.promotion_type]||'عرض';
+  return '<article class="card market-promo-card">'+img+'<div class="market-promo-content"><div class="head"><span class="pill">'+esc(kind)+'</span>'+discount+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(org.name||'نشاط على معارف')+' · '+esc(org.city||'')+'</p><p>'+esc(p.description||'')+'</p><div class="promo-prices">'+price+' '+old+'</div><p class="muted">ساري حتى '+new Date(p.ends_at).toLocaleDateString('ar-EG')+'</p><a class="promo-contact" href="#request" data-promo-title="'+esc(p.title)+'">اطلب العرض</a></div></article>';
+ }).join('')||'<div class="empty">'+(marketplacePromotionsCache.length?'لا توجد عروض في هذا القسم حاليًا. جرّب قسمًا آخر.':'لا توجد عروض معتمدة حاليًا. ارجع قريبًا لاكتشاف العروض الجديدة.')+'</div>';
 }
+async function loadMarketplacePromotions(){
+ const host=$('#marketPromotionList');if(!host||!db)return;
+ const {data,error}=await db.from('marketplace_promotions').select('id,title,description,promotion_type,discount_type,discount_value,original_price,promotional_price,image_url,ends_at,placement,organizations(name,account_type,city,is_verified)').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('placement',{ascending:false}).order('created_at',{ascending:false}).limit(30);
+ if(error){host.innerHTML='<div class="empty">العروض غير متاحة حاليًا. حاول التحديث لاحقًا.</div>';return;}
+ marketplacePromotionsCache=data||[];
+ drawMarketplacePromotions();
+}
+$('#marketPromotionFilters')?.addEventListener('click',e=>{
+ const button=e.target.closest('[data-promo-filter]');if(!button)return;
+ marketplacePromotionFilter=button.dataset.promoFilter;
+ $('#marketPromotionFilters').querySelectorAll('[data-promo-filter]').forEach(b=>b.classList.toggle('active',b===button));
+ drawMarketplacePromotions();
+});
 
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 let user=null,providers=[],sector='all',customerOrgId=null;
