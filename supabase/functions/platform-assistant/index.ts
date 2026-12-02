@@ -31,8 +31,8 @@ Deno.serve(async (req: Request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
   const model = Deno.env.get("OPENAI_MODEL");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !openAiKey || !model) {
-    return json({ error: "مساعد معارف غير مكتمل الإعداد لدى إدارة المنصة." }, 503);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !openAiKey?.trim() || !model?.trim()) {
+    return json({ error: "مساعد معارف غير مكتمل الإعداد: يلزم ضبط OPENAI_API_KEY وOPENAI_MODEL وأسرار Supabase من إعدادات الوظيفة.", code: "ai_not_configured" }, 503);
   }
 
   const auth = createClient(supabaseUrl, anonKey, {
@@ -124,8 +124,18 @@ Deno.serve(async (req: Request) => {
     });
     const result = await response.json();
     if (!response.ok) {
-      console.error("Platform assistant OpenAI request failed", { status: response.status, error_type: result?.error?.type ?? "unknown", error_code: result?.error?.code ?? "unknown" });
-      return json({ error: "المساعد مشغول حاليًا. حاول مرة أخرى بعد قليل." }, 502);
+      const providerCode = String(result?.error?.code ?? result?.error?.type ?? "unknown");
+      console.error("Platform assistant OpenAI request failed", { status: response.status, error_type: result?.error?.type ?? "unknown", error_code: providerCode });
+      if (response.status === 401 || providerCode === "invalid_api_key") {
+        return json({ error: "مفتاح OpenAI المحفوظ في Supabase غير صحيح أو منتهي. حدّث OPENAI_API_KEY من Secrets ثم أعد التجربة.", code: "ai_key_invalid" }, 503);
+      }
+      if (response.status === 429) {
+        return json({ error: "رصيد أو حد استخدام OpenAI غير كافٍ حاليًا. راجع الفوترة وحدود الاستخدام.", code: "ai_quota_or_rate_limit" }, 503);
+      }
+      if (providerCode === "model_not_found" || response.status === 404) {
+        return json({ error: "اسم نموذج الذكاء الاصطناعي غير صحيح. راجع OPENAI_MODEL في Supabase Secrets.", code: "ai_model_invalid" }, 503);
+      }
+      return json({ error: "خدمة OpenAI رفضت الطلب مؤقتًا. راجع سجل الوظيفة في Supabase ثم حاول مجددًا.", code: "ai_provider_error" }, 503);
     }
     const reply = extractText(result);
     if (!reply) return json({ error: "لم يصل رد واضح من المساعد. حاول مرة أخرى." }, 502);
