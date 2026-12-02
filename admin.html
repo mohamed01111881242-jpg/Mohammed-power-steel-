@@ -405,6 +405,10 @@ async function refreshCloudSession(){
  if(error){authStatus('تعذر فحص جلسة الدخول: '+error.message,true);return;}
  cloudUser=data.session?.user||null;
  const gate=$('#cloudAuthCard');
+ if(cloudUser&&String(cloudUser.email||'').toLowerCase()!=='mohamed01111881242@gmail.com'){
+  await cloud.auth.signOut();cloudUser=null;gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');
+  authStatus('دخول الإدارة مسموح فقط للبريد mohamed01111881242@gmail.com.',true);return;
+ }
  if(!cloudUser){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('الاتصال بالخدمة جاهز. أدخل بريد المالك وكلمة المرور للدخول.');return;}
  authStatus('تم تسجيل الدخول. جارٍ التحقق من صلاحية إدارة المنصة...');
  const {data:adminAccess,error:adminError}=await cloud.rpc('get_platform_subscription_dashboard');
@@ -414,7 +418,7 @@ async function refreshCloudSession(){
  await loadSubscriptionWorkspace();await loadWorkspaceData();
  await Promise.all([loadExecutiveDashboard(),loadFinanceDashboard(),loadPlatformSubscriptionDashboard(),loadPlatformDeliveryPricing()]);
 }
-$('#adminSignInBtn').addEventListener('click',async()=>{if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}const email=adminEmailValue(),password=$('#adminPassword').value;if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');const {data,error}=await cloud.auth.signInWithPassword({email,password});if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}cloudUser=data.user;await refreshCloudSession();});
+$('#adminSignInBtn').addEventListener('click',async()=>{if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}const email=adminEmailValue(),password=$('#adminPassword').value;if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');if(email.toLowerCase()!=='mohamed01111881242@gmail.com'){authStatus('دخول الإدارة مسموح فقط للبريد mohamed01111881242@gmail.com.',true);return;}const {data,error}=await cloud.auth.signInWithPassword({email,password});if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}cloudUser=data.user;await refreshCloudSession();});
 
 $('#createCloudOrgBtn').addEventListener('click',async()=>{if(!cloud){$('#cloudOrgStatus').textContent='الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.';return;}if(!cloudUser){authStatus('سجّل الدخول أولًا.',true);return;}const name=$('#cloudOrgName').value.trim(),city=$('#cloudOrgCity').value.trim(),description=$('#cloudOrgDesc').value.trim(),account_type=$('#cloudOrgType').value;if(!name||!city){$('#cloudOrgStatus').textContent='اكتب اسم النشاط والمنطقة.';return;}$('#cloudOrgStatus').textContent='جارٍ حفظ النشاط وربط حسابك به...';const specialties=description.split(/[,،\n]/).map(x=>x.trim()).filter(Boolean);const phone=cloudUser.phone||null;const {data:orgId,error}=await cloud.rpc('create_organization_with_owner',{p_name:name,p_account_type:account_type,p_description:description,p_city:city,p_phone:phone,p_whatsapp_phone:phone,p_specialties:specialties,p_service_areas:[city]});if(error){$('#cloudOrgStatus').textContent='لم يتم حفظ النشاط: '+error.message;return;}$('#cloudOrgStatus').textContent='تم إنشاء النشاط وربط حسابك به بنجاح.';$('#cloudOrgName').value='';$('#cloudOrgCity').value='';$('#cloudOrgDesc').value='';await loadSubscriptionWorkspace();await loadWorkspaceData();});
 if(cloud)cloud.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>refreshCloudSession(),0);if(!session?.user){subscriptionOrganizations=[];$('#subscriptionOrgSelect').innerHTML='<option value="">سجّل الدخول أولًا</option>';}});
