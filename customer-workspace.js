@@ -31,6 +31,20 @@ document.addEventListener('DOMContentLoaded', function () {
       var list = (ofr.data || []).filter(function(o){ return o.request_id === r.id; });
       var label = ({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',draft:'مسودة'})[r.status] || r.status;
       var kindLabel = ({food_order:'عرض المطعم / الوجبة',delivery:'عرض شركة التوصيل',execution:'تنفيذ شغل / صيانة',manufacturing:'تصنيع منتج',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',product:'شراء منتج'})[r.request_type] || r.request_type;
+      var offerSummary = '';
+      var comparableOffers = list.filter(function(o){ return o.status === 'submitted' || o.status === 'accepted'; });
+      var pricedOffers = comparableOffers.filter(function(o){ return o.price != null && o.price !== '' && Number.isFinite(Number(o.price)) && Number(o.price) > 0; });
+      var timedOffers = comparableOffers.filter(function(o){ return o.estimated_days != null && o.estimated_days !== '' && Number.isFinite(Number(o.estimated_days)) && Number(o.estimated_days) > 0; });
+      var summaryParts = [];
+      if (pricedOffers.length) {
+        var cheapest = pricedOffers.reduce(function(best, o){ return Number(o.price) < Number(best.price) ? o : best; });
+        summaryParts.push('<span class="pill">أقل سعر: ' + escCustomer(Number(cheapest.price).toLocaleString('ar-EG')) + ' جنيه</span>');
+      }
+      if (timedOffers.length) {
+        var quickest = timedOffers.reduce(function(best, o){ return Number(o.estimated_days) < Number(best.estimated_days) ? o : best; });
+        summaryParts.push('<span class="pill">أسرع تنفيذ: ' + escCustomer(Number(quickest.estimated_days).toLocaleString('ar-EG')) + ' يوم</span>');
+      }
+      if (summaryParts.length) offerSummary = '<div class="notice" style="margin:10px 0;padding:10px"><strong>مقارنة سريعة للعروض</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px">' + summaryParts.join('') + '</div><small class="muted">قارن السعر والمدة والتفاصيل قبل اختيار العرض.</small></div>';
       var offerHtml = list.length ? list.map(function(o){
         var provider = o.provider || {};
         var session=(sessions||[]).find(function(x){return x.offer_id===o.id;});
@@ -45,7 +59,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var complete = r.status === 'in_progress' ? '<button type=\"button\" class=\"light\" data-complete-request=\"' + escCustomer(r.id) + '\">تأكيد إتمام الخدمة</button>' : '';
       var accepted = list.filter(function(o){ return o.status === 'accepted'; });
       var review = r.status === 'completed' && !reviewed.has(r.id) ? accepted.map(function(o){ return '<form class=\"formgrid\" data-review-form=\"' + escCustomer(r.id) + '\" data-provider=\"' + escCustomer(o.provider_organization_id) + '\"><div class=\"field\"><label>تقييم مقدم الخدمة</label><select name=\"rating\" required><option value=\"\">اختر النجوم</option><option value=\"5\">★★★★★ ممتاز</option><option value=\"4\">★★★★ جيد جدًا</option><option value=\"3\">★★★ جيد</option><option value=\"2\">★★ مقبول</option><option value=\"1\">★ يحتاج تحسين</option></select></div><div class=\"field\"><label>اكتب تجربتك</label><input name=\"review_text\" maxlength=\"1200\" placeholder=\"رأيك يساعد العملاء الآخرين\"></div><div class=\"field full\"><button type=\"submit\">إرسال التقييم للمراجعة</button></div></form>'; }).join('') : '';
-      return '<article class=\"card\" style=\"margin:12px 0\"><div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap\"><strong>' + escCustomer(r.title || kindLabel) + '</strong><span class=\"pill\">' + escCustomer(kindLabel) + ' · ' + label + '</span></div><p>' + escCustomer(r.details) + '</p><p class=\"muted\">📍 ' + escCustomer(r.city || '') + ' · ' + new Date(r.created_at).toLocaleDateString('ar-EG') + '</p><div>' + offerHtml + '</div>' + complete + review + '</article>';
+      return '<article class=\"card\" style=\"margin:12px 0\"><div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap\"><strong>' + escCustomer(r.title || kindLabel) + '</strong><span class=\"pill\">' + escCustomer(kindLabel) + ' · ' + label + '</span></div><p>' + escCustomer(r.details) + '</p><p class=\"muted\">📍 ' + escCustomer(r.city || '') + ' · ' + new Date(r.created_at).toLocaleDateString('ar-EG') + '</p><div>' + offerSummary + offerHtml + '</div>' + complete + review + '</article>';
     }).join('');
     status.textContent = 'تم تحميل ' + reqs.length + ' طلبات.';
   }
