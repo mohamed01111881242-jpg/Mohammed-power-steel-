@@ -21,6 +21,17 @@ document.addEventListener('DOMContentLoaded', function () {
     var ofr = await db.from('offers').select('id,request_id,provider_organization_id,price,details,estimated_days,status,created_at,provider:organizations!offers_provider_organization_id_fkey(name,phone,whatsapp_phone)').in('request_id', ids).order('created_at', {ascending:false});
     var rev = await db.from('provider_reviews').select('request_id').eq('reviewer_user_id', user.id);
     if (ofr.error) { status.textContent = 'تعذر تحميل العروض: ' + ofr.error.message; return; }
+    var providerIds=Array.from(new Set((ofr.data||[]).map(function(x){return x.provider_organization_id;}).filter(Boolean)));
+    var providerReviewResult=providerIds.length?await db.from('provider_reviews').select('provider_organization_id,rating').in('provider_organization_id',providerIds).eq('is_approved',true):{data:[],error:null};
+    var providerReviewStats={};
+    if(!providerReviewResult.error){
+      (providerReviewResult.data||[]).forEach(function(review){
+        var key=review.provider_organization_id;
+        if(!providerReviewStats[key])providerReviewStats[key]={sum:0,count:0};
+        providerReviewStats[key].sum+=Number(review.rating)||0;
+        providerReviewStats[key].count++;
+      });
+    }
     var offerIds=(ofr.data||[]).map(function(x){return x.id;});
     var sessionResult=offerIds.length?await db.from('negotiation_sessions').select('id,offer_id,status').in('offer_id',offerIds):{data:[],error:null};
     var sessions=sessionResult.data||[];var sessionIds=sessions.map(function(x){return x.id;});
@@ -47,6 +58,9 @@ document.addEventListener('DOMContentLoaded', function () {
       if (summaryParts.length) offerSummary = '<div class="notice" style="margin:10px 0;padding:10px"><strong>مقارنة سريعة للعروض</strong><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px">' + summaryParts.join('') + '</div><small class="muted">قارن السعر والمدة والتفاصيل قبل اختيار العرض.</small></div>';
       var offerHtml = list.length ? list.map(function(o){
         var provider = o.provider || {};
+        var reviewStats=providerReviewStats[o.provider_organization_id];
+        var providerTrustHtml=reviewStats&&reviewStats.count?'<p class="muted" style="margin:4px 0;color:var(--accent,#16865b)">★ '+escCustomer((reviewStats.sum/reviewStats.count).toLocaleString('ar-EG',{minimumFractionDigits:1,maximumFractionDigits:1}))+'/5 · '+escCustomer(reviewStats.count.toLocaleString('ar-EG'))+' تقييم معتمد</p>':'';
+
         var session=(sessions||[]).find(function(x){return x.offer_id===o.id;});
         var thread=session?(messageResult.data||[]).filter(function(x){return x.session_id===session.id;}):[];
         var agreement=session?(agreementResult.data||[]).find(function(x){return x.session_id===session.id;}):null;
@@ -54,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var contact = provider.whatsapp_phone || provider.phone;
         var link = contact ? '<a target=\"_blank\" rel=\"noopener\" href=\"https://wa.me/' + phoneDigits(contact) + '\">تواصل واتساب</a>' : '';
         var accept = o.status === 'submitted' && r.status === 'open' ? '<button type=\"button\" class=\"light\" data-accept-offer=\"' + escCustomer(o.id) + '\">اقبل العرض</button>' : '';
-        return '<div class=\"card\" style=\"margin:8px 0\"><strong>' + escCustomer(provider.name || 'مقدم خدمة') + '</strong><p>' + escCustomer(o.price == null ? 'السعر غير محدد' : o.price) + ' جنيه · ' + (o.estimated_days ? escCustomer(o.estimated_days) + ' يوم' : 'المدة حسب الاتفاق') + '</p><p class=\"muted\">' + escCustomer(o.details) + '</p><span class=\"pill\">' + ({submitted:'عرض جديد',accepted:'عرض مقبول',rejected:'مرفوض',withdrawn:'مسحوب'}[o.status] || escCustomer(o.status)) + '</span> ' + link + ' ' + accept + negotiation + '</div>';
+        return '<div class=\"card\" style=\"margin:8px 0\"><strong>' + escCustomer(provider.name || 'مقدم خدمة') + '</strong>' + providerTrustHtml + '<p>' + escCustomer(o.price == null ? 'السعر غير محدد' : o.price) + ' جنيه · ' + (o.estimated_days ? escCustomer(o.estimated_days) + ' يوم' : 'المدة حسب الاتفاق') + '</p><p class=\"muted\">' + escCustomer(o.details) + '</p><span class=\"pill\">' + ({submitted:'عرض جديد',accepted:'عرض مقبول',rejected:'مرفوض',withdrawn:'مسحوب'}[o.status] || escCustomer(o.status)) + '</span> ' + link + ' ' + accept + negotiation + '</div>';
       }).join('') : '<p class=\"muted\">لسه مفيش عروض على الطلب ده.</p>';
       var progressSteps = ['تم نشر الطلب','استقبال العروض','جاري التنفيذ','تم الإنجاز'];
       var progressIndex = ({open:1,in_progress:2,completed:3})[r.status];
