@@ -328,11 +328,16 @@ async function loadDeliveryDispatch(){
  if(!tasks.length){host.innerHTML='<div class="empty">لا توجد مهام توصيل مقبولة تحتاج إلى توزيع حاليًا.</div>';$('#deliveryMetricTotal').textContent='0';$('#deliveryMetricUnassigned').textContent='0';renderMaarefDeliveryMap(window.maarefDeliveryMapPoints);return;}
  let unassignedCount=0;
  const cards=await Promise.all(tasks.map(async t=>{
-  try{await db.rpc('advance_delivery_courier',{p_delivery_request_id:t.request_id});}catch(_){}
+  const {data:beforeAssignment}=await db.rpc('get_delivery_assignment_status',{p_delivery_request_id:t.request_id});
+  if(beforeAssignment?.assignment_id){
+   const {error:advanceError}=await db.rpc('advance_delivery_courier',{p_delivery_request_id:t.request_id});
+   if(advanceError)console.warn('Delivery reassignment:',advanceError.message);
+  }
   const {data:couriers,error:ce}=await db.rpc('list_delivery_couriers',{p_delivery_request_id:t.request_id});
-  const {data:assignment}=await db.rpc('get_delivery_assignment_status',{p_delivery_request_id:t.request_id});
-  if(!assignment||['declined','failed'].includes(assignment.status))unassignedCount++;
-  const {data:pickup}=await db.from('delivery_request_pickup_locations').select('ready_at,pickup_latitude,pickup_longitude').eq('delivery_request_id',t.request_id).maybeSingle();
+  const {data:assignment,error:assignmentError}=await db.rpc('get_delivery_assignment_status',{p_delivery_request_id:t.request_id});
+  if(assignmentError)console.warn('Delivery assignment status:',assignmentError.message);
+  if(!assignment?.assignment_id||['declined','failed'].includes(assignment.status))unassignedCount++;
+  const pickup=assignment?{ready_at:assignment.pickup_ready_at,pickup_latitude:assignment.pickup_latitude,pickup_longitude:assignment.pickup_longitude}:null;
   const latePickup=assignment?.status==='heading_to_pickup'&&pickup?.ready_at&&Date.now()>new Date(pickup.ready_at).getTime()+15*60*1000;if(pickup?.pickup_latitude!=null&&pickup?.pickup_longitude!=null)window.maarefDeliveryMapPoints.push({kind:'pickup',lat:Number(pickup.pickup_latitude),lng:Number(pickup.pickup_longitude),label:'نقطة استلام · '+(t.request?.title||'طلب')});
   const list=couriers||[];
   const pickupPoint=pickup?.pickup_latitude!=null&&pickup?.pickup_longitude!=null
