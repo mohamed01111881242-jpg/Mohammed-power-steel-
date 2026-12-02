@@ -18,6 +18,25 @@
 @media(max-width:950px){.exec-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.exec-panels{grid-template-columns:1fr}.exec-split{grid-template-columns:1fr}}
 @media(max-width:460px){.exec-metrics{gap:8px}.metric{padding:11px}.metric-value{font-size:22px}.exec-hero{padding:19px}.exec-bars{gap:5px}.exec-bar-label{font-size:9px}}
 
+
+/* MAAREF EXPERIENCE POLISH · administration */
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{background:radial-gradient(ellipse at 92% 0%,#e9f2ed 0,transparent 35%),var(--bg)}
+button{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 18px #10251f1b}
+button:active:not(:disabled){transform:translateY(0)}
+.card,.metric,.exec-panel{transition:box-shadow .18s ease,border-color .18s ease}
+.card:hover,.metric:hover,.exec-panel:hover{border-color:#c8ded0;box-shadow:0 13px 30px #10251f12}
+.welcome,.exec-hero{box-shadow:0 17px 38px #10251f20}
+.nav button{min-height:42px;border-radius:11px}
+.nav button.active{box-shadow:inset -3px 0 #d5a94e}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:3px solid #176b4a24;border-color:var(--green)}
+.page{scroll-margin-top:15px}
+.item{border-radius:14px}
+.exec-metrics .metric{min-height:126px}
+@media(max-width:800px){.side{position:sticky;top:0;z-index:60;box-shadow:0 6px 18px #10251f20}.nav{padding-bottom:2px;scrollbar-width:thin}.nav button{min-height:40px}.welcome,.exec-hero{border-radius:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card,.metric,.exec-panel{transition:none}}
+
 </style></head>
 <body>
 <div class="app">
