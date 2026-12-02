@@ -63,7 +63,7 @@
  .maaref-ai-widget{bottom:78px}
 }
 @media(max-width:480px){.cards{grid-template-columns:1fr}.market-promo-strip a{min-width:165px}.market-nav a{font-size:11px;padding:5px 10px}}
-</style></head>
+.market-promo-card{border-top:3px solid #d7ad56}.promo-price{color:#176b4a;font-size:19px}.promo-prices{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.promo-contact{display:block;text-align:center;background:#176b4a;color:#fff;text-decoration:none;border-radius:12px;padding:10px;font-weight:800;margin-top:10px}</style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle">☰ القائمة</button></div></header><nav class="market-nav wrap" aria-label="روابط السوق"><a href="#sectors">كل الأقسام</a><a href="#customerOffers">عروضك</a><a href="#restaurantCatalog">المطاعم والمنتجات</a><a href="#providers">مقدمو الخدمات</a><a href="#request">اطلب خدمة</a><a href="#customerInsights">طلباتي</a></nav>
 <main class="wrap customer-layout">
@@ -79,7 +79,7 @@
 <a href="#trust">🛡️ الثقة والأمان</a>
 </aside>
 <div class="customer-content">
-<div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#customerOffers">🎁 عروض الأسعار<span>تابع العروض المقدمة على طلباتك</span></a><a href="#restaurantCatalog">🍽️ تسوق واطلب<span>اكتشف المطاعم والوجبات المتاحة</span></a><a href="#request">🛠️ اطلب خدمة<span>انشر طلبك واستقبل عروض مقدمي الخدمة</span></a></div><section class="hero"><div><h1>محتاج خدمة؟<br>إحنا نوصلك بالصح.</h1><p>اطلب شغل، قارن عروض مقدمي الخدمة، واختار الأنسب في منطقتك.</p><div class="search"><input id="searchInput" placeholder="مثال: حداد أبواب في العبور أو مطعم قريب"><button id="searchBtn">ابحث الآن</button></div></div><div class="hero-art">🛠️ 🏠</div></section>
+<div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#customerOffers">🎁 عروض الأسعار<span>تابع العروض المقدمة على طلباتك</span></a><a href="#restaurantCatalog">🍽️ تسوق واطلب<span>اكتشف المطاعم والوجبات المتاحة</span></a><a href="#request">🛠️ اطلب خدمة<span>انشر طلبك واستقبل عروض مقدمي الخدمة</span></a></div><section class="section" id="marketPromotions"><h2>🔥 عروض وإعلانات الأنشطة</h2><p class="muted">عروض معتمدة من مقدمي الخدمات والأنشطة المسجلة على معارف.</p><div id="marketPromotionList" class="cards"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section><section class="hero"><div><h1>محتاج خدمة؟<br>إحنا نوصلك بالصح.</h1><p>اطلب شغل، قارن عروض مقدمي الخدمة، واختار الأنسب في منطقتك.</p><div class="search"><input id="searchInput" placeholder="مثال: حداد أبواب في العبور أو مطعم قريب"><button id="searchBtn">ابحث الآن</button></div></div><div class="hero-art">🛠️ 🏠</div></section>
 <section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
 <section class="section" id="restaurantCatalog">
 <h2>🛍️ المنتجات والوجبات المتاحة</h2>
@@ -150,6 +150,20 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function loadMarketplacePromotions(){
+ const host=$('#marketPromotionList');if(!host||!db)return;
+ const {data,error}=await db.from('marketplace_promotions').select('id,title,description,promotion_type,discount_type,discount_value,original_price,promotional_price,image_url,ends_at,placement,organizations(name,account_type,city,is_verified)').eq('status','active').lte('starts_at',new Date().toISOString()).gt('ends_at',new Date().toISOString()).order('placement',{ascending:false}).order('created_at',{ascending:false}).limit(12);
+ if(error){host.innerHTML='<div class="empty">العروض غير متاحة حاليًا. حاول التحديث لاحقًا.</div>';return;}
+ host.innerHTML=(data||[]).map(p=>{
+  const org=p.organizations||{},price=p.promotional_price!=null?'<strong class="promo-price">'+Number(p.promotional_price).toLocaleString('ar-EG')+' جنيه</strong>':'';
+  const old=p.original_price!=null?'<del class="muted">'+Number(p.original_price).toLocaleString('ar-EG')+' جنيه</del>':'';
+  const discount=p.discount_type==='percentage'?'<span class="pill">خصم '+Number(p.discount_value).toLocaleString('ar-EG')+'%</span>':p.discount_type==='fixed'?'<span class="pill">خصم '+Number(p.discount_value).toLocaleString('ar-EG')+' جنيه</span>':'';
+  const img=p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.title)+'" loading="lazy" style="width:100%;height:150px;object-fit:cover;border-radius:12px;margin-bottom:9px">':'';
+  return '<article class="card market-promo-card">'+img+'<div class="head"><span class="pill">'+(p.placement==='featured'?'عرض مميز':'عرض متاح')+'</span>'+discount+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(org.name||'نشاط على معارف')+' · '+esc(org.city||'')+'</p><p>'+esc(p.description||'')+'</p><div class="promo-prices">'+price+' '+old+'</div><p class="muted">ساري حتى '+new Date(p.ends_at).toLocaleDateString('ar-EG')+'</p><a class="promo-contact" href="#request" data-promo-title="'+esc(p.title)+'">اطلب العرض</a></article>';
+ }).join('')||'<div class="empty">لا توجد عروض معتمدة حاليًا. ارجع قريبًا لاكتشاف العروض الجديدة.</div>';
+}
+
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 let user=null,providers=[],sector='all',customerOrgId=null;
 
@@ -188,6 +202,8 @@ $('#customerMenuToggle').addEventListener('click',()=>$('#customerSidebar').clas
 $('#customerSidebar').addEventListener('click',e=>{if(e.target.closest('a'))$('#customerSidebar').classList.remove('open');});
 $('#searchBtn').addEventListener('click',drawProviders);
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});
+loadMarketplacePromotions();
+document.addEventListener('click',e=>{const a=e.target.closest('[data-promo-title]');if(a){const d=$('#requestDetails');if(d&&!d.value)d.value='أرغب في الاستفادة من العرض: '+a.dataset.promoTitle;const k=$('#requestKind');if(k)k.value='execution';}});
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user){showStatus('أنت مسجل الدخول بالفعل.');loadCustomerReport();loadCustomerOffers();}});
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
