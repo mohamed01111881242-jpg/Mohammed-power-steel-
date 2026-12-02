@@ -103,7 +103,7 @@ button:active:not(:disabled){transform:translateY(0)}
 </div>
 <div class="head"><h3>عروض نشاطك</h3></div><div id="myPromotions" class="list"><div class="empty">سجّل الدخول لعرض إعلاناتك.</div></div>
 </section>
-<section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div class="card"><h3>أدوات المطاعم وشركات التوصيل</h3><p class="muted">إدارة قائمة الطعام والأسعار للمطاعم، أو مناطق التغطية ورسوم التوصيل لشركات التوصيل.</p><a href="./business-tools.html" style="display:inline-block;text-decoration:none;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:bold">فتح إدارة المطعم والتوصيل</a></div><div id="profileList" class="list"></div></section>
+<section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div class="card hidden" id="businessToolsCard"><h3>أدوات المطاعم وشركات التوصيل</h3><p class="muted">إدارة قائمة الطعام والأسعار للمطاعم، أو مناطق التغطية ورسوم التوصيل لشركات التوصيل.</p><a href="./business-tools.html" style="display:inline-block;text-decoration:none;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:bold">فتح إدارة المطعم والتوصيل</a></div><div id="profileList" class="list"></div></section>
 </div></div></main></div>
 <div id="maarefAiWidget" class="maaref-ai-widget">
   <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف">✦ مساعد معارف</button>
@@ -133,6 +133,7 @@ async function loadAll(){
  const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,description,city,specialties,service_areas,is_verified)').eq('user_id',user.id);
  if(error){status('تعذر تحميل أنشطتك: '+error.message,true);return;}
  orgs=(data||[]).filter(x=>x.organizations&&providerTypes.includes(x.organizations.account_type)).map(x=>({...x.organizations,role:x.member_role}));
+ $('#businessToolsCard')?.classList.toggle('hidden',!orgs.some(o=>['restaurant','delivery_company'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role)));
  if(orgs.length&&orgs.every(o=>o.account_type==='delivery_company'&&o.role==='staff')){location.href='./courier.html';return;}
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  const deliveryOnly=hasDeliveryCompany()&&orgs.every(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
