@@ -10,7 +10,7 @@
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
-<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">ادخل بالبريد الإلكتروني وكلمة المرور. يجب أن يكون حسابك مضافًا مسبقًا كعضو في شركة توصيل على معارف.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button></div><p id="authStatus" class="notice">إذا لم يكن حسابك عضوًا في شركة توصيل، اطلب من مسؤول الشركة إضافتك أولًا.</p></section>
+<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">ادخل بالبريد الإلكتروني وكلمة المرور. يجب أن يكون حسابك مضافًا مسبقًا كعضو في شركة توصيل على معارف.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button></div><p id="authStatus" class="notice">أنشئ حسابك بالبريد وكلمة المرور أولًا، ثم أرسل بريدك لمسؤول شركة التوصيل ليضيفك إلى فريقه. لن تستقبل مهام قبل الإضافة.</p></section>
 <div id="workspace" class="hidden">
 <section class="card"><h3>حالة العمل والموقع</h3><div class="field"><label>شركة التوصيل</label><select id="orgSelect"></select></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
 <section class="card"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
@@ -213,7 +213,21 @@ document.addEventListener('click',async e=>{
  const d=e.target.closest('[data-decision]');if(d)respond(d.dataset.id,d.dataset.decision);
  const n=e.target.closest('[data-next]');if(n)nextStatus(n.dataset.id,n.dataset.next);
 });
+async function signUpCourier(){
+ if(!db){authMsg('تعذر الاتصال بخدمة التسجيل. تحقق من الإنترنت ثم أعد المحاولة.',true);return;}
+ const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){authMsg('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}
+ const button=$('#signUpCourier');button.disabled=true;button.textContent='جارٍ إنشاء الحساب...';
+ try{
+  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+  if(error){authMsg('تعذر إنشاء الحساب: '+error.message,true);return;}
+  if(data.session){user=data.session.user;authMsg('تم إنشاء حساب المندوب. أرسل هذا البريد لمسؤول شركة التوصيل ليضيفك إلى فريقه: '+email);}
+  else{authMsg('تم إنشاء الحساب. افتح رسالة تأكيد البريد إن وصلتك، ثم أرسل بريدك لمسؤول شركة التوصيل ليضيفك إلى الفريق.');}
+ }catch(e){authMsg('حدث خطأ أثناء إنشاء الحساب: '+(e?.message||String(e)),true);}
+ finally{button.disabled=false;button.textContent='إنشاء حساب مندوب جديد';}
+}
 $('#signInCourier').addEventListener('click',signInCourier);
+$('#signUpCourier').addEventListener('click',signUpCourier);
 $('#availableBtn').addEventListener('click',()=>setAvailability(true));$('#unavailableBtn').addEventListener('click',()=>setAvailability(false));$('#refreshTasks').addEventListener('click',loadTasks);
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
