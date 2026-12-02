@@ -231,6 +231,36 @@ button:active,.promo-contact:active{transform:translateY(0)}
 @media(max-width:760px){.customer-sidebar{box-shadow:0 10px 25px #123b2c12}.hero,.maaref-hero{box-shadow:0 12px 26px #123b2c1c}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card,.sector,.promo-contact{transition:none}}
 
+
+/* Maaref AI character and task motion */
+.maaref-ai-avatar{width:38px;height:38px;flex:0 0 38px;position:relative;display:inline-grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#dff7e8,#b8e8ce);box-shadow:inset 0 0 0 1px #8ac8a7;animation:maarefFloat 2.6s ease-in-out infinite}
+.maaref-ai-avatar:before{content:"";width:23px;height:19px;border-radius:8px;background:#176b4a;box-shadow:inset 0 -3px 0 #0d5038;position:absolute}
+.maaref-ai-avatar:after{content:"••";position:absolute;top:8px;color:#fff;font:bold 13px Arial;letter-spacing:2px}
+.maaref-ai-avatar i{position:absolute;top:4px;width:3px;height:6px;border-radius:4px;background:#d6ad59}
+.maaref-ai-avatar i:first-child{right:10px;transform:rotate(-18deg)}
+.maaref-ai-avatar i:last-child{left:10px;transform:rotate(18deg)}
+.maaref-ai-head{display:flex;align-items:center;gap:9px}
+.maaref-ai-head small{display:block;font-size:10px;font-weight:400;opacity:.82;margin-top:3px}
+.maaref-ai-activity{display:flex;align-items:center;gap:8px;padding:8px 11px;margin:8px 10px;border:1px solid #dcebe1;border-radius:12px;background:#f0f8f2;color:#225c41;font-size:12px}
+.maaref-ai-activity[hidden]{display:none}
+.maaref-ai-activity .maaref-ai-dots{display:inline-flex;gap:3px;margin-right:auto}
+.maaref-ai-dots b{width:5px;height:5px;border-radius:50%;background:#269866;animation:maarefDot .9s infinite ease-in-out}
+.maaref-ai-dots b:nth-child(2){animation-delay:.15s}.maaref-ai-dots b:nth-child(3){animation-delay:.3s}
+.maaref-ai-quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 10px 8px}
+.maaref-ai-quick button{border:1px solid #cfe3d5;background:#fff;color:#176b4a;border-radius:18px;padding:6px 9px;font:11px Tahoma;cursor:pointer}
+.maaref-ai-quick button:hover{background:#e8f5ec}
+.maaref-ai-toggle .maaref-ai-avatar{display:inline-grid;vertical-align:middle;width:27px;height:27px;transform:scale(.82);margin-left:4px}
+.maaref-ai-toggle{display:flex;align-items:center;gap:5px}
+.maaref-ai-panel header{gap:8px}
+.maaref-ai-panel header>button{margin-right:auto}
+.neg-ai-status{display:flex;align-items:center;gap:8px;margin-top:9px;padding:9px 11px;border-radius:10px;background:#eef8f1;color:#176b4a;font-size:12px}
+.neg-ai-status[hidden]{display:none}
+.neg-ai-status .neg-orbit{width:18px;height:18px;border:2px solid #b9dfc5;border-top-color:#176b4a;border-radius:50%;animation:maarefSpin .8s linear infinite;flex:0 0 18px}
+@keyframes maarefFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
+@keyframes maarefDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-4px);opacity:1}}
+@keyframes maarefSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.maaref-ai-avatar,.maaref-ai-dots b,.neg-ai-status .neg-orbit{animation:none!important}}
+
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -305,12 +335,14 @@ button:active,.promo-contact:active{transform:translateY(0)}
 <section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
 </div></main><footer class="footer">© منصة المعارف — واجهة العميل.</footer><nav class="market-bottom-nav" aria-label="التنقل الرئيسي"><a href="#"><b>⌂</b>الرئيسية</a><a href="#sectors"><b>▦</b>الأقسام</a><a href="#request"><b>＋</b>اطلب</a><a href="#customerInsights"><b>▤</b>طلباتي</a><a href="#account"><b>♙</b>حسابي</a></nav>
 <div id="maarefAiWidget" class="maaref-ai-widget">
-  <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف">✦ مساعد معارف</button>
+  <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف"><span class="maaref-ai-avatar" aria-hidden="true"><i></i><i></i></span> مساعد معارف</button>
   <section id="maarefAiPanel" class="maaref-ai-panel" hidden aria-label="مساعد معارف الذكي">
-    <header><strong>✦ مساعد معارف الذكي</strong><button type="button" id="maarefAiClose" aria-label="إغلاق">×</button></header>
+    <header><div class="maaref-ai-head"><span class="maaref-ai-avatar" aria-hidden="true"><i></i><i></i></span><span><strong>مساعد معارف الذكي</strong><small>مساعدك جاهز للحركة 🤖</small></span></div><button type="button" id="maarefAiClose" aria-label="إغلاق">×</button></header>
     <div id="maarefAiMessages" class="maaref-ai-messages" aria-live="polite"><p class="maaref-ai-note">اسألني عن استخدام المنصة أو الطلبات أو العروض أو التفاوض أو الاشتراكات.</p></div>
-    <form id="maarefAiForm"><textarea id="maarefAiInput" maxlength="3000" rows="2" placeholder="اكتب سؤالك هنا..." required></textarea><button id="maarefAiSend" type="submit">إرسال</button></form>
-    <small>المساعد يقدم إرشادًا؛ لا يعتمد الأسعار أو الاتفاقات نيابةً عنك.</small>
+    <div id="maarefAiActivity" class="maaref-ai-activity" role="status" aria-live="polite" hidden><span id="maarefAiActivityText">بيفكر...</span><span class="maaref-ai-dots" aria-hidden="true"><b></b><b></b><b></b></span></div>
+    <div id="maarefAiQuick" class="maaref-ai-quick"><button type="button" data-ai-prompt="حلل لي الخيارات المتاحة وحدد مميزات وعيوب كل اختيار.">حلل الخيارات</button><button type="button" data-ai-prompt="ساعدني أصيغ تفاوضًا عادلًا وواضحًا يحفظ حقوق الطرفين.">ساعدني أتفاوض</button><button type="button" data-ai-prompt="لخص لي المطلوب في خطوات عملية مرتبة.">رتب المهمة</button></div>
+    <form id="maarefAiForm"><textarea id="maarefAiInput" maxlength="3000" rows="2" placeholder="اكتب سؤالك أو المهمة هنا..." required></textarea><button id="maarefAiSend" type="submit">إرسال</button></form>
+    <small>الحركة توضح حالة الطلب فقط؛ ولا يتم اعتماد اتفاق أو تنفيذ إجراء مهم دون موافقتك.</small>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-delivery-routing.js?v=20261202-6"></script><script src="./customer-workspace.js?v=20261128-3"></script>
@@ -569,9 +601,21 @@ if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schem
 const maarefAiHistory=[];
 const maarefAiPanel=document.getElementById('maarefAiPanel');
 const maarefAiMessages=document.getElementById('maarefAiMessages');
+const maarefAiActivity=document.getElementById('maarefAiActivity');
+const maarefAiActivityText=document.getElementById('maarefAiActivityText');
+let maarefAiActivityTimer=null;
 function maarefAiAdd(role,text){const node=document.createElement('div');node.className='maaref-ai-msg '+role;node.textContent=text;maarefAiMessages.appendChild(node);maarefAiMessages.scrollTop=maarefAiMessages.scrollHeight;}
+function maarefAiSetActivity(text,active){maarefAiActivityText.textContent=text;maarefAiActivity.hidden=!active;maarefAiActivity.classList.toggle('is-working',!!active);}
+function maarefAiWorking(message){
+ const negotiation=/تفاوض|فاوض|اتفاق|عرض سعر|سعر|خصم|اتفق/.test(message);
+ const steps=negotiation?['بيفهم تفاصيل العرض وشروطه…','بيراجع نقاط التفاوض والطلبات…','بيرتب رد واضح يحافظ على حقوقك…']:['بيقرأ طلبك ويفهم المطلوب…','بيرتب المعلومات ويراجع السياق…','بيجهز لك إجابة مناسبة…'];
+ let i=0;maarefAiSetActivity(steps[0],true);
+ clearInterval(maarefAiActivityTimer);
+ maarefAiActivityTimer=setInterval(()=>{i=(i+1)%steps.length;maarefAiSetActivity(steps[i],true);},1900);
+}
 document.getElementById('maarefAiToggle').addEventListener('click',()=>{maarefAiPanel.hidden=!maarefAiPanel.hidden;if(!maarefAiPanel.hidden)document.getElementById('maarefAiInput').focus();});
 document.getElementById('maarefAiClose').addEventListener('click',()=>{maarefAiPanel.hidden=true;});
+document.getElementById('maarefAiQuick').addEventListener('click',e=>{const b=e.target.closest('[data-ai-prompt]');if(!b)return;const input=document.getElementById('maarefAiInput');input.value=b.dataset.aiPrompt;input.focus();});
 document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const input=document.getElementById('maarefAiInput'),send=document.getElementById('maarefAiSend'),message=input.value.trim();
@@ -579,18 +623,18 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
  if(!db){maarefAiAdd('assistant','الاتصال بالخدمة غير متاح الآن.');return;}
  const {data:sessionData}=await db.auth.getSession();
  if(!sessionData.session){maarefAiAdd('assistant','سجّل الدخول أولًا لاستخدام مساعد معارف.');return;}
- maarefAiAdd('user',message);input.value='';send.disabled=true;send.textContent='يفكر...';
+ maarefAiAdd('user',message);input.value='';send.disabled=true;send.textContent='المساعد بيتحرك...';maarefAiWorking(message);
  try{
   const {data,error}=await db.functions.invoke('platform-assistant',{body:{message,history:maarefAiHistory}});
   let detail=data?.error||'';
-  if(error){
-   try{const response=error.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();detail=body?.error||body?.message||detail;}}catch(_){}
-  }
-  if(error||!data?.reply){maarefAiAdd('assistant',detail||'تعذر تشغيل المساعد. قد تكون وظيفة الذكاء الاصطناعي أو مفاتيح تشغيلها غير مكتملة لدى إدارة المنصة.');}
-  else{maarefAiAdd('assistant',data.reply);maarefAiHistory.push({role:'user',content:message},{role:'assistant',content:data.reply});if(maarefAiHistory.length>8)maarefAiHistory.splice(0,maarefAiHistory.length-8);}
- }catch(_){maarefAiAdd('assistant','حصل انقطاع أثناء الاتصال بالمساعد. جرّب مرة أخرى بعد قليل.');}
+  if(error){try{const response=error.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();detail=body?.error||body?.message||detail;}}catch(_){}}
+  clearInterval(maarefAiActivityTimer);
+  if(error||!data?.reply){maarefAiSetActivity('حصل عطل في الاتصال؛ لم تكتمل المهمة.',false);maarefAiAdd('assistant',detail||'تعذر تشغيل المساعد. راجع اتصال الذكاء الاصطناعي لدى إدارة المنصة.');}
+  else{maarefAiSetActivity('خلصت مراجعة طلبك وجهزت الرد ✨',true);maarefAiAdd('assistant',data.reply);maarefAiHistory.push({role:'user',content:message},{role:'assistant',content:data.reply});if(maarefAiHistory.length>8)maarefAiHistory.splice(0,maarefAiHistory.length-8);setTimeout(()=>maarefAiSetActivity('جاهز للمهمة التالية',false),2600);}
+ }catch(_){clearInterval(maarefAiActivityTimer);maarefAiSetActivity('الاتصال انقطع؛ لم تكتمل المهمة.',false);maarefAiAdd('assistant','حصل انقطاع أثناء الاتصال بالمساعد. جرّب مرة أخرى بعد قليل.');}
  finally{send.disabled=false;send.textContent='إرسال';input.focus();}
 });
+
 
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
 <script src="./maaref-notifications.js?v=20261201-1"></script>
