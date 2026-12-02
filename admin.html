@@ -42,7 +42,7 @@ button:active:not(:disabled){transform:translateY(0)}
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav">
-<button class="active" data-page="home">▣ مركز القيادة</button><button data-page="organizations">▦ الشركات والورش</button><button data-page="sectorTools">🍽 المطاعم والتوصيل</button><button data-page="requests">▤ طلبات الشغل</button><button data-page="offers">⇄ عروض الأسعار</button><button data-page="professionals">♙ المهنيون</button><button data-page="admin">▥ الإدارة والتقارير</button><button data-page="marketPromotions">🎯 إعلانات السوق</button><button data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button data-page="subscriptions">♧ الاشتراكات</button><button data-page="finance">▤ الإدارة المالية</button><button data-page="settings">⚙ الإعدادات</button>
+<button class="active" data-page="home">▣ مركز القيادة</button><button data-page="organizations">▦ الشركات والورش</button><button data-page="sectorTools">🍽 المطاعم والتوصيل</button><button data-page="requests">▤ طلبات الشغل</button><button data-page="offers">⇄ عروض الأسعار</button><button data-page="professionals">♙ المهنيون</button><button data-page="users">👥 إدارة المستخدمين</button><button data-page="admin">▥ الإدارة والتقارير</button><button data-page="marketPromotions">🎯 إعلانات السوق</button><button data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button data-page="subscriptions">♧ الاشتراكات</button><button data-page="finance">▤ الإدارة المالية</button><button data-page="settings">⚙ الإعدادات</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
@@ -83,6 +83,14 @@ button:active:not(:disabled){transform:translateY(0)}
 <div class="field"><label>اسم النشاط / الشخص</label><input name="name" required></div><div class="field"><label>رقم الهاتف / واتساب</label><input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx"></div><div class="field"><label>المحافظة والمنطقة</label><input name="city" required placeholder="مثال: العبور - القليوبية"></div>
 <div class="field full"><label>التخصص والخدمات</label><textarea name="specialty" required placeholder="مثال: أبواب حديد، مقاولات، CNC، توريد خامات..."></textarea></div><div class="field full"><button type="submit">حفظ النشاط</button></div></form></div>
 <div id="orgList" class="list"></div></section>
+<section class="page" id="users">
+<div class="section-head"><h2>إدارة حسابات المستخدمين</h2><button class="btn-light" type="button" id="refreshAdminUsers">↻ تحديث الحسابات</button></div>
+<div class="notice">عرض مركزي لحسابات المنصة وبياناتها الأساسية. هذه الشاشة لا تحذف الحسابات ولا توقفها؛ أي إجراء يؤثر على دخول المستخدم يحتاج مسارًا آمنًا مستقلًا.</div>
+<div class="card">
+<div class="formgrid"><div class="field full"><label for="adminUserSearch">بحث بالاسم أو البريد أو الهاتف أو UUID</label><input id="adminUserSearch" type="search" placeholder="اكتب كلمة البحث..."></div><div class="field"><button type="button" id="searchAdminUsers">بحث</button></div><div class="field"><button type="button" class="btn-light" id="clearAdminUserSearch">مسح البحث</button></div></div>
+<div id="adminUserStats" class="muted" style="margin:10px 0">لم يتم تحميل الحسابات بعد.</div>
+<div id="adminUsersList" class="list"><div class="empty">اضغط تحديث الحسابات لعرض المستخدمين.</div></div>
+</div></section>
 <section class="page" id="sectorTools">
 <div class="section-head"><h2>إدارة المطاعم وشركات التوصيل</h2><button class="btn-light" type="button" id="reloadSectorTools">تحديث البيانات</button></div>
 <div class="notice">هذه الأدوات تحفظ البيانات في قاعدة البيانات المشتركة. اختر نشاطًا تملكه أو تديره. لا يوجد تحصيل أو دفع إلكتروني هنا؛ رسوم التوصيل تُتفق مباشرة وتُدفع نقدًا.</div>
@@ -494,7 +502,29 @@ $('#marketPromotionModerationList')?.addEventListener('click',async e=>{
  await loadPromotionModeration();
 });
 
-function go(id){if(id==='settings'&&cloudUser)loadPlatformStaffWorkspace();if(id==='marketPromotions'){loadPromotionModeration();loadMarketplaceProductModeration();}$('.page').forEach(p=>p.classList.toggle('active',p.id===id));$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('#pageSubtitle').textContent=({home:'مركز قيادة المنصة ومؤشرات الأداء',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق'})[id];window.scrollTo({top:0,behavior:'smooth'});render();if(id==='finance')loadFinanceDashboard();if(id==='aiOperations')loadAIOperationsDashboard();if(id==='settings')loadAdminAuditLog();}
+
+let adminUserRows=[];
+function drawAdminUsers(){
+ const host=$('#adminUsersList');if(!host)return;
+ const q=($('#adminUserSearch')?.value||'').trim().toLowerCase();
+ const rows=adminUserRows.filter(u=>!q||[u.full_name,u.email,u.phone,u.city,u.user_id,...(u.organization_names||[])].some(v=>String(v||'').toLowerCase().includes(q)));
+ const orgTotal=adminUserRows.reduce((n,u)=>n+Number(u.organizations_count||0),0);
+ $('#adminUserStats').textContent='إجمالي الحسابات المعروضة: '+adminUserRows.length+' · نتائج البحث: '+rows.length+' · الأنشطة المرتبطة: '+orgTotal;
+ host.innerHTML=rows.map(u=>'<article class="item"><div style="min-width:0;flex:1"><strong>'+esc(u.full_name||'مستخدم بدون اسم')+'</strong><p class="muted">'+esc(u.email||'بريد غير متاح')+' · '+esc(u.phone||'هاتف غير مسجل')+'</p><p class="muted">'+esc(u.city||'منطقة غير محددة')+' · عدد الأنشطة: '+Number(u.organizations_count||0)+'</p><details><summary style="cursor:pointer;color:var(--green);font-weight:bold">عرض ملف الحساب</summary><div class="notice" style="margin-top:8px"><p>معرّف المستخدم: <b dir="ltr">'+esc(u.user_id)+'</b></p><p>تاريخ التسجيل: '+dateLabel(u.created_at)+'</p><p>آخر تسجيل دخول: '+(u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('ar-EG'):'لم يسجل دخولًا بعد')+'</p><p>الأنشطة: '+esc((u.organization_names||[]).join('، ')||'لا توجد أنشطة مسجلة')+'</p></div></details></div></article>').join('')||empty('لا توجد حسابات تطابق البحث.');
+}
+async function loadAdminUsers(){
+ const host=$('#adminUsersList');if(!host)return;
+ if(!cloudUser){host.innerHTML=empty('سجّل الدخول بحساب المالك أولًا.');return;}
+ host.innerHTML=empty('جارٍ تحميل حسابات المستخدمين...');
+ const {data,error}=await cloud.rpc('admin_list_platform_users',{p_search:($('#adminUserSearch')?.value||'').trim()||null,p_limit:200});
+ if(error){host.innerHTML=empty('تعذر تحميل المستخدمين: '+esc(error.message));$('#adminUserStats').textContent='لم يكتمل تحميل البيانات.';return;}
+ adminUserRows=data||[];drawAdminUsers();
+}
+$('#refreshAdminUsers')?.addEventListener('click',loadAdminUsers);
+$('#searchAdminUsers')?.addEventListener('click',loadAdminUsers);
+$('#adminUserSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadAdminUsers();}});
+$('#clearAdminUserSearch')?.addEventListener('click',()=>{$('#adminUserSearch').value='';loadAdminUsers();});
+function go(id){if(id==='users'&&cloudUser)loadAdminUsers();if(id==='settings'&&cloudUser)loadPlatformStaffWorkspace();if(id==='marketPromotions'){loadPromotionModeration();loadMarketplaceProductModeration();}$('.page').forEach(p=>p.classList.toggle('active',p.id===id));$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('#pageSubtitle').textContent=({home:'مركز قيادة المنصة ومؤشرات الأداء',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق'})[id];window.scrollTo({top:0,behavior:'smooth'});render();if(id==='finance')loadFinanceDashboard();if(id==='aiOperations')loadAIOperationsDashboard();if(id==='settings')loadAdminAuditLog();}
 $$('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function toggle(id){$('#'+id).classList.toggle('hidden')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
