@@ -34,8 +34,8 @@ Deno.serve(async (req: Request) => {
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
   const model = Deno.env.get("OPENAI_MODEL");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !openAiKey || !model) {
-    return json({ error: "The negotiation function is not fully configured by the platform administrator." }, 503);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !openAiKey?.trim() || !model?.trim()) {
+    return json({ error: "المفاوض الذكي غير مكتمل الإعداد لدى إدارة المنصة. يلزم ضبط مفاتيح OpenAI وSupabase.", code: "ai_not_configured" }, 503);
   }
 
   const authClient = createClient(supabaseUrl, anonKey, {
@@ -146,8 +146,18 @@ Deno.serve(async (req: Request) => {
     });
     const result = await response.json();
     if (!response.ok) {
-      console.error("OpenAI negotiation request failed", { status: response.status, error_type: result?.error?.type ?? "unknown", error_code: result?.error?.code ?? "unknown" });
-      return json({ error: "The AI negotiator is temporarily unavailable. Your message was saved." }, 502);
+      const providerCode = String(result?.error?.code ?? result?.error?.type ?? "unknown");
+      console.error("OpenAI negotiation request failed", { status: response.status, error_type: result?.error?.type ?? "unknown", error_code: providerCode });
+      if (response.status === 401 || providerCode === "invalid_api_key") {
+        return json({ error: "مفتاح OpenAI غير صحيح أو منتهي؛ تم حفظ رسالتك ولم يكتمل رد المفاوض. حدّث OPENAI_API_KEY في Supabase Secrets.", code: "ai_key_invalid" }, 503);
+      }
+      if (response.status === 429) {
+        return json({ error: "رصيد أو حد استخدام OpenAI غير كافٍ؛ تم حفظ رسالتك ولم يكتمل رد المفاوض.", code: "ai_quota_or_rate_limit" }, 503);
+      }
+      if (providerCode === "model_not_found" || response.status === 404) {
+        return json({ error: "اسم نموذج OpenAI غير صحيح؛ راجع OPENAI_MODEL. تم حفظ رسالتك.", code: "ai_model_invalid" }, 503);
+      }
+      return json({ error: "خدمة OpenAI غير متاحة مؤقتًا؛ تم حفظ رسالتك. راجع سجل الوظيفة.", code: "ai_provider_error" }, 503);
     }
     const reply = extractText(result);
     if (!reply) return json({ error: "The AI returned an empty response. Your message was saved." }, 502);
