@@ -88,8 +88,9 @@ async function loadAll(){
  const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,description,city,specialties,service_areas,is_verified)').eq('user_id',user.id);
  if(error){status('تعذر تحميل أنشطتك: '+error.message,true);return;}
  orgs=(data||[]).filter(x=>x.organizations&&providerTypes.includes(x.organizations.account_type)).map(x=>({...x.organizations,role:x.member_role}));
+ if(orgs.length&&orgs.every(o=>o.account_type==='delivery_company'&&o.role==='staff')){location.href='./courier.html';return;}
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
- const deliveryOnly=orgs.length>0&&orgs.every(o=>o.account_type==='delivery_company');
+ const deliveryOnly=hasDeliveryCompany()&&orgs.every(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
  $('#deliveryNav').classList.toggle('hidden',!hasDeliveryCompany());
  document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.toggle('hidden',deliveryOnly));
  if(!orgs.length){$('#deliveryNav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
