@@ -17,9 +17,19 @@ document.addEventListener('DOMContentLoaded', function () {
       ['الضمان', terms.warranty || 'غير محدد'],
       ['طريقة ومواعيد الدفع', terms.payment_terms || 'غير محددة']
     ];
-    var labels = { proposed: 'بانتظار مراجعة الطرف الآخر', pending: 'بانتظار الموافقة', agreed: 'اتفاق نهائي بموافقة الطرفين', rejected: 'تم رفض الشروط', cancelled: 'تم إلغاء الاتفاق' };
+    var labels = { proposed: 'بانتظار مراجعة الطرف الآخر', partially_approved: 'وافق طرف واحد — ننتظر الطرف الآخر', pending: 'بانتظار الموافقة', agreed: 'اتفاق نهائي بموافقة الطرفين', rejected: 'تم رفض الشروط', cancelled: 'تم إلغاء الاتفاق' };
     var statusLabel = labels[agreement.status] || 'حالة الاتفاق: ' + String(agreement.status || 'غير محددة');
-    return '<section class="notice" style="margin:10px 0;padding:12px"><strong>ملخص الاتفاق</strong><span class="pill">' + escCustomer(statusLabel) + '</span><dl style="display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1.5fr);gap:8px;margin:10px 0">' + fields.map(function(field) { return '<dt class="muted">' + escCustomer(field[0]) + '</dt><dd style="margin:0;overflow-wrap:anywhere">' + escCustomer(field[1]) + '</dd>'; }).join('') + '</dl><small class="muted">لا يصبح الاتفاق نهائيًا إلا بعد تسجيل موافقة الطرفين داخل المنصة.</small></section>';
+    var timeline = [
+      ['تم إرسال الاتفاق', agreement.created_at],
+      ['موافقة العميل', agreement.customer_approved_at],
+      ['موافقة مقدم الخدمة', agreement.provider_approved_at],
+      ['اكتملت موافقة الطرفين', agreement.agreed_at]
+    ];
+    var timelineHtml = '<div style="margin-top:12px"><strong>سجل الموافقات</strong><ul style="margin:8px 0;padding-inline-start:20px">' + timeline.map(function(event) {
+      var when = event[1] ? new Date(event[1]).toLocaleString('ar-EG') : 'لم تُسجل بعد';
+      return '<li style="margin:5px 0"><span>' + escCustomer(event[0]) + '</span> <small class="muted">— ' + escCustomer(when) + '</small></li>';
+    }).join('') + '</ul></div>';
+    return '<section class="notice" style="margin:10px 0;padding:12px"><strong>ملخص الاتفاق</strong><span class="pill">' + escCustomer(statusLabel) + '</span><dl style="display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1.5fr);gap:8px;margin:10px 0">' + fields.map(function(field) { return '<dt class="muted">' + escCustomer(field[0]) + '</dt><dd style="margin:0;overflow-wrap:anywhere">' + escCustomer(field[1]) + '</dd>'; }).join('') + '</dl>' + timelineHtml + '<small class="muted">لا يصبح الاتفاق نهائيًا إلا بعد تسجيل موافقة الطرفين داخل المنصة.</small></section>';
   }
   async function loadWorkspace() {
     if (!user) { workspace.classList.add('hidden'); return; }
@@ -51,7 +61,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var sessionResult=offerIds.length?await db.from('negotiation_sessions').select('id,offer_id,status').in('offer_id',offerIds):{data:[],error:null};
     var sessions=sessionResult.data||[];var sessionIds=sessions.map(function(x){return x.id;});
     var messageResult=sessionIds.length?await db.from('negotiation_messages').select('id,session_id,sender_type,body,created_at').in('session_id',sessionIds).order('created_at',{ascending:true}):{data:[],error:null};
-    var agreementResult=sessionIds.length?await db.from('deal_agreements').select('id,session_id,final_terms,status').in('session_id',sessionIds):{data:[],error:null};
+    var agreementResult=sessionIds.length?await db.from('deal_agreements').select('id,session_id,final_terms,status,created_at,customer_approved_at,provider_approved_at,agreed_at').in('session_id',sessionIds):{data:[],error:null};
     var reviewed = new Set((rev.data || []).map(function(x){ return x.request_id; }));
     host.innerHTML = reqs.map(function(r){
       var list = (ofr.data || []).filter(function(o){ return o.request_id === r.id; });
