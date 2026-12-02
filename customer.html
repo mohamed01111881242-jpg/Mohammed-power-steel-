@@ -19,9 +19,53 @@
 @media(max-width:760px){.customer-layout{grid-template-columns:1fr;gap:0}.customer-sidebar{position:static;margin:0 0 12px;display:none;grid-row:1}.customer-sidebar.open{display:flex}.customer-menu-toggle{display:block}.customer-content{grid-row:2}}
 @media(max-width:480px){.cards{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.search{flex-direction:column}.search button{width:100%}}
 .maaref-ai-widget{position:fixed;z-index:9999;bottom:18px;left:18px;font-family:inherit}.maaref-ai-toggle{border:0;border-radius:28px;padding:13px 18px;background:#145c45;color:#fff;font-weight:700;box-shadow:0 5px 22px #0003;cursor:pointer}.maaref-ai-panel{width:min(360px,calc(100vw - 28px));height:min(500px,70vh);background:#fff;border:1px solid #dce6e0;border-radius:16px;box-shadow:0 10px 35px #0003;display:flex;flex-direction:column;margin-bottom:10px;overflow:hidden}.maaref-ai-panel[hidden]{display:none}.maaref-ai-panel header{background:#145c45;color:#fff;padding:13px;display:flex;justify-content:space-between;align-items:center}.maaref-ai-panel header button{background:transparent;border:0;color:#fff;font-size:24px;cursor:pointer}.maaref-ai-messages{flex:1;overflow:auto;padding:12px;background:#f6faf7}.maaref-ai-msg{padding:9px 11px;border-radius:12px;margin:7px 0;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.maaref-ai-msg.user{background:#e0f1e8;margin-right:auto}.maaref-ai-msg.assistant{background:#fff;border:1px solid #e1e9e4;margin-left:auto}.maaref-ai-note{font-size:13px;color:#68776e}.maaref-ai-panel form{display:flex;gap:7px;padding:9px;border-top:1px solid #e4ebe6}.maaref-ai-panel textarea{flex:1;min-width:0;resize:vertical;border:1px solid #d4ded7;border-radius:9px;padding:9px;font:inherit}.maaref-ai-panel form button{background:#145c45;color:#fff;border:0;border-radius:9px;padding:0 14px;font-weight:700}.maaref-ai-panel small{padding:0 10px 9px;color:#748078;font-size:10px}@media(max-width:480px){.maaref-ai-widget{bottom:10px;left:10px}.maaref-ai-panel{height:65vh}}
+
+/* Maaref marketplace storefront refresh */
+.header{position:sticky;top:0;z-index:100;background:#123b2c;box-shadow:0 3px 16px #071d1430;padding:10px 0}
+.headrow{flex-wrap:wrap}
+.market-nav{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:7px 0 2px;scrollbar-width:none}
+.market-nav::-webkit-scrollbar{display:none}
+.market-nav a{white-space:nowrap;text-decoration:none;color:#eaf5ee;border:1px solid #ffffff30;border-radius:22px;padding:6px 12px;font-size:12px}
+.market-nav a:first-child{background:#fff;color:#145c42;font-weight:800}
+.customer-content{padding-bottom:88px}
+.hero{min-height:210px;margin:18px auto 22px;border-radius:22px;background:linear-gradient(115deg,#0d3929 0%,#176b4a 58%,#25845e 100%);box-shadow:0 12px 28px #123b2c20;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;width:210px;height:210px;border:28px solid #ffffff12;border-radius:50%;left:-65px;bottom:-120px;pointer-events:none}
+.hero h1{font-size:clamp(26px,4vw,38px);font-weight:900}
+.hero p{font-size:14px}
+.hero .search{box-shadow:0 5px 18px #001c1025}
+.section{scroll-margin-top:95px;margin:24px 0}
+.section h2{font-size:21px;font-weight:900;display:flex;align-items:center;gap:8px}
+.sectors{gap:10px}
+.sector{box-shadow:0 4px 14px #10251f08;transition:transform .18s,border-color .18s}
+.sector:active{transform:scale(.98)}
+.cards{gap:13px}
+.card{box-shadow:0 5px 16px #10251f08;transition:transform .18s,box-shadow .18s}
+.card:hover{transform:translateY(-2px);box-shadow:0 9px 22px #10251f12}
+#customerOffersList .card{border-right:4px solid #d7ad56;background:linear-gradient(135deg,#fff,#fffdf7)}
+#restaurantMenuList .card{overflow:hidden}
+.formbox{box-shadow:0 5px 18px #10251f08}
+.market-bottom-nav{display:none}
+.market-promo-strip{display:flex;gap:10px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.market-promo-strip a{min-width:190px;flex:1;text-decoration:none;color:#173b2b;background:linear-gradient(120deg,#eaf5ef,#fff);border:1px solid #dcebe1;border-radius:15px;padding:12px 14px;font-weight:800}
+.market-promo-strip a span{display:block;font-size:12px;color:#687a70;font-weight:400;margin-top:3px}
+@media(max-width:760px){
+ .header{padding:9px 0}
+ .headrow{gap:8px}
+ .brand{font-size:19px}
+ .market-nav{margin:0 -2px}
+ .customer-content{padding-bottom:104px}
+ .hero{margin:14px auto 18px;padding:21px;min-height:0}
+ .hero-art{display:none}
+ .cards{grid-template-columns:1fr 1fr}
+ .market-bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:120;bottom:0;right:0;left:0;background:#fff;border-top:1px solid #dfe9e2;padding:7px 4px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #10251f12}
+ .market-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-decoration:none;color:#52645a;font-size:10px;font-weight:700}
+ .market-bottom-nav a b{font-size:19px;line-height:1.3}
+ .maaref-ai-widget{bottom:78px}
+}
+@media(max-width:480px){.cards{grid-template-columns:1fr}.market-promo-strip a{min-width:165px}.market-nav a{font-size:11px;padding:5px 10px}}
 </style></head>
 <body>
-<header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle">☰ القائمة</button></div></header>
+<header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle">☰ القائمة</button></div></header><nav class="market-nav wrap" aria-label="روابط السوق"><a href="#sectors">كل الأقسام</a><a href="#customerOffers">عروضك</a><a href="#restaurantCatalog">المطاعم والمنتجات</a><a href="#providers">مقدمو الخدمات</a><a href="#request">اطلب خدمة</a><a href="#customerInsights">طلباتي</a></nav>
 <main class="wrap customer-layout">
 <aside class="customer-sidebar" id="customerSidebar" aria-label="قائمة العميل">
 <strong>القائمة الرئيسية</strong>
@@ -35,7 +79,7 @@
 <a href="#trust">🛡️ الثقة والأمان</a>
 </aside>
 <div class="customer-content">
-<section class="hero"><div><h1>محتاج خدمة؟<br>إحنا نوصلك بالصح.</h1><p>اطلب شغل، قارن عروض مقدمي الخدمة، واختار الأنسب في منطقتك.</p><div class="search"><input id="searchInput" placeholder="مثال: حداد أبواب في العبور أو مطعم قريب"><button id="searchBtn">ابحث الآن</button></div></div><div class="hero-art">🛠️ 🏠</div></section>
+<div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#customerOffers">🎁 عروض الأسعار<span>تابع العروض المقدمة على طلباتك</span></a><a href="#restaurantCatalog">🍽️ تسوق واطلب<span>اكتشف المطاعم والوجبات المتاحة</span></a><a href="#request">🛠️ اطلب خدمة<span>انشر طلبك واستقبل عروض مقدمي الخدمة</span></a></div><section class="hero"><div><h1>محتاج خدمة؟<br>إحنا نوصلك بالصح.</h1><p>اطلب شغل، قارن عروض مقدمي الخدمة، واختار الأنسب في منطقتك.</p><div class="search"><input id="searchInput" placeholder="مثال: حداد أبواب في العبور أو مطعم قريب"><button id="searchBtn">ابحث الآن</button></div></div><div class="hero-art">🛠️ 🏠</div></section>
 <section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
 <section class="section" id="restaurantCatalog">
 <h2>🛍️ المنتجات والوجبات المتاحة</h2>
@@ -89,7 +133,7 @@
 </div></section>
 <section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
 <section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
-</div></main><footer class="footer">© منصة المعارف — واجهة العميل.</footer>
+</div></main><footer class="footer">© منصة المعارف — واجهة العميل.</footer><nav class="market-bottom-nav" aria-label="التنقل الرئيسي"><a href="#"><b>⌂</b>الرئيسية</a><a href="#sectors"><b>▦</b>الأقسام</a><a href="#request"><b>＋</b>اطلب</a><a href="#customerInsights"><b>▤</b>طلباتي</a><a href="#account"><b>♙</b>حسابي</a></nav>
 <div id="maarefAiWidget" class="maaref-ai-widget">
   <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف">✦ مساعد معارف</button>
   <section id="maarefAiPanel" class="maaref-ai-panel" hidden aria-label="مساعد معارف الذكي">
