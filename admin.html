@@ -524,7 +524,31 @@ $('#refreshAdminUsers')?.addEventListener('click',loadAdminUsers);
 $('#searchAdminUsers')?.addEventListener('click',loadAdminUsers);
 $('#adminUserSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadAdminUsers();}});
 $('#clearAdminUserSearch')?.addEventListener('click',()=>{$('#adminUserSearch').value='';loadAdminUsers();});
-function go(id){if(id==='users'&&cloudUser)loadAdminUsers();if(id==='settings'&&cloudUser)loadPlatformStaffWorkspace();if(id==='marketPromotions'){loadPromotionModeration();loadMarketplaceProductModeration();}$('.page').forEach(p=>p.classList.toggle('active',p.id===id));$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));$('#pageSubtitle').textContent=({home:'مركز قيادة المنصة ومؤشرات الأداء',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق'})[id];window.scrollTo({top:0,behavior:'smooth'});render();if(id==='finance')loadFinanceDashboard();if(id==='aiOperations')loadAIOperationsDashboard();if(id==='settings')loadAdminAuditLog();}
+function go(id){
+ const target=document.getElementById(id);
+ if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
+ document.querySelectorAll('.nav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
+ const subtitles={home:'مركز قيادة المنصة ومؤشرات الأداء',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق'};
+ const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
+ try{if(typeof render==='function')render();}catch(error){console.error('Admin page render failed:',error);const box=target.querySelector('.page-error');if(box)box.textContent='تعذر تحديث بيانات هذا القسم. جرّب زر التحديث داخل القسم.';}
+ const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
+ if(cloudUser&&id==='users')run(loadAdminUsers);
+ if(cloudUser&&id==='settings'){run(loadPlatformStaffWorkspace);run(loadAdminAuditLog);}
+ if(id==='marketPromotions'){run(loadPromotionModeration);run(loadMarketplaceProductModeration);}
+ if(id==='finance')run(loadFinanceDashboard);
+ if(id==='aiOperations')run(loadAIOperationsDashboard);
+ if(id==='subscriptions'&&cloudUser)run(loadSubscriptionWorkspace);
+ window.scrollTo({top:0,behavior:'smooth'});
+ return true;
+}
+document.addEventListener('click',function(event){
+ const trigger=event.target.closest('[data-page]');
+ if(!trigger)return;
+ const id=trigger.dataset.page;
+ if(!document.getElementById(id)?.classList.contains('page'))return;
+ event.preventDefault();event.stopImmediatePropagation();go(id);
+},true);
 $$('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function toggle(id){$('#'+id).classList.toggle('hidden')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
