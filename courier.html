@@ -3,9 +3,33 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2c"><link rel="manifest" href="./maaref.webmanifest"><title>معارف | بوابة المندوب</title>
+<meta name="description" content="استقبل مهام التوصيل القريبة، تابع المسار والطلبات والمحفظة وساعات العمل من تطبيق مندوب معارف.">
 <style>
 :root{--green:#176b4a;--dark:#123b2c;--bg:#f4f8f5;--ink:#1c2c23;--muted:#6c7c73;--line:#e1eae4}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select{font:inherit}button{border:0;border-radius:10px;padding:10px 15px;background:var(--green);color:white;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}.light{background:#e8f2ec;color:var(--green)}.wrap{max-width:900px;margin:auto;padding:18px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}.muted{color:var(--muted);font-size:13px}.field{display:grid;gap:5px;margin:9px 0}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.notice{background:#fff8e8;border:1px solid #f0e1bc;border-radius:10px;padding:11px;font-size:13px}.pill{display:inline-block;background:#e7f2eb;color:var(--green);padding:3px 9px;border-radius:30px;font-size:12px}.hidden{display:none!important}.task{border:1px solid var(--line);border-radius:13px;padding:14px;background:white}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}a{color:var(--green)}@media(max-width:600px){.wrap{padding:12px}}
+
+/* MAAREF EXPERIENCE POLISH · courier */
+html{scroll-behavior:smooth;scroll-padding-top:14px}
+body{background:radial-gradient(ellipse at 85% 0%,#e8f3ec 0,transparent 36%),var(--bg)}
+.wrap{max-width:1040px;padding:clamp(12px,2.5vw,24px)}
+header.top{background:linear-gradient(120deg,#102f25,#216b4b);color:#fff;padding:20px 22px;border-radius:20px;box-shadow:0 16px 34px #123b2c25;margin:5px 0 18px}
+header.top h2{font-size:clamp(20px,3vw,27px)}
+header.top .muted{color:#d9e9df}
+header.top button{background:#fff;color:#176b4a}
+.card{border-radius:18px;box-shadow:0 9px 25px #123b2c0a;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.card:hover{border-color:#c8ded0;box-shadow:0 14px 30px #123b2c12}
+.card>h3{font-size:18px}
+.task{border-radius:16px;box-shadow:0 6px 18px #123b2c09}
+button{min-height:42px;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 18px #123b2c1c}
+button:active:not(:disabled){transform:translateY(0)}
+.field input:focus-visible,.field select:focus-visible{outline:3px solid #176b4a24;border-color:var(--green)}
+.actions{gap:9px}
+#tasks{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+#maarefDeliveryMap{border:1px solid var(--line)}
+@media(max-width:600px){header.top{padding:16px;border-radius:16px;align-items:flex-start}header.top .muted{display:block}.card{padding:14px}.actions>*{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card{transition:none}}
+
 </style>
 </head>
 <body><main class="wrap">
