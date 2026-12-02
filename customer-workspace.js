@@ -6,6 +6,21 @@ document.addEventListener('DOMContentLoaded', function () {
   var status = document.getElementById('customerWorkspaceStatus');
   function escCustomer(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;').replace(/'/g, '&#39;'); }
   function phoneDigits(v) { return String(v || '').replace(/\D/g, ''); }
+  function renderAgreementSummary(agreement) {
+    var terms = agreement && agreement.final_terms;
+    if (typeof terms === 'string') { try { terms = JSON.parse(terms); } catch (_) { terms = { scope: terms }; } }
+    terms = terms && typeof terms === 'object' ? terms : {};
+    var fields = [
+      ['السعر النهائي', terms.price_egp != null ? Number(terms.price_egp).toLocaleString('ar-EG') + ' جنيه' : 'غير محدد'],
+      ['المواصفات ونطاق العمل', terms.scope || 'غير محدد'],
+      ['مدة التنفيذ', terms.execution_days != null ? Number(terms.execution_days).toLocaleString('ar-EG') + ' يوم' : 'حسب الاتفاق'],
+      ['الضمان', terms.warranty || 'غير محدد'],
+      ['طريقة ومواعيد الدفع', terms.payment_terms || 'غير محددة']
+    ];
+    var labels = { proposed: 'بانتظار مراجعة الطرف الآخر', pending: 'بانتظار الموافقة', agreed: 'اتفاق نهائي بموافقة الطرفين', rejected: 'تم رفض الشروط', cancelled: 'تم إلغاء الاتفاق' };
+    var statusLabel = labels[agreement.status] || 'حالة الاتفاق: ' + String(agreement.status || 'غير محددة');
+    return '<section class="notice" style="margin:10px 0;padding:12px"><strong>ملخص الاتفاق</strong><span class="pill">' + escCustomer(statusLabel) + '</span><dl style="display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1.5fr);gap:8px;margin:10px 0">' + fields.map(function(field) { return '<dt class="muted">' + escCustomer(field[0]) + '</dt><dd style="margin:0;overflow-wrap:anywhere">' + escCustomer(field[1]) + '</dd>'; }).join('') + '</dl><small class="muted">لا يصبح الاتفاق نهائيًا إلا بعد تسجيل موافقة الطرفين داخل المنصة.</small></section>';
+  }
   async function loadWorkspace() {
     if (!user) { workspace.classList.add('hidden'); return; }
     workspace.classList.remove('hidden'); status.textContent = 'جارٍ تحميل طلباتك والعروض...';
@@ -64,7 +79,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var session=(sessions||[]).find(function(x){return x.offer_id===o.id;});
         var thread=session?(messageResult.data||[]).filter(function(x){return x.session_id===session.id;}):[];
         var agreement=session?(agreementResult.data||[]).find(function(x){return x.session_id===session.id;}):null;
-        var negotiation= session ? '<div class=\"notice\"><strong>المفاوض الذكي</strong><p class=\"muted\">'+(thread.length?thread.map(function(m){return '<p><b>'+({customer:'العميل',provider:'مقدم الخدمة',ai:'المفاوض الذكي',system:'النظام'}[m.sender_type]||'رسالة')+':</b> '+escCustomer(m.body)+'</p>';}).join(''):'ابدأ التفاوض على السعر والمواصفات والمدة.')+'</p>'+(agreement?'<p>الشروط المقترحة: '+escCustomer(JSON.stringify(agreement.final_terms))+'</p><p>حالة الاتفاق: '+escCustomer(agreement.status)+'</p>'+(agreement.status!=='agreed'&&agreement.status!=='rejected'?'<button type=\"button\" class=\"light\" data-approve-agreement=\"'+escCustomer(agreement.id)+'\">أوافق على الشروط النهائية</button>':''):'')+(!agreement&&o.status==='accepted'?'<button type=\"button\" class=\"light\" data-propose-agreement=\"'+escCustomer(session.id)+'\">إعداد الاتفاق النهائي</button>':'')+(session.status!=='agreed'&&session.status!=='cancelled'?'<form data-negotiation-form=\"'+escCustomer(session.id)+'\"><input name=\"message\" required maxlength=\"4000\" placeholder=\"اكتب للمفاوض الذكي...\"><label class=\"muted\"><input type=\"checkbox\" name=\"share_with_other_party\" value=\"true\"> أسمح بمشاركة هذه الرسالة مع الطرف الآخر</label><button type=\"submit\">إرسال</button></form>':'')+'</div>' : '';
+        var negotiation= session ? '<div class=\"notice\"><strong>المفاوض الذكي</strong><p class=\"muted\">'+(thread.length?thread.map(function(m){return '<p><b>'+({customer:'العميل',provider:'مقدم الخدمة',ai:'المفاوض الذكي',system:'النظام'}[m.sender_type]||'رسالة')+':</b> '+escCustomer(m.body)+'</p>';}).join(''):'ابدأ التفاوض على السعر والمواصفات والمدة.')+'</p>'+(agreement?renderAgreementSummary(agreement)+(agreement.status!=='agreed'&&agreement.status!=='rejected'?'<button type=\"button\" class=\"light\" data-approve-agreement=\"'+escCustomer(agreement.id)+'\">أوافق على الشروط النهائية</button>':''):'')+(!agreement&&o.status==='accepted'?'<button type=\"button\" class=\"light\" data-propose-agreement=\"'+escCustomer(session.id)+'\">إعداد الاتفاق النهائي</button>':'')+(session.status!=='agreed'&&session.status!=='cancelled'?'<form data-negotiation-form=\"'+escCustomer(session.id)+'\"><input name=\"message\" required maxlength=\"4000\" placeholder=\"اكتب للمفاوض الذكي...\"><label class=\"muted\"><input type=\"checkbox\" name=\"share_with_other_party\" value=\"true\"> أسمح بمشاركة هذه الرسالة مع الطرف الآخر</label><button type=\"submit\">إرسال</button></form>':'')+'</div>' : '';
         var contact = provider.whatsapp_phone || provider.phone;
         var link = contact ? '<a target=\"_blank\" rel=\"noopener\" href=\"https://wa.me/' + phoneDigits(contact) + '\">تواصل واتساب</a>' : '';
         var accept = o.status === 'submitted' && r.status === 'open' ? '<button type=\"button\" class=\"light\" data-accept-offer=\"' + escCustomer(o.id) + '\">اقبل العرض</button>' : '';
