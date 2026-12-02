@@ -79,7 +79,7 @@ const providerTypes=['company','contractor','workshop','factory','professional',
 const typeNames={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 let user=null,orgs=[],matches=[],offers=[],sessions=[];
 function status(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
-function hasDeliveryCompany(){return orgs.some(o=>o.account_type==='delivery_company');}
+function hasDeliveryCompany(){return orgs.some(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));}
 function go(page){if(page==='delivery'&&!hasDeliveryCompany())page='home';document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));$('#subtitle').textContent=({home:'ملخص نشاطك',requests:'الطلبات المطابقة لتخصصك ومنطقتك',offers:'عروض الأسعار المرسلة',negotiation:'التفاوض والاتفاقات',profile:'بيانات أنشطتك',delivery:'مركز تشغيل شركة التوصيل'}[page]||'مساحة مقدم الخدمة');}
 function ownIds(){return orgs.map(o=>o.id);}
 function fillOrgs(){const opts=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+' — '+esc(typeNames[o.account_type]||o.account_type)+'</option>').join('');['homeOrg','requestOrg'].forEach(id=>{const el=$('#'+id);if(el)el.innerHTML=opts||'<option value="">لا توجد أنشطة مقدمي خدمة مرتبطة بحسابك</option>';});}
