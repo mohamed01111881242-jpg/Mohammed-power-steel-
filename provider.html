@@ -339,10 +339,13 @@ async function loadCompanyOpenDeliveryRequests(companyIds){
   return {organizationId,data:data||[],error};
  }));
  const errors=results.filter(x=>x.error);
+ const {data:existingOffers}=await db.from('offers').select('request_id,provider_organization_id,status')
+  .in('provider_organization_id',companyIds).in('status',['submitted','accepted']);
+ const alreadyOffered=new Set((existingOffers||[]).map(x=>x.request_id+':'+x.provider_organization_id));
  const rows=[];
  results.forEach(result=>{
   const company=orgs.find(o=>o.id===result.organizationId);
-  (result.data||[]).filter(r=>r.request_type==='delivery').forEach(r=>{
+  (result.data||[]).filter(r=>r.request_type==='delivery'&&!alreadyOffered.has(r.request_id+':'+result.organizationId)).forEach(r=>{
    const row={...r,company_organization_id:result.organizationId,company_name:company?.name||'شركة التوصيل'};
    window.maarefCompanyDeliveryRequests.set(r.request_id+':'+result.organizationId,row);
    rows.push(row);
