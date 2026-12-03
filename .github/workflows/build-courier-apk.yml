@@ -162,8 +162,9 @@ jobs:
             private final Handler handler=new Handler(Looper.getMainLooper());
             private final ExecutorService io=Executors.newSingleThreadExecutor();
             private LocationManager locationManager;
-            private Ringtone ringtone;
-            private boolean alerting=false;
+            private Ringtone ringtone,locationRingtone;
+            private boolean alerting=false,locationWarning=false;
+            private long alertUntil=0L;
             private double lat=Double.NaN,lng=Double.NaN;
             private String mode="free",orgId="",city="",userId="";
             private Runnable poller;
@@ -213,11 +214,32 @@ jobs:
               }catch(Exception e){markUnavailable();}
             }
             @Override public void onLocationChanged(Location location){
-              if(location==null)return;lat=location.getLatitude();lng=location.getLongitude();
+              if(location==null)return;
+              try{if(!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)){showLocationWarning();markUnavailable();return;}}catch(Exception e){showLocationWarning();markUnavailable();return;}
+              lat=location.getLatitude();lng=location.getLongitude();clearLocationWarning();
+              ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(TRACKING_ID,notification("موقعك يعمل — تتم مشاركته أثناء التوفر أو المهمة"));
               io.execute(()->sendPresence(true));
             }
-            @Override public void onProviderDisabled(String provider){markUnavailable();}
+            @Override public void onProviderDisabled(String provider){
+              if(LocationManager.GPS_PROVIDER.equals(provider)){showLocationWarning();markUnavailable();}
+            }
             private void markUnavailable(){io.execute(()->sendPresence(false));}
+            private void showLocationWarning(){
+              if(!locationWarning){
+                locationWarning=true;
+                try{Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);locationRingtone=RingtoneManager.getRingtone(getApplicationContext(),sound);if(locationRingtone!=null){if(Build.VERSION.SDK_INT>=28)locationRingtone.setLooping(true);locationRingtone.play();}}catch(Exception ignored){}
+              }
+              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts")
+               .setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle("تنبيه مهم: موقعك مغلق")
+               .setContentText("فعّل GPS واسمح لمعـارف بالوصول للموقع فورًا لاستقبال المهام ومتابعة المهمة الحالية.")
+               .setOngoing(true).setCategory(NotificationCompat.CATEGORY_ALARM)
+               .setPriority(NotificationCompat.PRIORITY_MAX).setVibrate(new long[]{0,700,300,700}).build();
+              ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(903,n);
+            }
+            private void clearLocationWarning(){
+              if(locationWarning){locationWarning=false;try{if(locationRingtone!=null&&locationRingtone.isPlaying())locationRingtone.stop();}catch(Exception ignored){}}
+              ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(903);
+            }
             private void sendPresence(boolean available){
               try{
                 JSONObject body=new JSONObject().put("p_is_available",available).put("p_latitude",available?lat:JSONObject.NULL)
@@ -240,20 +262,21 @@ jobs:
               try{
                 String rpc="company".equals(mode)?"list_my_delivery_tasks":"list_my_platform_delivery_tasks";
                 String raw=requestRpc(rpc,"{}");
-                JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false,activeTask=false;
+                JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false,activeTask=false,resolvedOffer=false;
                 for(int i=0;i<rows.length();i++){
                   JSONObject row=rows.optJSONObject(i);if(row==null)continue;
                   String status=row.optString("assignment_status");
                   if("offered".equals(status)||"accepted".equals(status)||"heading_to_pickup".equals(status)||"picked_up".equals(status)||"heading_to_customer".equals(status))activeTask=true;
+                  if("accepted".equals(status)||"declined".equals(status)||"failed".equals(status)||"heading_to_pickup".equals(status)||"picked_up".equals(status)||"heading_to_customer".equals(status))resolvedOffer=true;
                   if(!"offered".equals(status))continue;
                   long expiry;
                   if(row.has("attempt_expires_at")&&!row.isNull("attempt_expires_at"))expiry=iso(row.optString("attempt_expires_at"));
                   else expiry=iso(row.optString("offered_at"))+45000L;
-                  if(expiry>now)pending=true;
+                  if(expiry>now){pending=true;alertUntil=Math.max(alertUntil,expiry);}
                 }
-                if(pending)startAlert();else stopAlert();
+                if(pending)startAlert();else if(resolvedOffer||now>=alertUntil)stopAlert();
                 if(!activeTask&&!isOnShift()){sendPresence(false);stopTracking();}
-              }catch(Exception e){stopAlert();}
+              }catch(Exception e){if(System.currentTimeMillis()>=alertUntil)stopAlert();}
             }
             private boolean isOnShift(){
               try{
@@ -287,7 +310,7 @@ jobs:
               ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(ALERT_ID,n);
             }
             private void stopAlert(){
-              if(alerting){alerting=false;try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}}
+              if(alerting){alerting=false;alertUntil=0L;try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}}
               ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(ALERT_ID);
             }
             private String requestRpc(String rpc,String body)throws Exception{
@@ -320,13 +343,13 @@ jobs:
             }
             private void stopTracking(){
               try{if(locationManager!=null)locationManager.removeUpdates(this);}catch(Exception ignored){}
-              if(poller!=null)handler.removeCallbacks(poller);stopAlert();
+              if(poller!=null)handler.removeCallbacks(poller);stopAlert();clearLocationWarning();
               getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("tracking",false).remove("access_token").remove("refresh_token").apply();
               stopForeground(true);stopSelf();
             }
             @Override public void onDestroy(){
               try{if(locationManager!=null)locationManager.removeUpdates(this);}catch(Exception ignored){}
-              if(poller!=null)handler.removeCallbacks(poller);stopAlert();io.shutdownNow();super.onDestroy();
+              if(poller!=null)handler.removeCallbacks(poller);stopAlert();clearLocationWarning();io.shutdownNow();super.onDestroy();
             }
             @Override public android.os.IBinder onBind(Intent intent){return null;}
           }
