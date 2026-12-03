@@ -214,7 +214,7 @@ jobs:
               }catch(Exception e){markUnavailable();}
             }
             @Override public void onLocationChanged(Location location){
-              if(location==null)return;
+              if(location==null||!LocationManager.GPS_PROVIDER.equals(location.getProvider()))return;
               try{if(!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)){showLocationWarning();markUnavailable();return;}}catch(Exception e){showLocationWarning();markUnavailable();return;}
               lat=location.getLatitude();lng=location.getLongitude();clearLocationWarning();
               ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(TRACKING_ID,notification("موقعك يعمل — تتم مشاركته أثناء التوفر أو المهمة"));
