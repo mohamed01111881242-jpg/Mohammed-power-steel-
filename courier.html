@@ -418,6 +418,18 @@ async function loadFreeCourierTasks(){
   const next=st==='accepted'?['heading_to_pickup','التوجه للاستلام']:st==='heading_to_pickup'?['picked_up','تأكيد استلام الطرد']:st==='picked_up'?['heading_to_customer','بدء التوجه للمستلم']:st==='heading_to_customer'?['delivered','تأكيد التسليم']:null;
   return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'طلب توصيل')+'</strong><span class="pill">'+esc(({offered:'مطلوب ردك الآن',accepted:'قبلت المهمة',declined:'اعتذار',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للمستلم',delivered:'تم التسليم',failed:'تعذر التنفيذ'}[st]||st))+'</span></div><p><b>المنطقة:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+(st==='offered'?'<div class="notice">⏱ متبقي '+remaining+' ثانية للقبول أو الاعتذار. سيصدر تنبيه متكرر أثناء المهلة ما دامت الصفحة تعمل.</div><div class="actions"><button data-free-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-free-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+(next?'<div class="actions"><button data-free-next="'+next[0]+'" data-id="'+esc(t.assignment_id)+'">'+next[1]+'</button><button class="light" data-free-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button></div>':'')+'</article>';
  }).join(''):'<div class="empty">لا توجد مهام مسندة إليك حاليًا. حافظ على تفعيل الموقع والتوفر لاستقبال الطلبات.</div>';
+ for(const task of freeCourierTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status))){
+  const info=document.getElementById('free-courier-route-info-'+task.delivery_request_id);if(!info)continue;
+  try{
+   const {data:route,error:routeError}=await db.rpc('get_platform_courier_route',{p_delivery_request_id:task.delivery_request_id});
+   if(routeError||!route?.length||route[0].pickup_latitude==null){info.textContent='موقع الاستلام غير متاح لهذه المهمة حاليًا.';continue;}
+   const row=route[0],pickup={lat:Number(row.pickup_latitude),lng:Number(row.pickup_longitude)};
+   const drop=row.destination_visible&&row.dropoff_latitude!=null?{lat:Number(row.dropoff_latitude),lng:Number(row.dropoff_longitude)}:null;
+   const here=await MaarefRouting.getCurrentPosition(),target=drop||pickup;
+   const mounted=await MaarefRouting.mountMap('free-courier-map-'+task.delivery_request_id,{current:here,pickup,dropoff:drop,from:here,to:target,zoom:13,height:'220px'});
+   info.textContent=mounted?.route?'المسافة التقديرية: '+mounted.route.distanceKm.toFixed(1)+' كم · '+Math.ceil(mounted.route.durationMinutes)+' دقيقة تقريبًا.':'تم تحديد موقع المهمة؛ تعذر حساب الطريق الآن.';
+  }catch(err){info.textContent='تعذر تحميل الخريطة: '+err.message;}
+ }
 }
 async function loadFreeCourierWorkspace(){
  const host=$('#freeCourierStatus');if(!host||!user)return;
@@ -428,7 +440,7 @@ async function loadFreeCourierWorkspace(){
  $('#freeCourierControls').classList.toggle('hidden',!freeCourierProfile||freeCourierProfile.approval_status!=='approved');
  if(!freeCourierProfile){
   host.textContent=orgs.length?'هذا الحساب مرتبط بشركة توصيل؛ لا يمكن تشغيله كمندوب حر في الوقت نفسه. يمكنك استخدام حساب مستقل للتسجيل الحر.':'سجّل بياناتك للانضمام إلى فريق المندوبين الأحرار. ستراجع إدارة معارف الطلب قبل تفعيل استقبال المهام.';
-  await loadCourierJoinData().catch(()=>{});return;
+  return;
  }
  const labels={pending:'طلبك قيد مراجعة إدارة معارف. لن تستقبل مهام قبل الاعتماد.',approved:'تم اعتمادك ضمن فريق معارف. فعّل التوفر بعد السماح للموقع.',suspended:'حسابك موقوف مؤقتًا. تواصل مع إدارة معارف.',rejected:'لم تتم الموافقة على الطلب. راجع إدارة معارف.'};
  host.textContent=labels[freeCourierProfile.approval_status]||freeCourierProfile.approval_status;
