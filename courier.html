@@ -54,6 +54,23 @@ button:active:not(:disabled){transform:translateY(0)}
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
 <section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">أنشئ حسابك مرة واحدة، ثم استعرض شركات التوصيل المتاحة وأرسل طلب الانضمام للشركة التي تناسبك.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
 <div id="workspace" class="hidden">
+<section class="card" id="jobOrganizationsPanel">
+ <div class="top"><div><h3>فرص العمل في الشركات والورش</h3><p class="muted">استعرض الجهات التي تتيح الانضمام كموظف أو عامل، وأرسل طلبك مباشرة.</p></div><button type="button" class="light" id="refreshJobOrganizations">↻ تحديث</button></div>
+ <div id="openJobOrganizations" class="grid">جارٍ تحميل فرص العمل...</div>
+ <form id="jobApplicationForm" class="card hidden">
+  <h4>طلب الانضمام إلى جهة عمل</h4><p id="jobOrganizationName" class="muted"></p><input type="hidden" id="jobOrganizationId">
+  <div class="grid">
+   <label class="field">المسمى الوظيفي المطلوب<input id="jobTitle" maxlength="120" placeholder="عامل، فني، مشرف، سائق"></label>
+   <label class="field">الاسم بالكامل<input id="jobApplicantName" required maxlength="120"></label>
+   <label class="field">رقم الهاتف<input id="jobApplicantPhone" type="tel" maxlength="30"></label>
+   <label class="field">سنوات الخبرة<input id="jobExperience" type="number" min="0" max="60" step="0.5"></label>
+  </div>
+  <label class="field">المهارات والخبرات<input id="jobSkills" maxlength="500" placeholder="لحام، تشغيل معادن، إدارة..."></label>
+  <label class="field">رسالة لصاحب العمل<textarea id="jobNote" maxlength="1200" rows="3"></textarea></label>
+  <div class="actions"><button type="submit" id="sendJobApplication">إرسال طلب التوظيف</button><button type="button" class="light" id="cancelJobApplication">إلغاء</button></div>
+  <div id="jobApplicationStatus" class="notice hidden"></div>
+ </form>
+</section>
 <section class="card" id="joinCompaniesPanel">
  <div class="top"><div><h3>الشركات المتاحة للانضمام</h3><p class="muted">اختر شركة توصيل مناسبة وأرسل طلبك مباشرة. ستصلك نتيجة المراجعة هنا وفي الإشعارات.</p></div><button type="button" class="light" id="refreshJoinCompanies">↻ تحديث</button></div>
  <div id="availableDeliveryCompanies" class="grid"><div class="empty">جارٍ تحميل الشركات المتاحة...</div></div>
@@ -154,6 +171,37 @@ async function loadCourierMembershipCode(){
  host.innerHTML=(data||[]).map(m=>'<div class="top"><strong>'+esc(m.organizations?.name||'الشركة')+'</strong><code>'+esc(m.member_code||'لم يتم إنشاء كود')+'</code><button type="button" class="light" data-copy-member-code="'+esc(m.member_code||'')+'">نسخ الكود</button></div>').join('')||'لا توجد عضويات نشطة.';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy-member-code]');if(b&&b.dataset.copyMemberCode)navigator.clipboard?.writeText(b.dataset.copyMemberCode).then(()=>alert('تم نسخ الكود')).catch(()=>alert('انسخ الكود يدويًا: '+b.dataset.copyMemberCode));});
+
+async function loadOpenJobOrganizations(){
+ const host=$('#openJobOrganizations');if(!host)return;
+ const {data,error}=await db.rpc('list_open_job_organizations');
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل فرص العمل: '+esc(error.message)+'</div>';return;}
+ const labels={pending:'طلب قيد المراجعة',waitlisted:'في قائمة الانتظار',rejected:'سبق رفض طلبك — يمكنك إعادة التقديم',accepted:'تم قبولك'};
+ host.innerHTML=(data||[]).map(o=>'<article class="company-join-card"><div class="top"><strong>'+esc(o.organization_name)+'</strong><span class="pill">'+esc(o.account_type)+'</span></div><p>'+esc(o.city||'')+' · '+esc((o.service_areas||[]).join('، '))+'</p><p>'+esc(o.description||'جهة عمل على منصة معارف')+'</p>'+(o.application_status?'<p class="notice">'+(labels[o.application_status]||esc(o.application_status))+'</p>':'')+'<button type="button" data-job-org="'+esc(o.organization_id)+'" data-job-org-name="'+esc(o.organization_name)+'" data-job-status="'+esc(o.application_status||'')+'">'+(o.application_status==='pending'||o.application_status==='waitlisted'?'عرض حالة الطلب':'طلب الانضمام')+'</button></article>').join('')||'<div class="empty">لا توجد فرص عمل منشورة حاليًا.</div>';
+}
+$('#refreshJobOrganizations')?.addEventListener('click',loadOpenJobOrganizations);
+$('#cancelJobApplication')?.addEventListener('click',()=>$('#jobApplicationForm').classList.add('hidden'));
+$('#openJobOrganizations')?.addEventListener('click',e=>{
+ const b=e.target.closest('[data-job-org]');if(!b)return;
+ if(b.dataset.jobStatus==='pending'||b.dataset.jobStatus==='waitlisted'){alert('طلبك قيد المتابعة. راجع حالة الطلب في الإشعارات.');return;}
+ $('#jobOrganizationId').value=b.dataset.jobOrg;$('#jobOrganizationName').textContent='الجهة: '+b.dataset.jobOrgName;
+ $('#jobApplicationForm').classList.remove('hidden');$('#jobApplicationForm').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('#jobApplicationForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const exp=$('#jobExperience').value.trim(),btn=$('#sendJobApplication');
+ if(exp!==''&&(+exp<0||+exp>60)){alert('سنوات الخبرة يجب أن تكون بين صفر و60.');return;}
+ btn.disabled=true;
+ const {error}=await db.rpc('submit_organization_job_application',{
+  p_organization_id:$('#jobOrganizationId').value,p_job_title:$('#jobTitle').value.trim(),
+  p_applicant_name:$('#jobApplicantName').value.trim(),p_applicant_phone:$('#jobApplicantPhone').value.trim(),
+  p_applicant_note:$('#jobNote').value.trim(),p_experience_years:exp===''?null:Number(exp),
+  p_skills:$('#jobSkills').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,30)
+ });
+ if(error){$('#jobApplicationStatus').textContent='تعذر إرسال الطلب: '+error.message;$('#jobApplicationStatus').classList.remove('hidden');}
+ else{$('#jobApplicationStatus').textContent='تم إرسال طلبك بنجاح. ستصلك نتيجة المراجعة في الإشعارات.';$('#jobApplicationStatus').classList.remove('hidden');e.currentTarget.reset();$('#jobApplicationForm').classList.add('hidden');await loadOpenJobOrganizations();}
+ btn.disabled=false;
+});
+
 async function loadCourierJoinData(){
  const companiesHost=$('#availableDeliveryCompanies'),historyHost=$('#myCourierApplications');
  const [companies,history]=await Promise.all([
@@ -174,7 +222,7 @@ async function loadOrgs(){
  if(error){authMsg('تعذر تحميل عضوياتك: '+error.message,true);return;}
  orgs=(data||[]).filter(x=>x.member_role==='staff').map(x=>x.organizations).filter(x=>x&&x.account_type==='delivery_company');
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
- await loadCourierJoinData();
+ await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations()]);
  const hasCompany=orgs.length>0;
  $('#courierOperations').classList.toggle('hidden',!hasCompany);
  if(!hasCompany){authMsg('حسابك جاهز. اختر شركة من القائمة وأرسل طلب الانضمام.');return;}
