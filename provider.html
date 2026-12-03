@@ -302,7 +302,7 @@ async function loadOrganizationJobApplications(){
  const failure=results.find(r=>r.error);
  if(failure&&!rows.length){host.innerHTML='<div class="notice">تعذر تحميل الطلبات: '+esc(failure.error.message)+'</div>';return;}
  const labels={pending:'طلب جديد',waitlisted:'قائمة الانتظار',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'};
- host.innerHTML=rows.map(a=>'<article class="application-card"><div class="head"><strong>'+esc(a.applicant_name||a.email||'متقدم')+'</strong><span class="pill">'+(labels[a.status]||esc(a.status))+'</span></div><div class="application-meta"><span class="pill">'+esc(a.organization_name)+'</span><span class="pill">'+esc(a.job_title||'وظيفة عامة')+'</span><span class="pill">خبرة: '+(a.experience_years==null?'غير محددة':Number(a.experience_years)+' سنة')+'</span></div><p>'+esc(a.email||'')+(a.applicant_phone?' · '+esc(a.applicant_phone):'')+'</p><p>'+esc(a.applicant_note||'لا توجد رسالة.')+'</p><p class="muted">المهارات: '+esc((a.skills||[]).join('، ')||'لم تحدد')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.organization_note?'<p class="notice">'+esc(a.organization_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<div class="application-actions"><button type="button" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="accepted">قبول وتوظيف</button><button type="button" class="light" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="waitlisted">انتظار</button><button type="button" class="light" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="rejected">رفض</button></div>':'')+'</article>').join('')||'<div class="empty">لا توجد طلبات توظيف حتى الآن.</div>';
+ host.innerHTML=(failures.length?'<div class="notice">تنبيه: تعذر تحميل بيانات '+failures.map(x=>esc(x.company)).join('، ')+' — '+failures.map(x=>esc(x.error.message)).join(' | ')+'</div>':'')+rows.map(a=>'<article class="application-card"><div class="head"><strong>'+esc(a.applicant_name||a.email||'متقدم')+'</strong><span class="pill">'+(labels[a.status]||esc(a.status))+'</span></div><div class="application-meta"><span class="pill">'+esc(a.organization_name)+'</span><span class="pill">'+esc(a.job_title||'وظيفة عامة')+'</span><span class="pill">خبرة: '+(a.experience_years==null?'غير محددة':Number(a.experience_years)+' سنة')+'</span></div><p>'+esc(a.email||'')+(a.applicant_phone?' · '+esc(a.applicant_phone):'')+'</p><p>'+esc(a.applicant_note||'لا توجد رسالة.')+'</p><p class="muted">المهارات: '+esc((a.skills||[]).join('، ')||'لم تحدد')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.organization_note?'<p class="notice">'+esc(a.organization_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<div class="application-actions"><button type="button" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="accepted">قبول وتوظيف</button><button type="button" class="light" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="waitlisted">انتظار</button><button type="button" class="light" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="rejected">رفض</button></div>':'')+'</article>').join('')||'<div class="empty">لا توجد طلبات توظيف حتى الآن.</div>';
 }
 $('#refreshOrganizationJobApplications')?.addEventListener('click',loadOrganizationJobApplications);
 document.addEventListener('click',async e=>{
@@ -324,8 +324,8 @@ async function loadCompanyCourierApplications(){
  host.innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';
  const results=await Promise.all(companies.map(o=>db.rpc('list_delivery_company_applications',{p_organization_id:o.id})));
  const rows=results.flatMap((r,i)=>(r.data||[]).map(a=>({...a,company_name:companies[i].name,organization_id:companies[i].id})));
- const failures=results.filter(r=>r.error);
- if(failures.length&&!rows.length){host.innerHTML='<div class="notice">تعذر تحميل الطلبات: '+esc(failures[0].error.message)+'</div>';return;}
+ const failures=results.map((r,i)=>r.error?{company:companies[i].name,error:r.error}:null).filter(Boolean);
+ if(failures.length&&!rows.length){host.innerHTML='<div class="notice"><strong>تعذر تحميل طلبات بعض الشركات</strong><p>'+failures.map(x=>esc(x.company)+': '+esc(x.error.message)).join('<br>')+'</p><button type="button" class="light" onclick="loadCompanyCourierApplications()">إعادة المحاولة</button></div>';return;}
  const labels={pending:'طلب جديد',waitlisted:'قائمة الانتظار',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'};
  host.innerHTML=rows.map(a=>'<article class="application-card"><div class="head"><strong>'+esc(a.full_name||a.email||'مندوب')+'</strong><span class="pill">'+(labels[a.status]||esc(a.status))+'</span></div><div class="application-meta"><span class="pill">'+esc(a.company_name)+'</span><span class="pill">📍 '+esc(a.city||'غير محدد')+'</span><span class="pill">مركبة: '+esc(a.vehicle_type||'غير محددة')+'</span><span class="pill">خبرة: '+(a.experience_years==null?'غير محددة':Number(a.experience_years)+' سنة')+'</span></div><p>'+esc(a.email||'')+(a.phone?' · '+esc(a.phone):'')+'</p><p>'+esc(a.applicant_note||'لا توجد رسالة من المندوب.')+'</p><p class="muted">مناطق العمل: '+esc((a.service_areas||[]).join('، ')||'لم يحدد')+' · تاريخ الطلب: '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.company_note?'<p class="notice">ملاحظتك السابقة: '+esc(a.company_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<div class="application-actions"><button type="button" data-review-courier-application="'+esc(a.application_id)+'" data-decision="accepted">قبول وانضمام</button><button type="button" class="light" data-review-courier-application="'+esc(a.application_id)+'" data-decision="waitlisted">قائمة الانتظار</button><button type="button" class="light" data-review-courier-application="'+esc(a.application_id)+'" data-decision="rejected">رفض</button></div>':'')+'</article>').join('')||'<div class="empty">لا توجد طلبات انضمام حتى الآن.</div>';
 }
@@ -589,13 +589,31 @@ document.addEventListener('click',async e=>{
  const reviewApplication=e.target.closest('[data-review-courier-application]');
  if(reviewApplication){
   const decision=reviewApplication.dataset.decision;
-  const note=decision==='rejected'?prompt('اكتب سبب الرفض ليظهر للمندوب:',''):prompt('ملاحظة للمندوب (اختياري):','');
-  if(note===null)return;
-  reviewApplication.disabled=true;
-  const {data,error}=await db.rpc('review_delivery_company_application',{p_application_id:reviewApplication.dataset.reviewCourierApplication,p_decision:decision,p_company_note:note});
-  if(error){alert('تعذر حفظ القرار: '+error.message);reviewApplication.disabled=false;return;}
-  alert(decision==='accepted'?'تم قبول المندوب وإضافته إلى فريق الشركة.':decision==='waitlisted'?'تم وضع الطلب في قائمة الانتظار.':'تم رفض الطلب وإبلاغ المندوب.');
-  await loadDeliveryDispatch();
+  const actionLabel=decision==='accepted'?'قبول المندوب وإضافته إلى فريق الشركة':decision==='waitlisted'?'وضع الطلب في قائمة الانتظار':'رفض الطلب';
+  if(!confirm('تأكيد '+actionLabel+'؟'))return;
+  let note='';
+  if(decision==='rejected'){
+   note=prompt('اكتب سبب الرفض ليظهر للمندوب:','');
+   if(note===null)return;
+  }else if(decision==='waitlisted'){
+   note=prompt('ملاحظة للمندوب (اختياري):','');
+   if(note===null)return;
+  }
+  const card=reviewApplication.closest('.application-card');
+  const actionButtons=card?.querySelectorAll('button[data-review-courier-application]')||[reviewApplication];
+  actionButtons.forEach(button=>button.disabled=true);
+  reviewApplication.textContent='جارٍ تنفيذ القرار...';
+  try{
+   const {data,error}=await db.rpc('review_delivery_company_application',{p_application_id:reviewApplication.dataset.reviewCourierApplication,p_decision:decision,p_company_note:note});
+   if(error)throw error;
+   if(!data?.success)throw new Error('لم يؤكد النظام حفظ القرار. حدّث الطلبات وحاول مرة أخرى.');
+   alert(decision==='accepted'?'تم قبول المندوب وإضافته إلى فريق الشركة. أصبح متاحًا للتفعيل من لوحة المندوب.':decision==='waitlisted'?'تم وضع الطلب في قائمة الانتظار.':'تم رفض الطلب وإبلاغ المندوب.');
+   await Promise.all([loadCompanyCourierApplications(),loadDeliveryDispatch()]);
+  }catch(error){
+   alert('تعذر تنفيذ القرار: '+(error?.message||'خطأ غير معروف')+'\nلم يتم تغيير حالة الطلب.');
+   actionButtons.forEach(button=>button.disabled=false);
+   reviewApplication.textContent=decision==='accepted'?'قبول وانضمام':decision==='waitlisted'?'قائمة الانتظار':'رفض';
+  }
   return;
  }
 
