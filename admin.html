@@ -425,7 +425,7 @@ async function loadExecutiveDashboard(){
 
 
 async function loadLiveOperationsMonitor(){
- const metrics=$('#liveOperationsMetrics'),alerts=$('#liveOperationsAlerts'),assignmentsHost=$('#liveDeliveryAssignments'),updated=$('#liveOperationsUpdated');
+ const metrics=$('#liveOperationsMetrics'),alerts=$('#liveOperationsAlerts'),assignmentsHost=$('#liveDeliveryAssignments'),updated=$('#liveOperationsUpdated'),freeCouriersHost=$('#platformFreeCourierAdminList');
  if(!metrics||!cloudUser)return;
  metrics.innerHTML='<div class="empty">جارٍ تحديث مؤشرات التشغيل...</div>';
  const specs=[
@@ -435,10 +435,10 @@ async function loadLiveOperationsMonitor(){
   ['organizations',()=>cloud.from('organizations').select('id,name,account_type,city').limit(400)],
   ['profiles',()=>cloud.from('profiles').select('id,full_name').limit(400)]
  ];
- const results=await Promise.all(specs.map(async([key,query])=>({key,...await query()})));
+ const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))()]);
  const data={},errors=[];
  results.forEach(x=>{data[x.key]=x.data||[];if(x.error)errors.push(x.key+': '+x.error.message);});
- const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[];
+ const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[];
  const now=Date.now(),fresh=p=>p.last_seen_at&&now-new Date(p.last_seen_at).getTime()<=180000;
  const available=presence.filter(p=>p.is_available&&fresh(p)).length;
  const stale=presence.filter(p=>p.is_available&&!fresh(p)).length;
@@ -451,7 +451,7 @@ async function loadLiveOperationsMonitor(){
   ['طلبات مفتوحة',fmt(openRequests.length),'📋','من أحدث 120 طلبًا'],
   ['مهام توصيل نشطة',fmt(activeTasks.length),'🚚','تشمل المهام المعروضة والمقبولة والجارية'],
   ['مندوبون متاحون بموقع حديث',fmt(available),'🟢','آخر تحديث موقع خلال 3 دقائق'],
-  ['عروض مهام تنتظر ردًا',fmt(waitingTasks.length),'⏳','مهام بحالة offered']
+  ['عروض مهام تنتظر ردًا',fmt(waitingTasks.length),'⏳','مهام بحالة offered'],\n   ['مندوبون أحرار معتمدون',fmt(freeCouriers.filter(c=>c.approval_status==='approved').length),'⭐','تابعون مباشرة لإدارة معارف']
  ];
  metrics.innerHTML=tiles.map(x=>'<div class="metric mrf-ops-metric"><div class="metric-top"><span>'+x[0]+'</span><span class="metric-icon">'+x[2]+'</span></div><div class="metric-value">'+x[1]+'</div><div class="metric-note">'+x[3]+'</div></div>').join('');
  const orgName=id=>orgs.find(o=>o.id===id)?.name||'شركة توصيل';
@@ -476,6 +476,15 @@ async function loadLiveOperationsMonitor(){
  updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+tasks.length+' مهمة في أحدث البيانات'+(errors.length?' · توجد استعلامات لم تكتمل':'');
 }
 $('#refreshLiveOperations')?.addEventListener('click',loadLiveOperationsMonitor);
+$('#platformFreeCourierAdminList')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-free-courier-review]');if(!b)return;
+ const decision=b.dataset.freeCourierReview;
+ const note=decision==='suspended'?prompt('سبب الإيقاف (اختياري):')||'مراجعة الإدارة':'';
+ if(decision==='rejected'&&!confirm('تأكيد رفض طلب هذا المندوب؟'))return;
+ if(decision==='approved'&&!confirm('تأكيد اعتماد هذا المندوب ضمن فريق معارف؟'))return;
+ b.disabled=true;const {error}=await cloud.rpc('admin_review_platform_courier',{p_user_id:b.dataset.user,p_decision:decision,p_note:note});
+ if(error)alert('تعذر تنفيذ القرار: '+error.message);else await loadLiveOperationsMonitor();
+});
 
 async function loadMaarefAiReport(){
  const host=$('#maarefAiReport');if(!host||!cloudUser)return;
