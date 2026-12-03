@@ -440,8 +440,10 @@ async function loadLiveOperationsMonitor(){
  results.forEach(x=>{data[x.key]=x.data||[];if(x.error)errors.push(x.key+': '+x.error.message);});
  const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[],freeCourierPayouts=data.freeCourierPayouts||[],freeDeliveryTasks=data.freeDeliveryTasks||[];
  const now=Date.now(),fresh=p=>p.last_seen_at&&now-new Date(p.last_seen_at).getTime()<=180000;
- const available=presence.filter(p=>p.is_available&&fresh(p)).length;
- const stale=presence.filter(p=>p.is_available&&!fresh(p)).length;
+ const freeAvailable=freeCouriers.filter(c=>c.approval_status==='approved'&&c.is_available&&fresh(c)).length;
+ const freeStale=freeCouriers.filter(c=>c.is_available&&!fresh(c)).length;
+ const available=presence.filter(p=>p.is_available&&fresh(p)).length+freeAvailable;
+ const stale=presence.filter(p=>p.is_available&&!fresh(p)).length+freeStale;
  const openRequests=requests.filter(r=>r.status==='open');
  const activeTasks=tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));
  const activeFreeTasks=freeDeliveryTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));
@@ -451,7 +453,8 @@ async function loadLiveOperationsMonitor(){
  const tiles=[
   ['طلبات مفتوحة',fmt(openRequests.length),'📋','من أحدث 120 طلبًا'],
   ['مهام توصيل نشطة',fmt(activeTasks.length+activeFreeTasks.length),'🚚','تشمل الشركات والمندوبين الأحرار'],
-  ['مندوبون متاحون بموقع حديث',fmt(available),'🟢','آخر تحديث موقع خلال 3 دقائق'],
+  ['مندوبون متاحون بموقع حديث',fmt(available),'🟢','الشركات ومعارف الحر — آخر تحديث خلال 3 دقائق'],
+  ['مندوبو معارف الحر المتاحون',fmt(freeAvailable),'⭐','مستقلون ومعتمدون وموقعهم حديث'],
   ['عروض مهام تنتظر ردًا',fmt(waitingTasks.length+freeDeliveryTasks.filter(t=>t.status==='offered').length),'⏳','مهام الشركات ومعارف الحر'],
    ['مندوبون أحرار معتمدون',fmt(freeCouriers.filter(c=>c.approval_status==='approved').length),'⭐','تابعون مباشرة لإدارة معارف']
  ];
@@ -463,7 +466,7 @@ async function loadLiveOperationsMonitor(){
  const oldOpen=openRequests.filter(r=>now-new Date(r.created_at).getTime()>30*60*1000);
  if(oldOpen.length)alertsList.push({level:'warn',title:oldOpen.length+' طلب مفتوح منذ أكثر من 30 دقيقة',body:'راجع التغطية والعروض وسرعة استجابة الشركات.'});
  if(!available)alertsList.push({level:'critical',title:'لا يوجد مندوب متاح بموقع حديث',body:'لا يمكن اعتبار المندوب متاحًا للتوزيع حتى يفعّل التوفر ومشاركة الموقع من تطبيقه.'});
- if(stale)alertsList.push({level:'warn',title:stale+' مندوب متاح لكن موقعه قديم',body:'آخر تحديث للموقع تجاوز 3 دقائق؛ لا تعتمد عليه في التوزيع قبل تحديث موقعه.'});
+ if(stale)alertsList.push({level:'warn',title:stale+' مندوب متاح لكن موقعه قديم',body:'يشمل مناديب الشركات ومعارف الحر؛ آخر تحديث تجاوز 3 دقائق ولا يتم ترشيحهم حتى تحديث الموقع.'});
  const expiredOffers=waitingTasks.filter(t=>t.offered_at&&now-new Date(t.offered_at).getTime()>45*1000);
  if(expiredOffers.length)alertsList.push({level:'warn',title:expiredOffers.length+' مهمة معروضة تجاوزت 45 ثانية',body:'تحقق من تشغيل مهمة التوزيع الدوري وسجل المحاولات.'});
  if(errors.length)alertsList.push({level:'critical',title:'تعذر تحميل بعض بيانات المراقبة',body:errors.join(' | ')});
