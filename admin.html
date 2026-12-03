@@ -598,7 +598,7 @@ function renderOwnerOrganizationControls(){
  $('#ownerOrgCount').textContent='إجمالي الأنشطة: '+ownerManagedOrganizations.length+' · المعروض في القسم: '+filtered.length;
  document.querySelectorAll('[data-owner-section]').forEach(b=>b.classList.toggle('active',b.dataset.ownerSection===ownerOrgSection));
  host.innerHTML=filtered.length?filtered.map(o=>'<button type="button" data-owner-select-org="'+safeText(o.id)+'" class="'+(ownerSelectedOrgId===o.id?'active':'')+'"><strong>'+safeText(o.name)+'</strong><small>'+ownerOrgTypeLabel(o.account_type)+' · '+safeText(o.city||'منطقة غير محددة')+'</small></button>').join(''):empty('لا توجد أنشطة في هذا القسم.');
- let selected=ownerManagedOrganizations.find(o=>o.id===ownerSelectedOrgId);
+ let selected=filtered.find(o=>o.id===ownerSelectedOrgId);
  if(!selected&&filtered.length){selected=filtered[0];ownerSelectedOrgId=selected.id;}
  if(!selected){detail.innerHTML=empty('لا توجد شركة محددة. اختر قسمًا آخر أو امسح البحث.');return;}
  host.querySelectorAll('[data-owner-select-org]').forEach(b=>b.classList.toggle('active',b.dataset.ownerSelectOrg===selected.id));
