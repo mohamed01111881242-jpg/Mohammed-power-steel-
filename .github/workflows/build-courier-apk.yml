@@ -139,6 +139,7 @@ jobs:
           import android.app.*;
           import android.content.*;
           import android.location.*;
+          import android.net.Uri;
           import android.media.*;
           import android.os.*;
           import android.provider.Settings;
