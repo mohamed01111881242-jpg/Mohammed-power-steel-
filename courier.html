@@ -199,7 +199,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 window.MAAREF_AI_DB=db;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,orgs=[],tasks=[],availabilityEnabled=false;
+let user=null,orgs=[],tasks=[],availabilityEnabled=false,locationStatus='لم يتم تفعيل مشاركة الموقع';
 function authMsg(t,bad=false){$('#authStatus').textContent=t;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 const courierWeekdays=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function renderCourierHours(){
@@ -234,6 +234,18 @@ async function loadCourierAiReport(){
  host.innerHTML=items.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+Number(x[1]||0).toLocaleString('ar-EG')+'</div></div>').join('');
 }
 $('#refreshCourierReport')?.addEventListener('click',loadCourierAiReport);
+async function syncCourierPresenceState(){
+ const orgId=$('#orgSelect')?.value;if(!orgId||!user)return;
+ const {data,error}=await db.from('delivery_courier_presence').select('is_available,last_seen_at,current_latitude,current_longitude').eq('organization_id',orgId).eq('user_id',user.id).maybeSingle();
+ if(error){availabilityEnabled=false;locationStatus='تعذر التحقق من الموقع؛ أعد تفعيل التوفر';}
+ else{
+  const fresh=!!data?.last_seen_at&&(Date.now()-new Date(data.last_seen_at).getTime())<=180000;
+  const hasPoint=data?.current_latitude!=null&&data?.current_longitude!=null;
+  availabilityEnabled=!!data?.is_available&&fresh&&hasPoint;
+  locationStatus=availabilityEnabled?'الموقع محدث وآخر مشاركة خلال 3 دقائق':(data?.is_available?'الموقع قديم؛ أعد تفعيل التوفر':'فعّل التوفر واسمح بمشاركة الموقع');
+ }
+ $('#availabilityText').textContent=availabilityEnabled?'متاح لاستقبال المهام':'غير متاح';updateCourierCommandHub();
+}
 async function loadCourierMembershipCode(){
  const host=$('#courierMembershipCode');if(!host||!orgs.length){if(host)host.textContent='سيظهر كودك بعد قبولك في شركة.';return;}
  host.innerHTML=orgs.map(m=>'<div class="top"><strong>'+esc(m.name||'الشركة')+'</strong><code>'+esc(m.member_code||'لم يتم إنشاء كود')+'</code><button type="button" class="light" data-copy-member-code="'+esc(m.member_code||'')+'">نسخ الكود</button></div>').join('');
@@ -294,7 +306,7 @@ function updateCourierCommandHub(){
  set('courierCommandTasks',active+' / 2');
  set('courierCommandCode',company?.member_code||'غير متاح');
  set('courierCommandState',availabilityEnabled?'● متاح لاستقبال المهام':'● غير متاح حاليًا');
- set('courierCommandLocation',availabilityEnabled?'المشاركة مفعّلة':'في انتظار تفعيل الموقع');
+ set('courierCommandLocation',locationStatus);
 }
 async function loadOrgs(){
  const {data,error}=await db.rpc('list_my_delivery_company_memberships');
@@ -321,7 +333,7 @@ async function loadOrgs(){
  }
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  $('#authMsg')?.classList.add('hidden');
- await Promise.all([loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
+ await Promise.all([syncCourierPresenceState(),loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
 }
 $('#courierCommandGoTasks')?.addEventListener('click',()=>document.getElementById('courier-tasks')?.scrollIntoView({behavior:'smooth',block:'start'}));
 $('#courierCommandGoWallet')?.addEventListener('click',()=>document.getElementById('courier-wallet')?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -376,7 +388,7 @@ async function setAvailability(on){
  if(on){const [companyOpen,shiftOpen]=await Promise.all([db.rpc('is_organization_open_now',{p_organization_id:orgId}),db.rpc('is_courier_scheduled_now',{p_organization_id:orgId,p_courier_user_id:user.id})]);if(companyOpen.error||shiftOpen.error){alert('تعذر التحقق من ساعات العمل.');return;}if(!companyOpen.data||!shiftOpen.data){alert('لا يمكنك تفعيل التوفر الآن: تحقق من ساعات شركة التوصيل وجدول ورديتك.');return;}const {data:leaves,error:leaveError}=await db.rpc('list_my_courier_leave_requests',{p_organization_id:orgId});if(leaveError){alert('تعذر التحقق من الإجازات: '+leaveError.message);return;}const now=Date.now();if((leaves||[]).some(x=>['approved','active'].includes(x.status)&&new Date(x.starts_at).getTime()<=now&&new Date(x.ends_at).getTime()>now)){alert('لديك إجازة أو إيقاف معتمد نشط الآن.');return;}try{pos=await getLocation();}catch(e){alert('اسمح للموقع بالوصول إلى موقعك لتفعيل التوفر: '+e.message);return;}}
  const {error}=await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
  if(error){alert('تعذر تحديث حالتك: '+error.message);return;}
- availabilityEnabled=on;$('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';updateCourierCommandHub();alert(on?'تم تفعيل التوفر وتحديث موقعك. سيحدّث النظام موقعك كل دقيقة أثناء فتح البوابة.':'تم إيقاف استقبال المهام.');
+ availabilityEnabled=on;locationStatus=on?'تم تحديث موقعك بنجاح':'تم إيقاف مشاركة الموقع';$('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';updateCourierCommandHub();alert(on?'تم تفعيل التوفر وتحديث موقعك. سيحدّث النظام موقعك كل دقيقة أثناء فتح البوابة.':'تم إيقاف استقبال المهام.');
 }
 
 async function courierHeartbeat(){
@@ -388,7 +400,7 @@ async function courierHeartbeat(){
   if(companyOpen.error||shiftOpen.error||leaveResult.error||!companyOpen.data||!shiftOpen.data||onLeave){await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;$('#availabilityText').textContent='غير متاح';updateCourierCommandHub();return;}
   const pos=await getLocation();
   await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
- }catch(e){console.warn('Courier location heartbeat unavailable',e);}
+ }catch(e){console.warn('Courier location heartbeat unavailable',e);await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;locationStatus='تعذر تحديث موقعك؛ أعد السماح للموقع ثم فعّل التوفر';$('#availabilityText').textContent='غير متاح';updateCourierCommandHub();}
 }
 function statusAction(a){
  if(a==='accepted')return ['heading_to_pickup','توجه إلى نقطة الاستلام'];
