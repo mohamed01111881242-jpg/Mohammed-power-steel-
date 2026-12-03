@@ -30,8 +30,8 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
-  const model = Deno.env.get("OPENAI_MODEL");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey || !openAiKey?.trim() || !model?.trim()) {
+  const model = Deno.env.get("OPENAI_MODEL")?.trim() || "gpt-4.1-mini";
+  if (!supabaseUrl || !anonKey || !serviceRoleKey || !openAiKey?.trim()) {
     return json({ error: "مساعد معارف غير مكتمل الإعداد: يلزم ضبط OPENAI_API_KEY وOPENAI_MODEL وأسرار Supabase من إعدادات الوظيفة.", code: "ai_not_configured" }, 503);
   }
 
