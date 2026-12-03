@@ -42,7 +42,7 @@ button:active:not(:disabled){transform:translateY(0)}
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav">
-<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="organizations">▦ الشركات والورش</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="settings">⚙ الإعدادات</button>
+<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="settings">⚙ الإعدادات</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
@@ -82,13 +82,14 @@ button:active:not(:disabled){transform:translateY(0)}
 <div class="field"><label>نوع الحساب</label><select name="type" required><option value="">اختر النوع</option><option value="company">شركة</option><option value="contractor">مقاول</option><option value="workshop">ورشة</option><option value="factory">مصنع</option><option value="professional">مهني / صنايعي</option><option value="supplier">مورد</option><option value="restaurant">مطعم</option><option value="delivery_company">شركة توصيل</option><option value="customer">عميل</option></select></div>
 <div class="field"><label>اسم النشاط / الشخص</label><input name="name" required></div><div class="field"><label>رقم الهاتف / واتساب</label><input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx"></div><div class="field"><label>المحافظة والمنطقة</label><input name="city" required placeholder="مثال: العبور - القليوبية"></div>
 <div class="field full"><label>التخصص والخدمات</label><textarea name="specialty" required placeholder="مثال: أبواب حديد، مقاولات، CNC، توريد خامات..."></textarea></div><div class="field full"><button type="submit">حفظ النشاط</button></div></form></div>
-<div id="orgList" class="list"></div>
-<div class="card" id="ownerOrgControlPanel" style="margin-top:18px">
+<div class="card" id="ownerOrgControlPanel" style="margin:14px 0">
  <div class="section-head"><div><h3>إدارة المالك الكاملة للشركات والأنشطة</h3><p class="muted">تعديل بيانات النشاط والمنطقة والتخصصات، إدارة الباقات والأعضاء والصلاحيات.</p></div><button type="button" class="btn-light" id="ownerOrgRefresh">↻ تحديث الشركات</button></div>
  <div class="field"><label for="ownerOrgSearch">بحث باسم الشركة أو المنطقة أو النوع</label><input id="ownerOrgSearch" type="search" placeholder="ابحث عن شركة أو ورشة أو مطعم أو شركة توصيل..."></div>
  <div id="ownerOrgCount" class="muted" style="margin:10px 0">سجّل دخول المالك لعرض الشركات.</div>
  <div id="ownerOrgList" class="list"><div class="empty">بيانات الشركات ستظهر هنا بعد دخول المالك.</div></div>
-</div></section>
+</div>
+<div class="section-head" style="margin-top:18px"><h3>دليل الأنشطة المسجل</h3></div>
+<div id="orgList" class="list"></div></section>
 <section class="page" id="users">
 <div class="section-head"><h2>إدارة حسابات المستخدمين</h2><button class="btn-light" type="button" id="refreshAdminUsers">↻ تحديث الحسابات</button></div>
 <div class="notice">عرض مركزي لحسابات المنصة وبياناتها الأساسية. هذه الشاشة لا تحذف الحسابات ولا توقفها؛ أي إجراء يؤثر على دخول المستخدم يحتاج مسارًا آمنًا مستقلًا.</div>
@@ -170,6 +171,7 @@ button:active:not(:disabled){transform:translateY(0)}
 </div></section>
 <section class="page" id="subscriptions">
 <div class="section-head"><h2>الاشتراكات والباقات</h2><button class="btn-light" type="button" id="refreshSubscriptionsBtn">تحديث البيانات</button></div>
+<div class="notice" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><strong>إدارة اشتراكات جميع الشركات والأعضاء</strong><br><span class="muted">التفعيل والتجديد والإلغاء وتحديد مدة الاشتراك وإدارة أعضاء كل شركة من لوحة المالك.</span></div><button type="button" onclick="go('organizations')">فتح إدارة الشركات والباقات والأعضاء ←</button></div>
 <div class="card">
 <h3>منشأتك على المنصة</h3>
 <p class="muted">اختر المنشأة التي تريد إدارة اشتراكها. كل منشأة لها اشتراك مستقل.</p>
