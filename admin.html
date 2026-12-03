@@ -247,10 +247,10 @@ async function loadSelectedSubscription(){
   subscriptionMessage('#subscriptionStatus','جارٍ فحص الاشتراك...');
   const {data,error}=await cloud.rpc('get_organization_subscription_access',{p_organization_id:orgId});
   if(error){subscriptionMessage('#subscriptionStatus','تعذر فحص الاشتراك: '+error.message+' — تأكد من تشغيل subscriptions.sql.',true);return;}
-  const labels={free:'مجاني',trialing:'حالة تجريبية قديمة',active:'نشط ومدفوع',grace:'فترة السماح',expired:'عاد إلى المجاني'};
+  const labels={free:'مجاني أساسي',trialing:'الشهر الأول مجاني — كل المميزات',active:'نشط ومدفوع',grace:'فترة السماح',expired:'انتهى الشهر المجاني / عاد إلى المجاني'};
   subscriptionMessage('#subscriptionStatus','حالة الاشتراك: '+(labels[data.status]||data.status));
   const end=data.period_end||data.access_until||null;
-  $('#subscriptionPlanDetails').textContent='الباقة الحالية: '+(data.plan_name||'مجاني')+(end?' — نهاية الفترة: '+new Date(end).toLocaleDateString('ar-EG'):'')+(data.grace_until?' — نهاية السماح: '+new Date(data.grace_until).toLocaleDateString('ar-EG'):'');
+  $('#subscriptionPlanDetails').textContent='الباقة الحالية: '+(data.plan_name||'مجاني')+(data.trial_ends_at?' — نهاية الشهر المجاني: '+new Date(data.trial_ends_at).toLocaleDateString('ar-EG'):'')+(!data.trial_ends_at&&end?' — نهاية الفترة: '+new Date(end).toLocaleDateString('ar-EG'):'')+(data.status==='grace'&&data.grace_until?' — نهاية السماح: '+new Date(data.grace_until).toLocaleDateString('ar-EG'):'');
 }
 async function loadPlatformSubscriptionDashboard(){
   const host=$('#platformSubscriptionDashboard');if(!host)return;
