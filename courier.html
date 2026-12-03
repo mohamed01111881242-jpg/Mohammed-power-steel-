@@ -218,8 +218,17 @@ async function loadCourierJoinData(){
 }
 async function loadOrgs(){
  const {data,error}=await db.rpc('list_my_delivery_company_memberships');
- if(error){authMsg('تعذر التحقق من عضويتك في شركة التوصيل: '+error.message,true);return;}
- orgs=(data||[]).map(x=>({id:x.organization_id,name:x.organization_name,account_type:'delivery_company',member_code:x.member_code}));
+ let memberships=(data||[]).map(x=>({id:x.organization_id,name:x.organization_name,account_type:'delivery_company',member_code:x.member_code}));
+ // Recovery path: read the signed-in courier's own staff memberships if the RPC returns no rows.
+ if(!memberships.length){
+  const fallback=await db.from('memberships')
+   .select('organization_id,member_code,member_role,organizations!inner(id,name,account_type)')
+   .eq('user_id',user.id).eq('member_role','staff').eq('organizations.account_type','delivery_company');
+  if(!fallback.error) memberships=(fallback.data||[]).map(x=>({id:x.organization_id,name:x.organizations?.name||'شركة توصيل',account_type:'delivery_company',member_code:x.member_code}));
+  if(!memberships.length&&error){authMsg('تعذر التحقق من عضويتك: '+error.message,true);return;}
+  if(!memberships.length&&fallback.error){authMsg('تعذر تحميل عضوية الشركة: '+fallback.error.message,true);return;}
+ }
+ orgs=memberships;
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  const hasCompany=orgs.length>0;
  $('#courierOperations').classList.toggle('hidden',!hasCompany);
