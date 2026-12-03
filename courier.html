@@ -92,6 +92,22 @@ footer{color:#819087}
 .notice{border-radius:13px}
 @media(max-width:760px){.wrap{padding:13px}.courier-sidebar{box-shadow:0 9px 24px rgba(16,47,36,.13)}}
 
+/* COURIER COMMAND HUB — premium shift overview */
+.courier-command{grid-column:1/-1;position:relative;overflow:hidden;border:1px solid #dce9df;border-radius:20px;padding:19px;background:linear-gradient(125deg,#102f24,#1c6545);color:#fff;box-shadow:0 16px 34px rgba(16,47,36,.15)}
+.courier-command:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #ffffff18;border-radius:50%;left:-65px;bottom:-150px;box-shadow:0 0 0 25px #ffffff08,0 0 0 52px #ffffff06;pointer-events:none}
+.courier-command-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;position:relative;z-index:1}
+.courier-command-top span{font-size:10px;letter-spacing:1.6px;color:#e4c982;font-weight:800}
+.courier-command-top h2{font-size:21px;margin:3px 0;color:#fff}
+.courier-command-top p{font-size:12px;color:#d4e5da;margin:0}
+.courier-command-state{background:#ffffff16;border:1px solid #ffffff30;border-radius:30px;padding:7px 11px;font-size:11px;white-space:nowrap}
+.courier-command-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px;position:relative;z-index:1}
+.courier-command-grid article{min-width:0;background:#ffffff12;border:1px solid #ffffff20;border-radius:13px;padding:11px}
+.courier-command-grid small{display:block;color:#c7ddcf;font-size:10px}
+.courier-command-grid strong{display:block;color:#fff;font-size:15px;overflow-wrap:anywhere;margin-top:3px}
+.courier-command-actions{display:flex;gap:8px;margin-top:12px;position:relative;z-index:1}
+.courier-command-actions button{background:#e2bd6c;color:#173b2b;font-size:11px;padding:8px 13px}
+.courier-command-actions button.light{background:#ffffff18;color:#fff;border:1px solid #ffffff30}
+@media(max-width:760px){.courier-command{border-radius:16px;padding:15px}.courier-command-top{flex-direction:column}.courier-command-top h2{font-size:19px}.courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.courier-command-grid article{padding:9px}.courier-command-grid strong{font-size:13px}.courier-command-actions button{flex:1}}
 </style>
 </head>
 <body><main class="wrap">
@@ -135,6 +151,16 @@ footer{color:#819087}
  <div class="card"><h4>طلباتي وحالة المراجعة</h4><div id="myCourierApplications" class="list">لا توجد طلبات حتى الآن.</div></div>
 </section>
 <div class="courier-layout" id="courierOperations">
+<section class="courier-command" aria-label="ملخص عمل المندوب">
+ <div class="courier-command-top"><div><span>MAAREF COURIER HUB</span><h2>مركز قيادة المندوب</h2><p>كل ما تحتاجه لمتابعة ورديتك وطلباتك ومحفظتك.</p></div><div class="courier-command-state" id="courierCommandState">● غير متاح حاليًا</div></div>
+ <div class="courier-command-grid">
+  <article><small>شركة التوصيل</small><strong id="courierCommandCompany">جارٍ تحميل الشركة...</strong></article>
+  <article><small>المهام النشطة</small><strong id="courierCommandTasks">0 / 2</strong></article>
+  <article><small>كود العضوية</small><strong id="courierCommandCode">جارٍ التحميل</strong></article>
+  <article><small>حالة الموقع</small><strong id="courierCommandLocation">لم يتم التحقق</strong></article>
+ </div>
+ <div class="courier-command-actions"><button type="button" id="courierCommandGoTasks">اذهب إلى مهامي</button><button type="button" class="light" id="courierCommandGoWallet">افتح المحفظة</button></div>
+</section>
 <aside class="courier-sidebar" aria-label="قائمة المندوب">
  <strong>مساحة المندوب</strong>
  <a href="#courier-status">حالة العمل والموقع</a>
@@ -260,6 +286,16 @@ async function loadCourierJoinData(){
  const statuses={pending:'قيد المراجعة',waitlisted:'قائمة الانتظار',accepted:'مقبول — يمكنك العمل مع الشركة',rejected:'مرفوض',withdrawn:'مسحوب'};
  historyHost.innerHTML=(history.data||[]).map(a=>'<article class="item"><div class="top"><strong>'+esc(a.company_name)+'</strong><span class="pill">'+(statuses[a.status]||esc(a.status))+'</span></div><p class="muted">'+esc(a.company_city||'')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.company_note?'<p class="notice">رد الشركة: '+esc(a.company_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<button type="button" class="light" data-withdraw-courier-application="'+esc(a.application_id)+'">سحب الطلب</button>':a.status==='rejected'?'<small class="muted">يمكنك إعادة التقديم من قائمة الشركات إذا كانت ما زالت متاحة.</small>':'')+'</article>').join('')||'<div class="empty">لم ترسل أي طلبات انضمام بعد.</div>';
 }
+function updateCourierCommandHub(){
+ const company=orgs[0];
+ const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
+ const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
+ set('courierCommandCompany',company?.name||'لا توجد شركة مرتبطة');
+ set('courierCommandTasks',active+' / 2');
+ set('courierCommandCode',company?.member_code||'غير متاح');
+ set('courierCommandState',availabilityEnabled?'● متاح لاستقبال المهام':'● غير متاح حاليًا');
+ set('courierCommandLocation',availabilityEnabled?'المشاركة مفعّلة':'في انتظار تفعيل الموقع');
+}
 async function loadOrgs(){
  const {data,error}=await db.rpc('list_my_delivery_company_memberships');
  let memberships=(data||[]).map(x=>({id:x.organization_id,name:x.organization_name,account_type:'delivery_company',member_code:x.member_code}));
@@ -272,7 +308,7 @@ async function loadOrgs(){
   if(!memberships.length&&error){authMsg('تعذر التحقق من عضويتك: '+error.message,true);return;}
   if(!memberships.length&&fallback.error){authMsg('تعذر تحميل عضوية الشركة: '+fallback.error.message,true);return;}
  }
- orgs=memberships;
+ orgs=memberships;updateCourierCommandHub();
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  const hasCompany=orgs.length>0;
  $('#courierOperations').classList.toggle('hidden',!hasCompany);
@@ -287,6 +323,8 @@ async function loadOrgs(){
  $('#authMsg')?.classList.add('hidden');
  await Promise.all([loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
 }
+$('#courierCommandGoTasks')?.addEventListener('click',()=>document.getElementById('courier-tasks')?.scrollIntoView({behavior:'smooth',block:'start'}));
+$('#courierCommandGoWallet')?.addEventListener('click',()=>document.getElementById('courier-wallet')?.scrollIntoView({behavior:'smooth',block:'start'}));
 $('#refreshJoinCompanies')?.addEventListener('click',loadCourierJoinData);
 $('#chooseDeliveryCompany')?.addEventListener('click',()=>{const select=$('#deliveryCompanySelect'),option=select?.selectedOptions?.[0];if(!select?.value){alert('اختر شركة التوصيل أولاً.');return;}const status=option.dataset.applicationStatus||'';if(status==='pending'||status==='waitlisted'){alert(status==='pending'?'طلبك قيد مراجعة الشركة.':'طلبك في قائمة انتظار الشركة.');return;}$('#courierJoinOrgId').value=select.value;$('#courierJoinCompanyName').textContent='الشركة المختارة: '+option.dataset.companyName;$('#courierJoinForm').classList.remove('hidden');$('#courierJoinForm').scrollIntoView({behavior:'smooth',block:'start'});});
 $('#cancelCourierJoin')?.addEventListener('click',()=>$('#courierJoinForm').classList.add('hidden'));
@@ -362,7 +400,7 @@ function statusAction(a){
 async function loadTasks(){
  const {data,error}=await db.rpc('list_my_delivery_tasks');
  if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
- tasks=data||[];
+ tasks=data||[];updateCourierCommandHub();
  const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#activeCount').textContent=active+' / 2 نشطة';
  $('#tasks').innerHTML=tasks.length?tasks.map(t=>{
