@@ -66,6 +66,31 @@ button:active:not(:disabled){transform:translateY(0)}
 .application-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
 .application-actions button{min-width:90px}
 
+/* PROVIDER COMMAND CENTER — responsive business workspace */
+.provider-command{background:linear-gradient(145deg,#fff 0%,#f5faf6 100%);border:1px solid #dce9df;border-radius:20px;padding:20px;margin:0 0 18px;box-shadow:0 14px 34px rgba(16,47,36,.07)}
+.provider-command-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+.provider-command-head>div:first-child>span{font-size:10px;letter-spacing:1.5px;color:#a17b34;font-weight:800}
+.provider-command-head h2{margin:3px 0;font-size:21px;color:#173d2c}
+.provider-command-head p{margin:0;color:#718078;font-size:13px}
+.provider-live-mark{white-space:nowrap;border:1px solid #d6e9dc;background:#eff8f1;color:#276846;border-radius:30px;padding:6px 10px;font-size:11px;font-weight:700}
+.provider-live-mark i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2b9a60;margin-left:5px;box-shadow:0 0 0 4px #2b9a601a}
+.provider-command-grid{display:grid;grid-template-columns:1.2fr repeat(3,minmax(0,1fr));gap:10px}
+.provider-identity,.provider-command-action{min-width:0;border:1px solid #e3ece6;border-radius:15px;padding:14px;background:#fff}
+.provider-identity{background:linear-gradient(145deg,#153d2d,#226345);color:#fff;display:flex;flex-direction:column;justify-content:center}
+.provider-identity small{color:#c8dfd0;font-size:11px}
+.provider-identity strong{font-size:18px;overflow-wrap:anywhere;margin:3px 0}
+.provider-identity>span{font-size:11px;color:#e0eee5}
+.provider-identity .provider-verification{margin-top:9px;padding-top:8px;border-top:1px solid #ffffff24}
+.provider-command-action{display:flex;flex-direction:column;align-items:flex-start}
+.provider-command-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#edf6ef;color:#176b4a;font-size:20px;margin-bottom:7px}
+.provider-command-action strong{font-size:14px;color:#203d2e}
+.provider-command-action p{font-size:11px;color:#758279;line-height:1.6;margin:3px 0 10px;min-height:35px}
+.provider-command-action button{margin-top:auto;font-size:11px;padding:7px 11px}
+.provider-pulse{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.provider-pulse span{background:#f0f6f2;border:1px solid #e1ebe4;border-radius:10px;padding:6px 10px;color:#637269;font-size:11px}
+.provider-pulse b{color:#176b4a;font-size:14px;margin-right:5px}
+@media(max-width:900px){.provider-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.provider-identity{grid-column:1/-1;min-height:105px}}
+@media(max-width:520px){.provider-command{padding:14px;border-radius:16px}.provider-command-head{flex-direction:column}.provider-command-head h2{font-size:19px}.provider-command-grid{gap:8px}.provider-command-action{padding:11px}.provider-command-action p{min-height:48px}.provider-command-action button{width:100%;padding:8px 5px}.provider-pulse{display:grid;grid-template-columns:1fr 1fr}.provider-pulse span:last-child{grid-column:1/-1}}
 /* MAAREF PREMIUM UI LAYER — visual enhancement only; preserves existing workflows */
 :root{
  --mrf-ink:#172b22;--mrf-muted:#718078;--mrf-line:#e5ece7;--mrf-green:#176b4a;
@@ -143,6 +168,16 @@ footer{color:#819087}
 <div id="providerSetupStatus" class="notice">بعد الحفظ ستتم إضافتك كمالك للنشاط.</div>
 </section>
 <section class="welcome"><h1 id="welcomeTitle">أهلاً بك في مساحة عملك</h1><p>هنا هتلاقي الطلبات المناسبة لنشاطك، وتبعت عروضك، وتتابع التفاوض لحد الاتفاق النهائي.</p></section>
+<section class="provider-command" aria-label="مركز انطلاق مقدم الخدمة">
+ <div class="provider-command-head"><div><span>WORKSPACE OVERVIEW</span><h2>مركز إدارة نشاطك</h2><p>ابدأ من أهم خطوة، وتابع فرصك وعروضك من مكان واحد.</p></div><div class="provider-live-mark"><i></i> مساحة العمل جاهزة</div></div>
+ <div class="provider-command-grid">
+  <article class="provider-identity"><small>النشاط المحدد</small><strong id="providerActiveName">جارٍ تحميل النشاط...</strong><span id="providerActiveMeta">سيظهر هنا نوع النشاط وموقعه</span><span class="provider-verification" id="providerVerification">حالة التحقق: غير محددة</span></article>
+  <article class="provider-command-action"><span class="provider-command-icon">⌕</span><strong>اكتشف الطلبات</strong><p>طلبات مناسبة لتخصصك ومناطق خدمتك</p><button type="button" data-go="requests">عرض الطلبات</button></article>
+  <article class="provider-command-action"><span class="provider-command-icon">↗</span><strong>تابع عروضك</strong><p>راجع الأسعار والعروض المرسلة للعملاء</p><button type="button" class="light" data-go="offers">فتح عروضي</button></article>
+  <article class="provider-command-action"><span class="provider-command-icon">◎</span><strong>التفاوض والاتفاق</strong><p>تابع المحادثات وشروط الاتفاق المفتوحة</p><button type="button" class="light" data-go="negotiation">متابعة التفاوض</button></article>
+ </div>
+ <div class="provider-pulse"><span>عروض مرسلة <b id="providerSentCount">0</b></span><span>عروض مقبولة <b id="providerAcceptedCount">0</b></span><span>فرص متاحة <b id="providerOpportunityCount">0</b></span></div>
+</section>
 <section class="card"><div class="head"><h2>📊 تقرير أداء نشاطك</h2><button type="button" class="light" id="refreshProviderReport">تحديث التقرير</button></div><p class="muted">أرقام آخر 30 يومًا ومؤشرات تساعدك تحسن الاستجابة والعروض والتقييم.</p><div id="providerAiReport" class="grid"><div class="empty">جارٍ تحميل تقرير النشاط بعد تسجيل الدخول.</div></div></section>
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="requests">شوف الطلبات المناسبة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
@@ -232,12 +267,26 @@ async function loadAll(){
  $('#deliveryNav').classList.toggle('hidden',!hasDeliveryCompany());
  document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.toggle('hidden',deliveryOnly));
  if(!orgs.length){$('#deliveryNav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
- $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();
- await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch(),loadMyPromotions(),loadMyMarketplaceProducts()]);
+ $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();updateProviderCommandCenter();
+ await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch(),loadMyPromotions(),loadMyMarketplaceProducts()]);updateProviderCommandCenter();
  renderProfile();await loadMaarefOrganizationReport();
  if(deliveryOnly)go('delivery');else go('home');
 }
 
+function updateProviderCommandCenter(){
+ const active=orgs.find(o=>o.id===($('#homeOrg')?.value||orgs[0]?.id))||orgs[0];
+ const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
+ if(active){
+  set('providerActiveName',active.name||'نشاطك');
+  set('providerActiveMeta',(typeNames[active.account_type]||active.account_type||'نشاط')+' · '+(active.city||'لم تحدد المنطقة'));
+  set('providerVerification',active.is_verified?'✓ نشاط موثّق على معارف':'حالة التحقق: لم يتم توثيق النشاط بعد');
+ }
+ const sent=offers.filter(o=>o.status==='submitted').length;
+ const accepted=offers.filter(o=>o.status==='accepted').length;
+ set('providerSentCount',sent.toLocaleString('ar-EG'));
+ set('providerAcceptedCount',accepted.toLocaleString('ar-EG'));
+ set('providerOpportunityCount',matches.length.toLocaleString('ar-EG'));
+}
 async function loadMaarefOrganizationReport(){
  const host=$('#providerAiReport'),id=$('#homeOrg')?.value||orgs[0]?.id;if(!host||!id)return;
  host.innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';
@@ -261,7 +310,7 @@ async function loadMaarefOrganizationReport(){
  '<section class="card" style="grid-column:1/-1"><div class="head"><h3>خطوات نمو نشاطك</h3><span class="pill">مبنية على بياناتك</span></div><p class="muted">اقتراحات تشغيلية من الأرقام المتاحة حاليًا، وليست قرارات تلقائية أو وعودًا بالنتائج.</p>'+tips.map((tip,i)=>'<article class="item"><strong>'+String(i+1).toLocaleString('ar-EG')+'. '+tip[0]+'</strong><p>'+tip[1]+'</p></article>').join('')+'</section>';
 }
 $('#refreshProviderReport')?.addEventListener('click',loadMaarefOrganizationReport);
-$('#homeOrg')?.addEventListener('change',loadMaarefOrganizationReport);
+$('#homeOrg')?.addEventListener('change',()=>{updateProviderCommandCenter();loadMaarefOrganizationReport();});
 
 async function loadMatches(){
  const id=$('#requestOrg')?.value||$('#homeOrg')?.value;const host=$('#matchedRequests');
@@ -269,9 +318,9 @@ async function loadMatches(){
  if(host)host.innerHTML='<div class="empty">جارٍ البحث عن طلبات مناسبة...</div>';
  const {data,error}=await db.rpc('match_service_requests_for_provider',{p_provider_organization_id:id});
  if(error){if(host)host.innerHTML='<div class="empty">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}
- matches=data||[];$('#statRequests').textContent=matches.length;
+ matches=data||[];$('#statRequests').textContent=matches.length;updateProviderCommandCenter();
  const html=matches.length?matches.map(r=>'<article class="card"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">'+(r.match_reason==='same_city'?'نفس المدينة':r.match_reason==='service_area'?'منطقة خدمة':'تخصص مناسب')+'</span></div><p>'+esc(r.request_details||'')+'</p><p class="muted">📍 '+esc(r.request_city||'')+'</p><button data-create-offer="'+esc(r.request_id)+'">قدّم عرض سعر</button></article>').join(''):'<div class="empty">لا توجد طلبات مطابقة حاليًا. راجع تخصصات نشاطك ومناطق الخدمة.</div>';
- if(host)host.innerHTML=html;$('#homeRequests').innerHTML=matches.slice(0,3).map(r=>'<div class="item"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><p class="muted">'+esc(r.request_city||'')+'</p></div>').join('')||'<div class="empty">لا توجد طلبات جديدة مناسبة.</div>';
+ if(host)host.innerHTML=html;$('#homeRequests').innerHTML=matches.slice(0,3).map(r=>'<article class="item"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">فرصة مناسبة</span></div><p class="muted">📍 '+esc(r.request_city||'')+'</p><button type="button" data-create-offer="'+esc(r.request_id)+'">قدّم عرضك على الطلب</button></article>').join('')||'<div class="empty">لا توجد طلبات جديدة مناسبة.</div>';
 }
 async function createOffer(requestId){
  const orgId=$('#requestOrg').value||$('#homeOrg').value;
