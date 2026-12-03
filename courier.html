@@ -41,13 +41,39 @@ button:active:not(:disabled){transform:translateY(0)}
 .courier-sections{min-width:0}
 .courier-sections section{scroll-margin-top:14px}
 @media(max-width:760px){.courier-layout{grid-template-columns:1fr}.courier-sidebar{position:static;max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.courier-sidebar strong,.courier-sidebar button{grid-column:1/-1}.courier-sidebar a{padding:8px;background:#173d30}.courier-sections{min-width:0}}
+
+/* Courier self-service company applications */
+#availableDeliveryCompanies .card{margin:0;border:1px solid var(--line)}
+#courierJoinForm{border:1px solid #cfe3d6;background:#fafffb}
+#courierJoinForm .field input,#courierJoinForm .field select,#courierJoinForm textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
+.company-join-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px}
+.company-join-card .meta{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
 </style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
-<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">ادخل بالبريد الإلكتروني وكلمة المرور. يجب أن يكون حسابك مضافًا مسبقًا كعضو في شركة توصيل على معارف.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button></div><p id="authStatus" class="notice">أنشئ حسابك بالبريد وكلمة المرور أولًا، ثم أرسل بريدك لمسؤول شركة التوصيل ليضيفك إلى فريقه. لن تستقبل مهام قبل الإضافة.</p></section>
+<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">أنشئ حسابك مرة واحدة، ثم استعرض شركات التوصيل المتاحة وأرسل طلب الانضمام للشركة التي تناسبك.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
 <div id="workspace" class="hidden">
-<div class="courier-layout">
+<section class="card" id="joinCompaniesPanel">
+ <div class="top"><div><h3>الشركات المتاحة للانضمام</h3><p class="muted">اختر شركة توصيل مناسبة وأرسل طلبك مباشرة. ستصلك نتيجة المراجعة هنا وفي الإشعارات.</p></div><button type="button" class="light" id="refreshJoinCompanies">↻ تحديث</button></div>
+ <div id="availableDeliveryCompanies" class="grid"><div class="empty">جارٍ تحميل الشركات المتاحة...</div></div>
+ <form id="courierJoinForm" class="card hidden">
+  <h4>بيانات طلب الانضمام</h4><p id="courierJoinCompanyName" class="muted"></p><input type="hidden" id="courierJoinOrgId">
+  <div class="grid">
+   <div class="field"><label>الاسم بالكامل</label><input id="courierApplicantName" maxlength="120" required placeholder="اسمك كما يظهر للشركة"></div>
+   <div class="field"><label>رقم الهاتف</label><input id="courierApplicantPhone" type="tel" maxlength="30" placeholder="رقم للتواصل"></div>
+   <div class="field"><label>نوع المركبة</label><select id="courierVehicleType"><option value="">اختر (اختياري)</option><option>دراجة</option><option>دراجة نارية</option><option>سيارة</option><option>فان</option><option>بدون مركبة</option></select></div>
+   <div class="field"><label>سنوات الخبرة</label><input id="courierExperience" type="number" min="0" max="60" step="0.5" placeholder="مثال: 2"></div>
+   <div class="field"><label>المدينة / المنطقة</label><input id="courierApplicantCity" maxlength="120" placeholder="العبور"></div>
+   <div class="field"><label>مناطق العمل</label><input id="courierApplicantAreas" maxlength="500" placeholder="العبور، القاهرة"></div>
+  </div>
+  <div class="field"><label>رسالة للشركة / مواعيد التوفر / أي تفاصيل مهمة</label><textarea id="courierApplicantNote" maxlength="1200" rows="3" placeholder="عرف الشركة بنفسك ومواعيدك وخبرتك..."></textarea></div>
+  <div class="actions"><button type="submit" id="submitCourierJoin">إرسال طلب الانضمام</button><button type="button" class="light" id="cancelCourierJoin">إلغاء</button></div>
+  <p id="courierJoinStatus" class="notice hidden"></p>
+ </form>
+ <div class="card"><h4>طلباتي وحالة المراجعة</h4><div id="myCourierApplications" class="list">لا توجد طلبات حتى الآن.</div></div>
+</section>
+<div class="courier-layout" id="courierOperations">
 <aside class="courier-sidebar" aria-label="قائمة المندوب">
  <strong>مساحة المندوب</strong>
  <a href="#courier-status">حالة العمل والموقع</a>
@@ -120,14 +146,65 @@ async function loadCourierAiReport(){
  host.innerHTML=items.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+Number(x[1]||0).toLocaleString('ar-EG')+'</div></div>').join('');
 }
 $('#refreshCourierReport')?.addEventListener('click',loadCourierAiReport);
+async function loadCourierJoinData(){
+ const companiesHost=$('#availableDeliveryCompanies'),historyHost=$('#myCourierApplications');
+ const [companies,history]=await Promise.all([
+  db.rpc('list_available_delivery_companies'),
+  db.rpc('list_my_delivery_company_applications')
+ ]);
+ if(companies.error){companiesHost.innerHTML='<div class="notice">تعذر تحميل الشركات: '+esc(companies.error.message)+'</div>';}
+ else{
+  const labels={pending:'طلب قيد المراجعة',waitlisted:'في قائمة الانتظار',rejected:'سبق رفض الطلب — يمكنك إعادة التقديم',accepted:'تم القبول',withdrawn:'تم السحب'};
+  companiesHost.innerHTML=(companies.data||[]).map(o=>'<article class="company-join-card"><div class="top"><strong>'+esc(o.company_name)+'</strong><span class="pill">'+(o.is_verified?'شركة موثقة':'شركة مسجلة')+'</span></div><div class="meta"><span class="pill">📍 '+esc(o.city||'منطقة غير محددة')+'</span><span class="pill">'+esc((o.service_areas||[]).join('، ')||'مناطق العمل غير محددة')+'</span></div><p>'+esc(o.description||'شركة توصيل على منصة معارف')+'</p>'+(o.application_status?'<p class="notice">'+(labels[o.application_status]||esc(o.application_status))+'</p>':'')+'<button type="button" data-apply-delivery-company="'+esc(o.organization_id)+'" data-company-name="'+esc(o.company_name)+'">'+(o.application_status==='pending'||o.application_status==='waitlisted'?'عرض حالة الطلب':'طلب الانضمام')+'</button></article>').join('')||'<div class="empty">لا توجد شركات توصيل متاحة حاليًا. جرّب التحديث لاحقًا.</div>';
+ }
+ if(history.error){historyHost.innerHTML='<div class="notice">تعذر تحميل طلباتك: '+esc(history.error.message)+'</div>';return;}
+ const statuses={pending:'قيد المراجعة',waitlisted:'قائمة الانتظار',accepted:'مقبول — يمكنك العمل مع الشركة',rejected:'مرفوض',withdrawn:'مسحوب'};
+ historyHost.innerHTML=(history.data||[]).map(a=>'<article class="item"><div class="top"><strong>'+esc(a.company_name)+'</strong><span class="pill">'+(statuses[a.status]||esc(a.status))+'</span></div><p class="muted">'+esc(a.company_city||'')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.company_note?'<p class="notice">رد الشركة: '+esc(a.company_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<button type="button" class="light" data-withdraw-courier-application="'+esc(a.application_id)+'">سحب الطلب</button>':a.status==='rejected'?'<small class="muted">يمكنك إعادة التقديم من قائمة الشركات إذا كانت ما زالت متاحة.</small>':'')+'</article>').join('')||'<div class="empty">لم ترسل أي طلبات انضمام بعد.</div>';
+}
 async function loadOrgs(){
  const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type)').eq('user_id',user.id);
  if(error){authMsg('تعذر تحميل عضوياتك: '+error.message,true);return;}
  orgs=(data||[]).filter(x=>x.member_role==='staff').map(x=>x.organizations).filter(x=>x&&x.account_type==='delivery_company');
- if(!orgs.length){authMsg('تم تسجيل الدخول، لكن الحساب غير مضاف إلى شركة توصيل. اطلب من مسؤول الشركة إضافتك ثم أعد الدخول.',true);return;}
+ $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
+ await loadCourierJoinData();
+ const hasCompany=orgs.length>0;
+ $('#courierOperations').classList.toggle('hidden',!hasCompany);
+ if(!hasCompany){authMsg('حسابك جاهز. اختر شركة من القائمة وأرسل طلب الانضمام.');return;}
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
- $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');await loadCourierHours();await loadTasks();await loadCourierAiReport();
+ await loadCourierHours();await loadTasks();await loadCourierAiReport();
 }
+$('#refreshJoinCompanies')?.addEventListener('click',loadCourierJoinData);
+$('#cancelCourierJoin')?.addEventListener('click',()=>$('#courierJoinForm').classList.add('hidden'));
+$('#availableDeliveryCompanies')?.addEventListener('click',e=>{
+ const b=e.target.closest('[data-apply-delivery-company]');if(!b)return;
+ const status=b.dataset.applicationStatus;
+ $('#courierJoinOrgId').value=b.dataset.applyDeliveryCompany;
+ $('#courierJoinCompanyName').textContent='الشركة المختارة: '+b.dataset.companyName;
+ $('#courierJoinForm').classList.remove('hidden');
+ $('#courierJoinForm').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('#courierJoinForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('#submitCourierJoin'),orgId=$('#courierJoinOrgId').value;
+ const experience=$('#courierExperience').value.trim();
+ if(experience!==''&&(!Number.isFinite(Number(experience))||Number(experience)<0||Number(experience)>60)){alert('سنوات الخبرة يجب أن تكون بين صفر و60.');return;}
+ button.disabled=true;button.textContent='جارٍ إرسال الطلب...';
+ const {data,error}=await db.rpc('submit_delivery_company_application',{
+  p_organization_id:orgId,p_applicant_note:$('#courierApplicantNote').value.trim(),
+  p_vehicle_type:$('#courierVehicleType').value,p_city:$('#courierApplicantCity').value.trim(),
+  p_experience_years:experience===''?null:Number(experience),
+  p_service_areas:$('#courierApplicantAreas').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,20),
+  p_applicant_name:$('#courierApplicantName').value.trim(),p_applicant_phone:$('#courierApplicantPhone').value.trim()
+ });
+ if(error){$('#courierJoinStatus').textContent='تعذر إرسال الطلب: '+error.message;$('#courierJoinStatus').classList.remove('hidden');}
+ else{$('#courierJoinStatus').textContent='تم إرسال طلبك للشركة بنجاح. ستظهر لك النتيجة في طلباتي والإشعارات.';$('#courierJoinStatus').classList.remove('hidden');e.currentTarget.reset();$('#courierJoinForm').classList.add('hidden');await loadCourierJoinData();}
+ button.disabled=false;button.textContent='إرسال طلب الانضمام';
+});
+$('#myCourierApplications')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-withdraw-courier-application]');if(!b)return;
+ if(!confirm('هل تريد سحب طلب الانضمام؟'))return;
+ b.disabled=true;const {error}=await db.rpc('withdraw_delivery_company_application',{p_application_id:b.dataset.withdrawCourierApplication});
+ if(error){alert('تعذر سحب الطلب: '+error.message);b.disabled=false;return;}await loadCourierJoinData();
+});
 async function signInCourier(){
  if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل التطبيق.',true);return;}
  const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;
