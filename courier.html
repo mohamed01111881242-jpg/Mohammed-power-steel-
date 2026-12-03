@@ -92,7 +92,8 @@ button:active:not(:disabled){transform:translateY(0)}
 <section class="card" id="courier-hours"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
 <section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
 <section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
-<section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><form id="payoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
+<section class="card" id="courier-membership-code"><h3>كود عضويتي في الشركة</h3><div id="courierMembershipCode" class="notice">جارٍ تحميل كود العضوية...</div></section>
+<section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><form id="payoutForm" class="grid"><label class="field">كود الموظف الخاص بك<input id="payoutMemberCode" required maxlength="20" autocomplete="off" placeholder="مثال: MRF-XXXXXXXXXX"></label><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><p class="muted">استخدم كود العضوية الذي ظهر لك بعد قبول الشركة لطلبك.</p><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
 <section class="card" id="courier-campaigns"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
 <section class="card" id="courier-leave"><h3>طلب إجازة أو إيقاف مؤقت</h3><form id="leaveForm" class="grid">
 <label class="field">نوع الطلب<select id="leaveType"><option value="planned_leave">إجازة مخططة</option><option value="emergency_leave">إجازة طارئة</option><option value="temporary_pause">إيقاف مؤقت</option></select></label>
@@ -146,6 +147,13 @@ async function loadCourierAiReport(){
  host.innerHTML=items.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+Number(x[1]||0).toLocaleString('ar-EG')+'</div></div>').join('');
 }
 $('#refreshCourierReport')?.addEventListener('click',loadCourierAiReport);
+async function loadCourierMembershipCode(){
+ const host=$('#courierMembershipCode');if(!host||!orgs.length){if(host)host.textContent='سيظهر كودك بعد قبولك في شركة.';return;}
+ const {data,error}=await db.from('memberships').select('organization_id,member_code,organizations(name)').eq('user_id',user.id).in('organization_id',orgs.map(o=>o.id));
+ if(error){host.textContent='تعذر تحميل الكود: '+error.message;return;}
+ host.innerHTML=(data||[]).map(m=>'<div class="top"><strong>'+esc(m.organizations?.name||'الشركة')+'</strong><code>'+esc(m.member_code||'لم يتم إنشاء كود')+'</code><button type="button" class="light" data-copy-member-code="'+esc(m.member_code||'')+'">نسخ الكود</button></div>').join('')||'لا توجد عضويات نشطة.';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy-member-code]');if(b&&b.dataset.copyMemberCode)navigator.clipboard?.writeText(b.dataset.copyMemberCode).then(()=>alert('تم نسخ الكود')).catch(()=>alert('انسخ الكود يدويًا: '+b.dataset.copyMemberCode));});
 async function loadCourierJoinData(){
  const companiesHost=$('#availableDeliveryCompanies'),historyHost=$('#myCourierApplications');
  const [companies,history]=await Promise.all([
@@ -171,7 +179,7 @@ async function loadOrgs(){
  $('#courierOperations').classList.toggle('hidden',!hasCompany);
  if(!hasCompany){authMsg('حسابك جاهز. اختر شركة من القائمة وأرسل طلب الانضمام.');return;}
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
- await loadCourierHours();await loadTasks();await loadCourierAiReport();
+ await loadCourierMembershipCode();await loadCourierHours();await loadTasks();await loadCourierAiReport();
 }
 $('#refreshJoinCompanies')?.addEventListener('click',loadCourierJoinData);
 $('#cancelCourierJoin')?.addEventListener('click',()=>$('#courierJoinForm').classList.add('hidden'));
@@ -314,7 +322,7 @@ async function loadTasks(){
 }
 $('#payoutForm').addEventListener('submit',async e=>{
  e.preventDefault();const amount=Number($('#payoutAmount').value);if(!amount||amount<=0)return;
- const {error}=await db.rpc('request_courier_payout',{p_organization_id:$('#orgSelect').value,p_amount_egp:amount,p_note:$('#payoutNote').value.trim()||null});
+ const {error}=await db.rpc('request_courier_payout',{p_organization_id:$('#orgSelect').value,p_amount_egp:amount,p_note:$('#payoutNote').value.trim()||null,p_member_code:$('#payoutMemberCode').value.trim()});
  if(error){alert('تعذر إرسال طلب السحب: '+error.message);return;}alert('تم إرسال طلب السحب إلى الشركة للمراجعة.');e.currentTarget.reset();await loadTasks();
 });
 $('#leaveForm').addEventListener('submit',async e=>{
