@@ -327,8 +327,8 @@ jobs:
           for permission in permissions:
               tag = f'<uses-permission android:name="{permission}" />'
               if permission not in source:
-                  source = source.replace("    <application", f"    {tag}\\n    <application", 1)
-          service = '''        <service android:name="com.maaref.courier.CourierLocationService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\\n'''
+                  source = source.replace("    <application", f"    {tag}\n    <application", 1)
+          service = '''        <service android:name="com.maaref.courier.CourierLocationService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\n'''
           if "CourierLocationService" not in source:
               source = source.replace("    </application>", service + "    </application>", 1)
           manifest.write_text(source)
