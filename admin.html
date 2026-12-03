@@ -37,6 +37,27 @@ button:active:not(:disabled){transform:translateY(0)}
 @media(max-width:800px){.side{position:sticky;top:0;z-index:60;box-shadow:0 6px 18px #10251f20}.nav{padding-bottom:2px;scrollbar-width:thin}.nav button{min-height:40px}.welcome,.exec-hero{border-radius:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card,.metric,.exec-panel{transition:none}}
 
+
+/* OWNER COMPANY WORKSPACE: nested sidebars */
+.owner-admin-layout{display:grid;grid-template-columns:minmax(205px,260px) minmax(0,1fr);gap:14px;align-items:start;direction:rtl}
+.owner-admin-sidebar{position:sticky;top:12px;max-height:calc(100vh - 150px);overflow:auto;background:#102f25;color:#fff;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.owner-admin-sidebar>strong{font-size:13px;padding:8px 9px;color:#d9eee2}
+.owner-admin-sidebar>button{border:0;background:transparent;color:#e7f1eb;text-align:right;padding:10px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px}
+.owner-admin-sidebar>button:hover,.owner-admin-sidebar>button.active{background:#236346;color:#fff}
+.owner-sidebar-divider{height:1px;background:#ffffff2a;margin:6px 2px}
+.owner-company-list{display:grid;gap:6px}
+.owner-company-list button{width:100%;text-align:right;border:1px solid #ffffff20;background:#173d30;color:#fff;border-radius:10px;padding:9px;cursor:pointer;font:inherit;font-size:12px}
+.owner-company-list button.active{background:#e3f2e9;color:#123b2c;border-color:#b7d7c3}
+.owner-company-list small{display:block;opacity:.78;margin-top:4px}
+.owner-company-detail{min-width:0;background:#f7faf8;border:1px solid var(--line);border-radius:15px;padding:12px}
+.owner-company-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px}
+.owner-company-workspace{display:grid;grid-template-columns:145px minmax(0,1fr);gap:12px;align-items:start}
+.owner-company-tabs{display:grid;gap:6px;position:sticky;top:12px}
+.owner-company-tabs button{border:1px solid var(--line);background:#fff;color:#234336;padding:10px 9px;border-radius:9px;text-align:right;cursor:pointer;font:inherit;font-size:12px}
+.owner-company-tabs button.active{background:#176b4a;color:#fff;border-color:#176b4a}
+.owner-company-content{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px}
+.owner-company-content>.card{box-shadow:none;margin:0 0 12px}
+@media(max-width:850px){.owner-admin-layout{grid-template-columns:1fr}.owner-admin-sidebar{position:static;max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.owner-admin-sidebar>strong,.owner-sidebar-divider{grid-column:1/-1}.owner-company-list{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.owner-company-workspace{grid-template-columns:1fr}.owner-company-tabs{position:static;display:flex;overflow:auto;white-space:nowrap}.owner-company-tabs button{flex:0 0 auto}}
 </style></head>
 <body>
 <div class="app">
@@ -83,10 +104,25 @@ button:active:not(:disabled){transform:translateY(0)}
 <div class="field"><label>اسم النشاط / الشخص</label><input name="name" required></div><div class="field"><label>رقم الهاتف / واتساب</label><input name="phone" required inputmode="tel" placeholder="01xxxxxxxxx"></div><div class="field"><label>المحافظة والمنطقة</label><input name="city" required placeholder="مثال: العبور - القليوبية"></div>
 <div class="field full"><label>التخصص والخدمات</label><textarea name="specialty" required placeholder="مثال: أبواب حديد، مقاولات، CNC، توريد خامات..."></textarea></div><div class="field full"><button type="submit">حفظ النشاط</button></div></form></div>
 <div class="card" id="ownerOrgControlPanel" style="margin:14px 0">
- <div class="section-head"><div><h3>إدارة المالك الكاملة للشركات والأنشطة</h3><p class="muted">تعديل بيانات النشاط والمنطقة والتخصصات، إدارة الباقات والأعضاء والصلاحيات.</p></div><button type="button" class="btn-light" id="ownerOrgRefresh">↻ تحديث الشركات</button></div>
- <div class="field"><label for="ownerOrgSearch">بحث باسم الشركة أو المنطقة أو النوع</label><input id="ownerOrgSearch" type="search" placeholder="ابحث عن شركة أو ورشة أو مطعم أو شركة توصيل..."></div>
- <div id="ownerOrgCount" class="muted" style="margin:10px 0">سجّل دخول المالك لعرض الشركات.</div>
- <div id="ownerOrgList" class="list"><div class="empty">بيانات الشركات ستظهر هنا بعد دخول المالك.</div></div>
+ <div class="section-head"><div><h3>إدارة الشركات والورش والأنشطة</h3><p class="muted">اختر قسمًا من الشريط الجانبي، ثم اختر الشركة لتظهر جميع أدوات التحكم الخاصة بها.</p></div><button type="button" class="btn-light" id="ownerOrgRefresh">↻ تحديث</button></div>
+ <div class="field"><label for="ownerOrgSearch">بحث عن شركة أو ورشة أو مطعم أو منطقة</label><input id="ownerOrgSearch" type="search" placeholder="اكتب اسم النشاط أو المنطقة أو النوع..."></div>
+ <div id="ownerOrgCount" class="muted" style="margin:10px 0">سجّل دخول المالك لعرض الأنشطة.</div>
+ <div class="owner-admin-layout">
+  <aside class="owner-admin-sidebar" aria-label="أقسام إدارة الشركات">
+   <strong>أقسام الشركات والورش</strong>
+   <button type="button" class="active" data-owner-section="all">▦ كل الأنشطة</button>
+   <button type="button" data-owner-section="company">▣ الشركات</button>
+   <button type="button" data-owner-section="workshop">⚒ الورش</button>
+   <button type="button" data-owner-section="restaurant">♨ المطاعم</button>
+   <button type="button" data-owner-section="delivery_company">⇄ شركات التوصيل</button>
+   <button type="button" data-owner-section="factory">▤ المصانع</button>
+   <button type="button" data-owner-section="supplier">▣ الموردون</button>
+   <button type="button" data-owner-section="professional">♙ المهنيون</button>
+   <div class="owner-sidebar-divider"></div><strong>قائمة الأنشطة</strong>
+   <div id="ownerOrgList" class="owner-company-list"><div class="empty">بيانات الشركات ستظهر هنا بعد دخول المالك.</div></div>
+  </aside>
+  <div id="ownerOrgDetail" class="owner-company-detail"><div class="empty">اختر نشاطًا من الشريط الجانبي لفتح لوحة التحكم الخاصة به.</div></div>
+ </div>
 </div>
 <div class="section-head" style="margin-top:18px"><h3>دليل الأنشطة المسجل</h3></div>
 <div id="orgList" class="list"></div></section>
@@ -551,37 +587,36 @@ async function loadOwnerOrganizationControls(){
   renderOwnerOrganizationControls();
  }catch(error){host.innerHTML=empty('تعذر تحميل إدارة الشركات: '+safeText(error.message||error));}
 }
+let ownerSelectedOrgId=null,ownerOrgSection='all',ownerOrgTab='overview';
 function renderOwnerOrganizationControls(){
- const host=$('#ownerOrgList');if(!host)return;
+ const host=$('#ownerOrgList'),detail=$('#ownerOrgDetail');if(!host||!detail)return;
  const query=($('#ownerOrgSearch')?.value||'').trim().toLowerCase();
- const rows=ownerManagedOrganizations.filter(o=>[o.name,o.city,o.account_type,...(o.specialties||[]),...(o.service_areas||[])].join(' ').toLowerCase().includes(query));
- $('#ownerOrgCount').textContent='إجمالي الأنشطة: '+ownerManagedOrganizations.length+' — المعروض: '+rows.length;
- if(!rows.length){host.innerHTML=empty('لا توجد أنشطة مطابقة للبحث.');return;}
- host.innerHTML=rows.map(o=>{
-  const sub=o.subscription||{},members=o.members||[];
-  const plans=ownerManagedPlans.map(p=>'<option value="'+safeText(p.id)+'" '+(sub.plan_id===p.id?'selected':'')+'>'+safeText(p.name)+' — '+Number(p.price_egp||0).toLocaleString('ar-EG')+' ج / '+safeText(p.billing_period_days)+' يوم</option>').join('');
-  const memberHtml=members.map(m=>'<div class="item"><div><strong>'+safeText(m.full_name||m.email||'عضو بدون اسم')+'</strong><p class="muted">'+safeText(m.email||m.user_id)+'</p><span class="pill">'+safeText(m.member_role)+'</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+(m.member_role==='owner'?'<span class="muted">المالك الأساسي</span>':'<select data-owner-member-role="'+safeText(m.id)+'"><option value="staff" '+(m.member_role==='staff'?'selected':'')+'>موظف</option><option value="manager" '+(m.member_role==='manager'?'selected':'')+'>مدير</option><option value="admin" '+(m.member_role==='admin'?'selected':'')+'>مشرف</option></select><button type="button" class="btn-light" data-owner-remove-member="'+safeText(m.id)+'">إزالة</button>')+'</div></div>').join('');
-  const subLabel=sub.plan_name?(sub.plan_name+' · '+(sub.status==='trialing'?'تجريبي':sub.status==='active'?'نشط':sub.status)):'مجاني أساسي';
-  return '<article class="card" data-owner-org-card="'+safeText(o.id)+'"><div class="section-head"><div><h3>'+safeText(o.name)+'</h3><p class="muted">'+ownerOrgTypeLabel(o.account_type)+' · '+safeText(o.city||'منطقة غير محددة')+'</p><span class="pill">'+safeText(subLabel)+'</span></div><div><span class="pill '+(o.is_verified?'':'tag-blue')+'">'+(o.is_verified?'موثق':'غير موثق')+'</span> <span class="pill '+(o.is_listed?'':'tag-red')+'">'+(o.is_listed?'ظاهر بالسوق':'مخفي')+'</span></div></div>'+
-  '<form class="formgrid" data-owner-org-form="'+safeText(o.id)+'">'+
-  '<div class="field"><label>اسم النشاط</label><input name="name" required value="'+safeText(o.name)+'"></div>'+
-  '<div class="field"><label>نوع النشاط</label><select name="account_type">'+['company','contractor','workshop','factory','professional','supplier','restaurant','delivery_company','customer'].map(t=>'<option value="'+t+'" '+(o.account_type===t?'selected':'')+'>'+ownerOrgTypeLabel(t)+'</option>').join('')+'</select></div>'+
-  '<div class="field"><label>المحافظة / المدينة</label><input name="city" value="'+safeText(o.city||'')+'"></div>'+
-  '<div class="field"><label>الهاتف</label><input name="phone" value="'+safeText(o.phone||'')+'"></div>'+
-  '<div class="field"><label>واتساب</label><input name="whatsapp_phone" value="'+safeText(o.whatsapp_phone||'')+'"></div>'+
-  '<div class="field"><label>الموقع الإلكتروني</label><input name="website_url" value="'+safeText(o.website_url||'')+'"></div>'+
-  '<div class="field full"><label>الوصف والخدمات</label><textarea name="description">'+safeText(o.description||'')+'</textarea></div>'+
-  '<div class="field"><label>التخصصات (افصل بينها بفاصلة)</label><input name="specialties" value="'+safeText((o.specialties||[]).join('، '))+'"></div>'+
-  '<div class="field"><label>مناطق التغطية والخدمة (افصل بينها بفاصلة)</label><input name="service_areas" value="'+safeText((o.service_areas||[]).join('، '))+'"></div>'+
-  '<div class="field"><label><input type="checkbox" name="is_listed" '+(o.is_listed?'checked':'')+'> إظهار النشاط في السوق</label></div>'+
-  '<div class="field"><label><input type="checkbox" name="is_verified" '+(o.is_verified?'checked':'')+'> توثيق النشاط</label></div>'+
-  '<div class="field full"><button type="submit">حفظ بيانات النشاط</button></div></form>'+
-  '<div class="card" style="margin-top:12px"><h4>إدارة الباقة والاشتراك</h4><p class="muted">الحالة الحالية: '+safeText(subLabel)+(sub.current_period_end?' · تنتهي '+new Date(sub.current_period_end).toLocaleDateString('ar-EG'):'')+'</p>'+
-  '<form class="formgrid" data-owner-plan-form="'+safeText(o.id)+'"><div class="field"><label>الباقة التي تريد تفعيلها</label><select name="plan_id" required>'+plans+'</select></div><div class="field"><label>مدة التفعيل بالأيام</label><input name="period_days" type="number" min="1" max="3650" value="'+safeText(sub.plan_id===ownerManagedPlans.find(p=>p.id===sub.plan_id)?.id?ownerManagedPlans.find(p=>p.id===sub.plan_id)?.billing_period_days||30:30)+'"></div><div class="field full"><button type="submit">تفعيل / تجديد الباقة الآن</button> <button type="button" class="btn-light" data-owner-cancel-plan="'+safeText(o.id)+'">إلغاء الباقة والعودة للمجاني</button></div></form></div>'+
-  '<div class="card" style="margin-top:12px"><div class="section-head"><h4>أعضاء النشاط ('+members.length+')</h4></div><div class="list">'+(memberHtml||empty('لا يوجد أعضاء مرتبطون بهذا النشاط.'))+'</div>'+
-  '<form class="formgrid" data-owner-member-form="'+safeText(o.id)+'" style="margin-top:12px"><div class="field"><label>بريد العضو المسجل</label><input name="email" type="email" required placeholder="يجب أن يكون لديه حساب في المنصة"></div><div class="field"><label>صلاحية العضو</label><select name="member_role"><option value="staff">موظف</option><option value="manager">مدير</option><option value="admin">مشرف</option></select></div><div class="field full"><button type="submit">إضافة العضو / تحديث صلاحيته</button></div></form></div></article>';
- }).join('');
+ const filtered=ownerManagedOrganizations.filter(o=>{
+  const match=[o.name,o.city,o.account_type,...(o.specialties||[]),...(o.service_areas||[])].join(' ').toLowerCase().includes(query);
+  return match&&(ownerOrgSection==='all'||o.account_type===ownerOrgSection);
+ });
+ $('#ownerOrgCount').textContent='إجمالي الأنشطة: '+ownerManagedOrganizations.length+' · المعروض في القسم: '+filtered.length;
+ document.querySelectorAll('[data-owner-section]').forEach(b=>b.classList.toggle('active',b.dataset.ownerSection===ownerOrgSection));
+ host.innerHTML=filtered.length?filtered.map(o=>'<button type="button" data-owner-select-org="'+safeText(o.id)+'" class="'+(ownerSelectedOrgId===o.id?'active':'')+'"><strong>'+safeText(o.name)+'</strong><small>'+ownerOrgTypeLabel(o.account_type)+' · '+safeText(o.city||'منطقة غير محددة')+'</small></button>').join(''):empty('لا توجد أنشطة في هذا القسم.');
+ let selected=ownerManagedOrganizations.find(o=>o.id===ownerSelectedOrgId);
+ if(!selected&&filtered.length){selected=filtered[0];ownerSelectedOrgId=selected.id;}
+ if(!selected){detail.innerHTML=empty('لا توجد شركة محددة. اختر قسمًا آخر أو امسح البحث.');return;}
+ host.querySelectorAll('[data-owner-select-org]').forEach(b=>b.classList.toggle('active',b.dataset.ownerSelectOrg===selected.id));
+ const tabs=[['overview','نظرة عامة'],['profile','بيانات النشاط'],['subscription','الباقة والاشتراك'],['members','الأعضاء والصلاحيات']];
+ const sub=selected.subscription||{},members=selected.members||[];
+ const tabContent=()=>{
+  if(ownerOrgTab==='profile')return '<form class="formgrid" data-owner-org-form="'+safeText(selected.id)+'"><div class="field"><label>اسم النشاط</label><input name="name" required value="'+safeText(selected.name)+'"></div><div class="field"><label>نوع النشاط</label><select name="account_type">'+['company','contractor','workshop','factory','professional','supplier','restaurant','delivery_company','customer'].map(t=>'<option value="'+t+'" '+(selected.account_type===t?'selected':'')+'>'+ownerOrgTypeLabel(t)+'</option>').join('')+'</select></div><div class="field"><label>المحافظة / المدينة</label><input name="city" value="'+safeText(selected.city||'')+'"></div><div class="field"><label>الهاتف</label><input name="phone" value="'+safeText(selected.phone||'')+'"></div><div class="field"><label>واتساب</label><input name="whatsapp_phone" value="'+safeText(selected.whatsapp_phone||'')+'"></div><div class="field"><label>الموقع الإلكتروني</label><input name="website_url" value="'+safeText(selected.website_url||'')+'"></div><div class="field full"><label>الوصف والخدمات</label><textarea name="description">'+safeText(selected.description||'')+'</textarea></div><div class="field"><label>التخصصات (افصل بينها بفاصلة)</label><input name="specialties" value="'+safeText((selected.specialties||[]).join('، '))+'"></div><div class="field"><label>مناطق الخدمة</label><input name="service_areas" value="'+safeText((selected.service_areas||[]).join('، '))+'"></div><div class="field"><label><input type="checkbox" name="is_listed" '+(selected.is_listed?'checked':'')+'> إظهار النشاط في السوق</label></div><div class="field"><label><input type="checkbox" name="is_verified" '+(selected.is_verified?'checked':'')+'> توثيق النشاط</label></div><div class="field full"><button type="submit">حفظ بيانات النشاط</button></div></form>';
+  if(ownerOrgTab==='subscription'){const plans=ownerManagedPlans.map(p=>'<option value="'+safeText(p.id)+'" '+(sub.plan_id===p.id?'selected':'')+'>'+safeText(p.name)+' — '+Number(p.price_egp||0).toLocaleString('ar-EG')+' ج / '+safeText(p.billing_period_days)+' يوم</option>').join('');return '<p class="muted">الحالة الحالية: '+safeText(sub.plan_name||'مجاني أساسي')+' · '+safeText(sub.status||'free')+(sub.current_period_end?' · تاريخ الانتهاء '+new Date(sub.current_period_end).toLocaleDateString('ar-EG'):'')+'</p><form class="formgrid" data-owner-plan-form="'+safeText(selected.id)+'"><div class="field"><label>الباقة</label><select name="plan_id" required>'+plans+'</select></div><div class="field"><label>مدة التفعيل بالأيام</label><input name="period_days" type="number" min="1" max="3650" value="30"></div><div class="field full"><button type="submit">تفعيل / تجديد الباقة</button> <button type="button" class="btn-light" data-owner-cancel-plan="'+safeText(selected.id)+'">إلغاء الباقة والعودة للمجاني</button></div></form>';
+  }
+  if(ownerOrgTab==='members'){const memberHtml=members.map(m=>'<div class="item"><div><strong>'+safeText(m.full_name||m.email||'عضو بدون اسم')+'</strong><p class="muted">'+safeText(m.email||m.user_id)+'</p><span class="pill">'+safeText(m.member_role)+'</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+(m.member_role==='owner'?'<span class="muted">المالك الأساسي</span>':'<select data-owner-member-role="'+safeText(m.id)+'"><option value="staff" '+(m.member_role==='staff'?'selected':'')+'>موظف</option><option value="manager" '+(m.member_role==='manager'?'selected':'')+'>مدير</option><option value="admin" '+(m.member_role==='admin'?'selected':'')+'>مشرف</option></select><button type="button" class="btn-light" data-owner-remove-member="'+safeText(m.id)+'">إزالة</button>')+'</div></div>').join('');return '<h4>أعضاء النشاط ('+members.length+')</h4><div class="list">'+(memberHtml||empty('لا يوجد أعضاء مرتبطون بهذا النشاط.'))+'</div><form class="formgrid" data-owner-member-form="'+safeText(selected.id)+'" style="margin-top:12px"><div class="field"><label>بريد العضو المسجل</label><input name="email" type="email" required placeholder="يجب أن يكون لديه حساب في المنصة"></div><div class="field"><label>الصلاحية</label><select name="member_role"><option value="staff">موظف</option><option value="manager">مدير</option><option value="admin">مشرف</option></select></div><div class="field full"><button type="submit">إضافة العضو / تحديث صلاحيته</button></div></form>';}
+  return '<div class="grid"><div class="card"><h4>بيانات النشاط</h4><p>'+safeText(selected.description||'لا يوجد وصف مسجل.')+'</p><p class="muted">النوع: '+ownerOrgTypeLabel(selected.account_type)+' · المنطقة: '+safeText(selected.city||'غير محددة')+'</p></div><div class="card"><h4>حالة النشاط</h4><p>التوثيق: '+(selected.is_verified?'موثق':'غير موثق')+'</p><p>الظهور في السوق: '+(selected.is_listed?'ظاهر':'مخفي')+'</p><p>الأعضاء: '+members.length+'</p><p>الاشتراك: '+safeText(sub.plan_name||'مجاني أساسي')+'</p></div><div class="card"><h4>اختصارات الإدارة</h4><button type="button" class="btn-light" data-owner-open-tab="profile">تعديل البيانات</button> <button type="button" class="btn-light" data-owner-open-tab="subscription">إدارة الباقة</button> <button type="button" class="btn-light" data-owner-open-tab="members">إدارة الأعضاء</button></div></div>';
+ };
+ detail.innerHTML='<div class="owner-company-head"><div><h3>'+safeText(selected.name)+'</h3><p class="muted">'+ownerOrgTypeLabel(selected.account_type)+' · '+safeText(selected.city||'منطقة غير محددة')+'</p></div><div><span class="pill">'+safeText(sub.plan_name||'مجاني أساسي')+'</span> <span class="pill '+(selected.is_verified?'':'tag-blue')+'">'+(selected.is_verified?'موثق':'غير موثق')+'</span> <span class="pill '+(selected.is_listed?'':'tag-red')+'">'+(selected.is_listed?'ظاهر بالسوق':'مخفي')+'</span></div></div><div class="owner-company-workspace"><nav class="owner-company-tabs" aria-label="إدارة النشاط">'+tabs.map(t=>'<button type="button" data-owner-tab="'+t[0]+'" class="'+(ownerOrgTab===t[0]?'active':'')+'">'+t[1]+'</button>').join('')+'</nav><div class="owner-company-content">'+tabContent()+'</div></div>';
 }
+
+$('#ownerOrgList')?.addEventListener('click',e=>{const b=e.target.closest('[data-owner-select-org]');if(!b)return;ownerSelectedOrgId=b.dataset.ownerSelectOrg;ownerOrgTab='overview';renderOwnerOrganizationControls();});
+document.querySelectorAll('[data-owner-section]').forEach(b=>b.addEventListener('click',()=>{ownerOrgSection=b.dataset.ownerSection;ownerSelectedOrgId=null;ownerOrgTab='overview';renderOwnerOrganizationControls();}));
+$('#ownerOrgDetail')?.addEventListener('click',e=>{const tab=e.target.closest('[data-owner-tab],[data-owner-open-tab]');if(!tab)return;ownerOrgTab=tab.dataset.ownerTab||tab.dataset.ownerOpenTab;renderOwnerOrganizationControls();});
 $('#ownerOrgRefresh')?.addEventListener('click',loadOwnerOrganizationControls);
 $('#ownerOrgSearch')?.addEventListener('input',renderOwnerOrganizationControls);
 $('#ownerOrgList')?.addEventListener('submit',async e=>{
