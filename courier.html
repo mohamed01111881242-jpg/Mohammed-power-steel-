@@ -155,7 +155,7 @@ async function loadCourierJoinData(){
  if(companies.error){companiesHost.innerHTML='<div class="notice">تعذر تحميل الشركات: '+esc(companies.error.message)+'</div>';}
  else{
   const labels={pending:'طلب قيد المراجعة',waitlisted:'في قائمة الانتظار',rejected:'سبق رفض الطلب — يمكنك إعادة التقديم',accepted:'تم القبول',withdrawn:'تم السحب'};
-  companiesHost.innerHTML=(companies.data||[]).map(o=>'<article class="company-join-card"><div class="top"><strong>'+esc(o.company_name)+'</strong><span class="pill">'+(o.is_verified?'شركة موثقة':'شركة مسجلة')+'</span></div><div class="meta"><span class="pill">📍 '+esc(o.city||'منطقة غير محددة')+'</span><span class="pill">'+esc((o.service_areas||[]).join('، ')||'مناطق العمل غير محددة')+'</span></div><p>'+esc(o.description||'شركة توصيل على منصة معارف')+'</p>'+(o.application_status?'<p class="notice">'+(labels[o.application_status]||esc(o.application_status))+'</p>':'')+'<button type="button" data-apply-delivery-company="'+esc(o.organization_id)+'" data-company-name="'+esc(o.company_name)+'">'+(o.application_status==='pending'||o.application_status==='waitlisted'?'عرض حالة الطلب':'طلب الانضمام')+'</button></article>').join('')||'<div class="empty">لا توجد شركات توصيل متاحة حاليًا. جرّب التحديث لاحقًا.</div>';
+  companiesHost.innerHTML=(companies.data||[]).map(o=>'<article class="company-join-card"><div class="top"><strong>'+esc(o.company_name)+'</strong><span class="pill">'+(o.is_verified?'شركة موثقة':'شركة مسجلة')+'</span></div><div class="meta"><span class="pill">📍 '+esc(o.city||'منطقة غير محددة')+'</span><span class="pill">'+esc((o.service_areas||[]).join('، ')||'مناطق العمل غير محددة')+'</span></div><p>'+esc(o.description||'شركة توصيل على منصة معارف')+'</p>'+(o.application_status?'<p class="notice">'+(labels[o.application_status]||esc(o.application_status))+'</p>':'')+'<button type="button" data-apply-delivery-company="'+esc(o.organization_id)+'" data-company-name="'+esc(o.company_name)+'" data-application-status="'+esc(o.application_status||'')+'">'+(o.application_status==='pending'||o.application_status==='waitlisted'?'عرض حالة الطلب':'طلب الانضمام')+'</button></article>').join('')||'<div class="empty">لا توجد شركات توصيل متاحة حاليًا. جرّب التحديث لاحقًا.</div>';
  }
  if(history.error){historyHost.innerHTML='<div class="notice">تعذر تحميل طلباتك: '+esc(history.error.message)+'</div>';return;}
  const statuses={pending:'قيد المراجعة',waitlisted:'قائمة الانتظار',accepted:'مقبول — يمكنك العمل مع الشركة',rejected:'مرفوض',withdrawn:'مسحوب'};
@@ -178,6 +178,7 @@ $('#cancelCourierJoin')?.addEventListener('click',()=>$('#courierJoinForm').clas
 $('#availableDeliveryCompanies')?.addEventListener('click',e=>{
  const b=e.target.closest('[data-apply-delivery-company]');if(!b)return;
  const status=b.dataset.applicationStatus;
+ if(status==='pending'||status==='waitlisted'){alert(status==='pending'?'طلبك قيد مراجعة الشركة. ستظهر النتيجة في قسم طلباتي.':'طلبك في قائمة الانتظار لدى الشركة.');return;}
  $('#courierJoinOrgId').value=b.dataset.applyDeliveryCompany;
  $('#courierJoinCompanyName').textContent='الشركة المختارة: '+b.dataset.companyName;
  $('#courierJoinForm').classList.remove('hidden');
