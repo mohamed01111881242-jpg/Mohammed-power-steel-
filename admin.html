@@ -435,23 +435,23 @@ async function loadLiveOperationsMonitor(){
   ['organizations',()=>cloud.from('organizations').select('id,name,account_type,city').limit(400)],
   ['profiles',()=>cloud.from('profiles').select('id,full_name').limit(400)]
  ];
- const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))(),(async()=>({key:'freeCourierPayouts',...(await cloud.rpc('admin_list_platform_courier_payouts'))}))()]);
+ const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))(),(async()=>({key:'freeCourierPayouts',...(await cloud.rpc('admin_list_platform_courier_payouts'))}))(),(async()=>({key:'freeDeliveryTasks',...(await cloud.rpc('admin_list_platform_delivery_assignments'))}))()]);
  const data={},errors=[];
  results.forEach(x=>{data[x.key]=x.data||[];if(x.error)errors.push(x.key+': '+x.error.message);});
- const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[],freeCourierPayouts=data.freeCourierPayouts||[];
+ const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[],freeCourierPayouts=data.freeCourierPayouts||[],freeDeliveryTasks=data.freeDeliveryTasks||[];
  const now=Date.now(),fresh=p=>p.last_seen_at&&now-new Date(p.last_seen_at).getTime()<=180000;
  const available=presence.filter(p=>p.is_available&&fresh(p)).length;
  const stale=presence.filter(p=>p.is_available&&!fresh(p)).length;
  const openRequests=requests.filter(r=>r.status==='open');
- const activeTasks=tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));
+ const activeTasks=tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));\n const activeFreeTasks=freeDeliveryTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));
  const waitingTasks=tasks.filter(t=>t.status==='offered');
  const delivered=tasks.filter(t=>t.status==='delivered');
  const fmt=n=>Number(n||0).toLocaleString('ar-EG');
  const tiles=[
   ['طلبات مفتوحة',fmt(openRequests.length),'📋','من أحدث 120 طلبًا'],
-  ['مهام توصيل نشطة',fmt(activeTasks.length),'🚚','تشمل المهام المعروضة والمقبولة والجارية'],
+  ['مهام توصيل نشطة',fmt(activeTasks.length+activeFreeTasks.length),'🚚','تشمل الشركات والمندوبين الأحرار'],
   ['مندوبون متاحون بموقع حديث',fmt(available),'🟢','آخر تحديث موقع خلال 3 دقائق'],
-  ['عروض مهام تنتظر ردًا',fmt(waitingTasks.length),'⏳','مهام بحالة offered'],
+  ['عروض مهام تنتظر ردًا',fmt(waitingTasks.length+freeDeliveryTasks.filter(t=>t.status==='offered').length),'⏳','مهام الشركات ومعارف الحر'],
    ['مندوبون أحرار معتمدون',fmt(freeCouriers.filter(c=>c.approval_status==='approved').length),'⭐','تابعون مباشرة لإدارة معارف']
  ];
  metrics.innerHTML=tiles.map(x=>'<div class="metric mrf-ops-metric"><div class="metric-top"><span>'+x[0]+'</span><span class="metric-icon">'+x[2]+'</span></div><div class="metric-value">'+x[1]+'</div><div class="metric-note">'+x[3]+'</div></div>').join('');
@@ -468,11 +468,14 @@ async function loadLiveOperationsMonitor(){
  if(errors.length)alertsList.push({level:'critical',title:'تعذر تحميل بعض بيانات المراقبة',body:errors.join(' | ')});
  if(!alertsList.length)alertsList.push({level:'ok',title:'لا توجد تنبيهات تشغيلية ظاهرة حاليًا',body:'استمر في متابعة المؤشرات؛ البيانات تتحدث تلقائيًا كل 30 ثانية.'});
  alerts.innerHTML=alertsList.map(a=>'<div class="item mrf-ops-alert '+(a.level==='critical'?'critical':a.level==='ok'?'mrf-ops-ok':'')+'"><div><strong>'+esc(a.title)+'</strong><p class="muted">'+esc(a.body)+'</p></div></div>').join('');
- const latest=tasks.slice(0,8);
+ const latest=[
+  ...tasks.map(t=>({...t,lane:'company',display_courier:courierName(t.courier_user_id),display_provider:orgName(t.provider_organization_id)})),
+  ...freeDeliveryTasks.map(t=>({delivery_request_id:t.delivery_request_id,status:t.status,offered_at:t.offered_at,lane:'platform',display_courier:t.courier_name,display_provider:'فريق معارف الحر'}))
+ ].sort((a,b)=>new Date(b.offered_at||0)-new Date(a.offered_at||0)).slice(0,12);
  assignmentsHost.innerHTML=latest.map(t=>{
   const label={offered:'بانتظار رد المندوب',accepted:'قبل المهمة',heading_to_pickup:'في الطريق للاستلام',picked_up:'استلم الطلب',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',declined:'اعتذر',failed:'تعذر التنفيذ',cancelled:'ملغاة'}[t.status]||t.status;
   const age=t.offered_at?Math.max(0,Math.floor((now-new Date(t.offered_at).getTime())/1000)):null;
-  return '<div class="item"><div><strong>'+esc(requestTitle(t.delivery_request_id))+'</strong><p>'+esc(orgName(t.provider_organization_id))+' · '+esc(courierName(t.courier_user_id))+'</p><p class="muted">'+esc(label)+(age!==null?' · منذ '+fmt(age)+' ثانية':'')+'</p></div><span class="pill">'+esc(label)+'</span></div>';
+  return '<div class="item"><div><strong>'+esc(requestTitle(t.delivery_request_id))+'</strong><p>'+esc(t.display_provider)+' · '+esc(t.display_courier)+(t.lane==='platform'?' · <span class="pill">مندوب معارف حر</span>':'')+'</p><p class="muted">'+esc(label)+(age!==null?' · منذ '+fmt(age)+' ثانية':'')+'</p></div><span class="pill">'+esc(label)+'</span></div>';
  }).join('')||empty('لا توجد مهام توصيل مسجلة حاليًا.');
 
  if(freeCouriersHost){
@@ -492,7 +495,7 @@ async function loadLiveOperationsMonitor(){
   const states={pending:'بانتظار المراجعة',approved:'تمت الموافقة — بانتظار الصرف',rejected:'مرفوض',paid:'تم الصرف'};
   freeCourierPayoutHost.innerHTML=freeCourierPayouts.map(x=>'<article class="item"><div><strong>'+esc(x.display_name)+'</strong><p>طلب سحب '+Number(x.amount_egp).toFixed(2)+' جنيه · '+esc(states[x.status]||x.status)+'</p><p class="muted">'+esc(x.phone||'')+' · '+esc(x.note||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div><div class="actions">'+(x.status==='pending'?'<button data-free-payout-review="approved" data-id="'+esc(x.id)+'">موافقة</button><button class="btn-light" data-free-payout-review="rejected" data-id="'+esc(x.id)+'">رفض</button>':x.status==='approved'?'<button data-free-payout-review="paid" data-id="'+esc(x.id)+'">تسجيل الصرف</button>':'')+'</div></article>').join('')||empty('لا توجد طلبات سحب مسجلة.');
  }
- updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+tasks.length+' مهمة و'+freeCouriers.length+' مندوب حر'+(errors.length?' · توجد استعلامات لم تكتمل':'');
+ updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+(tasks.length+freeDeliveryTasks.length)+' مهمة و'+freeCouriers.length+' مندوب حر'+(errors.length?' · توجد استعلامات لم تكتمل':'');
 }
 $('#refreshLiveOperations')?.addEventListener('click',loadLiveOperationsMonitor);
 $('#platformFreeCourierAdminList')?.addEventListener('click',async e=>{
