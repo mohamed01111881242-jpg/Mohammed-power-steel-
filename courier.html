@@ -166,9 +166,7 @@ async function loadCourierAiReport(){
 $('#refreshCourierReport')?.addEventListener('click',loadCourierAiReport);
 async function loadCourierMembershipCode(){
  const host=$('#courierMembershipCode');if(!host||!orgs.length){if(host)host.textContent='سيظهر كودك بعد قبولك في شركة.';return;}
- const {data,error}=await db.from('memberships').select('organization_id,member_code,organizations(name)').eq('user_id',user.id).in('organization_id',orgs.map(o=>o.id));
- if(error){host.textContent='تعذر تحميل الكود: '+error.message;return;}
- host.innerHTML=(data||[]).map(m=>'<div class="top"><strong>'+esc(m.organizations?.name||'الشركة')+'</strong><code>'+esc(m.member_code||'لم يتم إنشاء كود')+'</code><button type="button" class="light" data-copy-member-code="'+esc(m.member_code||'')+'">نسخ الكود</button></div>').join('')||'لا توجد عضويات نشطة.';
+ host.innerHTML=orgs.map(m=>'<div class="top"><strong>'+esc(m.name||'الشركة')+'</strong><code>'+esc(m.member_code||'لم يتم إنشاء كود')+'</code><button type="button" class="light" data-copy-member-code="'+esc(m.member_code||'')+'">نسخ الكود</button></div>').join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy-member-code]');if(b&&b.dataset.copyMemberCode)navigator.clipboard?.writeText(b.dataset.copyMemberCode).then(()=>alert('تم نسخ الكود')).catch(()=>alert('انسخ الكود يدويًا: '+b.dataset.copyMemberCode));});
 
@@ -219,16 +217,22 @@ async function loadCourierJoinData(){
  historyHost.innerHTML=(history.data||[]).map(a=>'<article class="item"><div class="top"><strong>'+esc(a.company_name)+'</strong><span class="pill">'+(statuses[a.status]||esc(a.status))+'</span></div><p class="muted">'+esc(a.company_city||'')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.company_note?'<p class="notice">رد الشركة: '+esc(a.company_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<button type="button" class="light" data-withdraw-courier-application="'+esc(a.application_id)+'">سحب الطلب</button>':a.status==='rejected'?'<small class="muted">يمكنك إعادة التقديم من قائمة الشركات إذا كانت ما زالت متاحة.</small>':'')+'</article>').join('')||'<div class="empty">لم ترسل أي طلبات انضمام بعد.</div>';
 }
 async function loadOrgs(){
- const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type)').eq('user_id',user.id);
- if(error){authMsg('تعذر تحميل عضوياتك: '+error.message,true);return;}
- orgs=(data||[]).filter(x=>x.member_role==='staff').map(x=>x.organizations).filter(x=>x&&x.account_type==='delivery_company');
+ const {data,error}=await db.rpc('list_my_delivery_company_memberships');
+ if(error){authMsg('تعذر التحقق من عضويتك في شركة التوصيل: '+error.message,true);return;}
+ orgs=(data||[]).map(x=>({id:x.organization_id,name:x.organization_name,account_type:'delivery_company',member_code:x.member_code}));
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
- await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations()]);
  const hasCompany=orgs.length>0;
  $('#courierOperations').classList.toggle('hidden',!hasCompany);
- if(!hasCompany){authMsg('حسابك جاهز. اختر شركة من القائمة وأرسل طلب الانضمام.');return;}
+ $('#joinCompaniesPanel').classList.toggle('hidden',hasCompany);
+ $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
+ if(!hasCompany){
+  await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations()]);
+  authMsg('حسابك جاهز. اختر شركة توصيل وأرسل طلب الانضمام، أو حدّث حالة طلبك.');
+  return;
+ }
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
- await loadCourierMembershipCode();await loadCourierHours();await loadTasks();await loadCourierAiReport();
+ $('#authMsg')?.classList.add('hidden');
+ await Promise.all([loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
 }
 $('#refreshJoinCompanies')?.addEventListener('click',loadCourierJoinData);
 $('#chooseDeliveryCompany')?.addEventListener('click',()=>{const select=$('#deliveryCompanySelect'),option=select?.selectedOptions?.[0];if(!select?.value){alert('اختر شركة التوصيل أولاً.');return;}const status=option.dataset.applicationStatus||'';if(status==='pending'||status==='waitlisted'){alert(status==='pending'?'طلبك قيد مراجعة الشركة.':'طلبك في قائمة انتظار الشركة.');return;}$('#courierJoinOrgId').value=select.value;$('#courierJoinCompanyName').textContent='الشركة المختارة: '+option.dataset.companyName;$('#courierJoinForm').classList.remove('hidden');$('#courierJoinForm').scrollIntoView({behavior:'smooth',block:'start'});});
