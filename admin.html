@@ -531,7 +531,7 @@ $('#searchAdminUsers')?.addEventListener('click',loadAdminUsers);
 $('#adminUserSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadAdminUsers();}});
 $('#clearAdminUserSearch')?.addEventListener('click',()=>{$('#adminUserSearch').value='';loadAdminUsers();});
 let ownerManagedOrganizations=[],ownerManagedPlans=[];
-function ownerSplitList(value){return String(value||'').split(/[,،\\n]/).map(x=>x.trim()).filter(Boolean);}
+function ownerSplitList(value){return String(value||'').split(/[,،\n]/).map(x=>x.trim()).filter(Boolean);}
 function ownerOrgTypeLabel(type){return ({company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني',supplier:'مورد',customer:'عميل',restaurant:'مطعم',delivery_company:'شركة توصيل'})[type]||type||'—';}
 async function ownerOrgAction(action,payload){
  const {data,error}=await cloud.rpc('admin_manage_organizations',{p_action:action,p_payload:payload||{}});
