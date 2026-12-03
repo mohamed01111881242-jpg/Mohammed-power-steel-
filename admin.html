@@ -58,6 +58,54 @@ button:active:not(:disabled){transform:translateY(0)}
 .owner-company-content{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px}
 .owner-company-content>.card{box-shadow:none;margin:0 0 12px}
 @media(max-width:850px){.owner-admin-layout{grid-template-columns:1fr}.owner-admin-sidebar{position:static;max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.owner-admin-sidebar>strong,.owner-sidebar-divider{grid-column:1/-1}.owner-company-list{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.owner-company-workspace{grid-template-columns:1fr}.owner-company-tabs{position:static;display:flex;overflow:auto;white-space:nowrap}.owner-company-tabs button{flex:0 0 auto}}
+
+/* MAAREF PREMIUM UI LAYER — visual enhancement only; preserves existing workflows */
+:root{
+ --mrf-ink:#172b22;--mrf-muted:#718078;--mrf-line:#e5ece7;--mrf-green:#176b4a;
+ --mrf-deep:#102f24;--mrf-gold:#d7ad59;--mrf-surface:#ffffff;
+ --mrf-shadow:0 12px 34px rgba(16,47,36,.075);
+ --mrf-shadow-hover:0 18px 42px rgba(16,47,36,.13)
+}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 90% 0%,rgba(215,173,89,.075),transparent 32%),linear-gradient(180deg,#f8fbf9 0%,#f1f6f3 100%);color:var(--mrf-ink)}
+button,a,input,select,textarea{ -webkit-tap-highlight-color:transparent}
+button{transition:transform .18s ease,box-shadow .18s ease,background .18s ease;box-shadow:0 3px 10px rgba(23,107,74,.12)}
+button:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(23,107,74,.17)}
+button:active{transform:translateY(0) scale(.985)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(215,173,89,.55);outline-offset:2px}
+.card,.stat,.item,.application-card,.company-join-card,.market-promo-card,.restaurant-store-card,.task,.owner-company-detail,.exec-panel{
+ border-color:rgba(218,230,222,.95);box-shadow:var(--mrf-shadow);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease
+}
+.card:hover,.stat:hover,.item:hover,.application-card:hover,.company-join-card:hover,.market-promo-card:hover,.restaurant-store-card:hover,.task:hover{
+ border-color:#cbded1;box-shadow:var(--mrf-shadow-hover)
+}
+.pill{font-weight:700;letter-spacing:.05px}
+.field input,.field select,.field textarea,input,select,textarea{
+ transition:border-color .18s ease,box-shadow .18s ease
+}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{
+ border-color:#6ca987;box-shadow:0 0 0 4px rgba(23,107,74,.09);outline:none
+}
+.section-heading,.section-head{align-items:center}
+.section-heading h2,.section-head h2{letter-spacing:-.35px}
+.empty{border:1px dashed #cbd9d0!important;background:linear-gradient(145deg,#fff,#f7fbf8)!important;border-radius:17px!important}
+footer{color:#819087}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.app{background:transparent}
+.side{box-shadow:-12px 0 36px rgba(16,37,31,.14);border-left:1px solid rgba(255,255,255,.055)}
+.nav button{border:1px solid transparent;border-radius:11px;padding:11px 12px;transition:all .18s ease}
+.nav button.active,.nav button:hover{border-color:rgba(255,255,255,.09);box-shadow:none;transform:translateX(-2px)}
+.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(16px);background:rgba(255,255,255,.94);box-shadow:0 5px 20px rgba(16,47,36,.04)}
+.wrap{padding-top:25px}
+.welcome,.exec-hero{position:relative;overflow:hidden;box-shadow:0 20px 44px rgba(16,37,31,.17);border:1px solid rgba(255,255,255,.1)}
+.welcome::after,.exec-hero::after{content:"";position:absolute;width:250px;height:250px;border:1px solid rgba(255,255,255,.14);border-radius:50%;left:-75px;bottom:-165px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025);pointer-events:none}
+.stat,.metric{border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf9)}
+.metric{padding:16px}
+.page{animation:mrfPageIn .22s ease}
+@keyframes mrfPageIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:850px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;box-shadow:none}.top{padding:11px 15px}.wrap{padding:15px}}
+
 </style></head>
 <body>
 <div class="app">
