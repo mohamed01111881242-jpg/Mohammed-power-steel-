@@ -443,7 +443,8 @@ async function loadLiveOperationsMonitor(){
  const available=presence.filter(p=>p.is_available&&fresh(p)).length;
  const stale=presence.filter(p=>p.is_available&&!fresh(p)).length;
  const openRequests=requests.filter(r=>r.status==='open');
- const activeTasks=tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));\n const activeFreeTasks=freeDeliveryTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));
+ const activeTasks=tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));
+ const activeFreeTasks=freeDeliveryTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.status));
  const waitingTasks=tasks.filter(t=>t.status==='offered');
  const delivered=tasks.filter(t=>t.status==='delivered');
  const fmt=n=>Number(n||0).toLocaleString('ar-EG');
