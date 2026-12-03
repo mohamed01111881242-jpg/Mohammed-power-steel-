@@ -474,10 +474,35 @@ async function loadLiveOperationsMonitor(){
   const age=t.offered_at?Math.max(0,Math.floor((now-new Date(t.offered_at).getTime())/1000)):null;
   return '<div class="item"><div><strong>'+esc(requestTitle(t.delivery_request_id))+'</strong><p>'+esc(orgName(t.provider_organization_id))+' · '+esc(courierName(t.courier_user_id))+'</p><p class="muted">'+esc(label)+(age!==null?' · منذ '+fmt(age)+' ثانية':'')+'</p></div><span class="pill">'+esc(label)+'</span></div>';
  }).join('')||empty('لا توجد مهام توصيل مسجلة حاليًا.');
- updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+tasks.length+' مهمة في أحدث البيانات'+(errors.length?' · توجد استعلامات لم تكتمل':'');
+
+ if(freeCouriersHost){
+  const status={pending:'بانتظار الاعتماد',approved:'معتمد',suspended:'موقوف',rejected:'مرفوض'};
+  freeCouriersHost.innerHTML=freeCouriers.map(c=>{
+   const fresh=c.last_seen_at&&now-new Date(c.last_seen_at).getTime()<=180000;
+   const live=c.is_available&&fresh&&c.current_latitude!=null&&c.current_longitude!=null;
+   const actions=c.approval_status==='pending'?'<button data-free-courier-review="approved" data-user="'+esc(c.user_id)+'">اعتماد</button><button class="btn-light" data-free-courier-review="rejected" data-user="'+esc(c.user_id)+'">رفض</button>':c.approval_status==='approved'?'<button class="btn-light" data-free-courier-review="suspended" data-user="'+esc(c.user_id)+'">إيقاف مؤقت</button><button data-free-wallet-credit="'+esc(c.user_id)+'">إضافة مستحق</button>':'<button data-free-courier-review="approved" data-user="'+esc(c.user_id)+'">إعادة اعتماد</button>';
+   return '<article class="item"><div><strong>'+esc(c.display_name)+'</strong><p class="muted">'+esc(c.phone||'لا يوجد هاتف')+' · '+esc(c.vehicle_type||'وسيلة غير محددة')+'</p><p><span class="pill">'+status[c.approval_status]+'</span> <span class="pill">'+(live?'موقع مباشر':'غير متاح / موقع قديم')+'</span></p><p class="muted">'+esc(c.current_city||'منطقة غير محددة')+' · مهام نشطة: '+fmt(c.active_tasks)+' · آخر ظهور: '+(c.last_seen_at?esc(new Date(c.last_seen_at).toLocaleString('ar-EG')):'لم يسجل')+'</p></div><div class="actions">'+actions+'</div></article>';
+  }).join('')||empty('لا توجد حسابات مندوب حر حتى الآن.');
+ }
+ if(freeCourierLeavesHost){
+  const kinds={planned_leave:'إجازة مخططة',emergency_leave:'إجازة طارئة',temporary_pause:'إيقاف مؤقت'};
+  freeCourierLeavesHost.innerHTML=freeCourierLeaves.map(x=>'<article class="item"><div><strong>'+esc(x.display_name)+'</strong><p>'+esc(kinds[x.request_type]||x.request_type)+' · '+esc(new Date(x.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.ends_at).toLocaleString('ar-EG'))+'</p><p class="muted">'+esc(x.reason||'بدون سبب مكتوب')+'</p><span class="pill">'+(x.status==='pending'?'بانتظار المراجعة':esc(x.status))+'</span></div>'+(x.status==='pending'?'<div class="actions"><button data-free-leave-review="approved" data-id="'+esc(x.id)+'">موافقة</button><button class="btn-light" data-free-leave-review="rejected" data-id="'+esc(x.id)+'">رفض</button></div>':'')+'</article>').join('')||empty('لا توجد طلبات إجازة أو إيقاف معلقة.');
+ }
+ if(freeCourierPayoutHost){
+  const states={pending:'بانتظار المراجعة',approved:'تمت الموافقة — بانتظار الصرف',rejected:'مرفوض',paid:'تم الصرف'};
+  freeCourierPayoutHost.innerHTML=freeCourierPayouts.map(x=>'<article class="item"><div><strong>'+esc(x.display_name)+'</strong><p>طلب سحب '+Number(x.amount_egp).toFixed(2)+' جنيه · '+esc(states[x.status]||x.status)+'</p><p class="muted">'+esc(x.phone||'')+' · '+esc(x.note||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div><div class="actions">'+(x.status==='pending'?'<button data-free-payout-review="approved" data-id="'+esc(x.id)+'">موافقة</button><button class="btn-light" data-free-payout-review="rejected" data-id="'+esc(x.id)+'">رفض</button>':x.status==='approved'?'<button data-free-payout-review="paid" data-id="'+esc(x.id)+'">تسجيل الصرف</button>':'')+'</div></article>').join('')||empty('لا توجد طلبات سحب مسجلة.');
+ }
+ updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+tasks.length+' مهمة و'+freeCouriers.length+' مندوب حر'+(errors.length?' · توجد استعلامات لم تكتمل':'');
 }
 $('#refreshLiveOperations')?.addEventListener('click',loadLiveOperationsMonitor);
 $('#platformFreeCourierAdminList')?.addEventListener('click',async e=>{
+ const credit=e.target.closest('[data-free-wallet-credit]');
+ if(credit){
+  const amount=Number(prompt('قيمة المستحق بالجنيه:'));if(!amount||amount<=0)return;
+  const description=prompt('وصف المستحق (مثال: توصيل طلب رقم ...):')||'مستحق توصيل معتمد من الإدارة';
+  credit.disabled=true;const {error}=await cloud.rpc('admin_post_platform_courier_wallet_entry',{p_user_id:credit.dataset.freeWalletCredit,p_entry_type:'earning',p_amount_egp:amount,p_description:description});
+  if(error)alert('تعذر إضافة المستحق: '+error.message);else{alert('تمت إضافة المستحق إلى محفظة المندوب.');await loadLiveOperationsMonitor();}return;
+ }
  const b=e.target.closest('[data-free-courier-review]');if(!b)return;
  const decision=b.dataset.freeCourierReview;
  const note=decision==='suspended'?prompt('سبب الإيقاف (اختياري):')||'مراجعة الإدارة':'';
