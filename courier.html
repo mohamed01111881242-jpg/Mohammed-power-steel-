@@ -362,9 +362,11 @@ async function loadOrgs(){
  $('#courierOperations').classList.toggle('hidden',!hasCompany);
  $('#joinCompaniesPanel').classList.toggle('hidden',hasCompany);
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
+ // Load the independent Maaref fleet even when this account has no company membership.
+ await loadFreeCourierWorkspace();
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations()]);
-  authMsg('حسابك جاهز. اختر شركة توصيل وأرسل طلب الانضمام، أو حدّث حالة طلبك.');
+  authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
   return;
  }
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
@@ -518,10 +520,10 @@ async function loadFreeCourierWorkspace(){
  const {data,error}=await db.rpc('get_my_platform_courier_profile');
  if(error){host.textContent='تعذر تحميل ملف المندوب الحر: '+error.message;return;}
  freeCourierProfile=data?.[0]||null;
- $('#freeCourierRegisterForm').classList.toggle('hidden',!!freeCourierProfile);
+ $('#freeCourierRegisterForm').classList.toggle('hidden',!!freeCourierProfile||orgs.length>0);
  $('#freeCourierControls').classList.toggle('hidden',!freeCourierProfile||freeCourierProfile.approval_status!=='approved');
  if(!freeCourierProfile){
-  host.textContent=orgs.length?'هذا الحساب مرتبط بشركة توصيل؛ لا يمكن تشغيله كمندوب حر في الوقت نفسه. يمكنك استخدام حساب مستقل للتسجيل الحر.':'سجّل بياناتك للانضمام إلى فريق المندوبين الأحرار. ستراجع إدارة معارف الطلب قبل تفعيل استقبال المهام.';
+  host.textContent=orgs.length?'هذا الحساب مرتبط بشركة توصيل؛ لا يمكن تشغيله كمندوب حر في الوقت نفسه. استخدم حسابًا مستقلًا إذا أردت التسجيل ضمن فريق معارف الحر.':'سجّل بياناتك للانضمام إلى فريق المندوبين الأحرار. ستراجع إدارة معارف الطلب قبل تفعيل استقبال المهام.';
   return;
  }
  const labels={pending:'طلبك قيد مراجعة إدارة معارف. لن تستقبل مهام قبل الاعتماد.',approved:'تم اعتمادك ضمن فريق معارف. فعّل التوفر بعد السماح للموقع.',suspended:'حسابك موقوف مؤقتًا. تواصل مع إدارة معارف.',rejected:'لم تتم الموافقة على الطلب. راجع إدارة معارف.'};
