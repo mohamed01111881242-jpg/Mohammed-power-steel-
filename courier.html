@@ -432,6 +432,8 @@ $('#availableBtn').addEventListener('click',()=>setAvailability(true));$('#unava
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
 db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadOrgs();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+// Keep the join screen synchronized if the company accepts the courier while this page stays open.
+setInterval(()=>{if(user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
 setInterval(courierHeartbeat,60000);
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
