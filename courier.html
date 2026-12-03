@@ -30,29 +30,56 @@ button:active:not(:disabled){transform:translateY(0)}
 @media(max-width:600px){header.top{padding:16px;border-radius:16px;align-items:flex-start}header.top .muted{display:block}.card{padding:14px}.actions>*{flex:1 1 auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card{transition:none}}
 
+
+/* Courier workspace navigation */
+.courier-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start;direction:rtl}
+.courier-sidebar{position:sticky;top:12px;display:flex;flex-direction:column;gap:7px;background:#102f25;color:#fff;border-radius:16px;padding:13px;max-height:calc(100vh - 28px);overflow:auto}
+.courier-sidebar strong{padding:7px 9px;color:#d9eee2}
+.courier-sidebar a{display:block;color:#edf7f0;text-decoration:none;padding:10px;border-radius:9px;font-size:13px}
+.courier-sidebar a:hover,.courier-sidebar a:focus-visible{background:#236346;outline:none}
+.courier-sidebar button{margin-top:7px}
+.courier-sections{min-width:0}
+.courier-sections section{scroll-margin-top:14px}
+@media(max-width:760px){.courier-layout{grid-template-columns:1fr}.courier-sidebar{position:static;max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.courier-sidebar strong,.courier-sidebar button{grid-column:1/-1}.courier-sidebar a{padding:8px;background:#173d30}.courier-sections{min-width:0}}
 </style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
 <section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">ادخل بالبريد الإلكتروني وكلمة المرور. يجب أن يكون حسابك مضافًا مسبقًا كعضو في شركة توصيل على معارف.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button></div><p id="authStatus" class="notice">أنشئ حسابك بالبريد وكلمة المرور أولًا، ثم أرسل بريدك لمسؤول شركة التوصيل ليضيفك إلى فريقه. لن تستقبل مهام قبل الإضافة.</p></section>
 <div id="workspace" class="hidden">
-<section class="card"><h3>حالة العمل والموقع</h3><div class="field"><label>شركة التوصيل</label><select id="orgSelect"></select></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
-<section class="card"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
-<section class="card"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
-<section class="card"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
-<section class="card"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
-<section class="card"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><form id="payoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
-<section class="card"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
-<section class="card"><h3>طلب إجازة أو إيقاف مؤقت</h3><form id="leaveForm" class="grid">
+<div class="courier-layout">
+<aside class="courier-sidebar" aria-label="قائمة المندوب">
+ <strong>مساحة المندوب</strong>
+ <a href="#courier-status">حالة العمل والموقع</a>
+ <a href="#courier-report">تقرير الأداء</a>
+ <a href="#courier-hours">ساعات العمل</a>
+ <a href="#courier-tasks">مهامي والطلبات</a>
+ <a href="#courier-reliability">الالتزام والتنبيهات</a>
+ <a href="#courier-wallet">المحفظة والمستحقات</a>
+ <a href="#courier-campaigns">الأهداف والحوافز</a>
+ <a href="#courier-leave">الإجازات والإيقاف</a>
+ <button type="button" class="light" id="courierSidebarRefresh">↻ تحديث المهام</button>
+</aside>
+<div class="courier-sections">
+<section class="card" id="courier-status"><h3>حالة العمل والموقع</h3><div class="field"><label>شركة التوصيل</label><select id="orgSelect"></select></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
+<section class="card" id="courier-report"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
+<section class="card" id="courier-hours"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
+<section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
+<section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
+<section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><form id="payoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
+<section class="card" id="courier-campaigns"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
+<section class="card" id="courier-leave"><h3>طلب إجازة أو إيقاف مؤقت</h3><form id="leaveForm" class="grid">
 <label class="field">نوع الطلب<select id="leaveType"><option value="planned_leave">إجازة مخططة</option><option value="emergency_leave">إجازة طارئة</option><option value="temporary_pause">إيقاف مؤقت</option></select></label>
 <label class="field">سبب مختصر (اختياري)<input id="leaveReason" maxlength="300" placeholder="ظرف شخصي أو عطل وسيلة النقل"></label>
 <label class="field">من<input id="leaveStart" type="datetime-local" required></label><label class="field">إلى<input id="leaveEnd" type="datetime-local" required></label>
 <div class="actions"><button type="submit">إرسال الطلب</button></div></form><div id="leaveHistory"></div></section>
-</div>
+</div></div>
 <p class="muted"><a href="./provider.html">العودة إلى بوابة مقدم الخدمة / إدارة الشركة</a></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-delivery-routing.js?v=20261202-6"></script>
 <script>
+
+document.getElementById('courierSidebarRefresh')?.addEventListener('click',()=>document.getElementById('refreshTasks')?.click());
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
