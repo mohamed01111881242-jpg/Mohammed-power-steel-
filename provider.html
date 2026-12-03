@@ -544,17 +544,6 @@ $('#deliveryPricingForm').addEventListener('submit',async e=>{
  }
  $('#deliveryPricingStatus').textContent='تم حفظ تعريفة التوصيل داخل المدينة وبين المدن. ستُستخدم في عروض الأسعار الجديدة.';
 });
-$('#courierAddToggle').addEventListener('click',()=>{$('#courierAddForm').classList.toggle('hidden');$('#courierAddStatus').classList.add('hidden');});
-$('#courierAddForm').addEventListener('submit',async e=>{
- e.preventDefault();
- const orgId=orgs.find(o=>o.account_type==='delivery_company')?.id,email=$('#courierAddEmail').value.trim().toLowerCase(),note=$('#courierAddStatus'),button=e.currentTarget.querySelector('button[type="submit"]');
- if(!orgId||!email){note.textContent='اختر شركة توصيل وأدخل بريد المندوب.';note.classList.remove('hidden');return;}
- button.disabled=true;button.textContent='جارٍ إضافة المندوب...';note.classList.remove('hidden');note.textContent='نتحقق من حساب المندوب ونربطه بالشركة...';
- const {data,error}=await db.rpc('add_delivery_courier_by_email',{p_organization_id:orgId,p_email:email});
- if(error){note.textContent=error.message.includes('No account found')?'لا يوجد حساب بهذا البريد. اطلب من المندوب إنشاء حساب أولًا من بوابة المندوب، ثم أعد المحاولة.':'تعذر إضافة المندوب: '+error.message;}
- else{note.textContent='تمت إضافة المندوب إلى فريق الشركة. سيبدأ غير متاح حتى يفتح بوابة المندوب ويفعّل التوفر بنفسه.';e.currentTarget.reset();await loadDeliveryDispatch();}
- button.disabled=false;button.textContent='إضافة المندوب إلى فريق الشركة';
-});
 $('#campaignCreateToggle').addEventListener('click',()=>$('#courierCampaignForm').classList.toggle('hidden'));
 $('#courierCampaignForm').addEventListener('submit',async e=>{
  e.preventDefault();const org=$('#campaignOrg').value;
