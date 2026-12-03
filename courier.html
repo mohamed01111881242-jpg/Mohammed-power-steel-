@@ -558,7 +558,7 @@ document.addEventListener('click',async e=>{
 });
 async function platformCourierHeartbeat(){
  if(!user||!freeCourierProfile||freeCourierProfile.approval_status!=='approved'||!freeCourierProfile.is_available)return;
- try{const pos=await getLocation();const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:freeCourierProfile.service_areas?.[0]||null,p_location_permission:'granted'});if(error)throw error;}
+ try{const pos=await getLocation();const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null,p_location_permission:'granted'});if(error)throw error;}
  catch(e){await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'denied'});$('#freeCourierStatus').textContent='تنبيه: تعذر تحديث الموقع؛ تم إيقاف استقبال المهام الجديدة. افتح إعدادات الموقع واسمح بالوصول.';await loadFreeCourierWorkspace();}
 }
 
