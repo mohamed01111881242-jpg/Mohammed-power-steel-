@@ -376,7 +376,7 @@ async function setAvailability(on){
  if(on){const [companyOpen,shiftOpen]=await Promise.all([db.rpc('is_organization_open_now',{p_organization_id:orgId}),db.rpc('is_courier_scheduled_now',{p_organization_id:orgId,p_courier_user_id:user.id})]);if(companyOpen.error||shiftOpen.error){alert('تعذر التحقق من ساعات العمل.');return;}if(!companyOpen.data||!shiftOpen.data){alert('لا يمكنك تفعيل التوفر الآن: تحقق من ساعات شركة التوصيل وجدول ورديتك.');return;}const {data:leaves,error:leaveError}=await db.rpc('list_my_courier_leave_requests',{p_organization_id:orgId});if(leaveError){alert('تعذر التحقق من الإجازات: '+leaveError.message);return;}const now=Date.now();if((leaves||[]).some(x=>['approved','active'].includes(x.status)&&new Date(x.starts_at).getTime()<=now&&new Date(x.ends_at).getTime()>now)){alert('لديك إجازة أو إيقاف معتمد نشط الآن.');return;}try{pos=await getLocation();}catch(e){alert('اسمح للموقع بالوصول إلى موقعك لتفعيل التوفر: '+e.message);return;}}
  const {error}=await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
  if(error){alert('تعذر تحديث حالتك: '+error.message);return;}
- availabilityEnabled=on;$('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';alert(on?'تم تفعيل التوفر وتحديث موقعك. سيحدّث النظام موقعك كل دقيقة أثناء فتح البوابة.':'تم إيقاف استقبال المهام.');
+ availabilityEnabled=on;$('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';updateCourierCommandHub();alert(on?'تم تفعيل التوفر وتحديث موقعك. سيحدّث النظام موقعك كل دقيقة أثناء فتح البوابة.':'تم إيقاف استقبال المهام.');
 }
 
 async function courierHeartbeat(){
@@ -385,7 +385,7 @@ async function courierHeartbeat(){
  try{
   const [companyOpen,shiftOpen,leaveResult]=await Promise.all([db.rpc('is_organization_open_now',{p_organization_id:orgId}),db.rpc('is_courier_scheduled_now',{p_organization_id:orgId,p_courier_user_id:user.id}),db.rpc('list_my_courier_leave_requests',{p_organization_id:orgId})]);
   const now=Date.now(),onLeave=(leaveResult.data||[]).some(x=>['approved','active'].includes(x.status)&&new Date(x.starts_at).getTime()<=now&&new Date(x.ends_at).getTime()>now);
-  if(companyOpen.error||shiftOpen.error||leaveResult.error||!companyOpen.data||!shiftOpen.data||onLeave){await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;$('#availabilityText').textContent='غير متاح';return;}
+  if(companyOpen.error||shiftOpen.error||leaveResult.error||!companyOpen.data||!shiftOpen.data||onLeave){await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;$('#availabilityText').textContent='غير متاح';updateCourierCommandHub();return;}
   const pos=await getLocation();
   await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
  }catch(e){console.warn('Courier location heartbeat unavailable',e);}
