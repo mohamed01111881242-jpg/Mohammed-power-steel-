@@ -451,7 +451,8 @@ async function loadLiveOperationsMonitor(){
   ['طلبات مفتوحة',fmt(openRequests.length),'📋','من أحدث 120 طلبًا'],
   ['مهام توصيل نشطة',fmt(activeTasks.length),'🚚','تشمل المهام المعروضة والمقبولة والجارية'],
   ['مندوبون متاحون بموقع حديث',fmt(available),'🟢','آخر تحديث موقع خلال 3 دقائق'],
-  ['عروض مهام تنتظر ردًا',fmt(waitingTasks.length),'⏳','مهام بحالة offered'],\n   ['مندوبون أحرار معتمدون',fmt(freeCouriers.filter(c=>c.approval_status==='approved').length),'⭐','تابعون مباشرة لإدارة معارف']
+  ['عروض مهام تنتظر ردًا',fmt(waitingTasks.length),'⏳','مهام بحالة offered'],
+   ['مندوبون أحرار معتمدون',fmt(freeCouriers.filter(c=>c.approval_status==='approved').length),'⭐','تابعون مباشرة لإدارة معارف']
  ];
  metrics.innerHTML=tiles.map(x=>'<div class="metric mrf-ops-metric"><div class="metric-top"><span>'+x[0]+'</span><span class="metric-icon">'+x[2]+'</span></div><div class="metric-value">'+x[1]+'</div><div class="metric-note">'+x[3]+'</div></div>').join('');
  const orgName=id=>orgs.find(o=>o.id===id)?.name||'شركة توصيل';
