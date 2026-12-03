@@ -150,6 +150,29 @@ footer{color:#819087}
  </form>
  <div class="card"><h4>طلباتي وحالة المراجعة</h4><div id="myCourierApplications" class="list">لا توجد طلبات حتى الآن.</div></div>
 </section>
+
+<section class="card" id="freeCourierWorkspace" style="border:1px solid #d6e7dc;background:linear-gradient(145deg,#fff,#f5fbf7)">
+ <div class="top"><div><h3>⭐ المندوب الحر — فريق معارف</h3><p class="muted">اعمل مباشرة مع المنصة دون الانضمام لشركة توصيل. الحساب يخضع لاعتماد إدارة معارف.</p></div><span class="pill">إشراف معارف</span></div>
+ <div id="freeCourierStatus" class="notice">جارٍ التحقق من حالة حساب المندوب الحر...</div>
+ <form id="freeCourierRegisterForm" class="grid hidden">
+  <label class="field">الاسم بالكامل<input id="freeCourierName" required maxlength="120" placeholder="اسمك كما يظهر للعملاء"></label>
+  <label class="field">رقم الهاتف<input id="freeCourierPhone" required type="tel" maxlength="30" placeholder="رقم للتواصل"></label>
+  <label class="field">نوع المركبة<select id="freeCourierVehicle"><option value="">اختر وسيلة التوصيل</option><option>دراجة</option><option>دراجة نارية</option><option>سيارة</option><option>فان</option><option>بدون مركبة</option></select></label>
+  <label class="field">مناطق العمل<input id="freeCourierAreas" maxlength="500" placeholder="العبور، القاهرة، مدينة نصر"></label>
+  <div class="actions" style="grid-column:1/-1"><button type="submit" id="freeCourierSubmit">التسجيل كمندوب حر</button></div>
+ </form>
+ <div id="freeCourierControls" class="hidden">
+  <div class="grid">
+   <div class="task"><span class="muted">حالة التوفر</span><h3 id="freeCourierAvailability">غير متاح</h3></div>
+   <div class="task"><span class="muted">آخر تحديث للموقع</span><h3 id="freeCourierLastSeen">غير متاح</h3></div>
+   <div class="task"><span class="muted">المهام النشطة</span><h3 id="freeCourierActiveCount">0 / 2</h3></div>
+  </div>
+  <div class="actions"><button type="button" id="freeCourierGoOnline">تفعيل التوفر ومشاركة موقعي</button><button type="button" class="light" id="freeCourierGoOffline">إيقاف التوفر</button><button type="button" class="light" id="freeCourierRefresh">تحديث المهام</button></div>
+  <p class="muted">يُستخدم الموقع أثناء تفعيل التوفر أو تنفيذ المهمة فقط. يلزم إبقاء إذن الموقع مفعّلًا. متابعة الموقع في الخلفية تتطلب نسخة Android بخدمة موقع أصلية؛ لا تعتمد على إبقاء صفحة الويب مفتوحة كحل نهائي.</p>
+  <h4>مهام معارف المسندة إليك</h4><div id="freeCourierTasks" class="grid"><div class="empty">لا توجد مهام حاليًا.</div></div>
+ </div>
+</section>
+
 <div class="courier-layout" id="courierOperations">
 <section class="courier-command" aria-label="ملخص عمل المندوب">
  <div class="courier-command-top"><div><span>MAAREF COURIER HUB</span><h2>مركز قيادة المندوب</h2><p>كل ما تحتاجه لمتابعة ورديتك وطلباتك ومحفظتك.</p></div><div class="courier-command-state" id="courierCommandState">● غير متاح حاليًا</div></div>
@@ -371,6 +394,77 @@ $('#myCourierApplications')?.addEventListener('click',async e=>{
  b.disabled=true;const {error}=await db.rpc('withdraw_delivery_company_application',{p_application_id:b.dataset.withdrawCourierApplication});
  if(error){alert('تعذر سحب الطلب: '+error.message);b.disabled=false;return;}await loadCourierJoinData();
 });
+
+
+// MAAREF FREE COURIER — independent platform fleet workflow
+let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null;
+function stopFreeCourierAlert(){if(freeCourierAudioTimer){clearInterval(freeCourierAudioTimer);freeCourierAudioTimer=null;}}
+function startFreeCourierAlert(){
+ if(freeCourierAudioTimer)return;
+ const beep=()=>{try{if(!freeCourierAudioContext)freeCourierAudioContext=new (window.AudioContext||window.webkitAudioContext)();if(freeCourierAudioContext.state==='suspended')freeCourierAudioContext.resume();const osc=freeCourierAudioContext.createOscillator(),gain=freeCourierAudioContext.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.value=.08;osc.connect(gain);gain.connect(freeCourierAudioContext.destination);osc.start();osc.stop(freeCourierAudioContext.currentTime+.22);}catch(e){}};
+ beep();freeCourierAudioTimer=setInterval(beep,3500);
+}
+async function loadFreeCourierTasks(){
+ const host=$('#freeCourierTasks');if(!host||!user)return;
+ const {data,error}=await db.rpc('list_my_platform_delivery_tasks');
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل مهام المندوب الحر: '+esc(error.message)+'</div>';return;}
+ freeCourierTasks=data||[];
+ const active=freeCourierTasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
+ $('#freeCourierActiveCount').textContent=active+' / 2';
+ const offered=freeCourierTasks.some(t=>t.assignment_status==='offered'&&t.attempt_expires_at&&new Date(t.attempt_expires_at).getTime()>Date.now());
+ if(offered)startFreeCourierAlert();else stopFreeCourierAlert();
+ host.innerHTML=freeCourierTasks.length?freeCourierTasks.map(t=>{
+  const st=t.assignment_status,remaining=Math.max(0,Math.ceil((new Date(t.attempt_expires_at||t.offered_at).getTime()-Date.now())/1000));
+  const next=st==='accepted'?['heading_to_pickup','التوجه للاستلام']:st==='heading_to_pickup'?['picked_up','تأكيد استلام الطرد']:st==='picked_up'?['heading_to_customer','بدء التوجه للمستلم']:st==='heading_to_customer'?['delivered','تأكيد التسليم']:null;
+  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'طلب توصيل')+'</strong><span class="pill">'+esc(({offered:'مطلوب ردك الآن',accepted:'قبلت المهمة',declined:'اعتذار',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للمستلم',delivered:'تم التسليم',failed:'تعذر التنفيذ'}[st]||st))+'</span></div><p><b>المنطقة:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+(st==='offered'?'<div class="notice">⏱ متبقي '+remaining+' ثانية للقبول أو الاعتذار. سيصدر تنبيه متكرر أثناء المهلة ما دامت الصفحة تعمل.</div><div class="actions"><button data-free-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-free-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+(next?'<div class="actions"><button data-free-next="'+next[0]+'" data-id="'+esc(t.assignment_id)+'">'+next[1]+'</button><button class="light" data-free-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button></div>':'')+'</article>';
+ }).join(''):'<div class="empty">لا توجد مهام مسندة إليك حاليًا. حافظ على تفعيل الموقع والتوفر لاستقبال الطلبات.</div>';
+}
+async function loadFreeCourierWorkspace(){
+ const host=$('#freeCourierStatus');if(!host||!user)return;
+ const {data,error}=await db.rpc('get_my_platform_courier_profile');
+ if(error){host.textContent='تعذر تحميل ملف المندوب الحر: '+error.message;return;}
+ freeCourierProfile=data?.[0]||null;
+ $('#freeCourierRegisterForm').classList.toggle('hidden',!!freeCourierProfile);
+ $('#freeCourierControls').classList.toggle('hidden',!freeCourierProfile||freeCourierProfile.approval_status!=='approved');
+ if(!freeCourierProfile){
+  host.textContent=orgs.length?'هذا الحساب مرتبط بشركة توصيل؛ لا يمكن تشغيله كمندوب حر في الوقت نفسه. يمكنك استخدام حساب مستقل للتسجيل الحر.':'سجّل بياناتك للانضمام إلى فريق المندوبين الأحرار. ستراجع إدارة معارف الطلب قبل تفعيل استقبال المهام.';
+  await loadCourierJoinData().catch(()=>{});return;
+ }
+ const labels={pending:'طلبك قيد مراجعة إدارة معارف. لن تستقبل مهام قبل الاعتماد.',approved:'تم اعتمادك ضمن فريق معارف. فعّل التوفر بعد السماح للموقع.',suspended:'حسابك موقوف مؤقتًا. تواصل مع إدارة معارف.',rejected:'لم تتم الموافقة على الطلب. راجع إدارة معارف.'};
+ host.textContent=labels[freeCourierProfile.approval_status]||freeCourierProfile.approval_status;
+ if(freeCourierProfile.approval_status==='approved'){
+  $('#freeCourierAvailability').textContent=freeCourierProfile.is_available?'متاح لاستقبال مهام معارف':'غير متاح';
+  const fresh=freeCourierProfile.last_seen_at&&Date.now()-new Date(freeCourierProfile.last_seen_at).getTime()<180000;
+  $('#freeCourierLastSeen').textContent=fresh?new Date(freeCourierProfile.last_seen_at).toLocaleTimeString('ar-EG'):'الموقع قديم — حدّث موقعك';
+  await loadFreeCourierTasks();
+ }
+}
+$('#freeCourierRegisterForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('#freeCourierSubmit');b.disabled=true;b.textContent='جارٍ إرسال طلب التسجيل...';
+ const areas=$('#freeCourierAreas').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
+ const {data,error}=await db.rpc('register_platform_courier',{p_display_name:$('#freeCourierName').value.trim(),p_phone:$('#freeCourierPhone').value.trim(),p_vehicle_type:$('#freeCourierVehicle').value,p_service_areas:areas});
+ if(error)alert('تعذر التسجيل: '+error.message);else{alert(data?.message||'تم إرسال طلبك للمراجعة.');$('#freeCourierRegisterForm').reset();await loadFreeCourierWorkspace();}
+ b.disabled=false;b.textContent='التسجيل كمندوب حر';
+});
+async function setFreeCourierAvailability(on){
+ let pos={lat:null,lng:null};if(on){try{pos=await getLocation();}catch(e){alert('لا يمكن تفعيل التوفر دون السماح للموقع: '+e.message);return;}}
+ const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng,p_city:freeCourierProfile?.service_areas?.[0]||null,p_location_permission:on?'granted':'disabled'});
+ if(error){alert('تعذر تحديث التوفر: '+error.message);return;}
+ await loadFreeCourierWorkspace();
+}
+$('#freeCourierGoOnline')?.addEventListener('click',()=>setFreeCourierAvailability(true));
+$('#freeCourierGoOffline')?.addEventListener('click',()=>setFreeCourierAvailability(false));
+$('#freeCourierRefresh')?.addEventListener('click',loadFreeCourierTasks);
+document.addEventListener('click',async e=>{
+ const d=e.target.closest('[data-free-decision]');if(d){d.disabled=true;const {error}=await db.rpc('respond_to_platform_delivery_offer',{p_assignment_id:d.dataset.id,p_decision:d.dataset.freeDecision});if(error)alert('تعذر تسجيل الرد: '+error.message);await loadFreeCourierTasks();return;}
+ const n=e.target.closest('[data-free-next]');if(n){n.disabled=true;const {error}=await db.rpc('update_platform_delivery_status',{p_assignment_id:n.dataset.id,p_next_status:n.dataset.freeNext});if(error)alert('تعذر تحديث حالة المهمة: '+error.message);await loadFreeCourierTasks();}
+});
+async function platformCourierHeartbeat(){
+ if(!user||!freeCourierProfile||freeCourierProfile.approval_status!=='approved'||!freeCourierProfile.is_available)return;
+ try{const pos=await getLocation();const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:freeCourierProfile.service_areas?.[0]||null,p_location_permission:'granted'});if(error)throw error;}
+ catch(e){await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'denied'});$('#freeCourierStatus').textContent='تنبيه: تعذر تحديث الموقع؛ تم إيقاف استقبال المهام الجديدة. افتح إعدادات الموقع واسمح بالوصول.';await loadFreeCourierWorkspace();}
+}
+
 async function signInCourier(){
  if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل التطبيق.',true);return;}
  const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;
@@ -530,6 +624,8 @@ db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)lo
 setInterval(()=>{if(user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
 setInterval(courierHeartbeat,60000);
+ setInterval(platformCourierHeartbeat,45000);
+ setInterval(()=>{if(user&&!$('#freeCourierControls').classList.contains('hidden'))loadFreeCourierTasks();},10000);
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
 <script src="./maaref-ai-widget.js?v=20261203-2"></script>
 <script src="./maaref-notifications.js?v=20261201-1"></script>
