@@ -614,12 +614,12 @@ function renderOwnerOrganizationControls(){
  detail.innerHTML='<div class="owner-company-head"><div><h3>'+safeText(selected.name)+'</h3><p class="muted">'+ownerOrgTypeLabel(selected.account_type)+' · '+safeText(selected.city||'منطقة غير محددة')+'</p></div><div><span class="pill">'+safeText(sub.plan_name||'مجاني أساسي')+'</span> <span class="pill '+(selected.is_verified?'':'tag-blue')+'">'+(selected.is_verified?'موثق':'غير موثق')+'</span> <span class="pill '+(selected.is_listed?'':'tag-red')+'">'+(selected.is_listed?'ظاهر بالسوق':'مخفي')+'</span></div></div><div class="owner-company-workspace"><nav class="owner-company-tabs" aria-label="إدارة النشاط">'+tabs.map(t=>'<button type="button" data-owner-tab="'+t[0]+'" class="'+(ownerOrgTab===t[0]?'active':'')+'">'+t[1]+'</button>').join('')+'</nav><div class="owner-company-content">'+tabContent()+'</div></div>';
 }
 
-$('#ownerOrgList')?.addEventListener('click',e=>{const b=e.target.closest('[data-owner-select-org]');if(!b)return;ownerSelectedOrgId=b.dataset.ownerSelectOrg;ownerOrgTab='overview';renderOwnerOrganizationControls();});
+$('#ownerOrgDetail')?.addEventListener('click',e=>{const b=e.target.closest('[data-owner-select-org]');if(!b)return;ownerSelectedOrgId=b.dataset.ownerSelectOrg;ownerOrgTab='overview';renderOwnerOrganizationControls();});
 document.querySelectorAll('[data-owner-section]').forEach(b=>b.addEventListener('click',()=>{ownerOrgSection=b.dataset.ownerSection;ownerSelectedOrgId=null;ownerOrgTab='overview';renderOwnerOrganizationControls();}));
 $('#ownerOrgDetail')?.addEventListener('click',e=>{const tab=e.target.closest('[data-owner-tab],[data-owner-open-tab]');if(!tab)return;ownerOrgTab=tab.dataset.ownerTab||tab.dataset.ownerOpenTab;renderOwnerOrganizationControls();});
 $('#ownerOrgRefresh')?.addEventListener('click',loadOwnerOrganizationControls);
 $('#ownerOrgSearch')?.addEventListener('input',renderOwnerOrganizationControls);
-$('#ownerOrgList')?.addEventListener('submit',async e=>{
+$('#ownerOrgDetail')?.addEventListener('submit',async e=>{
  const form=e.target.closest('form[data-owner-org-form],form[data-owner-plan-form],form[data-owner-member-form]');if(!form)return;e.preventDefault();
  const fd=new FormData(form),orgId=form.dataset.ownerOrgForm||form.dataset.ownerPlanForm||form.dataset.ownerMemberForm;
  try{
@@ -636,12 +636,12 @@ $('#ownerOrgList')?.addEventListener('submit',async e=>{
   await loadOwnerOrganizationControls();
  }catch(error){alert('لم يتم تنفيذ الإجراء: '+(error.message||error));}
 });
-$('#ownerOrgList')?.addEventListener('click',async e=>{
+$('#ownerOrgDetail')?.addEventListener('click',async e=>{
  const cancel=e.target.closest('[data-owner-cancel-plan]'),remove=e.target.closest('[data-owner-remove-member]');
  if(cancel){if(!confirm('إلغاء الاشتراك الحالي فورًا وإعادة النشاط إلى الباقة المجانية؟'))return;try{await ownerOrgAction('cancel_plan',{organization_id:cancel.dataset.ownerCancelPlan,reason:'Owner canceled from admin console'});alert('تم إلغاء الباقة والعودة للمجاني.');await loadOwnerOrganizationControls();}catch(error){alert('تعذر إلغاء الباقة: '+(error.message||error));}}
  if(remove){if(!confirm('إزالة هذا العضو من النشاط؟'))return;try{await ownerOrgAction('remove_member',{membership_id:remove.dataset.ownerRemoveMember});alert('تمت إزالة العضو.');await loadOwnerOrganizationControls();}catch(error){alert('تعذر إزالة العضو: '+(error.message||error));}}
 });
-$('#ownerOrgList')?.addEventListener('change',async e=>{
+$('#ownerOrgDetail')?.addEventListener('change',async e=>{
  const select=e.target.closest('[data-owner-member-role]');if(!select)return;
  try{await ownerOrgAction('set_member_role',{membership_id:select.dataset.ownerMemberRole,member_role:select.value});alert('تم تحديث صلاحية العضو.');await loadOwnerOrganizationControls();}catch(error){alert('تعذر تعديل الصلاحية: '+(error.message||error));}
 });
