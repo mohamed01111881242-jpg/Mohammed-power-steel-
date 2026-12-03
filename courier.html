@@ -73,7 +73,7 @@ button:active:not(:disabled){transform:translateY(0)}
 </section>
 <section class="card" id="joinCompaniesPanel">
  <div class="top"><div><h3>الشركات المتاحة للانضمام</h3><p class="muted">اختر شركة توصيل مناسبة وأرسل طلبك مباشرة. ستصلك نتيجة المراجعة هنا وفي الإشعارات.</p></div><button type="button" class="light" id="refreshJoinCompanies">↻ تحديث</button></div>
- <div id="availableDeliveryCompanies" class="grid"><div class="empty">جارٍ تحميل الشركات المتاحة...</div></div>
+ <div class="grid" style="align-items:end"><label class="field" style="margin:0"><strong>اختر شركة التوصيل</strong><select id="deliveryCompanySelect"><option value="">جارٍ تحميل الشركات...</option></select></label><button type="button" id="chooseDeliveryCompany">متابعة طلب الانضمام</button></div><p class="muted">اختيار الشركة هنا يفتح لك نموذج الانضمام. لن يتم تفعيل استقبال المهام إلا بعد موافقة الشركة.</p><div id="availableDeliveryCompanies" class="grid"><div class="empty">جارٍ تحميل الشركات المتاحة...</div></div>
  <form id="courierJoinForm" class="card hidden">
   <h4>بيانات طلب الانضمام</h4><p id="courierJoinCompanyName" class="muted"></p><input type="hidden" id="courierJoinOrgId">
   <div class="grid">
@@ -211,7 +211,8 @@ async function loadCourierJoinData(){
  if(companies.error){companiesHost.innerHTML='<div class="notice">تعذر تحميل الشركات: '+esc(companies.error.message)+'</div>';}
  else{
   const labels={pending:'طلب قيد المراجعة',waitlisted:'في قائمة الانتظار',rejected:'سبق رفض الطلب — يمكنك إعادة التقديم',accepted:'تم القبول',withdrawn:'تم السحب'};
-  companiesHost.innerHTML=(companies.data||[]).map(o=>'<article class="company-join-card"><div class="top"><strong>'+esc(o.company_name)+'</strong><span class="pill">'+(o.is_verified?'شركة موثقة':'شركة مسجلة')+'</span></div><div class="meta"><span class="pill">📍 '+esc(o.city||'منطقة غير محددة')+'</span><span class="pill">'+esc((o.service_areas||[]).join('، ')||'مناطق العمل غير محددة')+'</span></div><p>'+esc(o.description||'شركة توصيل على منصة معارف')+'</p>'+(o.application_status?'<p class="notice">'+(labels[o.application_status]||esc(o.application_status))+'</p>':'')+'<button type="button" data-apply-delivery-company="'+esc(o.organization_id)+'" data-company-name="'+esc(o.company_name)+'" data-application-status="'+esc(o.application_status||'')+'">'+(o.application_status==='pending'||o.application_status==='waitlisted'?'عرض حالة الطلب':'طلب الانضمام')+'</button></article>').join('')||'<div class="empty">لا توجد شركات توصيل متاحة حاليًا. جرّب التحديث لاحقًا.</div>';
+  const companyRows=companies.data||[];const companySelect=$('#deliveryCompanySelect');if(companySelect)companySelect.innerHTML='<option value="">اختر الشركة التي تريد الانضمام إليها</option>'+companyRows.map(o=>'<option value="'+esc(o.organization_id)+'" data-company-name="'+esc(o.company_name)+'" data-application-status="'+esc(o.application_status||'')+'">'+esc(o.company_name)+(o.city?' — '+esc(o.city):'')+'</option>').join('');
+  companiesHost.innerHTML=companyRows.map(o=>'<article class="company-join-card"><div class="top"><strong>'+esc(o.company_name)+'</strong><span class="pill">'+(o.is_verified?'شركة موثقة':'شركة مسجلة')+'</span></div><div class="meta"><span class="pill">📍 '+esc(o.city||'منطقة غير محددة')+'</span><span class="pill">'+esc((o.service_areas||[]).join('، ')||'مناطق العمل غير محددة')+'</span></div><p>'+esc(o.description||'شركة توصيل على منصة معارف')+'</p>'+(o.application_status?'<p class="notice">'+(labels[o.application_status]||esc(o.application_status))+'</p>':'')+'<button type="button" data-apply-delivery-company="'+esc(o.organization_id)+'" data-company-name="'+esc(o.company_name)+'" data-application-status="'+esc(o.application_status||'')+'">'+(o.application_status==='pending'||o.application_status==='waitlisted'?'عرض حالة الطلب':'طلب الانضمام')+'</button></article>').join('')||'<div class="empty">لا توجد شركات توصيل متاحة حاليًا. جرّب التحديث لاحقًا.</div>';
  }
  if(history.error){historyHost.innerHTML='<div class="notice">تعذر تحميل طلباتك: '+esc(history.error.message)+'</div>';return;}
  const statuses={pending:'قيد المراجعة',waitlisted:'قائمة الانتظار',accepted:'مقبول — يمكنك العمل مع الشركة',rejected:'مرفوض',withdrawn:'مسحوب'};
@@ -230,6 +231,7 @@ async function loadOrgs(){
  await loadCourierMembershipCode();await loadCourierHours();await loadTasks();await loadCourierAiReport();
 }
 $('#refreshJoinCompanies')?.addEventListener('click',loadCourierJoinData);
+$('#chooseDeliveryCompany')?.addEventListener('click',()=>{const select=$('#deliveryCompanySelect'),option=select?.selectedOptions?.[0];if(!select?.value){alert('اختر شركة التوصيل أولاً.');return;}const status=option.dataset.applicationStatus||'';if(status==='pending'||status==='waitlisted'){alert(status==='pending'?'طلبك قيد مراجعة الشركة.':'طلبك في قائمة انتظار الشركة.');return;}$('#courierJoinOrgId').value=select.value;$('#courierJoinCompanyName').textContent='الشركة المختارة: '+option.dataset.companyName;$('#courierJoinForm').classList.remove('hidden');$('#courierJoinForm').scrollIntoView({behavior:'smooth',block:'start'});});
 $('#cancelCourierJoin')?.addEventListener('click',()=>$('#courierJoinForm').classList.add('hidden'));
 $('#availableDeliveryCompanies')?.addEventListener('click',e=>{
  const b=e.target.closest('[data-apply-delivery-company]');if(!b)return;
