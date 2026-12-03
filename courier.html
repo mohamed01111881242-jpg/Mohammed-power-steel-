@@ -717,7 +717,12 @@ $('#signInCourier').addEventListener('click',signInCourier);
 $('#signUpCourier').addEventListener('click',signUpCourier);
 $('#companyBackgroundPermission')?.addEventListener('click',requestNativeBackgroundLocation);
 $('#availableBtn').addEventListener('click',()=>setAvailability(true));$('#unavailableBtn').addEventListener('click',()=>setAvailability(false));$('#refreshTasks').addEventListener('click',loadTasks);
-$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
+$('#signOut').addEventListener('click',async()=>{
+ if(window.MaarefCourierNative)window.MaarefCourierNative.stopTracking();
+ if(freeCourierProfile?.approval_status==='approved')await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'disabled'}).catch(()=>{});
+ const companyId=$('#orgSelect')?.value;if(companyId)await db.rpc('update_courier_presence',{p_organization_id:companyId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null}).catch(()=>{});
+ await db.auth.signOut();location.reload();
+});
 if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
 db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadOrgs();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 // Keep the join screen synchronized if the company accepts the courier while this page stays open.
