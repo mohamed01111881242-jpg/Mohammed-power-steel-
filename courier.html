@@ -408,7 +408,7 @@ $('#myCourierApplications')?.addEventListener('click',async e=>{
 async function startNativeCourierTracking(mode,orgId){
  if(!window.MaarefCourierNative)return 'web_only';
  const {data,error}=await db.auth.getSession();if(error||!data?.session)return 'auth_required';
- return window.MaarefCourierNative.startTracking(data.session.access_token,data.session.refresh_token,mode,orgId||'',freeCourierProfile?.service_areas?.[0]||'');
+ return window.MaarefCourierNative.startTracking(data.session.access_token,data.session.refresh_token,mode,orgId||'',freeCourierProfile?.service_areas?.[0]||'',user.id);
 }
 function requestNativeBackgroundLocation(){
  if(!window.MaarefCourierNative){alert('صلاحية الموقع في الخلفية تخص تطبيق أندرويد فقط.');return;}
