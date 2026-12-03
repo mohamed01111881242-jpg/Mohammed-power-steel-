@@ -86,7 +86,7 @@ jobs:
               getBridge().getWebView().addJavascriptInterface(new CourierBridge(), "MaarefCourierNative");
             }
             private class CourierBridge {
-              @JavascriptInterface public String startTracking(String accessToken,String refreshToken,String mode,String orgId,String city) {
+              @JavascriptInterface public String startTracking(String accessToken,String refreshToken,String mode,String orgId,String city,String userId) {
                 if (accessToken == null || accessToken.isEmpty()) return "auth_required";
                 if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
                   runOnUiThread(() -> ActivityCompat.requestPermissions(MainActivity.this,new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},804));
@@ -108,6 +108,7 @@ jobs:
                 intent.putExtra("mode",mode == null ? "free" : mode);
                 intent.putExtra("organization_id",orgId == null ? "" : orgId);
                 intent.putExtra("city",city == null ? "" : city);
+                intent.putExtra("user_id",userId == null ? "" : userId);
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
                 return "started";
               }
@@ -164,7 +165,7 @@ jobs:
             private Ringtone ringtone;
             private boolean alerting=false;
             private double lat=Double.NaN,lng=Double.NaN;
-            private String mode="free",orgId="",city="";
+            private String mode="free",orgId="",city="",userId="";
             private Runnable poller;
             @Override public void onCreate(){super.onCreate();createChannel();locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);}
             @Override public int onStartCommand(Intent intent,int flags,int startId){
@@ -174,8 +175,9 @@ jobs:
                 mode=intent.getStringExtra("mode")==null?"free":intent.getStringExtra("mode");
                 orgId=intent.getStringExtra("organization_id")==null?"":intent.getStringExtra("organization_id");
                 city=intent.getStringExtra("city")==null?"":intent.getStringExtra("city");
+                userId=intent.getStringExtra("user_id")==null?"":intent.getStringExtra("user_id");
                 p.edit().putString("access_token",intent.getStringExtra("access_token")).putString("refresh_token",intent.getStringExtra("refresh_token"))
-                 .putString("mode",mode).putString("organization_id",orgId).putString("city",city).putBoolean("tracking",true).apply();
+                 .putString("mode",mode).putString("organization_id",orgId).putString("city",city).putString("user_id",userId).putBoolean("tracking",true).apply();
               }
               startForeground(TRACKING_ID,notification("مشاركة موقعك مفعّلة أثناء التوفر أو المهمة"));
               beginLocation();beginPolling();return START_STICKY;
@@ -235,16 +237,30 @@ jobs:
               try{
                 String rpc="company".equals(mode)?"list_my_delivery_tasks":"list_my_platform_delivery_tasks";
                 String raw=requestRpc(rpc,"{}");
-                JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false;
+                JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false,activeTask=false;
                 for(int i=0;i<rows.length();i++){
-                  JSONObject row=rows.optJSONObject(i);if(row==null||!"offered".equals(row.optString("assignment_status")))continue;
+                  JSONObject row=rows.optJSONObject(i);if(row==null)continue;
+                  String status=row.optString("assignment_status");
+                  if("offered".equals(status)||"accepted".equals(status)||"heading_to_pickup".equals(status)||"picked_up".equals(status)||"heading_to_customer".equals(status))activeTask=true;
+                  if(!"offered".equals(status))continue;
                   long expiry;
                   if(row.has("attempt_expires_at")&&!row.isNull("attempt_expires_at"))expiry=iso(row.optString("attempt_expires_at"));
                   else expiry=iso(row.optString("offered_at"))+45000L;
-                  if(expiry>now){pending=true;break;}
+                  if(expiry>now)pending=true;
                 }
                 if(pending)startAlert();else stopAlert();
+                if(!activeTask&&!isOnShift()){sendPresence(false);stopTracking();}
               }catch(Exception e){stopAlert();}
+            }
+            private boolean isOnShift(){
+              try{
+                if("company".equals(mode)){
+                  String schedule=requestRpc("is_courier_scheduled_now",new JSONObject().put("p_organization_id",orgId).put("p_courier_user_id",userId).toString());
+                  String company=requestRpc("is_organization_open_now",new JSONObject().put("p_organization_id",orgId).toString());
+                  return "true".equals(schedule.trim())&&"true".equals(company.trim());
+                }
+                return "true".equals(requestRpc("is_platform_courier_scheduled_now",new JSONObject().put("p_courier_user_id",userId).toString()).trim());
+              }catch(Exception e){return true;}
             }
             private long iso(String value){
               String[] patterns={"yyyy-MM-dd'T'HH:mm:ss.SSSXXX","yyyy-MM-dd'T'HH:mm:ssXXX","yyyy-MM-dd'T'HH:mm:ss.SSS'Z'","yyyy-MM-dd'T'HH:mm:ss'Z'"};
