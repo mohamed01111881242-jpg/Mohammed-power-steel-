@@ -163,8 +163,8 @@ jobs:
             private final ExecutorService io=Executors.newSingleThreadExecutor();
             private LocationManager locationManager;
             private Ringtone ringtone,locationRingtone;
-            private boolean alerting=false,locationWarning=false;
-            private long alertUntil=0L;
+            private boolean alerting=false,locationWarning=false,locationUnavailable=false;
+            private long alertUntil=0L,lastGpsFixAt=System.currentTimeMillis();
             private double lat=Double.NaN,lng=Double.NaN;
             private String mode="free",orgId="",city="",userId="";
             private Runnable poller;
@@ -216,14 +216,14 @@ jobs:
             @Override public void onLocationChanged(Location location){
               if(location==null||!LocationManager.GPS_PROVIDER.equals(location.getProvider()))return;
               try{if(!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)){showLocationWarning();markUnavailable();return;}}catch(Exception e){showLocationWarning();markUnavailable();return;}
-              lat=location.getLatitude();lng=location.getLongitude();clearLocationWarning();
+              lat=location.getLatitude();lng=location.getLongitude();lastGpsFixAt=System.currentTimeMillis();locationUnavailable=false;clearLocationWarning();
               ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(TRACKING_ID,notification("موقعك يعمل — تتم مشاركته أثناء التوفر أو المهمة"));
               io.execute(()->sendPresence(true));
             }
             @Override public void onProviderDisabled(String provider){
               if(LocationManager.GPS_PROVIDER.equals(provider)){showLocationWarning();markUnavailable();}
             }
-            private void markUnavailable(){io.execute(()->sendPresence(false));}
+            private void markUnavailable(){if(locationUnavailable)return;locationUnavailable=true;io.execute(()->sendPresence(false));}
             private void showLocationWarning(){
               if(!locationWarning){
                 locationWarning=true;
@@ -260,6 +260,10 @@ jobs:
             }
             private void pollTasks(){
               try{
+                boolean locationPermission=checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED
+                  ||checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+                boolean gpsEnabled=false;try{gpsEnabled=locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);}catch(Exception ignored){}
+                if(!locationPermission||!gpsEnabled||System.currentTimeMillis()-lastGpsFixAt>120000L){showLocationWarning();markUnavailable();}
                 String rpc="company".equals(mode)?"list_my_delivery_tasks":"list_my_platform_delivery_tasks";
                 String raw=requestRpc(rpc,"{}");
                 JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false,activeTask=false,resolvedOffer=false;
