@@ -170,14 +170,17 @@ jobs:
             @Override public void onCreate(){super.onCreate();createChannel();locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);}
             @Override public int onStartCommand(Intent intent,int flags,int startId){
               if(intent!=null&&ACTION_STOP.equals(intent.getAction())){stopTracking();return START_NOT_STICKY;}
+              android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
               if(intent!=null){
-                android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
                 mode=intent.getStringExtra("mode")==null?"free":intent.getStringExtra("mode");
                 orgId=intent.getStringExtra("organization_id")==null?"":intent.getStringExtra("organization_id");
                 city=intent.getStringExtra("city")==null?"":intent.getStringExtra("city");
                 userId=intent.getStringExtra("user_id")==null?"":intent.getStringExtra("user_id");
                 p.edit().putString("access_token",intent.getStringExtra("access_token")).putString("refresh_token",intent.getStringExtra("refresh_token"))
                  .putString("mode",mode).putString("organization_id",orgId).putString("city",city).putString("user_id",userId).putBoolean("tracking",true).apply();
+              }else{
+                mode=p.getString("mode","free");orgId=p.getString("organization_id","");city=p.getString("city","");userId=p.getString("user_id","");
+                if(!p.getBoolean("tracking",false)||p.getString("access_token","").isEmpty()){stopSelf();return START_NOT_STICKY;}
               }
               startForeground(TRACKING_ID,notification("مشاركة موقعك مفعّلة أثناء التوفر أو المهمة"));
               beginLocation();beginPolling();return START_STICKY;
