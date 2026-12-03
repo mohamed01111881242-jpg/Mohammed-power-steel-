@@ -163,7 +163,7 @@ jobs:
             private final ExecutorService io=Executors.newSingleThreadExecutor();
             private LocationManager locationManager;
             private Ringtone ringtone,locationRingtone;
-            private boolean alerting=false,locationWarning=false,locationUnavailable=false;
+            private boolean alerting=false; private volatile boolean locationWarning=false,locationUnavailable=false;
             private long alertUntil=0L,lastGpsFixAt=System.currentTimeMillis();
             private double lat=Double.NaN,lng=Double.NaN;
             private String mode="free",orgId="",city="",userId="";
