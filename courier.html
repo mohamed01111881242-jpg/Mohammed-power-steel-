@@ -168,7 +168,7 @@ footer{color:#819087}
    <div class="task"><span class="muted">المهام النشطة</span><h3 id="freeCourierActiveCount">0 / 2</h3></div>
   </div>
   <div class="actions"><button type="button" id="freeCourierGoOnline">تفعيل التوفر ومشاركة موقعي</button><button type="button" class="light" id="freeCourierGoOffline">إيقاف التوفر</button><button type="button" class="light" id="freeCourierRefresh">تحديث المهام</button></div>
-  <p class="muted">يُستخدم الموقع أثناء تفعيل التوفر أو تنفيذ المهمة فقط. يلزم إبقاء إذن الموقع مفعّلًا. متابعة الموقع في الخلفية تتطلب نسخة Android بخدمة موقع أصلية؛ لا تعتمد على إبقاء صفحة الويب مفتوحة كحل نهائي.</p>
+  <p class="muted">يُستخدم الموقع أثناء تفعيل التوفر أو تنفيذ المهمة فقط. في تطبيق أندرويد اختر «السماح طوال الوقت» واسمح بالإشعارات حتى تعمل المتابعة والتنبيهات في الخلفية.</p><button type="button" class="light" id="freeCourierBackgroundPermission">ضبط صلاحية الموقع بالخلفية</button>
   <h4>مهام معارف المسندة إليك</h4><div id="freeCourierTasks" class="grid"><div class="empty">لا توجد مهام حاليًا.</div></div>
  </div>
 </section>
@@ -396,6 +396,18 @@ $('#myCourierApplications')?.addEventListener('click',async e=>{
 });
 
 
+
+async function startNativeCourierTracking(mode,orgId){
+ if(!window.MaarefCourierNative)return 'web_only';
+ const {data,error}=await db.auth.getSession();if(error||!data?.session)return 'auth_required';
+ return window.MaarefCourierNative.startTracking(data.session.access_token,data.session.refresh_token,mode,orgId||'',freeCourierProfile?.service_areas?.[0]||'');
+}
+function requestNativeBackgroundLocation(){
+ if(!window.MaarefCourierNative){alert('صلاحية الموقع في الخلفية تخص تطبيق أندرويد فقط.');return;}
+ window.MaarefCourierNative.requestBackgroundPermission();
+ alert('افتح إعدادات التطبيق، واختر الموقع ثم السماح طوال الوقت، وفعّل الإشعارات. بعد الرجوع اضغط تفعيل التوفر مرة أخرى.');
+}
+
 // MAAREF FREE COURIER — independent platform fleet workflow
 let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null;
 function stopFreeCourierAlert(){if(freeCourierAudioTimer){clearInterval(freeCourierAudioTimer);freeCourierAudioTimer=null;}}
@@ -462,8 +474,11 @@ async function setFreeCourierAvailability(on){
  let pos={lat:null,lng:null};if(on){try{pos=await getLocation();}catch(e){alert('لا يمكن تفعيل التوفر دون السماح للموقع: '+e.message);return;}}
  const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng,p_city:freeCourierProfile?.service_areas?.[0]||null,p_location_permission:on?'granted':'disabled'});
  if(error){alert('تعذر تحديث التوفر: '+error.message);return;}
+ if(on){const nativeResult=await startNativeCourierTracking('free','');if(nativeResult!=='web_only'&&nativeResult!=='started'){await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'disabled'});alert(nativeResult==='background_permission_required'?'يجب اختيار السماح بالموقع طوال الوقت من إعدادات التطبيق، ثم إعادة تفعيل التوفر.':'لم يبدأ تتبع الخلفية؛ تحقق من صلاحيات الموقع والإشعارات.');return;}}
+ else if(window.MaarefCourierNative)window.MaarefCourierNative.stopTracking();
  await loadFreeCourierWorkspace();
 }
+$('#freeCourierBackgroundPermission')?.addEventListener('click',requestNativeBackgroundLocation);
 $('#freeCourierGoOnline')?.addEventListener('click',()=>setFreeCourierAvailability(true));
 $('#freeCourierGoOffline')?.addEventListener('click',()=>setFreeCourierAvailability(false));
 $('#freeCourierRefresh')?.addEventListener('click',loadFreeCourierTasks);
