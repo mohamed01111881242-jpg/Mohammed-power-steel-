@@ -61,6 +61,271 @@ jobs:
               source = source.replace("    <application", permissions + "    <application", 1)
           manifest.write_text(source)
           PY
+
+          # Native foreground location service: keeps location and task alerts alive when the WebView is backgrounded.
+          mkdir -p android/app/src/main/java/com/maaref/courier
+          cat > android/app/src/main/java/com/maaref/courier/MainActivity.java <<'JAVA'
+          package com.maaref.courier;
+          import android.Manifest;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import com.getcapacitor.BridgeActivity;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import android.content.pm.PackageManager;
+          import android.view.View;
+          import android.widget.Toast;
+
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              getBridge().getWebView().addJavascriptInterface(new CourierBridge(), "MaarefCourierNative");
+            }
+            private class CourierBridge {
+              @JavascriptInterface public String startTracking(String accessToken,String refreshToken,String mode,String orgId,String city) {
+                if (accessToken == null || accessToken.isEmpty()) return "auth_required";
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                  runOnUiThread(() -> ActivityCompat.requestPermissions(MainActivity.this,new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},804));
+                  return "foreground_permission_required";
+                }
+                if (Build.VERSION.SDK_INT >= 29 && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                  runOnUiThread(() -> {
+                    try {
+                      Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:"+getPackageName()));
+                      startActivity(intent);
+                      Toast.makeText(MainActivity.this,"اختر السماح طوال الوقت للموقع ثم ارجع واضغط تفعيل التوفر مرة أخرى",Toast.LENGTH_LONG).show();
+                    } catch(Exception e) {}
+                  });
+                  return "background_permission_required";
+                }
+                Intent intent = new Intent(MainActivity.this,CourierLocationService.class);
+                intent.putExtra("access_token",accessToken);
+                intent.putExtra("refresh_token",refreshToken);
+                intent.putExtra("mode",mode == null ? "free" : mode);
+                intent.putExtra("organization_id",orgId == null ? "" : orgId);
+                intent.putExtra("city",city == null ? "" : city);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
+                return "started";
+              }
+              @JavascriptInterface public void stopTracking() {
+                Intent intent = new Intent(MainActivity.this,CourierLocationService.class);
+                intent.setAction(CourierLocationService.ACTION_STOP);
+                startService(intent);
+              }
+              @JavascriptInterface public String requestBackgroundPermission() {
+                runOnUiThread(() -> {
+                  if (ContextCompat.checkSelfPermission(MainActivity.this,Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(MainActivity.this,new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},804);
+                  } else if (Build.VERSION.SDK_INT>=30) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));
+                  } else if (Build.VERSION.SDK_INT>=29) {
+                    ActivityCompat.requestPermissions(MainActivity.this,new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION},805);
+                  }
+                  if (Build.VERSION.SDK_INT>=33 && ContextCompat.checkSelfPermission(MainActivity.this,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
+                    ActivityCompat.requestPermissions(MainActivity.this,new String[]{Manifest.permission.POST_NOTIFICATIONS},806);
+                  }
+                });
+                return "permission_flow_started";
+              }
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/maaref/courier/CourierLocationService.java <<'JAVA'
+          package com.maaref.courier;
+          import android.app.*;
+          import android.content.*;
+          import android.location.*;
+          import android.media.*;
+          import android.os.*;
+          import android.provider.Settings;
+          import androidx.core.app.NotificationCompat;
+          import java.io.*;
+          import java.net.*;
+          import java.nio.charset.StandardCharsets;
+          import java.util.concurrent.*;
+          import org.json.*;
+
+          public class CourierLocationService extends Service implements LocationListener {
+            public static final String ACTION_STOP="com.maaref.courier.STOP_TRACKING";
+            private static final String PREFS="maaref_courier_tracking";
+            private static final int TRACKING_ID=901,ALERT_ID=902;
+            private static final String API="https://llkxjglbxxsrhagjfhqx.supabase.co";
+            private static final String KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+            private final Handler handler=new Handler(Looper.getMainLooper());
+            private final ExecutorService io=Executors.newSingleThreadExecutor();
+            private LocationManager locationManager;
+            private Ringtone ringtone;
+            private boolean alerting=false;
+            private double lat=Double.NaN,lng=Double.NaN;
+            private String mode="free",orgId="",city="";
+            private Runnable poller;
+            @Override public void onCreate(){super.onCreate();createChannel();locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);}
+            @Override public int onStartCommand(Intent intent,int flags,int startId){
+              if(intent!=null&&ACTION_STOP.equals(intent.getAction())){stopTracking();return START_NOT_STICKY;}
+              if(intent!=null){
+                android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
+                mode=intent.getStringExtra("mode")==null?"free":intent.getStringExtra("mode");
+                orgId=intent.getStringExtra("organization_id")==null?"":intent.getStringExtra("organization_id");
+                city=intent.getStringExtra("city")==null?"":intent.getStringExtra("city");
+                p.edit().putString("access_token",intent.getStringExtra("access_token")).putString("refresh_token",intent.getStringExtra("refresh_token"))
+                 .putString("mode",mode).putString("organization_id",orgId).putString("city",city).putBoolean("tracking",true).apply();
+              }
+              startForeground(TRACKING_ID,notification("مشاركة موقعك مفعّلة أثناء التوفر أو المهمة"));
+              beginLocation();beginPolling();return START_STICKY;
+            }
+            private void createChannel(){
+              if(Build.VERSION.SDK_INT>=26){
+                NotificationChannel c=new NotificationChannel("maaref_tracking","متابعة موقع مندوب معارف",NotificationManager.IMPORTANCE_LOW);
+                c.setDescription("إشعار دائم أثناء مشاركة الموقع للمهمات");
+                ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);
+                NotificationChannel a=new NotificationChannel("maaref_task_alerts","مهام توصيل معارف",NotificationManager.IMPORTANCE_HIGH);
+                a.setDescription("تنبيهات متكررة لمهام التوصيل الجديدة");
+                ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(a);
+              }
+            }
+            private Notification notification(String text){
+              return new NotificationCompat.Builder(this,"maaref_tracking").setSmallIcon(android.R.drawable.ic_menu_mylocation)
+               .setContentTitle("معارف — متابعة المندوب").setContentText(text).setOngoing(true)
+               .setCategory(NotificationCompat.CATEGORY_SERVICE).setPriority(NotificationCompat.PRIORITY_LOW).build();
+            }
+            private void beginLocation(){
+              try{
+                if(checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                   checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED){stopTracking();return;}
+                try{locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,30000L,0f,this,Looper.getMainLooper());}catch(Exception ignored){}
+                try{locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,45000L,0f,this,Looper.getMainLooper());}catch(Exception ignored){}
+                Location last=null;
+                try{last=locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);}catch(Exception ignored){}
+                if(last==null)try{last=locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);}catch(Exception ignored){}
+                if(last!=null)onLocationChanged(last);
+              }catch(Exception e){markUnavailable();}
+            }
+            @Override public void onLocationChanged(Location location){
+              if(location==null)return;lat=location.getLatitude();lng=location.getLongitude();
+              io.execute(()->sendPresence(true));
+            }
+            @Override public void onProviderDisabled(String provider){markUnavailable();}
+            private void markUnavailable(){io.execute(()->sendPresence(false));}
+            private void sendPresence(boolean available){
+              try{
+                JSONObject body=new JSONObject().put("p_is_available",available).put("p_latitude",available?lat:JSONObject.NULL)
+                 .put("p_longitude",available?lng:JSONObject.NULL).put("p_city",city.isEmpty()?JSONObject.NULL:city);
+                String rpc;
+                if("company".equals(mode)){rpc="update_courier_presence";body.put("p_organization_id",orgId);}
+                else{rpc="set_platform_courier_presence";body.put("p_location_permission",available?"granted":"disabled");}
+                requestRpc(rpc,body.toString());
+              }catch(Exception ignored){}
+            }
+            private void beginPolling(){
+              if(poller!=null)handler.removeCallbacks(poller);
+              poller=new Runnable(){public void run(){
+                io.execute(()->pollTasks());
+                handler.postDelayed(this,5000L);
+              }};
+              handler.post(poller);
+            }
+            private void pollTasks(){
+              try{
+                String rpc="company".equals(mode)?"list_my_delivery_tasks":"list_my_platform_delivery_tasks";
+                String raw=requestRpc(rpc,"{}");
+                JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false;
+                for(int i=0;i<rows.length();i++){
+                  JSONObject row=rows.optJSONObject(i);if(row==null||!"offered".equals(row.optString("assignment_status")))continue;
+                  long expiry;
+                  if(row.has("attempt_expires_at")&&!row.isNull("attempt_expires_at"))expiry=iso(row.optString("attempt_expires_at"));
+                  else expiry=iso(row.optString("offered_at"))+45000L;
+                  if(expiry>now){pending=true;break;}
+                }
+                if(pending)startAlert();else stopAlert();
+              }catch(Exception e){stopAlert();}
+            }
+            private long iso(String value){try{return java.time.Instant.parse(value).toEpochMilli();}catch(Exception e){return 0L;}}
+            private void startAlert(){
+              if(!alerting){
+                alerting=true;
+                try{
+                  Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                  ringtone=RingtoneManager.getRingtone(getApplicationContext(),sound);
+                  if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}
+                }catch(Exception ignored){}
+              }
+              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts")
+               .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("مهمة جديدة من معارف")
+               .setContentText("لديك 45 ثانية لقبول المهمة أو الاعتذار").setOngoing(true)
+               .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
+               .setVibrate(new long[]{0,500,300,500}).build();
+              ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(ALERT_ID,n);
+            }
+            private void stopAlert(){
+              if(alerting){alerting=false;try{if(ringtone!=null&&ringtone.isPlaying())ringtone.stop();}catch(Exception ignored){}}
+              ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(ALERT_ID);
+            }
+            private String requestRpc(String rpc,String body)throws Exception{
+              android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
+              String token=p.getString("access_token","");if(token.isEmpty())return "[]";
+              HttpURLConnection c=(HttpURLConnection)new URL(API+"/rest/v1/rpc/"+rpc).openConnection();
+              c.setRequestMethod("POST");c.setConnectTimeout(10000);c.setReadTimeout(10000);c.setDoOutput(true);
+              c.setRequestProperty("apikey",KEY);c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type","application/json");
+              try(OutputStream os=c.getOutputStream()){os.write(body.getBytes(StandardCharsets.UTF_8));}
+              int code=c.getResponseCode();
+              if(code==401){c.disconnect();if(refreshToken()){return requestRpc(rpc,body);}}
+              InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
+              String result=read(in);c.disconnect();if(code<200||code>=300)throw new IOException(result);return result;
+            }
+            private boolean refreshToken(){
+              try{
+                android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
+                String refresh=p.getString("refresh_token","");if(refresh.isEmpty())return false;
+                HttpURLConnection c=(HttpURLConnection)new URL(API+"/auth/v1/token?grant_type=refresh_token").openConnection();
+                c.setRequestMethod("POST");c.setConnectTimeout(10000);c.setReadTimeout(10000);c.setDoOutput(true);
+                c.setRequestProperty("apikey",KEY);c.setRequestProperty("Content-Type","application/json");
+                try(OutputStream os=c.getOutputStream()){os.write(new JSONObject().put("refresh_token",refresh).toString().getBytes(StandardCharsets.UTF_8));}
+                String raw=read(c.getInputStream());c.disconnect();JSONObject j=new JSONObject(raw);
+                p.edit().putString("access_token",j.optString("access_token")).putString("refresh_token",j.optString("refresh_token",refresh)).apply();return true;
+              }catch(Exception e){return false;}
+            }
+            private String read(InputStream in)throws Exception{
+              if(in==null)return "";ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;
+              while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");
+            }
+            private void stopTracking(){
+              try{if(locationManager!=null)locationManager.removeUpdates(this);}catch(Exception ignored){}
+              if(poller!=null)handler.removeCallbacks(poller);stopAlert();
+              getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("tracking",false).remove("access_token").remove("refresh_token").apply();
+              stopForeground(true);stopSelf();
+            }
+            @Override public void onDestroy(){
+              try{if(locationManager!=null)locationManager.removeUpdates(this);}catch(Exception ignored){}
+              if(poller!=null)handler.removeCallbacks(poller);stopAlert();io.shutdownNow();super.onDestroy();
+            }
+            @Override public android.os.IBinder onBind(Intent intent){return null;}
+          }
+          JAVA
+          python - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permissions = [
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_BACKGROUND_LOCATION",
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_LOCATION",
+            "android.permission.POST_NOTIFICATIONS"
+          ]
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if permission not in source:
+                  source = source.replace("    <application", f"    {tag}\\n    <application", 1)
+          service = '''        <service android:name="com.maaref.courier.CourierLocationService" android:enabled="true" android:exported="false" android:foregroundServiceType="location" android:stopWithTask="false" />\\n'''
+          if "CourierLocationService" not in source:
+              source = source.replace("    </application>", service + "    </application>", 1)
+          manifest.write_text(source)
+          PY
           npx cap sync android
 
       - name: Build standalone courier APK
