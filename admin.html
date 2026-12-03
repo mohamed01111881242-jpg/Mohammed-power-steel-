@@ -425,7 +425,7 @@ async function loadExecutiveDashboard(){
 
 
 async function loadLiveOperationsMonitor(){
- const metrics=$('#liveOperationsMetrics'),alerts=$('#liveOperationsAlerts'),assignmentsHost=$('#liveDeliveryAssignments'),updated=$('#liveOperationsUpdated'),freeCouriersHost=$('#platformFreeCourierAdminList'),freeCourierLeavesHost=$('#platformFreeCourierLeaveAdminList');
+ const metrics=$('#liveOperationsMetrics'),alerts=$('#liveOperationsAlerts'),assignmentsHost=$('#liveDeliveryAssignments'),updated=$('#liveOperationsUpdated'),freeCouriersHost=$('#platformFreeCourierAdminList'),freeCourierLeavesHost=$('#platformFreeCourierLeaveAdminList'),freeCourierPayoutHost=$('#platformFreeCourierPayoutAdminList');
  if(!metrics||!cloudUser)return;
  metrics.innerHTML='<div class="empty">جارٍ تحديث مؤشرات التشغيل...</div>';
  const specs=[
@@ -435,10 +435,10 @@ async function loadLiveOperationsMonitor(){
   ['organizations',()=>cloud.from('organizations').select('id,name,account_type,city').limit(400)],
   ['profiles',()=>cloud.from('profiles').select('id,full_name').limit(400)]
  ];
- const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))()]);
+ const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))(),(async()=>({key:'freeCourierPayouts',...(await cloud.rpc('admin_list_platform_courier_payouts'))}))()]);
  const data={},errors=[];
  results.forEach(x=>{data[x.key]=x.data||[];if(x.error)errors.push(x.key+': '+x.error.message);});
- const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[];
+ const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[],freeCourierPayouts=data.freeCourierPayouts||[];
  const now=Date.now(),fresh=p=>p.last_seen_at&&now-new Date(p.last_seen_at).getTime()<=180000;
  const available=presence.filter(p=>p.is_available&&fresh(p)).length;
  const stale=presence.filter(p=>p.is_available&&!fresh(p)).length;
@@ -486,6 +486,15 @@ $('#platformFreeCourierAdminList')?.addEventListener('click',async e=>{
  b.disabled=true;const {error}=await cloud.rpc('admin_review_platform_courier',{p_user_id:b.dataset.user,p_decision:decision,p_note:note});
  if(error)alert('تعذر تنفيذ القرار: '+error.message);else await loadLiveOperationsMonitor();
 });
+$('#platformFreeCourierPayoutAdminList')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-free-payout-review]');if(!b)return;
+ const decision=b.dataset.freePayoutReview;
+ const note=prompt(decision==='paid'?'ملاحظة الصرف (اختياري):':'ملاحظة القرار (اختياري):')||'';
+ if(!confirm(decision==='approved'?'الموافقة على طلب السحب؟':decision==='paid'?'تأكيد تسجيل صرف المبلغ؟':'رفض طلب السحب؟'))return;
+ b.disabled=true;const {error}=await cloud.rpc('admin_review_platform_courier_payout',{p_payout_id:b.dataset.id,p_decision:decision,p_note:note});
+ if(error)alert('تعذر تنفيذ القرار: '+error.message);else await loadLiveOperationsMonitor();
+});
+
 $('#platformFreeCourierLeaveAdminList')?.addEventListener('click',async e=>{
  const b=e.target.closest('[data-free-leave-review]');if(!b)return;
  const decision=b.dataset.freeLeaveReview;
