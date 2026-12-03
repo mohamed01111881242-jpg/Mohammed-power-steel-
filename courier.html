@@ -434,7 +434,7 @@ async function loadFreeCourierTasks(){
  const {data,error}=await db.rpc('list_my_platform_delivery_tasks');
  if(error){host.innerHTML='<div class="notice">تعذر تحميل مهام المندوب الحر: '+esc(error.message)+'</div>';return;}
  freeCourierTasks=data||[];
- const active=freeCourierTasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
+ const active=freeCourierTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#freeCourierActiveCount').textContent=active+' / 2';
  const offered=freeCourierTasks.some(t=>t.assignment_status==='offered'&&t.attempt_expires_at&&new Date(t.attempt_expires_at).getTime()>Date.now());
  if(offered)startFreeCourierAlert();else stopFreeCourierAlert();
