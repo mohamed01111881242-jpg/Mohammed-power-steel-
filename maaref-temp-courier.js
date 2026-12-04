@@ -4,7 +4,7 @@
 var db=window.MAAREF_TEMP_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
 if(!db||document.getElementById('maarefTempCourierLauncher'))return;
 var path=location.pathname.toLowerCase(),page=path.indexOf('admin')>=0?'admin':path.indexOf('courier')>=0?'courier':path.indexOf('provider')>=0?'provider':'customer';
-var user=null,orgs=[],bookings=[],opportunities=[],adminRows=[];
+var user=null,orgs=[],bookings=[],opportunities=[],adminRows=[],incidents=[];
 var $=function(s,r){return (r||document).querySelector(s);};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var date=function(v){return v?new Date(v).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'غير محدد';};
@@ -57,18 +57,20 @@ function renderAdmin(){
  var counts={};adminRows.forEach(function(b){counts[b.status]=(counts[b.status]||0)+1;});
  var stats=Object.keys(labels).map(function(k){return '<div class="th-row"><strong>'+(counts[k]||0)+'</strong><p class="th-muted">'+labels[k]+'</p></div>';}).join('');
  var rows=adminRows.map(function(b){return '<article class="th-row"><strong>'+esc(b.title)+'</strong> <span class="th-pill">'+esc(labels[b.status]||b.status)+'</span><p class="th-muted">'+esc(b.city)+' · '+esc(b.area)+' · '+date(b.starts_at)+'</p><p class="th-muted">متقدمون: '+b.applications_count+' · اعتراضات مفتوحة: '+b.open_incidents+' · الأجر: '+(b.accepted_amount_egp?money(b.accepted_amount_egp):'غير محدد')+'</p></article>';}).join('');
- host.innerHTML='<section class="th-card"><h3>مراقبة حجوزات المندوبين المؤقتة</h3><div class="th-grid">'+stats+'</div></section><section class="th-card"><h3>آخر الحجوزات</h3><div class="th-list">'+(rows||'<p class="th-muted">لا توجد حجوزات مسجلة.</p>')+'</div></section>';
+ var cases=incidents.map(function(i){return '<article class="th-row"><strong>'+esc(i.title)+' — '+esc(i.incident_type)+'</strong><p class="th-muted">'+esc(i.city)+' · '+esc(i.area)+' · '+date(i.created_at)+'</p><p>'+esc(i.description)+'</p><div class="th-actions"><button class="th-btn" data-resolve="'+i.incident_id+'" data-decision="resume">استئناف الحالة السابقة</button><button class="th-btn alt" data-resolve="'+i.incident_id+'" data-decision="complete">إغلاق كمكتمل</button><button class="th-btn warn" data-resolve="'+i.incident_id+'" data-decision="cancel">إلغاء الحجز</button><button class="th-btn alt" data-resolve="'+i.incident_id+'" data-decision="reject">رفض الاعتراض</button></div></article>';}).join('');
+ host.innerHTML='<section class="th-card"><h3>مراقبة حجوزات المندوبين المؤقتة</h3><div class="th-grid">'+stats+'</div></section><section class="th-card"><h3>الاعتراضات التي تحتاج مراجعة</h3><div class="th-list">'+(cases||'<p class="th-muted">لا توجد اعتراضات مفتوحة.</p>')+'</div></section><section class="th-card"><h3>آخر الحجوزات</h3><div class="th-list">'+(rows||'<p class="th-muted">لا توجد حجوزات مسجلة.</p>')+'</div></section>';
+ bind();
 }
 async function refresh(){
  if(!user){host.innerHTML='<div class="th-alert th-error">سجل الدخول أولًا لاستخدام الخدمة.</div>';return;}
  try{
-  if(page==='admin'){var adminRows=await rpc('admin_list_temp_courier_bookings');renderAdminRows(adminRows);return;}
+  if(page==='admin'){var res=await Promise.all([rpc('admin_list_temp_courier_bookings'),rpc('admin_list_temp_courier_incidents')]);renderAdminRows(res[0],res[1]);return;}
   bookings=await rpc('list_my_temp_courier_bookings');
   if(page==='courier'){opportunities=await rpc('list_available_temp_courier_bookings');renderCourier();}
   else{var r=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type)').eq('user_id',user.id);if(r.error)throw r.error;orgs=(r.data||[]).filter(function(x){return ['owner','admin','manager'].indexOf(x.member_role)>=0&&x.organizations;}).map(function(x){return x.organizations;});renderRequester();}
  }catch(e){host.innerHTML='<div class="th-alert th-error">'+esc(e.message||'تعذر تحميل بيانات الحجز')+'</div>';}
 }
-function renderAdminRows(rows){adminRows=rows||[];renderAdmin();}
+function renderAdminRows(rows,caseRows){adminRows=rows||[];incidents=caseRows||[];renderAdmin();}
 function bind(){
  host.querySelectorAll('[data-apply]').forEach(function(btn){btn.onclick=async function(){var id=btn.dataset.apply;try{await rpc('apply_for_temp_courier_booking',{p_booking_id:id,p_proposed_amount_egp:Number($('#thOffer_'+id).value||0),p_message:$('#thMsg_'+id).value||''});await refresh();alert('تم إرسال عرضك لصاحب الحجز.');}catch(e){alert(e.message||'تعذر التقديم');}};});
  host.querySelectorAll('[data-apps]').forEach(function(btn){btn.onclick=async function(){var id=btn.dataset.apps,box=$('#thExtra_'+id);try{var apps=await rpc('list_temp_courier_booking_applications',{p_booking_id:id});box.innerHTML=apps.length?apps.map(function(a){return '<div class="th-row"><strong>'+esc(a.courier_name)+'</strong><p class="th-muted">'+(a.courier_source==='platform'?'مندوب حر من معارف':'مندوب شركة توصيل')+' · '+money(a.proposed_amount_egp)+'</p><p>'+esc(a.message)+'</p><div class="th-actions"><button class="th-btn" data-accept="'+a.application_id+'" data-amount="'+a.proposed_amount_egp+'">قبول واختيار</button><button class="th-btn alt" data-decline="'+a.application_id+'">رفض</button></div></div>';}).join(''):'<p class="th-muted">لا يوجد متقدمون بعد.</p>';bind();}catch(e){box.textContent=e.message;}};});
@@ -80,6 +82,7 @@ function bind(){
  host.querySelectorAll('[data-cancel]').forEach(function(btn){btn.onclick=async function(){var why=prompt('سبب الإلغاء (اختياري):')||'';try{await rpc('cancel_temp_courier_booking',{p_booking_id:btn.dataset.cancel,p_reason:why});await refresh();}catch(e){alert(e.message||'تعذر الإلغاء');}};});
  host.querySelectorAll('[data-dispute]').forEach(function(btn){btn.onclick=async function(){var d=prompt('اكتب تفاصيل الاعتراض (5 أحرف على الأقل):');if(!d)return;var t=prompt('نوع الاعتراض: late / no_show / payment / safety / work_scope / damage / other','other')||'other';try{await rpc('raise_temp_courier_booking_dispute',{p_booking_id:btn.dataset.dispute,p_incident_type:t,p_description:d,p_evidence:[]});await refresh();alert('تم تسجيل الاعتراض وإيقاف التسوية.');}catch(e){alert(e.message||'تعذر فتح الاعتراض');}};});
  host.querySelectorAll('[data-paid]').forEach(function(btn){btn.onclick=async function(){if(!confirm('هل تم سداد الأجر بالفعل؟ هذا تسجيل يدوي ولا ينفذ تحويلًا ماليًا.'))return;try{await rpc('mark_temp_courier_settlement_paid',{p_booking_id:btn.dataset.paid,p_payment_method:'cash_manual',p_reference:'تأكيد يدوي'});await refresh();alert('تم تسجيل تأكيد السداد.');}catch(e){alert(e.message||'تعذر تأكيد السداد');}};});
+ host.querySelectorAll('[data-resolve]').forEach(function(btn){btn.onclick=async function(){var decision=btn.dataset.decision;var note=prompt('اكتب ملاحظة قرار الإدارة (اختياري):')||'';if(!confirm('تأكيد قرار مراجعة الاعتراض؟'))return;try{await rpc('admin_resolve_temp_courier_incident',{p_incident_id:btn.dataset.resolve,p_decision:decision,p_resolution_note:note});await refresh();alert('تم حفظ قرار المراجعة.');}catch(e){alert(e.message||'تعذر حفظ القرار');}};});
  host.querySelectorAll('[data-review]').forEach(function(btn){btn.onclick=async function(){var rating=Number(prompt('قيّم الطرف الآخر من 1 إلى 5:','5')||0);if(rating<1||rating>5)return;var comment=prompt('تعليق اختياري:')||'';try{await rpc('submit_temp_courier_review',{p_booking_id:btn.dataset.review,p_rating:rating,p_comment:comment});alert('تم تسجيل التقييم.');}catch(e){alert(e.message||'تعذر التقييم');}};});
 }
 async function init(){var r=await db.auth.getSession();user=r.data&&r.data.session?r.data.session.user:null;if(user)refresh();else host.innerHTML='<div class="th-alert">سجل الدخول إلى حسابك لفتح الخدمة.</div>';db.auth.onAuthStateChange(function(_,s){user=s?s.user:null;if(overlay.classList.contains('open'))refresh();});}
