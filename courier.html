@@ -337,7 +337,7 @@ let user=null,orgs=[],tasks=[],availabilityEnabled=false,locationStatus='لم ي
 function authMsg(t,bad=false){$('#authStatus').textContent=t;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 const courierWeekdays=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function renderCourierHours(){
- $('#courierHoursRows').innerHTML=courierWeekdays.map((d,i)=>'<div class="task"><strong>'+d+'</strong><label class="field">من<input type="time" data-open value="09:00"></label><label class="field">إلى<input type="time" data-close value="22:00"></label><label><input type="checkbox" data-off '+(i===5?'checked':'')+'> إجازة</label></div>').join('');
+ $('#courierHoursRows').innerHTML=courierWeekdays.map((d,i)=>'<div class="task"><strong>'+d+'</strong><label class="field">من<input type="time" data-open value="09:00"></label><label class="field">إلى<input type="time" data-close value="02:00"></label><label><input type="checkbox" data-off> إجازة</label></div>').join('');
 }
 async function loadCourierHours(){
  const orgId=$('#orgSelect').value;if(!orgId)return;
@@ -347,8 +347,8 @@ async function loadCourierHours(){
  document.querySelectorAll('#courierHoursRows [data-open]').forEach((el,i)=>{
   const row=rows.find(x=>Number(x.weekday)===i);
   el.value=row?String(row.opens_at).slice(0,5):'09:00';
-  const parent=el.closest('.task');parent.querySelector('[data-close]').value=row?String(row.closes_at).slice(0,5):'22:00';
-  parent.querySelector('[data-off]').checked=row?!!row.is_off:true;
+  const parent=el.closest('.task');parent.querySelector('[data-close]').value=row?String(row.closes_at).slice(0,5):'02:00';
+  parent.querySelector('[data-off]').checked=row?!!row.is_off:false;
  });
  $('#courierHoursStatus').textContent=rows.length?'تم تحميل جدولك الحالي.':'لم تحفظ جدولًا بعد؛ حدد أيام العمل ثم احفظ.';
 }
