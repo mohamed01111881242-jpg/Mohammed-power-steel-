@@ -273,8 +273,12 @@ footer{color:#819087}
 <div id="adminCourierAccess" class="exec-lock">سجّل الدخول بحساب مالك المنصة لعرض أدوات التحكم.</div>
 <div id="adminCourierWorkspace" class="hidden">
 <div class="exec-metrics" id="adminCourierMetrics"></div>
-<div class="exec-panels"><div class="exec-panel"><div class="section-head"><h3>مناديب معارف الحر</h3><span class="muted">اعتماد · رفض · إيقاف · إعادة تفعيل</span></div><div id="adminCourierRoster" class="list"></div></div>
-<div class="exec-panel"><div class="section-head"><h3>حجوزات المندوب المؤقت</h3><span class="muted">العميل والمطعم والمحل والشركة</span></div><div id="adminTempCourierBookings" class="list"></div></div></div>
+<div class="grid" id="adminCourierMetrics"></div>
+<div class="exec-panels">
+ <div class="exec-panel"><div class="section-head"><h3>مناديب شركات التوصيل</h3><span class="muted">عرض الفريق والتحكم في التفعيل والإيقاف</span></div><div id="adminCompanyCourierRoster" class="list"><div class="empty">جارٍ التحميل...</div></div></div>
+ <div class="exec-panel"><div class="section-head"><h3>مناديب معارف المستقلون</h3><span class="muted">اعتماد ورفض وإيقاف وإعادة تفعيل</span></div><div id="adminCourierRoster" class="list"><div class="empty">جارٍ التحميل...</div></div></div>
+</div>
+<div class="exec-panel"><div class="section-head"><h3>حجوزات المندوب المؤقت</h3><button class="btn-light" id="adminTempRefresh" type="button">تحديث الحجوزات والاعتراضات</button></div><div id="adminTempCourierBookings" class="list"></div></div>
 <div class="exec-panel"><h3>اعتراضات الحجوزات المؤقتة</h3><div id="adminTempCourierIncidents" class="list"></div></div>
 </div></section>
 <section class="page" id="marketPromotions">
@@ -1353,5 +1357,89 @@ db.auth.getSession().then(({data})=>{signed=!!data.session?.user;if(signed)load(
 db.auth.onAuthStateChange((event,session)=>{signed=!!session?.user;if(signed)load();else{$('adminCourierWorkspace').classList.add('hidden');$('adminCourierAccess').classList.remove('hidden');}});
 window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')load();});
 })();
-</script></body></html>
+</script>
+<script>
+(function(){
+ 'use strict';
+ const db=window.MAAREF_AI_DB;
+ if(!db)return;
+ const $=sel=>document.querySelector(sel);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmtDate=v=>v?new Date(v).toLocaleString('ar-EG'):'—';
+ const money=v=>Number(v||0).toLocaleString('ar-EG')+' ج.م';
+ let currentUser=null, busy=false;
+ function msg(t,bad=false){const el=$('#adminCourierUpdated');if(el)el.textContent=t;if(el)el.style.color=bad?'#ffb5a9':'#d8e8df';}
+ function empty(t){return '<div class="empty">'+esc(t)+'</div>';}
+ async function load(){
+  if(busy)return;busy=true;
+  const access=$('#adminCourierAccess'),workspace=$('#adminCourierWorkspace');
+  try{
+   const session=await db.auth.getSession();currentUser=session.data?.session?.user||null;
+   if(!currentUser||String(currentUser.email||'').toLowerCase()!=='mohamed01111881242@gmail.com'){
+    if(access)access.classList.remove('hidden');if(workspace)workspace.classList.add('hidden');
+    msg('يلزم تسجيل الدخول ببريد مالك المنصة',true);return;
+   }
+   const {data:rows,error}=await db.rpc('admin_list_all_couriers');
+   if(error)throw error;
+   const all=rows||[],companies=all.filter(x=>x.courier_type==='company'),free=all.filter(x=>x.courier_type==='free');
+   const {data:bookings, error:be}=await db.rpc('admin_list_temp_courier_bookings');
+   const {data:incidents,error:ie}=await db.rpc('admin_list_temp_courier_incidents');
+   if(access)access.classList.add('hidden');if(workspace)workspace.classList.remove('hidden');
+   const metrics=$('#adminCourierMetrics');
+   if(metrics)metrics.innerHTML=[
+    ['إجمالي المناديب',all.length],['مناديب الشركات',companies.length],['مناديب معارف الحر',free.length],
+    ['متاحون الآن',all.filter(x=>x.is_available&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000).length],
+    ['حجوزات مؤقتة',bookings?.length||0],['اعتراضات مفتوحة',incidents?.length||0]
+   ].map(([k,v])=>'<div class="metric"><div class="metric-top">'+k+'</div><div class="metric-value">'+Number(v).toLocaleString('ar-EG')+'</div></div>').join('');
+   const companyHost=$('#adminCompanyCourierRoster');
+   if(companyHost)companyHost.innerHTML=companies.map(c=>{
+    const suspended=c.company_status==='suspended';
+    const live=c.is_available&&c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<180000;
+    return '<article class="item"><div><strong>'+esc(c.display_name)+'</strong><p class="muted">'+esc(c.email)+' · '+esc(c.phone||'بدون هاتف')+'</p><p><span class="pill">'+esc(c.organization_name||'شركة توصيل')+'</span> <span class="pill">'+(suspended?'موقوف من الشركة':'عضو فريق')+'</span> <span class="pill">'+(live?'متاح وموقعه حديث':'غير متاح حاليًا')+'</span></p><p class="muted">'+esc(c.current_city||'مدينة غير محددة')+' · مهام نشطة: '+Number(c.active_tasks||0)+' · آخر ظهور: '+fmtDate(c.last_seen_at)+'</p></div><div class="actions">'+(suspended?'<button data-company-status="active" data-org="'+esc(c.organization_id)+'" data-user="'+esc(c.user_id)+'">إعادة تفعيل</button>':'<button class="btn-light" data-company-status="suspended" data-org="'+esc(c.organization_id)+'" data-user="'+esc(c.user_id)+'">إيقاف المندوب</button>')+'</div></article>';
+   }).join('')||empty('لا يوجد مناديب مسجلون ضمن فرق شركات التوصيل حتى الآن.');
+   const freeHost=$('#adminCourierRoster');
+   if(freeHost)freeHost.innerHTML=free.map(c=>{
+    const status={pending:'بانتظار الاعتماد',approved:'معتمد',suspended:'موقوف',rejected:'مرفوض'};
+    let actions=c.approval_status==='pending'?'<button data-free-review="approved" data-user="'+esc(c.user_id)+'">اعتماد</button><button class="btn-light" data-free-review="rejected" data-user="'+esc(c.user_id)+'">رفض</button>':c.approval_status==='approved'?'<button class="btn-light" data-free-review="suspended" data-user="'+esc(c.user_id)+'">إيقاف مؤقت</button>':'<button data-free-review="approved" data-user="'+esc(c.user_id)+'">إعادة اعتماد</button>';
+    const live=c.is_available&&c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<180000;
+    return '<article class="item"><div><strong>'+esc(c.display_name)+'</strong><p class="muted">'+esc(c.email)+' · '+esc(c.phone||'بدون هاتف')+' · '+esc(c.vehicle_type||'وسيلة غير محددة')+'</p><p><span class="pill">'+esc(status[c.approval_status]||c.approval_status)+'</span> <span class="pill">'+(live?'متاح وموقعه حديث':'غير متاح')+'</span></p><p class="muted">'+esc(c.current_city||'مدينة غير محددة')+' · مهام نشطة: '+Number(c.active_tasks||0)+'</p></div><div class="actions">'+actions+'</div></article>';
+   }).join('')||empty('لا يوجد مندوب حر مسجل بعد.');
+   const bh=$('#adminTempCourierBookings');
+   if(bh)bh.innerHTML=be?empty('تعذر تحميل الحجوزات: '+be.message):(bookings||[]).map(b=>'<article class="item"><div><strong>'+esc(b.title)+'</strong><p class="muted">'+esc(b.city)+' · '+esc(b.area)+' · '+esc(b.status)+'</p><p class="muted">'+fmtDate(b.starts_at)+' — '+fmtDate(b.ends_at)+' · طلبات تقديم: '+Number(b.applications_count||0)+' · اعتراضات: '+Number(b.open_incidents||0)+'</p></div><span class="pill">'+esc(b.requester_kind)+'</span></article>').join('')||empty('لا توجد حجوزات مندوب مؤقت.');
+   const ih=$('#adminTempCourierIncidents');
+   if(ih)ih.innerHTML=ie?empty('تعذر تحميل الاعتراضات: '+ie.message):(incidents||[]).map(i=>'<article class="item"><div><strong>'+esc(i.title)+' — '+esc(i.incident_type)+'</strong><p class="muted">'+esc(i.description)+' · '+esc(i.city)+' / '+esc(i.area)+'</p><p class="muted">حالة الحجز: '+esc(i.booking_status)+' · '+fmtDate(i.created_at)+'</p></div><div class="actions"><button data-incident-decision="resume" data-id="'+esc(i.incident_id)+'">استكمال</button><button class="btn-light" data-incident-decision="complete" data-id="'+esc(i.incident_id)+'">إغلاق كمكتمل</button><button class="btn-light" data-incident-decision="cancel" data-id="'+esc(i.incident_id)+'">إلغاء</button><button class="btn-light" data-incident-decision="reject" data-id="'+esc(i.incident_id)+'">رفض الاعتراض</button></div></article>').join('')||empty('لا توجد اعتراضات مفتوحة.');
+   msg('آخر تحديث: '+new Date().toLocaleTimeString('ar-EG'));
+  }catch(e){msg('فشل تحميل أدوات الإدارة: '+(e.message||e),true);if($('#adminCourierWorkspace'))$('#adminCourierWorkspace').classList.remove('hidden');}
+  finally{busy=false;}
+ }
+ document.addEventListener('click',async e=>{
+  const company=e.target.closest('[data-company-status]');
+  const free=e.target.closest('[data-free-review]');
+  const incident=e.target.closest('[data-incident-decision]');
+  if(company){
+   const status=company.dataset.companyStatus,reason=prompt(status==='suspended'?'سبب إيقاف المندوب (اختياري)':'ملاحظة إعادة التفعيل (اختياري)')||'';
+   if(!confirm(status==='suspended'?'تأكيد إيقاف المندوب من شركة التوصيل؟':'تأكيد إعادة تفعيل المندوب؟'))return;
+   company.disabled=true;const {error}=await db.rpc('admin_set_company_courier_status',{p_organization_id:company.dataset.org,p_courier_user_id:company.dataset.user,p_status:status,p_reason:reason});
+   if(error)alert('تعذر تنفيذ الإجراء: '+error.message);else await load();return;
+  }
+  if(free){
+   const decision=free.dataset.freeReview,note=decision==='suspended'?prompt('سبب الإيقاف (اختياري)')||'':'';
+   if(!confirm('تأكيد '+({approved:'اعتماد',rejected:'رفض',suspended:'إيقاف'}[decision])+' المندوب؟'))return;
+   free.disabled=true;const {error}=await db.rpc('admin_review_platform_courier',{p_user_id:free.dataset.user,p_decision:decision,p_note:note});
+   if(error)alert('تعذر تنفيذ الإجراء: '+error.message);else await load();return;
+  }
+  if(incident){
+   const decision=incident.dataset.incidentDecision,note=prompt('اكتب ملاحظة قرار الإدارة (اختياري)')||'';
+   if(!confirm('تأكيد قرار مراجعة الاعتراض؟'))return;
+   incident.disabled=true;const {error}=await db.rpc('admin_resolve_temp_courier_incident',{p_incident_id:incident.dataset.id,p_decision:decision,p_resolution_note:note});
+   if(error)alert('تعذر تنفيذ القرار: '+error.message);else await load();
+  }
+ });
+ $('#adminCourierRefresh')?.addEventListener('click',load);
+ $('#adminTempRefresh')?.addEventListener('click',load);
+ db.auth.onAuthStateChange(()=>setTimeout(load,0));
+ load();
+})();
+</script>
+</body></html>
 <!-- Trigger GitHub Pages branch deployment -->
