@@ -427,6 +427,7 @@ $('#marketPromotionFilters')?.addEventListener('click',e=>{
  marketplacePromotionFilter=button.dataset.promoFilter;
  $('#marketPromotionFilters').querySelectorAll('[data-promo-filter]').forEach(b=>b.classList.toggle('active',b===button));
  drawMarketplacePromotions();
+ drawPlatformAds();
 });
 
 
@@ -635,7 +636,7 @@ async function loadRestaurantMenus(){
  if(error){$('#restaurantMenuList').innerHTML='<div class="empty">تعذر تحميل قوائم الطعام حاليًا.</div>';return;}
  restaurantMenuCache=data||[];drawCuisineFilters();drawRestaurantMenus();
 }
-$('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[data-cuisine]');if(!b)return;restaurantTypeFilter=b.dataset.cuisine;drawCuisineFilters();drawRestaurantMenus();});
+$('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[data-cuisine]');if(!b)return;restaurantTypeFilter=b.dataset.cuisine;drawCuisineFilters();drawRestaurantMenus();drawPlatformAds();});
 $('#restaurantMenuList').addEventListener('click',e=>{
  const b=e.target.closest('[data-order-item]');if(!b)return;
  const item=restaurantMenuCache.find(x=>x.id===b.dataset.orderItem),restaurant=providers.find(x=>x.id===b.dataset.restaurant);if(!item||!restaurant)return;
