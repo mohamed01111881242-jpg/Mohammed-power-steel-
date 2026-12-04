@@ -124,7 +124,7 @@ footer{color:#819087}
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav">
-<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="settings">⚙ الإعدادات</button>
+<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="advancedAnalytics">📊 التحليلات المتقدمة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="settings">⚙ الإعدادات</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
@@ -168,6 +168,17 @@ footer{color:#819087}
 <div class="grid"><div class="card"><h3>ابدأ باستخدام المنصة</h3><p class="muted">عرّف نشاطك حتى يظهر في دليل مقدمي الخدمات.</p><button onclick="go('organizations')">إضافة نشاط</button></div><div class="card"><h3>لديك شغل مطلوب تنفيذه؟</h3><p class="muted">أضف طلبك بالتفاصيل والموقع والميزانية إن وجدت.</p><button onclick="go('requests')">إضافة طلب شغل</button></div><div class="card"><h3>إدارة العروض</h3><p class="muted">سجل عروض الأسعار وتابع حالة كل عرض.</p><button class="btn-light" onclick="go('offers')">فتح العروض</button></div></div>
 <div class="section-head"><h2>أحدث طلبات الشغل</h2><button class="btn-light" onclick="go('requests')">عرض الكل</button></div><div id="recentRequests" class="list"></div>
 </section>
+<section class="page" id="advancedAnalytics">
+<div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · BUSINESS INTELLIGENCE</div><div class="exec-title">مركز التحليلات والفرص والإنذار المبكر</div><p class="exec-sub">تحليلات تشغيلية وتجارية مجمعة من سجلات معارف الفعلية. لا يتم اختلاق بيانات عند تعذر الوصول لأي مصدر.</p><div class="exec-actions"><label style="color:#fff">الفترة <select id="advancedPeriod" style="padding:8px;border-radius:9px"><option value="30">آخر 30 يومًا</option><option value="90">آخر 90 يومًا</option><option value="180" selected>آخر 6 أشهر</option><option value="365">آخر 12 شهرًا</option></select></label><label style="color:#fff">القطاع <select id="advancedSector" style="padding:8px;border-radius:9px"><option value="all">كل القطاعات</option><option value="professional">مهنيون</option><option value="workshop">ورش</option><option value="company">شركات</option><option value="contractor">مقاولون</option><option value="factory">مصانع</option><option value="supplier">موردون</option><option value="restaurant">مطاعم</option><option value="delivery_company">شركات توصيل</option></select></label><button type="button" id="advancedAnalyticsRefresh">↻ تحديث التحليلات</button><span class="exec-kicker" id="advancedAnalyticsUpdated">بانتظار تحميل البيانات</span></div></div>
+<div id="advancedAnalyticsAccess" class="exec-lock">سجّل الدخول بحساب مالك المنصة لعرض التحليلات المجمعة.</div>
+<div id="advancedAnalyticsWorkspace" class="hidden">
+<div class="exec-metrics" id="advancedKpis"></div>
+<div class="exec-panels"><div class="exec-panel"><h3>اتجاه الطلبات والعروض</h3><p class="muted">حركة شهرية فعلية خلال الفترة المختارة</p><div id="advancedTrendChart" class="exec-bars"></div><div class="exec-legend"><span>الطلبات</span><span>العروض</span></div></div><div class="exec-panel"><h3>تغطية القطاعات</h3><p class="muted">عدد الأنشطة المسجلة حسب القطاع</p><div id="advancedSectorChart" class="exec-hbar"></div></div></div>
+<div class="exec-panels"><div class="exec-panel"><h3>عمليات التوصيل</h3><p class="muted">الشركات والمندوبون الأحرار</p><div id="advancedDeliveryChart" class="exec-hbar"></div></div><div class="exec-panel"><h3>المندوب المؤقت</h3><p class="muted">الحجوزات والطلبات والتقديمات</p><div id="advancedTempCourierChart" class="exec-hbar"></div></div></div>
+<div class="exec-panels"><div class="exec-panel"><h3>التنبيهات وجودة التشغيل</h3><div id="advancedAlerts" class="list"></div></div><div class="exec-panel"><h3>مؤشرات النمو والفرص الجغرافية</h3><div id="advancedOpportunities" class="list"></div></div></div>
+<div class="exec-panel"><div class="section-head"><h3>موثوقية البيانات</h3><span class="pill">شفافية المؤشرات</span></div><div id="advancedDataHealth" class="list"></div></div>
+<div class="notice">ملاحظة محاسبية: لا تُحسب قيمة صفقات العملاء كإيراد لمعـارف. الإيرادات المالية المعتمدة تظهر في «الإدارة المالية». أي قطاع لا يحتوي سجلات عمولات أو تسويات فعلية لن يُعرض له ربح تقديري.</div>
+</div></section>
 <section class="page" id="organizations"><div class="section-head"><h2>دليل الأنشطة ومقدمي الخدمات</h2><button onclick="toggle('orgForm')">+ إضافة نشاط</button></div>
 <div class="card hidden" id="orgForm"><h3>تسجيل نشاط جديد</h3><form id="organizationForm" class="formgrid">
 <div class="field"><label>نوع الحساب</label><select name="type" required><option value="">اختر النوع</option><option value="company">شركة</option><option value="contractor">مقاول</option><option value="workshop">ورشة</option><option value="factory">مصنع</option><option value="professional">مهني / صنايعي</option><option value="supplier">مورد</option><option value="restaurant">مطعم</option><option value="delivery_company">شركة توصيل</option><option value="customer">عميل</option></select></div>
@@ -835,7 +846,7 @@ function go(id){
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
  document.querySelectorAll('.nav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
- const subtitles={home:'مركز قيادة المنصة ومؤشرات الأداء',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق'};
+ const subtitles={home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
@@ -846,6 +857,7 @@ function go(id){
  if(id==='marketPromotions'){run(loadPromotionModeration);run(loadMarketplaceProductModeration);}
  if(id==='finance')run(loadFinanceDashboard);
  if(id==='aiOperations')run(loadAIOperationsDashboard);
+ if(id==='advancedAnalytics')run(loadAdvancedAnalytics);
  if(id==='subscriptions'&&cloudUser)run(loadSubscriptionWorkspace);
  window.scrollTo({top:0,behavior:'smooth'});
  return true;
@@ -1125,5 +1137,101 @@ $('#negotiationWorkspace').addEventListener('submit',submitNegotiationMessage);
 
 <script>window.MAAREF_TEMP_DB=cloud;</script>
 <script src="./maaref-temp-courier.js?v=20261204-10"></script>
+
+<script>
+async function loadAdvancedAnalytics(){
+ const access=document.getElementById('advancedAnalyticsAccess'),workspace=document.getElementById('advancedAnalyticsWorkspace');
+ if(!access||!workspace)return;
+ if(!cloudUser){access.textContent='سجّل الدخول بحساب مالك المنصة لعرض التحليلات.';access.classList.remove('hidden');workspace.classList.add('hidden');return;}
+ access.textContent='جارٍ التحقق من صلاحية المالك وتحميل البيانات...';access.classList.remove('hidden');workspace.classList.add('hidden');
+ const gate=await cloud.rpc('get_platform_subscription_dashboard');
+ if(gate.error||!gate.data){access.textContent='هذا الحساب غير مخول لعرض التحليلات المجمعة.';return;}
+ const days=Math.max(30,Math.min(365,Number(document.getElementById('advancedPeriod')?.value||180)));
+ const sector=document.getElementById('advancedSector')?.value||'all';
+ const cutoff=new Date(Date.now()-days*86400000).toISOString();
+ const specs=[
+  ['requests',()=>cloud.from('service_requests').select('id,organization_id,request_type,title,city,status,created_at').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(3000)],
+  ['offers',()=>cloud.from('offers').select('id,request_id,provider_organization_id,status,price,created_at').gte('created_at',cutoff).order('created_at',{ascending:false}).limit(3000)],
+  ['organizations',()=>cloud.from('organizations').select('id,name,account_type,city,created_at').order('created_at',{ascending:false}).limit(3000)],
+  ['companyAssignments',()=>cloud.from('delivery_courier_assignments').select('id,delivery_request_id,provider_organization_id,courier_user_id,status,offered_at,delivered_at,updated_at').gte('updated_at',cutoff).limit(3000)],
+  ['freeAssignments',()=>cloud.from('platform_delivery_assignments').select('id,delivery_request_id,courier_user_id,status,offered_at,delivered_at,updated_at').gte('updated_at',cutoff).limit(3000)],
+  ['tempBookings',()=>cloud.from('maaref_temp_courier_bookings').select('id,requester_kind,status,city,starts_at,ends_at,work_days,offered_amount_egp,accepted_amount_egp,created_at').gte('created_at',cutoff).limit(3000)],
+  ['tempApplications',()=>cloud.from('maaref_temp_courier_applications').select('id,booking_id,courier_source,status,proposed_amount_egp,created_at').gte('created_at',cutoff).limit(3000)],
+  ['notificationJobs',()=>cloud.from('maaref_notification_jobs').select('id,channel,status,attempts,last_error,sent_at,created_at').gte('created_at',cutoff).limit(3000)],
+  ['settlements',()=>cloud.from('delivery_fee_settlements').select('id,organization_id,delivery_fee_egp,platform_amount_egp,status,created_at').gte('created_at',cutoff).limit(3000)],
+  ['reviews',()=>cloud.from('provider_reviews').select('id,rating,is_approved,moderation_status,created_at').gte('created_at',cutoff).limit(3000)]
+ ];
+ const loaded=await Promise.all(specs.map(async([key,fn])=>({key,...await fn()})));
+ const data={},issues=[];
+ loaded.forEach(x=>{data[x.key]=x.data||[];if(x.error)issues.push({key:x.key,message:x.error.message});});
+ const orgs=data.organizations||[],orgIds=new Set(orgs.filter(o=>sector==='all'||o.account_type===sector).map(o=>o.id));
+ let reqs=(data.requests||[]),offers=(data.offers||[]);
+ if(sector!=='all'){
+  reqs=reqs.filter(r=>orgIds.has(r.organization_id));
+  offers=offers.filter(o=>orgIds.has(o.provider_organization_id));
+ }
+ const companyTasks=data.companyAssignments||[],freeTasks=data.freeAssignments||[];
+ const temp=data.tempBookings||[],apps=data.tempApplications||[],jobs=data.notificationJobs||[],settlements=data.settlements||[],reviews=data.reviews||[];
+ const fmt=n=>Number(n||0).toLocaleString('ar-EG');
+ const pct=(a,b)=>b?Math.round(a/b*100):0;
+ const accepted=offers.filter(o=>['accepted','approved'].includes(o.status)).length;
+ const completed=reqs.filter(r=>r.status==='completed').length;
+ const activeDelivery=[...companyTasks,...freeTasks].filter(x=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer','in_progress'].includes(x.status)).length;
+ const pendingTemp=temp.filter(x=>['open','pending','published','awaiting_courier'].includes(x.status)).length;
+ const paidSettlements=settlements.filter(x=>['approved','settled','paid','posted'].includes(x.status));
+ const platformShare=paidSettlements.reduce((n,x)=>n+Number(x.platform_amount_egp||0),0);
+ const goodReviews=reviews.filter(x=>x.is_approved||x.moderation_status==='approved');
+ const avgRating=goodReviews.length?goodReviews.reduce((n,x)=>n+Number(x.rating||0),0)/goodReviews.length:0;
+ const kpis=[
+  ['الطلبات في الفترة',fmt(reqs.length),'📋','طلبات ضمن الفلتر والفترة'],
+  ['العروض المقدمة',fmt(offers.length),'↔','معدل قبول '+pct(accepted,offers.length)+'%'],
+  ['طلبات مكتملة',fmt(completed),'✓','من الطلبات الظاهرة'],
+  ['مهام توصيل نشطة',fmt(activeDelivery),'🚚','شركات + معارف الحر'],
+  ['حجوزات مندوب مؤقت',fmt(temp.length),'🧑‍✈️',fmt(pendingTemp)+' مفتوح أو ينتظر التغطية'],
+  ['تقديمات المندوبين المؤقتين',fmt(apps.length),'📝','طلبات التقديم خلال الفترة'],
+  ['حصة معارف المسجلة بالتسويات',fmt(platformShare)+' ج','💰','من سجلات التسوية المعتمدة فقط'],
+  ['متوسط التقييم',avgRating?avgRating.toFixed(1)+'/5':'—','★',fmt(goodReviews.length)+' تقييم معتمد']
+ ];
+ document.getElementById('advancedKpis').innerHTML=kpis.map(x=>'<div class="metric"><div class="metric-top"><span>'+x[0]+'</span><span class="metric-icon">'+x[2]+'</span></div><div class="metric-value">'+x[1]+'</div><div class="metric-note">'+x[3]+'</div></div>').join('');
+ const monthCount=Math.min(12,Math.max(1,Math.ceil(days/30))),months=[];
+ for(let i=monthCount-1;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);months.push({start:new Date(d.getFullYear(),d.getMonth(),1),end:new Date(d.getFullYear(),d.getMonth()+1,1),label:d.toLocaleDateString('ar-EG',{month:'short'})});}
+ const series=(arr)=>months.map(m=>arr.filter(x=>x.created_at&&new Date(x.created_at)>=m.start&&new Date(x.created_at)<m.end).length);
+ const rqSeries=series(reqs),ofSeries=series(offers),maxTrend=Math.max(1,...rqSeries,...ofSeries);
+ document.getElementById('advancedTrendChart').innerHTML=months.map((m,i)=>'<div class="exec-bar-col"><span class="exec-bar-value">'+fmt(rqSeries[i])+'/'+fmt(ofSeries[i])+'</span><div style="display:flex;align-items:flex-end;gap:3px;height:115px"><div class="exec-bar" title="طلبات '+rqSeries[i]+'" style="height:'+Math.max(3,rqSeries[i]/maxTrend*105)+'px"></div><div class="exec-bar finance-expense" title="عروض '+ofSeries[i]+'" style="height:'+Math.max(3,ofSeries[i]/maxTrend*105)+'px"></div></div><span class="exec-bar-label">'+m.label+'</span></div>').join('');
+ const names={professional:'مهنيون',workshop:'ورش',company:'شركات',contractor:'مقاولون',factory:'مصانع',supplier:'موردون',restaurant:'مطاعم',delivery_company:'توصيل',customer:'عملاء'};
+ const sectorCounts={};orgs.filter(o=>sector==='all'||o.account_type===sector).forEach(o=>sectorCounts[o.account_type]=(sectorCounts[o.account_type]||0)+1);
+ const sectorRows=Object.entries(sectorCounts).sort((a,b)=>b[1]-a[1]),sectorMax=Math.max(1,...sectorRows.map(x=>x[1]));
+ document.getElementById('advancedSectorChart').innerHTML=sectorRows.length?sectorRows.map(([k,v])=>'<div class="exec-hrow"><span>'+esc(names[k]||k)+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/sectorMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join(''):empty('لا توجد أنشطة في هذه الفترة أو القطاع.');
+ const taskRows=[['مهام شركات التوصيل',companyTasks.length],['مهام معارف الحر',freeTasks.length],['نشطة الآن',activeDelivery],['مكتملة', [...companyTasks,...freeTasks].filter(x=>x.status==='delivered').length],['بانتظار رد المندوب',[...companyTasks,...freeTasks].filter(x=>x.status==='offered').length]];
+ const taskMax=Math.max(1,...taskRows.map(x=>x[1]));
+ document.getElementById('advancedDeliveryChart').innerHTML=taskRows.map(([k,v])=>'<div class="exec-hrow"><span>'+k+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/taskMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join('');
+ const tempRows=[['إجمالي الحجوزات',temp.length],['مفتوحة / تنتظر',pendingTemp],['مقبولة',temp.filter(x=>['accepted','confirmed','in_progress'].includes(x.status)).length],['مكتملة',temp.filter(x=>['completed','closed'].includes(x.status)).length],['تقديمات معلقة',apps.filter(x=>['pending','submitted'].includes(x.status)).length]];
+ const tempMax=Math.max(1,...tempRows.map(x=>x[1]));
+ document.getElementById('advancedTempCourierChart').innerHTML=tempRows.map(([k,v])=>'<div class="exec-hrow"><span>'+k+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/tempMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join('');
+ const alerts=[];
+ const oldRequests=reqs.filter(r=>r.status==='open'&&Date.now()-new Date(r.created_at).getTime()>30*60000);
+ if(oldRequests.length)alerts.push(['warning',oldRequests.length+' طلب مفتوح تجاوز 30 دقيقة','راجع التغطية وسرعة استجابة مقدمي الخدمة.']);
+ const oldOffers=offers.filter(o=>['submitted','pending'].includes(o.status)&&Date.now()-new Date(o.created_at).getTime()>24*3600000);
+ if(oldOffers.length)alerts.push(['warning',oldOffers.length+' عرض ينتظر قراراً منذ أكثر من 24 ساعة','تابع العميل أو مقدم الخدمة لتقليل تعطل الصفقات.']);
+ const failedJobs=jobs.filter(j=>['failed','dead','error'].includes(j.status));
+ if(failedJobs.length)alerts.push(['critical',failedJobs.length+' إشعار فشل إرساله','راجع قناة الإرسال وأسباب الفشل قبل إعادة المحاولة.']);
+ const pendingReviews=reviews.filter(r=>r.moderation_status==='pending');
+ if(pendingReviews.length)alerts.push(['warning',pendingReviews.length+' تقييم ينتظر المراجعة','راجع التقييمات لحماية جودة السوق.']);
+ if(!alerts.length)alerts.push(['ok','لا توجد إشارات خطر ظاهرة في البيانات المحملة','هذه نتيجة للفترة ومصادر البيانات المتاحة فقط.']);
+ document.getElementById('advancedAlerts').innerHTML=alerts.map(x=>'<div class="item '+(x[0]==='critical'?'mrf-ops-alert critical':x[0]==='ok'?'mrf-ops-ok':'mrf-ops-alert')+'"><div><strong>'+esc(x[1])+'</strong><p class="muted">'+esc(x[2])+'</p></div></div>').join('');
+ const cityReq={},cityOrgs={};
+ reqs.forEach(r=>{const city=(r.city||'غير محدد').trim();cityReq[city]=(cityReq[city]||0)+1;});
+ orgs.filter(o=>sector==='all'||o.account_type===sector).forEach(o=>{const city=(o.city||'غير محدد').trim();cityOrgs[city]=(cityOrgs[city]||0)+1;});
+ const opportunities=Object.entries(cityReq).map(([city,n])=>({city,requests:n,providers:cityOrgs[city]||0,gap:n-(cityOrgs[city]||0)})).sort((a,b)=>b.gap-a.gap).slice(0,6);
+ document.getElementById('advancedOpportunities').innerHTML=opportunities.length?opportunities.map(x=>'<div class="item"><div><strong>'+esc(x.city)+'</strong><p class="muted">'+fmt(x.requests)+' طلب مقابل '+fmt(x.providers)+' نشاط مسجل · فجوة حسابية '+fmt(x.gap)+'</p></div><span class="pill">'+(x.gap>0?'فرصة تغطية':'تغطية مسجلة')+'</span></div>').join(''):empty('لا توجد بيانات مناطق كافية.');
+ const health=[['طلبات',data.requests],['عروض',data.offers],['الأنشطة',data.organizations],['توصيل الشركات',data.companyAssignments],['توصيل معارف الحر',data.freeAssignments],['حجوزات المندوب المؤقت',data.tempBookings],['تقديمات المندوب المؤقت',data.tempApplications],['الإشعارات',data.notificationJobs],['تسويات التوصيل',data.settlements],['التقييمات',data.reviews]];
+ document.getElementById('advancedDataHealth').innerHTML=health.map(([label,rows])=>'<div class="item"><strong>'+label+'</strong><span class="pill">'+(rows?'متاح · '+fmt(rows.length)+' سجل محمل':'لا توجد سجلات ظاهرة')+'</span></div>').join('')+(issues.length?issues.map(x=>'<div class="item mrf-ops-alert"><div><strong>مصدر غير متاح: '+esc(x.key)+'</strong><p class="muted">'+esc(x.message)+'</p></div></div>').join(''):'<div class="item mrf-ops-ok">لم تظهر أخطاء استعلام في المصادر المتاحة.</div>');
+ access.classList.add('hidden');workspace.classList.remove('hidden');
+ document.getElementById('advancedAnalyticsUpdated').textContent='آخر تحديث: '+new Date().toLocaleString('ar-EG')+' · '+days+' يومًا';
+}
+document.getElementById('advancedAnalyticsRefresh')?.addEventListener('click',loadAdvancedAnalytics);
+document.getElementById('advancedPeriod')?.addEventListener('change',loadAdvancedAnalytics);
+document.getElementById('advancedSector')?.addEventListener('change',loadAdvancedAnalytics);
+</script>
 </body></html>
 <!-- Trigger GitHub Pages branch deployment -->
