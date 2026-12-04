@@ -477,7 +477,7 @@ $('#refreshCompanyOpenDeliveryRequests')?.addEventListener('click',()=>loadCompa
 async function loadDeliveryDispatch(){
  window.maarefDeliveryMapPoints=[];
  const host=$('#deliveryDispatchList');if(!host)return;
- const companyIds=orgs.filter(o=>o.account_type==='delivery_company').map(o=>o.id);
+ const companyIds=orgs.filter(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role)).map(o=>o.id);
  if(!companyIds.length){host.innerHTML='<div class="empty">لا يوجد حساب شركة توصيل مرتبط بحسابك.</div>';$('#deliveryAccountability').textContent='تظهر المحاسبة هنا عند ربط شركة توصيل بحسابك.';return;}
  await Promise.all([loadExternalPartnerRequests(companyIds),loadCompanyCourierApplications(),loadOrganizationJobApplications()]);
  await loadCompanyOpenDeliveryRequests(companyIds);
@@ -652,7 +652,7 @@ async function loadNegotiations(){
  sessions=data||[];$('#statNegotiations').textContent=sessions.length;
  if(!sessions.length){$('#negotiationList').innerHTML='<div class="empty">لا توجد جلسات بعد. عندما ترسل عرض سعر جديدًا تُنشأ جلسة تفاوض مرتبطة به.</div>';return;}
  const sids=sessions.map(x=>x.id),rids=[...new Set(sessions.map(x=>x.request_id))];
- const [m,a,r,o]=await Promise.all([db.from('negotiation_messages').select('id,session_id,sender_type,body,created_at').in('session_id',sids).or('is_shared.eq.true,sender_user_id.eq.'+user.id).order('created_at',{ascending:true}),db.from('deal_agreements').select('id,session_id,final_terms,status').in('session_id',sids),db.from('service_requests').select('id,title,city').in('id',rids),db.from('offers').select('id,status,price,details,estimated_days').in('id',sessions.map(x=>x.offer_id))]);
+ const [m,a,r,o]=await Promise.all([db.from('negotiation_messages').select('id,session_id,sender_type,audience,body,created_at').in('session_id',sids).or('audience.eq.both,audience.eq.provider_only,sender_user_id.eq.'+user.id).order('created_at',{ascending:true}),db.from('deal_agreements').select('id,session_id,final_terms,status').in('session_id',sids),db.from('service_requests').select('id,title,city').in('id',rids),db.from('offers').select('id,status,price,details,estimated_days').in('id',sessions.map(x=>x.offer_id))]);
  $('#negotiationList').innerHTML=sessions.map(s=>{
  const req=(r.data||[]).find(x=>x.id===s.request_id),thread=(m.data||[]).filter(x=>x.session_id===s.id),ag=(a.data||[]).find(x=>x.session_id===s.id),offer=(o.data||[]).find(x=>x.id===s.offer_id);
  const messages=thread.map(x=>'<div class="chat"><strong>'+({customer:'العميل',provider:'أنت',ai:'المفاوض الذكي',system:'النظام'}[x.sender_type]||'رسالة')+'</strong><p>'+esc(x.body)+'</p></div>').join('')||'<p class="muted">ابدأ التفاوض مع المساعد الذكي.</p>';
