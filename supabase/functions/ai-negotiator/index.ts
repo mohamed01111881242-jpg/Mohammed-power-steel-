@@ -95,9 +95,9 @@ Deno.serve(async (req: Request) => {
   // Private messages from the other participant are intentionally excluded from AI context.
   const { data: history, error: historyError } = await admin
     .from("negotiation_messages")
-    .select("sender_type,sender_user_id,body,is_shared,created_at")
+    .select("sender_type,sender_user_id,audience,body,created_at")
     .eq("session_id", sessionId)
-    .or(`is_shared.eq.true,sender_user_id.eq.${user.id}`)
+    .or(`audience.eq.both,audience.eq.${senderType}_only,sender_user_id.eq.${user.id}`)
     .order("created_at", { ascending: false })
     .limit(16);
   if (historyError) return json({ error: "Could not load negotiation history." }, 500);
@@ -107,7 +107,7 @@ Deno.serve(async (req: Request) => {
     sender_type: senderType,
     sender_user_id: user.id,
     body: message,
-    is_shared: share,
+    audience: share ? "both" : `${senderType}_only`,
   });
   if (insertError) return json({ error: "Could not save your message." }, 500);
 
