@@ -68,7 +68,7 @@ function renderAdmin(){
 }
 async function manageLiveTracking(){
  if(page!=='courier')return;
- var active=bookings.filter(function(b){return b.status==='active';});
+ var active=bookings.filter(function(b){var d=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return b.status==='active'&&attendanceRows.some(function(a){return a.booking_id===b.booking_id&&a.work_date===d&&a.checked_in_at&&!a.checked_out_at;});});
  if(active.length&&navigator.geolocation&&liveWatchId===null){
   liveWatchId=navigator.geolocation.watchPosition(function(pos){
    var now=Date.now();if(now-lastLiveSent<25000)return;lastLiveSent=now;
