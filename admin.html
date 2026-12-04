@@ -273,6 +273,7 @@ footer{color:#819087}
 <div id="adminCourierAccess" class="exec-lock">سجّل الدخول بحساب مالك المنصة لعرض أدوات التحكم.</div>
 <div id="adminCourierWorkspace" class="hidden">
 <div class="exec-metrics" id="adminCourierMetrics"></div>
+<div class="exec-panel" id="adminCourierDetailPanel" style="display:none;margin:18px 0"><div class="section-head"><div><h3 id="adminCourierDetailTitle">ملف المندوب</h3><p class="muted" id="adminCourierDetailMeta">تفاصيل الحركة والطلبات والأداء</p></div><div class="actions"><button type="button" class="btn-light" id="adminCourierDetailRefresh">تحديث الملف</button><button type="button" class="btn-light" id="adminCourierDetailClose">إغلاق</button></div></div><div id="adminCourierDetailBody"></div></div>
 
 <div class="exec-panels">
  <div class="exec-panel"><div class="section-head"><h3>مناديب شركات التوصيل</h3><span class="muted">عرض الفريق والتحكم في التفعيل والإيقاف</span></div><div id="adminCompanyCourierRoster" class="list"><div class="empty">جارٍ التحميل...</div></div></div>
@@ -1395,14 +1396,14 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')load();
    if(companyHost)companyHost.innerHTML=companies.map(c=>{
     const suspended=c.company_status==='suspended';
     const live=c.is_available&&c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<180000;
-    return '<article class="item"><div><strong>'+esc(c.display_name)+'</strong><p class="muted">'+esc(c.email)+' · '+esc(c.phone||'بدون هاتف')+'</p><p><span class="pill">'+esc(c.organization_name||'شركة توصيل')+'</span> <span class="pill">'+(suspended?'موقوف من الشركة':'عضو فريق')+'</span> <span class="pill">'+(live?'متاح وموقعه حديث':'غير متاح حاليًا')+'</span></p><p class="muted">'+esc(c.current_city||'مدينة غير محددة')+' · مهام نشطة: '+Number(c.active_tasks||0)+' · آخر ظهور: '+fmtDate(c.last_seen_at)+'</p></div><div class="actions">'+(suspended?'<button data-company-status="active" data-org="'+esc(c.organization_id)+'" data-user="'+esc(c.user_id)+'">إعادة تفعيل</button>':'<button class="btn-light" data-company-status="suspended" data-org="'+esc(c.organization_id)+'" data-user="'+esc(c.user_id)+'">إيقاف المندوب</button>')+'</div></article>';
+    return '<article class="item"><div><strong>'+esc(c.display_name)+'</strong><p class="muted">'+esc(c.email)+' · '+esc(c.phone||'بدون هاتف')+'</p><p><span class="pill">'+esc(c.organization_name||'شركة توصيل')+'</span> <span class="pill">'+(suspended?'موقوف من الشركة':'عضو فريق')+'</span> <span class="pill">'+(live?'متاح وموقعه حديث':'غير متاح حاليًا')+'</span></p><p class="muted">'+esc(c.current_city||'مدينة غير محددة')+' · مهام نشطة: '+Number(c.active_tasks||0)+' · آخر ظهور: '+fmtDate(c.last_seen_at)+'</p></div><div class="actions"><button type="button" class="btn-light" data-courier-detail="company" data-user="'+esc(c.user_id)+'" data-org="'+esc(c.organization_id)+'">فتح ملف الحركة</button>'+(suspended?'<button data-company-status="active" data-org="'+esc(c.organization_id)+'" data-user="'+esc(c.user_id)+'">إعادة تفعيل</button>':'<button class="btn-light" data-company-status="suspended" data-org="'+esc(c.organization_id)+'" data-user="'+esc(c.user_id)+'">إيقاف المندوب</button>')+'</div></article>';
    }).join('')||empty('لا يوجد مناديب مسجلون ضمن فرق شركات التوصيل حتى الآن.');
    const freeHost=$('#adminCourierRoster');
    if(freeHost)freeHost.innerHTML=free.map(c=>{
     const status={pending:'بانتظار الاعتماد',approved:'معتمد',suspended:'موقوف',rejected:'مرفوض'};
     let actions=c.approval_status==='pending'?'<button data-free-review="approved" data-user="'+esc(c.user_id)+'">اعتماد</button><button class="btn-light" data-free-review="rejected" data-user="'+esc(c.user_id)+'">رفض</button>':c.approval_status==='approved'?'<button class="btn-light" data-free-review="suspended" data-user="'+esc(c.user_id)+'">إيقاف مؤقت</button>':'<button data-free-review="approved" data-user="'+esc(c.user_id)+'">إعادة اعتماد</button>';
     const live=c.is_available&&c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<180000;
-    return '<article class="item"><div><strong>'+esc(c.display_name)+'</strong><p class="muted">'+esc(c.email)+' · '+esc(c.phone||'بدون هاتف')+' · '+esc(c.vehicle_type||'وسيلة غير محددة')+'</p><p><span class="pill">'+esc(status[c.approval_status]||c.approval_status)+'</span> <span class="pill">'+(live?'متاح وموقعه حديث':'غير متاح')+'</span></p><p class="muted">'+esc(c.current_city||'مدينة غير محددة')+' · مهام نشطة: '+Number(c.active_tasks||0)+'</p></div><div class="actions">'+actions+'</div></article>';
+    return '<article class="item"><div><strong>'+esc(c.display_name)+'</strong><p class="muted">'+esc(c.email)+' · '+esc(c.phone||'بدون هاتف')+' · '+esc(c.vehicle_type||'وسيلة غير محددة')+'</p><p><span class="pill">'+esc(status[c.approval_status]||c.approval_status)+'</span> <span class="pill">'+(live?'متاح وموقعه حديث':'غير متاح')+'</span></p><p class="muted">'+esc(c.current_city||'مدينة غير محددة')+' · مهام نشطة: '+Number(c.active_tasks||0)+'</p></div><div class="actions"><button type="button" class="btn-light" data-courier-detail="free" data-user="'+esc(c.user_id)+'">فتح ملف الحركة</button>'+actions+'</div></article>';
    }).join('')||empty('لا يوجد مندوب حر مسجل بعد.');
    const bh=$('#adminTempCourierBookings');
    if(bh)bh.innerHTML=be?empty('تعذر تحميل الحجوزات: '+be.message):(bookings||[]).map(b=>'<article class="item"><div><strong>'+esc(b.title)+'</strong><p class="muted">'+esc(b.city)+' · '+esc(b.area)+' · '+esc(b.status)+'</p><p class="muted">'+fmtDate(b.starts_at)+' — '+fmtDate(b.ends_at)+' · طلبات تقديم: '+Number(b.applications_count||0)+' · اعتراضات: '+Number(b.open_incidents||0)+'</p></div><span class="pill">'+esc(b.requester_kind)+'</span></article>').join('')||empty('لا توجد حجوزات مندوب مؤقت.');
@@ -1412,10 +1413,40 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')load();
   }catch(e){msg('فشل تحميل أدوات الإدارة: '+(e.message||e),true);if($('#adminCourierWorkspace'))$('#adminCourierWorkspace').classList.remove('hidden');}
   finally{busy=false;}
  }
+
+ let selectedCourier=null;
+ const detailPanel=$('#adminCourierDetailPanel');
+ function detailRows(items,render,emptyText){return (items||[]).length?'<div class="list">'+items.map(render).join('')+'</div>':empty(emptyText);}
+ async function loadCourierDetail(){
+  if(!selectedCourier)return;
+  const body=$('#adminCourierDetailBody');if(body)body.innerHTML=empty('جارٍ تحميل ملف المندوب...');
+  const {data,error}=await db.rpc('admin_get_courier_control_detail',{p_user_id:selectedCourier.user,p_courier_type:selectedCourier.type,p_organization_id:selectedCourier.org||null});
+  if(error){if(body)body.innerHTML=empty('تعذر تحميل ملف المندوب: '+error.message);return;}
+  const d=data||{},p=d.profile||{},live=d.presence||{},coords=live.current_latitude!=null&&live.current_longitude!=null;
+  const mapUrl=coords?'https://www.google.com/maps?q='+encodeURIComponent(live.current_latitude+','+live.current_longitude):'';
+  const locationRows=d.locations||[],tasks=d.tasks||[],events=d.events||[],wallet=d.wallet||[],rel=d.reliability||[];
+  $('#adminCourierDetailTitle').textContent=p.display_name||'ملف المندوب';
+  $('#adminCourierDetailMeta').textContent=(p.email||'')+' · '+(p.phone||'بدون هاتف')+' · '+(p.organization_name||(selectedCourier.type==='free'?'مندوب معارف حر':'مندوب شركة'));
+  const taskStatus={offered:'معروض عليه',accepted:'قبل المهمة',heading_to_pickup:'في الطريق للاستلام',picked_up:'استلم الطلب',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',rejected:'رفض المهمة',expired:'انتهت المهلة',cancelled:'ملغي'};
+  const taskHtml=detailRows(tasks,t=>'<article class="item"><div><strong>'+esc(t.title||'طلب توصيل')+'</strong><p class="muted">'+esc(t.city||'')+' · '+esc(taskStatus[t.status]||t.status||'—')+' · '+fmtDate(t.offered_at)+'</p><p class="muted">الاستلام: '+fmtDate(t.picked_up_at)+' · التسليم: '+fmtDate(t.delivered_at)+' · رسوم التوصيل: '+money(t.delivery_fee_egp)+'</p></div><span class="pill">'+esc(t.request_status||'—')+'</span></article>','لا توجد مهام مسجلة لهذا المندوب.');
+  const locationHtml=detailRows(locationRows,l=>'<article class="item"><div><strong>'+esc(l.city||'موقع مسجل')+'</strong><p class="muted">'+Number(l.latitude).toFixed(5)+', '+Number(l.longitude).toFixed(5)+' · '+fmtDate(l.recorded_at)+'</p></div><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(l.latitude+','+l.longitude)+'">فتح الخريطة</a></article>','لا توجد نقاط حركة مسجلة حتى الآن. سيبدأ حفظ المسار من أول تحديث موقع جديد.');
+  const eventHtml=detailRows(events,v=>'<article class="item"><div><strong>'+esc(v.event_type||'تحديث مهمة')+'</strong><p class="muted">'+esc(JSON.stringify(v.event_details||{}))+'</p></div><span class="muted">'+fmtDate(v.created_at)+'</span></article>','لا يوجد سجل أحداث للمهام.');
+  const walletHtml=detailRows(wallet,w=>'<article class="item"><div><strong>'+esc(w.description||w.entry_type||'حركة محفظة')+'</strong><p class="muted">'+esc(w.entry_type||'')+' · '+esc(w.status||'')+'</p></div><strong>'+money(w.amount_egp)+'</strong></article>','لا توجد حركات محفظة.');
+  const relHtml=detailRows(rel,x=>'<article class="item"><div><strong>'+esc(x.event_type||'حدث موثوقية')+'</strong><p class="muted">'+esc(x.reason||'')+' · '+esc(x.status||'')+'</p></div><span class="pill">'+(Number(x.impact)>0?'+':'')+Number(x.impact||0)+'</span></article>','لا توجد ملاحظات أداء أو موثوقية.');
+  if(body)body.innerHTML='<div class="exec-metrics"><div class="metric"><div class="metric-top">حالة الاتصال</div><div class="metric-value">'+(live.is_available?'متاح':'غير متاح')+'</div></div><div class="metric"><div class="metric-top">المهام المسجلة</div><div class="metric-value">'+tasks.length+'</div></div><div class="metric"><div class="metric-top">نقاط الحركة المحفوظة</div><div class="metric-value">'+locationRows.length+'</div></div><div class="metric"><div class="metric-top">آخر ظهور</div><div class="metric-value" style="font-size:14px">'+fmtDate(live.last_seen_at)+'</div></div></div>'+
+   '<div class="exec-panels"><div class="exec-panel"><h3>الموقع الحالي</h3><p class="muted">'+esc(live.current_city||'المدينة غير محددة')+' · '+(coords?Number(live.current_latitude).toFixed(5)+', '+Number(live.current_longitude).toFixed(5):'لم يرسل المندوب إحداثيات')+'</p>'+(coords?'<a target="_blank" rel="noopener" href="'+mapUrl+'">فتح موقع المندوب على الخريطة ←</a>':'<p class="muted">تأكد من سماح المندوب للموقع وتشغيل حالة التوفر.</p>')+'</div><div class="exec-panel"><h3>بيانات المركبة والتغطية</h3><p>'+esc([p.vehicle_type,p.vehicle_model,p.vehicle_color,p.vehicle_plate].filter(Boolean).join(' · ')||'بيانات المركبة غير مكتملة')+'</p><p class="muted">'+esc((p.service_areas||[]).join('، ')||'مناطق الخدمة غير محددة')+'</p></div></div>'+
+   '<div class="exec-panels"><div class="exec-panel"><h3>الطلبات والمهام</h3>'+taskHtml+'</div><div class="exec-panel"><h3>سجل الحركة الجغرافية</h3><p class="muted">النقاط الجديدة تُحفظ تلقائيًا عند تحديث GPS. لا يمكن استرجاع مسار لم يكن مسجلًا قبل تفعيل التتبع.</p>'+locationHtml+'</div></div>'+
+   '<div class="exec-panels"><div class="exec-panel"><h3>أحداث المهام</h3>'+eventHtml+'</div><div class="exec-panel"><h3>المحفظة</h3>'+walletHtml+'</div></div><div class="exec-panel"><h3>تقييم الأداء والموثوقية</h3>'+relHtml+'</div>';
+  detailPanel.style.display='block';detailPanel.scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ $('#adminCourierDetailRefresh')?.addEventListener('click',loadCourierDetail);
+ $('#adminCourierDetailClose')?.addEventListener('click',()=>{detailPanel.style.display='none';selectedCourier=null;});
  document.addEventListener('click',async e=>{
   const company=e.target.closest('[data-company-status]');
   const free=e.target.closest('[data-free-review]');
   const incident=e.target.closest('[data-incident-decision]');
+  const detail=e.target.closest('[data-courier-detail]');
+  if(detail){selectedCourier={user:detail.dataset.user,type:detail.dataset.courierDetail,org:detail.dataset.org||null};await loadCourierDetail();return;}
   if(company){
    const status=company.dataset.companyStatus,reason=prompt(status==='suspended'?'سبب إيقاف المندوب (اختياري)':'ملاحظة إعادة التفعيل (اختياري)')||'';
    if(!confirm(status==='suspended'?'تأكيد إيقاف المندوب من شركة التوصيل؟':'تأكيد إعادة تفعيل المندوب؟'))return;
