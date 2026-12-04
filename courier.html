@@ -226,7 +226,104 @@ footer{color:#819087}
 </div></div>
 <p class="muted"><a href="./provider.html">العودة إلى بوابة مقدم الخدمة / إدارة الشركة</a></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-delivery-routing.js?v=20261202-6"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+/* Maaref delivery maps and road routing.
+ * Leaflet + OpenStreetMap tiles; OSRM public demo is for development/testing only.
+ * Production must use a contracted or self-hosted routing endpoint with an SLA.
+ */
+(function(){
+ 'use strict';
+ const LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+ const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+ const OSRM_BASE='https://router.project-osrm.org';
+ let leafletPromise=null;
+ const maps=new Map();
+ const routeCache=new Map();
+ const ROUTE_CACHE_MS=10*60*1000;
+ function loadLeaflet(){
+  if(window.L)return Promise.resolve(window.L);
+  if(leafletPromise)return leafletPromise;
+  leafletPromise=new Promise((resolve,reject)=>{
+   if(!document.querySelector('link[data-maaref-leaflet]')){
+    const link=document.createElement('link');link.rel='stylesheet';link.href=LEAFLET_CSS;link.dataset.maarefLeaflet='1';document.head.appendChild(link);
+   }
+   let script=document.querySelector('script[data-maaref-leaflet]');
+   if(script){script.addEventListener('load',()=>resolve(window.L),{once:true});script.addEventListener('error',reject,{once:true});return;}
+   script=document.createElement('script');script.src=LEAFLET_JS;script.async=true;script.dataset.maarefLeaflet='1';
+   script.onload=()=>window.L?resolve(window.L):reject(new Error('تعذر تحميل مكتبة الخرائط'));
+   script.onerror=()=>reject(new Error('تعذر تحميل مكتبة الخرائط'));document.head.appendChild(script);
+  });
+  return leafletPromise;
+ }
+ function valid(p){return p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng))&&Math.abs(Number(p.lat))<=90&&Math.abs(Number(p.lng))<=180;}
+ function point(p){return [Number(p.lat),Number(p.lng)];}
+ function getCurrentPosition(options){
+  return new Promise((resolve,reject)=>{
+   if(!navigator.geolocation)return reject(new Error('تحديد الموقع غير مدعوم على هذا الجهاز'));
+   navigator.geolocation.getCurrentPosition(x=>resolve({lat:x.coords.latitude,lng:x.coords.longitude,accuracy:x.coords.accuracy}),reject,
+    Object.assign({enableHighAccuracy:true,timeout:15000,maximumAge:30000},options||{}));
+  });
+ }
+ async function getRoadRoute(from,to,profile){
+  if(!valid(from)||!valid(to))throw new Error('إحداثيات الاستلام والتسليم غير مكتملة');
+  const key=[profile||'driving',Number(from.lat).toFixed(3),Number(from.lng).toFixed(3),Number(to.lat).toFixed(3),Number(to.lng).toFixed(3)].join(':');
+  const cached=routeCache.get(key);
+  if(cached&&Date.now()-cached.savedAt<ROUTE_CACHE_MS)return cached.value;
+  const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=full&geometries=geojson&steps=true';
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('خدمة حساب الطريق غير متاحة الآن');
+  const data=await response.json(),route=data.routes&&data.routes[0];
+  if(data.code!=='Ok'||!route)throw new Error('لم يتم العثور على طريق صالح بين الموقعين');
+  const value={distanceKm:route.distance/1000,durationMinutes:route.duration/60,geometry:route.geometry,steps:route.legs?.[0]?.steps||[],provider:'osrm'};
+  if(routeCache.size>150)routeCache.delete(routeCache.keys().next().value);
+  routeCache.set(key,{savedAt:Date.now(),value});
+  return value;
+ }
+ async function mountMap(containerId,options){
+  const el=document.getElementById(containerId);if(!el)return null;
+  const opts=options||{},L=await loadLeaflet();
+  let map=maps.get(containerId);
+  if(map){map.remove();maps.delete(containerId);}
+  el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
+  map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  const result={map,markers:{},routeLayer:null};
+  const addMarker=(key,p,label,draggable)=>{
+   if(!valid(p))return;
+   if(result.markers[key])map.removeLayer(result.markers[key]);
+   const marker=L.marker(point(p),{draggable:!!draggable}).addTo(map).bindPopup(label||'الموقع');
+   if(draggable&&typeof opts.onPointChange==='function')marker.on('dragend',()=>{const q=marker.getLatLng();opts.onPointChange({lat:q.lat,lng:q.lng});});
+   result.markers[key]=marker;return marker;
+  };
+  if(valid(opts.current))addMarker('current',opts.current,'موقعك الحالي');
+  if(valid(opts.pickup))addMarker('pickup',opts.pickup,'نقطة الاستلام',opts.editable==='pickup');
+  if(valid(opts.dropoff))addMarker('dropoff',opts.dropoff,'نقطة التسليم',opts.editable==='dropoff');
+  if(opts.editable==='pickup'||opts.editable==='dropoff'){
+   map.on('click',e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);});
+  }
+  if(valid(opts.from)&&valid(opts.to)){
+   try{
+    const route=await getRoadRoute(opts.from,opts.to,opts.profile||'driving');
+    result.route=route;
+    result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:6,opacity:.85}}).addTo(map);
+    map.fitBounds(result.routeLayer.getBounds().pad(.15));
+   }catch(error){result.routeError=error;}
+  }else{
+   const points=Object.values(result.markers).map(m=>m.getLatLng());
+   if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
+   else if(points.length===1)map.setView(points[0],15);
+  }
+  maps.set(containerId,map);setTimeout(()=>map.invalidateSize(),100);
+  return result;
+ }
+ function navigationUrl(destination,origin){
+  if(!valid(destination))return '';
+  const base='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(Number(destination.lat)+','+Number(destination.lng));
+  return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
+ }
+ window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,navigationUrl,isValidPoint:valid};
+})();
+</script>
 <script>
 
 document.getElementById('courierSidebarRefresh')?.addEventListener('click',()=>document.getElementById('refreshTasks')?.click());
@@ -736,9 +833,243 @@ setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTask
 setInterval(courierHeartbeat,60000);
  setInterval(platformCourierHeartbeat,45000);
  setInterval(()=>{if(user&&!$('#freeCourierControls').classList.contains('hidden'))loadFreeCourierTasks();},10000);
-</script><script src="./maaref-chat.js?v=20261201-1"></script>
-<script src="./maaref-ai-widget.js?v=20261203-2"></script>
-<script src="./maaref-notifications.js?v=20261201-1"></script>
+</script><script>
+(()=>{'use strict';
+const css=`
+#maarefChatLauncher{position:fixed;z-index:9998;bottom:18px;right:18px;border:0;border-radius:999px;background:#176b4b;color:#fff;padding:13px 18px;font-weight:700;box-shadow:0 5px 24px #0003;cursor:pointer}
+#maarefChatPanel{position:fixed;z-index:9999;right:16px;bottom:76px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100vh - 105px));background:#fff;border:1px solid #dce7df;border-radius:16px;box-shadow:0 12px 42px #0003;display:none;overflow:hidden;direction:rtl;color:#17352a;font:14px Arial,sans-serif}
+#maarefChatPanel.open{display:flex;flex-direction:column}
+#maarefChatPanel *{box-sizing:border-box}
+#maarefChatPanel header{background:#176b4b;color:white;padding:12px;display:flex;justify-content:space-between;align-items:center}
+#maarefChatPanel button{cursor:pointer}
+#maarefChatPanel .mc-body{display:grid;grid-template-columns:115px 1fr;min-height:0;flex:1}
+#maarefChatPanel .mc-side{border-left:1px solid #e6eee8;overflow:auto;background:#f8fbf9}
+#maarefChatPanel .mc-targets{padding:8px;border-bottom:1px solid #e6eee8}
+#maarefChatPanel select{width:100%;padding:7px;border:1px solid #d4e1d8;border-radius:8px;background:#fff;font-size:12px}
+#maarefChatPanel .mc-open{width:100%;border:0;background:#e5f2e9;color:#155c40;border-radius:7px;padding:7px;margin-top:6px;font-size:12px}
+#maarefChatPanel .mc-thread{padding:8px;border:0;border-bottom:1px solid #e6eee8;background:transparent;width:100%;text-align:right;font-size:12px;color:#20392d}
+#maarefChatPanel .mc-thread.active{background:#dcefe3}
+#maarefChatPanel .mc-unread{background:#c53c32;color:white;border-radius:20px;padding:1px 5px;font-size:10px}
+#maarefChatPanel .mc-chat{display:flex;flex-direction:column;min-width:0;min-height:0}
+#maarefChatPanel .mc-chat-title{padding:9px;border-bottom:1px solid #e6eee8;font-weight:700}
+#maarefChatPanel .mc-messages{flex:1;overflow:auto;padding:10px;background:#f5f8f6}
+#maarefChatPanel .mc-msg{max-width:88%;padding:8px 10px;border-radius:12px;background:white;margin:7px 0;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 2px #0001}
+#maarefChatPanel .mc-msg.mine{background:#dff2e5;margin-right:auto}
+#maarefChatPanel .mc-msg small{display:block;color:#74847a;font-size:10px;margin-top:4px}
+#maarefChatPanel .mc-compose{display:flex;gap:5px;padding:8px;border-top:1px solid #e6eee8}
+#maarefChatPanel .mc-compose input{min-width:0;flex:1;border:1px solid #d4e1d8;border-radius:9px;padding:9px}
+#maarefChatPanel .mc-compose button{border:0;background:#176b4b;color:white;border-radius:9px;padding:0 12px}
+#maarefChatPanel .mc-muted{color:#75867b;padding:12px;text-align:center;font-size:12px}
+@media(max-width:500px){#maarefChatPanel{right:8px;bottom:70px;width:calc(100vw - 16px);height:calc(100vh - 92px)}#maarefChatPanel .mc-body{grid-template-columns:105px 1fr}}
+`;
+const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.body.insertAdjacentHTML('beforeend',`
+<button id="maarefChatLauncher" type="button">💬 المحادثات</button>
+<section id="maarefChatPanel" aria-label="محادثات معارف">
+<header><strong>💬 محادثات معارف</strong><button id="mcClose" type="button" style="background:transparent;border:0;color:white;font-size:20px">×</button></header>
+<div class="mc-body"><aside class="mc-side"><div class="mc-targets"><select id="mcTarget"><option value="">ابدأ محادثة جديدة</option></select><button class="mc-open" id="mcStart" type="button">فتح المحادثة</button></div><div id="mcThreads"></div></aside>
+<div class="mc-chat"><div class="mc-chat-title" id="mcTitle">اختر محادثة</div><div class="mc-messages" id="mcMessages"><div class="mc-muted">اختر محادثة من القائمة أو ابدأ واحدة جديدة.</div></div><form class="mc-compose" id="mcForm"><input id="mcText" maxlength="5000" placeholder="اكتب رسالتك..." autocomplete="off"><button type="submit">إرسال</button></form></div></div>
+</section>`);
+const $=id=>document.getElementById(id),panel=$('maarefChatPanel');
+$('maarefChatLauncher').addEventListener('click',()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))refreshAll();});
+$('mcClose').addEventListener('click',()=>panel.classList.remove('open'));
+let client=null,uid=null,targets=[],threads=[],active=null,busy=false;$('maarefChatLauncher').style.display='none';
+function typeName(t){return ({company_courier:'الشركة ↔ المندوب',courier_restaurant:'المندوب ↔ المطعم',customer_courier:'العميل ↔ المندوب',company_restaurant:'الشركة ↔ المطعم',restaurant_customer:'المطعم ↔ العميل',restaurant_platform:'المطعم ↔ معارف',delivery_company_platform:'شركة التوصيل ↔ معارف'})[t]||'محادثة';}
+async function refreshTargets(){
+ const {data,error}=await client.rpc('list_my_maaref_chat_targets');
+ if(error){$('mcTarget').innerHTML='<option>تعذر تحميل جهات المحادثة</option>';return;}
+ targets=data||[];
+ $('mcTarget').innerHTML='<option value="">ابدأ محادثة جديدة</option>'+targets.map((x,i)=>'<option value="'+i+'">'+esc(typeName(x.conversation_type)+' · '+x.label+(x.service_request_id?' · طلب '+x.service_request_id.slice(0,8):''))+'</option>').join('');
+}
+async function refreshThreads(){
+ const {data,error}=await client.rpc('list_my_maaref_conversations');
+ if(error){$('mcThreads').innerHTML='<div class="mc-muted">تعذر تحميل المحادثات: '+esc(error.message)+'</div>';return;}
+ threads=data||[];
+ $('mcThreads').innerHTML=threads.map(x=>'<button class="mc-thread '+(active===x.conversation_id?'active':'')+'" data-chat="'+x.conversation_id+'"><strong>'+esc(typeName(x.conversation_type))+'</strong><br>'+esc(x.other_party||'محادثة')+(x.service_request_id?'<br><small>طلب '+x.service_request_id.slice(0,8)+'</small>':'')+(Number(x.unread_count)>0?' <span class="mc-unread">'+x.unread_count+'</span>':'')+'</button>').join('')||'<div class="mc-muted">لا توجد محادثات بعد.</div>';
+}
+async function openChat(id){
+ active=id;const c=threads.find(x=>x.conversation_id===id);$('mcTitle').textContent=c?typeName(c.conversation_type)+' · '+(c.other_party||''):'محادثة';
+ await loadMessages();await client.rpc('mark_maaref_chat_read',{p_conversation_id:id});await refreshThreads();
+}
+async function loadMessages(){
+ if(!active)return;
+ const {data,error}=await client.rpc('list_maaref_chat_messages',{p_conversation_id:active,p_before:null});
+ if(error){$('mcMessages').innerHTML='<div class="mc-muted">'+esc(error.message)+'</div>';return;}
+ const rows=(data||[]).slice().reverse();
+ $('mcMessages').innerHTML=rows.map(m=>'<div class="mc-msg '+(m.sender_user_id===uid?'mine':'')+'">'+esc(m.body)+(m.attachment_url?'<br><a href="'+esc(m.attachment_url)+'" target="_blank" rel="noopener">📎 '+esc(m.attachment_name||'مرفق')+'</a>':'')+'<small>'+new Date(m.created_at).toLocaleString('ar-EG')+'</small></div>').join('')||'<div class="mc-muted">ابدأ المحادثة برسالة.</div>';
+ $('mcMessages').scrollTop=$('mcMessages').scrollHeight;
+}
+$('mcThreads').addEventListener('click',e=>{const b=e.target.closest('[data-chat]');if(b)openChat(b.dataset.chat);});
+$('mcStart').addEventListener('click',async()=>{
+ const idx=$('mcTarget').value;if(idx==='')return;
+ const t=targets[Number(idx)];if(!t)return;
+ const {data,error}=await client.rpc('create_maaref_conversation',{p_type:t.conversation_type,p_service_request_id:t.service_request_id||null,p_target_organization_id:t.organization_id||null,p_target_user_id:t.target_user_id||null});
+ if(error){alert('تعذر فتح المحادثة: '+error.message);return;}
+ await refreshThreads();await openChat(data);
+});
+$('mcForm').addEventListener('submit',async e=>{
+ e.preventDefault();const body=$('mcText').value.trim();if(!active||!body||busy)return;
+ busy=true;const {error}=await client.rpc('send_maaref_chat_message',{p_conversation_id:active,p_body:body,p_attachment_url:null,p_attachment_name:null});busy=false;
+ if(error){alert('تعذر إرسال الرسالة: '+error.message);return;}
+ $('mcText').value='';await loadMessages();await refreshThreads();
+});
+async function refreshAll(){if(!client||!uid)return;await refreshTargets();await refreshThreads();if(active)await loadMessages();}
+async function init(){
+ if(typeof db!=='undefined'&&db)client=db;else if(typeof cloud!=='undefined'&&cloud)client=cloud;
+ if(!client)return;
+ const {data}=await client.auth.getUser();uid=data?.user?.id||null;
+ setInterval(()=>{if(panel.classList.contains('open')&&uid){refreshThreads();if(active)loadMessages();}},6000);
+ if(!uid){client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;$('maarefChatLauncher').style.display=uid?'block':'none';if(uid)refreshAll();});return;}
+ $('maarefChatLauncher').style.display='block';await refreshAll();
+ client.auth.onAuthStateChange((_e,session)=>{uid=session?.user?.id||null;$('maarefChatLauncher').style.display=uid?'block':'none';if(!uid){panel.classList.remove('open');active=null;}else refreshAll();});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<script>
+(()=>{if(document.getElementById('maarefAiWidget'))return;const db=window.MAAREF_AI_DB||null;
+const css=`.maaref-ai-widget{position:fixed;z-index:9999;bottom:18px;left:18px;font-family:Tahoma,Arial,sans-serif}.maaref-ai-toggle{border:0;border-radius:28px;padding:13px 18px;background:#145c45;color:#fff;font-weight:700;box-shadow:0 5px 22px #0003;cursor:pointer}.maaref-ai-panel{width:min(360px,calc(100vw - 28px));height:min(500px,70vh);background:#fff;border:1px solid #dce6e0;border-radius:16px;box-shadow:0 10px 35px #0003;display:flex;flex-direction:column;margin-bottom:10px;overflow:hidden}.maaref-ai-panel[hidden]{display:none}.maaref-ai-panel header{background:#145c45;color:#fff;padding:13px;display:flex;justify-content:space-between;align-items:center}.maaref-ai-panel header button{background:transparent;border:0;color:#fff;font-size:24px;cursor:pointer}.maaref-ai-messages{flex:1;overflow:auto;padding:12px;background:#f6faf7}.maaref-ai-msg{padding:9px 11px;border-radius:12px;margin:7px 0;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.maaref-ai-msg.user{background:#e0f1e8;margin-right:auto}.maaref-ai-msg.assistant{background:#fff;border:1px solid #e1e9e4;margin-left:auto}.maaref-ai-panel form{display:flex;gap:7px;padding:9px;border-top:1px solid #e4ebe6}.maaref-ai-panel textarea{flex:1;min-width:0;resize:vertical;border:1px solid #d4ded7;border-radius:9px;padding:9px;font:inherit}.maaref-ai-panel form button{background:#145c45;color:#fff;border:0;border-radius:9px;padding:0 14px;font-weight:700}.maaref-ai-panel small{padding:0 10px 9px;color:#748078;font-size:10px}@media(max-width:480px){.maaref-ai-widget{bottom:10px;left:10px}.maaref-ai-panel{height:65vh}}`;
+const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
+const root=document.createElement('div');root.id='maarefAiWidget';root.className='maaref-ai-widget';root.innerHTML='<button type="button" id="maarefAiToggle" class="maaref-ai-toggle">✦ مساعد معارف</button><section id="maarefAiPanel" class="maaref-ai-panel" hidden><header><strong>✦ مساعد معارف الذكي</strong><button type="button" id="maarefAiClose">×</button></header><div id="maarefAiMessages" class="maaref-ai-messages" aria-live="polite"><p class="maaref-ai-msg assistant">مساعدك المتخصص جاهز. اسأل عن شغلك أو تقاريرك أو تشغيل النشاط.</p></div><form id="maarefAiForm"><textarea id="maarefAiInput" maxlength="3000" rows="2" placeholder="اكتب سؤالك هنا..." required></textarea><button type="submit">إرسال</button></form><small>إرشاد وتحليل؛ القرارات المالية والتعاقدية تحتاج موافقتك.</small></section>';document.body.appendChild(root);
+const panel=root.querySelector('#maarefAiPanel'),msgs=root.querySelector('#maarefAiMessages'),input=root.querySelector('#maarefAiInput'),form=root.querySelector('#maarefAiForm');let history=[];
+root.querySelector('#maarefAiToggle').onclick=()=>panel.hidden=!panel.hidden;root.querySelector('#maarefAiClose').onclick=()=>panel.hidden=true;
+form.onsubmit=async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;input.value='';const add=(role,txt)=>{const n=document.createElement('div');n.className='maaref-ai-msg '+role;n.textContent=txt;msgs.appendChild(n);msgs.scrollTop=msgs.scrollHeight;};add('user',message);const btn=form.querySelector('button');btn.disabled=true;btn.textContent='المساعد بيتحرك...';try{if(!db){add('assistant','خدمة الاتصال غير محمّلة في هذه الصفحة. حدّث الصفحة وتأكد من اتصال الإنترنت.');return;}const {data:s,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;if(!s?.session){add('assistant','سجّل الدخول أولًا لاستخدام مساعد معارف.');return;}const {data,error}=await db.functions.invoke('platform-assistant',{body:{message,history}});let detail=data?.error||'';if(error){try{const response=error.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();detail=body?.error||body?.message||detail;}}catch(_){}detail=detail||error.message;}if(error||!data?.reply){add('assistant',detail||'تعذر تشغيل المساعد. تأكد من إعدادات الذكاء الاصطناعي لدى إدارة المنصة.');return;}add('assistant',data.reply);history.push({role:'user',content:message},{role:'assistant',content:data.reply});if(history.length>8)history=history.slice(-8);}catch(error){add('assistant','تعذر الاتصال بمساعد معارف: '+(error?.message||'تحقق من الإنترنت ثم حاول مرة أخرى.'));}finally{btn.disabled=false;btn.textContent='إرسال';}};
+})();
+</script>
+<script>
+(()=>{'use strict';
+const client=typeof db!=='undefined'?db:null;
+if(!client||!document.body)return;
+const css=`
+#mn-root{position:relative;z-index:10020;top:auto;left:auto;margin-inline-start:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
+#mn-bell{border:0;border-radius:999px;background:#145c42;color:#fff;padding:9px 13px;box-shadow:0 3px 12px #0002;cursor:pointer;font-weight:700;white-space:nowrap}
+#mn-count{display:inline-block;background:#c43b32;color:#fff;border-radius:20px;padding:0 6px;margin-right:5px;font-size:11px}
+#mn-panel{display:none;position:absolute;top:48px;left:0;width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #dce8e0;border-radius:15px;box-shadow:0 12px 35px #0003}
+#mn-panel.open{display:block}
+#mn-head{background:#145c42;color:#fff;padding:12px;display:flex;align-items:center;justify-content:space-between}
+#mn-head button{background:transparent;color:#fff;border:0;font-size:20px;cursor:pointer}
+#mn-tabs{display:flex;gap:7px;padding:10px;border-bottom:1px solid #e6eee8}
+#mn-tabs button{border:0;border-radius:8px;padding:7px 10px;background:#eaf3ed;color:#17583e;cursor:pointer}
+#mn-list{padding:9px;display:grid;gap:8px}
+.mn-item{border:1px solid #e1eae4;border-radius:10px;padding:10px;cursor:pointer;background:#fff}
+.mn-item.unread{border-right:4px solid #176b4a;background:#f5faf6}
+.mn-item strong{display:block;font-size:13px}
+.mn-item p{margin:4px 0;color:#53645a;font-size:12px}
+.mn-item small{color:#87948b;font-size:10px}
+#mn-settings{padding:12px;border-top:1px solid #e6eee8;display:grid;gap:10px}
+#mn-settings label{display:flex;gap:8px;align-items:center;font-size:12px}
+#mn-settings input[type=tel]{width:100%;padding:9px;border:1px solid #d7e3db;border-radius:8px}
+#mn-settings button{border:0;border-radius:9px;padding:9px 12px;background:#176b4a;color:#fff;cursor:pointer}
+#mn-status{font-size:11px;color:#68786e;min-height:18px}
+#mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(360px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial}
+#mn-toast.show{display:block}
+@media(max-width:480px){#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:44px;left:0}#mn-toast{top:58px;left:8px}}
+`;
+const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
+document.body.insertAdjacentHTML('beforeend',`
+<div id="mn-root">
+ <button id="mn-bell" type="button" aria-label="الإشعارات">🔔 <span class="mn-bell-label">الإشعارات</span> <span id="mn-count" hidden>0</span></button>
+ <section id="mn-panel" aria-label="مركز إشعارات معارف">
+  <header id="mn-head"><strong>مركز إشعارات معارف</strong><button id="mn-close" type="button" aria-label="إغلاق">×</button></header>
+  <div id="mn-tabs"><button type="button" id="mn-refresh">تحديث</button><button type="button" id="mn-enable-push">تفعيل إشعارات الهاتف</button></div>
+  <div id="mn-list"><p style="text-align:center;color:#75847a">جارٍ تحميل الإشعارات...</p></div>
+  <div id="mn-settings">
+   <strong>إعدادات التنبيهات</strong>
+   <label><input id="mn-inapp" type="checkbox" checked> تنبيهات منبثقة داخل معارف</label>
+   <label><input id="mn-push" type="checkbox" checked> السماح بإشعارات الهاتف</label>
+   <label><input id="mn-wa" type="checkbox"> أوافق على استقبال إشعارات معارف عبر واتساب</label>
+   <input id="mn-phone" type="tel" inputmode="tel" placeholder="رقم واتساب بصيغة دولية مثل +2010xxxxxxxx">
+   <label><input id="mn-sound" type="checkbox"> صوت اختياري عند وصول إشعار جديد (على الجهاز)</label>
+   <button type="button" id="mn-save">حفظ الإعدادات</button>
+   <div id="mn-status">واتساب لا يعمل إلا بعد ربط Meta واعتماد قالب الرسالة وموافقتك الصريحة.</div>
+  </div>
+ </section>
+</div><div id="mn-toast" role="status" aria-live="polite"></div>`);
+const $=id=>document.getElementById(id);
+const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
+let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null;
+function showToast(title,body){
+ if(prefs.in_app_enabled===false)return;
+ const el=$('mn-toast');el.textContent=(title||'إشعار جديد')+(body?' — '+body:'');el.classList.add('show');
+ clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),6500);
+ if($('mn-sound').checked||localStorage.getItem('maaref_notification_sound')==='1'){
+  try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.18);o.start();o.stop(c.currentTime+.2);}}catch(_){}
+ }
+}
+function render(){
+ const unread=rows.filter(x=>!x.read_at).length;$('mn-count').textContent=unread>99?'99+':String(unread);$('mn-count').hidden=!unread;
+ $('mn-list').innerHTML=rows.length?rows.map(x=>'<article class="mn-item '+(!x.read_at?'unread':'')+'" data-notification="'+x.id+'"><strong>'+String(x.title||'').replace(/[&<>]/g,'')+'</strong><p>'+String(x.body||'').replace(/[&<>]/g,'')+'</p><small>'+new Date(x.created_at).toLocaleString('ar-EG')+(x.read_at?' · تمت القراءة':' · جديد')+'</small></article>').join(''):'<p style="text-align:center;color:#75847a;padding:18px">لا توجد إشعارات حتى الآن.</p>';
+}
+async function loadRows(){
+ if(!uid)return;
+ const {data,error}=await client.from('maaref_notifications').select('id,title,body,target_path,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(30);
+ if(error){$('mn-list').textContent='تعذر تحميل الإشعارات: '+error.message;return;}
+ rows=data||[];render();
+}
+async function loadPrefs(){
+ if(!uid)return;
+ let {data,error}=await client.from('maaref_notification_preferences').select('*').eq('user_id',uid).maybeSingle();
+ if(error){$('mn-status').textContent='تعذر تحميل الإعدادات: '+error.message;return;}
+ if(!data){const inserted=await client.from('maaref_notification_preferences').upsert({user_id:uid},{onConflict:'user_id'}).select('*').maybeSingle();data=inserted.data;}
+ if(data){prefs=data;$('mn-inapp').checked=data.in_app_enabled!==false;$('mn-push').checked=data.push_enabled!==false;$('mn-wa').checked=data.whatsapp_enabled===true;$('mn-phone').value=data.whatsapp_phone||'';}
+ $('mn-sound').checked=localStorage.getItem('maaref_notification_sound')==='1';
+}
+function base64ToBytes(base64){const padding='='.repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+async function enablePush(){
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){$('mn-status').textContent='هذا المتصفح لا يدعم إشعارات الويب. جرّب Chrome على الهاتف.';return;}
+ if(!window.isSecureContext){$('mn-status').textContent='إشعارات الهاتف تحتاج رابط HTTPS.';return;}
+ try{
+  const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('لم تسمح بإظهار الإشعارات من إعدادات المتصفح.');
+  swReg=await navigator.serviceWorker.register('./maaref-sw.js');
+  const {data:cfg,error}=await client.functions.invoke('maaref-notification-dispatcher',{body:{action:'get-config'}});
+  if(error||!cfg?.vapid_public_key)throw new Error('مفتاح إشعارات الهاتف لم يُضبط بعد في إعدادات الخادم.');
+  let sub=await swReg.pushManager.getSubscription();
+  if(!sub)sub=await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64ToBytes(cfg.vapid_public_key)});
+  const json=sub.toJSON();
+  const {error:saveError}=await client.from('maaref_push_subscriptions').upsert({user_id:uid,endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth_secret:json.keys?.auth,user_agent:navigator.userAgent},{onConflict:'user_id,endpoint'});
+  if(saveError)throw saveError;
+  $('mn-push').checked=true;$('mn-status').textContent='تم تفعيل اشتراك هذا الجهاز في إشعارات الهاتف.';
+ }catch(e){$('mn-status').textContent='تعذر التفعيل: '+(e?.message||String(e));}
+}
+async function savePrefs(){
+ if(!uid)return;
+ const wa=$('mn-wa').checked,phone=$('mn-phone').value.trim();
+ if(wa&&!/^[+][1-9]\d{7,14}$/.test(phone)){$('mn-status').textContent='اكتب رقم واتساب بصيغة دولية صحيحة، مثل +2010xxxxxxxx.';return;}
+ const next={user_id:uid,in_app_enabled:$('mn-inapp').checked,push_enabled:$('mn-push').checked,whatsapp_enabled:wa,whatsapp_phone:wa?phone:null,whatsapp_consent_at:wa?new Date().toISOString():null,updated_at:new Date().toISOString()};
+ const {error}=await client.from('maaref_notification_preferences').upsert(next,{onConflict:'user_id'});
+ if(error){$('mn-status').textContent='تعذر حفظ الإعدادات: '+error.message;return;}
+ prefs={...prefs,...next};localStorage.setItem('maaref_notification_sound',$('mn-sound').checked?'1':'0');
+ if(!next.push_enabled){
+  const {data:subs}=await client.from('maaref_push_subscriptions').select('endpoint').eq('user_id',uid);
+  for(const x of subs||[]){try{const reg=await navigator.serviceWorker.getRegistration('./');const sub=await reg?.pushManager.getSubscription();if(sub?.endpoint===x.endpoint)await sub.unsubscribe();}catch(_){}}
+  await client.from('maaref_push_subscriptions').delete().eq('user_id',uid);
+ }
+ $('mn-status').textContent='تم حفظ إعداداتك. واتساب يظل معطلاً فعليًا حتى اكتمال ربط Meta واعتماد قالب الرسالة.';
+}
+async function markRead(id){
+ await client.rpc('mark_maaref_notification_read',{p_notification_id:id});
+ const row=rows.find(x=>x.id===id);if(row&&!row.read_at)row.read_at=new Date().toISOString();render();
+}
+function subscribe(){
+ if(channel)client.removeChannel(channel);
+ channel=client.channel('maaref-user-notifications-'+uid).on('postgres_changes',{event:'INSERT',schema:'public',table:'maaref_notifications',filter:'user_id=eq.'+uid},payload=>{
+  const n=payload.new;if(!rows.some(x=>x.id===n.id)){rows.unshift(n);rows=rows.slice(0,30);render();showToast(n.title,n.body);}
+ }).subscribe();
+}
+async function start(user){
+ uid=user?.id||null;
+ if(!uid){if(channel)client.removeChannel(channel);channel=null;rows=[];$('mn-root').style.display='none';return;}
+ $('mn-root').style.display='block';await Promise.all([loadPrefs(),loadRows()]);subscribe();
+}
+$('mn-bell').addEventListener('click',()=>{$('mn-panel').classList.toggle('open');if($('mn-panel').classList.contains('open')){loadRows();loadPrefs();}});
+$('mn-close').addEventListener('click',()=>$('mn-panel').classList.remove('open'));
+$('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-save').addEventListener('click',savePrefs);
+$('mn-list').addEventListener('click',e=>{const item=e.target.closest('[data-notification]');if(!item)return;const id=item.dataset.notification,row=rows.find(x=>x.id===id);markRead(id);if(row?.target_path)location.href=row.target_path;});
+client.auth.getSession().then(({data})=>start(data.session?.user)).catch(()=>{});
+client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>start(session?.user),0);});
+})();
+</script>
 
 <script>window.MAAREF_TEMP_DB=db;</script>
 <script>
