@@ -11,6 +11,7 @@ on:
       - "admin.html"
       - "customer-workspace.js"
       - "*.js"
+      - "maaref-temp-courier.js"
       - ".github/workflows/validate-platform-js.yml"
   pull_request:
     branches: [main]
