@@ -1,3 +1,4 @@
+// final temporary booking build validation marker
 /* Maaref temporary courier booking module */
 (function(){
 'use strict';
