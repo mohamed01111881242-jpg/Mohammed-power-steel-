@@ -673,7 +673,7 @@ async function requestCourierPasswordReset(){
  if(!email){authMsg('اكتب بريد حساب المندوب أولًا، ثم اضغط نسيت كلمة المرور.',true);$('#email').focus();return;}
  const button=$('#forgotCourierPassword');button.disabled=true;button.textContent='جارٍ إرسال الرابط...';
  try{
-  const redirectTo=location.href.split('#')[0].split('?')[0];
+  const redirectTo='https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/courier.html';
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
   if(error)throw error;
   authMsg('إذا كان البريد مسجلًا، ستصلك رسالة استعادة كلمة المرور. افتح الرابط من نفس الجهاز أو المتصفح ثم عيّن كلمة مرور جديدة. افحص البريد غير الهام أيضًا.');
@@ -888,7 +888,7 @@ $('#signOut').addEventListener('click',async()=>{
  await db.auth.signOut();location.reload();
 });
 if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
-db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY'){$('#courierRecoveryCard').classList.remove('hidden');$('#authCard').classList.remove('hidden');authMsg('تم التحقق من رابط الاستعادة. عيّن كلمة مرور جديدة بالأسفل.');}if(user&&event!=='PASSWORD_RECOVERY')loadOrgs();else if(!user){$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY'){$('#courierRecoveryCard').classList.remove('hidden');$('#authCard').classList.add('hidden');$('#workspace').classList.add('hidden');$('#recoveryStatus').textContent='تم التحقق من رابط الاستعادة. اكتب كلمة مرور جديدة ثم احفظها.';$('#courierRecoveryCard').scrollIntoView({behavior:'smooth',block:'center'});}if(user&&event!=='PASSWORD_RECOVERY')loadOrgs();else if(!user&&event!=='PASSWORD_RECOVERY'){$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 // Keep the join screen synchronized if the company accepts the courier while this page stays open.
 setInterval(()=>{if(user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
