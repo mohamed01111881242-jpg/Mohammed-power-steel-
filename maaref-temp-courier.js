@@ -4,7 +4,7 @@
 var db=window.MAAREF_TEMP_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
 if(!db||document.getElementById('maarefTempCourierLauncher'))return;
 var path=location.pathname.toLowerCase(),page=path.indexOf('admin')>=0?'admin':path.indexOf('courier')>=0?'courier':path.indexOf('provider')>=0?'provider':'customer';
-var user=null,orgs=[],bookings=[],opportunities=[],adminRows=[],incidents=[],workLogs=[],settlements=[];
+var user=null,orgs=[],bookings=[],opportunities=[],adminRows=[],incidents=[],workLogs=[],settlements=[],liveWatchId=null,livePollId=null,lastLiveSent=0;
 var $=function(s,r){return (r||document).querySelector(s);};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var date=function(v){return v?new Date(v).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'غير محدد';};
@@ -15,9 +15,9 @@ var css='#maarefTempCourierLauncher{position:fixed;z-index:99980;bottom:88px;lef
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 var root=document.createElement('div');root.innerHTML='<button id="maarefTempCourierLauncher">🛵 حجز مندوب مؤقت</button><div id="maarefTempCourierOverlay" role="dialog" aria-modal="true"><div id="maarefTempCourierPanel"><header class="th-head"><div><h2>مندوبك بالمدة — معارف</h2><p>حجز بالساعة أو اليوم أو عدة أيام</p></div><button class="th-close" id="maarefTempCourierClose">×</button></header><div class="th-body" id="maarefTempCourierContent"><div class="th-alert">جارٍ التحميل...</div></div></div></div>';document.body.appendChild(root);
 var overlay=$('#maarefTempCourierOverlay'),host=$('#maarefTempCourierContent');
-$('#maarefTempCourierLauncher').onclick=function(){overlay.classList.add('open');refresh();};
-$('#maarefTempCourierClose').onclick=function(){overlay.classList.remove('open');};
-overlay.onclick=function(e){if(e.target===overlay)overlay.classList.remove('open');};
+$('#maarefTempCourierLauncher').onclick=function(){overlay.classList.add('open');refresh();startLivePolling();};
+$('#maarefTempCourierClose').onclick=function(){overlay.classList.remove('open');stopLivePolling();};
+overlay.onclick=function(e){if(e.target===overlay){overlay.classList.remove('open');stopLivePolling();}};
 function rpc(name,args){return db.rpc(name,args||{}).then(function(r){if(r.error)throw r.error;return r.data;});}
 function note(t,bad){var el=$('#thMessage');if(el){el.textContent=t;el.className='th-alert '+(bad?'th-error':'th-success');}}
 function createForm(){
@@ -40,7 +40,7 @@ function bookingCard(b,isCourier){
  if(!isCourier&&['open','booked'].indexOf(b.status)>=0)acts+='<button class="th-btn warn" data-cancel="'+b.booking_id+'">إلغاء الحجز</button>';
  if(!isCourier&&b.status==='open')acts+='<button class="th-btn alt" data-apps="'+b.booking_id+'">عرض المتقدمين</button>';
  if(!isCourier&&b.status==='completed'&&b.requester_confirmed_at&&b.courier_confirmed_at)acts+='<button class="th-btn" data-paid="'+b.booking_id+'">تأكيد سداد الأجر</button>';
- return '<article class="th-row"><strong>'+esc(b.title)+'</strong> <span class="th-pill">'+esc(labels[b.status]||b.status)+'</span><p class="th-muted">'+esc(b.city)+' · '+esc(b.area)+' · '+esc(b.work_days)+' يوم · '+esc(b.hours_per_day)+' ساعة يوميًا</p><p class="th-muted">'+date(b.starts_at)+' — '+date(b.ends_at)+'</p><p class="th-muted">'+esc(b.work_description||'')+'</p>'+(b.accepted_amount_egp?'<p><strong>الأجر المتفق عليه: '+money(b.accepted_amount_egp)+'</strong></p>':'')+(b.checked_in_at?'<p class="th-muted">الحضور: '+date(b.checked_in_at)+'</p>':'')+(b.checked_out_at?'<p class="th-muted">الانصراف: '+date(b.checked_out_at)+'</p>':'')+(workLogs.filter(function(x){return x.booking_id===b.booking_id;}).length?'<div class="th-muted"><strong>سجل المهام:</strong>'+workLogs.filter(function(x){return x.booking_id===b.booking_id;}).map(function(x){return '<p>• '+esc(x.description)+' — '+date(x.created_at)+'</p>';}).join('')+'</div>':'')+(settlements.find(function(x){return x.booking_id===b.booking_id;})?'<p class="th-muted">التسوية: '+esc(settlements.find(function(x){return x.booking_id===b.booking_id;}).status==='paid'?'تم تسجيل السداد':'معلقة')+' · '+money(settlements.find(function(x){return x.booking_id===b.booking_id;}).amount_egp)+'</p>':'')+'<div class="th-actions">'+acts+'</div><div id="thExtra_'+b.booking_id+'" class="th-list"></div></article>';
+ return '<article class="th-row"><strong>'+esc(b.title)+'</strong> <span class="th-pill">'+esc(labels[b.status]||b.status)+'</span><p class="th-muted">'+esc(b.city)+' · '+esc(b.area)+' · '+esc(b.work_days)+' يوم · '+esc(b.hours_per_day)+' ساعة يوميًا</p><p class="th-muted">'+date(b.starts_at)+' — '+date(b.ends_at)+'</p><p class="th-muted">'+esc(b.work_description||'')+'</p>'+(b.accepted_amount_egp?'<p><strong>الأجر المتفق عليه: '+money(b.accepted_amount_egp)+'</strong></p>':'')+(b.checked_in_at?'<p class="th-muted">الحضور: '+date(b.checked_in_at)+'</p>':'')+(b.checked_out_at?'<p class="th-muted">الانصراف: '+date(b.checked_out_at)+'</p>':'')+(workLogs.filter(function(x){return x.booking_id===b.booking_id;}).length?'<div class="th-muted"><strong>سجل المهام:</strong>'+workLogs.filter(function(x){return x.booking_id===b.booking_id;}).map(function(x){return '<p>• '+esc(x.description)+' — '+date(x.created_at)+'</p>';}).join('')+'</div>':'')+(settlements.find(function(x){return x.booking_id===b.booking_id;})?'<p class="th-muted">التسوية: '+esc(settlements.find(function(x){return x.booking_id===b.booking_id;}).status==='paid'?'تم تسجيل السداد':'معلقة')+' · '+money(settlements.find(function(x){return x.booking_id===b.booking_id;}).amount_egp)+'</p>':'')+'<div id="thLive_'+b.booking_id+'"></div><div class="th-actions">'+acts+'</div><div id="thExtra_'+b.booking_id+'" class="th-list"></div></article>';
 }
 function renderRequester(){
  host.innerHTML=createForm()+'<section class="th-card"><h3>حجوزاتي ومتابعة الطلبات</h3><div class="th-list">'+(bookings.length?bookings.map(function(b){return bookingCard(b,false);}).join(''):'<p class="th-muted">لا توجد حجوزات حتى الآن.</p>')+'</div></section>';
@@ -64,13 +64,35 @@ function renderAdmin(){
  host.innerHTML='<section class="th-card"><h3>مراقبة حجوزات المندوبين المؤقتة</h3><div class="th-grid">'+stats+'</div></section><section class="th-card"><h3>الاعتراضات التي تحتاج مراجعة</h3><div class="th-list">'+(cases||'<p class="th-muted">لا توجد اعتراضات مفتوحة.</p>')+'</div></section><section class="th-card"><h3>آخر الحجوزات</h3><div class="th-list">'+(rows||'<p class="th-muted">لا توجد حجوزات مسجلة.</p>')+'</div></section>';
  bind();
 }
-async function refresh(){
+async function manageLiveTracking(){
+ if(page!=='courier')return;
+ var active=bookings.filter(function(b){return b.status==='active';});
+ if(active.length&&navigator.geolocation&&liveWatchId===null){
+  liveWatchId=navigator.geolocation.watchPosition(function(pos){
+   var now=Date.now();if(now-lastLiveSent<25000)return;lastLiveSent=now;
+   active.forEach(function(b){rpc('update_temp_courier_live_location',{p_booking_id:b.booking_id,p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy}).catch(function(){});});
+  },function(){}, {enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+ }else if(!active.length&&liveWatchId!==null){navigator.geolocation.clearWatch(liveWatchId);liveWatchId=null;lastLiveSent=0;}
+}
+function startLivePolling(){
+ if(page==='courier'||livePollId!==null)return;
+ livePollId=setInterval(async function(){
+  if(!overlay.classList.contains('open'))return;
+  var active=bookings.filter(function(b){return b.status==='active';});
+  for(var i=0;i<active.length;i++){
+   var b=active[i];try{var loc=await rpc('get_temp_courier_live_location',{p_booking_id:b.booking_id});if(loc&&loc.length){var p=loc[0],box=$('#thLive_'+b.booking_id);if(box)box.innerHTML='<p class="th-alert th-success">موقع المندوب محدث: '+date(p.recorded_at)+' · دقة تقريبية '+Math.round(p.accuracy_m||0)+' متر<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+p.latitude+','+p.longitude+'">فتح موقع المندوب على الخريطة</a></p>';}}catch(e){}
+  }
+ },20000);
+}
+function stopLivePolling(){if(livePollId!==null){clearInterval(livePollId);livePollId=null;}}
+function refresh(){
  if(!user){host.innerHTML='<div class="th-alert th-error">سجل الدخول أولًا لاستخدام الخدمة.</div>';return;}
  try{
   if(page==='admin'){var res=await Promise.all([rpc('admin_list_temp_courier_bookings'),rpc('admin_list_temp_courier_incidents')]);renderAdminRows(res[0],res[1]);return;}
   bookings=await rpc('list_my_temp_courier_bookings');
   var ids=bookings.map(function(b){return b.booking_id;});workLogs=[];settlements=[];
   if(ids.length){var extra=await Promise.all([db.from('maaref_temp_courier_work_logs').select('booking_id,entry_type,description,created_at').in('booking_id',ids).order('created_at',{ascending:false}),db.from('maaref_temp_courier_settlements').select('booking_id,amount_egp,status,payment_method,paid_at').in('booking_id',ids)]);if(extra[0].error)throw extra[0].error;if(extra[1].error)throw extra[1].error;workLogs=extra[0].data||[];settlements=extra[1].data||[];}
+  manageLiveTracking();
   if(page==='courier'){opportunities=await rpc('list_available_temp_courier_bookings');renderCourier();}
   else{var r=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type)').eq('user_id',user.id);if(r.error)throw r.error;orgs=(r.data||[]).filter(function(x){return ['owner','admin','manager'].indexOf(x.member_role)>=0&&x.organizations;}).map(function(x){return x.organizations;});renderRequester();}
  }catch(e){host.innerHTML='<div class="th-alert th-error">'+esc(e.message||'تعذر تحميل بيانات الحجز')+'</div>';}
