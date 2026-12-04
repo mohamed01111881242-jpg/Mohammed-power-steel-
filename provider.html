@@ -579,7 +579,7 @@ async function loadDeliveryDispatch(){
 const weekdayNames=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function renderHoursRows(hostId,closedKey='is_closed'){
  const host=$('#'+hostId);if(!host)return;
- host.innerHTML=weekdayNames.map((d,i)=>'<div class="item formgrid" data-weekday="'+i+'"><strong>'+d+'</strong><label class="field"><span>من</span><input type="time" data-open value="09:00"></label><label class="field"><span>إلى</span><input type="time" data-close value="22:00"></label><label><input type="checkbox" data-closed '+(i===5?'checked':'')+'> '+(closedKey==='is_off'?'إجازة':'مغلق')+'</label></div>').join('');
+ host.innerHTML=weekdayNames.map((d,i)=>'<div class="item formgrid" data-weekday="'+i+'"><strong>'+d+'</strong><label class="field"><span>من</span><input type="time" data-open value="09:00"></label><label class="field"><span>إلى</span><input type="time" data-close value="02:00"></label><label><input type="checkbox" data-closed> '+(closedKey==='is_off'?'إجازة':'مغلق')+'</label></div>').join('');
 }
 function readHoursRows(hostId,closedKey='is_closed'){
  return [...document.querySelectorAll('#'+hostId+' [data-weekday]')].map(row=>({weekday:Number(row.dataset.weekday),opens_at:row.querySelector('[data-open]').value,closes_at:row.querySelector('[data-close]').value,[closedKey]:row.querySelector('[data-closed]').checked,timezone:'Africa/Cairo'}));
@@ -608,7 +608,7 @@ async function loadCompanySchedule(){
   document.querySelectorAll('#companyHoursRows [data-weekday]').forEach(row=>{
    const v=rows.find(x=>Number(x.weekday)===Number(row.dataset.weekday));
    if(v){row.querySelector('[data-open]').value=String(v.opens_at).slice(0,5);row.querySelector('[data-close]').value=String(v.closes_at).slice(0,5);row.querySelector('[data-closed]').checked=!!v.is_closed;}
-   else row.querySelector('[data-closed]').checked=true;
+   else{row.querySelector('[data-open]').value='09:00';row.querySelector('[data-close]').value='02:00';row.querySelector('[data-closed]').checked=false;}
   });
  }
  if(areas.error){$('#coverageStatus').textContent='تعذر قراءة التغطية: '+areas.error.message;}
