@@ -35,6 +35,7 @@ jobs:
           mkdir -p courier-app/www
           cp courier.html courier-app/www/index.html
           cp provider.html courier-app/www/provider.html
+          cp maaref-temp-courier.js courier-app/www/maaref-temp-courier.js
           cd courier-app
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
