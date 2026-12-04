@@ -306,7 +306,10 @@ async function loadMaarefOrganizationReport(){
  else if(ratingCount>=3&&ratingAvg<4)tips.push(['راجع ملاحظات العملاء','متوسط التقييم الحالي أقل من 4 من 5؛ راجع الملاحظات المعتمدة وحدد أكثر نقطة تتكرر لتحسينها.']);
  if(deliveries30>0)tips.push(['حافظ على انتظام التوصيل','سُجلت '+deliveries30.toLocaleString('ar-EG')+' عملية توصيل مكتملة خلال آخر 30 يومًا؛ تابع الالتزام بالمواعيد وجودة التسليم.']);
  if(!tips.length)tips.push(['استمر في متابعة الأداء','حدّث بيانات نشاطك باستمرار، وراجع الطلبات والعروض والتقييمات عند وصول بيانات جديدة.']);
- host.innerHTML=values.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+(typeof x[1]==='number'?x[1].toLocaleString('ar-EG'):x[1])+'</div></div>').join('')+
+ const chartItems=[['طلبات آخر 30 يومًا',requests30],['عروض آخر 30 يومًا',offers30],['عروض مقبولة',accepted],['جلسات تفاوض مفتوحة',negotiations]];
+ const chartMax=Math.max(1,...chartItems.map(x=>x[1]));
+ const chartHtml='<section class="card" style="grid-column:1/-1"><h3>مقارنة مؤشرات النشاط</h3><p class="muted">مقارنة مرئية للأرقام المتاحة حاليًا؛ ليست سلسلة تاريخية أو توقعًا للمبيعات.</p>'+chartItems.map(x=>'<div style="display:grid;grid-template-columns:minmax(110px,1fr) 3fr auto;gap:10px;align-items:center;margin:12px 0"><span>'+x[0]+'</span><div style="height:12px;background:#e8f1eb;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+(x[1]/chartMax*100)+'%;background:linear-gradient(90deg,#176b4a,#d7ad59);border-radius:20px"></div></div><strong>'+x[1].toLocaleString('ar-EG')+'</strong></div>').join('')+'</section>';
+ host.innerHTML=values.map(x=>'<div class="card"><span class="muted">'+x[0]+'</span><div class="stat">'+(typeof x[1]==='number'?x[1].toLocaleString('ar-EG'):x[1])+'</div></div>').join('')+chartHtml+
  '<section class="card" style="grid-column:1/-1"><div class="head"><h3>خطوات نمو نشاطك</h3><span class="pill">مبنية على بياناتك</span></div><p class="muted">اقتراحات تشغيلية من الأرقام المتاحة حاليًا، وليست قرارات تلقائية أو وعودًا بالنتائج.</p>'+tips.map((tip,i)=>'<article class="item"><strong>'+String(i+1).toLocaleString('ar-EG')+'. '+tip[0]+'</strong><p>'+tip[1]+'</p></article>').join('')+'</section>';
 }
 $('#refreshProviderReport')?.addEventListener('click',loadMaarefOrganizationReport);
