@@ -4,7 +4,7 @@
 var db=window.MAAREF_TEMP_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
 if(!db||document.getElementById('maarefTempCourierLauncher'))return;
 var path=location.pathname.toLowerCase(),page=path.indexOf('admin')>=0?'admin':path.indexOf('courier')>=0?'courier':path.indexOf('provider')>=0?'provider':'customer';
-var user=null,orgs=[],bookings=[],opportunities=[];
+var user=null,orgs=[],bookings=[],opportunities=[],adminRows=[];
 var $=function(s,r){return (r||document).querySelector(s);};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var date=function(v){return v?new Date(v).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'غير محدد';};
