@@ -124,7 +124,7 @@ footer{color:#819087}
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav">
-<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="advancedAnalytics">📊 التحليلات المتقدمة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="settings">⚙ الإعدادات</button>
+<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="advancedAnalytics">📊 التحليلات المتقدمة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="platformAds">📢 حملات إعلانات معارف</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="settings">⚙ الإعدادات</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
@@ -274,6 +274,35 @@ footer{color:#819087}
 
 <div class="card"><div class="section-head"><h3>مراجعة كتالوج المنتجات</h3><button class="btn-light" id="refreshMarketplaceProducts" type="button">تحديث المنتجات</button></div><p class="muted">المنتجات لا تظهر للعملاء إلا بعد اعتمادها. راجع السعر والوصف والصورة والنشاط قبل النشر.</p><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0"><input id="adminProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو النشاط أو التصنيف"><select id="adminProductStatus"><option value="all">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="active">منشور</option><option value="paused">متوقف</option><option value="rejected">مرفوض</option><option value="draft">مسودة</option></select></div><div id="adminProductCounts" class="muted" aria-live="polite"></div><div id="marketplaceProductModerationList" class="list"><div class="empty">جارٍ تحميل المنتجات...</div></div></div>
 <div id="marketPromotionModerationList" class="list"><div class="empty">جارٍ تحميل طلبات الإعلانات...</div></div>
+</section>
+
+<section class="page" id="platformAds">
+<div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · AD CAMPAIGNS</div><div class="exec-title">مركز الحملات الإعلانية</div><p class="exec-sub">إنشاء حملات للمنصة وتحديد القسم والفئة والمنطقة ومواضع الظهور ومتابعة النتائج.</p><div class="exec-actions"><button type="button" id="platformAdsRefresh">تحديث الحملات</button><button type="button" id="platformAdNew">＋ حملة جديدة</button></div></div>
+<div class="exec-metrics" id="platformAdMetrics"></div>
+<div class="notice">هذا المركز لإعلانات معارف المركزية، وهو منفصل عن مراجعة إعلانات الأنشطة. الميزانيات للتخطيط فقط ولا يوجد تحصيل إلكتروني تلقائي.</div>
+<div class="card" id="platformAdEditor"><div class="section-head"><h3 id="platformAdEditorTitle">إنشاء حملة</h3><button type="button" class="btn-light" id="platformAdCancel">إلغاء</button></div>
+<form id="platformAdForm" class="formgrid">
+<input type="hidden" name="id">
+<div class="field"><label>اسم الحملة *</label><input name="title" required maxlength="120"></div>
+<div class="field"><label>نوع المحتوى</label><select name="media_type"><option value="image">صورة</option><option value="video">فيديو</option><option value="text">نص</option></select></div>
+<div class="field full"><label>وصف الإعلان</label><textarea name="description" maxlength="1200"></textarea></div>
+<div class="field"><label>رابط الصورة https</label><input name="image_url" type="url"></div>
+<div class="field"><label>رابط الفيديو https</label><input name="video_url" type="url"></div>
+<div class="field"><label>القسم المستهدف</label><select name="target_section"><option value="all">كل المنصة</option><option value="homepage">الرئيسية</option><option value="marketplace">السوق والعروض</option><option value="sectors">الأقسام ومقدمو الخدمات</option><option value="restaurantCatalog">المطاعم والوجبات</option><option value="request">الطلبات</option></select></div>
+<div class="field"><label>الفئة (اختياري)</label><input name="target_category" placeholder="مثال: workshop أو restaurant"></div>
+<div class="field"><label>المدينة / المنطقة (اختياري)</label><input name="target_city" placeholder="مثال: العبور"></div>
+<div class="field"><label>موضع الظهور</label><select name="placement"><option value="all">كل المواضع</option><option value="homepage">الرئيسية</option><option value="section">داخل القسم</option><option value="category">داخل الفئة</option></select></div>
+<div class="field"><label>نص الزر</label><input name="cta_label" maxlength="40" value="اعرف المزيد"></div>
+<div class="field"><label>رابط الزر</label><input name="cta_url" placeholder="#request أو https://..."></div>
+<div class="field"><label>بداية الحملة</label><input name="starts_at" type="datetime-local" required></div>
+<div class="field"><label>نهاية الحملة</label><input name="ends_at" type="datetime-local" required></div>
+<div class="field"><label>الأولوية</label><input name="priority" type="number" min="0" max="1000" value="10"></div>
+<div class="field"><label>ميزانية تخطيطية بالجنيه</label><input name="budget_egp" type="number" min="0" step="0.01"></div>
+<div class="field"><label>نوع التسعير</label><select name="billing_type"><option value="none">داخلي / بلا تسعير</option><option value="fixed">قيمة ثابتة</option><option value="cpm">CPM</option><option value="cpc">CPC</option></select></div>
+<div class="field"><label>الحالة</label><select name="status"><option value="draft">مسودة</option><option value="active">نشطة</option><option value="paused">متوقفة</option></select></div>
+<div class="field full"><button type="submit" id="platformAdSave">حفظ الحملة</button><p id="platformAdFormStatus" class="muted"></p></div>
+</form></div>
+<div class="section-head"><h3>حملات معارف</h3><span class="muted" id="platformAdListSummary"></span></div><div id="platformAdCampaignList" class="list"><div class="empty">جارٍ التحميل...</div></div>
 </section>
 <section class="page" id="aiOperations">
 <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · AI OPERATIONS</div><div class="exec-title">مركز تشغيل الذكاء الاصطناعي</div><p class="exec-sub">متابعة نشاط المساعدين، سجل الإجراءات، وطلبات الموافقة البشرية. الموافقة لا تنفذ الإجراء تلقائيًا؛ التنفيذ يحتاج مسارًا معتمدًا منفصلًا.</p><div class="exec-actions"><button type="button" id="aiOpsRefreshBtn">↻ تحديث المركز</button><span class="exec-kicker" id="aiOpsUpdatedAt">بانتظار التحقق</span></div></div>
@@ -743,6 +772,35 @@ $('#marketPromotionModerationList')?.addEventListener('click',async e=>{
 });
 
 
+
+function adSafeUrl(v,internal){const x=String(v||'').trim();if(/^https:\/\//i.test(x)||(internal&&(/^(#|\/)/.test(x))))return x;return null;}
+function adLocalDate(v){const d=v?new Date(v):new Date();const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes());}
+let platformAdCampaignRows=[];
+function resetPlatformAdForm(){const f=$('#platformAdForm');if(!f)return;f.reset();f.elements.id.value='';f.elements.status.value='draft';f.elements.priority.value='10';f.elements.cta_label.value='اعرف المزيد';f.elements.starts_at.value=adLocalDate(new Date());f.elements.ends_at.value=adLocalDate(new Date(Date.now()+7*86400000));$('#platformAdEditorTitle').textContent='إنشاء حملة';$('#platformAdFormStatus').textContent='';}
+function drawPlatformAdCampaigns(){
+ const host=$('#platformAdCampaignList');if(!host)return;
+ const total=platformAdCampaignRows.length,views=platformAdCampaignRows.reduce((n,p)=>n+Number(p.impressions||0),0),clicks=platformAdCampaignRows.reduce((n,p)=>n+Number(p.clicks||0),0),budget=platformAdCampaignRows.reduce((n,p)=>n+Number(p.budget_egp||0),0);
+ $('#platformAdMetrics').innerHTML=[['الحملات',total],['المشاهدات',views.toLocaleString('ar-EG')],['النقرات',clicks.toLocaleString('ar-EG')],['الميزانيات المحددة',budget.toLocaleString('ar-EG')+' ج']].map(x=>'<div class="metric"><div class="metric-top">'+x[0]+'</div><div class="metric-value">'+x[1]+'</div></div>').join('');
+ $('#platformAdListSummary').textContent=total+' حملة · CTR '+(views?(clicks/views*100).toFixed(2):'0.00')+'%';
+ const labels={draft:'مسودة',scheduled:'مجدولة',active:'نشطة',paused:'متوقفة',ended:'منتهية'};
+ host.innerHTML=platformAdCampaignRows.map(p=>'<article class="card"><div class="section-head"><h3>'+esc(p.title)+'</h3><span class="pill">'+(labels[p.status]||p.status)+'</span></div><p class="muted">القسم: '+esc(p.target_section)+' · الفئة: '+esc(p.target_category)+' · المنطقة: '+esc(p.target_city)+' · الموضع: '+esc(p.placement)+'</p><p>'+esc(p.description||'')+'</p><p class="muted">من '+new Date(p.starts_at).toLocaleString('ar-EG')+' إلى '+new Date(p.ends_at).toLocaleString('ar-EG')+'</p><div class="grid"><div class="metric"><div class="metric-top">مشاهدات</div><div class="metric-value">'+Number(p.impressions||0)+'</div></div><div class="metric"><div class="metric-top">نقرات</div><div class="metric-value">'+Number(p.clicks||0)+'</div></div></div><p class="muted">الميزانية: '+(p.budget_egp==null?'غير محددة':Number(p.budget_egp)+' جنيه')+'</p><button type="button" class="btn-light" data-ad-edit="'+p.id+'">تعديل</button> <button type="button" data-ad-status="'+(p.status==='active'?'paused':'active')+'" data-ad-id="'+p.id+'">'+(p.status==='active'?'إيقاف':'تشغيل')+'</button></article>').join('')||empty('لا توجد حملات بعد.');
+}
+async function loadPlatformAdCampaigns(){const host=$('#platformAdCampaignList');if(!host)return;if(!cloudUser){host.innerHTML=empty('سجّل الدخول بحساب المالك أولًا.');return;}const {data,error}=await cloud.from('platform_ad_campaigns').select('*').order('created_at',{ascending:false}).limit(200);if(error){host.innerHTML=empty('تعذر تحميل الحملات: '+esc(error.message));return;}platformAdCampaignRows=data||[];drawPlatformAdCampaigns();}
+function editPlatformAd(id){const p=platformAdCampaignRows.find(x=>x.id===id);if(!p)return;const f=$('#platformAdForm');Object.entries({id:p.id,title:p.title,description:p.description,media_type:p.media_type,image_url:p.image_url||'',video_url:p.video_url||'',target_section:p.target_section,target_category:p.target_category==='all'?'':p.target_category,target_city:p.target_city==='all'?'':p.target_city,placement:p.placement,cta_label:p.cta_label,cta_url:p.cta_url||'',starts_at:adLocalDate(p.starts_at),ends_at:adLocalDate(p.ends_at),priority:p.priority,budget_egp:p.budget_egp??'',billing_type:p.billing_type,status:['draft','active','paused'].includes(p.status)?p.status:'draft'}).forEach(([k,v])=>{f.elements[k].value=v??'';});$('#platformAdEditorTitle').textContent='تعديل الحملة: '+p.title;$('#platformAdEditor').scrollIntoView({behavior:'smooth'});}
+$('#platformAdsRefresh')?.addEventListener('click',loadPlatformAdCampaigns);
+$('#platformAdNew')?.addEventListener('click',()=>{resetPlatformAdForm();$('#platformAdEditor').scrollIntoView({behavior:'smooth'});});
+$('#platformAdCancel')?.addEventListener('click',resetPlatformAdForm);
+$('#platformAdForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!cloudUser){$('#platformAdFormStatus').textContent='سجّل الدخول أولًا.';return;}
+ const f=e.currentTarget,d=new FormData(f),id=String(d.get('id')||''),media=d.get('media_type'),start=new Date(d.get('starts_at')),end=new Date(d.get('ends_at')),image=adSafeUrl(d.get('image_url')),video=adSafeUrl(d.get('video_url')),cta=adSafeUrl(d.get('cta_url'),true);
+ if(media==='image'&&!image){$('#platformAdFormStatus').textContent='أضف رابط صورة https صحيح.';return;}if(media==='video'&&!video){$('#platformAdFormStatus').textContent='أضف رابط فيديو https صحيح.';return;}if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$('#platformAdFormStatus').textContent='تاريخ النهاية يجب أن يكون بعد البداية.';return;}if(d.get('cta_url')&&!cta){$('#platformAdFormStatus').textContent='رابط الزر غير صحيح.';return;}
+ const payload={title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),media_type:media,image_url:image,video_url:video,target_section:d.get('target_section'),target_category:String(d.get('target_category')||'').trim()||'all',target_city:String(d.get('target_city')||'').trim()||'all',placement:d.get('placement'),cta_label:String(d.get('cta_label')||'اعرف المزيد').trim()||'اعرف المزيد',cta_url:cta,starts_at:start.toISOString(),ends_at:end.toISOString(),priority:Number(d.get('priority'))||0,budget_egp:d.get('budget_egp')===''?null:Number(d.get('budget_egp')),billing_type:d.get('billing_type'),status:d.get('status'),updated_at:new Date().toISOString()};
+ if(payload.title.length<3){$('#platformAdFormStatus').textContent='اكتب اسمًا من 3 أحرف على الأقل.';return;}if(payload.budget_egp!==null&&(!Number.isFinite(payload.budget_egp)||payload.budget_egp<0)){ $('#platformAdFormStatus').textContent='الميزانية غير صحيحة.';return;}
+ const b=$('#platformAdSave');b.disabled=true;$('#platformAdFormStatus').textContent='جارٍ الحفظ...';
+ try{const r=id?await cloud.from('platform_ad_campaigns').update(payload).eq('id',id):await cloud.from('platform_ad_campaigns').insert({...payload,created_by:cloudUser.id});if(r.error)throw r.error;$('#platformAdFormStatus').textContent='تم حفظ الحملة.';resetPlatformAdForm();await loadPlatformAdCampaigns();}catch(err){$('#platformAdFormStatus').textContent='تعذر الحفظ: '+err.message;}finally{b.disabled=false;}
+});
+$('#platformAdCampaignList')?.addEventListener('click',async e=>{const edit=e.target.closest('[data-ad-edit]');if(edit){editPlatformAd(edit.dataset.adEdit);return;}const b=e.target.closest('[data-ad-status]');if(!b)return;if(!confirm(b.dataset.adStatus==='active'?'تشغيل الحملة؟':'إيقاف الحملة؟'))return;b.disabled=true;const {error}=await cloud.from('platform_ad_campaigns').update({status:b.dataset.adStatus,updated_at:new Date().toISOString()}).eq('id',b.dataset.adId);if(error)alert('تعذر التحديث: '+error.message);await loadPlatformAdCampaigns();});
+
 let adminUserRows=[];
 function drawAdminUsers(){
  const host=$('#adminUsersList');if(!host)return;
@@ -847,7 +905,7 @@ function go(id){
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
  document.querySelectorAll('.nav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
- const subtitles={home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق'};
+ const subtitles={home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
@@ -856,6 +914,7 @@ function go(id){
  if(cloudUser&&id==='organizations')run(loadOwnerOrganizationControls);
  if(cloudUser&&id==='settings'){run(loadPlatformStaffWorkspace);run(loadAdminAuditLog);}
  if(id==='marketPromotions'){run(loadPromotionModeration);run(loadMarketplaceProductModeration);}
+ if(id==='platformAds')run(loadPlatformAdCampaigns);
  if(id==='finance')run(loadFinanceDashboard);
  if(id==='aiOperations')run(loadAIOperationsDashboard);
  if(id==='advancedAnalytics')run(loadAdvancedAnalytics);
