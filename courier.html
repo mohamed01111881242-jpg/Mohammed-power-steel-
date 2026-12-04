@@ -353,8 +353,10 @@ async function loadCourierHours(){
 }
 renderCourierHours();
 $('#saveCourierHours').addEventListener('click',async()=>{
+ const orgId=String($('#orgSelect')?.value||'').trim();
+ if(!orgId){$('#courierHoursStatus').textContent='لا يوجد ارتباط بشركة توصيل لحفظ جدول ساعات الشركة.';return;}
  const hours=[...document.querySelectorAll('#courierHoursRows .task')].map((row,i)=>({weekday:i,opens_at:row.querySelector('[data-open]').value,closes_at:row.querySelector('[data-close]').value,is_off:row.querySelector('[data-off]').checked,timezone:'Africa/Cairo'}));
- const {data,error}=await db.rpc('save_courier_weekly_hours',{p_organization_id:$('#orgSelect').value,p_hours:hours});
+ const {data,error}=await db.rpc('save_courier_weekly_hours',{p_organization_id:orgId,p_hours:hours});
  $('#courierHoursStatus').textContent=error?'تعذر حفظ جدولك: '+error.message:'تم حفظ '+data+' أيام من جدول عملك.';
 });
 $('#orgSelect').addEventListener('change',loadCourierHours);
@@ -754,7 +756,15 @@ async function loadTasks(){
   }catch(routeError){const info=document.getElementById('courier-route-info-'+id);if(info)info.textContent='اسمح بالموقع لحساب الطريق تلقائيًا: '+routeError.message;}
   
  }
- const orgId=$('#orgSelect').value;
+ const orgId=String($('#orgSelect')?.value||'').trim();
+ if(!orgId){
+  $('#reliabilitySummary').textContent='اربط حسابك بشركة توصيل أولًا لعرض مؤشر الالتزام.';
+  $('#reliabilityEvents').innerHTML='';
+  $('#walletSummary').textContent='المحفظة الخاصة بالشركة ستظهر بعد تفعيل عضويتك.';
+  $('#courierCampaigns').textContent='لا توجد حملات شركة مرتبطة بهذا الحساب.';
+  $('#leaveHistory').textContent='لا توجد شركة مرتبطة لعرض طلبات الإجازة.';
+  return;
+ }
  const {data:reliability,error:reliabilityError}=await db.rpc('get_my_courier_reliability',{p_organization_id:orgId});
  if(reliabilityError){$('#reliabilitySummary').textContent='تعذر تحميل مؤشر الالتزام: '+reliabilityError.message;}
  else{
@@ -774,14 +784,16 @@ async function loadTasks(){
 }
 $('#payoutForm').addEventListener('submit',async e=>{
  e.preventDefault();const amount=Number($('#payoutAmount').value);if(!amount||amount<=0)return;
- const {error}=await db.rpc('request_courier_payout',{p_organization_id:$('#orgSelect').value,p_amount_egp:amount,p_note:$('#payoutNote').value.trim()||null,p_member_code:$('#payoutMemberCode').value.trim()});
+ const orgId=String($('#orgSelect')?.value||'').trim();if(!orgId){alert('لا يوجد ارتباط بشركة توصيل لطلب السحب.');return;}
+ const {error}=await db.rpc('request_courier_payout',{p_organization_id:orgId,p_amount_egp:amount,p_note:$('#payoutNote').value.trim()||null,p_member_code:$('#payoutMemberCode').value.trim()});
  if(error){alert('تعذر إرسال طلب السحب: '+error.message);return;}alert('تم إرسال طلب السحب إلى الشركة للمراجعة.');e.currentTarget.reset();await loadTasks();
 });
 $('#leaveForm').addEventListener('submit',async e=>{
  e.preventDefault();const start=$('#leaveStart').value,end=$('#leaveEnd').value;
  if(!start||!end||new Date(end)<=new Date(start)){alert('حدد فترة صحيحة.');return;}
+ const orgId=String($('#orgSelect')?.value||'').trim();if(!orgId){alert('لا يوجد ارتباط بشركة توصيل لإرسال طلب الإجازة.');return;}
  const {error}=await db.rpc('create_courier_leave_request',{
-  p_organization_id:$('#orgSelect').value,p_request_type:$('#leaveType').value,
+  p_organization_id:orgId,p_request_type:$('#leaveType').value,
   p_starts_at:new Date(start).toISOString(),p_ends_at:new Date(end).toISOString(),
   p_reason:$('#leaveReason').value.trim()||null
  });
