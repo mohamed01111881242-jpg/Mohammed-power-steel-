@@ -71,7 +71,7 @@ async function manageLiveTracking(){
  if(active.length&&navigator.geolocation&&liveWatchId===null){
   liveWatchId=navigator.geolocation.watchPosition(function(pos){
    var now=Date.now();if(now-lastLiveSent<25000)return;lastLiveSent=now;
-   active.forEach(function(b){rpc('update_temp_courier_live_location',{p_booking_id:b.booking_id,p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy}).catch(function(){});});
+   bookings.filter(function(b){return b.status==='active';}).forEach(function(b){rpc('update_temp_courier_live_location',{p_booking_id:b.booking_id,p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy}).catch(function(){});});
   },function(){}, {enableHighAccuracy:true,maximumAge:10000,timeout:20000});
  }else if(!active.length&&liveWatchId!==null){navigator.geolocation.clearWatch(liveWatchId);liveWatchId=null;lastLiveSent=0;}
 }
@@ -118,4 +118,6 @@ function bind(){
 }
 async function init(){var r=await db.auth.getSession();user=r.data&&r.data.session?r.data.session.user:null;if(user)refresh();else host.innerHTML='<div class="th-alert">سجل الدخول إلى حسابك لفتح الخدمة.</div>';db.auth.onAuthStateChange(function(_,s){user=s?s.user:null;if(overlay.classList.contains('open'))refresh();});}
 init().catch(function(e){host.innerHTML='<div class="th-alert th-error">'+esc(e.message)+'</div>';});
+window.addEventListener('hashchange',function(){if(location.hash==='#temp-bookings'){overlay.classList.add('open');refresh();startLivePolling();}});
+if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePolling();}
 })();
