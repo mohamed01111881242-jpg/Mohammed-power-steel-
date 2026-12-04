@@ -176,6 +176,7 @@ footer{color:#819087}
 <div class="exec-panels"><div class="exec-panel"><h3>اتجاه الطلبات والعروض</h3><p class="muted">حركة شهرية فعلية خلال الفترة المختارة</p><div id="advancedTrendChart" class="exec-bars"></div><div class="exec-legend"><span>الطلبات</span><span>العروض</span></div></div><div class="exec-panel"><h3>تغطية القطاعات</h3><p class="muted">عدد الأنشطة المسجلة حسب القطاع</p><div id="advancedSectorChart" class="exec-hbar"></div></div></div>
 <div class="exec-panels"><div class="exec-panel"><h3>عمليات التوصيل</h3><p class="muted">الشركات والمندوبون الأحرار</p><div id="advancedDeliveryChart" class="exec-hbar"></div></div><div class="exec-panel"><h3>المندوب المؤقت</h3><p class="muted">الحجوزات والطلبات والتقديمات</p><div id="advancedTempCourierChart" class="exec-hbar"></div></div></div>
 <div class="exec-panels"><div class="exec-panel"><h3>التنبيهات وجودة التشغيل</h3><div id="advancedAlerts" class="list"></div></div><div class="exec-panel"><h3>مؤشرات النمو والفرص الجغرافية</h3><div id="advancedOpportunities" class="list"></div></div></div>
+<div class="exec-panels"><div class="exec-panel"><h3>تسويات التوصيل ومصادر دخل المنصة</h3><p class="muted">توزيع المستحقات من التسويات المسجلة فقط، حسب شركة التوصيل.</p><div id="advancedSettlementBreakdown" class="list"></div></div><div class="exec-panel"><h3>صحة الإشعارات ونشاط الذكاء الاصطناعي</h3><div id="advancedChannelsAndAI" class="list"></div></div></div>
 <div class="exec-panel"><div class="section-head"><h3>موثوقية البيانات</h3><span class="pill">شفافية المؤشرات</span></div><div id="advancedDataHealth" class="list"></div></div>
 <div class="notice">ملاحظة محاسبية: لا تُحسب قيمة صفقات العملاء كإيراد لمعـارف. الإيرادات المالية المعتمدة تظهر في «الإدارة المالية». أي قطاع لا يحتوي سجلات عمولات أو تسويات فعلية لن يُعرض له ربح تقديري.</div>
 </div></section>
@@ -1158,8 +1159,11 @@ async function loadAdvancedAnalytics(){
   ['tempBookings',()=>cloud.from('maaref_temp_courier_bookings').select('id,requester_kind,status,city,starts_at,ends_at,work_days,offered_amount_egp,accepted_amount_egp,created_at').gte('created_at',cutoff).limit(3000)],
   ['tempApplications',()=>cloud.from('maaref_temp_courier_applications').select('id,booking_id,courier_source,status,proposed_amount_egp,created_at').gte('created_at',cutoff).limit(3000)],
   ['notificationJobs',()=>cloud.from('maaref_notification_jobs').select('id,channel,status,attempts,last_error,sent_at,created_at').gte('created_at',cutoff).limit(3000)],
-  ['settlements',()=>cloud.from('delivery_fee_settlements').select('id,organization_id,delivery_fee_egp,platform_amount_egp,status,created_at').gte('created_at',cutoff).limit(3000)],
-  ['reviews',()=>cloud.from('provider_reviews').select('id,rating,is_approved,moderation_status,created_at').gte('created_at',cutoff).limit(3000)]
+  ['settlements',()=>cloud.from('delivery_fee_settlements').select('id,organization_id,delivery_fee_egp,platform_amount_egp,company_amount_egp,courier_amount_egp,status,created_at').gte('created_at',cutoff).limit(3000)],
+  ['reviews',()=>cloud.from('provider_reviews').select('id,rating,is_approved,moderation_status,created_at').gte('created_at',cutoff).limit(3000)],
+  ['activity',()=>cloud.from('activity_log').select('id,actor_user_id,organization_id,event_type,created_at').gte('created_at',cutoff).limit(5000)],
+  ['aiActions',()=>cloud.from('ai_action_log').select('id,status,risk_level,requires_approval,created_at').gte('created_at',cutoff).limit(3000)],
+  ['subscriptions',()=>cloud.from('subscriptions').select('id,status,trial_ends_at,current_period_end,created_at').limit(3000)]
  ];
  const loaded=await Promise.all(specs.map(async([key,fn])=>({key,...await fn()})));
  const data={},issues=[];
@@ -1171,7 +1175,7 @@ async function loadAdvancedAnalytics(){
   offers=offers.filter(o=>orgIds.has(o.provider_organization_id));
  }
  const companyTasks=data.companyAssignments||[],freeTasks=data.freeAssignments||[];
- const temp=data.tempBookings||[],apps=data.tempApplications||[],jobs=data.notificationJobs||[],settlements=data.settlements||[],reviews=data.reviews||[];
+ const temp=data.tempBookings||[],apps=data.tempApplications||[],jobs=data.notificationJobs||[],settlements=data.settlements||[],reviews=data.reviews||[],activity=data.activity||[],aiActions=data.aiActions||[],subscriptions=data.subscriptions||[];
  const fmt=n=>Number(n||0).toLocaleString('ar-EG');
  const pct=(a,b)=>b?Math.round(a/b*100):0;
  const accepted=offers.filter(o=>['accepted','approved'].includes(o.status)).length;
@@ -1190,7 +1194,10 @@ async function loadAdvancedAnalytics(){
   ['حجوزات مندوب مؤقت',fmt(temp.length),'🧑‍✈️',fmt(pendingTemp)+' مفتوح أو ينتظر التغطية'],
   ['تقديمات المندوبين المؤقتين',fmt(apps.length),'📝','طلبات التقديم خلال الفترة'],
   ['حصة معارف المسجلة بالتسويات',fmt(platformShare)+' ج','💰','من سجلات التسوية المعتمدة فقط'],
-  ['متوسط التقييم',avgRating?avgRating.toFixed(1)+'/5':'—','★',fmt(goodReviews.length)+' تقييم معتمد']
+  ['متوسط التقييم',avgRating?avgRating.toFixed(1)+'/5':'—','★',fmt(goodReviews.length)+' تقييم معتمد'],
+  ['مستخدمون نشطون',fmt(new Set(activity.map(x=>x.actor_user_id).filter(Boolean)).size),'👥','أصحاب نشاط مسجل خلال الفترة'],
+  ['اشتراكات نشطة وتجريبية',fmt(subscriptions.filter(x=>['active','trialing'].includes(x.status)).length),'♧','حسب حالة سجل الاشتراك'],
+  ['إجراءات الذكاء الاصطناعي',fmt(aiActions.length),'🧠',fmt(aiActions.filter(x=>x.status==='failed').length)+' إخفاق مسجل']
  ];
  document.getElementById('advancedKpis').innerHTML=kpis.map(x=>'<div class="metric"><div class="metric-top"><span>'+x[0]+'</span><span class="metric-icon">'+x[2]+'</span></div><div class="metric-value">'+x[1]+'</div><div class="metric-note">'+x[3]+'</div></div>').join('');
  const monthCount=Math.min(12,Math.max(1,Math.ceil(days/30))),months=[];
@@ -1224,8 +1231,17 @@ async function loadAdvancedAnalytics(){
  orgs.filter(o=>sector==='all'||o.account_type===sector).forEach(o=>{const city=(o.city||'غير محدد').trim();cityOrgs[city]=(cityOrgs[city]||0)+1;});
  const opportunities=Object.entries(cityReq).map(([city,n])=>({city,requests:n,providers:cityOrgs[city]||0,gap:n-(cityOrgs[city]||0)})).sort((a,b)=>b.gap-a.gap).slice(0,6);
  document.getElementById('advancedOpportunities').innerHTML=opportunities.length?opportunities.map(x=>'<div class="item"><div><strong>'+esc(x.city)+'</strong><p class="muted">'+fmt(x.requests)+' طلب مقابل '+fmt(x.providers)+' نشاط مسجل · فجوة حسابية '+fmt(x.gap)+'</p></div><span class="pill">'+(x.gap>0?'فرصة تغطية':'تغطية مسجلة')+'</span></div>').join(''):empty('لا توجد بيانات مناطق كافية.');
- const health=[['طلبات',data.requests],['عروض',data.offers],['الأنشطة',data.organizations],['توصيل الشركات',data.companyAssignments],['توصيل معارف الحر',data.freeAssignments],['حجوزات المندوب المؤقت',data.tempBookings],['تقديمات المندوب المؤقت',data.tempApplications],['الإشعارات',data.notificationJobs],['تسويات التوصيل',data.settlements],['التقييمات',data.reviews]];
+ const health=[['طلبات',data.requests],['عروض',data.offers],['الأنشطة',data.organizations],['توصيل الشركات',data.companyAssignments],['توصيل معارف الحر',data.freeAssignments],['حجوزات المندوب المؤقت',data.tempBookings],['تقديمات المندوب المؤقت',data.tempApplications],['الإشعارات',data.notificationJobs],['تسويات التوصيل',data.settlements],['التقييمات',data.reviews],['سجل النشاط',data.activity],['سجل الذكاء الاصطناعي',data.aiActions],['الاشتراكات',data.subscriptions]];
  document.getElementById('advancedDataHealth').innerHTML=health.map(([label,rows])=>'<div class="item"><strong>'+label+'</strong><span class="pill">'+(rows?'متاح · '+fmt(rows.length)+' سجل محمل':'لا توجد سجلات ظاهرة')+'</span></div>').join('')+(issues.length?issues.map(x=>'<div class="item mrf-ops-alert"><div><strong>مصدر غير متاح: '+esc(x.key)+'</strong><p class="muted">'+esc(x.message)+'</p></div></div>').join(''):'<div class="item mrf-ops-ok">لم تظهر أخطاء استعلام في المصادر المتاحة.</div>');
+ const orgNameById=id=>orgs.find(o=>o.id===id)?.name||'شركة توصيل';
+ const settled=settlements.filter(x=>['approved','settled','paid','posted'].includes(x.status));
+ const byCompany={};settled.forEach(x=>{const key=x.organization_id||'unknown';if(!byCompany[key])byCompany[key]={fee:0,platform:0,company:0,courier:0,count:0};byCompany[key].fee+=Number(x.delivery_fee_egp||0);byCompany[key].platform+=Number(x.platform_amount_egp||0);byCompany[key].company+=Number(x.company_amount_egp||0);byCompany[key].courier+=Number(x.courier_amount_egp||0);byCompany[key].count++;});
+ const settlementRows=Object.entries(byCompany).sort((a,b)=>b[1].platform-a[1].platform).slice(0,8);
+ document.getElementById('advancedSettlementBreakdown').innerHTML=settlementRows.length?settlementRows.map(([id,v])=>'<div class="item"><div><strong>'+esc(orgNameById(id))+'</strong><p class="muted">'+fmt(v.count)+' تسوية · إجمالي رسوم '+fmt(v.fee)+' ج</p><p class="muted">حصة معارف '+fmt(v.platform)+' ج · الشركة '+fmt(v.company)+' ج · المندوب '+fmt(v.courier)+' ج</p></div><span class="pill">'+fmt(v.platform)+' ج</span></div>').join(''):empty('لا توجد تسويات معتمدة في الفترة المختارة؛ لن نعرض إيرادًا تقديريًا.');
+ const channelGroups={};jobs.forEach(j=>{const key=(j.channel||'غير محدد')+' · '+(j.status||'غير محدد');channelGroups[key]=(channelGroups[key]||0)+1;});
+ const channelHtml=Object.entries(channelGroups).sort((a,b)=>b[1]-a[1]).slice(0,7).map(([k,v])=>'<div class="exec-hrow"><span>'+esc(k)+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/Math.max(1,...Object.values(channelGroups))*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join('');
+ const aiFailed=aiActions.filter(x=>x.status==='failed').length,aiPending=aiActions.filter(x=>x.requires_approval&&['suggested','awaiting_approval','pending'].includes(x.status)).length;
+ document.getElementById('advancedChannelsAndAI').innerHTML='<div class="notice">وظائف الإشعارات: '+fmt(jobs.length)+' · فاشلة: '+fmt(jobs.filter(j=>['failed','dead','error'].includes(j.status)).length)+' · محاولات الإرسال مسجلة في قاعدة البيانات.</div>'+(channelHtml||empty('لا توجد سجلات إشعارات في الفترة.'))+'<div class="notice">الذكاء الاصطناعي: '+fmt(aiActions.length)+' إجراء مسجل · '+fmt(aiFailed)+' إخفاق · '+fmt(aiPending)+' يتطلب مراجعة بحسب حالة السجل.</div>';
  access.classList.add('hidden');workspace.classList.remove('hidden');
  document.getElementById('advancedAnalyticsUpdated').textContent='آخر تحديث: '+new Date().toLocaleString('ar-EG')+' · '+days+' يومًا';
 }
