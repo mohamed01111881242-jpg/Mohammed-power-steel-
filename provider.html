@@ -472,7 +472,7 @@ async function loadCompanyOpenDeliveryRequests(companyIds){
  host.innerHTML=rows.map(r=>'<article class="item"><div class="head"><strong>'+esc(r.request_title||'طلب توصيل')+'</strong><span class="pill">طلب جديد</span></div><p class="muted">📍 '+esc(r.request_city||'منطقة غير محددة')+' · '+esc(r.company_name)+'</p><p>'+esc(r.request_details||'')+'</p><p class="muted" data-delivery-deadline="'+esc(new Date(new Date(r.created_at).getTime()+90*60*1000).toISOString())+'" data-deadline-label="متبقي قبل انتهاء الطلب"></p><div class="actions"><button type="button" data-company-delivery-offer="'+esc(r.request_id)+'" data-company-org="'+esc(r.company_organization_id)+'">تسعير وإرسال عرض للعميل</button></div></article>').join('')||'<div class="empty">لا توجد طلبات توصيل مفتوحة مطابقة لمناطق شركتك حاليًا.</div>';
  if(errors.length)host.insertAdjacentHTML('beforeend','<p class="muted">بعض الأنشطة تعذر تحديثها: '+errors.map(x=>esc(x.error.message)).join(' · ')+'</p>');
 }
-$('#refreshCompanyOpenDeliveryRequests')?.addEventListener('click',()=>loadCompanyOpenDeliveryRequests(orgs.filter(o=>o.account_type==='delivery_company').map(o=>o.id)));
+$('#refreshCompanyOpenDeliveryRequests')?.addEventListener('click',()=>loadCompanyOpenDeliveryRequests(orgs.filter(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role)).map(o=>o.id)));
 
 async function loadDeliveryDispatch(){
  window.maarefDeliveryMapPoints=[];
