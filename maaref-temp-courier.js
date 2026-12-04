@@ -87,7 +87,7 @@ function startLivePolling(){
  },20000);
 }
 function stopLivePolling(){if(livePollId!==null){clearInterval(livePollId);livePollId=null;}}
-function refresh(){
+async function refresh(){
  if(!user){host.innerHTML='<div class="th-alert th-error">سجل الدخول أولًا لاستخدام الخدمة.</div>';return;}
  try{
   if(page==='admin'){var res=await Promise.all([rpc('admin_list_temp_courier_bookings'),rpc('admin_list_temp_courier_incidents')]);renderAdminRows(res[0],res[1]);return;}
