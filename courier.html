@@ -112,7 +112,8 @@ footer{color:#819087}
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
-<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">أنشئ حسابك مرة واحدة، ثم استعرض شركات التوصيل المتاحة وأرسل طلب الانضمام للشركة التي تناسبك.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
+<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">أنشئ حسابك مرة واحدة، ثم استعرض شركات التوصيل المتاحة وأرسل طلب الانضمام للشركة التي تناسبك.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button><button id="forgotCourierPassword" class="light" type="button">نسيت كلمة المرور؟</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
+<section id="courierRecoveryCard" class="card hidden"><h3>تعيين كلمة مرور جديدة</h3><p class="muted">أدخل كلمة مرور جديدة لحساب المندوب بعد فتح رابط الاستعادة المرسل إلى بريدك.</p><div class="grid"><label class="field">كلمة المرور الجديدة<input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل"></label><label class="field">تأكيد كلمة المرور<input id="recoveryPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور"></label></div><div class="actions"><button id="saveCourierPassword" type="button">حفظ كلمة المرور الجديدة</button></div><p id="recoveryStatus" class="notice">لا تشارك رابط الاستعادة مع أي شخص.</p></section>
 <div id="workspace" class="hidden">
 <section class="card" id="jobOrganizationsPanel">
  <div class="top"><div><h3>فرص العمل في الشركات والورش</h3><p class="muted">استعرض الجهات التي تتيح الانضمام كموظف أو عامل، وأرسل طلبك مباشرة.</p></div><button type="button" class="light" id="refreshJobOrganizations">↻ تحديث</button></div>
@@ -667,6 +668,33 @@ async function platformCourierHeartbeat(){
  catch(e){await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'denied'});$('#freeCourierStatus').textContent='تنبيه: تعذر تحديث الموقع؛ تم إيقاف استقبال المهام الجديدة. افتح إعدادات الموقع واسمح بالوصول.';await loadFreeCourierWorkspace();}
 }
 
+async function requestCourierPasswordReset(){
+ const email=$('#email').value.trim().toLowerCase();
+ if(!email){authMsg('اكتب بريد حساب المندوب أولًا، ثم اضغط نسيت كلمة المرور.',true);$('#email').focus();return;}
+ const button=$('#forgotCourierPassword');button.disabled=true;button.textContent='جارٍ إرسال الرابط...';
+ try{
+  const redirectTo=location.href.split('#')[0].split('?')[0];
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+  if(error)throw error;
+  authMsg('إذا كان البريد مسجلًا، ستصلك رسالة استعادة كلمة المرور. افتح الرابط من نفس الجهاز أو المتصفح ثم عيّن كلمة مرور جديدة. افحص البريد غير الهام أيضًا.');
+ }catch(e){authMsg('تعذر إرسال رابط الاستعادة: '+(e?.message||String(e)),true);}
+ finally{button.disabled=false;button.textContent='نسيت كلمة المرور؟';}
+}
+async function saveCourierRecoveredPassword(){
+ const password=$('#recoveryPassword').value,confirmPassword=$('#recoveryPasswordConfirm').value;
+ if(password.length<8){$('#recoveryStatus').textContent='كلمة المرور يجب أن تكون 8 أحرف على الأقل.';return;}
+ if(password!==confirmPassword){$('#recoveryStatus').textContent='كلمتا المرور غير متطابقتين.';return;}
+ const button=$('#saveCourierPassword');button.disabled=true;button.textContent='جارٍ الحفظ...';
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  $('#recoveryStatus').textContent='تم تحديث كلمة المرور بنجاح. يمكنك الآن الدخول بحساب المندوب باستخدام كلمة المرور الجديدة.';
+  $('#recoveryPassword').value='';$('#recoveryPasswordConfirm').value='';
+  $('#courierRecoveryCard').classList.add('hidden');
+  authMsg('تم تحديث كلمة المرور بنجاح. سجّل الدخول الآن بالبريد نفسه وكلمة المرور الجديدة.');
+ }catch(e){$('#recoveryStatus').textContent='تعذر تحديث كلمة المرور: '+(e?.message||String(e));}
+ finally{button.disabled=false;button.textContent='حفظ كلمة المرور الجديدة';}
+}
 async function signInCourier(){
  if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل التطبيق.',true);return;}
  const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;
@@ -848,6 +876,8 @@ async function signUpCourier(){
  finally{button.disabled=false;button.textContent='إنشاء حساب مندوب جديد';}
 }
 $('#signInCourier').addEventListener('click',signInCourier);
+$('#forgotCourierPassword').addEventListener('click',requestCourierPasswordReset);
+$('#saveCourierPassword').addEventListener('click',saveCourierRecoveredPassword);
 $('#signUpCourier').addEventListener('click',signUpCourier);
 $('#companyBackgroundPermission')?.addEventListener('click',requestNativeBackgroundLocation);
 $('#availableBtn').addEventListener('click',()=>setAvailability(true));$('#unavailableBtn').addEventListener('click',()=>setAvailability(false));$('#refreshTasks').addEventListener('click',loadTasks);
@@ -858,7 +888,7 @@ $('#signOut').addEventListener('click',async()=>{
  await db.auth.signOut();location.reload();
 });
 if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
-db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)loadOrgs();else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY'){$('#courierRecoveryCard').classList.remove('hidden');$('#authCard').classList.remove('hidden');authMsg('تم التحقق من رابط الاستعادة. عيّن كلمة مرور جديدة بالأسفل.');}if(user&&event!=='PASSWORD_RECOVERY')loadOrgs();else if(!user){$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 // Keep the join screen synchronized if the company accepts the courier while this page stays open.
 setInterval(()=>{if(user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
