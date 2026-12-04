@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /courier.html
+Disallow: /provider.html
+Disallow: /customer.html
+
+# Add the verified production sitemap URL after the final public domain is confirmed.
