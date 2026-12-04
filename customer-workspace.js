@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var offerIds=(ofr.data||[]).map(function(x){return x.id;});
     var sessionResult=offerIds.length?await db.from('negotiation_sessions').select('id,offer_id,status').in('offer_id',offerIds):{data:[],error:null};
     var sessions=sessionResult.data||[];var sessionIds=sessions.map(function(x){return x.id;});
-    var messageResult=sessionIds.length?await db.from('negotiation_messages').select('id,session_id,sender_type,body,created_at').in('session_id',sessionIds).or('is_shared.eq.true,sender_user_id.eq.'+user.id).order('created_at',{ascending:true}):{data:[],error:null};
+    var messageResult=sessionIds.length?await db.from('negotiation_messages').select('id,session_id,sender_type,audience,body,created_at').in('session_id',sessionIds).or('audience.eq.both,audience.eq.customer_only,sender_user_id.eq.'+user.id).order('created_at',{ascending:true}):{data:[],error:null};
     var agreementResult=sessionIds.length?await db.from('deal_agreements').select('id,session_id,final_terms,status,created_at,customer_approved_at,provider_approved_at,agreed_at').in('session_id',sessionIds):{data:[],error:null};
     var reviewed = new Set((rev.data || []).map(function(x){ return x.request_id; }));
     host.innerHTML = reqs.map(function(r){
