@@ -1,7 +1,7 @@
 /* Maaref temporary courier booking module */
 (function(){
 'use strict';
-var db=window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+var db=window.MAAREF_TEMP_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
 if(!db||document.getElementById('maarefTempCourierLauncher'))return;
 var path=location.pathname.toLowerCase(),page=path.indexOf('admin')>=0?'admin':path.indexOf('courier')>=0?'courier':path.indexOf('provider')>=0?'provider':'customer';
 var user=null,orgs=[],bookings=[],opportunities=[];
