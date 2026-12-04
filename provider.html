@@ -498,7 +498,7 @@ async function loadDeliveryDispatch(){
   ?'<article class="card"><strong>طلب إجازة / إيقاف مؤقت</strong><p>المندوب: '+esc(x.row.courier_user_id)+' · '+esc(x.row.request_type)+'</p><p>'+esc(new Date(x.row.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.row.ends_at).toLocaleString('ar-EG'))+'</p><p>'+esc(x.row.reason||'')+'</p>'+(x.row.status==='pending'?'<div class="actions"><button data-review-leave="'+esc(x.row.id)+'" data-decision="approved">موافقة</button><button class="light" data-review-leave="'+esc(x.row.id)+'" data-decision="rejected">رفض</button></div>':'<span class="pill">إيقاف نشط</span>')+'</article>'
   :'<article class="card"><strong>طلب سحب مستحقات</strong><p>المندوب: '+esc(x.row.courier_user_id)+' · المبلغ: '+Number(x.row.amount_egp).toFixed(2)+' جنيه</p><p>الحالة: '+esc(x.row.status)+'</p><div class="actions">'+(x.row.status==='pending'?'<button data-review-payout="'+esc(x.row.id)+'" data-decision="approved">اعتماد السحب</button><button class="light" data-review-payout="'+esc(x.row.id)+'" data-decision="rejected">رفض</button>':'<button data-review-payout="'+esc(x.row.id)+'" data-decision="paid">تأكيد الدفع</button>')+'</div></article>'
  ).join('')||'<div class="empty">لا توجد طلبات إجازة أو سحب معلقة.</div>';
- const companyOptions=orgs.filter(o=>o.account_type==='delivery_company');
+ const companyOptions=orgs.filter(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
  $('#campaignOrg').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  $('#pricingCompany').innerHTML=companyOptions.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  const [teamResults,profileResults,acceptedResults]=await Promise.all([
