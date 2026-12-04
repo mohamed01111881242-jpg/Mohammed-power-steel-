@@ -2,7 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 Disallow: /courier.html
-Disallow: /provider.html
-Disallow: /customer.html
 
-# Add the verified production sitemap URL after the final public domain is confirmed.
+Sitemap: https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/sitemap.xml
