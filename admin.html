@@ -273,7 +273,7 @@ footer{color:#819087}
 <div id="adminCourierAccess" class="exec-lock">سجّل الدخول بحساب مالك المنصة لعرض أدوات التحكم.</div>
 <div id="adminCourierWorkspace" class="hidden">
 <div class="exec-metrics" id="adminCourierMetrics"></div>
-<div class="grid" id="adminCourierMetrics"></div>
+
 <div class="exec-panels">
  <div class="exec-panel"><div class="section-head"><h3>مناديب شركات التوصيل</h3><span class="muted">عرض الفريق والتحكم في التفعيل والإيقاف</span></div><div id="adminCompanyCourierRoster" class="list"><div class="empty">جارٍ التحميل...</div></div></div>
  <div class="exec-panel"><div class="section-head"><h3>مناديب معارف المستقلون</h3><span class="muted">اعتماد ورفض وإيقاف وإعادة تفعيل</span></div><div id="adminCourierRoster" class="list"><div class="empty">جارٍ التحميل...</div></div></div>
@@ -1177,7 +1177,7 @@ async function loadNegotiationWorkspace(){
  if(!sessions?.length){host.innerHTML=empty('لا توجد جلسات تفاوض بعد. عند إرسال عرض سعر جديد ستنشأ جلسة تلقائيًا.');return;}
  const ids=sessions.map(x=>x.id),requestIds=[...new Set(sessions.map(x=>x.request_id))];
  const [msgs,agreements,requests]=await Promise.all([
-  cloud.from('negotiation_messages').select('id,session_id,sender_type,is_shared,body,created_at').in('session_id',ids).order('created_at',{ascending:true}),
+  cloud.from('negotiation_messages').select('id,session_id,sender_type,audience,body,created_at').in('session_id',ids).order('created_at',{ascending:true}),
   cloud.from('deal_agreements').select('id,session_id,final_terms,status,customer_approved_at,provider_approved_at').in('session_id',ids),
   cloud.from('service_requests').select('id,title,request_type,city').in('id',requestIds)
  ]);
