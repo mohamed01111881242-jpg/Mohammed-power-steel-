@@ -262,7 +262,7 @@ footer{color:#819087}
 <section class="card" id="courier-report"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
 <section class="card" id="courier-hours"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
 <section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
-<section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
+<section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="courierRatingSummary" class="notice">جارٍ تحميل تقييمات العملاء...</div><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
 <section class="card" id="courier-support">
  <h3>مركز دعم معارف للمندوبين</h3><p class="muted">افتح طلبًا للدعم الفني أو الحساب أو المستحقات أو مشكلة في مهمة. ستظهر ردود فريق معارف هنا.</p>
  <form id="courierSupportForm" class="grid">
@@ -479,6 +479,22 @@ $('#courierSupportReplyForm')?.addEventListener('submit',async e=>{
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-courier-support-open]');if(b)openCourierSupportThread(b.dataset.courierSupportOpen,b.dataset.subject);});
 $('#courierSupportThreadClose')?.addEventListener('click',()=>{$('#courierSupportThread').classList.add('hidden');currentCourierSupportTicket=null;});
+async function loadCourierRatingSummary(){
+ const host=$('#courierRatingSummary');if(!host||!user)return;
+ const {data,error}=await db.rpc('get_my_courier_rating_summary');
+ if(error){host.textContent='تعذر تحميل تقييمات العملاء: '+error.message;return;}
+ const average=Number(data?.average_rating||0),count=Number(data?.rating_count||0),recent=data?.recent||[];
+ host.innerHTML='<strong>تقييم العملاء لك: '+(count?average.toFixed(2)+' / 5 ★':'لا توجد تقييمات بعد')+'</strong><p class="muted">عدد التقييمات: '+count.toLocaleString('ar-EG')+'</p>'+recent.slice(0,3).filter(x=>x.comment).map(x=>'<p class="muted">“'+esc(x.comment)+'” · '+Number(x.rating)+'/5</p>').join('');
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-rate-customer]');if(!b)return;
+ const raw=prompt('قيّم تجربة العميل من 1 إلى 5 نجوم:','5');if(raw===null)return;
+ const rating=Number(raw);if(!Number.isInteger(rating)||rating<1||rating>5){alert('اكتب رقمًا صحيحًا من 1 إلى 5.');return;}
+ const comment=prompt('ملاحظة عن تجربة التسليم (اختياري):')||'';b.disabled=true;
+ const {error}=await db.rpc('submit_courier_delivery_rating',{p_assignment_id:b.dataset.id,p_source:b.dataset.rateCustomer,p_rating:rating,p_comment:comment});
+ if(error)alert('تعذر حفظ تقييم العميل: '+error.message);else{alert('تم حفظ تقييمك للعميل.');b.textContent='تم تقييم العميل';await loadCourierRatingSummary();}
+ b.disabled=false;
+});
 async function loadCourierAiReport(){
  const host=$('#courierAiReport');if(!host||!user)return;
  host.innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';
@@ -585,7 +601,7 @@ async function loadOrgs(){
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
- await loadCourierSupportTickets();
+ await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary()]);
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
   authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
@@ -667,7 +683,7 @@ async function loadFreeCourierTasks(){
  host.innerHTML=freeCourierTasks.length?freeCourierTasks.map(t=>{
   const st=t.assignment_status,remaining=Math.max(0,Math.ceil((new Date(t.attempt_expires_at||t.offered_at).getTime()-Date.now())/1000));
   const next=st==='accepted'?['heading_to_pickup','التوجه للاستلام']:st==='heading_to_pickup'?['picked_up','تأكيد استلام الطرد']:st==='picked_up'?['heading_to_customer','بدء التوجه للمستلم']:st==='heading_to_customer'?['delivered','تأكيد التسليم']:null;
-  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'طلب توصيل')+'</strong><span class="pill">'+esc(({offered:'مطلوب ردك الآن',accepted:'قبلت المهمة',declined:'اعتذار',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للمستلم',delivered:'تم التسليم',failed:'تعذر التنفيذ'}[st]||st))+'</span></div><p><b>المنطقة:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+(st==='offered'?'<div class="notice">⏱ متبقي '+remaining+' ثانية للقبول أو الاعتذار. سيصدر تنبيه متكرر أثناء المهلة ما دامت الصفحة تعمل.</div><div class="actions"><button data-free-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-free-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+(next?'<div class="actions"><button data-free-next="'+next[0]+'" data-id="'+esc(t.assignment_id)+'">'+(st==='heading_to_customer'?'تأكيد التسليم برمز العميل':next[1])+'</button>'+(st==='heading_to_customer'?'<button class="light" data-request-code="platform" data-id="'+esc(t.assignment_id)+'">إرسال رمز للعميل</button>':'')+'<button class="light" data-free-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button></div>':'')+'</article>';
+  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'طلب توصيل')+'</strong><span class="pill">'+esc(({offered:'مطلوب ردك الآن',accepted:'قبلت المهمة',declined:'اعتذار',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للمستلم',delivered:'تم التسليم',failed:'تعذر التنفيذ'}[st]||st))+'</span></div><p><b>المنطقة:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+(st==='offered'?'<div class="notice">⏱ متبقي '+remaining+' ثانية للقبول أو الاعتذار. سيصدر تنبيه متكرر أثناء المهلة ما دامت الصفحة تعمل.</div><div class="actions"><button data-free-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-free-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+(next?'<div class="actions"><button data-free-next="'+next[0]+'" data-id="'+esc(t.assignment_id)+'">'+(st==='heading_to_customer'?'تأكيد التسليم برمز العميل':next[1])+'</button>'+(st==='heading_to_customer'?'<button class="light" data-request-code="platform" data-id="'+esc(t.assignment_id)+'">إرسال رمز للعميل</button>':'')+'<button class="light" data-free-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button></div>':'')+(st==='delivered'?'<button type="button" class="light" data-rate-customer="platform" data-id="'+esc(t.assignment_id)+'">تقييم العميل</button>':'')+'</article>';
  }).join(''):'<div class="empty">لا توجد مهام مسندة إليك حاليًا. حافظ على تفعيل الموقع والتوفر لاستقبال الطلبات.</div>';
  for(const task of freeCourierTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status))){
   const info=document.getElementById('free-courier-route-info-'+task.delivery_request_id);if(!info)continue;
@@ -921,6 +937,7 @@ async function loadTasks(){
   (s==='offered'?'<p class="notice">متبقي لك '+remaining+' ثانية لقبول المهمة أو الاعتذار. بعد انتهاء المهلة تختفي المهمة من قائمتك وتعود للشركة لإعادة التوزيع.</p><div class="actions"><button data-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+
   (privateData?'<div class="notice" data-handoff="'+esc(t.delivery_request_id)+'">جارٍ تحميل بيانات العميل بعد استلام الطعام...</div>':'')+
   (action?'<div class="actions"><button data-next="'+action[0]+'" data-id="'+esc(t.assignment_id)+'">'+(s==='heading_to_customer'?'تأكيد التسليم برمز العميل':action[1])+'</button>'+(s==='heading_to_customer'?'<button class="light" data-request-code="company" data-id="'+esc(t.assignment_id)+'">إرسال رمز للعميل</button>':'')+(s==='accepted'||s==='heading_to_pickup'||s==='picked_up'||s==='heading_to_customer'?'<button class="light" data-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button>':'')+'</div>':'')+
+  (s==='delivered'?'<button type="button" class="light" data-rate-customer="company" data-id="'+esc(t.assignment_id)+'">تقييم العميل</button>':'')+
   '</article>';
  }).join(''):'<p class="muted">لا توجد مهام مسندة إليك حاليًا. فعّل التوفر ليتم ترشيحك.</p>';
  for(const task of tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status))){
