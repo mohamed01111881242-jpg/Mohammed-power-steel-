@@ -31,7 +31,7 @@ button:active:not(:disabled){transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card{transition:none}}
 
 
-/* Courier workspace navigation */
+.courier-route-steps{margin-top:10px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf9}.courier-route-steps ol{margin:8px 0 0;padding-inline-start:22px}.courier-route-steps li{padding:5px 0;line-height:1.6}.courier-route-steps small{color:#63756b}\n/* Courier workspace navigation */
 .courier-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start;direction:rtl}
 .courier-sidebar{position:sticky;top:12px;display:flex;flex-direction:column;gap:7px;background:#102f25;color:#fff;border-radius:16px;padding:13px;max-height:calc(100vh - 28px);overflow:auto}
 .courier-sidebar strong{padding:7px 9px;color:#d9eee2}
@@ -241,6 +241,7 @@ footer{color:#819087}
  <div class="courier-map-head"><div><h3>الخريطة المباشرة</h3><small id="courierPrimaryMapCaption">يظهر موقعك الحالي هنا، وتظهر نقطة الطلب والمسار عند وصول مهمة.</small></div><button type="button" class="light" id="courierLocateMe">موقعي الآن</button></div>
  <div id="courierPrimaryMap" aria-label="خريطة المندوب والطلبات"></div>
  <div class="courier-route-summary" id="courierPrimaryRouteInfo"><span>📍 جارٍ تحديد موقعك...</span></div>
+ <div id="courierRouteSteps" class="courier-route-steps" aria-live="polite"></div>
 </section>
 <button type="button" class="courier-sidebar-toggle" id="courierMenuToggle" aria-label="فتح القائمة">☰ القائمة</button><aside class="courier-sidebar" id="courierSidebar" aria-label="قائمة المندوب">
  <strong>مساحة المندوب</strong>
@@ -799,12 +800,15 @@ async function updateCourierPrimaryMap(force){
   if(!active){
    await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:15,height:'60vh'});
    host.innerHTML='<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>';
+   const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
    document.getElementById('courierPrimaryMapCaption').textContent='الخريطة تعرض مكانك الحالي مباشرة.';
    courierPrimaryMapReady=true;return;
   }
   const routeRequestId=active.delivery_request_id||active.request_id;
   if(!routeRequestId)throw new Error('رقم طلب التوصيل غير متاح لهذه المهمة');
-  const {data,error}=await db.rpc('get_courier_delivery_route',{p_delivery_request_id:routeRequestId});
+  // Company and independent assignments use separate permission-checked route RPCs.
+  const routeRpc=activeCompany?'get_courier_delivery_route':'get_platform_courier_route';
+  const {data,error}=await db.rpc(routeRpc,{p_delivery_request_id:routeRequestId});
   if(error||!data?.length)throw new Error(error?.message||'بيانات موقع الطلب لم تصل بعد');
   const r=data[0],customerVisible=!!r.destination_visible&&r.dropoff_latitude!=null;
   const target=customerVisible?{lat:Number(r.dropoff_latitude),lng:Number(r.dropoff_longitude)}:{lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
@@ -816,6 +820,12 @@ async function updateCourierPrimaryMap(force){
   const eta=result?.route?Math.max(1,Math.ceil(result.route.durationMinutes))+' دقيقة':'غير متاح';
   const stage=customerVisible?'العميل':'نقطة الاستلام';
   host.innerHTML='<span>📍 موقعك محدد</span><span>🎯 '+stage+'</span><span>🚴 '+activeSource+'</span><span>↔ '+distance+'</span><span>⏱ '+eta+'</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(target,here))+'">ابدأ الملاحة</a>';
+  const stepsHost=document.getElementById('courierRouteSteps');
+  if(stepsHost){
+   const steps=(result?.route?.steps||[]).filter(x=>x?.name||x?.maneuver?.type).slice(0,6);
+   const maneuverLabels={depart:'ابدأ',arrive:'وصلت',turn:'انعطف',new:'واصل',merge:'اندماج',roundabout:'دوار',fork:'تفرع','end of road':'نهاية الطريق'};
+   stepsHost.innerHTML=steps.length?'<strong>تعليمات الطريق</strong><ol>'+steps.map(x=>'<li>'+esc(maneuverLabels[x.maneuver?.type]||x.maneuver?.type||'واصل')+(x.maneuver?.modifier?' '+esc(x.maneuver.modifier):'')+(x.name?' — '+esc(x.name):'')+' <small>('+Math.round(Number(x.distance||0))+' م)</small></li>').join('')+'</ol>':'<span class="muted">افتح الملاحة للحصول على تعليمات الطريق التفصيلية.</span>';
+  }
   document.getElementById('courierPrimaryMapCaption').textContent=activeSource+' — '+(customerVisible?'موقعك وموقع العميل والمسار على الخريطة.':'موقعك ونقطة الاستلام؛ يظهر موقع العميل بعد استلام الطلب.');
   courierPrimaryMapReady=true;
  }catch(e){
