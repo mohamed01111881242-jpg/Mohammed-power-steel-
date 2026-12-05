@@ -249,6 +249,7 @@ footer{color:#819087}
  <a href="#courier-report">تقرير الأداء</a>
  <a href="#courier-demand">مؤشر الطلب الذكي</a>
  <a href="#courier-hours">ساعات العمل</a>
+ <a href="#courier-shifts">حجز وتبديل الورديات</a>
  <a href="#courier-tasks">مهامي والطلبات</a>
  <a href="#courier-reliability">الالتزام والتنبيهات</a>
  <a href="#courier-support">مركز الدعم</a>
@@ -263,6 +264,19 @@ footer{color:#819087}
 <section class="card" id="courier-report"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
 <section class="card" id="courier-demand"><h3>🧠 مؤشر الطلب الذكي</h3><p class="muted">تحليل فعلي لحجم طلبات التوصيل المسجلة خلال آخر 30 يومًا، حسب المناطق وساعات الذروة. الأرقام تاريخية وليست ضمانًا لطلبات مستقبلية.</p><div id="courierDemandInsights" class="grid"><div class="empty">جارٍ تحليل بيانات الطلبات...</div></div><button type="button" class="light" id="refreshCourierDemand">تحديث تحليل الطلب</button></section>
 <section class="card" id="courier-hours"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
+<section class="card" id="courier-shifts">
+ <h3>حجز وردية إضافية أو تبديل وردية</h3><p class="muted">الطلب الإضافي يحتاج اعتماد الإدارة. تبديل الوردية يحتاج موافقة المندوب الآخر ثم اعتماد الإدارة، ولا يتغير جدولك تلقائيًا قبل اكتمال الموافقات.</p>
+ <form id="courierShiftRequestForm" class="grid">
+  <label class="field">نوع الطلب<select id="courierShiftRequestType"><option value="extra_shift">طلب وردية إضافية</option><option value="swap_shift">تبديل وردية مع مندوب آخر</option></select></label>
+  <label class="field" id="courierShiftCounterpartField">بريد المندوب الآخر<input id="courierShiftCounterpartEmail" type="email" placeholder="البريد المسجل للمندوب الآخر"></label>
+  <label class="field">تاريخ الوردية<input id="courierShiftDate" type="date" required></label>
+  <label class="field">من الساعة<input id="courierShiftStart" type="time" required></label>
+  <label class="field">إلى الساعة<input id="courierShiftEnd" type="time" required></label>
+  <label class="field">ملاحظة (اختياري)<textarea id="courierShiftNote" maxlength="1000" rows="2"></textarea></label>
+  <div class="actions"><button type="submit" id="courierShiftSubmit">إرسال طلب الوردية</button></div>
+ </form>
+ <div id="courierShiftRequests" class="grid"><p class="muted">جارٍ تحميل طلبات الورديات...</p></div>
+</section>
 <section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
 <section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="courierRatingSummary" class="notice">جارٍ تحميل تقييمات العملاء...</div><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
 <section class="card" id="courier-support">
@@ -497,6 +511,31 @@ document.addEventListener('click',async e=>{
  if(error)alert('تعذر حفظ تقييم العميل: '+error.message);else{alert('تم حفظ تقييمك للعميل.');b.textContent='تم تقييم العميل';await loadCourierRatingSummary();}
  b.disabled=false;
 });
+const courierShiftStatusLabels={pending_counterpart:'بانتظار موافقة المندوب الآخر',pending_admin:'بانتظار اعتماد الإدارة',approved:'تمت الموافقة',rejected:'مرفوض',cancelled:'ملغي'};
+const courierShiftTypeLabels={extra_shift:'وردية إضافية',swap_shift:'تبديل وردية'};
+async function loadCourierShiftRequests(){
+ const host=$('#courierShiftRequests');if(!host||!user)return;
+ const {data,error}=await db.rpc('list_my_courier_shift_requests');
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل طلبات الورديات: '+esc(error.message)+'</div>';return;}
+ host.innerHTML=(data||[]).map(x=>'<article class="task"><div class="top"><strong>'+esc(courierShiftTypeLabels[x.request_type]||x.request_type)+'</strong><span class="pill">'+esc(courierShiftStatusLabels[x.status]||x.status)+'</span></div><p>'+esc(new Date(x.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.ends_at).toLocaleTimeString('ar-EG'))+'</p><p class="muted">'+esc(x.note||'')+' '+esc(x.review_note||'')+'</p>'+(x.is_counterpart&&x.status==='pending_counterpart'?'<div class="actions"><button type="button" data-shift-response="true" data-id="'+esc(x.request_id)+'">موافقة</button><button type="button" class="light" data-shift-response="false" data-id="'+esc(x.request_id)+'">رفض</button></div>':'')+'</article>').join('')||'<p class="muted">لا توجد طلبات ورديات حاليًا.</p>';
+}
+$('#courierShiftRequestType')?.addEventListener('change',()=>$('#courierShiftCounterpartField').classList.toggle('hidden',$('#courierShiftRequestType').value!=='swap_shift'));
+$('#courierShiftRequestForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const date=$('#courierShiftDate').value,start=$('#courierShiftStart').value,end=$('#courierShiftEnd').value;
+ if(!date||!start||!end){alert('حدد تاريخ ووقت الوردية.');return;}
+ const startAt=new Date(date+'T'+start),endAt=new Date(date+'T'+end);
+ if(endAt<=startAt)endAt.setDate(endAt.getDate()+1);
+ if(endAt-startAt>16*60*60*1000){alert('الوردية لا يمكن أن تتجاوز 16 ساعة.');return;}
+ const type=$('#courierShiftRequestType').value,b=$('#courierShiftSubmit');b.disabled=true;
+ const {error}=await db.rpc('create_courier_shift_request',{p_source:orgs.length?'company':'platform',p_organization_id:orgs[0]?.id||null,p_request_type:type,p_starts_at:startAt.toISOString(),p_ends_at:endAt.toISOString(),p_counterpart_email:type==='swap_shift'?$('#courierShiftCounterpartEmail').value.trim():null,p_note:$('#courierShiftNote').value.trim()});
+ if(error)alert('تعذر إرسال الطلب: '+error.message);else{e.currentTarget.reset();$('#courierShiftCounterpartField').classList.add('hidden');alert(type==='swap_shift'?'تم إرسال طلب التبديل للمندوب الآخر. بعد موافقته يذهب للإدارة.':'تم إرسال طلب الوردية الإضافية للإدارة للمراجعة.');await loadCourierShiftRequests();}
+ b.disabled=false;
+});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-shift-response]');if(!b)return;
+ const {error}=await db.rpc('respond_courier_shift_swap',{p_request_id:b.dataset.id,p_accept:b.dataset.shiftResponse==='true'});
+ if(error)alert('تعذر الرد على طلب التبديل: '+error.message);else await loadCourierShiftRequests();
+});
 async function loadCourierOrderEarnings(){
  const isCompany=orgs.length>0,host=document.getElementById(isCompany?'courierOrderEarnings':'freeCourierOrderEarnings');
  if(!host||!user)return;
@@ -625,7 +664,7 @@ async function loadOrgs(){
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
- await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings()]);
+ await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
   authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
