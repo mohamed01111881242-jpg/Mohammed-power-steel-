@@ -289,6 +289,7 @@ footer{color:#819087}
  </section>
 </div>
 <div class="exec-panel"><div class="section-head"><div><h3>تنبيهات الطوارئ SOS</h3><p class="muted">تنبيهات مباشرة من المندوبين مع الموقع الجغرافي وإجراءات المتابعة.</p></div><button type="button" class="btn-light" id="adminCourierSosRefresh">تحديث التنبيهات</button></div><div id="adminCourierSosAlerts" class="list"><div class="empty">جارٍ تحميل تنبيهات الطوارئ...</div></div></div>
+<div class="exec-panel"><div class="section-head"><div><h3>طلبات الورديات والتبديل</h3><p class="muted">اعتماد الورديات الإضافية وطلبات التبديل بعد موافقة المندوب الآخر.</p></div><button type="button" class="btn-light" id="adminCourierShiftRefresh">تحديث طلبات الورديات</button></div><div id="adminCourierShiftRequests" class="list"><div class="empty">جارٍ تحميل طلبات الورديات...</div></div></div>
 </div></section>
 <section class="page" id="marketPromotions">
 <div class="section-head"><h2>إدارة إعلانات وعروض السوق</h2><button class="btn-light" id="refreshMarketPromotions" type="button">تحديث القائمة</button></div>
@@ -1417,12 +1418,27 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')load();
    if(bh)bh.innerHTML=be?empty('تعذر تحميل الحجوزات: '+be.message):(bookings||[]).map(b=>'<article class="item"><div><strong>'+esc(b.title)+'</strong><p class="muted">'+esc(b.city)+' · '+esc(b.area)+' · '+esc(b.status)+'</p><p class="muted">'+fmtDate(b.starts_at)+' — '+fmtDate(b.ends_at)+' · طلبات تقديم: '+Number(b.applications_count||0)+' · اعتراضات: '+Number(b.open_incidents||0)+'</p></div><span class="pill">'+esc(b.requester_kind)+'</span></article>').join('')||empty('لا توجد حجوزات مندوب مؤقت.');
    const ih=$('#adminTempCourierIncidents');
    if(ih)ih.innerHTML=ie?empty('تعذر تحميل الاعتراضات: '+ie.message):(incidents||[]).map(i=>'<article class="item"><div><strong>'+esc(i.title)+' — '+esc(i.incident_type)+'</strong><p class="muted">'+esc(i.description)+' · '+esc(i.city)+' / '+esc(i.area)+'</p><p class="muted">حالة الحجز: '+esc(i.booking_status)+' · '+fmtDate(i.created_at)+'</p></div><div class="actions"><button data-incident-decision="resume" data-id="'+esc(i.incident_id)+'">استكمال</button><button class="btn-light" data-incident-decision="complete" data-id="'+esc(i.incident_id)+'">إغلاق كمكتمل</button><button class="btn-light" data-incident-decision="cancel" data-id="'+esc(i.incident_id)+'">إلغاء</button><button class="btn-light" data-incident-decision="reject" data-id="'+esc(i.incident_id)+'">رفض الاعتراض</button></div></article>').join('')||empty('لا توجد اعتراضات مفتوحة.');
-   await Promise.all([loadSupportTickets(),loadCourierSosAlerts()]);
+   await Promise.all([loadSupportTickets(),loadCourierSosAlerts(),loadCourierShiftRequests()]);
    msg('آخر تحديث: '+new Date().toLocaleTimeString('ar-EG'));
   }catch(e){msg('فشل تحميل أدوات الإدارة: '+(e.message||e),true);if($('#adminCourierWorkspace'))$('#adminCourierWorkspace').classList.remove('hidden');}
   finally{busy=false;}
  }
 
+async function loadCourierShiftRequests(){
+ const host=$('#adminCourierShiftRequests');if(!host)return;
+ const {data,error}=await db.rpc('admin_list_courier_shift_requests',{p_status:'pending_admin'});
+ if(error){host.innerHTML=empty('تعذر تحميل طلبات الورديات: '+error.message);return;}
+ host.innerHTML=(data||[]).map(x=>'<article class="item"><div><strong>'+(x.request_type==='swap_shift'?'تبديل وردية':'وردية إضافية')+'</strong><p class="muted">'+esc(x.requester_email)+' '+(x.counterpart_email?' ↔ '+esc(x.counterpart_email):'')+' · '+esc(x.organization_name||'معارف الحر')+'</p><p>'+fmtDate(x.starts_at)+' — '+fmtDate(x.ends_at)+'</p><p class="muted">'+esc(x.note||'')+'</p></div><div class="actions"><button type="button" data-shift-admin-decision="approved" data-id="'+esc(x.request_id)+'">اعتماد</button><button type="button" class="btn-light" data-shift-admin-decision="rejected" data-id="'+esc(x.request_id)+'">رفض</button></div></article>').join('')||empty('لا توجد طلبات ورديات بانتظار الاعتماد.');
+}
+$('#adminCourierShiftRefresh')?.addEventListener('click',loadCourierShiftRequests);
+$('#adminCourierShiftRequests')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-shift-admin-decision]');if(!b)return;
+ const note=prompt('ملاحظة قرار الإدارة (اختياري):')||'';
+ if(!confirm(b.dataset.shiftAdminDecision==='approved'?'اعتماد طلب الوردية؟':'رفض طلب الوردية؟'))return;
+ b.disabled=true;
+ const {error}=await db.rpc('admin_review_courier_shift_request',{p_request_id:b.dataset.id,p_decision:b.dataset.shiftAdminDecision,p_note:note});
+ if(error)alert('تعذر تحديث طلب الوردية: '+error.message);else await loadCourierShiftRequests();
+});
 async function loadCourierSosAlerts(){
  const host=$('#adminCourierSosAlerts');if(!host)return;
  const {data,error}=await db.rpc('admin_list_courier_sos_alerts',{p_open_only:true});
