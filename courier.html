@@ -260,6 +260,7 @@ footer{color:#819087}
 <div class="courier-sections">
 <section class="card" id="courier-status"><h3>حالة العمل والموقع</h3><div class="field"><label>شركة التوصيل</label><select id="orgSelect"></select></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><button type="button" class="light" id="companyBackgroundPermission">ضبط صلاحية الموقع بالخلفية</button><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
 <section class="card" id="courier-report"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
+<section class="card" id="courier-demand"><h3>🧠 مؤشر الطلب الذكي</h3><p class="muted">تحليل فعلي لحجم طلبات التوصيل المسجلة خلال آخر 30 يومًا، حسب المناطق وساعات الذروة. الأرقام تاريخية وليست ضمانًا لطلبات مستقبلية.</p><div id="courierDemandInsights" class="grid"><div class="empty">جارٍ تحليل بيانات الطلبات...</div></div><button type="button" class="light" id="refreshCourierDemand">تحديث تحليل الطلب</button></section>
 <section class="card" id="courier-hours"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
 <section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
 <section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="courierRatingSummary" class="notice">جارٍ تحميل تقييمات العملاء...</div><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
@@ -495,6 +496,18 @@ document.addEventListener('click',async e=>{
  if(error)alert('تعذر حفظ تقييم العميل: '+error.message);else{alert('تم حفظ تقييمك للعميل.');b.textContent='تم تقييم العميل';await loadCourierRatingSummary();}
  b.disabled=false;
 });
+async function loadCourierDemandInsights(){
+ const host=$('#courierDemandInsights');if(!host||!user)return;
+ host.innerHTML='<div class="empty">جارٍ تحليل الطلبات المسجلة...</div>';
+ const {data,error}=await db.rpc('get_my_courier_demand_insights');
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل تحليل الطلب: '+esc(error.message)+'</div>';return;}
+ const areas=data?.top_areas||[],hours=data?.peak_hours||[];
+ host.innerHTML='<div class="card"><span class="muted">طلبات آخر 30 يومًا</span><div class="stat">'+Number(data?.total_orders||0).toLocaleString('ar-EG')+'</div><small class="muted">متوسط يومي: '+Number(data?.daily_average||0).toLocaleString('ar-EG')+'</small></div>'+
+ '<div class="card"><strong>أعلى المناطق طلبًا</strong>'+(areas.length?'<ol>'+areas.map(x=>'<li>'+esc(x.area)+' — '+Number(x.orders).toLocaleString('ar-EG')+' طلب</li>').join('')+'</ol>':'<p class="muted">لا توجد بيانات كافية حتى الآن.</p>')+'</div>'+
+ '<div class="card"><strong>ساعات الذروة المسجلة</strong>'+(hours.length?'<ol>'+hours.map(x=>'<li>'+esc(x.hour)+' — '+Number(x.orders).toLocaleString('ar-EG')+' طلب</li>').join('')+'</ol>':'<p class="muted">لا توجد بيانات كافية حتى الآن.</p>')+'</div>'+
+ '<p class="muted">'+esc(data?.note||'تحليل مبني على البيانات المسجلة فقط.')+'</p>';
+}
+$('#refreshCourierDemand')?.addEventListener('click',loadCourierDemandInsights);
 async function loadCourierAiReport(){
  const host=$('#courierAiReport');if(!host||!user)return;
  host.innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';
@@ -601,7 +614,7 @@ async function loadOrgs(){
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
- await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary()]);
+ await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights()]);
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
   authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
