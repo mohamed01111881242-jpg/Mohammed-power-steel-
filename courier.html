@@ -1676,9 +1676,21 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
   const target=document.getElementById(id);if(target){target.hidden=false;target.scrollIntoView({behavior:'smooth',block:'start'});}
  }
  sections.forEach(s=>{if(s.id!=='courier-status'&&s.id!=='courier-tasks')s.hidden=true;});
- toggle?.addEventListener('click',()=>{sidebar?.classList.toggle('open');});
- sidebar?.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(sections.some(s=>s.id===id)){e.preventDefault();showSection(id);}});
- document.addEventListener('keydown',e=>{if(e.key==='Escape')sidebar?.classList.remove('open');});
+ toggle?.addEventListener('click',()=>{
+  const opened=sidebar?.classList.toggle('open')||false;
+  toggle?.setAttribute('aria-expanded',String(opened));
+ });
+ sidebar?.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(sections.some(s=>s.id===id)){e.preventDefault();showSection(id);toggle?.setAttribute('aria-expanded','false');}});
+ document.addEventListener('click',e=>{
+  if(!sidebar?.classList.contains('open'))return;
+  if(sidebar.contains(e.target)||toggle?.contains(e.target))return;
+  sidebar.classList.remove('open');toggle?.setAttribute('aria-expanded','false');
+ });
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&sidebar?.classList.contains('open')){
+   sidebar.classList.remove('open');toggle?.setAttribute('aria-expanded','false');toggle?.focus();
+  }
+ });
 })();
 </script>
 
