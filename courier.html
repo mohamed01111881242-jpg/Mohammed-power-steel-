@@ -217,7 +217,7 @@ footer{color:#819087}
    <div class="actions"><button type="submit">إرسال طلب الإجازة / الإيقاف</button></div>
   </form><div id="freeCourierLeaveHistory" class="list"></div>
   <h4>مهام معارف المسندة إليك</h4><div id="freeCourierTasks" class="grid"><div class="empty">لا توجد مهام حاليًا.</div></div>
-  <section class="task" id="freeCourierWallet"><h4>محفظة مندوب معارف</h4><div id="freeCourierWalletSummary" class="grid"><div class="empty">جارٍ تحميل المحفظة...</div></div>
+  <section class="task" id="freeCourierWallet"><h4>محفظة مندوب معارف</h4><div id="freeCourierWalletSummary" class="grid"><div class="empty">جارٍ تحميل المحفظة...</div></div><div id="freeCourierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div>
    <form id="freeCourierPayoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="freeCourierPayoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="freeCourierPayoutNote" maxlength="300"></label><div class="actions"><button type="submit">طلب سحب المستحقات</button></div></form>
    <div id="freeCourierPayoutHistory" class="list"></div><div id="freeCourierWalletEntries" class="list"></div>
    <p class="muted">تُضاف المستحقات بعد مراجعة الإدارة. طلب السحب يمر بالموافقة ثم تسجيل الصرف؛ لا يوجد تحويل إلكتروني تلقائي حاليًا.</p>
@@ -279,7 +279,7 @@ footer{color:#819087}
  </section>
 </section>
 <section class="card" id="courier-membership-code"><h3>كود عضويتي في الشركة</h3><div id="courierMembershipCode" class="notice">جارٍ تحميل كود العضوية...</div></section>
-<section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><form id="payoutForm" class="grid"><label class="field">كود الموظف الخاص بك<input id="payoutMemberCode" required maxlength="20" autocomplete="off" placeholder="مثال: MRF-XXXXXXXXXX"></label><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><p class="muted">استخدم كود العضوية الذي ظهر لك بعد قبول الشركة لطلبك.</p><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
+<section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><div id="courierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div><form id="payoutForm" class="grid"><label class="field">كود الموظف الخاص بك<input id="payoutMemberCode" required maxlength="20" autocomplete="off" placeholder="مثال: MRF-XXXXXXXXXX"></label><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><p class="muted">استخدم كود العضوية الذي ظهر لك بعد قبول الشركة لطلبك.</p><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
 <section class="card" id="courier-campaigns"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
 <section class="card" id="courier-leave"><h3>طلب إجازة أو إيقاف مؤقت</h3><form id="leaveForm" class="grid">
 <label class="field">نوع الطلب<select id="leaveType"><option value="planned_leave">إجازة مخططة</option><option value="emergency_leave">إجازة طارئة</option><option value="temporary_pause">إيقاف مؤقت</option></select></label>
@@ -497,6 +497,16 @@ document.addEventListener('click',async e=>{
  if(error)alert('تعذر حفظ تقييم العميل: '+error.message);else{alert('تم حفظ تقييمك للعميل.');b.textContent='تم تقييم العميل';await loadCourierRatingSummary();}
  b.disabled=false;
 });
+async function loadCourierOrderEarnings(){
+ const isCompany=orgs.length>0,host=document.getElementById(isCompany?'courierOrderEarnings':'freeCourierOrderEarnings');
+ if(!host||!user)return;
+ if(!isCompany&&!freeCourierProfile){host.innerHTML='<p class="muted">يظهر تفصيل الأرباح بعد اعتماد ملف المندوب الحر أو ربط حسابك بشركة.</p>';return;}
+ host.innerHTML='<p class="muted">جارٍ حساب صافي المستحقات لكل طلب...</p>';
+ const {data,error}=await db.rpc('get_my_courier_earnings_by_order',{p_organization_id:isCompany?orgs[0].id:null});
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل صافي الأرباح: '+esc(error.message)+'</div>';return;}
+ const rows=data?.orders||[];
+ host.innerHTML='<h4>صافي ربح كل طلب</h4>'+(rows.length?rows.map(x=>'<article class="task"><strong>'+esc(x.title||'طلب توصيل')+'</strong><p class="muted">'+esc(x.city||'منطقة غير محددة')+' · '+(x.last_entry_at?esc(new Date(x.last_entry_at).toLocaleDateString('ar-EG')):'')+'</p><div class="grid"><span>المستحق: '+Number(x.earned||0).toFixed(2)+' ج</span><span>الخصومات: '+Number(x.deductions||0).toFixed(2)+' ج</span><strong>الصافي: '+Number(x.net||0).toFixed(2)+' ج</strong><span>معلق للمراجعة: '+Number(x.pending||0).toFixed(2)+' ج</span></div></article>').join(''):'<p class="muted">لا توجد حركات مالية مرتبطة بطلبات مكتملة حتى الآن.</p>')+'<p class="muted">'+esc(data?.note||'الصافي محسوب من الحركات المسجلة فقط.')+'</p>';
+}
 async function loadCourierDemandInsights(){
  const host=$('#courierDemandInsights');if(!host||!user)return;
  host.innerHTML='<div class="empty">جارٍ تحليل الطلبات المسجلة...</div>';
@@ -615,7 +625,7 @@ async function loadOrgs(){
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
- await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights()]);
+ await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings()]);
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
   authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
