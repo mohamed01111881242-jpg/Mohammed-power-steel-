@@ -31,7 +31,7 @@ button:active:not(:disabled){transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,.card{transition:none}}
 
 
-.courier-route-steps{margin-top:10px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf9}.courier-route-steps ol{margin:8px 0 0;padding-inline-start:22px}.courier-route-steps li{padding:5px 0;line-height:1.6}.courier-route-steps small{color:#63756b}\n.courier-proof-dialog{width:min(94vw,520px);max-height:90vh;overflow:auto;border:0;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0005}.courier-proof-dialog::backdrop{background:#07150f99}.courier-proof-dialog h3{margin-top:0}.courier-proof-dialog canvas{display:block;width:100%;height:150px;border:2px dashed #9aafa2;border-radius:12px;background:#fff;touch-action:none}.courier-proof-dialog .actions{display:flex;gap:8px;margin-top:10px}.courier-proof-dialog .actions button{flex:1}\n/* Courier workspace navigation */
+.courier-sos-button{background:#b42318!important;color:#fff!important;border:1px solid #8f1d16!important}\n.courier-route-steps{margin-top:10px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf9}.courier-route-steps ol{margin:8px 0 0;padding-inline-start:22px}.courier-route-steps li{padding:5px 0;line-height:1.6}.courier-route-steps small{color:#63756b}\n.courier-proof-dialog{width:min(94vw,520px);max-height:90vh;overflow:auto;border:0;border-radius:18px;padding:18px;box-shadow:0 18px 60px #0005}.courier-proof-dialog::backdrop{background:#07150f99}.courier-proof-dialog h3{margin-top:0}.courier-proof-dialog canvas{display:block;width:100%;height:150px;border:2px dashed #9aafa2;border-radius:12px;background:#fff;touch-action:none}.courier-proof-dialog .actions{display:flex;gap:8px;margin-top:10px}.courier-proof-dialog .actions button{flex:1}\n/* Courier workspace navigation */
 .courier-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start;direction:rtl}
 .courier-sidebar{position:sticky;top:12px;display:flex;flex-direction:column;gap:7px;background:#102f25;color:#fff;border-radius:16px;padding:13px;max-height:calc(100vh - 28px);overflow:auto}
 .courier-sidebar strong{padding:7px 9px;color:#d9eee2}
@@ -238,7 +238,7 @@ footer{color:#819087}
  <div class="courier-command-actions"><button type="button" id="courierCommandGoTasks">اذهب إلى مهامي</button><button type="button" class="light" id="courierCommandGoWallet">افتح المحفظة</button></div>
 </section>
 <section class="courier-map-first" id="courierMapPanel">
- <div class="courier-map-head"><div><h3>الخريطة المباشرة</h3><small id="courierPrimaryMapCaption">يظهر موقعك الحالي هنا، وتظهر نقطة الطلب والمسار عند وصول مهمة.</small></div><button type="button" class="light" id="courierLocateMe">موقعي الآن</button></div>
+ <div class="courier-map-head"><div><h3>الخريطة المباشرة</h3><small id="courierPrimaryMapCaption">يظهر موقعك الحالي هنا، وتظهر نقطة الطلب والمسار عند وصول مهمة.</small></div><div class="actions"><button type="button" class="light" id="courierLocateMe">موقعي الآن</button><button type="button" class="courier-sos-button" id="courierSOS">SOS طوارئ</button></div></div>
  <div id="courierPrimaryMap" aria-label="خريطة المندوب والطلبات"></div>
  <div class="courier-route-summary" id="courierPrimaryRouteInfo"><span>📍 جارٍ تحديد موقعك...</span></div>
  <div id="courierRouteSteps" class="courier-route-steps" aria-live="polite"></div>
@@ -436,6 +436,17 @@ $('#saveCourierHours').addEventListener('click',async()=>{
  $('#courierHoursStatus').textContent=error?'تعذر حفظ جدولك: '+error.message:'تم حفظ '+data+' أيام من جدول عملك.';
 });
 $('#orgSelect').addEventListener('change',loadCourierHours);
+document.getElementById('courierSOS')?.addEventListener('click',async()=>{
+ if(!user){alert('سجّل الدخول أولًا.');return;}
+ if(!confirm('هل تريد إرسال تنبيه طوارئ إلى إدارة معارف مع مشاركة موقعك الحالي؟ استخدمه عند وجود خطر أو حادث حقيقي.'))return;
+ const details=prompt('اكتب وصفًا مختصرًا للموقف (اختياري):')||'طلب مساعدة عاجلة من المندوب';
+ try{
+  const pos=await getLocation(),source=orgs.length?'company':'platform',organizationId=orgs[0]?.id||null;
+  const {data,error}=await db.rpc('create_courier_sos_alert',{p_source:source,p_organization_id:organizationId,p_latitude:pos.lat,p_longitude:pos.lng,p_details:details});
+  if(error)throw error;
+  alert('تم إرسال تنبيه الطوارئ إلى إدارة معارف مع موقعك. إذا كان هناك خطر مباشر، اتصل بخدمات الطوارئ المحلية أيضًا.');
+ }catch(e){alert('تعذر إرسال تنبيه الطوارئ: '+(e.message||'تأكد من تفعيل الموقع وحالة اعتماد حسابك.'));}
+});
 let currentCourierSupportTicket=null;
 const courierSupportStates={open:'مفتوح',in_progress:'قيد المعالجة',waiting_courier:'بانتظار ردك',resolved:'تم الحل',closed:'مغلق'};
 const courierSupportCategories={payment:'المستحقات',task:'المهام',account:'الحساب',safety:'السلامة',technical:'مشكلة فنية',other:'أخرى'};
