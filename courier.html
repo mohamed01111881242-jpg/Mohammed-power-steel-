@@ -1105,16 +1105,15 @@ function queueCourierOfflineAction(source,assignmentId,status){
 async function flushCourierOfflineQueue(){
  if(!user||!navigator.onLine)return;
  let rows=readCourierOfflineQueue();if(!rows.length){updateCourierOfflineQueueStatus();return;}
- const failed=[];
- for(const item of rows){
-  const rpc=item.source==='company'?'update_delivery_assignment_status':'update_platform_delivery_status';
+ let remaining=[];
+ for(let i=0;i<rows.length;i++){
+  const item=rows[i],rpc=item.source==='company'?'update_delivery_assignment_status':'update_platform_delivery_status';
   const args=item.source==='company'?{p_assignment_id:item.assignmentId,p_new_status:item.status}:{p_assignment_id:item.assignmentId,p_next_status:item.status};
   const {error}=await db.rpc(rpc,args);
-  if(error)failed.push({item,message:error.message});
+  if(error){remaining=rows.slice(i);break;}
  }
- const failedKeys=new Set(failed.map(x=>x.item.source+':'+x.item.assignmentId));
- writeCourierOfflineQueue(rows.filter(x=>failedKeys.has(x.source+':'+x.assignmentId)));
- if(failed.length)alert('تعذر مزامنة '+failed.length+' تحديث. افتح قائمة المهام وراجع الحالة يدويًا؛ ربما تغيّرت حالة المهمة على الخادم.');
+ writeCourierOfflineQueue(remaining);
+ if(remaining.length)alert('تعذر مزامنة بعض التحديثات. احتفظنا بها على الجهاز؛ افتح قائمة المهام وراجع الحالة قبل المحاولة مرة أخرى.');
  else{alert('تمت مزامنة تحديثات المهام المحفوظة بعد عودة الإنترنت.');await Promise.all([loadTasks(),loadFreeCourierTasks()]);}
 }
 window.addEventListener('online',flushCourierOfflineQueue);
