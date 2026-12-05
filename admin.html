@@ -1455,6 +1455,11 @@ $('#adminCourierSosAlerts')?.addEventListener('click',async e=>{
  if(error)alert('تعذر تحديث التنبيه: '+error.message);else await loadCourierSosAlerts();
 });
 let selectedSupportTicket=null,supportPollTimer=null,supportLoading=false,supportLastCount=0;
+function adminSupportDraftKey(ticketId){return 'maaref_admin_support_draft_'+String(ticketId||'new');}
+function saveAdminSupportDraft(){
+ const field=$('#adminCourierSupportReply');if(!field||!selectedSupportTicket)return;
+ try{const value=field.value||'';if(value.trim())localStorage.setItem(adminSupportDraftKey(selectedSupportTicket),value);else localStorage.removeItem(adminSupportDraftKey(selectedSupportTicket));}catch(_){}
+}
 const supportStatusLabels={open:'مفتوح',in_progress:'قيد المعالجة',waiting_courier:'بانتظار المندوب',resolved:'تم الحل',closed:'مغلق'};
 const supportCategoryLabels={payment:'المستحقات',task:'المهام',account:'الحساب',safety:'السلامة',technical:'مشكلة فنية',other:'أخرى'};
 async function loadSupportTickets(){
@@ -1479,6 +1484,7 @@ async function refreshAdminSupportThread(silent){
 }
 async function openSupportTicket(ticketId,subject,status){
  stopAdminSupportPolling();selectedSupportTicket=ticketId;supportLastCount=0;
+ try{$('#adminCourierSupportReply').value=localStorage.getItem(adminSupportDraftKey(ticketId))||'';}catch(_){$('#adminCourierSupportReply').value='';}
  $('#adminCourierSupportThread').style.display='block';$('#adminCourierSupportTitle').textContent=subject||'محادثة دعم';
  $('#adminCourierSupportStatus').value=['in_progress','waiting_courier','resolved','closed'].includes(status)?status:'in_progress';
  $('#adminCourierSupportMessages').innerHTML=empty('جارٍ تحميل المحادثة...');
@@ -1487,6 +1493,7 @@ async function openSupportTicket(ticketId,subject,status){
 }
 $('#adminCourierSupportRefresh')?.addEventListener('click',loadSupportTickets);
 $('#adminCourierSupportFilter')?.addEventListener('change',loadSupportTickets);
+$('#adminCourierSupportReply')?.addEventListener('input',saveAdminSupportDraft);
 $('#adminCourierSupportThreadRefresh')?.addEventListener('click',()=>refreshAdminSupportThread(false));
 $('#adminCourierSupportClose')?.addEventListener('click',()=>{$('#adminCourierSupportThread').style.display='none';selectedSupportTicket=null;stopAdminSupportPolling();});
 $('#adminCourierSupportTickets')?.addEventListener('click',e=>{const b=e.target.closest('[data-support-admin-open]');if(b)openSupportTicket(b.dataset.supportAdminOpen,b.dataset.subject,b.dataset.status);});
@@ -1497,7 +1504,8 @@ $('#adminCourierSupportReplyForm')?.addEventListener('submit',async e=>{
   const ticketId=selectedSupportTicket;
   const {error}=await db.rpc('admin_reply_courier_support_ticket',{p_ticket_id:ticketId,p_body:body,p_status:$('#adminCourierSupportStatus').value});
   if(error)throw error;
-  $('#adminCourierSupportReply').value='';await refreshAdminSupportThread(false);await loadSupportTickets();
+  $('#adminCourierSupportReply').value='';try{localStorage.removeItem(adminSupportDraftKey(ticketId));}catch(_){}
+  await refreshAdminSupportThread(false);await loadSupportTickets();
  }catch(error){alert('تعذر إرسال الرد: '+error.message);}
  finally{b.disabled=false;}
 });
