@@ -1028,7 +1028,7 @@ document.getElementById('courierProofForm')?.addEventListener('submit',async e=>
  const button=document.getElementById('submitCourierProof'),status=document.getElementById('proofStatus');
  const recipient=document.getElementById('proofRecipient').value.trim(),code=document.getElementById('proofCode').value.trim();
  const file=document.getElementById('proofPhoto').files?.[0],note=document.getElementById('proofNote').value.trim();
- const strokes=proofStrokes.filter(x=>x.length>1).slice(0,12);
+ const strokes=proofStrokes.filter(x=>x.length>1).slice(0,10).map(x=>x.length>18?x.filter((_,i)=>i%(Math.ceil(x.length/18))===0).slice(0,18):x);
  const total=strokes.reduce((n,x)=>n+x.length,0);
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){status.textContent='اختر صورة JPG أو PNG أو WebP لا تتجاوز 8 ميجابايت.';return;}
  if(!/^[0-9]{6}$/.test(code)){status.textContent='رمز التسليم يجب أن يتكون من 6 أرقام.';return;}
