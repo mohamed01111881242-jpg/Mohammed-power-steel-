@@ -22,9 +22,9 @@ begin
    and coalesce(r.status,'') not in ('cancelled','rejected')
   group by 1 order by count(*) desc limit 5
  ) q;
- select coalesce(jsonb_agg(jsonb_build_object('hour',lpad(q.hour::text,2,'0')||':00','orders',q.orders)),'[]'::jsonb) into v_hours
+ select coalesce(jsonb_agg(jsonb_build_object('hour',lpad(q.hour_of_day::text,2,'0')||':00','orders',q.orders)),'[]'::jsonb) into v_hours
  from (
-  select extract(hour from r.created_at at time zone 'Africa/Cairo')::int hour,count(*) orders
+  select extract(hour from (r.created_at at time zone 'Africa/Cairo'))::int as hour_of_day,count(*) orders
   from public.service_requests r
   where r.request_type='delivery' and r.created_at>=now()-interval '30 days'
    and coalesce(r.status,'') not in ('cancelled','rejected')
