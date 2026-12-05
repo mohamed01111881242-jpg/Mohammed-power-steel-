@@ -218,6 +218,34 @@ footer{color:#819087}
  #courierMapPanel #courier-support{margin-top:10px!important}
 }
 </style>
+<style>
+/* CLEAN COURIER HOME: map and live support only; sidebar items open isolated pages */
+#courierOperations.courier-layout{display:grid!important;grid-template-columns:235px minmax(0,1fr)!important;grid-template-rows:auto!important;gap:14px!important;align-items:start!important}
+#courierOperations>.courier-command{display:none!important}
+#courierOperations>#courierMapPanel{grid-column:2!important;grid-row:1!important;min-width:0!important;display:block!important;order:0!important}
+#courierOperations>#courierSidebar{grid-column:1!important;grid-row:1!important;position:sticky!important;top:12px!important;display:flex!important;max-height:calc(100vh - 24px)!important;min-height:0!important;overflow-y:auto!important;align-self:start!important}
+#courierOperations>.courier-sections{grid-column:2!important;grid-row:2!important;min-width:0!important}
+#courierOperations .courier-sections>section{display:none!important}
+#courierOperations .courier-sections>section[hidden]{display:none!important}
+#courierOperations .courier-sections>section.courier-section-active{display:block!important}
+#courierMapPanel #courier-support{display:block!important;margin:14px 0 0!important}
+#courierPrimaryMap{display:block!important;height:clamp(360px,50vh,590px)!important;min-height:340px!important}
+#courierOperations .courier-sidebar a[aria-current="page"]{background:#2a7652!important;border-right:3px solid #e2bd6c!important}
+.courier-page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #e4ece6}
+.courier-page-head strong{font-size:17px}.courier-page-head button{font-size:12px}
+#courierOperations>#courierMenuToggle{display:none!important}
+@media(max-width:760px){
+ #courierOperations.courier-layout{display:flex!important;flex-direction:column!important;gap:10px!important}
+ #courierOperations>#courierMapPanel{order:0!important;width:100%!important}
+ #courierPrimaryMap{height:42vh!important;min-height:300px!important}
+ #courierOperations>#courierMenuToggle{display:block!important;position:fixed!important;z-index:2400!important;right:12px!important;top:12px!important}
+ #courierOperations>#courierSidebar{display:none!important;position:fixed!important;z-index:2399!important;right:0!important;top:0!important;bottom:0!important;width:min(84vw,320px)!important;max-height:none!important;min-height:0!important;grid-column:auto!important;grid-row:auto!important;border-radius:0 0 0 18px!important;padding:70px 14px 18px!important;overflow:auto!important}
+ #courierOperations>#courierSidebar.open{display:flex!important}
+ #courierOperations>.courier-sections{order:1!important;width:100%!important;grid-column:auto!important;grid-row:auto!important}
+ #courierOperations .courier-sections>section.courier-section-active{display:block!important}
+ #courierMapPanel #courier-support{margin-top:10px!important}
+}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
@@ -806,7 +834,7 @@ async function loadOrgs(){
  orgs=memberships;updateCourierCommandHub();
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  const hasCompany=orgs.length>0;
- $('#courierOperations').classList.toggle('hidden',!hasCompany);
+ $('#courierOperations').classList.remove('hidden');
  $('#joinCompaniesPanel').classList.toggle('hidden',hasCompany);
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
@@ -1785,14 +1813,27 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
 })();
 </script>
 
-<script>/* COURIER PAGE NAVIGATION — map + support home, every tool in its own page */
+<script>/* COURIER PAGE NAVIGATION — map + support home, all other tools as pages */
 (()=>{
  const root=document.getElementById('courierOperations'),mapPanel=document.getElementById('courierMapPanel');
  const sidebar=document.getElementById('courierSidebar'),toggle=document.getElementById('courierMenuToggle');
- const pages=[...root.querySelectorAll('.courier-sections>section')],support=document.getElementById('courier-support');
- const command=root.querySelector('.courier-command'),status=document.getElementById('courier-status');
+ const pageHost=root.querySelector('.courier-sections');
+ const moveToPage=(id,title,element)=>{
+  if(!element)return null;
+  let page=document.getElementById(id);
+  if(!page){page=document.createElement('section');page.id=id;page.className='card';pageHost.appendChild(page);}
+  if(!page.querySelector(':scope > h3')){const h=document.createElement('h3');h.textContent=title;page.appendChild(h);}
+  if(element.parentElement!==page)page.appendChild(element);
+  if(!sidebar.querySelector('a[href="#'+id+'"]')){const a=document.createElement('a');a.href='#'+id;a.textContent=title;const before=sidebar.querySelector('button');sidebar.insertBefore(a,before||null);}
+  return page;
+ };
+ const job=moveToPage('courier-job-market-page','فرص العمل',document.getElementById('jobOrganizationsPanel'));
+ const join=moveToPage('courier-join-company-page','الانضمام إلى شركة',document.getElementById('joinCompaniesPanel'));
+ const free=moveToPage('courier-free-workspace-page','حساب المندوب الحر',document.getElementById('freeCourierWorkspace'));
+ const support=document.getElementById('courier-support'),command=root.querySelector('.courier-command'),status=document.getElementById('courier-status');
  if(support&&mapPanel&&support.parentElement!==mapPanel)mapPanel.appendChild(support);
  if(command&&status&&command.parentElement!==status)status.insertBefore(command,status.firstChild);
+ const pages=[...pageHost.querySelectorAll(':scope > section')];
  const titles=new Map(pages.map(p=>[p.id,p.querySelector('h3')?.textContent?.trim()||'صفحة المندوب']));
  function closeMenu(){sidebar?.classList.remove('open');toggle?.setAttribute('aria-expanded','false');}
  function homeSupport(){closeMenu();mapPanel?.scrollIntoView({behavior:'smooth',block:'start'});support?.scrollIntoView({behavior:'smooth',block:'start'});sidebar?.querySelectorAll('a[aria-current]').forEach(a=>a.removeAttribute('aria-current'));}
