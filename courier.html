@@ -109,7 +109,16 @@ footer{color:#819087}
 .courier-command-actions button.light{background:#ffffff18;color:#fff;border:1px solid #ffffff30}
 @media(max-width:760px){.courier-command{border-radius:16px;padding:15px}.courier-command-top{flex-direction:column}.courier-command-top h2{font-size:19px}.courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.courier-command-grid article{padding:9px}.courier-command-grid strong{font-size:13px}.courier-command-actions button{flex:1}}
 </style>
-</head>
+
+<style>
+#courierLiveConnectionBar{position:fixed;z-index:1200;left:12px;right:12px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #d8e6dc;border-radius:14px;background:rgba(255,255,255,.96);box-shadow:0 8px 28px #102f2420;backdrop-filter:blur(12px);font-size:12px}
+#courierLiveConnectionBar .state{display:flex;align-items:center;gap:7px;font-weight:700}
+#courierLiveConnectionBar .dot{width:9px;height:9px;border-radius:50%;background:#23965d;box-shadow:0 0 0 4px #23965d20}
+#courierLiveConnectionBar.offline .dot{background:#c94b3b;box-shadow:0 0 0 4px #c94b3b20}
+#courierLiveConnectionBar button{min-height:34px;padding:6px 11px;font-size:11px;white-space:nowrap}
+@media(min-width:761px){#courierLiveConnectionBar{left:auto;right:24px;width:360px}}
+@media(max-width:380px){#courierLiveConnectionBar{left:7px;right:7px;bottom:7px;padding:7px 9px}}
+</style></head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
 <section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">أنشئ حسابك مرة واحدة، ثم استعرض شركات التوصيل المتاحة وأرسل طلب الانضمام للشركة التي تناسبك.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button><button id="forgotCourierPassword" class="light" type="button">نسيت كلمة المرور؟</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
@@ -1287,4 +1296,21 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
 <!-- temporary booking Android bundle verified -->
 <!-- multi-day temporary booking bundle refreshed -->
 <!-- final temporary booking verification trigger -->
-<script src="./maaref-temp-courier.js"></script></body></html>
+<script src="./maaref-temp-courier.js"></script>
+<script>
+(()=>{
+ const bar=document.createElement('div');bar.id='courierLiveConnectionBar';
+ bar.innerHTML='<div class="state"><i class="dot"></i><span id="courierConnectionText">جارٍ فحص الاتصال...</span></div><button type="button" id="courierQuickRefresh">تحديث الطلبات ↻</button>';
+ document.body.appendChild(bar);
+ const textNode=bar.querySelector('#courierConnectionText');
+ function paint(){const online=navigator.onLine;bar.classList.toggle('offline',!online);textNode.textContent=online?'الاتصال بالإنترنت مستقر':'لا يوجد اتصال — الطلبات الجديدة لن تصل الآن';}
+ window.addEventListener('online',paint);window.addEventListener('offline',paint);paint();
+ bar.querySelector('#courierQuickRefresh').addEventListener('click',()=>{
+  if(!navigator.onLine){textNode.textContent='اتصل بالإنترنت أولًا ثم أعد التحديث';return;}
+  const refresh=document.getElementById('refreshTasks');
+  if(refresh){refresh.click();textNode.textContent='جارٍ تحديث الطلبات...';}
+  else{textNode.textContent='سجّل الدخول أولًا لتحديث الطلبات';}
+ });
+})();
+</script>
+</body></html>
