@@ -114,7 +114,8 @@ begin
  update public.service_requests set status='completed',updated_at=now() where id=v_request and status in ('open','in_progress');
  perform private.queue_maaref_notification(v_requester,'delivery_handoff_completed:'||p_assignment_id::text,'delivery_handoff',
   'تم تسليم طلبك بنجاح','تم تأكيد التسليم باسم '||trim(p_recipient_name)||' وتوثيق الموقع والوقت. شكرًا لاستخدامك معارف.',
-  'customer.html',jsonb_build_object('request_id',v_request,'assignment_id',p_assignment_id,'proof_id',v_proof,'recipient_name',trim(p_recipient_name)));
+  'customer.html?rate_delivery='||p_assignment_id::text||'&source='||p_source,
+  jsonb_build_object('request_id',v_request,'assignment_id',p_assignment_id,'proof_id',v_proof,'recipient_name',trim(p_recipient_name)));
  return jsonb_build_object('status','delivered','proof_id',v_proof,'verified_at',now());
 end
 $function$;
