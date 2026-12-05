@@ -678,7 +678,7 @@ async function platformCourierHeartbeat(){
 }
 
 async function requestCourierPasswordReset(){
- const email=$('#email').value.trim().toLowerCase();
+ const email=cleanCourierEmail($('#email').value);
  if(!email){authMsg('اكتب بريد حساب المندوب أولًا، ثم اضغط نسيت كلمة المرور.',true);$('#email').focus();return;}
  const button=$('#forgotCourierPassword');button.disabled=true;button.textContent='جارٍ إرسال الرابط...';
  try{
@@ -704,9 +704,10 @@ async function saveCourierRecoveredPassword(){
  }catch(e){$('#recoveryStatus').textContent='تعذر تحديث كلمة المرور: '+(e?.message||String(e));}
  finally{button.disabled=false;button.textContent='حفظ كلمة المرور الجديدة';}
 }
+function cleanCourierEmail(value){return String(value||'').normalize('NFKC').replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,'').trim().toLowerCase();}
 async function signInCourier(){
  if(!db){authMsg('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل التطبيق.',true);return;}
- const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;
+ const email=cleanCourierEmail($('#email').value),password=$('#password').value;
  if(!email||!password){authMsg('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}
  const button=$('#signInCourier');button.disabled=true;button.textContent='جارٍ الدخول...';
  authMsg('جارٍ تسجيل الدخول...');
@@ -873,7 +874,7 @@ document.addEventListener('click',async e=>{
 });
 async function signUpCourier(){
  if(!db){authMsg('تعذر الاتصال بخدمة التسجيل. تحقق من الإنترنت ثم أعد المحاولة.',true);return;}
- const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;
+ const email=cleanCourierEmail($('#email').value),password=$('#password').value;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){authMsg('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}
  const button=$('#signUpCourier');button.disabled=true;button.textContent='جارٍ إنشاء الحساب...';
  try{
