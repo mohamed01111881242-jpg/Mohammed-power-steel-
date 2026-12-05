@@ -34,7 +34,7 @@ create or replace function public.create_courier_support_ticket(
 ) returns uuid
 language plpgsql security definer set search_path=''
 as $$
-declare v_ticket uuid; v_org uuid;
+declare v_ticket uuid; v_org uuid; v_admin uuid;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول'; end if;
  if p_source not in ('company','platform') then raise exception 'نوع المندوب غير صالح'; end if;
@@ -56,6 +56,11 @@ begin
  values(auth.uid(),p_source,v_org,p_category,trim(p_subject)) returning id into v_ticket;
  insert into public.courier_support_messages(ticket_id,sender_user_id,sender_role,body)
  values(v_ticket,auth.uid(),'courier',trim(p_message));
+ for v_admin in select user_id from public.platform_admins loop
+  perform private.queue_maaref_notification(v_admin,'courier_support_new:'||v_ticket::text||':'||v_admin::text,'courier_support',
+   'طلب دعم جديد من مندوب','وصل طلب دعم جديد إلى مركز إدارة المناديب. افتح لوحة الإدارة لمراجعته.',
+   'admin.html#couriers',jsonb_build_object('ticket_id',v_ticket,'courier_user_id',auth.uid()));
+ end loop;
  return v_ticket;
 end;
 $$;
