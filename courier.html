@@ -190,6 +190,34 @@ footer{color:#819087}
 <style>
 .courier-support-unread{display:inline-block;margin-inline-start:7px;padding:2px 7px;border-radius:20px;background:#e2bd6c;color:#173b2b;font-size:10px;font-weight:800}
 </style>
+<style>
+/* CLEAN COURIER HOME: map and live support only; sidebar items open isolated pages */
+#courierOperations.courier-layout{display:grid!important;grid-template-columns:235px minmax(0,1fr)!important;grid-template-rows:auto!important;gap:14px!important;align-items:start!important}
+#courierOperations>.courier-command{display:none!important}
+#courierOperations>#courierMapPanel{grid-column:2!important;grid-row:1!important;min-width:0!important;display:block!important;order:0!important}
+#courierOperations>#courierSidebar{grid-column:1!important;grid-row:1!important;position:sticky!important;top:12px!important;display:flex!important;max-height:calc(100vh - 24px)!important;min-height:0!important;overflow-y:auto!important;align-self:start!important}
+#courierOperations>.courier-sections{grid-column:2!important;grid-row:2!important;min-width:0!important}
+#courierOperations .courier-sections>section{display:none!important}
+#courierOperations .courier-sections>section[hidden]{display:none!important}
+#courierOperations .courier-sections>section.courier-section-active{display:block!important}
+#courierMapPanel #courier-support{display:block!important;margin:14px 0 0!important}
+#courierPrimaryMap{display:block!important;height:clamp(360px,58vh,650px)!important;min-height:360px!important}
+#courierOperations .courier-sidebar a[aria-current="page"]{background:#2a7652!important;border-right:3px solid #e2bd6c!important}
+.courier-page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #e4ece6}
+.courier-page-head strong{font-size:17px}.courier-page-head button{font-size:12px}
+#courierOperations>#courierMenuToggle{display:none!important}
+@media(max-width:760px){
+ #courierOperations.courier-layout{display:flex!important;flex-direction:column!important;gap:10px!important}
+ #courierOperations>#courierMapPanel{order:0!important;width:100%!important}
+ #courierPrimaryMap{height:48vh!important;min-height:320px!important}
+ #courierOperations>#courierMenuToggle{display:block!important;position:fixed!important;z-index:2400!important;right:12px!important;top:12px!important}
+ #courierOperations>#courierSidebar{display:none!important;position:fixed!important;z-index:2399!important;right:0!important;top:0!important;bottom:0!important;width:min(84vw,320px)!important;max-height:none!important;min-height:0!important;grid-column:auto!important;grid-row:auto!important;border-radius:0 0 0 18px!important;padding:70px 14px 18px!important;overflow:auto!important}
+ #courierOperations>#courierSidebar.open{display:flex!important}
+ #courierOperations>.courier-sections{order:1!important;width:100%!important;grid-column:auto!important;grid-row:auto!important}
+ #courierOperations .courier-sections>section.courier-section-active{display:block!important}
+ #courierMapPanel #courier-support{margin-top:10px!important}
+}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
@@ -1757,33 +1785,35 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
 })();
 </script>
 
-<script>/* COURIER REBUILD — navigation */
+<script>/* COURIER PAGE NAVIGATION — map + support home, every tool in its own page */
 (()=>{
- const sidebar=document.getElementById('courierSidebar');
- const toggle=document.getElementById('courierMenuToggle');
- const sections=[...document.querySelectorAll('#courierOperations .courier-sections>section')];
- function showSection(id){
-  sections.forEach(s=>{const keep=s.id==='courier-status'||s.id==='courier-tasks';s.classList.toggle('courier-section-active',s.id===id);s.hidden=!(keep||s.id===id);});
-  sidebar?.querySelectorAll('a[href^="#"]').forEach(a=>{const active=a.getAttribute('href')==='#'+id;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  sidebar?.classList.remove('open');
-  const target=document.getElementById(id);if(target){target.hidden=false;target.scrollIntoView({behavior:'smooth',block:'start'});}
+ const root=document.getElementById('courierOperations'),mapPanel=document.getElementById('courierMapPanel');
+ const sidebar=document.getElementById('courierSidebar'),toggle=document.getElementById('courierMenuToggle');
+ const pages=[...root.querySelectorAll('.courier-sections>section')],support=document.getElementById('courier-support');
+ const command=root.querySelector('.courier-command'),status=document.getElementById('courier-status');
+ if(support&&mapPanel&&support.parentElement!==mapPanel)mapPanel.appendChild(support);
+ if(command&&status&&command.parentElement!==status)status.insertBefore(command,status.firstChild);
+ const titles=new Map(pages.map(p=>[p.id,p.querySelector('h3')?.textContent?.trim()||'صفحة المندوب']));
+ function closeMenu(){sidebar?.classList.remove('open');toggle?.setAttribute('aria-expanded','false');}
+ function homeSupport(){closeMenu();mapPanel?.scrollIntoView({behavior:'smooth',block:'start'});support?.scrollIntoView({behavior:'smooth',block:'start'});sidebar?.querySelectorAll('a[aria-current]').forEach(a=>a.removeAttribute('aria-current'));}
+ function showPage(id){
+  const page=pages.find(p=>p.id===id);if(!page)return;
+  pages.forEach(p=>{p.hidden=p!==page;p.classList.toggle('courier-section-active',p===page);});
+  sidebar?.querySelectorAll('a[href^="#"]').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  let head=page.querySelector(':scope > .courier-page-head');
+  if(!head){head=document.createElement('div');head.className='courier-page-head';const title=document.createElement('strong');title.textContent=titles.get(id)||'صفحة المندوب';const back=document.createElement('button');back.type='button';back.className='light';back.textContent='العودة للخريطة والدعم';back.addEventListener('click',homeSupport);head.append(title,back);page.insertBefore(head,page.firstChild);}
+  closeMenu();page.scrollIntoView({behavior:'smooth',block:'start'});if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
  }
- sections.forEach(s=>{if(s.id!=='courier-status'&&s.id!=='courier-tasks')s.hidden=true;});
- toggle?.addEventListener('click',()=>{
-  const opened=sidebar?.classList.toggle('open')||false;
-  toggle?.setAttribute('aria-expanded',String(opened));
- });
- sidebar?.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(sections.some(s=>s.id===id)){e.preventDefault();showSection(id);toggle?.setAttribute('aria-expanded','false');}});
- document.addEventListener('click',e=>{
-  if(!sidebar?.classList.contains('open'))return;
-  if(sidebar.contains(e.target)||toggle?.contains(e.target))return;
-  sidebar.classList.remove('open');toggle?.setAttribute('aria-expanded','false');
- });
- document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&sidebar?.classList.contains('open')){
-   sidebar.classList.remove('open');toggle?.setAttribute('aria-expanded','false');toggle?.focus();
-  }
- });
+ pages.forEach(p=>{p.hidden=true;p.classList.remove('courier-section-active');});
+ sidebar?.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+  const id=a.getAttribute('href').slice(1);if(id==='courier-support'){e.preventDefault();homeSupport();return;}
+  if(pages.some(p=>p.id===id)){e.preventDefault();showPage(id);}
+ }));
+ toggle?.addEventListener('click',()=>{const open=sidebar?.classList.toggle('open')||false;toggle?.setAttribute('aria-expanded',String(open));});
+ document.addEventListener('click',e=>{if(!sidebar?.classList.contains('open')||sidebar.contains(e.target)||toggle?.contains(e.target))return;closeMenu();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+ window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id==='courier-support'){homeSupport();return;}if(pages.some(p=>p.id===id))showPage(id);});
+ const initial=location.hash.slice(1);if(pages.some(p=>p.id===initial))showPage(initial);else homeSupport();
 })();
 </script>
 
