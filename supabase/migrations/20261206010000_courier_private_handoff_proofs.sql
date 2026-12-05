@@ -64,7 +64,7 @@ set search_path to 'public','auth','private','extensions','storage','pg_temp'
 as $function$
 declare
  v_request uuid;v_courier uuid;v_status text;v_requester uuid;
- v_code public.delivery_handoff_codes%rowtype;v_proof uuid;
+ v_code public.delivery_handoff_codes%rowtype;v_proof uuid;v_signature jsonb;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول'; end if;
  if length(trim(coalesce(p_recipient_name,'')))<2 then raise exception 'أدخل اسم مستلم الطرد'; end if;
@@ -80,10 +80,50 @@ begin
  if v_courier is distinct from auth.uid() or v_status<>'heading_to_customer' then
   raise exception 'هذه المهمة ليست في حالة تسمح بتأكيد التسليم';
  end if;
- if p_photo_url is not null and (
-   p_photo_url !~ ('^'||auth.uid()::text||'/'||p_assignment_id::text||'/[A-Za-z0-9._-]+$')
-   or not exists(select 1 from storage.objects where bucket_id='courier-handoff-proofs' and name=p_photo_url)
- ) then raise exception 'صورة الإثبات غير موجودة أو لا تخص هذه المهمة'; end if;
+ if p_photo_url is null or p_photo_url !~ ('^'||auth.uid()::text||'/'||p_assignment_id::text||'/[A-Za-z0-9._-]+
+ select created_by into v_requester from public.service_requests where id=v_request and request_type='delivery';
+ select * into v_code from public.delivery_handoff_codes
+ where assignment_source=p_source and assignment_id=p_assignment_id and courier_user_id=auth.uid() for update;
+ if not found or v_code.used_at is not null or v_code.expires_at<=now() then
+  raise exception 'رمز التسليم غير موجود أو منتهي؛ اطلب رمزًا جديدًا من العميل';
+ end if;
+ if v_code.requester_user_id is distinct from v_requester
+   or v_code.code_hash<>encode(extensions.digest(p_confirmation_code,'sha256'),'hex') then
+  raise exception 'رمز التسليم غير صحيح';
+ end if;
+ insert into public.delivery_handoff_proofs(
+  assignment_source,assignment_id,delivery_request_id,courier_user_id,requester_user_id,
+  recipient_name,proof_photo_url,signature_text,note,latitude,longitude
+ ) values(
+  p_source,p_assignment_id,v_request,auth.uid(),v_requester,trim(p_recipient_name),
+  p_photo_url,left(coalesce(p_signature_text,''),3000),left(coalesce(p_note,''),1000),p_latitude,p_longitude
+ ) returning id into v_proof;
+ update public.delivery_handoff_codes set used_at=now(),updated_at=now() where id=v_code.id;
+ if p_source='company' then
+  update public.delivery_courier_assignments set status='delivered',delivered_at=now(),updated_at=now() where id=p_assignment_id;
+  insert into public.delivery_assignment_events(assignment_id,actor_user_id,event_type,event_details)
+  values(p_assignment_id,auth.uid(),'delivered',jsonb_build_object('handoff_proof_id',v_proof,'recipient_name',trim(p_recipient_name),'latitude',p_latitude,'longitude',p_longitude));
+ else
+  update public.platform_delivery_assignments set status='delivered',delivered_at=now(),updated_at=now() where id=p_assignment_id;
+  insert into public.platform_delivery_events(assignment_id,actor_user_id,event_type,details)
+  values(p_assignment_id,auth.uid(),'delivered',jsonb_build_object('handoff_proof_id',v_proof,'recipient_name',trim(p_recipient_name),'latitude',p_latitude,'longitude',p_longitude));
+ end if;
+ update public.service_requests set status='completed',updated_at=now() where id=v_request and status in ('open','in_progress');
+ perform private.queue_maaref_notification(v_requester,'delivery_handoff_completed:'||p_assignment_id::text,'delivery_handoff',
+  'تم تسليم طلبك بنجاح','تم تأكيد التسليم باسم '||trim(p_recipient_name)||' وتوثيق الموقع والوقت. شكرًا لاستخدامك معارف.',
+  'customer.html?rate_delivery='||p_assignment_id::text||'&source='||p_source,
+  jsonb_build_object('request_id',v_request,'assignment_id',p_assignment_id,'proof_id',v_proof,'recipient_name',trim(p_recipient_name)));
+ return jsonb_build_object('status','delivered','proof_id',v_proof,'verified_at',now());
+end
+$function$;
+)
+   or not exists(select 1 from storage.objects where bucket_id='courier-handoff-proofs' and name=p_photo_url) then
+  raise exception 'صورة إثبات التسليم مطلوبة ويجب أن تكون محفوظة في المساحة الخاصة لهذه المهمة';
+ end if;
+ if p_signature_text is null or length(trim(p_signature_text))<10 then raise exception 'توقيع المستلم مطلوب'; end if;
+ begin v_signature:=p_signature_text::jsonb;
+ exception when others then raise exception 'صيغة توقيع المستلم غير صالحة'; end;
+ if jsonb_typeof(v_signature->'s')<>'array' or jsonb_array_length(v_signature->'s')=0 then raise exception 'توقيع المستلم غير مكتمل'; end if;
  select created_by into v_requester from public.service_requests where id=v_request and request_type='delivery';
  select * into v_code from public.delivery_handoff_codes
  where assignment_source=p_source and assignment_id=p_assignment_id and courier_user_id=auth.uid() for update;
