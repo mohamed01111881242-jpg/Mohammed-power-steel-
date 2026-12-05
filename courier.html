@@ -943,8 +943,9 @@ async function updateCourierPrimaryMap(force){
  if(!force&&Date.now()-lastCourierPrimaryMapAt<20000)return;
  lastCourierPrimaryMapAt=Date.now();
  const host=document.getElementById('courierPrimaryRouteInfo');if(!host||!window.MaarefRouting)return;
+ let here=null;
  try{
-  const here=await MaarefRouting.getCurrentPosition();
+  here=await MaarefRouting.getCurrentPosition();
   // Unified dispatch: company couriers and independent couriers share one live map.
   const activeCompany=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const activeFree=freeCourierTasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
@@ -982,7 +983,10 @@ async function updateCourierPrimaryMap(force){
   document.getElementById('courierPrimaryMapCaption').textContent=activeSource+' — '+(customerVisible?'موقعك وموقع العميل والمسار على الخريطة.':'موقعك ونقطة الاستلام؛ يظهر موقع العميل بعد استلام الطلب.');
   courierPrimaryMapReady=true;
  }catch(e){
-  host.innerHTML='<span>تعذر تحديث الخريطة: '+esc(e.message)+'</span><span>تأكد من تفعيل GPS والسماح بالموقع.</span>';
+  const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
+  if(here){try{await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:15,height:'60vh'});}catch(_){}}
+  host.innerHTML='<span>تعذر تحديث مسار المهمة: '+esc(e.message)+'</span><span>نعرض موقعك الحالي فقط حتى تتوفر بيانات المسار.</span>';
+  document.getElementById('courierPrimaryMapCaption').textContent='تعذر تحميل المسار الحالي؛ لم نعرض بيانات قديمة.';
  }
 }
 document.getElementById('courierMenuToggle')?.addEventListener('click',()=>document.getElementById('courierSidebar')?.classList.toggle('open'));
