@@ -703,7 +703,7 @@ async function loadOrgs(){
  await Promise.all([syncCourierPresenceState(),loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
 }
 $('#courierCommandGoTasks')?.addEventListener('click',()=>document.getElementById('courier-tasks')?.scrollIntoView({behavior:'smooth',block:'start'}));
-$('#courierCommandGoWallet')?.addEventListener('click',()=>document.getElementById('courier-wallet')?.scrollIntoView({behavior:'smooth',block:'start'}));
+$('#courierCommandGoWallet')?.addEventListener('click',()=>document.querySelector('#courierSidebar a[href="#courier-wallet"]')?.click());
 $('#refreshJoinCompanies')?.addEventListener('click',loadCourierJoinData);
 $('#chooseDeliveryCompany')?.addEventListener('click',()=>{const select=$('#deliveryCompanySelect'),option=select?.selectedOptions?.[0];if(!select?.value){alert('اختر شركة التوصيل أولاً.');return;}const status=option.dataset.applicationStatus||'';if(status==='pending'||status==='waitlisted'){alert(status==='pending'?'طلبك قيد مراجعة الشركة.':'طلبك في قائمة انتظار الشركة.');return;}$('#courierJoinOrgId').value=select.value;$('#courierJoinCompanyName').textContent='الشركة المختارة: '+option.dataset.companyName;$('#courierJoinForm').classList.remove('hidden');$('#courierJoinForm').scrollIntoView({behavior:'smooth',block:'start'});});
 $('#cancelCourierJoin')?.addEventListener('click',()=>$('#courierJoinForm').classList.add('hidden'));
@@ -1021,7 +1021,7 @@ async function updateCourierPrimaryMap(force){
   document.getElementById('courierPrimaryMapCaption').textContent=here?'تعذر تحميل مسار المهمة؛ نعرض موقعك الحالي دون بيانات قديمة.':'الخريطة لا تحتاج إذن الموقع لعرضها. اسمح بالموقع لتظهر نقطة مندوبك والمسار.';
  }
 }
-document.getElementById('courierMenuToggle')?.addEventListener('click',()=>document.getElementById('courierSidebar')?.classList.toggle('open'));
+// Menu toggle is registered once in the navigation controller below.
 document.getElementById('courierSidebar')?.addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.classList.remove('open');});
 document.getElementById('courierLocateMe')?.addEventListener('click',()=>updateCourierPrimaryMap(true));
 async function loadTasks(){
