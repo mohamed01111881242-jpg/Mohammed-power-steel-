@@ -44,7 +44,8 @@ begin
  do update set rating=excluded.rating,comment=excluded.comment,created_at=now()
  returning id into v_rating_id;
  perform private.queue_maaref_notification(v_ratee,'courier_delivery_rating:'||v_rating_id::text,'courier_rating',
-  'تقييم جديد بعد طلب توصيل','تم استلام تقييم جديد بعد اكتمال طلب توصيل.','courier.html',
+  'تقييم جديد بعد طلب توصيل','تم استلام تقييم جديد بعد اكتمال طلب توصيل.',
+  case when v_role='customer' then 'courier.html' else 'customer.html' end,
   jsonb_build_object('rating_id',v_rating_id,'rating',p_rating,'rater_role',v_role));
  return jsonb_build_object('rating_id',v_rating_id,'rater_role',v_role,'rating',p_rating);
 end;
