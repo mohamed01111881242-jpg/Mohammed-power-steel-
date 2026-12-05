@@ -534,6 +534,9 @@ async function refreshCourierSupportThread(silent){
   if(error)throw error;
   if(ticketId!==currentCourierSupportTicket)return;
   const messages=data||[];
+  const previousCount=courierSupportLastMessageCount;
+  const incomingAdminMessages=previousCount>0&&messages.length>previousCount
+   ?messages.slice(previousCount).filter(m=>m.sender_role==='admin'):[];
   const nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<90;
   host.innerHTML=messages.map(m=>{
    const mine=m.sender_role!=='admin';
@@ -541,7 +544,18 @@ async function refreshCourierSupportThread(silent){
   }).join('')||'<p class="muted">تم فتح المحادثة. اكتب رسالتك وسيظهر رد فريق الدعم هنا.</p>';
   if(nearBottom||messages.length!==courierSupportLastMessageCount)host.scrollTop=host.scrollHeight;
   courierSupportLastMessageCount=messages.length;
-  if(state)state.textContent='المحادثة مفتوحة · آخر تحديث '+new Date().toLocaleTimeString('ar-EG');
+  if(incomingAdminMessages.length){
+   const latest=incomingAdminMessages[incomingAdminMessages.length-1];
+   if(state)state.textContent='وصل رد جديد من فريق الدعم · '+new Date(latest.created_at).toLocaleTimeString('ar-EG');
+   if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate([90,45,90]);
+   const supportLink=document.querySelector('.courier-sidebar a[href="#courier-support"]');
+   if(supportLink){
+    let badge=supportLink.querySelector('.courier-support-unread');
+    if(!badge){badge=document.createElement('span');badge.className='courier-support-unread';supportLink.appendChild(badge);}
+    badge.textContent='رد جديد';
+    badge.setAttribute('aria-label','يوجد رد جديد من الدعم');
+   }
+  }else if(state)state.textContent='المحادثة مفتوحة · آخر تحديث '+new Date().toLocaleTimeString('ar-EG');
  }catch(error){
   if(state)state.textContent='تعذر تحديث المحادثة — اضغط تحديث للمحاولة';
   if(!silent)host.innerHTML='<p class="notice">تعذر تحميل الرسائل: '+esc(error.message||'خطأ في الاتصال')+'</p>';
@@ -553,6 +567,7 @@ async function openCourierSupportThread(ticketId,subject){
  const replyField=$('#courierSupportReply');
  try{replyField.value=localStorage.getItem(courierSupportDraftKey(ticketId))||'';}catch(_){replyField.value='';}
  $('#courierSupportThread').classList.remove('hidden');
+ document.querySelector('.courier-sidebar a[href="#courier-support"] .courier-support-unread')?.remove();
  $('#courierSupportThreadTitle').textContent=subject||'محادثة الدعم';
  $('#courierSupportLiveState').textContent='محادثة مفتوحة · جارٍ تحميل الرسائل';
  $('#courierSupportMessages').innerHTML='<p class="muted">جارٍ تحميل المحادثة...</p>';
