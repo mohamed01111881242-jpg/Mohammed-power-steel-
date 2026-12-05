@@ -108,6 +108,19 @@ footer{color:#819087}
 .courier-command-actions button{background:#e2bd6c;color:#173b2b;font-size:11px;padding:8px 13px}
 .courier-command-actions button.light{background:#ffffff18;color:#fff;border:1px solid #ffffff30}
 @media(max-width:760px){.courier-command{border-radius:16px;padding:15px}.courier-command-top{flex-direction:column}.courier-command-top h2{font-size:19px}.courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.courier-command-grid article{padding:9px}.courier-command-grid strong{font-size:13px}.courier-command-actions button{flex:1}}
+
+/* Open two-way support chat */
+#courierSupportThread{margin-top:14px;border:1px solid #d8e6dc;border-radius:16px;overflow:hidden;background:#f7faf8}
+#courierSupportThread .support-chat-head{padding:12px 14px;background:#123b2c;color:#fff}
+#courierSupportThread .support-chat-head .muted{color:#d2e4d9}
+#courierSupportMessages{display:flex;flex-direction:column;gap:9px;max-height: min(52vh,520px);min-height:180px;overflow:auto;padding:12px;background:linear-gradient(#f8fbf9,#f1f7f3)}
+#courierSupportMessages .support-bubble{max-width:min(88%,620px);padding:10px 12px;border:1px solid #dce8e0;border-radius:14px;background:#fff;box-shadow:0 2px 8px #102f2408;align-self:flex-start}
+#courierSupportMessages .support-bubble.mine{align-self:flex-end;background:#e4f4e9;border-color:#c9e5d3}
+#courierSupportMessages .support-bubble p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#courierSupportMessages .support-bubble small{display:block;color:#718078;font-size:11px}
+#courierSupportReplyForm{padding:12px;background:#fff;border-top:1px solid #e1eae4}
+#courierSupportReply{width:100%;min-height:74px;border:1px solid #dce8e0;border-radius:12px;padding:10px;resize:vertical}
+#courierSupportLiveState{font-size:11px;color:#d2e4d9}
 </style>
 
 <style>
@@ -316,8 +329,10 @@ footer{color:#819087}
   <div class="actions"><button type="submit" id="courierSupportSubmit">إرسال طلب الدعم</button></div>
  </form>
  <div id="courierSupportTickets" class="grid"><p class="muted">جارٍ تحميل طلبات الدعم...</p></div>
- <section id="courierSupportThread" class="task hidden"><div class="top"><strong id="courierSupportThreadTitle">محادثة الدعم</strong><button type="button" class="light" id="courierSupportThreadClose">إغلاق</button></div><div id="courierSupportMessages" class="grid"></div>
-  <form id="courierSupportReplyForm" class="grid"><label class="field">إرسال رسالة متابعة<textarea id="courierSupportReply" required maxlength="3000" rows="2"></textarea></label><div class="actions"><button type="submit">إرسال الرد</button></div></form>
+ <section id="courierSupportThread" class="task hidden" aria-label="محادثة الدعم المفتوحة">
+  <div class="support-chat-head"><div class="top"><div><strong id="courierSupportThreadTitle">محادثة الدعم</strong><div id="courierSupportLiveState" aria-live="polite">محادثة مباشرة — جارٍ الاتصال</div></div><div class="actions"><button type="button" class="light" id="courierSupportRefresh">تحديث</button><button type="button" class="light" id="courierSupportThreadClose">إغلاق</button></div></div></div>
+  <div id="courierSupportMessages" role="log" aria-live="polite" aria-relevant="additions text"><p class="muted">جارٍ تحميل المحادثة...</p></div>
+  <form id="courierSupportReplyForm"><label class="field" for="courierSupportReply">اكتب رسالتك لفريق الدعم</label><textarea id="courierSupportReply" required maxlength="3000" rows="3" placeholder="اكتب هنا… ستظل المحادثة مفتوحة ويمكنك متابعة الردود هنا."></textarea><div class="top"><small class="muted">الردود تظهر داخل نفس المحادثة</small><button type="submit">إرسال الرسالة</button></div></form>
  </section>
 </section>
 <section class="card" id="courier-membership-code"><h3>كود عضويتي في الشركة</h3><div id="courierMembershipCode" class="notice">جارٍ تحميل كود العضوية...</div></section>
@@ -492,37 +507,83 @@ document.getElementById('courierSOS')?.addEventListener('click',async()=>{
  }catch(e){alert('تعذر إرسال تنبيه الطوارئ: '+(e.message||'تأكد من تفعيل الموقع وحالة اعتماد حسابك.'));}
 });
 let currentCourierSupportTicket=null;
+let courierSupportPollTimer=null,courierSupportLoading=false,courierSupportLastMessageCount=0;
 const courierSupportStates={open:'مفتوح',in_progress:'قيد المعالجة',waiting_courier:'بانتظار ردك',resolved:'تم الحل',closed:'مغلق'};
 const courierSupportCategories={payment:'المستحقات',task:'المهام',account:'الحساب',safety:'السلامة',technical:'مشكلة فنية',other:'أخرى'};
 async function loadCourierSupportTickets(){
  const host=$('#courierSupportTickets');if(!host||!user)return;
  const {data,error}=await db.rpc('list_my_courier_support_tickets');
- if(error){host.innerHTML='<div class="notice">تعذر تحميل طلبات الدعم: '+esc(error.message)+'</div>';return;}
- host.innerHTML=(data||[]).map(t=>'<article class="task"><div class="top"><strong>'+esc(t.subject)+'</strong><span class="pill">'+esc(courierSupportStates[t.status]||t.status)+'</span></div><p class="muted">'+esc(courierSupportCategories[t.category]||t.category)+' · '+esc(new Date(t.updated_at).toLocaleString('ar-EG'))+'</p><p>'+esc(t.last_message||'')+'</p><button type="button" class="light" data-courier-support-open="'+esc(t.ticket_id)+'" data-subject="'+esc(t.subject)+'">فتح المحادثة</button></article>').join('')||'<p class="muted">لا توجد طلبات دعم حتى الآن.</p>';
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل محادثات الدعم: '+esc(error.message)+'</div>';return;}
+ host.innerHTML=(data||[]).map(t=>'<article class="task"><div class="top"><strong>'+esc(t.subject)+'</strong><span class="pill">'+esc(courierSupportStates[t.status]||t.status)+'</span></div><p class="muted">'+esc(courierSupportCategories[t.category]||t.category)+' · آخر تحديث '+esc(new Date(t.updated_at).toLocaleString('ar-EG'))+'</p><p>'+esc(t.last_message||'لا توجد رسائل بعد')+'</p><button type="button" class="light" data-courier-support-open="'+esc(t.ticket_id)+'" data-subject="'+esc(t.subject)+'">متابعة المحادثة</button></article>').join('')||'<p class="muted">لا توجد محادثات دعم حتى الآن. افتح محادثة جديدة من النموذج أعلاه.</p>';
+}
+function stopCourierSupportPolling(){
+ if(courierSupportPollTimer){clearInterval(courierSupportPollTimer);courierSupportPollTimer=null;}
+}
+async function refreshCourierSupportThread(silent){
+ const ticketId=currentCourierSupportTicket;
+ if(!ticketId||courierSupportLoading||document.visibilityState==='hidden')return;
+ courierSupportLoading=true;
+ const host=$('#courierSupportMessages'),state=$('#courierSupportLiveState');
+ try{
+  const {data,error}=await db.rpc('list_courier_support_messages',{p_ticket_id:ticketId});
+  if(error)throw error;
+  if(ticketId!==currentCourierSupportTicket)return;
+  const messages=data||[];
+  const nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<90;
+  host.innerHTML=messages.map(m=>{
+   const mine=m.sender_role!=='admin';
+   return '<article class="support-bubble '+(mine?'mine':'')+'"><strong>'+(mine?'أنت':'فريق دعم معارف')+'</strong><p>'+esc(m.body)+'</p><small>'+esc(new Date(m.created_at).toLocaleString('ar-EG'))+'</small></article>';
+  }).join('')||'<p class="muted">تم فتح المحادثة. اكتب رسالتك وسيظهر رد فريق الدعم هنا.</p>';
+  if(nearBottom||messages.length!==courierSupportLastMessageCount)host.scrollTop=host.scrollHeight;
+  courierSupportLastMessageCount=messages.length;
+  if(state)state.textContent='المحادثة مفتوحة · آخر تحديث '+new Date().toLocaleTimeString('ar-EG');
+ }catch(error){
+  if(state)state.textContent='تعذر تحديث المحادثة — اضغط تحديث للمحاولة';
+  if(!silent)host.innerHTML='<p class="notice">تعذر تحميل الرسائل: '+esc(error.message||'خطأ في الاتصال')+'</p>';
+ }finally{courierSupportLoading=false;}
 }
 async function openCourierSupportThread(ticketId,subject){
- currentCourierSupportTicket=ticketId;$('#courierSupportThread').classList.remove('hidden');$('#courierSupportThreadTitle').textContent=subject||'محادثة الدعم';
- const host=$('#courierSupportMessages');host.innerHTML='<p class="muted">جارٍ تحميل المحادثة...</p>';
- const {data,error}=await db.rpc('list_courier_support_messages',{p_ticket_id:ticketId});
- if(error){host.innerHTML='<p class="notice">تعذر تحميل المحادثة: '+esc(error.message)+'</p>';return;}
- host.innerHTML=(data||[]).map(m=>'<article class="task"><strong>'+(m.sender_role==='admin'?'دعم معارف':'أنت')+'</strong><p>'+esc(m.body)+'</p><small class="muted">'+esc(new Date(m.created_at).toLocaleString('ar-EG'))+'</small></article>').join('')||'<p class="muted">لا توجد رسائل.</p>';
+ stopCourierSupportPolling();
+ currentCourierSupportTicket=ticketId;courierSupportLastMessageCount=0;
+ $('#courierSupportThread').classList.remove('hidden');
+ $('#courierSupportThreadTitle').textContent=subject||'محادثة الدعم';
+ $('#courierSupportLiveState').textContent='محادثة مفتوحة · جارٍ تحميل الرسائل';
+ $('#courierSupportMessages').innerHTML='<p class="muted">جارٍ تحميل المحادثة...</p>';
+ await refreshCourierSupportThread(false);
+ if(currentCourierSupportTicket===ticketId){
+  courierSupportPollTimer=setInterval(()=>refreshCourierSupportThread(true),7000);
+ }
 }
 $('#courierSupportForm')?.addEventListener('submit',async e=>{
- e.preventDefault();const b=$('#courierSupportSubmit');b.disabled=true;
+ e.preventDefault();const b=$('#courierSupportSubmit');if(b.disabled)return;b.disabled=true;
  const source=orgs.length?'company':'platform',orgId=orgs[0]?.id||null;
- const {data,error}=await db.rpc('create_courier_support_ticket',{p_source:source,p_organization_id:orgId,p_category:$('#courierSupportCategory').value,p_subject:$('#courierSupportSubject').value.trim(),p_message:$('#courierSupportMessage').value.trim()});
- if(error)alert('تعذر إرسال طلب الدعم: '+error.message);else{e.currentTarget.reset();alert('تم إرسال طلب الدعم. يمكنك متابعة الرد من نفس القسم.');await loadCourierSupportTickets();if(data)await openCourierSupportThread(data,'طلب دعم جديد');}
- b.disabled=false;
+ try{
+  const {data,error}=await db.rpc('create_courier_support_ticket',{p_source:source,p_organization_id:orgId,p_category:$('#courierSupportCategory').value,p_subject:$('#courierSupportSubject').value.trim(),p_message:$('#courierSupportMessage').value.trim()});
+  if(error)throw error;
+  const subject=$('#courierSupportSubject').value.trim();e.currentTarget.reset();
+  await loadCourierSupportTickets();
+  if(data)await openCourierSupportThread(data,subject);
+ }catch(error){alert('تعذر فتح محادثة الدعم: '+(error.message||'خطأ غير معروف'));}
+ finally{b.disabled=false;}
 });
 $('#courierSupportReplyForm')?.addEventListener('submit',async e=>{
  e.preventDefault();if(!currentCourierSupportTicket)return;
- const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
- const {error}=await db.rpc('reply_courier_support_ticket',{p_ticket_id:currentCourierSupportTicket,p_body:$('#courierSupportReply').value.trim()});
- if(error)alert('تعذر إرسال الرسالة: '+error.message);else{$('#courierSupportReply').value='';await openCourierSupportThread(currentCourierSupportTicket,$('#courierSupportThreadTitle').textContent);await loadCourierSupportTickets();}
- b.disabled=false;
+ const b=e.currentTarget.querySelector('button[type=submit]'),body=$('#courierSupportReply').value.trim();
+ if(!body||b.disabled)return;b.disabled=true;
+ try{
+  const ticketId=currentCourierSupportTicket;
+  const {error}=await db.rpc('reply_courier_support_ticket',{p_ticket_id:ticketId,p_body:body});
+  if(error)throw error;
+  $('#courierSupportReply').value='';
+  await refreshCourierSupportThread(false);
+  await loadCourierSupportTickets();
+ }catch(error){alert('تعذر إرسال الرسالة: '+(error.message||'خطأ غير معروف'));}
+ finally{b.disabled=false;}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-courier-support-open]');if(b)openCourierSupportThread(b.dataset.courierSupportOpen,b.dataset.subject);});
-$('#courierSupportThreadClose')?.addEventListener('click',()=>{$('#courierSupportThread').classList.add('hidden');currentCourierSupportTicket=null;});
+$('#courierSupportRefresh')?.addEventListener('click',()=>refreshCourierSupportThread(false));
+$('#courierSupportThreadClose')?.addEventListener('click',()=>{$('#courierSupportThread').classList.add('hidden');currentCourierSupportTicket=null;stopCourierSupportPolling();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&currentCourierSupportTicket)refreshCourierSupportThread(true);});
 async function loadCourierRatingSummary(){
  const host=$('#courierRatingSummary');if(!host||!user)return;
  const {data,error}=await db.rpc('get_my_courier_rating_summary');
