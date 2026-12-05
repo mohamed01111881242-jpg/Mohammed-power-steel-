@@ -1096,6 +1096,7 @@ function updateCourierOfflineQueueStatus(){
  host.hidden=!rows.length;if(rows.length)host.textContent='لديك '+rows.length+' تحديث حالة محفوظ على هذا الجهاز بانتظار عودة الإنترنت. لم تعتمد هذه التحديثات على الخادم بعد.';
 }
 function queueCourierOfflineAction(source,assignmentId,status){
+ if(!['heading_to_pickup','picked_up','heading_to_customer'].includes(status)){alert('هذا الإجراء يحتاج اتصالًا مباشرًا ولا يمكن حفظه دون إنترنت.');return;}
  const rows=readCourierOfflineQueue().filter(x=>!(x.source===source&&x.assignmentId===assignmentId));
  rows.push({source,assignmentId,status,createdAt:new Date().toISOString()});writeCourierOfflineQueue(rows);
  alert('انقطع الإنترنت. حفظنا تحديث الحالة على هذا الجهاز وسنحاول إرساله عند عودة الاتصال. لا تعتبر المهمة محدثة على الخادم حتى تظهر رسالة المزامنة.');
