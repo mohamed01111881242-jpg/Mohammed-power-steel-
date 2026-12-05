@@ -33,7 +33,8 @@ language sql stable security definer set search_path=''
 as $$
  with local_now as (select now() at time zone 'Africa/Cairo' as ts)
  select
-  not exists(select 1 from public.courier_shift_requests s,local_now n
+  exists(select 1 from public.platform_courier_profiles p where p.user_id=p_courier_user_id and p.approval_status='approved')
+  and not exists(select 1 from public.courier_shift_requests s,local_now n
    where s.requester_user_id=p_courier_user_id and s.courier_source='platform'
     and s.request_type='swap_shift' and s.status='approved'
     and s.starts_at<=now() and s.ends_at>now())
