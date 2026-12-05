@@ -250,6 +250,7 @@ footer{color:#819087}
  <a href="#courier-hours">ساعات العمل</a>
  <a href="#courier-tasks">مهامي والطلبات</a>
  <a href="#courier-reliability">الالتزام والتنبيهات</a>
+ <a href="#courier-support">مركز الدعم</a>
  <a href="#courier-wallet">المحفظة والمستحقات</a>
  <a href="#courier-campaigns">الأهداف والحوافز</a>
  <a href="#courier-leave">الإجازات والإيقاف</a>
@@ -262,6 +263,19 @@ footer{color:#819087}
 <section class="card" id="courier-hours"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
 <section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
 <section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
+<section class="card" id="courier-support">
+ <h3>مركز دعم معارف للمندوبين</h3><p class="muted">افتح طلبًا للدعم الفني أو الحساب أو المستحقات أو مشكلة في مهمة. ستظهر ردود فريق معارف هنا.</p>
+ <form id="courierSupportForm" class="grid">
+  <label class="field">نوع المشكلة<select id="courierSupportCategory"><option value="task">مشكلة في مهمة أو إسناد</option><option value="payment">المحفظة والمستحقات</option><option value="account">الحساب والعضوية</option><option value="safety">السلامة والطوارئ</option><option value="technical">مشكلة فنية أو التطبيق</option><option value="other">أخرى</option></select></label>
+  <label class="field">عنوان الطلب<input id="courierSupportSubject" required minlength="4" maxlength="120" placeholder="اكتب عنوانًا واضحًا"></label>
+  <label class="field">التفاصيل<textarea id="courierSupportMessage" required minlength="5" maxlength="3000" rows="3" placeholder="اشرح المشكلة ومتى حدثت"></textarea></label>
+  <div class="actions"><button type="submit" id="courierSupportSubmit">إرسال طلب الدعم</button></div>
+ </form>
+ <div id="courierSupportTickets" class="grid"><p class="muted">جارٍ تحميل طلبات الدعم...</p></div>
+ <section id="courierSupportThread" class="task hidden"><div class="top"><strong id="courierSupportThreadTitle">محادثة الدعم</strong><button type="button" class="light" id="courierSupportThreadClose">إغلاق</button></div><div id="courierSupportMessages" class="grid"></div>
+  <form id="courierSupportReplyForm" class="grid"><label class="field">إرسال رسالة متابعة<textarea id="courierSupportReply" required maxlength="3000" rows="2"></textarea></label><div class="actions"><button type="submit">إرسال الرد</button></div></form>
+ </section>
+</section>
 <section class="card" id="courier-membership-code"><h3>كود عضويتي في الشركة</h3><div id="courierMembershipCode" class="notice">جارٍ تحميل كود العضوية...</div></section>
 <section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><form id="payoutForm" class="grid"><label class="field">كود الموظف الخاص بك<input id="payoutMemberCode" required maxlength="20" autocomplete="off" placeholder="مثال: MRF-XXXXXXXXXX"></label><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><p class="muted">استخدم كود العضوية الذي ظهر لك بعد قبول الشركة لطلبك.</p><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
 <section class="card" id="courier-campaigns"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
@@ -422,6 +436,38 @@ $('#saveCourierHours').addEventListener('click',async()=>{
  $('#courierHoursStatus').textContent=error?'تعذر حفظ جدولك: '+error.message:'تم حفظ '+data+' أيام من جدول عملك.';
 });
 $('#orgSelect').addEventListener('change',loadCourierHours);
+let currentCourierSupportTicket=null;
+const courierSupportStates={open:'مفتوح',in_progress:'قيد المعالجة',waiting_courier:'بانتظار ردك',resolved:'تم الحل',closed:'مغلق'};
+const courierSupportCategories={payment:'المستحقات',task:'المهام',account:'الحساب',safety:'السلامة',technical:'مشكلة فنية',other:'أخرى'};
+async function loadCourierSupportTickets(){
+ const host=$('#courierSupportTickets');if(!host||!user)return;
+ const {data,error}=await db.rpc('list_my_courier_support_tickets');
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل طلبات الدعم: '+esc(error.message)+'</div>';return;}
+ host.innerHTML=(data||[]).map(t=>'<article class="task"><div class="top"><strong>'+esc(t.subject)+'</strong><span class="pill">'+esc(courierSupportStates[t.status]||t.status)+'</span></div><p class="muted">'+esc(courierSupportCategories[t.category]||t.category)+' · '+esc(new Date(t.updated_at).toLocaleString('ar-EG'))+'</p><p>'+esc(t.last_message||'')+'</p><button type="button" class="light" data-courier-support-open="'+esc(t.ticket_id)+'" data-subject="'+esc(t.subject)+'">فتح المحادثة</button></article>').join('')||'<p class="muted">لا توجد طلبات دعم حتى الآن.</p>';
+}
+async function openCourierSupportThread(ticketId,subject){
+ currentCourierSupportTicket=ticketId;$('#courierSupportThread').classList.remove('hidden');$('#courierSupportThreadTitle').textContent=subject||'محادثة الدعم';
+ const host=$('#courierSupportMessages');host.innerHTML='<p class="muted">جارٍ تحميل المحادثة...</p>';
+ const {data,error}=await db.rpc('list_courier_support_messages',{p_ticket_id:ticketId});
+ if(error){host.innerHTML='<p class="notice">تعذر تحميل المحادثة: '+esc(error.message)+'</p>';return;}
+ host.innerHTML=(data||[]).map(m=>'<article class="task"><strong>'+(m.sender_role==='admin'?'دعم معارف':'أنت')+'</strong><p>'+esc(m.body)+'</p><small class="muted">'+esc(new Date(m.created_at).toLocaleString('ar-EG'))+'</small></article>').join('')||'<p class="muted">لا توجد رسائل.</p>';
+}
+$('#courierSupportForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('#courierSupportSubmit');b.disabled=true;
+ const source=orgs.length?'company':'platform',orgId=orgs[0]?.id||null;
+ const {data,error}=await db.rpc('create_courier_support_ticket',{p_source:source,p_organization_id:orgId,p_category:$('#courierSupportCategory').value,p_subject:$('#courierSupportSubject').value.trim(),p_message:$('#courierSupportMessage').value.trim()});
+ if(error)alert('تعذر إرسال طلب الدعم: '+error.message);else{e.currentTarget.reset();alert('تم إرسال طلب الدعم. يمكنك متابعة الرد من نفس القسم.');await loadCourierSupportTickets();if(data)await openCourierSupportThread(data,'طلب دعم جديد');}
+ b.disabled=false;
+});
+$('#courierSupportReplyForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!currentCourierSupportTicket)return;
+ const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+ const {error}=await db.rpc('reply_courier_support_ticket',{p_ticket_id:currentCourierSupportTicket,p_body:$('#courierSupportReply').value.trim()});
+ if(error)alert('تعذر إرسال الرسالة: '+error.message);else{$('#courierSupportReply').value='';await openCourierSupportThread(currentCourierSupportTicket,$('#courierSupportThreadTitle').textContent);await loadCourierSupportTickets();}
+ b.disabled=false;
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-courier-support-open]');if(b)openCourierSupportThread(b.dataset.courierSupportOpen,b.dataset.subject);});
+$('#courierSupportThreadClose')?.addEventListener('click',()=>{$('#courierSupportThread').classList.add('hidden');currentCourierSupportTicket=null;});
 async function loadCourierAiReport(){
  const host=$('#courierAiReport');if(!host||!user)return;
  host.innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';
@@ -528,8 +574,9 @@ async function loadOrgs(){
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
+ await loadCourierSupportTickets();
  if(!hasCompany){
-  await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations()]);
+  await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
   authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
   return;
  }
