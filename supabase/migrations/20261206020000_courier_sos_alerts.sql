@@ -42,11 +42,7 @@ begin
  end if;
  insert into public.courier_sos_alerts(courier_user_id,courier_source,organization_id,latitude,longitude,details)
  values(auth.uid(),p_source,v_org,p_latitude,p_longitude,left(coalesce(p_details,''),1000)) returning id into v_alert;
- for v_admin in
-  select user_id from public.platform_admins
-  union
-  select user_id from public.platform_admin_staff where is_active=true
- loop
+ for v_admin in select user_id from public.platform_admins loop
   perform private.queue_maaref_notification(v_admin,'courier_sos:'||v_alert::text||':'||v_admin::text,'courier_sos',
    'تنبيه طوارئ من مندوب معارف','تم إرسال تنبيه طوارئ من مندوب. افتح لوحة إدارة المناديب لمراجعة الموقع والتفاصيل.',
    'admin.html#couriers',jsonb_build_object('alert_id',v_alert,'courier_user_id',auth.uid()));
