@@ -381,6 +381,15 @@ footer{color:#819087}
 </div></section>
 <section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
 <section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
+<dialog id="customerDeliveryRatingDialog" style="width:min(92vw,440px);border:0;border-radius:18px;padding:20px;box-shadow:0 18px 55px #0004">
+ <form id="customerDeliveryRatingForm">
+  <h3>قيّم تجربة التوصيل</h3><p class="muted">رأيك يساعدنا في تحسين الخدمة وتقدير المندوبين الملتزمين.</p>
+  <label class="field">تقييمك<select id="customerDeliveryRating" required><option value="5">⭐⭐⭐⭐⭐ ممتاز</option><option value="4">⭐⭐⭐⭐ جيد جدًا</option><option value="3">⭐⭐⭐ جيد</option><option value="2">⭐⭐ ضعيف</option><option value="1">⭐ سيئ</option></select></label>
+  <label class="field">تعليق (اختياري)<textarea id="customerDeliveryRatingComment" rows="3" maxlength="1000" placeholder="اكتب ملاحظتك عن التوصيل"></textarea></label>
+  <p id="customerDeliveryRatingStatus" class="notice">يمكنك تعديل تقييمك لاحقًا من نفس رابط الإشعار.</p>
+  <div class="actions"><button type="button" class="light" id="customerDeliveryRatingLater">لاحقًا</button><button type="submit" id="customerDeliveryRatingSubmit">إرسال التقييم</button></div>
+ </form>
+</dialog>
 </div></main><footer class="footer">© منصة المعارف — واجهة العميل.</footer><nav class="market-bottom-nav" aria-label="التنقل الرئيسي"><a href="#"><b>⌂</b>الرئيسية</a><a href="#sectors"><b>▦</b>الأقسام</a><a href="#request"><b>＋</b>اطلب</a><a href="#customerInsights"><b>▤</b>طلباتي</a><a href="#account"><b>♙</b>حسابي</a></nav>
 <div id="maarefAiWidget" class="maaref-ai-widget">
   <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف"><span class="maaref-ai-avatar" aria-hidden="true"><i></i><i></i></span> مساعد معارف</button>
@@ -522,7 +531,25 @@ $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data
 loadMarketplacePromotions();
 loadPlatformAds();
 document.addEventListener('click',e=>{const a=e.target.closest('[data-promo-title]');if(a){const d=$('#requestDetails');if(d&&!d.value)d.value='أرغب في الاستفادة من العرض: '+a.dataset.promoTitle;const k=$('#requestKind');if(k)k.value='execution';}});
-if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();}});db.auth.onAuthStateChange((_event,session)=>{renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();}else{window.maarefCustomerCity='';drawPlatformAds();}});}
+let pendingCustomerDeliveryRating=null;
+function maybeOpenCustomerDeliveryRating(){
+ const params=new URLSearchParams(location.search),assignment=params.get('rate_delivery'),source=params.get('source');
+ if(!assignment||!['company','platform'].includes(source)||!user)return;
+ pendingCustomerDeliveryRating={assignment,source};
+ const dialog=$('#customerDeliveryRatingDialog');if(dialog&&!dialog.open)dialog.showModal();
+}
+$('#customerDeliveryRatingLater')?.addEventListener('click',()=>$('#customerDeliveryRatingDialog')?.close());
+$('#customerDeliveryRatingForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!pendingCustomerDeliveryRating||!user)return;
+ const button=$('#customerDeliveryRatingSubmit'),status=$('#customerDeliveryRatingStatus');button.disabled=true;
+ const {error}=await db.rpc('submit_courier_delivery_rating',{p_assignment_id:pendingCustomerDeliveryRating.assignment,p_source:pendingCustomerDeliveryRating.source,p_rating:Number($('#customerDeliveryRating').value),p_comment:$('#customerDeliveryRatingComment').value.trim()});
+ if(error){status.textContent='تعذر حفظ التقييم: '+error.message;button.disabled=false;return;}
+ status.textContent='شكرًا لك، تم حفظ تقييمك للمندوب.';
+ pendingCustomerDeliveryRating=null;$('#customerDeliveryRatingDialog').close();
+ const url=new URL(location.href);url.searchParams.delete('rate_delivery');url.searchParams.delete('source');history.replaceState({},'',url.pathname+url.search+url.hash);
+ button.disabled=false;
+});
+if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((_event,session)=>{renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();maybeOpenCustomerDeliveryRating();}else{window.maarefCustomerCity='';drawPlatformAds();}});}
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
