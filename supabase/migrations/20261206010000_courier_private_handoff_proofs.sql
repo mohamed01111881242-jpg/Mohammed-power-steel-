@@ -25,7 +25,17 @@ for insert to authenticated
 with check (
  bucket_id='courier-handoff-proofs'
  and (storage.foldername(name))[1]=(select auth.uid())::text
- and (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+ and char_length((storage.foldername(name))[2])=36
+ and (
+   exists (
+     select 1 from public.delivery_courier_assignments a
+     where a.id::text=(storage.foldername(name))[2] and a.courier_user_id=(select auth.uid())
+   )
+   or exists (
+     select 1 from public.platform_delivery_assignments a
+     where a.id::text=(storage.foldername(name))[2] and a.courier_user_id=(select auth.uid())
+   )
+ )
 );
 
 drop policy if exists courier_handoff_proofs_read on storage.objects;
