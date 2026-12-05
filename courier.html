@@ -964,7 +964,9 @@ async function updateCourierPrimaryMap(force){
   const routeRpc=activeCompany?'get_courier_delivery_route':'get_platform_courier_route';
   const {data,error}=await db.rpc(routeRpc,{p_delivery_request_id:routeRequestId});
   if(error||!data?.length)throw new Error(error?.message||'بيانات موقع الطلب لم تصل بعد');
-  const r=data[0],customerVisible=!!r.destination_visible&&r.dropoff_latitude!=null;
+  const r=data[0];
+  if(r.pickup_latitude==null||r.pickup_longitude==null)throw new Error('إحداثيات نقطة الاستلام غير مكتملة');
+  const customerVisible=!!r.destination_visible&&r.dropoff_latitude!=null&&r.dropoff_longitude!=null;
   const target=customerVisible?{lat:Number(r.dropoff_latitude),lng:Number(r.dropoff_longitude)}:{lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
   const pickup={lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
   const result=await MaarefRouting.mountMap('courierPrimaryMap',{
