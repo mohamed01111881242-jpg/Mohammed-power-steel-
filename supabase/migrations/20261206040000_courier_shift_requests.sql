@@ -31,7 +31,7 @@ create or replace function public.create_courier_shift_request(
 ) returns uuid
 language plpgsql security definer set search_path=''
 as $$
-declare v_user uuid:=auth.uid();v_org uuid;v_counterpart uuid;v_status text;
+declare v_user uuid:=auth.uid();v_org uuid;v_counterpart uuid;v_status text;v_request_id uuid;v_admin uuid;
 begin
  if v_user is null then raise exception 'يجب تسجيل الدخول'; end if;
  if p_source not in ('company','platform') or p_request_type not in ('extra_shift','swap_shift') then raise exception 'نوع طلب الوردية غير صالح'; end if;
@@ -65,14 +65,18 @@ begin
  end if;
  insert into public.courier_shift_requests(requester_user_id,counterpart_user_id,courier_source,organization_id,request_type,starts_at,ends_at,note,status)
  values(v_user,v_counterpart,p_source,v_org,p_request_type,p_starts_at,p_ends_at,left(trim(coalesce(p_note,'')),1000),v_status)
- returning id into v_org;
+ returning id into v_request_id;
  if v_counterpart is not null then
-  perform private.queue_maaref_notification(v_counterpart,'courier_shift_swap:'||v_org::text,'courier_shift',
-   'طلب تبديل وردية','مندوب آخر يطلب موافقتك على تبديل وردية. افتح تطبيق المندوب لمراجعة الطلب.','courier.html',jsonb_build_object('shift_request_id',v_org));
+  perform private.queue_maaref_notification(v_counterpart,'courier_shift_swap:'||v_request_id::text,'courier_shift',
+   'طلب تبديل وردية','مندوب آخر يطلب موافقتك على تبديل وردية. افتح تطبيق المندوب لمراجعة الطلب.','courier.html',jsonb_build_object('shift_request_id',v_request_id));
  end if;
- return v_org;
+ for v_admin in select user_id from public.platform_admins loop
+  perform private.queue_maaref_notification(v_admin,'courier_shift_new:'||v_request_id::text||':'||v_admin::text,'courier_shift',
+   'طلب وردية جديد','وصل طلب وردية جديد إلى لوحة إدارة المناديب للمراجعة.','admin.html#couriers',jsonb_build_object('shift_request_id',v_request_id));
+ end loop;
+ return v_request_id;
 end;
-$$;
+$;
 
 create or replace function public.list_my_courier_shift_requests()
 returns table(request_id uuid,requester_user_id uuid,counterpart_user_id uuid,courier_source text,organization_id uuid,request_type text,starts_at timestamptz,ends_at timestamptz,note text,status text,review_note text,created_at timestamptz,is_counterpart boolean)
@@ -89,7 +93,7 @@ create or replace function public.respond_courier_shift_swap(p_request_id uuid,p
 returns boolean
 language plpgsql security definer set search_path=''
 as $$
-declare v_requester uuid;
+declare v_requester uuid;v_admin uuid;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول'; end if;
  select requester_user_id into v_requester from public.courier_shift_requests
@@ -102,6 +106,12 @@ begin
   case when p_accept then 'تمت الموافقة على تبديل الوردية' else 'تم رفض تبديل الوردية' end,
   case when p_accept then 'وافق المندوب الآخر؛ الطلب الآن بانتظار مراجعة الإدارة.' else 'المندوب الآخر لم يوافق على التبديل.' end,
   'courier.html',jsonb_build_object('shift_request_id',p_request_id,'accepted',p_accept));
+ if p_accept then
+  for v_admin in select user_id from public.platform_admins loop
+   perform private.queue_maaref_notification(v_admin,'courier_shift_swap_accepted:'||p_request_id::text||':'||v_admin::text,'courier_shift',
+    'موافقة على تبديل وردية','وافق المندوب الآخر؛ طلب التبديل جاهز لمراجعة الإدارة.','admin.html#couriers',jsonb_build_object('shift_request_id',p_request_id));
+  end loop;
+ end if;
  return true;
 end;
 $$;
