@@ -782,8 +782,10 @@ function statusAction(a){
  return null;
 }
 
-let courierPrimaryMapReady=false;
-async function updateCourierPrimaryMap(){
+let courierPrimaryMapReady=false,lastCourierPrimaryMapAt=0;
+async function updateCourierPrimaryMap(force){
+ if(!force&&Date.now()-lastCourierPrimaryMapAt<20000)return;
+ lastCourierPrimaryMapAt=Date.now();
  const host=document.getElementById('courierPrimaryRouteInfo');if(!host||!window.MaarefRouting)return;
  try{
   const here=await MaarefRouting.getCurrentPosition();
@@ -814,7 +816,7 @@ async function updateCourierPrimaryMap(){
 }
 document.getElementById('courierMenuToggle')?.addEventListener('click',()=>document.getElementById('courierSidebar')?.classList.toggle('open'));
 document.getElementById('courierSidebar')?.addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.classList.remove('open');});
-document.getElementById('courierLocateMe')?.addEventListener('click',updateCourierPrimaryMap);
+document.getElementById('courierLocateMe')?.addEventListener('click',()=>updateCourierPrimaryMap(true));
 async function loadTasks(){
  const {data,error}=await db.rpc('list_my_delivery_tasks');
  if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
