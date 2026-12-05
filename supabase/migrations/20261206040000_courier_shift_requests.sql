@@ -30,7 +30,7 @@ create or replace function public.create_courier_shift_request(
  p_counterpart_email text default null,p_note text default ''
 ) returns uuid
 language plpgsql security definer set search_path=''
-as $$
+as $shift_create$
 declare v_user uuid:=auth.uid();v_org uuid;v_counterpart uuid;v_status text;v_request_id uuid;v_admin uuid;
 begin
  if v_user is null then raise exception 'يجب تسجيل الدخول'; end if;
@@ -76,7 +76,7 @@ begin
  end loop;
  return v_request_id;
 end;
-$;
+$shift_create$;
 
 create or replace function public.list_my_courier_shift_requests()
 returns table(request_id uuid,requester_user_id uuid,counterpart_user_id uuid,courier_source text,organization_id uuid,request_type text,starts_at timestamptz,ends_at timestamptz,note text,status text,review_note text,created_at timestamptz,is_counterpart boolean)
