@@ -281,6 +281,13 @@ footer{color:#819087}
 </div>
 <div class="exec-panel"><div class="section-head"><h3>حجوزات المندوب المؤقت</h3><button class="btn-light" id="adminTempRefresh" type="button">تحديث الحجوزات والاعتراضات</button></div><div id="adminTempCourierBookings" class="list"></div></div>
 <div class="exec-panel"><h3>اعتراضات الحجوزات المؤقتة</h3><div id="adminTempCourierIncidents" class="list"></div></div>
+<div class="exec-panel"><div class="section-head"><div><h3>مركز دعم المندوبين</h3><p class="muted">استقبل البلاغات والطلبات من مندوبي الشركات ومعارف الحر، ورد عليها من لوحة الإدارة.</p></div><button type="button" class="btn-light" id="adminCourierSupportRefresh">تحديث طلبات الدعم</button></div>
+ <div class="formgrid"><div class="field"><label>تصفية الحالة</label><select id="adminCourierSupportFilter"><option value="">كل الحالات</option><option value="open">مفتوح</option><option value="in_progress">قيد المعالجة</option><option value="waiting_courier">بانتظار المندوب</option><option value="resolved">تم الحل</option><option value="closed">مغلق</option></select></div></div>
+ <div id="adminCourierSupportTickets" class="list"><div class="empty">جارٍ تحميل طلبات الدعم...</div></div>
+ <section id="adminCourierSupportThread" class="exec-panel" style="display:none;margin-top:14px"><div class="section-head"><h3 id="adminCourierSupportTitle">محادثة الدعم</h3><button type="button" class="btn-light" id="adminCourierSupportClose">إغلاق</button></div><div id="adminCourierSupportMessages" class="list"></div>
+  <form id="adminCourierSupportReplyForm" class="formgrid"><div class="field full"><label>الرد على المندوب</label><textarea id="adminCourierSupportReply" rows="3" maxlength="3000" required></textarea></div><div class="field"><label>الحالة بعد الرد</label><select id="adminCourierSupportStatus"><option value="in_progress">قيد المعالجة</option><option value="waiting_courier">بانتظار المندوب</option><option value="resolved">تم الحل</option><option value="closed">مغلق</option></select></div><div class="field"><button type="submit">إرسال الرد</button></div></form>
+ </section>
+</div>
 </div></section>
 <section class="page" id="marketPromotions">
 <div class="section-head"><h2>إدارة إعلانات وعروض السوق</h2><button class="btn-light" id="refreshMarketPromotions" type="button">تحديث القائمة</button></div>
@@ -1409,11 +1416,39 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')load();
    if(bh)bh.innerHTML=be?empty('تعذر تحميل الحجوزات: '+be.message):(bookings||[]).map(b=>'<article class="item"><div><strong>'+esc(b.title)+'</strong><p class="muted">'+esc(b.city)+' · '+esc(b.area)+' · '+esc(b.status)+'</p><p class="muted">'+fmtDate(b.starts_at)+' — '+fmtDate(b.ends_at)+' · طلبات تقديم: '+Number(b.applications_count||0)+' · اعتراضات: '+Number(b.open_incidents||0)+'</p></div><span class="pill">'+esc(b.requester_kind)+'</span></article>').join('')||empty('لا توجد حجوزات مندوب مؤقت.');
    const ih=$('#adminTempCourierIncidents');
    if(ih)ih.innerHTML=ie?empty('تعذر تحميل الاعتراضات: '+ie.message):(incidents||[]).map(i=>'<article class="item"><div><strong>'+esc(i.title)+' — '+esc(i.incident_type)+'</strong><p class="muted">'+esc(i.description)+' · '+esc(i.city)+' / '+esc(i.area)+'</p><p class="muted">حالة الحجز: '+esc(i.booking_status)+' · '+fmtDate(i.created_at)+'</p></div><div class="actions"><button data-incident-decision="resume" data-id="'+esc(i.incident_id)+'">استكمال</button><button class="btn-light" data-incident-decision="complete" data-id="'+esc(i.incident_id)+'">إغلاق كمكتمل</button><button class="btn-light" data-incident-decision="cancel" data-id="'+esc(i.incident_id)+'">إلغاء</button><button class="btn-light" data-incident-decision="reject" data-id="'+esc(i.incident_id)+'">رفض الاعتراض</button></div></article>').join('')||empty('لا توجد اعتراضات مفتوحة.');
+   await loadSupportTickets();
    msg('آخر تحديث: '+new Date().toLocaleTimeString('ar-EG'));
   }catch(e){msg('فشل تحميل أدوات الإدارة: '+(e.message||e),true);if($('#adminCourierWorkspace'))$('#adminCourierWorkspace').classList.remove('hidden');}
   finally{busy=false;}
  }
 
+let selectedSupportTicket=null;
+const supportStatusLabels={open:'مفتوح',in_progress:'قيد المعالجة',waiting_courier:'بانتظار المندوب',resolved:'تم الحل',closed:'مغلق'};
+const supportCategoryLabels={payment:'المستحقات',task:'المهام',account:'الحساب',safety:'السلامة',technical:'مشكلة فنية',other:'أخرى'};
+async function loadSupportTickets(){
+ const host=$('#adminCourierSupportTickets');if(!host)return;
+ const {data,error}=await db.rpc('admin_list_courier_support_tickets',{p_status:$('#adminCourierSupportFilter')?.value||null});
+ if(error){host.innerHTML=empty('تعذر تحميل طلبات الدعم: '+error.message);return;}
+ host.innerHTML=(data||[]).map(t=>'<article class="item"><div><strong>'+esc(t.subject)+'</strong><p class="muted">'+esc(t.courier_email)+' · '+(t.courier_source==='company'?'مندوب شركة':'مندوب معارف الحر')+' · '+esc(t.organization_name||'')+'</p><p class="muted">'+esc(supportCategoryLabels[t.category]||t.category)+' · '+esc(supportStatusLabels[t.status]||t.status)+' · '+fmtDate(t.updated_at)+'</p><p>'+esc(t.last_message||'')+'</p></div><button type="button" data-support-admin-open="'+esc(t.ticket_id)+'" data-subject="'+esc(t.subject)+'">فتح والرد</button></article>').join('')||empty('لا توجد طلبات دعم في هذه الحالة.');
+}
+async function openSupportTicket(ticketId,subject){
+ selectedSupportTicket=ticketId;$('#adminCourierSupportThread').style.display='block';$('#adminCourierSupportTitle').textContent=subject||'محادثة دعم';
+ const host=$('#adminCourierSupportMessages');host.innerHTML=empty('جارٍ تحميل الرسائل...');
+ const {data,error}=await db.rpc('list_courier_support_messages',{p_ticket_id:ticketId});
+ if(error){host.innerHTML=empty('تعذر تحميل الرسائل: '+error.message);return;}
+ host.innerHTML=(data||[]).map(m=>'<article class="item"><div><strong>'+(m.sender_role==='admin'?'إدارة معارف':'المندوب')+'</strong><p>'+esc(m.body)+'</p></div><small class="muted">'+fmtDate(m.created_at)+'</small></article>').join('')||empty('لا توجد رسائل.');
+}
+$('#adminCourierSupportRefresh')?.addEventListener('click',loadSupportTickets);
+$('#adminCourierSupportFilter')?.addEventListener('change',loadSupportTickets);
+$('#adminCourierSupportClose')?.addEventListener('click',()=>{$('#adminCourierSupportThread').style.display='none';selectedSupportTicket=null;});
+$('#adminCourierSupportTickets')?.addEventListener('click',e=>{const b=e.target.closest('[data-support-admin-open]');if(b)openSupportTicket(b.dataset.supportAdminOpen,b.dataset.subject);});
+$('#adminCourierSupportReplyForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!selectedSupportTicket)return;
+ const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+ const {error}=await db.rpc('admin_reply_courier_support_ticket',{p_ticket_id:selectedSupportTicket,p_body:$('#adminCourierSupportReply').value.trim(),p_status:$('#adminCourierSupportStatus').value});
+ if(error)alert('تعذر إرسال الرد: '+error.message);else{$('#adminCourierSupportReply').value='';await openSupportTicket(selectedSupportTicket,$('#adminCourierSupportTitle').textContent);await loadSupportTickets();}
+ b.disabled=false;
+});
  let selectedCourier=null,courierDetailRefreshTimer=null;
  const detailPanel=$('#adminCourierDetailPanel');
  function detailRows(items,render,emptyText){return (items||[]).length?'<div class="list">'+items.map(render).join('')+'</div>':empty(emptyText);}
