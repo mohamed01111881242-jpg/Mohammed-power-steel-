@@ -118,6 +118,35 @@ footer{color:#819087}
 #courierLiveConnectionBar button{min-height:34px;padding:6px 11px;font-size:11px;white-space:nowrap}
 @media(min-width:761px){#courierLiveConnectionBar{left:auto;right:24px;width:360px}}
 @media(max-width:380px){#courierLiveConnectionBar{left:7px;right:7px;bottom:7px;padding:7px 9px}}
+
+/* MAP-FIRST COURIER APP: focused dispatch screen */
+.courier-map-first{grid-column:1/-1;background:#fff;border:1px solid #dce8df;border-radius:18px;padding:10px;box-shadow:0 12px 30px #102f2412}
+.courier-map-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 6px 10px}
+.courier-map-head h3{margin:0;font-size:16px}
+.courier-map-head small{color:#718078}
+#courierPrimaryMap{height:clamp(390px,62vh,690px);min-height:390px;width:100%;border-radius:14px;z-index:1}
+.courier-route-summary{display:flex;gap:10px;flex-wrap:wrap;padding:10px 6px 3px;font-weight:700;font-size:13px}
+.courier-route-summary span{background:#eff6f1;border-radius:9px;padding:7px 10px}
+.courier-layout{grid-template-columns:205px minmax(0,1fr)}
+.courier-command{padding:13px 16px}
+.courier-command-top p{display:none}
+.courier-command-grid{margin-top:9px}
+#courierOperations .courier-sections>section{margin:9px 0}
+#courier-tasks .task>div[id^="courier-map-"]{display:none!important}
+#courier-tasks .task{padding:12px}
+.courier-sidebar-toggle{display:none}
+@media(max-width:760px){
+ .courier-layout{display:flex;flex-direction:column;gap:9px}
+ .courier-command{order:0;width:100%}
+ .courier-map-first{order:1;width:100%;padding:7px}
+ #courierPrimaryMap{height:57vh;min-height:390px}
+ .courier-sidebar-toggle{display:block;position:fixed;z-index:1400;right:12px;top:12px;border-radius:12px;padding:10px 13px;box-shadow:0 5px 20px #0003}
+ .courier-sidebar{display:none;position:fixed;z-index:1399;right:0;top:0;bottom:0;width:min(82vw,310px);max-height:none;border-radius:0 0 0 18px;padding:70px 14px 18px;overflow:auto;box-shadow:-12px 0 35px #0003}
+ .courier-sidebar.open{display:flex}
+ .courier-sidebar a{background:#173d30}
+ .courier-sections{order:2;width:100%}
+ .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style></head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
@@ -199,7 +228,12 @@ footer{color:#819087}
 <div class="courier-layout" id="courierOperations">
 <section class="courier-command" aria-label="ملخص عمل المندوب">
  <div class="courier-command-top"><div><span>MAAREF COURIER HUB</span><h2>مركز قيادة المندوب</h2><p>كل ما تحتاجه لمتابعة ورديتك وطلباتك ومحفظتك.</p></div><div class="courier-command-state" id="courierCommandState">● غير متاح حاليًا</div></div>
- <div class="courier-command-grid">
+ <section class="courier-map-first" id="courierMapPanel">
+ <div class="courier-map-head"><div><h3>الخريطة المباشرة</h3><small id="courierPrimaryMapCaption">يظهر موقعك الحالي هنا، وتظهر نقطة الطلب والمسار عند وصول مهمة.</small></div><button type="button" class="light" id="courierLocateMe">موقعي الآن</button></div>
+ <div id="courierPrimaryMap" aria-label="خريطة المندوب والطلبات"></div>
+ <div class="courier-route-summary" id="courierPrimaryRouteInfo"><span>📍 جارٍ تحديد موقعك...</span></div>
+</section>
+<div class="courier-command-grid">
   <article><small>شركة التوصيل</small><strong id="courierCommandCompany">جارٍ تحميل الشركة...</strong></article>
   <article><small>المهام النشطة</small><strong id="courierCommandTasks">0 / 2</strong></article>
   <article><small>كود العضوية</small><strong id="courierCommandCode">جارٍ التحميل</strong></article>
@@ -207,7 +241,7 @@ footer{color:#819087}
  </div>
  <div class="courier-command-actions"><button type="button" id="courierCommandGoTasks">اذهب إلى مهامي</button><button type="button" class="light" id="courierCommandGoWallet">افتح المحفظة</button></div>
 </section>
-<aside class="courier-sidebar" aria-label="قائمة المندوب">
+<button type="button" class="courier-sidebar-toggle" id="courierMenuToggle" aria-label="فتح القائمة">☰ القائمة</button><aside class="courier-sidebar" id="courierSidebar" aria-label="قائمة المندوب">
  <strong>مساحة المندوب</strong>
  <a href="#courier-status">حالة العمل والموقع</a>
  <a href="#courier-report">تقرير الأداء</a>
@@ -746,10 +780,45 @@ function statusAction(a){
  if(a==='heading_to_customer')return ['delivered','تأكيد التسليم'];
  return null;
 }
+
+let courierPrimaryMapReady=false;
+async function updateCourierPrimaryMap(){
+ const host=document.getElementById('courierPrimaryRouteInfo');if(!host||!window.MaarefRouting)return;
+ try{
+  const here=await MaarefRouting.getCurrentPosition();
+  const active=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
+  if(!active){
+   await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:15,height:'60vh'});
+   host.innerHTML='<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>';
+   document.getElementById('courierPrimaryMapCaption').textContent='الخريطة تعرض مكانك الحالي مباشرة.';
+   courierPrimaryMapReady=true;return;
+  }
+  const {data,error}=await db.rpc('get_courier_delivery_route',{p_delivery_request_id:active.delivery_request_id});
+  if(error||!data?.length)throw new Error(error?.message||'بيانات موقع الطلب لم تصل بعد');
+  const r=data[0],customerVisible=!!r.destination_visible&&r.dropoff_latitude!=null;
+  const target=customerVisible?{lat:Number(r.dropoff_latitude),lng:Number(r.dropoff_longitude)}:{lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
+  const pickup={lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
+  const result=await MaarefRouting.mountMap('courierPrimaryMap',{
+   current:here,pickup,dropoff:customerVisible?target:null,from:here,to:target,zoom:14,height:'60vh'
+  });
+  const distance=result?.route?result.route.distanceKm.toFixed(1)+' كم':'غير متاح';
+  const eta=result?.route?Math.max(1,Math.ceil(result.route.durationMinutes))+' دقيقة':'غير متاح';
+  const stage=customerVisible?'العميل':'نقطة الاستلام';
+  host.innerHTML='<span>📍 موقعك محدد</span><span>🎯 '+stage+'</span><span>↔ '+distance+'</span><span>⏱ '+eta+'</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(target,here))+'">ابدأ الملاحة</a>';
+  document.getElementById('courierPrimaryMapCaption').textContent=customerVisible?'موقعك وموقع العميل والمسار على الخريطة.':'موقعك ونقطة الاستلام؛ يظهر موقع العميل بعد استلام الطلب.';
+  courierPrimaryMapReady=true;
+ }catch(e){
+  host.innerHTML='<span>تعذر تحديث الخريطة: '+esc(e.message)+'</span><span>تأكد من تفعيل GPS والسماح بالموقع.</span>';
+ }
+}
+document.getElementById('courierMenuToggle')?.addEventListener('click',()=>document.getElementById('courierSidebar')?.classList.toggle('open'));
+document.getElementById('courierSidebar')?.addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.classList.remove('open');});
+document.getElementById('courierLocateMe')?.addEventListener('click',updateCourierPrimaryMap);
 async function loadTasks(){
  const {data,error}=await db.rpc('list_my_delivery_tasks');
  if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
  tasks=data||[];updateCourierCommandHub();
+ await updateCourierPrimaryMap();
  const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#activeCount').textContent=active+' / 2 نشطة';
  $('#tasks').innerHTML=tasks.length?tasks.map(t=>{
@@ -906,6 +975,7 @@ db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==
 // Keep the join screen synchronized if the company accepts the courier while this page stays open.
 setInterval(()=>{if(user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
+setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))updateCourierPrimaryMap();},20000);
 setInterval(courierHeartbeat,60000);
  setInterval(platformCourierHeartbeat,45000);
  setInterval(()=>{if(user&&!$('#freeCourierControls').classList.contains('hidden'))loadFreeCourierTasks();},10000);
