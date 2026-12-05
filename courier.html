@@ -241,6 +241,7 @@ footer{color:#819087}
  <div class="courier-map-head"><div><h3>الخريطة المباشرة</h3><small id="courierPrimaryMapCaption">يظهر موقعك الحالي هنا، وتظهر نقطة الطلب والمسار عند وصول مهمة.</small></div><div class="actions"><button type="button" class="light" id="courierLocateMe">موقعي الآن</button><button type="button" class="courier-sos-button" id="courierSOS">SOS طوارئ</button></div></div>
  <div id="courierPrimaryMap" aria-label="خريطة المندوب والطلبات"></div>
  <div class="courier-route-summary" id="courierPrimaryRouteInfo"><span>📍 جارٍ تحديد موقعك...</span></div>
+ <div id="courierOfflineQueueStatus" class="notice" aria-live="polite" hidden></div>
  <div id="courierRouteSteps" class="courier-route-steps" aria-live="polite"></div>
 </section>
 <button type="button" class="courier-sidebar-toggle" id="courierMenuToggle" aria-label="فتح القائمة">☰ القائمة</button><aside class="courier-sidebar" id="courierSidebar" aria-label="قائمة المندوب">
@@ -664,7 +665,7 @@ async function loadOrgs(){
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
- await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);
+ await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);await flushCourierOfflineQueue();
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
   authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
@@ -859,7 +860,7 @@ $('#freeCourierGoOffline')?.addEventListener('click',()=>setFreeCourierAvailabil
 $('#freeCourierRefresh')?.addEventListener('click',loadFreeCourierTasks);
 document.addEventListener('click',async e=>{
  const d=e.target.closest('[data-free-decision]');if(d){d.disabled=true;const {error}=await db.rpc('respond_to_platform_delivery_offer',{p_assignment_id:d.dataset.id,p_decision:d.dataset.freeDecision});if(error)alert('تعذر تسجيل الرد: '+error.message);await loadFreeCourierTasks();return;}
- const n=e.target.closest('[data-free-next]');if(n){n.disabled=true;if(n.dataset.freeNext==='delivered'){await completeDeliveryWithProof(n.dataset.id,'platform');await loadFreeCourierTasks();return;}const {error}=await db.rpc('update_platform_delivery_status',{p_assignment_id:n.dataset.id,p_next_status:n.dataset.freeNext});if(error)alert('تعذر تحديث حالة المهمة: '+error.message);await loadFreeCourierTasks();}
+ const n=e.target.closest('[data-free-next]');if(n){n.disabled=true;if(n.dataset.freeNext==='delivered'){await completeDeliveryWithProof(n.dataset.id,'platform');await loadFreeCourierTasks();return;}if(!navigator.onLine){queueCourierOfflineAction('platform',n.dataset.id,n.dataset.freeNext);n.disabled=false;return;}const {error}=await db.rpc('update_platform_delivery_status',{p_assignment_id:n.dataset.id,p_next_status:n.dataset.freeNext});if(error)alert('تعذر تحديث حالة المهمة: '+error.message);await loadFreeCourierTasks();}
 });
 async function platformCourierHeartbeat(){
  if(!user||!freeCourierProfile||freeCourierProfile.approval_status!=='approved'||!freeCourierProfile.is_available)return;
@@ -1087,8 +1088,38 @@ async function respond(id,decision){
  if(error){alert('تعذر تسجيل الرد: '+error.message);return;}
  await loadTasks();
 }
+const COURIER_OFFLINE_QUEUE_KEY='maaref_courier_offline_actions_v1';
+function readCourierOfflineQueue(){try{return JSON.parse(localStorage.getItem(COURIER_OFFLINE_QUEUE_KEY)||'[]').filter(x=>x&&['company','platform'].includes(x.source)&&x.assignmentId&&['heading_to_pickup','picked_up','heading_to_customer'].includes(x.status));}catch(_){return [];}}
+function writeCourierOfflineQueue(rows){try{localStorage.setItem(COURIER_OFFLINE_QUEUE_KEY,JSON.stringify(rows));}catch(_){}updateCourierOfflineQueueStatus();}
+function updateCourierOfflineQueueStatus(){
+ const host=$('#courierOfflineQueueStatus');if(!host)return;const rows=readCourierOfflineQueue();
+ host.hidden=!rows.length;if(rows.length)host.textContent='لديك '+rows.length+' تحديث حالة محفوظ على هذا الجهاز بانتظار عودة الإنترنت. لم تعتمد هذه التحديثات على الخادم بعد.';
+}
+function queueCourierOfflineAction(source,assignmentId,status){
+ const rows=readCourierOfflineQueue().filter(x=>!(x.source===source&&x.assignmentId===assignmentId));
+ rows.push({source,assignmentId,status,createdAt:new Date().toISOString()});writeCourierOfflineQueue(rows);
+ alert('انقطع الإنترنت. حفظنا تحديث الحالة على هذا الجهاز وسنحاول إرساله عند عودة الاتصال. لا تعتبر المهمة محدثة على الخادم حتى تظهر رسالة المزامنة.');
+}
+async function flushCourierOfflineQueue(){
+ if(!user||!navigator.onLine)return;
+ let rows=readCourierOfflineQueue();if(!rows.length){updateCourierOfflineQueueStatus();return;}
+ const failed=[];
+ for(const item of rows){
+  const rpc=item.source==='company'?'update_delivery_assignment_status':'update_platform_delivery_status';
+  const args=item.source==='company'?{p_assignment_id:item.assignmentId,p_new_status:item.status}:{p_assignment_id:item.assignmentId,p_next_status:item.status};
+  const {error}=await db.rpc(rpc,args);
+  if(error)failed.push({item,message:error.message});
+ }
+ const failedKeys=new Set(failed.map(x=>x.item.source+':'+x.item.assignmentId));
+ writeCourierOfflineQueue(rows.filter(x=>failedKeys.has(x.source+':'+x.assignmentId)));
+ if(failed.length)alert('تعذر مزامنة '+failed.length+' تحديث. افتح قائمة المهام وراجع الحالة يدويًا؛ ربما تغيّرت حالة المهمة على الخادم.');
+ else{alert('تمت مزامنة تحديثات المهام المحفوظة بعد عودة الإنترنت.');await Promise.all([loadTasks(),loadFreeCourierTasks()]);}
+}
+window.addEventListener('online',flushCourierOfflineQueue);
+updateCourierOfflineQueueStatus();
 async function nextStatus(id,status){
  if(status==='delivered'){await completeDeliveryWithProof(id,'company');return;}
+ if(!navigator.onLine){queueCourierOfflineAction('company',id,status);return;}
  const {error}=await db.rpc('update_delivery_assignment_status',{p_assignment_id:id,p_new_status:status});
  if(error){alert('تعذر تحديث حالة المهمة: '+error.message);return;}
  await loadTasks();
