@@ -147,7 +147,34 @@ footer{color:#819087}
  .courier-sections{order:2;width:100%}
  .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-</style></head>
+</style><style>
+/* COURIER REBUILD — map is always visible; compact dashboard + real navigation */
+#courierOperations.courier-layout{display:grid!important;grid-template-columns:minmax(230px,270px) minmax(0,1fr)!important;grid-template-rows:auto auto 1fr;gap:14px;align-items:start}
+#courierOperations>.courier-command{grid-column:1/-1!important;grid-row:1!important}
+#courierOperations>#courierMapPanel{grid-column:2!important;grid-row:2!important;min-width:0}
+#courierOperations>#courierMenuToggle{display:none!important}
+#courierOperations>#courierSidebar{grid-column:1!important;grid-row:2/span 2!important;position:sticky;top:14px;display:flex!important;min-height:300px;max-height:calc(100vh - 28px);overflow-y:auto;align-self:start}
+#courierOperations>.courier-sections{grid-column:2!important;grid-row:3!important;min-width:0}
+#courierPrimaryMap{display:block!important;height:clamp(420px,64vh,720px)!important;min-height:420px!important;background:#e8f0eb}
+#courierMapPanel{display:block!important;visibility:visible!important;opacity:1!important}
+#courierOperations .courier-sections>section{margin:10px 0}
+#courierOperations .courier-sections>section[hidden]{display:none!important}
+#courierOperations .courier-sections>section:not(#courier-status):not(#courier-tasks){display:none}
+#courierOperations .courier-sections>section.courier-section-active{display:block!important}
+#courierOperations .courier-sidebar a[aria-current="page"]{background:#2a7652;border-right:3px solid #e2bd6c}
+@media(max-width:760px){
+ #courierOperations.courier-layout{display:flex!important;flex-direction:column!important;gap:10px!important}
+ #courierOperations>.courier-command{order:0!important;width:100%}
+ #courierOperations>#courierMapPanel{order:1!important;width:100%;grid-column:auto!important;grid-row:auto!important}
+ #courierPrimaryMap{height:56vh!important;min-height:360px!important}
+ #courierOperations>#courierMenuToggle{display:block!important;position:fixed!important;z-index:2400!important;right:12px!important;top:12px!important}
+ #courierOperations>#courierSidebar{display:none!important;position:fixed!important;z-index:2399!important;right:0!important;top:0!important;bottom:0!important;width:min(84vw,320px)!important;max-height:none!important;min-height:0!important;grid-column:auto!important;grid-row:auto!important;border-radius:0 0 0 18px!important;padding:70px 14px 18px!important;overflow:auto!important}
+ #courierOperations>#courierSidebar.open{display:flex!important}
+ #courierOperations>.courier-sections{order:3!important;width:100%;grid-column:auto!important;grid-row:auto!important}
+ #courierOperations .courier-sections>section{width:100%}
+}
+</style>
+</head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
 <section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">أنشئ حسابك مرة واحدة، ثم استعرض شركات التوصيل المتاحة وأرسل طلب الانضمام للشركة التي تناسبك.</p><div class="grid"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>رقم الهاتف</label><input id="courierAccountPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" required></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button><button id="forgotCourierPassword" class="light" type="button">نسيت كلمة المرور؟</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
@@ -986,9 +1013,12 @@ async function updateCourierPrimaryMap(force){
   courierPrimaryMapReady=true;
  }catch(e){
   const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
-  if(here){try{await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:15,height:'60vh'});}catch(_){}}
-  host.innerHTML='<span>تعذر تحديث مسار المهمة: '+esc(e.message)+'</span><span>نعرض موقعك الحالي فقط حتى تتوفر بيانات المسار.</span>';
-  document.getElementById('courierPrimaryMapCaption').textContent='تعذر تحميل المسار الحالي؛ لم نعرض بيانات قديمة.';
+  // Always render a real map even when the user has not granted GPS permission yet.
+  try{
+   await MaarefRouting.mountMap('courierPrimaryMap',{current:here||null,center:here||{lat:30.0444,lng:31.2357},zoom:here?15:11,height:'60vh'});
+  }catch(mapError){console.warn('Courier base map unavailable',mapError);}
+  host.innerHTML=here?'<span>📍 موقعك محدد</span><span>تعذر تحميل بيانات المهمة: '+esc(e.message)+'</span>':'<span>🗺️ الخريطة جاهزة — القاهرة الكبرى</span><span>فعّل إذن الموقع من زر «موقعي الآن» لتحديد مكانك والمسارات.</span>';
+  document.getElementById('courierPrimaryMapCaption').textContent=here?'تعذر تحميل مسار المهمة؛ نعرض موقعك الحالي دون بيانات قديمة.':'الخريطة لا تحتاج إذن الموقع لعرضها. اسمح بالموقع لتظهر نقطة مندوبك والمسار.';
  }
 }
 document.getElementById('courierMenuToggle')?.addEventListener('click',()=>document.getElementById('courierSidebar')?.classList.toggle('open'));
@@ -1633,4 +1663,23 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
  });
 })();
 </script>
+
+<script>/* COURIER REBUILD — navigation */
+(()=>{
+ const sidebar=document.getElementById('courierSidebar');
+ const toggle=document.getElementById('courierMenuToggle');
+ const sections=[...document.querySelectorAll('#courierOperations .courier-sections>section')];
+ function showSection(id){
+  sections.forEach(s=>{const keep=s.id==='courier-status'||s.id==='courier-tasks';s.classList.toggle('courier-section-active',s.id===id);s.hidden=!(keep||s.id===id);});
+  sidebar?.querySelectorAll('a[href^="#"]').forEach(a=>{const active=a.getAttribute('href')==='#'+id;if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  sidebar?.classList.remove('open');
+  const target=document.getElementById(id);if(target){target.hidden=false;target.scrollIntoView({behavior:'smooth',block:'start'});}
+ }
+ sections.forEach(s=>{if(s.id!=='courier-status'&&s.id!=='courier-tasks')s.hidden=true;});
+ toggle?.addEventListener('click',()=>{sidebar?.classList.toggle('open');});
+ sidebar?.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(sections.some(s=>s.id===id)){e.preventDefault();showSection(id);}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')sidebar?.classList.remove('open');});
+})();
+</script>
+
 </body></html>
