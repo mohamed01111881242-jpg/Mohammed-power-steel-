@@ -1502,6 +1502,7 @@ $('#adminCourierSupportReplyForm')?.addEventListener('submit',async e=>{
  finally{b.disabled=false;}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&selectedSupportTicket)refreshAdminSupportThread(true);});
+let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visible')loadSupportTickets();},20000);
  let selectedCourier=null,courierDetailRefreshTimer=null;
  const detailPanel=$('#adminCourierDetailPanel');
  function detailRows(items,render,emptyText){return (items||[]).length?'<div class="list">'+items.map(render).join('')+'</div>':empty(emptyText);}
