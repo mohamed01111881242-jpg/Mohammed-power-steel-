@@ -584,6 +584,8 @@ async function loadFreeCourierTasks(){
  const {data,error}=await db.rpc('list_my_platform_delivery_tasks');
  if(error){host.innerHTML='<div class="notice">تعذر تحميل مهام المندوب الحر: '+esc(error.message)+'</div>';return;}
  freeCourierTasks=data||[];
+ // Refresh the shared map immediately so independent-courier offers appear too.
+ updateCourierPrimaryMap(true);
  const active=freeCourierTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#freeCourierActiveCount').textContent=active+' / 2';
  const offered=freeCourierTasks.some(t=>t.assignment_status==='offered'&&t.attempt_expires_at&&new Date(t.attempt_expires_at).getTime()>Date.now());
@@ -789,14 +791,20 @@ async function updateCourierPrimaryMap(force){
  const host=document.getElementById('courierPrimaryRouteInfo');if(!host||!window.MaarefRouting)return;
  try{
   const here=await MaarefRouting.getCurrentPosition();
-  const active=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
+  // Unified dispatch: company couriers and independent couriers share one live map.
+  const activeCompany=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
+  const activeFree=freeCourierTasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
+  const active=activeCompany||activeFree;
+  const activeSource=activeCompany?'مندوب شركة':'مندوب حر';
   if(!active){
    await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:15,height:'60vh'});
    host.innerHTML='<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>';
    document.getElementById('courierPrimaryMapCaption').textContent='الخريطة تعرض مكانك الحالي مباشرة.';
    courierPrimaryMapReady=true;return;
   }
-  const {data,error}=await db.rpc('get_courier_delivery_route',{p_delivery_request_id:active.delivery_request_id});
+  const routeRequestId=active.delivery_request_id||active.request_id;
+  if(!routeRequestId)throw new Error('رقم طلب التوصيل غير متاح لهذه المهمة');
+  const {data,error}=await db.rpc('get_courier_delivery_route',{p_delivery_request_id:routeRequestId});
   if(error||!data?.length)throw new Error(error?.message||'بيانات موقع الطلب لم تصل بعد');
   const r=data[0],customerVisible=!!r.destination_visible&&r.dropoff_latitude!=null;
   const target=customerVisible?{lat:Number(r.dropoff_latitude),lng:Number(r.dropoff_longitude)}:{lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
@@ -807,8 +815,8 @@ async function updateCourierPrimaryMap(force){
   const distance=result?.route?result.route.distanceKm.toFixed(1)+' كم':'غير متاح';
   const eta=result?.route?Math.max(1,Math.ceil(result.route.durationMinutes))+' دقيقة':'غير متاح';
   const stage=customerVisible?'العميل':'نقطة الاستلام';
-  host.innerHTML='<span>📍 موقعك محدد</span><span>🎯 '+stage+'</span><span>↔ '+distance+'</span><span>⏱ '+eta+'</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(target,here))+'">ابدأ الملاحة</a>';
-  document.getElementById('courierPrimaryMapCaption').textContent=customerVisible?'موقعك وموقع العميل والمسار على الخريطة.':'موقعك ونقطة الاستلام؛ يظهر موقع العميل بعد استلام الطلب.';
+  host.innerHTML='<span>📍 موقعك محدد</span><span>🎯 '+stage+'</span><span>🚴 '+activeSource+'</span><span>↔ '+distance+'</span><span>⏱ '+eta+'</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(target,here))+'">ابدأ الملاحة</a>';
+  document.getElementById('courierPrimaryMapCaption').textContent=activeSource+' — '+(customerVisible?'موقعك وموقع العميل والمسار على الخريطة.':'موقعك ونقطة الاستلام؛ يظهر موقع العميل بعد استلام الطلب.');
   courierPrimaryMapReady=true;
  }catch(e){
   host.innerHTML='<span>تعذر تحديث الخريطة: '+esc(e.message)+'</span><span>تأكد من تفعيل GPS والسماح بالموقع.</span>';
