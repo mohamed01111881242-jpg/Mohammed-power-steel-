@@ -69,7 +69,7 @@ async function refreshAll(){
 }
 async function loadRoute(id){selectedRoute=id||null;const r=routeRows.find(x=>x.id===id);if(!r){stops=[];fares=[];$('stops').innerHTML='';$('routeName').value='';$('routeDescription').value='';$('saveStop').disabled=true;$('saveSegmentFare').disabled=true;$('toggleRoute').disabled=true;renderStops();return;}
  $('fareRule').value=r.fare_rule_id;$('routeName').value=r.route_name;$('routeDescription').value=r.description||'';$('toggleRoute').disabled=!canManage;$('toggleRoute').textContent=r.is_active?'إيقاف الخط':'تفعيل الخط';$('saveStop').disabled=!canManage;$('saveSegmentFare').disabled=!canManage;
- const {data:s,error}=await db.from('bus_route_stops').select('*').eq('route_id',id).order('stop_order');if(error){say('routeStatus',error.message,true);return;}stops=s||[];
+ const {data:s,error}=await db.from('bus_route_stops').select('*').eq('route_id',id).order('stop_order');if(error){say('routeStatus',error.message,true);return;}stops=s||[];routeMarkers.forEach(m=>m.remove());routeMarkers=[];stops.filter(x=>x.is_active).forEach(x=>routeMarkers.push(L.marker([x.lat,x.lng]).addTo(map).bindPopup('محطة '+x.stop_order+': '+safe(x.stop_name)+' · '+safe(x.district_name))));
  const {data:f,error:fe}=await db.from('bus_route_segment_fares').select('*').eq('route_id',id);if(fe){say('segmentStatus',fe.message,true);return;}fares=f||[];
  renderStops();renderFareControls();if(stops.length){map.setView([stops[0].lat,stops[0].lng],13);}setTimeout(()=>map.invalidateSize(),100);
 }
