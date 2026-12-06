@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mohammed-power-steel",
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    "directory": "."
+  },
+  "previews": {}
+}
