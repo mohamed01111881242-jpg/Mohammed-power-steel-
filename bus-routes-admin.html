@@ -54,7 +54,7 @@
 <script>
 const db=window.supabase.createClient("https://llkxjglbxxsrhagjfhqx.supabase.co","sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY");
 const $=id=>document.getElementById(id);const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let canManage=false,map=null,routeRows=[],fareRules=[],stops=[],fares=[],selectedRoute=null,marker=null,routeMarkers=[];
+let canManage=false,map=null,routeRows=[],fareRules=[],stops=[],fares=[],selectedRoute=null,marker=null,routeMarkers=[],routeLine=null;
 function say(id,t,bad=false){$(id).textContent=t;$(id).style.background=bad?'#fff0ed':'#fff7e7';}
 function initMap(){if(map)return;map=L.map('routeMap').setView([30.206,31.481],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);map.on('click',e=>setPoint(e.latlng.lat,e.latlng.lng));}
 function setPoint(lat,lng){$('stopLat').value=Number(lat).toFixed(7);$('stopLng').value=Number(lng).toFixed(7);if(marker)marker.remove();marker=L.marker([lat,lng]).addTo(map).bindPopup('موقع المحطة الجديدة').openPopup();}
@@ -69,7 +69,7 @@ async function refreshAll(){
 }
 async function loadRoute(id){selectedRoute=id||null;const r=routeRows.find(x=>x.id===id);if(!r){stops=[];fares=[];$('stops').innerHTML='';$('routeName').value='';$('routeDescription').value='';$('saveStop').disabled=true;$('saveSegmentFare').disabled=true;$('toggleRoute').disabled=true;renderStops();return;}
  $('fareRule').value=r.fare_rule_id;$('routeName').value=r.route_name;$('routeDescription').value=r.description||'';$('toggleRoute').disabled=!canManage;$('toggleRoute').textContent=r.is_active?'إيقاف الخط':'تفعيل الخط';$('saveStop').disabled=!canManage;$('saveSegmentFare').disabled=!canManage;
- const {data:s,error}=await db.from('bus_route_stops').select('*').eq('route_id',id).order('stop_order');if(error){say('routeStatus',error.message,true);return;}stops=s||[];routeMarkers.forEach(m=>m.remove());routeMarkers=[];stops.filter(x=>x.is_active).forEach(x=>routeMarkers.push(L.marker([x.lat,x.lng]).addTo(map).bindPopup('محطة '+x.stop_order+': '+safe(x.stop_name)+' · '+safe(x.district_name))));
+ const {data:s,error}=await db.from('bus_route_stops').select('*').eq('route_id',id).order('stop_order');if(error){say('routeStatus',error.message,true);return;}stops=s||[];routeMarkers.forEach(m=>m.remove());routeMarkers=[];if(routeLine){routeLine.remove();routeLine=null;}const activeStops=stops.filter(x=>x.is_active).sort((a,b)=>a.stop_order-b.stop_order);activeStops.forEach(x=>routeMarkers.push(L.marker([x.lat,x.lng]).addTo(map).bindPopup('محطة '+x.stop_order+': '+safe(x.stop_name)+' · '+safe(x.district_name))));if(activeStops.length>1)routeLine=L.polyline(activeStops.map(x=>[x.lat,x.lng]),{color:'#176b4a',weight:5,opacity:.8}).addTo(map);
  const {data:f,error:fe}=await db.from('bus_route_segment_fares').select('*').eq('route_id',id);if(fe){say('segmentStatus',fe.message,true);return;}fares=f||[];
  renderStops();renderFareControls();if(stops.length){map.setView([stops[0].lat,stops[0].lng],13);}setTimeout(()=>map.invalidateSize(),100);
 }
