@@ -97,7 +97,7 @@ async function loadTripRouteStops(t){
  selectedRouteStops=sr.data||[];selectedRouteFares=fr.data||[];
  const p=selectedRouteStops.filter(s=>['boarding','both'].includes(s.stop_type));
  const d=selectedRouteStops.filter(s=>['alighting','both'].includes(s.stop_type));
- $('pickupStopSelect').innerHTML='<option value="">اختر محطة الركوب</option>'+p.map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+' — '+safe(s.district_name)+'</option>').join('');
+ $('pickupStopSelect').innerHTML='<option value="">اختر محطة الركوب</option>'+p.map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+' — '+safe(s.district_name)+' · بعد '+Number(s.expected_minutes_from_start||0)+' دقيقة'+'</option>').join('');
  $('dropoffStopSelect').innerHTML='<option value="">اختر محطة النزول</option>'+d.map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+' — '+safe(s.district_name)+'</option>').join('');
  if(selectedRouteStops.length<2)msg('pickupStatus','هذا الخط يحتاج محطتين معتمدتين على الأقل.',true);
  else msg('pickupStatus','تم تحميل '+selectedRouteStops.length+' محطة. اختر محطة الركوب ثم محطة النزول.');
