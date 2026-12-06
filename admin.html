@@ -1679,7 +1679,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  function renderZoneGroupList(){
   const sel=byId('adminCourierZoneGroupSelect'),list=byId('adminCourierZoneList'),old=sel?.value;
   if(sel){sel.innerHTML='<option value="">اختر مجموعة</option>'+zoneGroups.map(g=>'<option value="'+escHtml(g.group_id)+'">'+escHtml(g.group_name)+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).filter(z=>z.is_active).length+' نطاق نشط</option>').join('');if(zoneGroups.some(g=>g.group_id===old))sel.value=old;}
-  if(list)list.innerHTML=zoneGroups.map(g=>'<article class="item"><div><strong>'+escHtml(g.group_name)+'</strong><p class="muted">'+(g.courier_source==='company'?'شركة: '+escHtml(g.organization_name||''):'مندوبو معارف الأحرار')+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).length+' نطاق</p></div><button type="button" class="btn-light" data-zone-group-open="'+escHtml(g.group_id)+'">فتح المجموعة</button></article>').join('')||'<div class="empty">أنشئ أول مجموعة مناديب لبدء رسم المناطق.</div>';
+  if(list)list.innerHTML=zoneGroups.map(g=>'<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong>'+escHtml(g.group_name)+'</strong><p class="muted">'+(g.courier_source==='company'?'شركة: '+escHtml(g.organization_name||''):'مندوبو معارف الأحرار')+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).length+' نطاق</p><p class="muted">الأعضاء: '+(g.members||[]).map(m=>escHtml(m.display_name)).join('، ')+'</p></div><button type="button" class="btn-light" data-zone-group-open="'+escHtml(g.group_id)+'">فتح المجموعة على الخريطة</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'+(g.zones||[]).map(z=>'<span class="pill">'+escHtml(z.name)+' · '+(z.is_active?'نشط':'متوقف')+' <button type="button" class="btn-light" style="padding:2px 7px;font-size:10px" data-zone-toggle="'+escHtml(z.id)+'" data-active="'+String(z.is_active)+'">'+(z.is_active?'إيقاف':'تفعيل')+'</button></span>').join('')+'</div></article>').join('')||'<div class="empty">أنشئ أول مجموعة مناديب لبدء رسم المناطق.</div>';
  }
  function redrawCourierZoneDraft(){
   if(!zoneMapLayer)return;
@@ -1779,7 +1779,11 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   }catch(err){alert('تعذر إنشاء المجموعة: '+(err?.message||String(err)));}finally{b.disabled=false;}
  });
  byId('adminCourierZoneGroupSelect')?.addEventListener('change',async()=>{try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}});
- byId('adminCourierZoneList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-zone-group-open]');if(!b)return;byId('adminCourierZoneGroupSelect').value=b.dataset.zoneGroupOpen;try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}});
+ byId('adminCourierZoneList')?.addEventListener('click',async e=>{
+  const toggle=e.target.closest('[data-zone-toggle]');
+  if(toggle){try{const {error}=await adminDb.rpc('admin_toggle_courier_zone',{p_zone_id:toggle.dataset.zoneToggle,p_is_active:toggle.dataset.active!=='true'});if(error)throw error;await loadCourierZoneGroups();}catch(err){alert('تعذر تحديث حالة النطاق: '+err.message);}return;}
+  const b=e.target.closest('[data-zone-group-open]');if(!b)return;byId('adminCourierZoneGroupSelect').value=b.dataset.zoneGroupOpen;try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}
+ });
  byId('adminCourierZoneDrawStart')?.addEventListener('click',async()=>{if(!byId('adminCourierZoneGroupSelect').value){alert('اختر مجموعة أولًا.');return;}try{await ensureCourierZoneMap();zoneDraftPoints=[];zoneDrawing=true;redrawCourierZoneDraft();}catch(err){alert('تعذر فتح الخريطة: '+err.message);}});
  byId('adminCourierZoneUndo')?.addEventListener('click',()=>{zoneDraftPoints.pop();redrawCourierZoneDraft();});
  byId('adminCourierZoneSave')?.addEventListener('click',async()=>{
