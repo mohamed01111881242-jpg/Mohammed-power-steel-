@@ -1886,7 +1886,7 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
    info.innerHTML='<strong>'+esc(currentAssignment.place_label)+'</strong><br>اليوم إجازة حسب جدول الوردية المعتمد. نقطة البداية سارية حتى '+esc(currentAssignment.active_until)+'.';
    button.disabled=true;button.textContent='إجازة اليوم';status.textContent='لا يلزم تسجيل حضور اليوم.';reminder.textContent='';return;
   }
-  info.innerHTML='<strong>'+esc(currentAssignment.place_label)+'</strong><br>موعد بداية الوردية: '+esc(String(currentAssignment.start_time).slice(0,5))+' · نطاق الحضور: '+Number(currentAssignment.radius_m)+' متر<br>التكليف من '+esc(currentAssignment.active_from)+' إلى '+esc(currentAssignment.active_until);
+  const operatingZones=currentAssignment.operating_zones||[];\n  const zoneSummary=operatingZones.length?'مناطق حضور مجموعتك: '+operatingZones.map(z=>esc(z.zone_name)).join('، '):'نقطة الحضور: '+Number(currentAssignment.radius_m)+' متر حول نقطة البداية';\n  info.innerHTML='<strong>'+esc(currentAssignment.place_label)+'</strong><br>موعد بداية الوردية: '+esc(String(currentAssignment.start_time).slice(0,5))+'<br>'+zoneSummary+'<br>التكليف من '+esc(currentAssignment.active_from)+' إلى '+esc(currentAssignment.active_until);
   button.disabled=!!currentAttendance.checked_in||!currentAssignment.start_time;
   button.textContent=currentAttendance.checked_in?'تم تسجيل حضور اليوم':'تسجيل الحضور من نقطة البداية';
   status.textContent=currentAttendance.checked_in?'تم تسجيل حضورك اليوم في '+new Date(currentAttendance.checked_in_at).toLocaleTimeString('ar-EG'):'يجب تسجيل الحضور من داخل النطاق الجغرافي المحدد.';
