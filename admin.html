@@ -1682,10 +1682,22 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  }
 
 
+ function zonePointInside(lat,lng,coords){
+  if(!Array.isArray(coords)||coords.length<4)return false;let inside=false;
+  for(let i=0,j=coords.length-1;i<coords.length;j=i++){
+   const xi=Number(coords[i][0]),yi=Number(coords[i][1]),xj=Number(coords[j][0]),yj=Number(coords[j][1]);
+   if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi||1e-12)+xi))inside=!inside;
+  }return inside;
+ }
  function renderZoneGroupList(){
   const sel=byId('adminCourierZoneGroupSelect'),list=byId('adminCourierZoneList'),old=sel?.value;
   if(sel){sel.innerHTML='<option value="">اختر مجموعة</option>'+zoneGroups.map(g=>'<option value="'+escHtml(g.group_id)+'">'+escHtml(g.group_name)+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).filter(z=>z.is_active).length+' نطاق نشط</option>').join('');if(zoneGroups.some(g=>g.group_id===old))sel.value=old;}
-  if(list)list.innerHTML=zoneGroups.map(g=>'<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong>'+escHtml(g.group_name)+'</strong><p class="muted">'+(g.courier_source==='company'?'شركة: '+escHtml(g.organization_name||''):'مندوبو معارف الأحرار')+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).length+' نطاق</p><p class="muted">الأعضاء: '+(g.members||[]).map(m=>escHtml(m.display_name)).join('، ')+'</p></div><button type="button" class="btn-light" data-zone-group-open="'+escHtml(g.group_id)+'">فتح المجموعة على الخريطة</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'+(g.zones||[]).map(z=>'<span class="pill">'+escHtml(z.name)+' · '+(z.is_active?'نشط':'متوقف')+' <button type="button" class="btn-light" style="padding:2px 7px;font-size:10px" data-zone-toggle="'+escHtml(z.id)+'" data-active="'+String(z.is_active)+'">'+(z.is_active?'إيقاف':'تفعيل')+'</button></span>').join('')+'</div></article>').join('')||'<div class="empty">أنشئ أول مجموعة مناديب لبدء رسم المناطق.</div>';
+  if(list)list.innerHTML=zoneGroups.map(g=>{
+   const memberIds=new Set((g.members||[]).map(m=>m.user_id)),zones=(g.zones||[]).filter(z=>z.is_active);
+   const live=livePoints.filter(p=>memberIds.has(p.user_id)),inside=live.filter(p=>zones.some(z=>zonePointInside(Number(p.latitude),Number(p.longitude),z.coordinates)));
+   const available=inside.filter(p=>p.is_available).length,busy=inside.filter(p=>Number(p.active_tasks||0)>0).length;
+   return '<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong>'+escHtml(g.group_name)+'</strong><p class="muted">'+(g.courier_source==='company'?'شركة: '+escHtml(g.organization_name||''):'مندوبو معارف الأحرار')+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).length+' نطاق</p><p class="muted">الأعضاء: '+(g.members||[]).map(m=>escHtml(m.display_name)).join('، ')+'</p><p class="muted">تغطية المجموعة الآن: '+inside.length+'/'+Number(g.member_count||0)+' داخل المناطق · '+available+' متاح · '+busy+' عليه مهام</p></div><button type="button" class="btn-light" data-zone-group-open="'+escHtml(g.group_id)+'">فتح المجموعة على الخريطة</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'+(g.zones||[]).map(z=>'<span class="pill">'+escHtml(z.name)+' · '+(z.is_active?'نشط':'متوقف')+' <button type="button" class="btn-light" style="padding:2px 7px;font-size:10px" data-zone-toggle="'+escHtml(z.id)+'" data-active="'+String(z.is_active)+'">'+(z.is_active?'إيقاف':'تفعيل')+'</button></span>').join('')+'</div></article>';
+  }).join('')||'<div class="empty">أنشئ أول مجموعة مناديب لبدء رسم المناطق.</div>';
  }
  function redrawCourierZoneDraft(){
   if(!zoneMapLayer)return;
