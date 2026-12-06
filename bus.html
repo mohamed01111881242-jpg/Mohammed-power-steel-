@@ -186,9 +186,9 @@ db.auth.getSession().then(({data})=>{if(data.session?.user)boot(data.session.use
 db.auth.onAuthStateChange((_,s)=>{if(s?.user&&!user)boot(s.user);else if(!s?.user&&user){user=null;location.reload();}});
 setInterval(()=>{if(user){refreshCustomer();if(roleMode==='driver')refreshDriver();}},12000);
 window.addEventListener('beforeunload',stopGps);
-let selectedRouteStops=[],selectedRouteFares=[],routeStopMarkers=[];
+let selectedRouteStops=[],selectedRouteFares=[],routeStopMarkers=[],routeLine=null;
 async function loadTripRouteStops(t){
- routeStopMarkers.forEach(m=>m.remove());routeStopMarkers=[];selectedRouteStops=[];selectedRouteFares=[];
+ routeStopMarkers.forEach(m=>m.remove());routeStopMarkers=[];if(routeLine){routeLine.remove();routeLine=null;}selectedRouteStops=[];selectedRouteFares=[];
  $('pickupStopSelect').innerHTML='<option value="">جارٍ تحميل المحطات...</option>';
  $('dropoffStopSelect').innerHTML='<option value="">جارٍ تحميل المحطات...</option>';
  if(!t?.route_id){msg('pickupStatus','هذا الخط لم تتم إضافة محطاته بعد.');return;}
@@ -204,7 +204,7 @@ async function loadTripRouteStops(t){
  $('dropoffStopSelect').innerHTML='<option value="">اختر محطة النزول</option>'+d.map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+' — '+safe(s.district_name)+'</option>').join('');
  if(selectedRouteStops.length<2)msg('pickupStatus','هذا الخط يحتاج محطتين معتمدتين على الأقل.',true);
  else msg('pickupStatus','تم تحميل '+selectedRouteStops.length+' محطة. اختر محطة الركوب ثم محطة النزول.');
- if(customerMap&&selectedRouteStops.length){selectedRouteStops.forEach(s=>routeStopMarkers.push(L.circleMarker([s.lat,s.lng],{radius:7,color:'#176b4a',fillColor:'#d7ad59',fillOpacity:.95}).addTo(customerMap).bindPopup('محطة '+s.stop_order+': '+safe(s.stop_name))));customerMap.fitBounds(selectedRouteStops.map(s=>[s.lat,s.lng]),{padding:[24,24]});}
+ if(customerMap&&selectedRouteStops.length){selectedRouteStops.forEach(s=>routeStopMarkers.push(L.circleMarker([s.lat,s.lng],{radius:7,color:'#176b4a',fillColor:'#d7ad59',fillOpacity:.95}).addTo(customerMap).bindPopup('محطة '+s.stop_order+': '+safe(s.stop_name))));if(selectedRouteStops.length>1)routeLine=L.polyline(selectedRouteStops.map(s=>[s.lat,s.lng]),{color:'#176b4a',weight:5,opacity:.8}).addTo(customerMap);customerMap.fitBounds(selectedRouteStops.map(s=>[s.lat,s.lng]),{padding:[24,24]});}
 }
 function nearestStop(point,allowed){if(!point)return null;const rad=x=>x*Math.PI/180;let best=null,dist=Infinity;for(const s of selectedRouteStops){if(!allowed.includes(s.stop_type))continue;const a=rad(Number(s.lat)-point.lat),b=rad(Number(s.lng)-point.lng),h=Math.sin(a/2)**2+Math.cos(rad(point.lat))*Math.cos(rad(Number(s.lat)))*Math.sin(b/2)**2,d=6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));if(d<dist){dist=d;best=s;}}return dist<=250?best:null;}
 function getSelectedSegmentFare(){const a=selectedRouteStops.find(s=>s.id===$('pickupStopSelect').value)||nearestStop(pickup,['boarding','both']);const b=selectedRouteStops.find(s=>s.id===$('dropoffStopSelect').value)||nearestStop(dropoff,['alighting','both']);if(!a||!b||b.stop_order<=a.stop_order)return null;const f=selectedRouteFares.find(x=>x.from_stop_id===a.id&&x.to_stop_id===b.id);return f?Number(f.fare_per_seat):null;}
