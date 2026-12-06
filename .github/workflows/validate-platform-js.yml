@@ -10,6 +10,7 @@ on:
       - "business-tools.html"
       - "admin.html"
       - "bus-admin.html"
+      - "bus.html"
       - "city-admin.html"
       - "app.html"
       - "supervisor.html"
@@ -42,7 +43,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "city-admin.html", "app.html", "supervisor.html"]
+          files = ["customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "city-admin.html", "app.html", "supervisor.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
