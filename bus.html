@@ -327,7 +327,6 @@ async function loadBusSupportThreads(){
  const {data,error}=await db.rpc('list_my_bus_support_threads');
  if(error){$('busSupportThreads').innerHTML='<p class="muted">'+safe(error.message)+'</p>';return;}
  const rows=data||[];$('busSupportThreads').innerHTML=rows.map(t=>'<button type="button" class="bus-support-thread '+(activeBusSupportThread===t.thread_id?'active':'')+'" data-bus-support-thread="'+t.thread_id+'"><b>'+safe(t.subject)+'</b><small>'+safe(({open:'مفتوحة',in_progress:'قيد المتابعة',waiting_user:'بانتظارك',resolved:'تم الحل',closed:'مغلقة'})[t.status]||t.status)+' · '+new Date(t.updated_at).toLocaleString('ar-EG')+'</small><small>'+safe(t.last_message||'لا توجد رسائل')+'</small></button>').join('')||'<p class="muted">لسه مفيش محادثات. افتح أول محادثة من النموذج.</p>';
- $('busSupportThreads').querySelectorAll('[data-bus-support-thread]').forEach(b=>b.onclick=()=>openBusSupportThread(b.dataset.busSupportThread));
 }
 async function loadBusSupportMessages(){
  if(!activeBusSupportThread)return;
@@ -347,7 +346,7 @@ async function openBusSupport(prefill=false){
 $('busSupportThreads').addEventListener('click',e=>{const b=e.target.closest('[data-bus-support-thread]');if(b)openBusSupportThread(b.dataset.busSupportThread);});
 $('busSupportNewForm').onsubmit=async e=>{
  e.preventDefault();const btn=e.submitter;btn.disabled=true;
- try{const booking=activeCustomerBooking,tripId=booking?.trip_id||null;
+ try{const booking=activeCustomerBooking,tripId=roleMode==='driver'?(activeTrip?.id||null):(booking?.trip_id||null);
   const {data,error}=await db.rpc('create_bus_support_thread',{p_category:$('busSupportCategory').value,p_subject:$('busSupportSubject').value.trim(),p_message:$('busSupportFirstMessage').value.trim(),p_trip_id:tripId,p_booking_id:booking?.id||null});
   if(error)throw error;activeBusSupportThread=data;$('busSupportFirstMessage').value='';$('busSupportStatus').textContent='تم فتح المحادثة. تقدر تتابع الردود وتكمل الكلام من نفس النافذة.';await openBusSupportThread(data);await loadBusSupportThreads();
  }catch(err){$('busSupportStatus').textContent=err.message;}finally{btn.disabled=false;}
@@ -438,7 +437,7 @@ async function loadTripRouteStops(t){
  $('dropoffStopSelect').innerHTML='<option value="">اختر محطة النزول</option>'+d.map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+' — '+safe(s.district_name)+(s.stop_order===lastOrder?' · نهاية الخط':'')+'</option>').join('');
  if(selectedRouteStops.length<2)msg('pickupStatus','هذا الخط يحتاج محطتين معتمدتين على الأقل.',true);
  else msg('pickupStatus','تم تحميل '+selectedRouteStops.length+' محطة. اختر محطة الركوب ثم محطة النزول.');
- if(customerMap&&selectedRouteStops.length){selectedRouteStops.forEach(s=>routeStopMarkers.push(L.circleMarker([s.lat,s.lng],{radius:7,color:'#176b4a',fillColor:'#d7ad59',fillOpacity:.95}).addTo(customerMap).bindPopup('محطة '+s.stop_order+': '+safe(s.stop_name))));if(selectedRouteStops.length>1)routeLine=L.polyline(selectedRouteStops.map(s=>[s.lat,s.lng]),{color:'#176b4a',weight:5,opacity:.8}).addTo(customerMap);customerMap.fitBounds(selectedRouteStops.map(s=>[s.lat,s.lng]),{padding:[24,24]});}
+ if(customerMap&&selectedRouteStops.length){selectedRouteStops.forEach(s=>routeStopMarkers.push(L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:'<div class="bus-map-stop">'+s.stop_order+'</div>',iconSize:[27,27],iconAnchor:[13,13]})}).addTo(customerMap).bindPopup('<b>محطة '+s.stop_order+': '+safe(s.stop_name)+'</b><br>'+safe(s.district_name||''))));if(selectedRouteStops.length>1)routeLine=L.polyline(selectedRouteStops.map(s=>[s.lat,s.lng]),{color:'#176b4a',weight:5,opacity:.8}).addTo(customerMap);customerMap.fitBounds(selectedRouteStops.map(s=>[s.lat,s.lng]),{padding:[24,24]});}
 }
 function nearestStop(point,allowed){if(!point)return null;const rad=x=>x*Math.PI/180;let best=null,dist=Infinity;for(const s of selectedRouteStops){if(!allowed.includes(s.stop_type))continue;const a=rad(Number(s.lat)-point.lat),b=rad(Number(s.lng)-point.lng),h=Math.sin(a/2)**2+Math.cos(rad(point.lat))*Math.cos(rad(Number(s.lat)))*Math.sin(b/2)**2,d=6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));if(d<dist){dist=d;best=s;}}return dist<=250?best:null;}
 function getSelectedSegmentFare(){const a=selectedRouteStops.find(s=>s.id===$('pickupStopSelect').value)||nearestStop(pickup,['boarding','both']);const b=selectedRouteStops.find(s=>s.id===$('dropoffStopSelect').value)||nearestStop(dropoff,['alighting','both']);if(!a||!b||b.stop_order<=a.stop_order)return null;const f=selectedRouteFares.find(x=>x.from_stop_id===a.id&&x.to_stop_id===b.id);return f?Number(f.fare_per_seat):null;}
