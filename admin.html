@@ -1874,7 +1874,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  async function refreshCourierLiveMapOnly(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
   const {data,error}=await adminDb.rpc('admin_list_courier_live_map_points');
-  if(!error){livePoints=data||[];renderCourierLiveMap();}
+  if(!error){livePoints=data||[];renderCourierLiveMap();renderZoneGroupList();}
  }
  setInterval(refreshCourierLiveMapOnly,30000);
  byId('adminCourierStartRefresh')?.addEventListener('click',loadAdminCourierStartTools);
