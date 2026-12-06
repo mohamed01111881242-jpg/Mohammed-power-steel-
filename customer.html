@@ -321,6 +321,32 @@ footer{color:#819087}
 .bus-featured{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(190px,.65fr);gap:18px;align-items:center;overflow:hidden;margin:18px 0 26px;padding:clamp(20px,3vw,30px);border:1px solid #c8e4d4;border-radius:24px;background:radial-gradient(circle at 10% 10%,#3d9871 0,transparent 34%),linear-gradient(115deg,#0d3527,#176b4a 60%,#25845e);color:#fff;box-shadow:0 16px 34px #0e493020}.bus-featured:after{content:"";position:absolute;z-index:-1;width:270px;height:270px;left:-90px;bottom:-180px;border:1px solid #ffffff35;border-radius:50%;box-shadow:0 0 0 24px #ffffff0b,0 0 0 52px #ffffff08}.bus-featured-copy{position:relative;z-index:2}.bus-featured-kicker{display:inline-flex;padding:5px 11px;border-radius:30px;background:#ffffff20;color:#e8f6ed;font-size:12px;font-weight:800}.bus-featured h2{margin:10px 0 7px;font-size:clamp(23px,3vw,32px);line-height:1.35;color:#fff}.bus-featured p{margin:0;color:#dceee3;font-size:14px;max-width:620px}.bus-featured-points{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.bus-featured-points span{padding:6px 10px;border:1px solid #ffffff35;border-radius:30px;background:#ffffff12;font-size:12px;color:#fff}.bus-featured-cta{display:inline-flex;align-items:center;gap:12px;padding:12px 17px;border-radius:12px;background:#fff;color:#14583f;text-decoration:none;font-weight:900;box-shadow:0 8px 18px #001b1028}.bus-featured-art{min-height:150px;position:relative;display:grid;place-items:center}.bus-emoji{font-size:94px;z-index:2;filter:drop-shadow(0 12px 10px #001c1440)}.bus-route-orbit{position:absolute;width:170px;height:110px;border:1px dashed #ffffff80;border-radius:50%;transform:rotate(-20deg)}.bus-route-line{position:absolute;width:145px;height:65px;border:2px dashed #f4d68b;border-color:#f4d68b transparent transparent;border-radius:50%;transform:rotate(-24deg);top:43px}.bus-stop{position:absolute;z-index:3;padding:5px 8px;border-radius:8px;background:#fff;color:#15543d;font-size:10px;font-weight:900;box-shadow:0 4px 12px #001b1025}.stop-a{top:10px;right:0}.stop-b{bottom:8px;left:0}.market-promo-strip a[href*="bus.html"]{background:linear-gradient(120deg,#e4f4eb,#fff);border-color:#a9d4bb}:where(a,button,input,select,textarea):focus-visible{outline:3px solid #d7ad5680;outline-offset:2px}@media(max-width:680px){.bus-featured{grid-template-columns:1fr;padding:20px;gap:4px}.bus-featured-art{min-height:110px;order:-1}.bus-emoji{font-size:76px}.bus-route-orbit{width:145px;height:90px}.bus-featured-points span{font-size:11px}.bus-featured-cta{width:100%;justify-content:center}}
 
 .bus-nav-link{color:#145b41!important;font-weight:900!important;background:linear-gradient(180deg,#edf8f1,#dff0e5);border:1px solid #b9dcc7;border-radius:11px;padding:3px 0 2px;transform:translateY(-5px);box-shadow:0 5px 13px #145b4120}.bus-nav-link b{font-size:17px}
+
+/* MAAREF CUSTOMER DISCOVERY — clearer hierarchy and quick search */
+.quick-searches{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0 0}
+.quick-searches>span{font-size:11px;color:#d9ece1;font-weight:700}
+.quick-searches button{padding:6px 12px;border-radius:30px;border:1px solid #ffffff45;background:#ffffff12;color:#fff;font-size:11px;box-shadow:none}
+.quick-searches button:hover,.quick-searches button:focus-visible{background:#fff;color:#14583f;transform:translateY(-1px)}
+.search-status{margin:8px 0 0;color:#d9ece1;font-size:11px;min-height:20px}
+.maaref-hero{isolation:isolate}
+.maaref-hero .hero-copy{max-width:690px}
+.market-promo-strip a{position:relative;min-height:86px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.market-promo-strip a:after{content:"←";position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#176b4a;font-size:17px;font-weight:900;opacity:.7}
+.market-promo-strip a:hover:after{left:9px;opacity:1}
+.section-heading{gap:16px}
+.section-heading>div{min-width:0}
+.market-filter-row{align-items:center}
+#marketplaceProductSearch{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 15px;background:#fff}
+#marketPromotions,#marketplaceProducts,#restaurantCatalog,#sectors,#providers{scroll-margin-top:100px}
+.customer-sidebar a{transition:background .18s,color .18s,transform .18s}
+.customer-sidebar a:hover{transform:translateX(-2px)}
+@media(max-width:760px){
+ .quick-searches{gap:6px}
+ .quick-searches>span{width:100%}
+ .quick-searches button{padding:7px 11px}
+ .search-status{font-size:10px}
+ .market-promo-strip a{min-height:82px;padding:12px 28px 12px 12px}
+}
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -339,7 +365,7 @@ footer{color:#819087}
 <a href="#trust">🛡️ الثقة والأمان</a>
 </aside>
 <div class="customer-content">
-<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">منصة واحدة… اختيارات أكتر</span><h1>كل اللي تحتاجه،<br><em>تلاقيه في معارف.</em></h1><p>اكتشف عروض الأنشطة والمنتجات والوجبات، أو اطلب خدمة واستقبل عروضًا من مقدمي الخدمة في منطقتك.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#marketPromotions">اكتشف العروض <b>←</b></a><a href="#request">اطلب خدمة الآن <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section><section class="bus-featured" aria-label="خدمة باصات معارف">
+<section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">منصة واحدة… اختيارات أكتر</span><h1>كل اللي تحتاجه،<br><em>تلاقيه في معارف.</em></h1><p>اكتشف عروض الأنشطة والمنتجات والوجبات، أو اطلب خدمة واستقبل عروضًا من مقدمي الخدمة في منطقتك.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="quick-searches" aria-label="عمليات بحث سريعة"><span>بحث سريع:</span><button type="button" data-quick-search="صيانة">صيانة</button><button type="button" data-quick-search="تصنيع">تصنيع</button><button type="button" data-quick-search="وجبات">وجبات</button><button type="button" data-quick-search="توصيل">توصيل</button></div><p id="searchStatus" class="search-status" aria-live="polite">ابحث مرة واحدة لتظهر لك النتائج من العروض والمنتجات والمطاعم ومقدمي الخدمات.</p><div class="hero-actions"><a href="#marketPromotions">اكتشف العروض <b>←</b></a><a href="#request">اطلب خدمة الآن <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section><section class="bus-featured" aria-label="خدمة باصات معارف">
   <div class="bus-featured-copy">
     <span class="bus-featured-kicker">🚌 تنقّل أسهل داخل المدينة</span>
     <h2>مشوارك الجاي… احجزه من معارف</h2>
@@ -440,7 +466,7 @@ let marketplacePromotionFilter='all';
 const promotionTypeLabels={service:'خدمة',product:'منتج',restaurant:'وجبة / مطعم',delivery:'توصيل'};
 function drawMarketplacePromotions(){
  const host=$('#marketPromotionList');if(!host)return;
- const rows=marketplacePromotionFilter==='all'?marketplacePromotionsCache:marketplacePromotionsCache.filter(p=>p.promotion_type===marketplacePromotionFilter);
+ const q=($('#searchInput')?.value||'').trim().toLowerCase();const rows=marketplacePromotionsCache.filter(p=>(marketplacePromotionFilter==='all'||p.promotion_type===marketplacePromotionFilter)&&(!q||[p.title,p.description,p.organizations?.name,p.organizations?.city,p.promotion_type].some(v=>String(v||'').toLowerCase().includes(q))));
  host.innerHTML=rows.map(p=>{
   const org=p.organizations||{},price=p.promotional_price!=null?'<strong class="promo-price">'+Number(p.promotional_price).toLocaleString('ar-EG')+' جنيه</strong>':'';
   const old=p.original_price!=null?'<del class="muted">'+Number(p.original_price).toLocaleString('ar-EG')+' جنيه</del>':'';
@@ -614,7 +640,27 @@ $('#customerSignOut').addEventListener('click',signOutCustomer);
 $('#signUpEmailPassword').addEventListener('click',signUpCustomer);$('#signInEmailPassword').addEventListener('click',signInCustomer);
 $('#customerMenuToggle').addEventListener('click',()=>{const sidebar=$('#customerSidebar'),open=sidebar.classList.toggle('open');$('#customerMenuToggle').setAttribute('aria-expanded',String(open));$('#customerMenuToggle').setAttribute('aria-label',open?'إغلاق قائمة العميل':'فتح قائمة العميل');});
 $('#customerSidebar').addEventListener('click',e=>{if(e.target.closest('a')){$('#customerSidebar').classList.remove('open');$('#customerMenuToggle').setAttribute('aria-expanded','false');$('#customerMenuToggle').setAttribute('aria-label','فتح قائمة العميل');}});
-$('#searchBtn').addEventListener('click',drawProviders);$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();drawProviders();$('#providers').scrollIntoView({behavior:'smooth'});}});
+function applyUnifiedCustomerSearch(shouldScroll=true){
+ const q=$('#searchInput').value.trim();
+ $('#marketplaceProductSearch').value=q;
+ drawProviders();
+ drawMarketplacePromotions();
+ drawMarketplaceProducts();
+ drawRestaurantMenus();
+ const status=$('#searchStatus');
+ if(status)status.textContent=q?'تم تحديث البحث عن «'+q+'» في العروض والمنتجات والمطاعم ومقدمي الخدمات.':'اكتب كلمة بحث لتظهر النتائج من كل أقسام السوق.';
+ if(shouldScroll&&q){
+  const promoCount=$('#marketPromotionList')?.querySelectorAll('.market-promo-card').length||0;
+  const productCount=$('#marketplaceProductList')?.querySelectorAll('.market-promo-card').length||0;
+  const providerCount=$('#providerList')?.querySelectorAll('.card').length||0;
+  const target=promoCount?'#marketPromotions':productCount?'#marketplaceProducts':providerCount?'#providers':'#marketPromotions';
+  $(target).scrollIntoView({behavior:'smooth',block:'start'});
+ }
+}
+$('#searchBtn').addEventListener('click',()=>applyUnifiedCustomerSearch(true));
+$('#searchInput').addEventListener('input',()=>applyUnifiedCustomerSearch(false));
+$('#searchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyUnifiedCustomerSearch(true);}});
+document.querySelector('.quick-searches')?.addEventListener('click',e=>{const b=e.target.closest('[data-quick-search]');if(!b)return;$('#searchInput').value=b.dataset.quickSearch;applyUnifiedCustomerSearch(true);});
 $('#sectorButtons').addEventListener('click',e=>{const b=e.target.closest('[data-sector]');if(!b)return;sector=b.dataset.sector;document.querySelectorAll('.sector').forEach(x=>x.classList.toggle('active',x===b));drawProviders();});drawPlatformAds();
 loadMarketplacePromotions();
 loadPlatformAds();
@@ -732,9 +778,9 @@ function restaurantMatchesType(p){
  return tags.some(tag=>(words[restaurantTypeFilter]||[]).some(word=>tag.includes(word)));
 }
 function drawRestaurantMenus(){
- const rows=providers.filter(p=>p.account_type==='restaurant'&&restaurantMatchesType(p));
+ const q=($('#searchInput')?.value||'').trim().toLowerCase();const rows=providers.filter(p=>p.account_type==='restaurant'&&restaurantMatchesType(p)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' '),labels[p.account_type],...restaurantMenuCache.filter(x=>x.organization_id===p.id).flatMap(x=>[x.name,x.description])].join(' ').toLowerCase().includes(q)));
  const html=rows.map(p=>{
-  const items=restaurantMenuCache.filter(x=>x.organization_id===p.id&&x.is_available!==false);
+  const items=restaurantMenuCache.filter(x=>x.organization_id===p.id&&x.is_available!==false&&(!q||[x.name,x.description,x.category].some(v=>String(v||'').toLowerCase().includes(q))));
   const menu=items.length?'<div class="menu-items-grid">'+items.map(x=>{
    const photo=x.image_url?'<img class="menu-item-photo" src="'+esc(x.image_url)+'" alt="'+esc(x.name)+'" loading="lazy">':'<div class="menu-item-placeholder" aria-hidden="true">🍽️</div>';
    const addons=(x.addons||[]).length?'<div class="menu-addons"><span class="muted">إضافات اختيارية</span>'+x.addons.map((a,i)=>'<label><input type="checkbox" data-addon="'+esc(i)+'" value="'+esc(a)+'"> '+esc(a)+'</label>').join('')+'</div>':'';
