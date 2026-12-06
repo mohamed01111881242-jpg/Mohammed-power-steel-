@@ -35,7 +35,7 @@
 <div class="grid">
 <div class="field"><label>ترتيب المحطة</label><input id="stopOrder" type="number" min="1" step="1" value="1"></div>
 <div class="field"><label>اسم المحطة / نقطة التجمع</label><input id="stopName" placeholder="مثال: أمام بوابة الحي الثالث"></div>
-<div class="field"><label>الحي / المنطقة</label><input id="districtName" placeholder="مثال: الحي الثالث"></div>
+<div class="field"><label>المنطقة الرئيسية / مجموعة المحطات</label><select id="districtName"><option value="">اختر المنطقة الرئيسية</option></select><div class="muted">مثال: العبور 2 أو العبور 3؛ كل محطة تفصيلية تُضاف تحت المنطقة المختارة.</div></div><div class="row"><input id="newDistrictName" placeholder="اسم منطقة رئيسية جديدة" style="flex:1;min-width:150px"><button id="addDistrict" type="button" class="light">إضافة منطقة</button></div>
 <div class="field"><label>نوع المحطة</label><select id="stopType"><option value="both">ركوب ونزول</option><option value="boarding">ركوب فقط</option><option value="alighting">نزول فقط</option></select></div>
 <div class="field"><label>دقائق تقريبية من بداية الخط</label><input id="stopMinutes" type="number" min="0" step="1" value="0"></div>
 <div class="field"><label>خط العرض Latitude</label><input id="stopLat" type="number" step="any" placeholder="يتم تعبئته من الخريطة"></div>
@@ -79,12 +79,23 @@ async function loadRoute(id){selectedRoute=id||null;const r=routeRows.find(x=>x.
  renderStops();renderFareControls();if(stops.length){map.setView([stops[0].lat,stops[0].lng],13);}setTimeout(()=>map.invalidateSize(),100);
 }
 function renderStops(){
- $('stops').innerHTML=stops.map(s=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+s.stop_order+'. '+safe(s.stop_name)+(s.stop_order===Math.min(...stops.filter(x=>x.is_active).map(x=>x.stop_order))?' · بداية الخط':s.stop_order===Math.max(...stops.filter(x=>x.is_active).map(x=>x.stop_order))?' · نهاية الخط':'')+'</strong><span class="pill">'+(s.stop_type==='both'?'ركوب ونزول':s.stop_type==='boarding'?'ركوب فقط':'نزول فقط')+'</span></div><div class="muted">'+safe(s.district_name)+' · '+Number(s.lat).toFixed(5)+', '+Number(s.lng).toFixed(5)+' · '+s.expected_minutes_from_start+' دقيقة من البداية</div>'+(canManage?'<button class="light" data-stop-delete="'+s.id+'">إيقاف المحطة</button>':'')+'</article>').join('')||'<div class="status">لا توجد محطات. أضف محطة البداية ثم باقي المحطات بالترتيب.</div>';
+ const districtSelect=$('districtName');
+ const currentDistrict=districtSelect.value;
+ const districtNames=[...new Set(stops.filter(s=>s.is_active).map(s=>(s.district_name||'').trim()).filter(Boolean))];
+ districtSelect.innerHTML='<option value="">اختر المنطقة الرئيسية</option>'+districtNames.map(n=>'<option value="'+safe(n)+'">'+safe(n)+'</option>').join('');
+ if(currentDistrict&&districtNames.includes(currentDistrict))districtSelect.value=currentDistrict;
+ const active=stops.filter(s=>s.is_active);
+ const first=Math.min(...active.map(x=>x.stop_order)),last=Math.max(...active.map(x=>x.stop_order));
+ const groups=new Map();
+ active.sort((a,b)=>a.stop_order-b.stop_order).forEach(s=>{const key=(s.district_name||'منطقة غير محددة').trim();if(!groups.has(key))groups.set(key,[]);groups.get(key).push(s);});
+ $('stops').innerHTML=[...groups.entries()].map(([district,items])=>'<section class="item"><div class="row" style="justify-content:space-between"><strong>📍 '+safe(district)+'</strong><span class="pill">'+items.length+' محطة</span></div><div class="list" style="margin-top:8px">'+items.map(s=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+s.stop_order+'. '+safe(s.stop_name)+(s.stop_order===first?' · بداية الخط':s.stop_order===last?' · نهاية الخط':'')+'</strong><span class="pill">'+(s.stop_type==='both'?'ركوب ونزول':s.stop_type==='boarding'?'ركوب فقط':'نزول فقط')+'</span></div><div class="muted">'+Number(s.lat).toFixed(5)+', '+Number(s.lng).toFixed(5)+' · '+s.expected_minutes_from_start+' دقيقة من البداية</div>'+(canManage?'<button class="light" data-stop-delete="'+s.id+'">إيقاف المحطة</button>':'')+'</article>').join('')+'</div></section>').join('')||'<div class="status">لا توجد محطات. أنشئ منطقة رئيسية ثم أضف محطاتها التفصيلية بالترتيب.</div>';
  $('stops').querySelectorAll('[data-stop-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('إيقاف هذه المحطة؟ لن تظهر في الحجوزات الجديدة.'))return;const {error}=await db.rpc('bus_admin_delete_route_stop',{p_stop_id:b.dataset.stopDelete});if(error){say('stopStatus',error.message,true);return;}await loadRoute(selectedRoute);});
  $('stopOrder').value=String(Math.max(0,...stops.map(s=>s.stop_order))+1);
- $('fareFrom').innerHTML='<option value="">اختر محطة الركوب</option>'+stops.filter(s=>s.is_active&&['boarding','both'].includes(s.stop_type)).map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+'</option>').join('');
- $('fareTo').innerHTML='<option value="">اختر محطة النزول</option>'+stops.filter(s=>s.is_active&&['alighting','both'].includes(s.stop_type)).map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+'</option>').join('');
+ $('fareFrom').innerHTML='<option value="">اختر محطة الركوب</option>'+stops.filter(s=>s.is_active&&['boarding','both'].includes(s.stop_type)).map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.district_name)+' · '+safe(s.stop_name)+'</option>').join('');
+ $('fareTo').innerHTML='<option value="">اختر محطة النزول</option>'+stops.filter(s=>s.is_active&&['alighting','both'].includes(s.stop_type)).map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.district_name)+' · '+safe(s.stop_name)+'</option>').join('');
 }
+$('addDistrict').onclick=()=>{const name=$('newDistrictName').value.trim();if(!name){say('stopStatus','اكتب اسم المنطقة الرئيسية أولًا.',true);return;}const select=$('districtName');if(![...select.options].some(o=>o.value===name)){const option=document.createElement('option');option.value=name;option.textContent=name;select.appendChild(option);}select.value=name;$('newDistrictName').value='';say('stopStatus','تمت إضافة المنطقة إلى قائمة هذا الخط. احفظ أول محطة تابعة لها لتثبيتها ضمن الخط.');};
+
 function renderFareControls(){
  $('segmentFares').innerHTML=fares.map(f=>{const a=stops.find(s=>s.id===f.from_stop_id),b=stops.find(s=>s.id===f.to_stop_id);return '<article class="item">'+safe(a?.stop_name||'محطة')+' ← '+safe(b?.stop_name||'محطة')+' : <strong>'+Number(f.fare_per_seat).toFixed(2)+' جنيه/مقعد</strong></article>';}).join('')||'<div class="muted">لم تعتمد أسعار بين المحطات بعد.</div>';
 }
