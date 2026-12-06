@@ -1632,7 +1632,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  const byId=id=>document.getElementById(id);
  const panel=byId('adminCourierWorkspace');
  const adminDb=window.MAAREF_ADMIN_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
- let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],liveMap=null,liveMapLayer=null,leafletPromise=null;
+ let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],zoneGroups=[],liveMap=null,liveMapLayer=null,leafletPromise=null,zoneMap=null,zoneMapLayer=null,zoneDraftPoints=[],zoneDrawing=false;
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function parseCourier(v){const [user_id,courier_type,organization_id]=String(v||'').split('|');return {user_id,courier_type,source:courier_type==='free'?'platform':courier_type,organization_id:organization_id||null};}
 
@@ -1675,19 +1675,57 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   }catch(e){mapHost.innerHTML='<span class="muted">تعذر تحميل الخريطة التفاعلية. استخدم قائمة المواقع وروابط فتح الخريطة أدناه.</span>';}
  }
 
+
+ function renderZoneGroupList(){
+  const sel=byId('adminCourierZoneGroupSelect'),list=byId('adminCourierZoneList'),old=sel?.value;
+  if(sel){sel.innerHTML='<option value="">اختر مجموعة</option>'+zoneGroups.map(g=>'<option value="'+escHtml(g.group_id)+'">'+escHtml(g.group_name)+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).filter(z=>z.is_active).length+' نطاق نشط</option>').join('');if(zoneGroups.some(g=>g.group_id===old))sel.value=old;}
+  if(list)list.innerHTML=zoneGroups.map(g=>'<article class="item"><div><strong>'+escHtml(g.group_name)+'</strong><p class="muted">'+(g.courier_source==='company'?'شركة: '+escHtml(g.organization_name||''):'مندوبو معارف الأحرار')+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).length+' نطاق</p></div><button type="button" class="btn-light" data-zone-group-open="'+escHtml(g.group_id)+'">فتح المجموعة</button></article>').join('')||'<div class="empty">أنشئ أول مجموعة مناديب لبدء رسم المناطق.</div>';
+ }
+ function redrawCourierZoneDraft(){
+  if(!zoneMapLayer)return;
+  zoneMapLayer.clearLayers();
+  const g=zoneGroups.find(x=>x.group_id===byId('adminCourierZoneGroupSelect')?.value);
+  (g?.zones||[]).filter(z=>z.is_active).forEach(z=>{const pts=(z.coordinates||[]).map(p=>[Number(p[1]),Number(p[0])]);if(pts.length>=3)L.polygon(pts,{color:z.color||'#2563eb',weight:3,fillOpacity:.13}).bindTooltip(z.name).addTo(zoneMapLayer);});
+  zoneDraftPoints.forEach(p=>L.circleMarker(p,{radius:5,color:'#dc2626',fillColor:'#fff',fillOpacity:1}).addTo(zoneMapLayer));
+  if(zoneDraftPoints.length>=3)L.polygon(zoneDraftPoints,{color:'#dc2626',dashArray:'6 5',fillOpacity:.12}).addTo(zoneMapLayer);
+  else if(zoneDraftPoints.length>=2)L.polyline(zoneDraftPoints,{color:'#dc2626',dashArray:'6 5'}).addTo(zoneMapLayer);
+  byId('adminCourierZoneUndo').disabled=!zoneDraftPoints.length;
+  byId('adminCourierZoneSave').disabled=zoneDraftPoints.length<3;
+ }
+ async function ensureCourierZoneMap(){
+  await ensureLeaflet();if(!window.L)throw new Error('مكتبة الخريطة غير متاحة');
+  const host=byId('adminCourierZoneMap');
+  if(!zoneMap){host.innerHTML='';zoneMap=L.map(host,{scrollWheelZoom:true}).setView([30.0444,31.2357],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(zoneMap);zoneMapLayer=L.layerGroup().addTo(zoneMap);zoneMap.on('click',e=>{if(zoneDrawing){zoneDraftPoints.push([e.latlng.lat,e.latlng.lng]);redrawCourierZoneDraft();}});}
+  setTimeout(()=>zoneMap&&zoneMap.invalidateSize(),180);
+ }
+ function renderSelectedCourierZoneGroup(){
+  if(!zoneMap)return;zoneDraftPoints=[];zoneDrawing=false;redrawCourierZoneDraft();
+  const g=zoneGroups.find(x=>x.group_id===byId('adminCourierZoneGroupSelect')?.value),bounds=[];
+  (g?.zones||[]).filter(z=>z.is_active).forEach(z=>(z.coordinates||[]).forEach(p=>bounds.push([Number(p[1]),Number(p[0])])));
+  if(bounds.length)zoneMap.fitBounds(bounds,{padding:[30,30],maxZoom:14});
+ }
+ async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('admin_list_courier_zone_groups');if(error)throw error;zoneGroups=data||[];renderZoneGroupList();if(byId('adminCourierZoneGroupSelect')?.value){await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}}
+ function fillCourierZoneMembers(){
+  const source=byId('adminCourierZoneSource').value,org=byId('adminCourierZoneCompany').value;
+  const eligible=couriers.filter(x=>source==='platform'?x.courier_type==='free':x.courier_type==='company'&&x.organization_id===org);
+  byId('adminCourierZoneMembers').innerHTML=eligible.map(x=>'<option value="'+escHtml(x.user_id)+'">'+escHtml(x.display_name||x.email)+'</option>').join('');
+ }
+
  async function loadAdminCourierStartTools(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
-  const [cr,co,as,mp,ra]=await Promise.all([
+  const [cr,co,as,mp,ra,zg]=await Promise.all([
    adminDb.rpc('admin_list_all_couriers'),
    adminDb.rpc('admin_list_delivery_companies_for_courier_setup'),
    adminDb.rpc('admin_list_courier_start_assignments'),
    adminDb.rpc('admin_list_courier_live_map_points'),
-   adminDb.rpc('admin_list_courier_reliability_alerts')
+   adminDb.rpc('admin_list_courier_reliability_alerts'),
+   adminDb.rpc('admin_list_courier_zone_groups')
   ]);
   if(cr.error){byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';return;}
-  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];
+  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];zoneGroups=zg?.data||[];
   byId('adminCourierStartUser').innerHTML='<option value="">اختر المندوب</option>'+couriers.map(c=>'<option value="'+escHtml([c.user_id,c.courier_type,c.organization_id||''].join('|'))+'">'+escHtml(c.display_name||c.email)+' · '+(c.courier_type==='company'?'مندوب شركة':'مندوب حر')+(c.organization_name?' · '+escHtml(c.organization_name):'')+'</option>').join('');
   byId('adminCourierInviteCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');
+  byId('adminCourierZoneCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');fillCourierZoneMembers();renderZoneGroupList();
   const metricHost=byId('adminCourierMetrics');
   if(metricHost){
    const available=couriers.filter(x=>x.is_available).length;
@@ -1729,6 +1767,30 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   renderCourierLiveMap();
   if(as.error)byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل التكليفات: '+escHtml(as.error.message)+'</div>';
  }
+
+ byId('adminCourierZoneSource')?.addEventListener('change',()=>{byId('adminCourierZoneCompanyWrap').style.display=byId('adminCourierZoneSource').value==='company'?'block':'none';fillCourierZoneMembers();});
+ byId('adminCourierZoneCompany')?.addEventListener('change',fillCourierZoneMembers);
+ byId('adminCourierZoneGroupForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const source=byId('adminCourierZoneSource').value,org=source==='company'?byId('adminCourierZoneCompany').value:null,members=Array.from(byId('adminCourierZoneMembers').selectedOptions).map(x=>x.value);
+  if(source==='company'&&!org){alert('اختر شركة التوصيل أولًا.');return;}if(!members.length){alert('اختر مندوبًا واحدًا على الأقل.');return;}
+  const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+  try{const {data,error}=await adminDb.rpc('admin_save_courier_zone_group',{p_name:byId('adminCourierZoneGroupName').value.trim(),p_source:source,p_organization_id:org,p_description:'',p_member_ids:members});if(error)throw error;
+   byId('adminCourierZoneGroupName').value='';byId('adminCourierZoneMembers').selectedIndex=-1;await loadCourierZoneGroups();byId('adminCourierZoneGroupSelect').value=data;await ensureCourierZoneMap();renderSelectedCourierZoneGroup();alert('تم إنشاء المجموعة وربط '+members.length+' مندوب. ارسم الآن أول نطاق لها.');
+  }catch(err){alert('تعذر إنشاء المجموعة: '+(err?.message||String(err)));}finally{b.disabled=false;}
+ });
+ byId('adminCourierZoneGroupSelect')?.addEventListener('change',async()=>{try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}});
+ byId('adminCourierZoneList')?.addEventListener('click',async e=>{const b=e.target.closest('[data-zone-group-open]');if(!b)return;byId('adminCourierZoneGroupSelect').value=b.dataset.zoneGroupOpen;try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}});
+ byId('adminCourierZoneDrawStart')?.addEventListener('click',async()=>{if(!byId('adminCourierZoneGroupSelect').value){alert('اختر مجموعة أولًا.');return;}try{await ensureCourierZoneMap();zoneDraftPoints=[];zoneDrawing=true;redrawCourierZoneDraft();}catch(err){alert('تعذر فتح الخريطة: '+err.message);}});
+ byId('adminCourierZoneUndo')?.addEventListener('click',()=>{zoneDraftPoints.pop();redrawCourierZoneDraft();});
+ byId('adminCourierZoneSave')?.addEventListener('click',async()=>{
+  const group=byId('adminCourierZoneGroupSelect').value,name=byId('adminCourierZoneName').value.trim();if(!group||!name||zoneDraftPoints.length<3){alert('اختر المجموعة واكتب اسم النطاق وحدد 3 نقاط على الأقل.');return;}
+  const coords=zoneDraftPoints.map(p=>[p[1],p[0]]);const first=coords[0],last=coords[coords.length-1];if(first[0]!==last[0]||first[1]!==last[1])coords.push(first);
+  const b=byId('adminCourierZoneSave');b.disabled=true;
+  try{const {error}=await adminDb.rpc('admin_save_courier_operating_zone',{p_group_id:group,p_name:name,p_polygon_coordinates:coords,p_color:'#2563eb'});if(error)throw error;
+   byId('adminCourierZoneName').value='';zoneDraftPoints=[];zoneDrawing=false;await loadCourierZoneGroups();renderSelectedCourierZoneGroup();const msg=byId('adminCourierZoneMessage');msg.classList.remove('hidden');msg.textContent='تم حفظ النطاق. يمكنك رسم نطاق إضافي للمجموعة نفسها.';
+  }catch(err){alert('تعذر حفظ النطاق: '+(err?.message||String(err)));}finally{b.disabled=zoneDraftPoints.length<3;}
+ });
+
  byId('adminCourierInviteSource')?.addEventListener('change',e=>{byId('adminCourierInviteCompanyWrap').style.display=e.target.value==='company'?'block':'none';});
  byId('adminCourierInviteForm')?.addEventListener('submit',async e=>{
   e.preventDefault();const source=byId('adminCourierInviteSource').value,org=source==='company'?byId('adminCourierInviteCompany').value:null;
