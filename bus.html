@@ -56,6 +56,19 @@
 <div id="driverTripStatus" class="status">اعتمد بيانات السائق أولًا لفتح رحلة.</div><div id="driverSafetyActions" class="row hidden"><button type="button" class="light" onclick="fileBusComplaint()">تقديم شكوى</button><button type="button" class="danger" onclick="triggerBusSOS()">🚨 استغاثة عاجلة</button><a href="tel:122">اتصال بالشرطة 122</a><a href="tel:123">اتصال بالإسعاف 123</a></div>
 <div class="seat-big" id="driverSeats">—</div><div class="muted">مقاعد متاحة حاليًا</div>
 </div></div>
+<section class="card" id="driverWallet" style="margin-top:14px">
+<div class="bus-head"><div><h3>💰 محفظتك ومستحقات معارف</h3><div class="muted">أنت بتحصّل أجرة الركاب بنفسك. المحفظة بتوضح مستحقات المنصة عليك، مش فلوس مستحقة لك من معارف.</div></div><button type="button" class="light" id="refreshDriverWallet">تحديث المحفظة</button></div>
+<div id="walletConfigNotice" class="status">جارٍ تحميل حركة المحفظة...</div>
+<div class="grid" style="margin-top:10px">
+ <div class="card"><div class="muted">إجمالي الأجرة المسجلة للرحلات المكتملة</div><div class="seat-big" id="walletGross">—</div></div>
+ <div class="card"><div class="muted">مستحقات معارف عليك</div><div class="seat-big" id="walletDue">—</div></div>
+ <div class="card"><div class="muted">اللي سددته لمعـارف</div><div class="seat-big" id="walletPaid">—</div></div>
+ <div class="card"><div class="muted">المتبقي عليك لمعـارف</div><div class="seat-big" id="walletRemaining">—</div></div>
+</div>
+<div class="muted" id="walletStats" style="margin:10px 0"></div>
+<h4>حركة الرحلات المكتملة</h4><div id="walletHistory" class="list"><div class="muted">لا توجد حركة حتى الآن.</div></div>
+<h4>سجل السداد لمعـارف</h4><div id="walletPayments" class="list"><div class="muted">لا توجد عمليات سداد مسجلة.</div></div>
+</section>
 <div class="layout" style="margin-top:14px">
 <div class="card"><h3>خريطة الركاب المنتظرين</h3><p class="muted">كل علامة توضح موقع الراكب، وعدد المقاعد، ومدة انتظاره.</p><div id="busMapDriver" class="map"></div></div>
 <div class="card"><h3>قائمة الركاب والحجوزات</h3><div id="driverBookings" class="list"><div class="muted">لا توجد رحلة نشطة.</div></div></div>
@@ -107,7 +120,23 @@ function renderMyBooking(b){activeCustomerBooking=b;const host=$('myBooking');if
 window.cancelBusBooking=async id=>{if(!confirm('تأكيد إلغاء الحجز؟'))return;const {error}=await db.rpc('bus_cancel_booking',{p_booking_id:id});if(error)alert(error.message);await refreshCustomer();};
 window.fileBusComplaint=async()=>{const booking=roleMode==='driver'?null:activeCustomerBooking;const trip=roleMode==='driver'?activeTrip:(booking?lastTrips.find(t=>t.id===booking.trip_id):null);if(!trip){alert('لا توجد رحلة مرتبطة بالبلاغ.');return;}const details=prompt('اكتب تفاصيل الشكوى:');if(!details||details.trim().length<4)return alert('اكتب تفاصيل أوضح.');const {error}=await db.rpc('bus_create_trip_case',{p_trip_id:trip.id,p_booking_id:booking?.id||null,p_case_type:'complaint',p_category:'service',p_details:details.trim(),p_lat:pickup?.lat??null,p_lng:pickup?.lng??null});if(error)alert(error.message);else alert('تم تسجيل شكواك وإرسالها للإدارة.');};
 window.triggerBusSOS=async()=>{const booking=roleMode==='driver'?null:activeCustomerBooking;const trip=roleMode==='driver'?activeTrip:(booking?lastTrips.find(t=>t.id===booking.trip_id):null);if(!trip){alert('لا توجد رحلة نشطة مرتبطة بالاستغاثة.');return;}if(!confirm('إرسال استغاثة عاجلة لإدارة معارف ومشاركة آخر موقع متاح؟'))return;let lat=null,lng=null;try{if(navigator.geolocation){const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:7000}));lat=pos.coords.latitude;lng=pos.coords.longitude;}}catch(e){}const {error}=await db.rpc('bus_create_trip_case',{p_trip_id:trip.id,p_booking_id:booking?.id||null,p_case_type:'sos',p_category:'emergency',p_details:'استغاثة عاجلة من مستخدم داخل رحلة باص. يرجى التواصل فورًا.',p_lat:lat,p_lng:lng});if(error){alert('تعذر إرسال الاستغاثة: '+error.message);return;}alert('تم إرسال الاستغاثة لإدارة معارف. إذا كان هناك خطر فوري اتصل بالشرطة 122 أو الإسعاف 123 الآن.');};
-async function refreshDriver(){if(!user)return;await loadProfile();await loadDriverFareRules();const {data:trip}=await db.from('bus_trips').select('*').eq('driver_id',user.id).in('status',['open','full']).maybeSingle();activeTrip=trip||null;$('endTrip').classList.toggle('hidden',!activeTrip);$('closeBoarding').classList.toggle('hidden',!activeTrip||!!activeTrip.boarding_closed_at);$('startTrip').classList.toggle('hidden',!!activeTrip);$('driverSeats').textContent=activeTrip?activeTrip.available_seats+' / '+activeTrip.total_seats:'—';msg('driverTripStatus',activeTrip?(activeTrip.boarding_closed_at?'تم إغلاق الصعود وبدأ التحرك. لا حجوزات أو تحويل انتظار جديد لهذه الرحلة. ':'الرحلة مفتوحة لاستقبال الحجوزات والصعود. ')+'التعريفة المثبتة: '+Number(activeTrip.fare_per_seat||0).toFixed(2)+' جنيه للمقعد. آخر تحديث للموقع: '+(activeTrip.location_updated_at?new Date(activeTrip.location_updated_at).toLocaleTimeString('ar-EG'):'لم يصل بعد'):'لا توجد رحلة مفتوحة.');$('driverSafetyActions').classList.toggle('hidden',!activeTrip);if(activeTrip){startGps();await refreshBookings();}else{stopGps();$('driverBookings').innerHTML='<div class="muted">لا توجد رحلة نشطة.</div>';}}
+function moneyEGP(v){return Number(v||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';}
+async function refreshDriverWallet(){
+ if(!user||!driverProfile)return;
+ const {data,error}=await db.rpc('bus_driver_wallet_summary');
+ if(error){$('walletConfigNotice').textContent='تعذر تحميل المحفظة: '+error.message;return;}
+ const x=data||{};
+ $('walletGross').textContent=moneyEGP(x.gross_collected_egp);
+ $('walletDue').textContent=x.commission_percent==null?'غير محدد':moneyEGP(x.platform_due_egp);
+ $('walletPaid').textContent=moneyEGP(x.paid_to_platform_egp);
+ $('walletRemaining').textContent=x.commission_percent==null?'بانتظار اعتماد النسبة':moneyEGP(x.remaining_due_egp);
+ $('walletConfigNotice').textContent=x.commission_percent==null?'الإدارة لم تعتمد نسبة عمولة معارف حتى الآن. لن نحسب عليك أي مبلغ تقديري قبل إعلان النسبة واعتمادها.':'نسبة معارف المعتمدة حاليًا: '+Number(x.commission_percent).toFixed(2)+'% من إجمالي قيمة الحجوزات المسجلة للرحلات المكتملة. التحصيل من الركاب مسؤوليتك، والسداد لمعـارف يظهر هنا بعد تسجيله من الإدارة.';
+ $('walletStats').textContent='رحلات مكتملة: '+Number(x.completed_trips||0)+' · حجوزات تم صعود أصحابها: '+Number(x.completed_bookings||0);
+ $('walletHistory').innerHTML=(x.history||[]).map(h=>'<article class="booking"><strong>'+safe(h.route_label||'رحلة مكتملة')+'</strong><p>'+Number(h.bookings_count||0)+' حجز · قيمة الحجوزات: '+moneyEGP(h.collected_egp)+'</p><small class="muted">'+(h.ended_at?new Date(h.ended_at).toLocaleString('ar-EG'):'')+'</small></article>').join('')||'<div class="muted">لا توجد رحلات مكتملة مسجلة حتى الآن.</div>';
+ $('walletPayments').innerHTML=(x.payments||[]).map(p=>'<article class="booking"><strong>سداد '+moneyEGP(p.amount_egp)+'</strong><p class="muted">'+safe(p.payment_method||'')+(p.reference_note?' · '+safe(p.reference_note):'')+'</p><small class="muted">'+new Date(p.received_at).toLocaleString('ar-EG')+'</small></article>').join('')||'<div class="muted">لا توجد عمليات سداد مسجلة حتى الآن.</div>';
+}
+$('refreshDriverWallet').onclick=refreshDriverWallet;
+async function refreshDriver(){if(!user)return;await loadProfile();await loadDriverFareRules();const {data:trip}=await db.from('bus_trips').select('*').eq('driver_id',user.id).in('status',['open','full']).maybeSingle();activeTrip=trip||null;await refreshDriverWallet();$('endTrip').classList.toggle('hidden',!activeTrip);$('closeBoarding').classList.toggle('hidden',!activeTrip||!!activeTrip.boarding_closed_at);$('startTrip').classList.toggle('hidden',!!activeTrip);$('driverSeats').textContent=activeTrip?activeTrip.available_seats+' / '+activeTrip.total_seats:'—';msg('driverTripStatus',activeTrip?(activeTrip.boarding_closed_at?'تم إغلاق الصعود وبدأ التحرك. لا حجوزات أو تحويل انتظار جديد لهذه الرحلة. ':'الرحلة مفتوحة لاستقبال الحجوزات والصعود. ')+'التعريفة المثبتة: '+Number(activeTrip.fare_per_seat||0).toFixed(2)+' جنيه للمقعد. آخر تحديث للموقع: '+(activeTrip.location_updated_at?new Date(activeTrip.location_updated_at).toLocaleTimeString('ar-EG'):'لم يصل بعد'):'لا توجد رحلة مفتوحة.');$('driverSafetyActions').classList.toggle('hidden',!activeTrip);if(activeTrip){startGps();await refreshBookings();}else{stopGps();$('driverBookings').innerHTML='<div class="muted">لا توجد رحلة نشطة.</div>';}}
 function busDistanceKm(aLat,aLng,bLat,bLng){const rad=x=>x*Math.PI/180;const dLat=rad(bLat-aLat),dLng=rad(bLng-aLng);const a=Math.sin(dLat/2)**2+Math.cos(rad(aLat))*Math.cos(rad(bLat))*Math.sin(dLng/2)**2;return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
 async function refreshBookings(){
  if(!activeTrip)return;
