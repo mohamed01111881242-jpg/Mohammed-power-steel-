@@ -12,7 +12,7 @@ begin
     select tablename
     from pg_tables
     where schemaname = 'public'
-      and tablename like 'bus\_%' escape '\\'
+      and left(tablename, 4) = 'bus_'
   loop
     execute format('revoke all privileges on table public.%I from anon', r.tablename);
     execute format(
