@@ -63,8 +63,7 @@ Activation/deactivation is written to `platform_admin_audit_log`. Deactivation i
 - New routes are saved inactive. The route-save RPC never changes activation state (even if a caller passes `p_is_active`); only `bus_admin_set_route_active` can activate/deactivate a route. Existing routes retain their current active state when metadata is saved.
 - The UI runs a readiness preview, but the database RPC is authoritative and repeats the checks.
 
-- \`bus_admin_save_route_stop\`, \`bus_admin_save_segment_fare\`, and \`bus_admin_delete_route_stop\` reject changes while the route is active. Admin must deactivate it first, make changes, then pass activation checks again.
-- \`bus_admin_save_route\` blocks name/description edits on active routes; \`bus_admin_set_route_direction\` blocks group/direction/pair changes while the route (or an affected active paired route) is active. The admin form also locks these controls until deactivation.
+- `bus_admin_save_route` blocks name/description edits on active routes; `bus_admin_set_route_direction` blocks group/direction/pair changes while the route (or an affected active paired route) is active. The admin form also locks these controls until deactivation.
 
 ## Bus user-interface visibility
 
