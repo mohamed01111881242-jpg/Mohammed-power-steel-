@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const allowedActions = new Set(["agents", "chat", "create_task", "create_meeting"]);
+const allowedActions = new Set(["agents", "tasks", "chat", "create_task", "create_meeting", "complete_meeting"]);
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
@@ -68,6 +68,27 @@ Deno.serve(async (req: Request) => {
       .order("display_name");
     if (error) return json({ error: "Could not load the workforce. Apply the reviewed workforce schema first." }, 503);
     return json({ success: true, agents: data ?? [] });
+  }
+
+  if (action === "tasks") {
+    const { data, error } = await supabase.from("maaref_ai_tasks")
+      .select("id,assigned_agent_key,title,description,priority,status,created_at,updated_at")
+      .order("created_at", { ascending: false }).limit(100);
+    if (error) return json({ error: "Could not load tasks. Apply the reviewed workforce schema first." }, 503);
+    return json({ success: true, tasks: data ?? [] });
+  }
+
+  if (action === "complete_meeting") {
+    const meetingId = String(body.meeting_id ?? "");
+    if (!meetingId) return json({ error: "Meeting ID is required" }, 400);
+    const { data, error } = await supabase.from("maaref_ai_meetings")
+      .update({ status: "completed", ended_at: new Date().toISOString() })
+      .eq("id", meetingId).select("id,title,status,ended_at").maybeSingle();
+    if (error || !data) return json({ error: "Could not complete meeting" }, 503);
+    await supabase.from("maaref_ai_audit_log").insert({
+      actor_user_id: user.id, action: "meeting.completed", target_type: "meeting", target_id: meetingId,
+    });
+    return json({ success: true, meeting: data });
   }
 
   if (action === "create_task") {
