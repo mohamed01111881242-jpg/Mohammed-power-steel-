@@ -1636,6 +1636,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
    await ensureLeaflet();
    if(!window.L)throw new Error('مكتبة الخريطة غير متاحة');
    if(!liveMap){
+    mapHost.innerHTML='';
     liveMap=L.map(mapHost,{scrollWheelZoom:true}).setView([30.0444,31.2357],10);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(liveMap);
     liveMapLayer=L.layerGroup().addTo(liveMap);
