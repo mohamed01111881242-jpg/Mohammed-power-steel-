@@ -1870,7 +1870,7 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
  let currentAssignment=null,currentAttendance=null;
  function cairoClock(){return new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());}
  function updateReminder(){
-  if(!currentAssignment||currentAttendance?.checked_in){reminder.textContent='';return;}
+  if(!currentAssignment||!currentAssignment.start_time||currentAttendance?.checked_in){reminder.textContent='';return;}
   const [h,m]=String(currentAssignment.start_time||'09:00').slice(0,5).split(':').map(Number);
   const [ch,cm]=cairoClock().split(':').map(Number);
   const left=(h*60+m)-(ch*60+cm);
@@ -1882,14 +1882,18 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
   if(error){info.textContent='تعذر تحميل نقطة البداية: '+error.message;return;}
   if(!data?.assigned){currentAssignment=null;currentAttendance=null;info.textContent='لم تحدد الإدارة نقطة بداية لهذا الأسبوع حتى الآن.';button.disabled=true;reminder.textContent='';return;}
   currentAssignment=data.assignment;currentAttendance=data.attendance||{checked_in:false};
+  if(!currentAssignment.start_time){
+   info.innerHTML='<strong>'+esc(currentAssignment.place_label)+'</strong><br>اليوم إجازة حسب جدول الوردية المعتمد. نقطة البداية سارية حتى '+esc(currentAssignment.active_until)+'.';
+   button.disabled=true;button.textContent='إجازة اليوم';status.textContent='لا يلزم تسجيل حضور اليوم.';reminder.textContent='';return;
+  }
   info.innerHTML='<strong>'+esc(currentAssignment.place_label)+'</strong><br>موعد بداية الوردية: '+esc(String(currentAssignment.start_time).slice(0,5))+' · نطاق الحضور: '+Number(currentAssignment.radius_m)+' متر<br>التكليف من '+esc(currentAssignment.active_from)+' إلى '+esc(currentAssignment.active_until);
-  button.disabled=!!currentAttendance.checked_in;
+  button.disabled=!!currentAttendance.checked_in||!currentAssignment.start_time;
   button.textContent=currentAttendance.checked_in?'تم تسجيل حضور اليوم':'تسجيل الحضور من نقطة البداية';
   status.textContent=currentAttendance.checked_in?'تم تسجيل حضورك اليوم في '+new Date(currentAttendance.checked_in_at).toLocaleTimeString('ar-EG'):'يجب تسجيل الحضور من داخل النطاق الجغرافي المحدد.';
   updateReminder();
  }
  button?.addEventListener('click',async()=>{
-  if(!currentAssignment||button.disabled)return;
+  if(!currentAssignment||!currentAssignment.start_time||button.disabled)return;
   button.disabled=true;status.textContent='جارٍ تحديد موقعك والتحقق من نقطة البداية...';
   navigator.geolocation.getCurrentPosition(async pos=>{
    try{
