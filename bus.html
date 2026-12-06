@@ -66,6 +66,11 @@
  <div class="card"><div class="muted">المتبقي عليك لمعـارف</div><div class="seat-big" id="walletRemaining">—</div></div>
 </div>
 <div class="muted" id="walletStats" style="margin:10px 0"></div>
+<div class="card" style="margin-top:12px"><div class="bus-head"><div><h3>🏆 مستواك ومكافآتك</h3><div class="muted">كل رحلة مكتملة تضيف نقاطًا حسب نظام معارف المعتمد.</div></div><strong id="driverLevelBadge">برونزي</strong></div>
+<div class="grid"><div><div class="muted">نقاطك الحالية</div><div class="seat-big" id="driverPoints">0</div></div><div><div class="muted">الرحلات المكتملة</div><div class="seat-big" id="driverCompletedTrips">0</div></div><div><div class="muted">المستوى التالي</div><div class="seat-big" id="driverNextLevel">فضي</div></div><div><div class="muted">النقاط المتبقية</div><div class="seat-big" id="driverPointsRemaining">—</div></div></div>
+<div style="height:10px;background:#e9eee9;border-radius:20px;overflow:hidden;margin:10px 0"><div id="driverLevelProgress" style="height:100%;width:0%;background:#176b4a;border-radius:20px"></div></div>
+<div class="muted" id="driverLevelMessage">النقاط تقديرية للترتيب والمستويات وليست رصيدًا نقديًا أو مبلغًا مستحقًا.</div>
+</div>
 <h4>حركة الرحلات المكتملة</h4><div id="walletHistory" class="list"><div class="muted">لا توجد حركة حتى الآن.</div></div>
 <h4>سجل السداد لمعـارف</h4><div id="walletPayments" class="list"><div class="muted">لا توجد عمليات سداد مسجلة.</div></div>
 </section>
@@ -132,6 +137,13 @@ async function refreshDriverWallet(){
  $('walletRemaining').textContent=x.commission_percent==null?'بانتظار اعتماد النسبة':moneyEGP(x.remaining_due_egp);
  $('walletConfigNotice').textContent=x.commission_percent==null?'الإدارة لم تعتمد نسبة عمولة معارف حتى الآن. لن نحسب عليك أي مبلغ تقديري قبل إعلان النسبة واعتمادها.':'نسبة معارف المعتمدة حاليًا: '+Number(x.commission_percent).toFixed(2)+'% من إجمالي قيمة الحجوزات المسجلة للرحلات المكتملة. التحصيل من الركاب مسؤوليتك، والسداد لمعـارف يظهر هنا بعد تسجيله من الإدارة.';
  $('walletStats').textContent='رحلات مكتملة: '+Number(x.completed_trips||0)+' · حجوزات تم صعود أصحابها: '+Number(x.completed_bookings||0);
+ $('driverLevelBadge').textContent=x.driver_level||'برونزي';
+ $('driverPoints').textContent=Number(x.driver_points||0).toLocaleString('ar-EG')+' نقطة';
+ $('driverCompletedTrips').textContent=Number(x.completed_trips||0).toLocaleString('ar-EG');
+ $('driverNextLevel').textContent=x.next_level||'أعلى مستوى';
+ $('driverPointsRemaining').textContent=x.next_level?Number(x.points_to_next_level||0).toLocaleString('ar-EG')+' نقطة':'وصلت للقمة';
+ $('driverLevelProgress').style.width=Number(x.level_progress_percent||0)+'%';
+ $('driverLevelMessage').textContent=x.next_level?'كل رحلة مكتملة تضيف '+Number(x.points_per_completed_trip||0)+' نقطة. تحتاج '+Number(x.points_to_next_level||0)+' نقطة للوصول إلى '+x.next_level+'. النقاط ليست نقودًا ولا تُخصم من أجرة الركاب.':'أنت وصلت للمستوى الذهبي! النقاط للترتيب والمستويات وليست رصيدًا نقديًا.';
  $('walletHistory').innerHTML=(x.history||[]).map(h=>'<article class="booking"><strong>'+safe(h.route_label||'رحلة مكتملة')+'</strong><p>'+Number(h.bookings_count||0)+' حجز · قيمة الحجوزات: '+moneyEGP(h.collected_egp)+'</p><small class="muted">'+(h.ended_at?new Date(h.ended_at).toLocaleString('ar-EG'):'')+'</small></article>').join('')||'<div class="muted">لا توجد رحلات مكتملة مسجلة حتى الآن.</div>';
  $('walletPayments').innerHTML=(x.payments||[]).map(p=>'<article class="booking"><strong>سداد '+moneyEGP(p.amount_egp)+'</strong><p class="muted">'+safe(p.payment_method||'')+(p.reference_note?' · '+safe(p.reference_note):'')+'</p><small class="muted">'+new Date(p.received_at).toLocaleString('ar-EG')+'</small></article>').join('')||'<div class="muted">لا توجد عمليات سداد مسجلة حتى الآن.</div>';
 }
