@@ -79,3 +79,53 @@ begin
  delete from public.bus_route_segment_fares where from_stop_id=p_stop_id or to_stop_id=p_stop_id;
  return true;
 end;$function$;
+
+-- Prevent changing live route identity or direction/pair metadata without deactivation.
+create or replace function public.bus_admin_save_route(p_fare_rule_id uuid,p_route_name text,p_description text default null,p_is_active boolean default true)
+returns uuid language plpgsql security definer set search_path to ''
+as $function$
+declare v_id uuid; v_fare public.bus_fare_rules; v_existing public.bus_routes;
+begin
+ if not public.admin_check_platform_permission('transport.manage') then raise exception 'لا تملك صلاحية إدارة خطوط السير'; end if;
+ if nullif(trim(coalesce(p_route_name,'')),'') is null then raise exception 'اكتب اسم خط السير'; end if;
+ select * into v_fare from public.bus_fare_rules where id=p_fare_rule_id for update;
+ if not found then raise exception 'التعريفة المرتبطة غير موجودة'; end if;
+ select * into v_existing from public.bus_routes where fare_rule_id=p_fare_rule_id for update;
+ if found and v_existing.is_active and (v_existing.route_name is distinct from trim(p_route_name) or v_existing.description is distinct from nullif(trim(coalesce(p_description,'')),'')) then
+  raise exception 'أوقف الخط أولًا قبل تعديل اسمه أو وصفه';
+ end if;
+ insert into public.bus_routes(fare_rule_id,service_area,route_name,description,is_active,created_by)
+ values(p_fare_rule_id,v_fare.service_area,trim(p_route_name),nullif(trim(coalesce(p_description,'')),''),coalesce(p_is_active,true),auth.uid())
+ on conflict(fare_rule_id) do update set service_area=excluded.service_area,route_name=excluded.route_name,description=excluded.description,is_active=excluded.is_active,updated_at=now()
+ returning id into v_id;
+ update public.bus_fare_rules set route_label=trim(p_route_name),updated_at=now(),updated_by=auth.uid() where id=p_fare_rule_id;
+ insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+ values(auth.uid(),'bus.route_saved','bus_route',v_id,jsonb_build_object('fare_rule_id',p_fare_rule_id,'route_name',p_route_name,'is_active',p_is_active));
+ return v_id;
+end;$function$;
+
+create or replace function public.bus_admin_set_route_direction(p_route_id uuid,p_route_group_name text,p_direction text,p_paired_route_id uuid default null)
+returns boolean language plpgsql security definer set search_path to ''
+as $function$
+declare v_route public.bus_routes; v_pair public.bus_routes;
+begin
+ if not public.admin_check_platform_permission('transport.manage') then raise exception 'لا تملك صلاحية تعديل اتجاه الخط'; end if;
+ if p_direction not in ('outbound','return') then raise exception 'اتجاه الخط غير صحيح'; end if;
+ if nullif(trim(p_route_group_name),'') is null then raise exception 'اكتب اسم مجموعة الخط ذهاب وعودة'; end if;
+ select * into v_route from public.bus_routes where id=p_route_id for update;
+ if not found then raise exception 'الخط غير موجود'; end if;
+ if v_route.is_active and (v_route.route_group_name is distinct from trim(p_route_group_name) or v_route.direction is distinct from p_direction or v_route.paired_route_id is distinct from p_paired_route_id) then
+  raise exception 'أوقف الخط أولًا قبل تغيير مجموعة الخط أو اتجاهه أو ربطه';
+ end if;
+ if p_paired_route_id is not null then
+  select * into v_pair from public.bus_routes where id=p_paired_route_id for update;
+  if not found or v_pair.id=p_route_id then raise exception 'خط العودة/الذهاب المرتبط غير صالح'; end if;
+  if v_pair.is_active and v_pair.paired_route_id is distinct from p_route_id then raise exception 'أوقف الخط المقترن أولًا قبل تعديل الربط'; end if;
+  if v_pair.route_group_name is distinct from trim(p_route_group_name) then raise exception 'يجب أن يكون الخطان داخل نفس مجموعة الذهاب والعودة'; end if;
+  if v_pair.direction=p_direction then raise exception 'الخط المرتبط يجب أن يكون في الاتجاه العكسي'; end if;
+  if v_pair.service_area<>v_route.service_area then raise exception 'الخط المرتبط يجب أن يكون في نفس منطقة التشغيل'; end if;
+  update public.bus_routes set paired_route_id=p_route_id,updated_at=now() where id=v_pair.id;
+ end if;
+ update public.bus_routes set route_group_name=trim(p_route_group_name),direction=p_direction,paired_route_id=p_paired_route_id,updated_at=now() where id=p_route_id;
+ return true;
+end;$function$;
