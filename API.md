@@ -72,3 +72,17 @@ Activation/deactivation is written to `platform_admin_audit_log`. Deactivation i
 - The customer trip list is populated from open/full trips that have not closed boarding. Trips are created by `bus_start_trip` only after the active-route checks pass. The UI always lets customers inspect a trip and choose either booking or waitlist; it does not decide eligibility from the trip-wide `available_seats` value. Booking/waitlist is evaluated for the exact selected stop segment, and the server rejects waitlist enrollment when enough seats are already available for that segment. Booking is revalidated server-side against route stops, stop order, segment availability, and an approved segment fare.
 - When a confirmed booking is cancelled or a passenger is marked `no_show` before boarding closes, the database rechecks waiting requests in queue order and automatically promotes eligible requests for the newly available segment capacity, then notifies the customer. Closing boarding stops further waitlist promotion.
 - The bus admin dashboard links directly to the separate route/stops approval screen. Customer route labels snapshot the route group and direction (`ذهاب` / `عودة`) when the driver opens a trip.
+
+## Negotiated final agreement API
+
+### `public.propose_negotiated_agreement(p_session_id uuid, p_final_terms jsonb) returns uuid`
+- Requires an authenticated owner, admin, or manager of the provider organization in the negotiation session.
+- Rejects users who represent both parties, closed sessions, invalid prices, or missing scope/payment/warranty terms.
+- Creates the single final agreement for the session, or revises an unapproved/rejected proposal while clearing any prior approvals.
+- Does not allow replacing terms after either party has approved; a partially approved agreement must be accepted by the other party or handled separately.
+- Sets the session to `awaiting_customer_approval` and returns the agreement UUID.
+- Execution is granted to `authenticated` and `service_role`, not `anon`/PUBLIC.
+
+### `public.approve_negotiated_agreement(p_agreement_id uuid) returns text`
+- Requires an authenticated owner, admin, or manager on exactly one side of the agreement.
+- The agreement becomes `agreed` only after both customer and provider approvals; otherwise returns `awaiting_other_party`.
