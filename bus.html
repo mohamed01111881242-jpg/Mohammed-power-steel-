@@ -167,7 +167,7 @@ async function refreshCustomer(){if(!user)return;const {data,error}=await db.fro
 function renderTrips(){
  const host=$('tripList');
  if(!lastTrips.length){
-  host.innerHTML='<section class="bus-empty-state"><div class="bus-empty-icon" aria-hidden="true">🚌</div><div><span class="bus-empty-kicker">حالة الرحلات الآن</span><h4>مفيش عربية فاتحة رحلة في الوقت الحالي</h4><p>حدد منطقتك وراجع نقطة الركوب والنزول. أول ما سائق يفتح رحلة معتمدة هتظهر هنا بتفاصيل الخط والمقاعد، والسعر هيتحسب حسب محطاتك.</p><div class="bus-empty-actions"><button type="button" class="light" onclick="document.getElementById('areaSearch').focus()">حدد منطقتك</button><button type="button" onclick="document.getElementById('refreshTrips').click()">تحديث الرحلات</button></div></div></section>';
+  host.innerHTML='<section class="bus-empty-state"><div class="bus-empty-icon" aria-hidden="true">🚌</div><div><span class="bus-empty-kicker">حالة الرحلات الآن</span><h4>مفيش عربية فاتحة رحلة في الوقت الحالي</h4><p>حدد منطقتك وراجع نقطة الركوب والنزول. أول ما سائق يفتح رحلة معتمدة هتظهر هنا بتفاصيل الخط والمقاعد، والسعر هيتحسب حسب محطاتك.</p><div class="bus-empty-actions"><button type="button" class="light" onclick="document.getElementById(&quot;areaSearch&quot;).focus()">حدد منطقتك</button><button type="button" onclick="document.getElementById(&quot;refreshTrips&quot;).click()">تحديث الرحلات</button></div></div></section>';
   return;
  }
  host.innerHTML=lastTrips.map(t=>{
