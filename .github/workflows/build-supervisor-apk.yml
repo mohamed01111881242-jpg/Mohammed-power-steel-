@@ -1,0 +1,57 @@
+name: Build Maaref Supervisor Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supervisor.html'
+      - 'supervisor.webmanifest'
+      - 'supervisor-sw.js'
+      - 'supervisor-icon.svg'
+      - '.github/workflows/build-supervisor-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-supervisor-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare dedicated supervisor app
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir -p www
+          cp supervisor.html www/index.html
+          cp supervisor.webmanifest supervisor-sw.js supervisor-icon.svg www/
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.maaref.supervisor",
+            "appName": "معارف مشرفين",
+            "webDir": "www",
+            "server": {"androidScheme": "https"}
+          }
+          JSON
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload supervisor APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-supervisor-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
