@@ -43,8 +43,14 @@ jobs:
           mkdir -p _site/preview
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' preview-source/ _site/preview/
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' ./ _site/
-          cp _site/preview/customer.html _site/customer-preview.html
-          cp _site/preview/bus.html _site/bus-preview.html
+          cat > _site/customer-preview.html <<'HTML'
+          <!doctype html>
+          <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./preview/customer.html"><title>معاينة واجهة العميل - معارف</title></head><body><p>جاري فتح معاينة معارف… <a href="./preview/customer.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p></body></html>
+          HTML
+          cat > _site/bus-preview.html <<'HTML'
+          <!doctype html>
+          <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./preview/bus.html"><title>معاينة الباص - معارف</title></head><body><p>جاري فتح معاينة الباص… <a href="./preview/bus.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p></body></html>
+          HTML
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
