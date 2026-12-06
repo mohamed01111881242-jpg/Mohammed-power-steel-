@@ -22,7 +22,7 @@ concurrency:
 jobs:
   deploy-preview:
     environment:
-      name: github-pages
+      name: maaref-preview
       url: ${{ steps.deployment.outputs.page_url }}preview/customer.html
     runs-on: ubuntu-latest
     steps:
