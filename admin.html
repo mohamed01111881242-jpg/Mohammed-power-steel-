@@ -124,7 +124,7 @@ footer{color:#819087}
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav">
-<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="advancedAnalytics">📊 التحليلات المتقدمة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="couriers">🛵 إدارة المناديب</button><button type="button" onclick="location.href='./bus-admin.html'">🚌 إدارة الباصات</button><button type="button" onclick="window.location.assign('./city-admin.html')">📊 نبض المدينة وطلبات الخدمات</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="platformAds">📢 حملات إعلانات معارف</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="settings">⚙ الإعدادات</button>
+<button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="advancedAnalytics">📊 التحليلات المتقدمة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="couriers">🛵 إدارة المناديب</button><button type="button" onclick="location.href='./bus-admin.html'">🚌 إدارة الباصات</button><button type="button" onclick="window.location.assign('./city-admin.html')">📊 نبض المدينة وطلبات الخدمات</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="platformAds">📢 حملات إعلانات معارف</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="controlCenter">🧰 مركز التحكم والأدوات</button><button type="button" data-page="settings">⚙ الإعدادات</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
@@ -437,6 +437,40 @@ footer{color:#819087}
 </form><div id="financeFormStatus" class="muted"></div></div>
 <div class="exec-panel"><div class="section-head"><h3>آخر الحركات المالية</h3><span class="muted">يمكن إلغاء الحركة الخاطئة دون حذف أثرها</span></div><div id="financeEntriesList"><div class="empty">جارٍ تحميل السجل المالي...</div></div><div class="exec-panel" style="margin-top:14px"><div class="section-head"><h3>حصة معارف من خدمات التوصيل</h3><span class="pill">مراجعة مدير المنصة</span></div><p class="muted">تظهر حصة المنصة 5% بعد اكتمال التوصيل ومراجعة شركة التوصيل. اعتماد هذا القيد يثبت مستحقات المنصة في الدفتر المالي.</p><div id="platformDeliveryFees" class="list">جارٍ تحميل مستحقات التوصيل...</div></div></div>
 </div></section>
+<section class="page" id="controlCenter">
+<div class="exec-hero"><div class="exec-kicker">MAAREF · OWNER CONTROL TOOLS</div><div class="exec-title">مركز التحكم الشامل</div><p class="exec-sub">أدوات تشغيل ومراقبة وإدارة سريعة من مكان واحد. كل إجراء إداري يحتاج صلاحية مالك المنصة، والتصدير يتم بعد تأكيدك.</p><div class="exec-actions"><button type="button" id="controlRefreshAll">↻ تحديث كل الأنظمة</button><button type="button" id="controlRunHealth" class="btn-light">فحص الاتصال والصلاحيات</button><span id="controlLastRun" class="exec-kicker">لم يتم إجراء فحص بعد</span></div></div>
+<div class="exec-metrics" id="controlHealthMetrics">
+<div class="metric"><div class="metric-note">حالة الجلسة</div><div class="metric-value" id="controlSessionState">—</div><div class="metric-note">حساب الإدارة الحالي</div></div>
+<div class="metric"><div class="metric-note">اتصال قاعدة البيانات</div><div class="metric-value" id="controlDbState">—</div><div class="metric-note">اختبار قراءة آمن</div></div>
+<div class="metric"><div class="metric-note">الأنشطة المحملة</div><div class="metric-value" id="controlOrgCount">—</div><div class="metric-note">من بيانات لوحة الإدارة</div></div>
+<div class="metric"><div class="metric-note">الطلبات المحملة</div><div class="metric-value" id="controlRequestCount">—</div><div class="metric-note">من بيانات لوحة الإدارة</div></div>
+</div>
+<div class="exec-split">
+<div class="exec-panel"><div class="section-head"><h3>أدوات التشغيل الجماعي</h3><span class="pill">تحديث دون تغيير البيانات</span></div><p class="muted">تحديث بيانات الأقسام الرئيسية في جلسة واحدة، دون حذف أو تعديل سجلات العملاء.</p><div class="grid">
+<button type="button" class="btn-light" data-control-refresh="workspace">تحديث الطلبات والعروض</button>
+<button type="button" class="btn-light" data-control-refresh="users">تحديث المستخدمين</button>
+<button type="button" class="btn-light" data-control-refresh="organizations">تحديث الشركات والعضويات</button>
+<button type="button" class="btn-light" data-control-refresh="subscriptions">تحديث الاشتراكات</button>
+<button type="button" class="btn-light" data-control-refresh="finance">تحديث المالية</button>
+<button type="button" class="btn-light" data-control-refresh="support">تحديث سجل الإدارة والمشرفين</button>
+</div><div id="controlRefreshStatus" class="notice" aria-live="polite">اختر أداة تحديث أو استخدم تحديث كل الأنظمة.</div></div>
+<div class="exec-panel"><div class="section-head"><h3>مركز فتح الأنظمة</h3><span class="pill">روابط مباشرة</span></div><div class="list">
+<a class="item" href="./app.html" target="_blank" rel="noopener"><strong>تطبيق العميل الموحد ←</strong><span class="muted">السوق والخدمات</span></a>
+<a class="item" href="./provider.html" target="_blank" rel="noopener"><strong>بوابة مقدم الخدمة ←</strong><span class="muted">الأنشطة والمهنيون</span></a>
+<a class="item" href="./bus-admin.html" target="_blank" rel="noopener"><strong>إدارة الباصات ←</strong><span class="muted">الخطوط والرحلات والسائقون</span></a>
+<a class="item" href="./city-admin.html" target="_blank" rel="noopener"><strong>إدارة نبض المدينة ←</strong><span class="muted">بلاغات وخدمات المدينة</span></a>
+<a class="item" href="./customer.html" target="_blank" rel="noopener"><strong>واجهة العميل التفصيلية ←</strong><span class="muted">الطلبات ومتابعة الخدمات</span></a>
+</div></div>
+</div>
+<div class="exec-split">
+<div class="exec-panel"><div class="section-head"><h3>تصدير البيانات والتقارير</h3><span class="pill">CSV / Excel compatible</span></div><p class="muted">ملفات CSV تفتح مباشرة في Excel. راجع البيانات قبل مشاركتها لأنها قد تتضمن بيانات اتصال.</p><div class="grid">
+<button type="button" id="controlExportUsers" class="btn-light">تصدير حسابات المستخدمين</button>
+<button type="button" id="controlExportAudit" class="btn-light">تصدير سجل قرارات الإدارة</button>
+<button type="button" id="controlCopyAdminUrl" class="btn-light">نسخ رابط لوحة الإدارة</button>
+</div><div id="controlExportStatus" class="muted" aria-live="polite"></div></div>
+<div class="exec-panel"><div class="section-head"><h3>حالة الأنظمة والملاحظات</h3><span class="pill">مراقبة</span></div><div id="controlSystemNotes" class="list"><div class="item"><span>تسجيل الدخول</span><span class="muted">يظهر بعد الفحص</span></div><div class="item"><span>قاعدة البيانات</span><span class="muted">يظهر بعد الفحص</span></div><div class="item"><span>التكاملات الخارجية</span><span class="muted">WhatsApp والدفع غير موصلين بعد</span></div></div></div>
+</div>
+</section>
 <section class="page" id="settings"><div class="section-head"><h2>إعدادات وتحكم المالك</h2><button type="button" class="btn-light" id="refreshAdminAudit">تحديث سجل الإدارة</button></div><div class="card" style="margin-bottom:14px"><div class="section-head"><h3>إدارة المشرفين والصلاحيات</h3><button type="button" class="btn-light" id="refreshPlatformStaff">تحديث القائمة</button></div><p class="muted">أضف حسابًا مسجلًا بالفعل كمشرف، وحدد صلاحياته بدقة. صلاحيات المالك لا يمكن منحها من هذه الشاشة أو سحبها.</p><div class="formgrid"><div class="field full"><label>اختيار مستخدم مسجل</label><select id="platformStaffUser"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field full"><label>أو أدخل معرّف المستخدم UUID</label><input id="platformStaffUserId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></div><div class="field full"><label>قالب دور جاهز (يمكن تعديله قبل الحفظ)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="platformStaffPreset" style="min-width:210px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">اختر قالب الدور</option><option value="transport">مشرف المواصلات والباصات</option><option value="city">مشرف نبض المدينة</option><option value="support">مشرف الدعم والشكاوى</option><option value="safety">مسؤول السلامة والاستغاثات</option><option value="couriers">مشرف المندوبين والتوصيل</option><option value="auditor">مراقب قراءة فقط</option></select><button type="button" class="btn-light" id="applyPlatformStaffPreset">تطبيق القالب</button></div></div><div class="field full"><label>صلاحيات المشرف</label><div class="formgrid" id="platformStaffPermissions">
 <label><input type="checkbox" value="users.read"> عرض المستخدمين</label><label><input type="checkbox" value="users.review"> مراجعة المستخدمين</label>
 <label><input type="checkbox" value="organizations.read"> عرض الأنشطة</label><label><input type="checkbox" value="organizations.moderate"> توثيق وإخفاء الأنشطة</label>
@@ -980,16 +1014,90 @@ $('#ownerOrgDetail')?.addEventListener('change',async e=>{
  try{await ownerOrgAction('set_member_role',{membership_id:select.dataset.ownerMemberRole,member_role:select.value});alert('تم تحديث صلاحية العضو.');await loadOwnerOrganizationControls();}catch(error){alert('تعذر تعديل الصلاحية: '+(error.message||error));}
 });
 
-function go(id){
+function adminCsvDownload(filename,rows){
+ const cols=rows.length?Object.keys(rows[0]):[];
+ const quote=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\r?\n/g,' ')+'"';
+ const csv='\\uFEFF'+[cols.map(quote).join(','),...rows.map(r=>cols.map(k=>quote(typeof r[k]==='object'?JSON.stringify(r[k]):r[k])).join(','))].join('\\r\\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+ const link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+async function runAdminControlHealth(){
+ const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+ set('controlSessionState',cloudUser?'نشطة':'غير مسجل');
+ set('controlOrgCount',String((cloudOrganizations||[]).length));
+ set('controlRequestCount',String((cloudRequests||[]).length));
+ const notes=document.getElementById('controlSystemNotes');
+ const last=document.getElementById('controlLastRun');
+ if(!cloudUser||!cloud){set('controlDbState','مغلق');if(notes)notes.innerHTML='<div class="notice">سجّل الدخول بحساب المالك لإجراء الفحص.</div>';return;}
+ set('controlDbState','يفحص…');
+ try{
+  const {count,error}=await cloud.from('profiles').select('id',{count:'exact',head:true});
+  if(error)throw error;
+  set('controlDbState','متصل');
+  if(notes)notes.innerHTML='<div class="item"><strong>جلسة الإدارة</strong><span class="pill">نشطة</span></div><div class="item"><strong>قاعدة البيانات</strong><span class="pill">نجاح القراءة</span></div><div class="item"><strong>عدد الملفات الشخصية</strong><span>'+Number(count||0).toLocaleString('ar-EG')+'</span></div><div class="item"><strong>التكاملات الخارجية</strong><span class="muted">WhatsApp والدفع يحتاجان إعدادًا منفصلًا</span></div>';
+  last.textContent='آخر فحص: '+new Date().toLocaleString('ar-EG');
+ }catch(error){
+  set('controlDbState','تعذر');
+  if(notes)notes.innerHTML='<div class="notice">فشل اختبار قاعدة البيانات: '+esc(error.message||error)+'</div>';
+  last.textContent='فشل الفحص: '+new Date().toLocaleString('ar-EG');
+ }
+}
+async function runAdminRefresh(key){
+ const jobs={
+  workspace:()=>loadWorkspaceData(),
+  users:()=>loadAdminUsers(),
+  organizations:()=>loadOwnerOrganizationControls(),
+  subscriptions:()=>loadSubscriptionWorkspace(),
+  finance:()=>loadFinanceDashboard(),
+  support:()=>Promise.all([loadPlatformStaffWorkspace(),loadAdminAuditLog()])
+ };
+ const status=document.getElementById('controlRefreshStatus');
+ if(!cloudUser){if(status)status.textContent='سجّل الدخول بحساب المالك أولًا.';return;}
+ const names={workspace:'الطلبات والعروض',users:'المستخدمين',organizations:'الشركات والعضويات',subscriptions:'الاشتراكات',finance:'المالية',support:'المشرفين وسجل الإدارة'};
+ if(status)status.textContent='جارٍ تحديث '+(names[key]||'البيانات')+'…';
+ try{await jobs[key]();if(status)status.textContent='تم طلب تحديث قسم '+(names[key]||key)+'. راجع رسالة القسم إذا ظهر خطأ.';}
+ catch(error){if(status)status.textContent='تعذر تحديث القسم: '+(error.message||error);}
+}
+document.getElementById('controlRunHealth')?.addEventListener('click',runAdminControlHealth);
+document.getElementById('controlRefreshAll')?.addEventListener('click',async()=>{
+ if(!cloudUser){alert('سجّل الدخول بحساب المالك أولًا.');return;}
+ const b=document.getElementById('controlRefreshAll');b.disabled=true;
+ const status=document.getElementById('controlRefreshStatus');if(status)status.textContent='جارٍ تحديث كل الأقسام…';
+ const tasks=[loadWorkspaceData,loadExecutiveDashboard,loadLiveOperationsMonitor,loadAdminUsers,loadOwnerOrganizationControls,loadSubscriptionWorkspace,loadFinanceDashboard,loadSectorTools,loadAIOperationsDashboard,loadAdvancedAnalytics,loadPlatformStaffWorkspace,loadAdminAuditLog];
+ const results=await Promise.allSettled(tasks.map(fn=>Promise.resolve().then(fn)));
+ const failed=results.filter(x=>x.status==='rejected').length;
+ if(status)status.textContent='اكتمل التحديث: '+(results.length-failed)+' عملية ناجحة، '+failed+' عمليات تعذرت. افتح القسم المعني لمراجعة التفاصيل.';
+ b.disabled=false;await runAdminControlHealth();
+});
+document.querySelectorAll('[data-control-refresh]').forEach(b=>b.addEventListener('click',()=>runAdminRefresh(b.dataset.controlRefresh)));
+document.getElementById('controlExportUsers')?.addEventListener('click',async()=>{
+ if(!cloudUser){alert('سجّل الدخول بحساب المالك أولًا.');return;}
+ if(!confirm('تصدير بيانات المستخدمين بما فيها أرقام الاتصال؟ احفظ الملف في مكان آمن.'))return;
+ const b=document.getElementById('controlExportUsers');b.disabled=true;
+ try{const {data,error}=await cloud.from('profiles').select('id,full_name,phone,city,created_at').order('created_at',{ascending:false}).limit(5000);if(error)throw error;adminCsvDownload('maaref-users-'+new Date().toISOString().slice(0,10)+'.csv',data||[]);document.getElementById('controlExportStatus').textContent='تم تجهيز '+(data||[]).length+' سجل مستخدم.';}
+ catch(error){document.getElementById('controlExportStatus').textContent='تعذر التصدير: '+(error.message||error);}finally{b.disabled=false;}
+});
+document.getElementById('controlExportAudit')?.addEventListener('click',async()=>{
+ if(!cloudUser){alert('سجّل الدخول بحساب المالك أولًا.');return;}
+ const b=document.getElementById('controlExportAudit');b.disabled=true;
+ try{const {data,error}=await cloud.from('platform_admin_audit_log').select('action,entity_type,entity_id,details,created_at').order('created_at',{ascending:false}).limit(5000);if(error)throw error;adminCsvDownload('maaref-admin-audit-'+new Date().toISOString().slice(0,10)+'.csv',data||[]);document.getElementById('controlExportStatus').textContent='تم تجهيز '+(data||[]).length+' قرارًا من سجل الإدارة.';}
+ catch(error){document.getElementById('controlExportStatus').textContent='تعذر تصدير السجل: '+(error.message||error);}finally{b.disabled=false;}
+});
+document.getElementById('controlCopyAdminUrl')?.addEventListener('click',async()=>{
+ const url=location.origin+location.pathname;
+ try{await navigator.clipboard.writeText(url);document.getElementById('controlExportStatus').textContent='تم نسخ رابط لوحة الإدارة.';}
+ catch{document.getElementById('controlExportStatus').textContent='رابط لوحة الإدارة: '+url;}
+});
+\nfunction go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
  document.querySelectorAll('.nav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
- const subtitles={home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
+ const subtitles={controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
- if(cloudUser&&id==='home')run(loadLiveOperationsMonitor);
+ if(cloudUser&&id==='controlCenter')run(runAdminControlHealth);\n if(cloudUser&&id==='home')run(loadLiveOperationsMonitor);
  if(cloudUser&&id==='users')run(loadAdminUsers);
  if(cloudUser&&id==='organizations')run(loadOwnerOrganizationControls);
  if(cloudUser&&id==='settings'){run(loadPlatformStaffWorkspace);run(loadAdminAuditLog);}
