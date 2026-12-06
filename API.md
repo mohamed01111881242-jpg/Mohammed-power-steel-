@@ -34,3 +34,18 @@ Migrations:
 
 ## Existing route booking APIs
 New trips snapshot the route group and direction into `bus_trips.route_label` (e.g. `مجموعة الخط · ذهاب · اسم المسار`) so customers can distinguish outbound and return trips. The route stop, segment fare, capacity and waitlist RPCs are defined in the corresponding timestamped SQL migrations under `supabase/migrations/`. This file should be updated whenever a public RPC or database contract changes.
+
+
+## Negotiated final agreement API
+
+### `public.propose_negotiated_agreement(p_session_id uuid, p_final_terms jsonb) returns uuid`
+- Requires an authenticated owner, admin, or manager of the provider organization in the negotiation session.
+- Rejects users who represent both parties, closed sessions, invalid prices, or missing scope/payment/warranty terms.
+- Creates the single final agreement for the session, or revises an unapproved/rejected proposal while clearing any prior approvals.
+- Does not allow replacing terms after either party has approved; a partially approved agreement must be accepted by the other party or handled separately.
+- Sets the session to `awaiting_customer_approval` and returns the agreement UUID.
+- Execution is granted to `authenticated` and `service_role`, not `anon`/PUBLIC.
+
+### `public.approve_negotiated_agreement(p_agreement_id uuid) returns text`
+- Requires an authenticated owner, admin, or manager on exactly one side of the agreement.
+- The agreement becomes `agreed` only after both customer and provider approvals; otherwise returns `awaiting_other_party`.

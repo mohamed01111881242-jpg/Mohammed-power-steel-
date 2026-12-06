@@ -139,6 +139,20 @@ footer{color:#819087}
 @keyframes mrfPageIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.side{box-shadow:none}.top{padding:11px 15px}.wrap{padding:15px}}
 
+
+/* MAAREF PREMIUM PROVIDER WORKSPACE */
+body{background:radial-gradient(ellipse at 90% 0%,#e8f3ec 0,transparent 32%),#f4f8f5}
+.side{background:linear-gradient(180deg,#102f24,#174c36 72%,#123b2c);box-shadow:8px 0 28px #102f2410}
+.brand{letter-spacing:-.3px}.nav button{border-radius:11px;padding:10px 12px;transition:background .18s,transform .18s}.nav button:hover{transform:translateX(-2px)}
+.top{box-shadow:0 3px 16px #123b2c08;position:sticky;top:0;z-index:30}
+.welcome{position:relative;overflow:hidden;border-radius:22px;padding:clamp(22px,3vw,30px);box-shadow:0 14px 32px #123b2c20}
+.welcome:after{content:"";position:absolute;width:210px;height:210px;border:1px solid #ffffff28;border-radius:50%;left:-60px;bottom:-140px;box-shadow:0 0 0 25px #ffffff08,0 0 0 50px #ffffff05;pointer-events:none}
+.card{border-radius:18px;box-shadow:0 7px 22px #123b2c0a;transition:box-shadow .18s,border-color .18s}.card:hover{border-color:#cbded1;box-shadow:0 12px 28px #123b2c10}
+button{border-radius:11px;min-height:42px;transition:transform .18s,box-shadow .18s}button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 15px #123b2c18}
+.field input,.field select,.field textarea{border-radius:11px;min-height:44px;border-color:#dce7df}
+:where(a,button,input,select,textarea):focus-visible{outline:3px solid #d7ad5680;outline-offset:2px}
+@media(max-width:800px){.side{background:linear-gradient(110deg,#102f24,#1c6345);border-radius:0 0 18px 18px}.nav{padding-bottom:4px}.nav button{white-space:nowrap}}
+
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
@@ -716,7 +730,8 @@ $('#providerSetupForm').addEventListener('submit',async e=>{
  button.disabled=false;button.textContent='حفظ النشاط وفتح مساحة العمل';
 });
 function cleanAuthEmail(value){return String(value||'').normalize('NFKC').replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,'').trim().toLowerCase();}
-async function signUpProvider(){if(!db){status('الاتصال غير متاح.',true);return;}const email=cleanAuthEmail($('#authEmail').value),password=$('#authPassword').value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){status('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}status('جارٍ إنشاء حساب مقدم الخدمة...');const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});if(error){status('تعذر إنشاء الحساب: '+error.message,true);return;}user=data.session?.user||null;if(data.session){status('تم إنشاء الحساب. أكمل بيانات نشاطك بالأسفل.');await loadAll();}else{status('تم إنشاء الحساب. إذا طلب Supabase تأكيد البريد، افتح رسالة التأكيد ثم ارجع وسجّل الدخول. لا يوجد رمز OTP.');}}
+function maarefAuthRedirect(){const current=new URL(location.href);if(current.protocol==='capacitor:'||['localhost','127.0.0.1'].includes(current.hostname)){return 'https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/provider.html';}current.hash='';return current.toString();}
+async function signUpProvider(){if(!db){status('الاتصال غير متاح.',true);return;}const email=cleanAuthEmail($('#authEmail').value),password=$('#authPassword').value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){status('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}status('جارٍ إنشاء حساب مقدم الخدمة...');const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:maarefAuthRedirect()}});if(error){status('تعذر إنشاء الحساب: '+error.message,true);return;}user=data.session?.user||null;if(data.session){status('تم إنشاء الحساب. أكمل بيانات نشاطك بالأسفل.');await loadAll();}else{status('تم إنشاء الحساب. إذا طلب Supabase تأكيد البريد، افتح رسالة التأكيد ثم ارجع وسجّل الدخول. لا يوجد رمز OTP.');}}
 async function signInProvider(){if(!db){status('الاتصال غير متاح.',true);return;}const email=$('#authEmail').value.trim().toLowerCase(),password=$('#authPassword').value;if(!email||!password){status('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}status('جارٍ تسجيل الدخول...');const {data,error}=await db.auth.signInWithPassword({email,password});if(error){status('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user||null;status('تم تسجيل الدخول بنجاح.');await loadAll();}
 $('#signUpEmailPassword').addEventListener('click',signUpProvider);$('#signInEmailPassword').addEventListener('click',signInProvider);
 $('#signOut').addEventListener('click',async()=>{await db.auth.signOut();user=null;$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');status('تم تسجيل الخروج.');});
