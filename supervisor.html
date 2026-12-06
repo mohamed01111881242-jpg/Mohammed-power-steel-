@@ -179,9 +179,10 @@ async function loadDeliveryTools(){
 
 async function loadFinanceTools(){
  const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('💳 مركز المالية','مراجعة مستحقات التوصيل وطلبات السحب وحركات المحافظ','finance')+'<p>جارٍ تحميل المؤشرات المالية...</p>';
+ const recipientsPromise=can('finance.manage')?db.rpc('admin_list_finance_wallet_recipients'):Promise.resolve({data:[],error:null});
  const [overview,fees,payouts,couriers]=await Promise.all([
   db.rpc('admin_get_finance_overview'),db.rpc('list_pending_platform_delivery_fees'),
-  db.rpc('admin_list_platform_courier_payouts'),db.rpc('admin_list_finance_wallet_recipients')
+  db.rpc('admin_list_platform_courier_payouts'),recipientsPromise
  ]);
  const failure=overview.error||fees.error||payouts.error||couriers.error;
  if(failure){host.innerHTML=moduleHeader('💳 مركز المالية','تعذر تحميل أحد مصادر البيانات','finance')+'<div class="notice">'+esc(failure.message)+'</div>';return;}
