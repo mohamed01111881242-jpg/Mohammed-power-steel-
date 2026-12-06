@@ -299,6 +299,11 @@ footer{color:#819087}
  </div>
  <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
 </div>\n<div class="exec-metrics" id="adminCourierMetrics"></div>
+<div class="exec-panel" id="adminCourierLiveMapPanel" style="margin:14px 0">
+ <div class="section-head"><div><h3>الخريطة الحية للمندوبين</h3><p class="muted">آخر موقع أرسله كل مندوب، مع حالة التوفر والمهام النشطة.</p></div><button type="button" class="btn-light" id="adminCourierLiveMapRefresh">تحديث الخريطة</button></div>
+ <div id="adminCourierLiveMap" style="height:360px;min-height:260px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#edf3ef;direction:ltr;display:grid;place-items:center"><span class="muted">جارٍ تحميل الخريطة...</span></div>
+ <div id="adminCourierLiveMapList" class="list" style="margin-top:10px"><div class="empty">جارٍ تحميل مواقع المندوبين...</div></div>
+</div>
 <div class="exec-panel" id="adminCourierDetailPanel" style="display:none;margin:18px 0"><div class="section-head"><div><h3 id="adminCourierDetailTitle">ملف المندوب</h3><p class="muted" id="adminCourierDetailMeta">تفاصيل الحركة والطلبات والأداء</p></div><div class="actions"><button type="button" class="btn-light" id="adminCourierDetailRefresh">تحديث الملف</button><button type="button" class="btn-light" id="adminCourierDetailClose">إغلاق</button></div></div><div id="adminCourierDetailBody"></div></div>
 
 <div class="exec-panels">
@@ -1607,18 +1612,57 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  const byId=id=>document.getElementById(id);
  const panel=byId('adminCourierWorkspace');
  const adminDb=window.MAAREF_ADMIN_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
- let initialized=false,couriers=[],companies=[],assignments=[];
+ let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],liveMap=null,liveMapLayer=null,leafletPromise=null;
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function parseCourier(v){const [user_id,courier_type,organization_id]=String(v||'').split('|');return {user_id,courier_type,organization_id:organization_id||null};}
+
+ function ensureLeaflet(){
+  if(window.L)return Promise.resolve(true);
+  if(leafletPromise)return leafletPromise;
+  leafletPromise=new Promise((resolve,reject)=>{
+   if(!document.querySelector('link[data-maaref-leaflet]')){
+    const link=document.createElement('link');link.rel='stylesheet';link.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';link.dataset.maarefLeaflet='1';document.head.appendChild(link);
+   }
+   const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.onload=()=>resolve(!!window.L);script.onerror=()=>reject(new Error('تعذر تحميل مكتبة الخريطة'));document.head.appendChild(script);
+  });
+  return leafletPromise;
+ }
+ async function renderCourierLiveMap(){
+  const mapHost=byId('adminCourierLiveMap'),listHost=byId('adminCourierLiveMapList');
+  if(!mapHost||!listHost)return;
+  listHost.innerHTML=livePoints.map(p=>'<article class="item"><div><strong>'+escHtml(p.display_name||p.email)+'</strong><p class="muted">'+(p.courier_type==='company'?'مندوب شركة':'مندوب معارف حر')+(p.organization_name?' · '+escHtml(p.organization_name):'')+' · '+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0)+'</p><p class="muted">'+escHtml(p.current_city||'مدينة غير محددة')+' · آخر ظهور '+(p.last_seen_at?new Date(p.last_seen_at).toLocaleString('ar-EG'):'غير معروف')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+escHtml(p.courier_type)+'" data-user="'+escHtml(p.user_id)+'" data-org="'+escHtml(p.organization_id||'')+'">فتح ملف المندوب</button></article>').join('')||'<div class="empty">لا توجد مواقع حديثة للمندوبين حتى الآن. ستظهر المواقع بعد تشغيل GPS وإرسال أول تحديث.</div>';
+  if(!livePoints.length){mapHost.innerHTML='<span class="muted">لا توجد إحداثيات متاحة حاليًا.</span>';return;}
+  try{
+   await ensureLeaflet();
+   if(!window.L)throw new Error('مكتبة الخريطة غير متاحة');
+   if(!liveMap){
+    liveMap=L.map(mapHost,{scrollWheelZoom:true}).setView([30.0444,31.2357],10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(liveMap);
+    liveMapLayer=L.layerGroup().addTo(liveMap);
+   }
+   liveMapLayer.clearLayers();
+   const bounds=[];
+   livePoints.forEach(p=>{
+    const lat=Number(p.latitude),lng=Number(p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+    const color=Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
+    const marker=L.circleMarker([lat,lng],{radius:9,color,fillColor:color,fillOpacity:.88,weight:2});
+    marker.bindPopup('<strong>'+escHtml(p.display_name||p.email)+'</strong><br>'+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0)+'<br>'+escHtml(p.current_city||'')+'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+lat+','+lng+'">فتح الموقع في خرائط Google</a>');
+    marker.addTo(liveMapLayer);bounds.push([lat,lng]);
+   });
+   if(bounds.length)liveMap.fitBounds(bounds,{padding:[28,28],maxZoom:13});
+   setTimeout(()=>liveMap&&liveMap.invalidateSize(),180);
+  }catch(e){mapHost.innerHTML='<span class="muted">تعذر تحميل الخريطة التفاعلية. استخدم قائمة المواقع وروابط فتح الخريطة أدناه.</span>';}
+ }
+
  async function loadAdminCourierStartTools(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
-  const [cr,co,as]=await Promise.all([
+  const [cr,co,as,mp]=await Promise.all([
    adminDb.rpc('admin_list_all_couriers'),
    adminDb.rpc('admin_list_delivery_companies_for_courier_setup'),
    adminDb.rpc('admin_list_courier_start_assignments')
   ]);
   if(cr.error){byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';return;}
-  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];
+  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];
   byId('adminCourierStartUser').innerHTML='<option value="">اختر المندوب</option>'+couriers.map(c=>'<option value="'+escHtml([c.user_id,c.courier_type,c.organization_id||''].join('|'))+'">'+escHtml(c.display_name||c.email)+' · '+(c.courier_type==='company'?'مندوب شركة':'مندوب حر')+(c.organization_name?' · '+escHtml(c.organization_name):'')+'</option>').join('');
   byId('adminCourierInviteCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');
   const metricHost=byId('adminCourierMetrics');
@@ -1655,6 +1699,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   });
   byId('adminCourierWatchAlerts').innerHTML=alerts.map(x=>'<article class="item"><div><strong>'+escHtml(x.name)+'</strong><p class="muted">'+escHtml(x.reason)+(x.time?' · بداية الوردية '+escHtml(String(x.time).slice(0,5)):'')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+escHtml(x.type)+'" data-user="'+escHtml(x.user)+'" data-org="'+escHtml(x.org||'')+'">فتح ملف المندوب</button></article>').join('')||'<div class="empty">لا توجد حالات تحتاج تدخلًا الآن.</div>';
   byId('adminCourierStartAssignments').innerHTML=assignments.map(a=>'<article class="item"><div><strong>'+escHtml(a.courier_name||a.courier_email)+'</strong><p class="muted">'+escHtml(a.place_label)+' · '+(a.courier_source==='company'?'شركة: '+escHtml(a.organization_name||''):'معارف حر')+'</p><p class="muted">الموعد '+String(a.start_time||'').slice(0,5)+' · النطاق '+a.radius_m+' متر · من '+a.active_from+' إلى '+a.active_until+'</p><p class="muted">'+(a.today_checked_in?'✅ تم تسجيل الحضور اليوم'+(a.last_checkin_at?' · '+new Date(a.last_checkin_at).toLocaleTimeString('ar-EG'):''):'⏳ لم يسجل الحضور اليوم')+' · '+(a.is_active?'تكليف نشط':'تكليف متوقف')+'</p></div><button type="button" class="btn-light" data-courier-start-renew="'+escHtml(a.user_id)+'">تجديد / تعديل الأسبوع</button></article>').join('')||'<div class="empty">لا توجد تكليفات أسبوعية حتى الآن.</div>';
+  renderCourierLiveMap();
   if(as.error)byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل التكليفات: '+escHtml(as.error.message)+'</div>';
  }
  byId('adminCourierInviteSource')?.addEventListener('change',e=>{byId('adminCourierInviteCompanyWrap').style.display=e.target.value==='company'?'block':'none';});
@@ -1701,6 +1746,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   byId('adminCourierStartForm').scrollIntoView({behavior:'smooth',block:'center'});
  });
  byId('adminCourierStartRefresh')?.addEventListener('click',loadAdminCourierStartTools);
+ byId('adminCourierLiveMapRefresh')?.addEventListener('click',loadAdminCourierStartTools);
  byId('adminCourierRefresh')?.addEventListener('click',()=>setTimeout(loadAdminCourierStartTools,500));
  adminDb?.auth.onAuthStateChange(()=>setTimeout(loadAdminCourierStartTools,500));
  const watch=setInterval(()=>{if(panel&&!panel.classList.contains('hidden')){clearInterval(watch);initialized=true;loadAdminCourierStartTools();}},1000);
