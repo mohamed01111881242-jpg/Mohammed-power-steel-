@@ -746,7 +746,7 @@ $('#restaurantMenuList').addEventListener('click',e=>{
 
 loadProviders();
 loadMarketplaceProducts();
-if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)loadCustomerOffers();loadCustomerNegotiations();}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerNegotiations();loadCustomerReport();}}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();loadCustomerNegotiations();}).subscribe();}
+if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)loadCustomerOffers();loadCustomerNegotiations();}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerNegotiations();loadCustomerReport();}}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();loadCustomerNegotiations();}).on('postgres_changes',{event:'*',schema:'public',table:'negotiation_messages'},()=>{if(user)loadCustomerNegotiations();}).subscribe();}
 
 const maarefAiHistory=[];
 const maarefAiPanel=document.getElementById('maarefAiPanel');
