@@ -1634,7 +1634,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   const alerts=[];
   assignments.forEach(a=>{
    const [hh,mm]=String(a.start_time||'09:00').slice(0,5).split(':').map(Number);
-   if(a.is_active&&a.active_from<=today&&a.active_until>=today&&!a.today_checked_in&&currentMinutes>hh*60+mm+10){
+   if(a.is_active&&a.start_time&&a.active_from<=today&&a.active_until>=today&&!a.today_checked_in&&currentMinutes>hh*60+mm+10){
     const c=couriers.find(x=>x.user_id===a.user_id&&x.courier_type===a.courier_source&&(!a.organization_id||x.organization_id===a.organization_id));
     alerts.push({user:a.user_id,type:a.courier_source,org:a.organization_id,name:a.courier_name||a.courier_email,reason:'لم يسجل الحضور بعد موعد الوردية بأكثر من 10 دقائق',time:a.start_time});
    }
