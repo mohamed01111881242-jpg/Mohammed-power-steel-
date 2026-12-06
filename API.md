@@ -42,3 +42,23 @@ New trips snapshot the route group and direction into `bus_trips.route_label` (e
 - The stop list is displayed grouped by major area while preserving the route-wide stop order. Fare selectors show both the area and stop name to reduce selection mistakes.
 - A newly typed area is only persisted when its first stop is saved. Areas with no saved stops are not database records.
 - Routes remain inactive until their stops, directional segment fares, and activation checks are completed. Do not prepopulate approximate stops, coordinates, or prices.
+
+## Bus route activation and safe editing
+
+Migration: `20261206113000_bus_route_activation_readiness.sql`
+
+### Activation contract: `public.bus_admin_set_route_active(p_route_id uuid,p_is_active boolean)`
+
+When activating, the database requires:
+- A non-empty route group and a currently active fare rule.
+- At least two active stops; the first permits boarding and the last permits alighting.
+- Non-decreasing `expected_minutes_from_start` values in stop order.
+- A positive segment fare for every valid downstream boarding-to-alighting stop pair.
+- If an opposite-direction route is linked, the pairing must be reciprocal, in the same service area and route group, and use the opposite direction.
+
+Activation/deactivation is written to `platform_admin_audit_log`. Deactivation is blocked while the route has open/full trips.
+
+### Safe editing
+- `bus_admin_save_route_stop`, `bus_admin_save_segment_fare`, and `bus_admin_delete_route_stop` reject changes while the route is active. Admin must deactivate it first, make changes, then pass activation checks again.
+- New routes are saved inactive by the admin UI. Existing routes retain their current active state when route metadata is saved.
+- The UI runs a readiness preview, but the database RPC is authoritative and repeats the checks.
