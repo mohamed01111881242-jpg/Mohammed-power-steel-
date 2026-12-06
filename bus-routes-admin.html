@@ -13,7 +13,7 @@
 <main class="wrap">
 <section id="auth" class="card auth"><h2>دخول الإدارة</h2><form id="login"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" value="mohamed01111881242@gmail.com" readonly></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" required></div><button>دخول</button><div id="authStatus" class="status">هذه الصفحة مخصصة لإدارة خطوط السير.</div></form></section>
 <section id="dashboard" class="hidden">
-<div class="card"><div class="row" style="justify-content:space-between"><div><h2>إنشاء وإدارة خط السير</h2><div class="muted">كل خط مرتبط بتعريفة ونوع عربية ومنطقة تشغيل. لا يظهر للسائق إلا بعد اعتماد محطتين على الأقل.</div></div><button id="refresh" class="light">تحديث</button></div>
+<div class="card"><div class="row" style="justify-content:space-between"><div><h2>إنشاء وإدارة خط السير</h2><div class="muted">كل اتجاه يُسجل كخط مستقل: ذهاب وعودة، ويرتبطان باسم مجموعة واحد. الأحياء الكبيرة مثل العبور 2 والعبور 3 تُسجل كمناطق رئيسية، ثم تُضاف داخل كل منطقة محطات الركوب والنزول التفصيلية. لا يظهر الخط للسائق إلا بعد اعتماد محطاته وأسعاره.</div></div><button id="refresh" class="light">تحديث</button></div>
 <div class="grid">
 <div class="field"><label>التعريفة المرتبطة بالخط</label><select id="fareRule"></select></div>
 <div class="field"><label>اسم خط السير</label><input id="routeName" placeholder="مثال: الأحياء القديمة ← الأحياء الجديدة"></div>
