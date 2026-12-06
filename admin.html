@@ -1621,13 +1621,15 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
    const busy=couriers.filter(x=>Number(x.active_tasks||0)>0).length;
    const activeTasks=couriers.reduce((n,x)=>n+Number(x.active_tasks||0),0);
    const stale=couriers.filter(x=>x.is_available&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()>20*60*1000).length;
-   metricHost.insertAdjacentHTML('beforeend',[
+   let opsMetrics=byId('adminCourierOpsMetrics');
+   if(!opsMetrics){opsMetrics=document.createElement('div');opsMetrics.id='adminCourierOpsMetrics';opsMetrics.className='exec-metrics';metricHost.insertAdjacentElement('afterend',opsMetrics);}
+   opsMetrics.innerHTML=[
     ['كل المندوبين',couriers.length],['متاحون الآن',available],['عليهم مهام جارية',busy],['إجمالي المهام النشطة',activeTasks],['اتصال يحتاج متابعة',stale]
-   ].map(x=>'<div class="metric"><div class="metric-note">'+x[0]+'</div><div class="metric-value">'+x[1]+'</div></div>').join(''));
+   ].map(x=>'<div class="metric"><div class="metric-note">'+x[0]+'</div><div class="metric-value">'+x[1]+'</div></div>').join('');
   }
   const cairoNow=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
   const currentMinutes=cairoNow.split(':').map(Number).reduce((h,m)=>h*60+m,0);
-  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());\n  const today=dateParts.find(x=>x.type==='year').value+'-'+dateParts.find(x=>x.type==='month').value+'-'+dateParts.find(x=>x.type==='day').value;
   const alerts=[];
   assignments.forEach(a=>{
    const [hh,mm]=String(a.start_time||'09:00').slice(0,5).split(':').map(Number);
