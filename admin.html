@@ -1801,6 +1801,21 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   }catch(err){alert('تعذر حفظ النطاق: '+(err?.message||String(err)));}finally{b.disabled=zoneDraftPoints.length<3;}
  });
 
+ byId('adminCourierZoneWeeklyForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const groupId=byId('adminCourierZoneGroupSelect').value,startTime=byId('adminCourierZoneWeeklyTime').value;
+  const group=zoneGroups.find(g=>g.group_id===groupId);
+  if(!groupId||!group){alert('اختر مجموعة مناديب أولًا.');return;}
+  if(!(group.zones||[]).some(z=>z.is_active)){alert('ارسم نطاقًا نشطًا واحدًا على الأقل للمجموعة قبل التكليف.');return;}
+  const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+  try{
+   const {data,error}=await adminDb.rpc('admin_assign_courier_zone_group_weekly',{p_group_id:groupId,p_start_time:startTime});
+   if(error)throw error;
+   alert('تم تكليف '+Number(data||0)+' مندوب من مجموعة '+group.group_name+' لمدة 7 أيام، وإرسال تنبيه لكل مندوب.');
+   await loadAdminCourierStartTools();
+  }catch(err){alert('تعذر تكليف المجموعة: '+(err?.message||String(err)));}
+  finally{b.disabled=false;}
+ });
  byId('adminCourierInviteSource')?.addEventListener('change',e=>{byId('adminCourierInviteCompanyWrap').style.display=e.target.value==='company'?'block':'none';});
  byId('adminCourierInviteForm')?.addEventListener('submit',async e=>{
   e.preventDefault();const source=byId('adminCourierInviteSource').value,org=source==='company'?byId('adminCourierInviteCompany').value:null;
