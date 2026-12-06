@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f24">
+<title>معارف | إدارة خطوط سير الباصات</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--g:#176b4a;--d:#102f24;--bg:#f3f7f4;--ink:#193328;--muted:#6c7d73;--line:#dfe9e2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--g);color:#fff;font-weight:800;cursor:pointer;min-height:42px}button:disabled{opacity:.5;cursor:not-allowed}.light{background:#e8f2ec;color:var(--g)}.danger{background:#a43c35}.wrap{max-width:1180px;margin:auto;padding:14px}.top{background:linear-gradient(120deg,#102f24,#24734e);color:white;padding:16px}.top a{color:white}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:14px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:15px;margin:12px 0;min-width:0}.muted{color:var(--muted);font-size:12px}.field{display:grid;gap:5px;margin:9px 0}.field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:white}.field textarea{min-height:72px}.map{height:430px;border:1px solid var(--line);border-radius:13px;overflow:hidden}.list{display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:11px;padding:11px}.status{padding:10px;background:#fff7e7;border:1px solid #eddfbb;border-radius:10px;margin:10px 0}.hidden{display:none!important}.pill{background:#e7f2eb;color:var(--g);padding:3px 9px;border-radius:30px;font-size:11px;font-weight:bold}.auth{max-width:460px;margin:35px auto}@media(max-width:800px){.layout,.grid{grid-template-columns:1fr}.map{height:350px}}
+</style></head>
+<body>
+<header class="top"><div class="wrap row" style="justify-content:space-between"><div><strong>🚌 إدارة خطوط سير معارف</strong><div class="muted" style="color:#d5e8dc">الأحياء والمحطات ونقاط الركوب والنزول والتسعير بين المحطات</div></div><a href="./bus-admin.html">العودة لإدارة الباصات ←</a></div></header>
+<main class="wrap">
+<section id="auth" class="card auth"><h2>دخول الإدارة</h2><form id="login"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" value="mohamed01111881242@gmail.com" readonly></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" required></div><button>دخول</button><div id="authStatus" class="status">هذه الصفحة مخصصة لإدارة خطوط السير.</div></form></section>
+<section id="dashboard" class="hidden">
+<div class="card"><div class="row" style="justify-content:space-between"><div><h2>إنشاء وإدارة خط السير</h2><div class="muted">كل خط مرتبط بتعريفة ونوع عربية ومنطقة تشغيل. لا يظهر للسائق إلا بعد اعتماد محطتين على الأقل.</div></div><button id="refresh" class="light">تحديث</button></div>
+<div class="grid">
+<div class="field"><label>التعريفة المرتبطة بالخط</label><select id="fareRule"></select></div>
+<div class="field"><label>اسم خط السير</label><input id="routeName" placeholder="مثال: الأحياء القديمة ← الأحياء الجديدة"></div>
+</div>
+<div class="field"><label>وصف الخط (اختياري)</label><textarea id="routeDescription" placeholder="اكتب اتجاه الخط والأحياء الرئيسية التي يمر بها"></textarea></div>
+<div class="row"><button id="saveRoute">حفظ / تحديث الخط</button><select id="routeSelect" style="padding:10px;border:1px solid var(--line);border-radius:9px;min-width:220px"><option value="">اختر خطًا لإدارته</option></select><button id="toggleRoute" class="light" disabled>إيقاف / تفعيل الخط</button></div>
+<div id="routeStatus" class="status">ابدأ باختيار تعريفة ثم احفظ خط السير.</div>
+</div>
+<div class="layout">
+<section class="card">
+<h3>إضافة محطة على الخريطة</h3><p class="muted">اضغط على الخريطة لتحديد موقع المحطة، أو ابحث عن الحي أو الشارع. رتب المحطات من بداية الرحلة إلى نهايتها.</p>
+<div class="field"><label>بحث عن حي أو شارع أو معلم</label><div class="row"><input id="placeSearch" placeholder="مثال: الحي الثالث، العبور الجديدة" style="flex:1;min-width:150px"><button id="searchPlace" type="button">بحث</button></div><div id="searchResults" class="list"></div></div>
+<div id="routeMap" class="map"></div>
+<div class="grid">
+<div class="field"><label>ترتيب المحطة</label><input id="stopOrder" type="number" min="1" step="1" value="1"></div>
+<div class="field"><label>اسم المحطة / نقطة التجمع</label><input id="stopName" placeholder="مثال: أمام بوابة الحي الثالث"></div>
+<div class="field"><label>الحي / المنطقة</label><input id="districtName" placeholder="مثال: الحي الثالث"></div>
+<div class="field"><label>نوع المحطة</label><select id="stopType"><option value="both">ركوب ونزول</option><option value="boarding">ركوب فقط</option><option value="alighting">نزول فقط</option></select></div>
+<div class="field"><label>دقائق تقريبية من بداية الخط</label><input id="stopMinutes" type="number" min="0" step="1" value="0"></div>
+<div class="field"><label>خط العرض Latitude</label><input id="stopLat" type="number" step="any" placeholder="يتم تعبئته من الخريطة"></div>
+<div class="field"><label>خط الطول Longitude</label><input id="stopLng" type="number" step="any" placeholder="يتم تعبئته من الخريطة"></div>
+</div>
+<button id="saveStop" disabled>حفظ المحطة</button><div id="stopStatus" class="status">اختر خط سير ثم حدد موقع المحطة على الخريطة.</div>
+</section>
+<section class="card">
+<h3>المحطات المعتمدة على الخط</h3><div id="stops" class="list"><div class="muted">اختر خط السير لعرض محطاته.</div></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+<h3>تسعير الرحلات بين المحطات</h3><p class="muted">حدد محطة ركوب ومحطة نزول لاحقة، ثم أدخل سعر المقعد. السعر لا يصبح متاحًا للحجز إلا بعد اعتماده هنا.</p>
+<div class="field"><label>من محطة</label><select id="fareFrom"></select></div>
+<div class="field"><label>إلى محطة</label><select id="fareTo"></select></div>
+<div class="field"><label>سعر المقعد الواحد (جنيه)</label><input id="segmentFare" type="number" min="0.01" step="0.01" placeholder="لا توجد قيمة افتراضية"></div>
+<button id="saveSegmentFare" disabled>حفظ سعر هذا الجزء</button><div id="segmentStatus" class="status">يجب إعداد المحطات أولًا.</div>
+<div id="segmentFares" class="list"></div>
+</section>
+</div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const db=window.supabase.createClient("https://llkxjglbxxsrhagjfhqx.supabase.co","sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY");
+const $=id=>document.getElementById(id);const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let canManage=false,map=null,routeRows=[],fareRules=[],stops=[],fares=[],selectedRoute=null,marker=null,routeMarkers=[];
+function say(id,t,bad=false){$(id).textContent=t;$(id).style.background=bad?'#fff0ed':'#fff7e7';}
+function initMap(){if(map)return;map=L.map('routeMap').setView([30.206,31.481],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);map.on('click',e=>setPoint(e.latlng.lat,e.latlng.lng));}
+function setPoint(lat,lng){$('stopLat').value=Number(lat).toFixed(7);$('stopLng').value=Number(lng).toFixed(7);if(marker)marker.remove();marker=L.marker([lat,lng]).addTo(map).bindPopup('موقع المحطة الجديدة').openPopup();}
+$('login').onsubmit=async e=>{e.preventDefault();try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;await boot(data.user);}catch(e){say('authStatus',e.message,true);}};
+async function boot(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data:read,error}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.read'});if(error||!read){say('authStatus','هذا الحساب لا يملك صلاحية عرض خطوط السير.',true);await db.auth.signOut();return;}const {data:manage}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.manage'});canManage=!!manage;if(!canManage){document.querySelectorAll('#dashboard button,#dashboard input,#dashboard select,#dashboard textarea').forEach(x=>x.disabled=true);say('authStatus','وضع المشاهدة فقط.');}$('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');initMap();await refreshAll();}
+async function refreshAll(){
+ const {data:rules,error}=await db.rpc('bus_admin_list_fare_rules');if(error){say('routeStatus',error.message,true);return;}fareRules=rules||[];
+ $('fareRule').innerHTML='<option value="">اختر التعريفة</option>'+fareRules.map(f=>'<option value="'+f.id+'">'+safe(f.service_area)+' · '+safe(f.vehicle_type)+' · '+safe(f.route_label)+' · '+Number(f.fare_per_seat).toFixed(2)+' جنيه</option>').join('');
+ const {data:routes,error:re}=await db.from('bus_routes').select('*').order('service_area').order('route_name');if(re){say('routeStatus',re.message,true);return;}routeRows=routes||[];
+ $('routeSelect').innerHTML='<option value="">اختر خطًا لإدارته</option>'+routeRows.map(r=>'<option value="'+r.id+'">'+safe(r.service_area)+' · '+safe(r.route_name)+(r.is_active?'':' (موقوف)')+'</option>').join('');
+ $('routeSelect').onchange=()=>loadRoute($('routeSelect').value);
+}
+async function loadRoute(id){selectedRoute=id||null;const r=routeRows.find(x=>x.id===id);if(!r){stops=[];fares=[];$('stops').innerHTML='';$('routeName').value='';$('routeDescription').value='';$('saveStop').disabled=true;$('saveSegmentFare').disabled=true;$('toggleRoute').disabled=true;renderStops();return;}
+ $('fareRule').value=r.fare_rule_id;$('routeName').value=r.route_name;$('routeDescription').value=r.description||'';$('toggleRoute').disabled=!canManage;$('toggleRoute').textContent=r.is_active?'إيقاف الخط':'تفعيل الخط';$('saveStop').disabled=!canManage;$('saveSegmentFare').disabled=!canManage;
+ const {data:s,error}=await db.from('bus_route_stops').select('*').eq('route_id',id).order('stop_order');if(error){say('routeStatus',error.message,true);return;}stops=s||[];
+ const {data:f,error:fe}=await db.from('bus_route_segment_fares').select('*').eq('route_id',id);if(fe){say('segmentStatus',fe.message,true);return;}fares=f||[];
+ renderStops();renderFareControls();if(stops.length){map.setView([stops[0].lat,stops[0].lng],13);}setTimeout(()=>map.invalidateSize(),100);
+}
+function renderStops(){
+ $('stops').innerHTML=stops.map(s=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+s.stop_order+'. '+safe(s.stop_name)+'</strong><span class="pill">'+(s.stop_type==='both'?'ركوب ونزول':s.stop_type==='boarding'?'ركوب فقط':'نزول فقط')+'</span></div><div class="muted">'+safe(s.district_name)+' · '+Number(s.lat).toFixed(5)+', '+Number(s.lng).toFixed(5)+' · '+s.expected_minutes_from_start+' دقيقة من البداية</div>'+(canManage?'<button class="light" data-stop-delete="'+s.id+'">إيقاف المحطة</button>':'')+'</article>').join('')||'<div class="status">لا توجد محطات. أضف محطة البداية ثم باقي المحطات بالترتيب.</div>';
+ $('stops').querySelectorAll('[data-stop-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('إيقاف هذه المحطة؟ لن تظهر في الحجوزات الجديدة.'))return;const {error}=await db.rpc('bus_admin_delete_route_stop',{p_stop_id:b.dataset.stopDelete});if(error){say('stopStatus',error.message,true);return;}await loadRoute(selectedRoute);});
+ $('stopOrder').value=String(Math.max(0,...stops.map(s=>s.stop_order))+1);
+ $('fareFrom').innerHTML='<option value="">اختر محطة الركوب</option>'+stops.filter(s=>s.is_active&&['boarding','both'].includes(s.stop_type)).map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+'</option>').join('');
+ $('fareTo').innerHTML='<option value="">اختر محطة النزول</option>'+stops.filter(s=>s.is_active&&['alighting','both'].includes(s.stop_type)).map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+'</option>').join('');
+}
+function renderFareControls(){
+ $('segmentFares').innerHTML=fares.map(f=>{const a=stops.find(s=>s.id===f.from_stop_id),b=stops.find(s=>s.id===f.to_stop_id);return '<article class="item">'+safe(a?.stop_name||'محطة')+' ← '+safe(b?.stop_name||'محطة')+' : <strong>'+Number(f.fare_per_seat).toFixed(2)+' جنيه/مقعد</strong></article>';}).join('')||'<div class="muted">لم تعتمد أسعار بين المحطات بعد.</div>';
+}
+$('saveRoute').onclick=async()=>{const fare=$('fareRule').value,name=$('routeName').value.trim();if(!fare||!name){say('routeStatus','اختر التعريفة واكتب اسم خط السير.',true);return;}const {data,error}=await db.rpc('bus_admin_save_route',{p_fare_rule_id:fare,p_route_name:name,p_description:$('routeDescription').value.trim()||null,p_is_active:true});if(error){say('routeStatus',error.message,true);return;}say('routeStatus','تم حفظ الخط. أضف محطات البداية والمرور والنهاية، ثم أسعار الأجزاء.');await refreshAll();$('routeSelect').value=data;await loadRoute(data);};
+$('toggleRoute').onclick=async()=>{const r=routeRows.find(x=>x.id===selectedRoute);if(!r)return;const {error}=await db.rpc('bus_admin_set_route_active',{p_route_id:r.id,p_is_active:!r.is_active});if(error){say('routeStatus',error.message,true);return;}await refreshAll();$('routeSelect').value=r.id;await loadRoute(r.id);};
+$('saveStop').onclick=async()=>{if(!selectedRoute){say('stopStatus','احفظ خط السير أولًا.',true);return;}const args={p_route_id:selectedRoute,p_stop_order:Number($('stopOrder').value),p_stop_name:$('stopName').value.trim(),p_district_name:$('districtName').value.trim(),p_stop_type:$('stopType').value,p_lat:Number($('stopLat').value),p_lng:Number($('stopLng').value),p_expected_minutes:Number($('stopMinutes').value||0)};if(!args.p_stop_name||!args.p_district_name||!Number.isFinite(args.p_lat)||!Number.isFinite(args.p_lng)){say('stopStatus','أكمل اسم المحطة والحي وحدد مكانها على الخريطة.',true);return;}const {error}=await db.rpc('bus_admin_save_route_stop',args);if(error){say('stopStatus',error.message,true);return;}say('stopStatus','تم حفظ المحطة بالترتيب '+args.p_stop_order+'.');$('stopName').value='';$('districtName').value='';$('stopLat').value='';$('stopLng').value='';await loadRoute(selectedRoute);};
+$('saveSegmentFare').onclick=async()=>{const from=$('fareFrom').value,to=$('fareTo').value,amount=Number($('segmentFare').value);if(!from||!to||!Number.isFinite(amount)||amount<=0){say('segmentStatus','اختر محطتي الركوب والنزول وأدخل سعرًا صحيحًا.',true);return;}const {error}=await db.rpc('bus_admin_save_segment_fare',{p_route_id:selectedRoute,p_from_stop_id:from,p_to_stop_id:to,p_fare_per_seat:amount});if(error){say('segmentStatus',error.message,true);return;}say('segmentStatus','تم حفظ السعر لهذا الجزء من الخط.');$('segmentFare').value='';await loadRoute(selectedRoute);};
+async function searchPlace(){const q=$('placeSearch').value.trim();if(q.length<2){say('searchResults','اكتب اسم حي أو شارع للبحث.',true);return;}say('searchResults','جارٍ البحث...');try{const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=eg&q='+encodeURIComponent(q));if(!res.ok)throw new Error('تعذر البحث الآن.');const rows=await res.json();$('searchResults').innerHTML=rows.map((r,i)=>'<button type="button" class="light" data-place="'+i+'" style="text-align:right;width:100%;margin:3px 0">'+safe(r.display_name)+'</button>').join('')||'<div class="muted">لم نعثر على نتائج.</div>';$('searchResults').querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.place)];setPoint(Number(r.lat),Number(r.lon));map.setView([Number(r.lat),Number(r.lon)],17);});}catch(e){say('searchResults',e.message,true);}}
+$('searchPlace').onclick=searchPlace;$('placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlace();}});
+$('refresh').onclick=refreshAll;db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();});boot();
+</script></body></html>
