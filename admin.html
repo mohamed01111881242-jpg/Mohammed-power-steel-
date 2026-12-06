@@ -1746,6 +1746,12 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   byId('adminCourierStartLat').value=a.latitude;byId('adminCourierStartLng').value=a.longitude;byId('adminCourierStartRadius').value=a.radius_m;
   byId('adminCourierStartForm').scrollIntoView({behavior:'smooth',block:'center'});
  });
+ async function refreshCourierLiveMapOnly(){
+  if(!adminDb||!panel||panel.classList.contains('hidden'))return;
+  const {data,error}=await adminDb.rpc('admin_list_courier_live_map_points');
+  if(!error){livePoints=data||[];renderCourierLiveMap();}
+ }
+ setInterval(refreshCourierLiveMapOnly,30000);
  byId('adminCourierStartRefresh')?.addEventListener('click',loadAdminCourierStartTools);
  byId('adminCourierLiveMapRefresh')?.addEventListener('click',loadAdminCourierStartTools);
  byId('adminCourierRefresh')?.addEventListener('click',()=>setTimeout(loadAdminCourierStartTools,500));
