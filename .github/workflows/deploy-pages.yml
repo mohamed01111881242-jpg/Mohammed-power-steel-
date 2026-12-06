@@ -1,13 +1,11 @@
 name: Deploy Arabic platform to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
   workflow_run:
     workflows: ["Validate Maaref web JavaScript"]
     types: [completed]
-    branches: [integration/maaref-release]
+    branches: [main, integration/maaref-release]
 
 permissions:
   contents: read
