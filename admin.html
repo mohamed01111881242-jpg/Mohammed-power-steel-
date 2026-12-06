@@ -272,7 +272,33 @@ footer{color:#819087}
 <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · COURIER CONTROL</div><div class="exec-title">مركز إدارة المناديب</div><p class="exec-sub">مراجعة واعتماد وإيقاف مناديب معارف الحر، ومتابعة حجوزات المندوب المؤقت والاعتراضات.</p><div class="exec-actions"><button type="button" id="adminCourierRefresh">↻ تحديث بيانات المناديب</button><span class="exec-kicker" id="adminCourierUpdated">بانتظار التحميل</span></div></div>
 <div id="adminCourierAccess" class="exec-lock">سجّل الدخول بحساب مالك المنصة لعرض أدوات التحكم.</div>
 <div id="adminCourierWorkspace" class="hidden">
-<div class="exec-metrics" id="adminCourierMetrics"></div>
+<div class="exec-panel" id="adminCourierStartSetupPanel" style="margin:16px 0">
+ <div class="section-head"><div><h3>إعداد تسجيل المندوب ونقطة بداية الأسبوع</h3><p class="muted">أنشئ كود دعوة لمندوب جديد، وحدد نقطة حضوره اليومية لمدة 7 أيام وجدّدها أسبوعيًا.</p></div><button type="button" class="btn-light" id="adminCourierStartRefresh">تحديث</button></div>
+ <div class="exec-panels">
+  <div class="exec-panel"><h4>إنشاء كود تسجيل جديد</h4>
+   <form id="adminCourierInviteForm" class="formgrid">
+    <div class="field"><label for="adminCourierInviteSource">نوع المندوب</label><select id="adminCourierInviteSource"><option value="platform">مندوب معارف حر</option><option value="company">مندوب شركة توصيل</option></select></div>
+    <div class="field" id="adminCourierInviteCompanyWrap" style="display:none"><label for="adminCourierInviteCompany">شركة التوصيل</label><select id="adminCourierInviteCompany"><option value="">اختر الشركة</option></select></div>
+    <div class="field"><button type="submit">إنشاء كود دعوة</button></div>
+   </form>
+   <div id="adminCourierInviteResult" class="notice hidden" aria-live="polite"></div>
+  </div>
+  <div class="exec-panel"><h4>تحديد / تجديد نقطة بداية المندوب</h4>
+   <form id="adminCourierStartForm" class="formgrid">
+    <div class="field full"><label for="adminCourierStartUser">المندوب</label><select id="adminCourierStartUser" required><option value="">اختر المندوب</option></select></div>
+    <div class="field"><label for="adminCourierStartLabel">اسم نقطة البداية</label><input id="adminCourierStartLabel" maxlength="120" placeholder="مثال: مقر الشركة / نقطة التجمع" required></div>
+    <div class="field"><label for="adminCourierStartTime">موعد بداية الوردية يوميًا</label><input id="adminCourierStartTime" type="time" value="09:00" required></div>
+    <div class="field"><label for="adminCourierStartLat">خط العرض Latitude</label><input id="adminCourierStartLat" type="number" step="any" min="-90" max="90" required></div>
+    <div class="field"><label for="adminCourierStartLng">خط الطول Longitude</label><input id="adminCourierStartLng" type="number" step="any" min="-180" max="180" required></div>
+    <div class="field"><label for="adminCourierStartRadius">نطاق الحضور بالمتر</label><input id="adminCourierStartRadius" type="number" min="25" max="500" value="100" required></div>
+    <div class="field"><button type="button" class="btn-light" id="adminCourierUseMyLocation">استخدام موقعي الحالي كنقطة بداية</button></div>
+    <div class="field full"><button type="submit">حفظ التكليف لمدة 7 أيام / تجديد الأسبوع</button></div>
+   </form>
+   <p class="muted">التنبيه يُرسل قبل موعد الوردية بعشر دقائق، والحضور لا يُقبل إلا داخل النطاق المحدد. الإدارة تجدد التكليف كل أسبوع.</p>
+  </div>
+ </div>
+ <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div></div>
+</div>\n<div class="exec-metrics" id="adminCourierMetrics"></div>
 <div class="exec-panel" id="adminCourierDetailPanel" style="display:none;margin:18px 0"><div class="section-head"><div><h3 id="adminCourierDetailTitle">ملف المندوب</h3><p class="muted" id="adminCourierDetailMeta">تفاصيل الحركة والطلبات والأداء</p></div><div class="actions"><button type="button" class="btn-light" id="adminCourierDetailRefresh">تحديث الملف</button><button type="button" class="btn-light" id="adminCourierDetailClose">إغلاق</button></div></div><div id="adminCourierDetailBody"></div></div>
 
 <div class="exec-panels">
@@ -1569,5 +1595,76 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  load();
 })();
 </script>
-</body></html>
+<script>
+/* Admin courier onboarding codes and weekly start-point control */
+(function(){
+ const byId=id=>document.getElementById(id);
+ const panel=byId('adminCourierWorkspace');
+ let initialized=false,couriers=[],companies=[],assignments=[];
+ const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ function parseCourier(v){const [user_id,courier_type,organization_id]=String(v||'').split('|');return {user_id,courier_type,organization_id:organization_id||null};}
+ async function loadAdminCourierStartTools(){
+  if(!db||!panel||panel.classList.contains('hidden'))return;
+  const [cr,co,as]=await Promise.all([
+   db.rpc('admin_list_all_couriers'),
+   db.rpc('admin_list_delivery_companies_for_courier_setup'),
+   db.rpc('admin_list_courier_start_assignments')
+  ]);
+  if(cr.error){byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';return;}
+  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];
+  byId('adminCourierStartUser').innerHTML='<option value="">اختر المندوب</option>'+couriers.map(c=>'<option value="'+escHtml([c.user_id,c.courier_type,c.organization_id||''].join('|'))+'">'+escHtml(c.display_name||c.email)+' · '+(c.courier_type==='company'?'مندوب شركة':'مندوب حر')+(c.organization_name?' · '+escHtml(c.organization_name):'')+'</option>').join('');
+  byId('adminCourierInviteCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');
+  byId('adminCourierStartAssignments').innerHTML=assignments.map(a=>'<article class="item"><div><strong>'+escHtml(a.courier_name||a.courier_email)+'</strong><p class="muted">'+escHtml(a.place_label)+' · '+(a.courier_source==='company'?'شركة: '+escHtml(a.organization_name||''):'معارف حر')+'</p><p class="muted">الموعد '+String(a.start_time||'').slice(0,5)+' · النطاق '+a.radius_m+' متر · من '+a.active_from+' إلى '+a.active_until+'</p><p class="muted">'+(a.today_checked_in?'✅ تم تسجيل الحضور اليوم'+(a.last_checkin_at?' · '+new Date(a.last_checkin_at).toLocaleTimeString('ar-EG'):''):'⏳ لم يسجل الحضور اليوم')+' · '+(a.is_active?'تكليف نشط':'تكليف متوقف')+'</p></div><button type="button" class="btn-light" data-courier-start-renew="'+escHtml(a.user_id)+'">تجديد / تعديل الأسبوع</button></article>').join('')||'<div class="empty">لا توجد تكليفات أسبوعية حتى الآن.</div>';
+  if(as.error)byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل التكليفات: '+escHtml(as.error.message)+'</div>';
+ }
+ byId('adminCourierInviteSource')?.addEventListener('change',e=>{byId('adminCourierInviteCompanyWrap').style.display=e.target.value==='company'?'block':'none';});
+ byId('adminCourierInviteForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const source=byId('adminCourierInviteSource').value,org=source==='company'?byId('adminCourierInviteCompany').value:null;
+  if(source==='company'&&!org){alert('اختر شركة التوصيل أولًا.');return;}
+  const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+  try{
+   const {data,error}=await db.rpc('create_courier_registration_code',{p_source:source,p_organization_id:org});
+   if(error)throw error;
+   const host=byId('adminCourierInviteResult');host.classList.remove('hidden');host.innerHTML='<strong>تم إنشاء كود تسجيل صالح لمدة 14 يومًا ويُستخدم مرة واحدة:</strong><p><code style="font-size:18px;direction:ltr;display:inline-block">'+escHtml(data)+'</code></p><button type="button" id="adminCourierCopyInvite" class="btn-light">نسخ الكود</button><p class="muted">احتفظ بالكود وأرسله للمندوب؛ لن يظهر كاملًا مرة أخرى بعد مغادرة هذه الشاشة.</p>';
+   byId('adminCourierCopyInvite')?.addEventListener('click',()=>navigator.clipboard?.writeText(String(data)).then(()=>alert('تم نسخ كود التسجيل')).catch(()=>alert('انسخ الكود يدويًا: '+data)));
+  }catch(err){alert('تعذر إنشاء كود التسجيل: '+(err?.message||String(err)));}
+  finally{b.disabled=false;}
+ });
+ byId('adminCourierUseMyLocation')?.addEventListener('click',()=>{
+  if(!navigator.geolocation){alert('تحديد الموقع غير مدعوم في هذا المتصفح.');return;}
+  navigator.geolocation.getCurrentPosition(pos=>{byId('adminCourierStartLat').value=pos.coords.latitude;byId('adminCourierStartLng').value=pos.coords.longitude;},err=>alert('تعذر تحديد موقعك: '+err.message),{enableHighAccuracy:true,timeout:15000});
+ });
+ byId('adminCourierStartForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const c=parseCourier(byId('adminCourierStartUser').value);
+  if(!c.user_id){alert('اختر المندوب أولًا.');return;}
+  const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+  try{
+   const {data,error}=await db.rpc('admin_assign_courier_start_location',{
+    p_user_id:c.user_id,p_source:c.courier_type,p_organization_id:c.organization_id,
+    p_place_label:byId('adminCourierStartLabel').value.trim(),
+    p_latitude:Number(byId('adminCourierStartLat').value),p_longitude:Number(byId('adminCourierStartLng').value),
+    p_radius_m:Number(byId('adminCourierStartRadius').value),p_start_time:byId('adminCourierStartTime').value
+   });
+   if(error)throw error;
+   alert('تم حفظ نقطة بداية المندوب لمدة 7 أيام وإرسال إشعار له.');await loadAdminCourierStartTools();
+  }catch(err){alert('تعذر حفظ نقطة البداية: '+(err?.message||String(err)));}
+  finally{b.disabled=false;}
+ });
+ byId('adminCourierStartAssignments')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-courier-start-renew]');if(!b)return;
+  const a=assignments.find(x=>x.user_id===b.dataset.courierStartRenew);if(!a)return;
+  const c=couriers.find(x=>x.user_id===a.user_id&&x.courier_type===a.courier_source&&(!a.organization_id||x.organization_id===a.organization_id));
+  if(c)byId('adminCourierStartUser').value=[c.user_id,c.courier_type,c.organization_id||''].join('|');
+  byId('adminCourierStartLabel').value=a.place_label||'نقطة بدء العمل';
+  byId('adminCourierStartTime').value=String(a.start_time||'09:00').slice(0,5);
+  byId('adminCourierStartLat').value=a.latitude;byId('adminCourierStartLng').value=a.longitude;byId('adminCourierStartRadius').value=a.radius_m;
+  byId('adminCourierStartForm').scrollIntoView({behavior:'smooth',block:'center'});
+ });
+ byId('adminCourierStartRefresh')?.addEventListener('click',loadAdminCourierStartTools);
+ byId('adminCourierRefresh')?.addEventListener('click',()=>setTimeout(loadAdminCourierStartTools,500));
+ db?.auth.onAuthStateChange(()=>setTimeout(loadAdminCourierStartTools,500));
+ const watch=setInterval(()=>{if(panel&&!panel.classList.contains('hidden')){clearInterval(watch);initialized=true;loadAdminCourierStartTools();}},1000);
+ setTimeout(()=>{if(!initialized)clearInterval(watch);},60000);
+})();
+</script></body></html>
 <!-- Trigger GitHub Pages branch deployment -->
