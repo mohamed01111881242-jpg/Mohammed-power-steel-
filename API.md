@@ -65,3 +65,10 @@ Activation/deactivation is written to `platform_admin_audit_log`. Deactivation i
 
 - \`bus_admin_save_route_stop\`, \`bus_admin_save_segment_fare\`, and \`bus_admin_delete_route_stop\` reject changes while the route is active. Admin must deactivate it first, make changes, then pass activation checks again.
 - \`bus_admin_save_route\` blocks name/description edits on active routes; \`bus_admin_set_route_direction\` blocks group/direction/pair changes while the route (or an affected active paired route) is active. The admin form also locks these controls until deactivation.
+
+## Bus user-interface visibility
+
+- The driver route selector only lists fare rules that are linked to a route with `bus_routes.is_active = true`, matching the service area and vehicle type. An active fare rule alone is not sufficient to show a route or start a trip.
+- The driver start-trip RPC independently verifies the driver's approval, active fare rule, matching service area/vehicle type, active route, and at least two active route stops. The UI filter is a usability layer; the RPC remains authoritative.
+- The customer trip list is populated from open trips. Trips are created by `bus_start_trip` only after the active-route checks pass. Booking is revalidated server-side against route stops, stop order, segment availability, and an approved segment fare.
+- The bus admin dashboard links directly to the separate route/stops approval screen. Customer route labels snapshot the route group and direction (`ذهاب` / `عودة`) when the driver opens a trip.
