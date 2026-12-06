@@ -1017,7 +1017,7 @@ $('#ownerOrgDetail')?.addEventListener('change',async e=>{
 function adminCsvDownload(filename,rows){
  const cols=rows.length?Object.keys(rows[0]):[];
  const quote=v=>'"'+String(v??'').replace(/"/g,'""').replace(/\r?\n/g,' ')+'"';
- const csv='\\uFEFF'+[cols.map(quote).join(','),...rows.map(r=>cols.map(k=>quote(typeof r[k]==='object'?JSON.stringify(r[k]):r[k])).join(','))].join('\\r\\n');
+ const csv='\uFEFF'+[cols.map(quote).join(','),...rows.map(r=>cols.map(k=>quote(typeof r[k]==='object'?JSON.stringify(r[k]):r[k])).join(','))].join('\r\n');
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
  const link=document.createElement('a');link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
 }
@@ -1088,7 +1088,8 @@ document.getElementById('controlCopyAdminUrl')?.addEventListener('click',async()
  try{await navigator.clipboard.writeText(url);document.getElementById('controlExportStatus').textContent='تم نسخ رابط لوحة الإدارة.';}
  catch{document.getElementById('controlExportStatus').textContent='رابط لوحة الإدارة: '+url;}
 });
-\nfunction go(id){
+
+function go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
