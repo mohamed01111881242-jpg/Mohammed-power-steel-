@@ -43,6 +43,8 @@ jobs:
           mkdir -p _site/preview
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' preview-source/ _site/preview/
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' ./ _site/
+          cp _site/preview/customer.html _site/customer-preview.html
+          cp _site/preview/bus.html _site/bus-preview.html
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
