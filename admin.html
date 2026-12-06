@@ -1659,7 +1659,8 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   const [cr,co,as,mp]=await Promise.all([
    adminDb.rpc('admin_list_all_couriers'),
    adminDb.rpc('admin_list_delivery_companies_for_courier_setup'),
-   adminDb.rpc('admin_list_courier_start_assignments')
+   adminDb.rpc('admin_list_courier_start_assignments'),
+   adminDb.rpc('admin_list_courier_live_map_points')
   ]);
   if(cr.error){byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';return;}
   couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];
