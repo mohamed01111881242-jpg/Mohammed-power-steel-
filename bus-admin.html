@@ -2,6 +2,23 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f24"><title>معارف | إدارة الباصات</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{--g:#176b4a;--d:#102f24;--bg:#f3f7f4;--ink:#193328;--muted:#6c7d73;--line:#dfe9e2}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--g);color:#fff;font-weight:800;cursor:pointer}.light{background:#e8f2ec;color:var(--g)}.danger{background:#a43c35}.wrap{max-width:1150px;margin:auto;padding:16px}.top{background:linear-gradient(120deg,#102f24,#24734e);color:#fff;padding:18px}.top a{color:#fff}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}.stat{font-size:26px;font-weight:900;color:var(--g)}.muted{font-size:12px;color:var(--muted)}.map{height:430px;border:1px solid var(--line);border-radius:14px;overflow:hidden}.list{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:12px;padding:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}.status{padding:10px;background:#fff7e7;border:1px solid #eddfbb;border-radius:10px;margin:10px 0}.layout{display:grid;grid-template-columns:1fr 1fr;gap:14px}.auth{max-width:460px;margin:35px auto}.field{display:grid;gap:5px;margin:9px 0}.field input{padding:10px;border:1px solid var(--line);border-radius:9px;width:100%}@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}.map{height:360px}}
+
+#busSupportAdmin .support-layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:12px}
+#busSupportAdmin .support-list,#busSupportAdmin .support-chat{border:1px solid var(--line);border-radius:13px;background:#fff;min-width:0;overflow:hidden}
+#busSupportAdmin .support-list{padding:10px;max-height:540px;overflow:auto}
+#busSupportAdmin .support-thread{width:100%;text-align:right;padding:10px;margin:5px 0;border:1px solid var(--line);border-radius:10px;background:#f8fbf9;color:var(--ink);font-size:12px}
+#busSupportAdmin .support-thread.active{background:#e6f3ea;border-color:#82b795}
+#busSupportAdmin .support-thread small{display:block;color:var(--muted);margin-top:4px}
+#busSupportAdmin .support-chat{display:flex;flex-direction:column;min-height:420px}
+#busSupportAdmin .support-chat-title{padding:12px;border-bottom:1px solid var(--line);font-weight:900}
+#busSupportAdmin .support-messages{flex:1;overflow:auto;max-height:420px;padding:12px;background:#f6faf7}
+#busSupportAdmin .support-msg{max-width:88%;padding:10px 12px;border:1px solid #e3ece6;border-radius:12px;background:#fff;margin:7px 0;font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+#busSupportAdmin .support-msg.admin{margin-right:auto;background:#e3f3e8}
+#busSupportAdmin .support-msg small{display:block;color:#78877e;font-size:10px;margin-top:4px}
+#busSupportAdmin .support-reply{display:flex;gap:7px;padding:10px;border-top:1px solid var(--line)}
+#busSupportAdmin .support-reply textarea{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:10px}
+#busSupportAdmin .support-tools{display:flex;gap:7px;flex-wrap:wrap;padding:10px;border-top:1px solid var(--line)}
+@media(max-width:760px){#busSupportAdmin .support-layout{grid-template-columns:1fr}#busSupportAdmin .support-list{max-height:190px}#busSupportAdmin .support-chat{min-height:370px}}
 </style></head><body>
 <header class="top"><div class="wrap row"><div><strong>🚌 مركز إدارة باصات معارف</strong><div class="muted" style="color:#d5e8dc">اعتماد السائقين ومراقبة الرحلات والحجوزات لحظيًا</div></div><div class="row"><a href="./bus-routes-admin.html" style="margin-left:12px">إدارة خطوط السير والمحطات ←</a><a href="./admin.html">العودة للوحة الإدارة ←</a></div></div></header>
 <main class="wrap">
@@ -36,11 +53,12 @@
 <div class="field"><label>رقم إيصال / ملاحظة</label><input id="busWalletNote" maxlength="200" placeholder="اختياري"></div></div>
 <button type="submit">تسجيل المبلغ المستلم</button></form>
 </section>
+<section class="card" id="busSupportAdmin"><div class="row" style="justify-content:space-between"><div><h3>💬 مركز دعم ركاب باص معارف</h3><p class="muted">محادثات مفتوحة ومستمرة مع الركاب. الرد هنا يظهر للعميل في نفس محادثة التطبيق.</p></div><button type="button" class="light" id="refreshBusSupport">تحديث المحادثات</button></div><div class="support-layout"><aside class="support-list"><div id="busSupportAdminList">جارٍ تحميل محادثات الدعم...</div></aside><section class="support-chat"><div class="support-chat-title" id="busSupportAdminTitle">اختر محادثة من القائمة</div><div class="support-messages" id="busSupportAdminMessages"><p class="muted">الرسائل ستظهر هنا بالتتابع.</p></div><form class="support-reply" id="busSupportAdminReply"><textarea id="busSupportAdminText" rows="2" maxlength="3000" placeholder="اكتب رد فريق الدعم..."></textarea><button type="submit">إرسال الرد</button></form><div class="support-tools"><label class="muted">حالة المحادثة</label><select id="busSupportAdminStatus"><option value="in_progress">قيد المتابعة</option><option value="waiting_user">بانتظار العميل</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select><button type="button" class="light" id="saveBusSupportStatus">تحديث الحالة</button></div></section></div></section>
 <section class="card" id="cases"><h3>🚨 الشكاوى والاستغاثات</h3><p class="muted">تظهر الاستغاثات غير المغلقة أولًا. تحديث الحالة يرسل إشعارًا لصاحب البلاغ.</p><div id="caseList" class="list"><div class="status">جارٍ تحميل البلاغات...</div></div></section>
 <section class="card"><h3>الرحلات النشطة والحجوزات</h3><div id="trips" class="list"></div></section>
 </section></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
-const db=window.supabase.createClient("https://llkxjglbxxsrhagjfhqx.supabase.co","sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY");const $=id=>document.getElementById(id);let map,channel;window.canManageBus=false;
+const db=window.supabase.createClient("https://llkxjglbxxsrhagjfhqx.supabase.co","sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY");const $=id=>document.getElementById(id);let map,channel,activeBusSupportAdminThread=null,busSupportAdminRows=[];window.canManageBus=false;
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(t,bad=false){$('authStatus').textContent=t;$('authStatus').style.background=bad?'#fff0ed':'#fff7e7';}
 function initMap(){if(map)return;map=L.map('adminBusMap').setView([30.206,31.481],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}
@@ -63,7 +81,49 @@ async function refresh(){
  $('caseList').querySelectorAll('[data-case-id]').forEach(b=>b.onclick=()=>updateBusCase(b.dataset.caseId,b.dataset.caseStatus));
  await loadBusDriverRewardsConfig();
  await refreshWalletAdmin();
+ await refreshBusSupportAdmin();
 }
+
+async function refreshBusSupportAdmin(){
+ const {data,error}=await db.rpc('admin_list_bus_support_threads',{p_status:null});
+ if(error){$('busSupportAdminList').innerHTML='<div class="status">'+safe(error.message)+'</div>';return;}
+ busSupportAdminRows=data||[];
+ $('busSupportAdminList').innerHTML=busSupportAdminRows.map(t=>'<button type="button" class="support-thread '+(activeBusSupportAdminThread===t.thread_id?'active':'')+'" data-admin-bus-thread="'+t.thread_id+'"><strong>'+safe(t.subject)+'</strong><small>'+safe(t.user_email||'مستخدم')+' · '+safe(({open:'مفتوحة',in_progress:'قيد المتابعة',waiting_user:'بانتظار العميل',resolved:'تم الحل',closed:'مغلقة'})[t.status]||t.status)+'</small><small>'+safe(t.last_message||'لا توجد رسائل')+'</small></button>').join('')||'<div class="status">لا توجد محادثات دعم حاليًا.</div>';
+ $('busSupportAdminList').querySelectorAll('[data-admin-bus-thread]').forEach(b=>b.onclick=()=>openBusSupportAdminThread(b.dataset.adminBusThread));
+ if(activeBusSupportAdminThread)await loadBusSupportAdminMessages();
+}
+async function openBusSupportAdminThread(id){
+ activeBusSupportAdminThread=id;const t=busSupportAdminRows.find(x=>x.thread_id===id);
+ $('busSupportAdminTitle').textContent=(t?.subject||'محادثة دعم')+' · '+(t?.user_email||'');
+ $('busSupportAdminStatus').value=t?.status==='resolved'?'resolved':t?.status==='closed'?'closed':t?.status==='waiting_user'?'waiting_user':'in_progress';
+ await loadBusSupportAdminMessages();await refreshBusSupportAdmin();
+}
+async function loadBusSupportAdminMessages(){
+ if(!activeBusSupportAdminThread)return;
+ const {data,error}=await db.rpc('list_bus_support_messages',{p_thread_id:activeBusSupportAdminThread});
+ if(error){$('busSupportAdminMessages').innerHTML='<div class="status">'+safe(error.message)+'</div>';return;}
+ $('busSupportAdminMessages').innerHTML=(data||[]).map(m=>'<article class="support-msg '+(m.sender_role==='admin'?'admin':'')+'">'+safe(m.body)+'<small>'+(m.sender_role==='admin'?'إدارة معارف':'العميل')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</small></article>').join('')||'<p class="muted">لا توجد رسائل.</p>';
+ $('busSupportAdminMessages').scrollTop=$('busSupportAdminMessages').scrollHeight;
+}
+$('busSupportAdminReply').onsubmit=async e=>{
+ e.preventDefault();if(!activeBusSupportAdminThread)return alert('اختر محادثة أولاً.');
+ if(!window.canManageBus)return alert('صلاحية الرد غير متاحة لحسابك.');
+ const body=$('busSupportAdminText').value.trim();if(!body)return;
+ const b=e.submitter;b.disabled=true;
+ try{const {error}=await db.rpc('admin_reply_bus_support_thread',{p_thread_id:activeBusSupportAdminThread,p_body:body,p_status:$('busSupportAdminStatus').value});
+ if(error)throw error;$('busSupportAdminText').value='';await loadBusSupportAdminMessages();await refreshBusSupportAdmin();}
+ catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
+};
+$('saveBusSupportStatus').onclick=async()=>{
+ if(!activeBusSupportAdminThread)return alert('اختر محادثة أولاً.');
+ if(!window.canManageBus)return alert('صلاحية تحديث الحالة غير متاحة.');
+ const status=$('busSupportAdminStatus').value;
+ const {data,error}=await db.rpc('admin_reply_bus_support_thread',{p_thread_id:activeBusSupportAdminThread,p_body:'تم تحديث حالة المحادثة إلى: '+status,p_status:status});
+ if(error){alert(error.message);return;}await refreshBusSupportAdmin();
+};
+$('refreshBusSupport').onclick=refreshBusSupportAdmin;
+setInterval(()=>{if(!$('dashboard').classList.contains('hidden'))refreshBusSupportAdmin();},10000);
+
 async function loadBusDriverRewardsConfig(){
  const {data,error}=await db.from('bus_driver_rewards_config').select('*').eq('id',true).maybeSingle();
  if(error){$('busDriverRewardsStatus').textContent='تعذر تحميل الإعدادات: '+error.message;return;}
