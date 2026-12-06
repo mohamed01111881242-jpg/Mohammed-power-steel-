@@ -81,13 +81,77 @@ function renderModules(access){const p=access.permissions||[];const allowed=modu
 
 function can(permission){return currentAccess?.status==='owner'||(currentAccess?.permissions||[]).includes(permission);}
 function moduleHeader(title,subtitle,refreshAction){return '<div class="section-head"><div><h3>'+title+'</h3><div class="muted">'+subtitle+'</div></div><button type="button" data-module-refresh="'+refreshAction+'">تحديث</button></div>';}
+
 async function loadCourierTools(){
- const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('🛵 مركز المندوبين','بيانات المندوبين وحالة التواجد والمهام النشطة','couriers')+'<p class="muted">جارٍ تحميل البيانات...</p>';
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('🛵 مركز المندوبين','المتابعة والإدارة والمراجعة التشغيلية','couriers')+'<p class="muted">جارٍ تحميل بيانات المندوبين...</p>';
  const {data,error}=await db.rpc('admin_list_all_couriers');
- if(error){host.innerHTML+='<div class="notice">'+esc(error.message)+'</div>';return;}
- const rows=data||[],available=rows.filter(x=>x.is_available).length,active=rows.reduce((n,x)=>n+Number(x.active_tasks||0),0);
- host.innerHTML=moduleHeader('🛵 مركز المندوبين','قراءة مباشرة من سجلات التشغيل','couriers')+'<div class="stats"><div class="card"><div class="muted">إجمالي المندوبين</div><div class="stat">'+rows.length+'</div></div><div class="card"><div class="muted">متاحون الآن</div><div class="stat">'+available+'</div></div><div class="card"><div class="muted">مهام نشطة</div><div class="stat">'+active+'</div></div></div><div class="cards">'+(rows.map(x=>'<article class="card"><h3>'+esc(x.display_name||x.email)+'</h3><p class="muted">'+esc(x.email||'')+' · '+(x.courier_type==='free'?'مندوب حر':'مندوب شركة')+'</p><p>الحالة: <span class="pill">'+(x.is_available?'متاح':'غير متاح')+'</span></p><p class="muted">المدينة: '+esc(x.current_city||'غير محددة')+' · المهام النشطة: '+Number(x.active_tasks||0)+'</p><p class="muted">آخر ظهور: '+(x.last_seen_at?new Date(x.last_seen_at).toLocaleString('ar-EG'):'غير متاح')+'</p></article>').join('')||'<div class="notice">لا توجد حسابات مناديب مسجلة حتى الآن.</div>')+'</div><div class="notice">هذه شاشة متابعة وقراءة. صلاحيات تعديل حالة المندوب والمحافظ تُربط كعمليات مستقلة بموافقة وصلاحيات إدارة محددة.</div>';
+ if(error){host.innerHTML=moduleHeader('🛵 مركز المندوبين','تعذر تحميل البيانات','couriers')+'<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[],available=rows.filter(x=>x.is_available).length,active=rows.reduce((n,x)=>n+Number(x.active_tasks||0),0),pending=rows.filter(x=>x.courier_type==='free'&&x.approval_status==='pending').length;
+ const canManage=can('couriers.manage'),canFinance=can('finance.read');
+ host.innerHTML=moduleHeader('🛵 مركز المندوبين','إدارة الحسابات والتشغيل والأداء','couriers')+
+ '<div class="stats"><div class="card"><div class="muted">إجمالي المندوبين</div><div class="stat">'+rows.length+'</div></div><div class="card"><div class="muted">متاحون الآن</div><div class="stat">'+available+'</div></div><div class="card"><div class="muted">مهام نشطة</div><div class="stat">'+active+'</div></div><div class="card"><div class="muted">طلبات اعتماد</div><div class="stat">'+pending+'</div></div></div>'+
+ '<div class="section-head"><h3>قائمة المندوبين</h3><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" data-courier-map>خريطة التواجد</button>'+(canFinance?'<button type="button" data-courier-finance>طلبات السحب والمحافظ</button>':'')+'</div></div>'+
+ '<div class="cards">'+(rows.map(x=>{
+  const state=x.courier_type==='free'?(x.approval_status||'pending'):(x.company_status||'active');
+  const stateLabel=state==='approved'?'معتمد':state==='pending'?'بانتظار الاعتماد':state==='rejected'?'مرفوض':state==='suspended'?'موقوف':state==='active'?'نشط':state;
+  return '<article class="card"><div class="section-head"><h3>'+esc(x.display_name||x.email)+'</h3><span class="pill '+(['pending','suspended','rejected'].includes(state)?'gold':'')+'">'+esc(stateLabel)+'</span></div><p class="muted">'+esc(x.email||'')+' · '+(x.courier_type==='free'?'مندوب حر':'مندوب شركة')+'</p><p>التوفر: <span class="pill">'+(x.is_available?'متاح':'غير متاح')+'</span></p><p class="muted">المدينة: '+esc(x.current_city||'غير محددة')+' · المهام النشطة: '+Number(x.active_tasks||0)+'</p><p class="muted">آخر ظهور: '+(x.last_seen_at?new Date(x.last_seen_at).toLocaleString('ar-EG'):'غير متاح')+'</p><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px"><button type="button" data-courier-detail="'+esc(x.user_id)+'" data-courier-type="'+esc(x.courier_type)+'" data-courier-org="'+esc(x.organization_id||'')+'">ملف المندوب</button>'+(canManage?(x.courier_type==='free'?(state==='pending'?'<button type="button" data-courier-review="'+esc(x.user_id)+'" data-decision="approved">اعتماد</button><button type="button" class="danger" data-courier-review="'+esc(x.user_id)+'" data-decision="rejected">رفض</button>':state==='approved'?'<button type="button" class="danger" data-courier-review="'+esc(x.user_id)+'" data-decision="suspended">إيقاف</button>':'<button type="button" data-courier-review="'+esc(x.user_id)+'" data-decision="approved">إعادة تفعيل</button>'):(state==='active'?'<button type="button" class="danger" data-company-status="'+esc(x.user_id)+'" data-company-org="'+esc(x.organization_id)+'" data-status="suspended">إيقاف</button>':'<button type="button" data-company-status="'+esc(x.user_id)+'" data-company-org="'+esc(x.organization_id)+'" data-status="active">تفعيل</button>')):'')+'</div></article>';
+ }).join('')||'<div class="notice">لا توجد حسابات مناديب مسجلة حتى الآن.</div>')+'</div>'+
+ '<div id="courierSubPanel" class="card hidden"></div>'+
+ '<div class="notice">إيقاف المندوب يمنعه من استقبال مهام جديدة ولا يحذف سجل مهامه أو مستحقاته. كل تعديل إداري يُسجل في سجل المراجعة.</div>';
  host.querySelector('[data-module-refresh]').addEventListener('click',loadCourierTools);
+ host.querySelector('[data-courier-map]').addEventListener('click',loadCourierMap);
+ host.querySelector('[data-courier-finance]')?.addEventListener('click',loadCourierFinanceTools);
+ host.querySelectorAll('[data-courier-detail]').forEach(b=>b.addEventListener('click',()=>loadCourierDetail(b.dataset.courierDetail,b.dataset.courierType,b.dataset.courierOrg||null)));
+ host.querySelectorAll('[data-courier-review]').forEach(b=>b.addEventListener('click',async()=>{
+  const decision=b.dataset.decision;if(!confirm('تأكيد '+(decision==='approved'?'اعتماد':decision==='rejected'?'رفض':'إيقاف')+' حساب المندوب؟'))return;
+  b.disabled=true;const note=prompt('ملاحظة للمراجعة (اختياري):')||'';
+  const {error:e}=await db.rpc('admin_review_platform_courier',{p_user_id:b.dataset.courierReview,p_decision:decision,p_note:note});
+  if(e){alert('تعذر تنفيذ القرار: '+e.message);b.disabled=false;return;}await loadCourierTools();
+ }));
+ host.querySelectorAll('[data-company-status]').forEach(b=>b.addEventListener('click',async()=>{
+  const status=b.dataset.status;if(!confirm(status==='suspended'?'تأكيد إيقاف المندوب عن استقبال المهام؟':'تأكيد إعادة تفعيل المندوب؟'))return;
+  b.disabled=true;const reason=prompt('سبب الإجراء (اختياري):')||'';
+  const {error:e}=await db.rpc('admin_set_company_courier_status',{p_organization_id:b.dataset.companyOrg,p_courier_user_id:b.dataset.companyStatus,p_status:status,p_reason:reason});
+  if(e){alert('تعذر تحديث الحالة: '+e.message);b.disabled=false;return;}await loadCourierTools();
+ }));
+}
+async function loadCourierMap(){
+ const panel=$('#courierSubPanel');panel.classList.remove('hidden');panel.innerHTML='<h3>🗺️ خريطة تواجد المندوبين</h3><p class="muted">جارٍ تحميل آخر مواقع شاركها المندوبون...</p>';
+ const {data,error}=await db.rpc('admin_list_courier_live_map_points');
+ if(error){panel.innerHTML+='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ panel.innerHTML='<div class="section-head"><h3>🗺️ خريطة تواجد المندوبين</h3><span class="pill">'+rows.length+' موقع متاح</span></div><div class="cards">'+(rows.map(x=>'<article class="card"><h3>'+esc(x.display_name||x.email)+'</h3><p class="muted">'+esc(x.courier_type==='free'?'مندوب حر':'مندوب شركة')+' · '+esc(x.current_city||'')+'</p><p>التوفر: '+(x.is_available?'متاح':'غير متاح')+' · المهام: '+Number(x.active_tasks||0)+'</p><p class="muted">آخر تحديث: '+(x.last_seen_at?new Date(x.last_seen_at).toLocaleString('ar-EG'):'غير معروف')+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(x.latitude+','+x.longitude)+'">فتح الموقع على خرائط Google</a></article>').join('')||'<div class="notice">لا توجد مواقع حية متاحة. لا يتم عرض موقع المندوب إلا إذا شاركه التطبيق.</div>')+'</div>';
+}
+async function loadCourierDetail(userId,courierType,organizationId){
+ const panel=$('#courierSubPanel');panel.classList.remove('hidden');panel.innerHTML='<h3>ملف المندوب</h3><p>جارٍ تحميل الأداء والمهام...</p>';
+ const [detail,score]=await Promise.all([
+  db.rpc('admin_get_courier_control_detail',{p_user_id:userId,p_courier_type:courierType,p_organization_id:organizationId}),
+  db.rpc('admin_get_courier_performance_score',{p_user_id:userId,p_courier_type:courierType,p_organization_id:organizationId})
+ ]);
+ if(detail.error||score.error){panel.innerHTML='<div class="notice">'+esc(detail.error?.message||score.error?.message)+'</div>';return;}
+ const d=detail.data||{},p=d.profile||{},presence=d.presence||{},s=score.data||{},tasks=d.tasks||[],wallet=d.wallet||[],events=d.reliability||[];
+ panel.innerHTML='<div class="section-head"><h3>📁 ملف المندوب: '+esc(p.display_name||p.email||userId)+'</h3><button type="button" data-courier-back>رجوع للقائمة</button></div><div class="stats"><div class="card"><div class="muted">تقييم الأداء</div><div class="stat">'+(s.score??'—')+'</div><div class="muted">'+esc(s.label||'بيانات غير كافية')+'</div></div><div class="card"><div class="muted">نسبة إكمال المهام</div><div class="stat">'+Number(s.completion_rate||0)+'%</div></div><div class="card"><div class="muted">متوسط التقييم</div><div class="stat">'+Number(s.average_rating||0)+'/5</div></div><div class="card"><div class="muted">مهام نشطة</div><div class="stat">'+Number(s.active_tasks||0)+'</div></div></div><div class="cards"><article class="card"><h3>بيانات الحساب</h3><p>'+esc(p.email||'')+'</p><p>'+esc(p.phone||'لا يوجد هاتف مسجل')+'</p><p>'+esc(p.vehicle_type||'')+' '+esc(p.vehicle_model||'')+'</p><p>الحالة: '+esc(p.approval_status||p.company_status||'—')+'</p><p>التوفر: '+(presence.is_available?'متاح':'غير متاح')+'</p><p>المدينة: '+esc(presence.current_city||'غير محددة')+'</p></article><article class="card"><h3>مؤشرات الموثوقية</h3><p>مهام مكتملة: '+Number(s.completed_tasks||0)+'</p><p>مرفوضة/منتهية: '+Number(s.declined_tasks||0)+'</p><p>تأخيرات: '+Number(s.late_pickups||0)+'</p><p>رفض أو عدم استجابة: '+Number(s.rejected_or_no_response||0)+'</p><p>ملاحظات مسجلة: '+events.length+'</p></article></div><h3>آخر المهام</h3><div class="cards">'+(tasks.slice(0,12).map(t=>'<article class="card"><b>'+esc(t.title||t.delivery_request_id||'مهمة توصيل')+'</b><p class="muted">'+esc(t.city||'')+' · '+esc(t.status||'')+'</p><p class="muted">'+(t.offered_at?new Date(t.offered_at).toLocaleString('ar-EG'):'')+'</p></article>').join('')||'<div class="notice">لا توجد مهام مسجلة.</div>')+'</div><h3>آخر حركات المحفظة</h3><div class="cards">'+(wallet.slice(0,10).map(w=>'<article class="card"><b>'+esc(w.entry_type)+'</b><p>'+Number(w.amount_egp||0).toFixed(2)+' ج.م</p><p class="muted">'+esc(w.description||'')+' · '+esc(w.status||'')+'</p></article>').join('')||'<div class="notice">لا توجد حركات محفظة.</div>')+'</div>';
+ panel.querySelector('[data-courier-back]').addEventListener('click',loadCourierTools);
+}
+async function loadCourierFinanceTools(){
+ const panel=$('#courierSubPanel');panel.classList.remove('hidden');panel.innerHTML='<h3>💳 المالية ومحافظ المندوبين</h3><p>جارٍ تحميل طلبات السحب...</p>';
+ const {data,error}=await db.rpc('admin_list_platform_courier_payouts');
+ if(error){panel.innerHTML='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ panel.innerHTML='<div class="section-head"><h3>💳 طلبات سحب المندوبين الأحرار</h3><button type="button" data-finance-back>رجوع</button></div><div class="cards">'+(rows.map(x=>'<article class="card"><h3>'+esc(x.display_name||x.courier_user_id)+'</h3><p class="muted">'+esc(x.phone||'')+' · '+esc(x.status)+'</p><div class="stat">'+Number(x.amount_egp||0).toFixed(2)+' ج.م</div><p class="muted">'+esc(x.note||'')+' · '+new Date(x.created_at).toLocaleString('ar-EG')+'</p>'+(can('finance.manage')?(x.status==='pending'?'<button type="button" data-payout="'+esc(x.id)+'" data-payout-decision="approved">موافقة</button> <button type="button" class="danger" data-payout="'+esc(x.id)+'" data-payout-decision="rejected">رفض</button>':x.status==='approved'?'<button type="button" data-payout="'+esc(x.id)+'" data-payout-decision="paid">تأكيد الصرف</button>':''):'')+'</article>').join('')||'<div class="notice">لا توجد طلبات سحب.</div>')+'</div>'+
+ (can('finance.manage')?'<form id="walletAdjustmentForm" class="card"><h3>إضافة حركة لمحفظة مندوب حر</h3><div class="field"><label for="walletCourier">معرّف حساب المندوب</label><input id="walletCourier" required placeholder="UUID حساب المندوب"></div><div class="field"><label for="walletType">نوع الحركة</label><select id="walletType" style="padding:10px;border:1px solid var(--line);border-radius:10px"><option value="bonus">مكافأة</option><option value="earning">مستحقات</option><option value="adjustment">تسوية</option><option value="deduction">خصم</option></select></div><div class="field"><label for="walletAmount">المبلغ بالجنيه</label><input id="walletAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="walletDescription">سبب الحركة</label><input id="walletDescription" maxlength="300" required></div><button type="submit">تسجيل الحركة</button><p id="walletStatus" class="muted"></p></form>':'<div class="notice">لديك صلاحية قراءة فقط في المالية.</div>');
+ panel.querySelector('[data-finance-back]').addEventListener('click',loadCourierTools);
+ panel.querySelectorAll('[data-payout]').forEach(b=>b.addEventListener('click',async()=>{
+  const decision=b.dataset.payoutDecision;if(!confirm(decision==='paid'?'تأكيد تسجيل صرف هذا الطلب؟':decision==='approved'?'الموافقة على طلب السحب؟':'رفض طلب السحب؟'))return;
+  b.disabled=true;const note=prompt('ملاحظة مالية (اختياري):')||'';
+  const {error:e}=await db.rpc('admin_review_platform_courier_payout',{p_payout_id:b.dataset.payout,p_decision:decision,p_note:note});
+  if(e){alert('تعذر تنفيذ العملية: '+e.message);b.disabled=false;return;}await loadCourierFinanceTools();
+ }));
+ panel.querySelector('#walletAdjustmentForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;
+  const {error:e2}=await db.rpc('admin_post_platform_courier_wallet_entry',{p_user_id:$('#walletCourier').value.trim(),p_entry_type:$('#walletType').value,p_amount_egp:Number($('#walletAmount').value),p_description:$('#walletDescription').value.trim()});
+  if(e2){$('#walletStatus').textContent=e2.message;b.disabled=false;return;}$('#walletStatus').textContent='تم تسجيل الحركة وإرسال إشعار للمندوب.';e.currentTarget.reset();b.disabled=false;
+ });
 }
 async function loadSupportTools(){
  const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('💬 مركز الدعم والشكاوى','محادثات المندوبين المفتوحة والمغلقة','support')+'<p class="muted">جارٍ تحميل المحادثات...</p>';
