@@ -297,7 +297,27 @@ footer{color:#819087}
    <p class="muted">التنبيه يُرسل قبل موعد الوردية بعشر دقائق، والحضور لا يُقبل إلا داخل النطاق المحدد. الإدارة تجدد التكليف كل أسبوع.</p>
   </div>
  </div>
- <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
+ <div class="exec-panel" id="adminCourierZoneManager" style="margin-top:14px">
+ <div class="section-head"><div><h3>مناطق تشغيل المندوبين — رسم حر على الخريطة</h3><p class="muted">أنشئ مجموعة مناديب، ثم ارسم لها منطقة أو عدة مناطق. المندوب يستطيع تسجيل الحضور من أي نطاق نشط تابع لمجموعته.</p></div></div>
+ <form id="adminCourierZoneGroupForm" class="formgrid">
+  <div class="field"><label for="adminCourierZoneGroupName">اسم مجموعة المندوبين</label><input id="adminCourierZoneGroupName" maxlength="100" placeholder="مثال: مجموعة شرق القاهرة" required></div>
+  <div class="field"><label for="adminCourierZoneSource">نوع المجموعة</label><select id="adminCourierZoneSource"><option value="platform">مندوبو معارف الأحرار</option><option value="company">مندوبو شركة توصيل</option></select></div>
+  <div class="field" id="adminCourierZoneCompanyWrap" style="display:none"><label for="adminCourierZoneCompany">شركة التوصيل</label><select id="adminCourierZoneCompany"><option value="">اختر الشركة</option></select></div>
+  <div class="field full"><label for="adminCourierZoneMembers">أعضاء المجموعة — يمكنك اختيار أكثر من مندوب</label><select id="adminCourierZoneMembers" multiple size="5" style="min-height:130px"></select><small class="muted">استخدم Ctrl أو الضغط المطول لاختيار أكثر من اسم.</small></div>
+  <div class="field full"><button type="submit">إنشاء مجموعة وربط المندوبين</button></div>
+ </form>
+ <div class="divider"></div>
+ <div class="formgrid">
+  <div class="field full"><label for="adminCourierZoneGroupSelect">اختر المجموعة لرسم مناطقها</label><select id="adminCourierZoneGroupSelect"><option value="">اختر مجموعة</option></select></div>
+  <div class="field"><label for="adminCourierZoneName">اسم النطاق الجديد</label><input id="adminCourierZoneName" maxlength="100" placeholder="مثال: مدينة نصر — المنطقة الأولى"></div>
+  <div class="field"><label>أدوات الرسم</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-light" id="adminCourierZoneDrawStart">ابدأ رسم نطاق</button><button type="button" class="btn-light" id="adminCourierZoneUndo" disabled>تراجع عن آخر نقطة</button><button type="button" id="adminCourierZoneSave" disabled>حفظ النطاق</button></div></div>
+ </div>
+ <p class="muted">اضغط على الخريطة لتحديد زوايا المنطقة بالترتيب، ثم اضغط «حفظ النطاق». ارسم حدود الشوارع أو الحي بدقة؛ تحتاج 3 نقاط على الأقل لإغلاق المنطقة.</p>
+ <div id="adminCourierZoneMap" style="height:430px;min-height:300px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#edf3ef;direction:ltr"><div class="empty">اختر مجموعة لفتح الخريطة.</div></div>
+ <div id="adminCourierZoneList" class="list" style="margin-top:12px"><div class="empty">لا توجد مجموعات محملة.</div></div>
+ <div id="adminCourierZoneMessage" class="notice hidden" aria-live="polite"></div>
+</div>
+<div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
 </div>\n<div class="exec-metrics" id="adminCourierMetrics"></div>
 <div class="exec-panel" id="adminCourierLiveMapPanel" style="margin:14px 0">
  <div class="section-head"><div><h3>الخريطة الحية للمندوبين</h3><p class="muted">آخر موقع أرسله كل مندوب، مع حالة التوفر والمهام النشطة.</p></div><button type="button" class="btn-light" id="adminCourierLiveMapRefresh">تحديث الخريطة</button></div>
