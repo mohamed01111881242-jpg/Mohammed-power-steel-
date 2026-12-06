@@ -1631,7 +1631,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   const mapHost=byId('adminCourierLiveMap'),listHost=byId('adminCourierLiveMapList');
   if(!mapHost||!listHost)return;
   listHost.innerHTML=livePoints.map(p=>'<article class="item"><div><strong>'+escHtml(p.display_name||p.email)+'</strong><p class="muted">'+(p.courier_type==='company'?'مندوب شركة':'مندوب معارف حر')+(p.organization_name?' · '+escHtml(p.organization_name):'')+' · '+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0)+'</p><p class="muted">'+escHtml(p.current_city||'مدينة غير محددة')+' · آخر ظهور '+(p.last_seen_at?new Date(p.last_seen_at).toLocaleString('ar-EG'):'غير معروف')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+escHtml(p.courier_type)+'" data-user="'+escHtml(p.user_id)+'" data-org="'+escHtml(p.organization_id||'')+'">فتح ملف المندوب</button></article>').join('')||'<div class="empty">لا توجد مواقع حديثة للمندوبين حتى الآن. ستظهر المواقع بعد تشغيل GPS وإرسال أول تحديث.</div>';
-  if(!livePoints.length){mapHost.innerHTML='<span class="muted">لا توجد إحداثيات متاحة حاليًا.</span>';return;}
+  if(!livePoints.length){if(liveMap){liveMap.remove();liveMap=null;liveMapLayer=null;}mapHost.innerHTML='<span class="muted">لا توجد إحداثيات متاحة حاليًا.</span>';return;}
   try{
    await ensureLeaflet();
    if(!window.L)throw new Error('مكتبة الخريطة غير متاحة');
