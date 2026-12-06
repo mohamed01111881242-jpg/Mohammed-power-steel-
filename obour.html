@@ -19,6 +19,18 @@
 <button data-filter="الكل"><span>🧭</span>كل الخدمات<small>استكشف الدليل بالكامل</small></button>
 </section>
 <section class="section"><div class="head"><div><h2>الأنشطة والخدمات المسجلة في العبور الجديدة</h2><div id="resultCount" class="muted">جارٍ تحميل الدليل...</div></div><button class="light" id="clearFilter">عرض الكل</button></div><div id="directory" class="cards"><div class="empty">جارٍ تحميل الأنشطة...</div></div></section>
+
+<section class="section card" id="request-service" style="background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px">
+<div class="head"><div><h2>مش لاقي الخدمة اللي محتاجها؟</h2><p class="muted">ابعت طلبك لمعرفة، وفريق المدينة يتابع توفير مقدم خدمة مناسب بدل ما تفضل تدور لوحدك.</p></div><span class="pill">طلب مباشر</span></div>
+<form id="cityRequestForm" class="cards" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<label class="field">نوع الخدمة<select id="reqCategory" required><option value="">اختر القسم</option><option>صحة</option><option>طعام</option><option>صيانة</option><option>تعليم</option><option>تسوق</option><option>نقل</option><option>توصيل</option><option>ورش</option><option>عقارات</option><option>أخرى</option></select></label>
+<label class="field">المنطقة داخل المدينة<input id="reqDistrict" maxlength="100" placeholder="مثال: الحي الأول أو المنطقة"></label>
+<label class="field" style="grid-column:1/-1">محتاج إيه بالضبط؟<input id="reqTitle" required minlength="4" maxlength="120" placeholder="مثال: محتاج صيدلية توصيل 24 ساعة"></label>
+<label class="field" style="grid-column:1/-1">تفاصيل الطلب<textarea id="reqDetails" required minlength="8" maxlength="2000" rows="3" placeholder="اكتب التفاصيل أو المواصفات أو الموعد المناسب"></textarea></label>
+<label class="field">رقم للتواصل (اختياري)<input id="reqPhone" inputmode="tel" maxlength="30" placeholder="رقم الهاتف"></label>
+<label class="field">محتاج الخدمة إمتى؟<input id="reqDate" type="date"></label>
+<div class="actions" style="grid-column:1/-1"><button type="submit" id="reqSubmit">إرسال طلب الخدمة</button><span class="muted" id="reqStatus" role="status">يلزم تسجيل الدخول لحفظ الطلب ومتابعته.</span></div>
+</form></section>
 <section class="hero"><h2>بتقدم خدمة في العبور الجديدة؟</h2><p>سجل نشاطك على معارف، وحدد مناطق خدمتك وتخصصاتك علشان سكان المدينة يقدروا يلاقوك بسهولة.</p><div class="links"><a href="./provider.html">سجّل نشاطك الآن ←</a><a href="./bus.html">سجّل كسائق باص ←</a><a href="./customer.html">اطلب خدمة ←</a></div></section>
 </main><footer class="footer">معارف — مركز خدمات العبور الجديدة، ويتوسع لخدمة المدن المجاورة.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
@@ -32,4 +44,15 @@ function draw(){const q=$('search').value.trim().toLowerCase();const rows=organi
 async function load(){const {data,error}=await db.from('organizations').select('id,name,account_type,description,city,phone,whatsapp_phone,specialties,service_areas,website_url,is_verified').eq('is_listed',true).order('is_verified',{ascending:false}).limit(250);if(error){$('directory').innerHTML='<div class="empty">تعذر تحميل الدليل الآن. افتح سوق معارف لعرض الخدمات المتاحة.</div>';return;}const all=data||[];organizations=all.filter(o=>(o.city||'').includes('العبور الجديدة')||(o.service_areas||[]).some(a=>String(a).includes('العبور الجديدة')));draw();}
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;if(filter==='نقل'){location.href='./bus.html';return;}document.querySelectorAll('[data-filter]').forEach(x=>x.style.outline=x===b?'3px solid #d7ad59':'none');draw();});
 $('searchBtn').onclick=draw;$('search').addEventListener('input',draw);$('clearFilter').onclick=()=>{filter='الكل';$('search').value='';document.querySelectorAll('[data-filter]').forEach(x=>x.style.outline='none');draw();};load();
+$('cityRequestForm').onsubmit=async e=>{
+ e.preventDefault();const btn=$('reqSubmit'),status=$('reqStatus');btn.disabled=true;status.textContent='جارٍ إرسال الطلب...';
+ try{
+  const {data:{user},error:authError}=await db.auth.getUser();if(authError)throw authError;
+  if(!user){status.textContent='سجّل الدخول من سوق معارف أولاً ثم ارجع لإرسال طلبك.';status.style.color='#a43c35';location.href='./customer.html';return;}
+  const {data,error}=await db.rpc('city_submit_service_request',{p_category:$('reqCategory').value,p_title:$('reqTitle').value,p_details:$('reqDetails').value,p_district:$('reqDistrict').value||null,p_contact_phone:$('reqPhone').value||null,p_needed_by:$('reqDate').value||null});
+  if(error)throw error;
+  $('cityRequestForm').reset();status.textContent='تم تسجيل طلبك بنجاح. فريق معارف هيراجعه ويتابع توفير الخدمة.';status.style.color='var(--g)';
+ }catch(err){status.textContent=err.message||'تعذر إرسال الطلب، حاول مرة أخرى.';status.style.color='#a43c35';}
+ finally{btn.disabled=false;}
+};
 </script></body></html>
