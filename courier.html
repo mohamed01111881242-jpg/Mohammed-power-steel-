@@ -1887,7 +1887,7 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
    button.disabled=true;button.textContent='إجازة اليوم';status.textContent='لا يلزم تسجيل حضور اليوم.';reminder.textContent='';return;
   }
   const operatingZones=currentAssignment.operating_zones||[];
-  const zoneSummary=operatingZones.length?'مناطق حضور مجموعتك: '+operatingZones.map(z=>esc(z.zone_name)).join('، '):'نقطة الحضور: '+Number(currentAssignment.radius_m)+' متر حول نقطة البداية';
+  const zoneSummary=currentAssignment.uses_group_zones?(operatingZones.length?'مناطق حضور مجموعتك: '+operatingZones.map(z=>esc(z.zone_name)).join('، '):'لم تحدد الإدارة نطاقات تشغيل لمجموعتك بعد.'): 'نقطة الحضور: '+Number(currentAssignment.radius_m)+' متر حول نقطة البداية';
   info.innerHTML='<strong>'+esc(currentAssignment.place_label)+'</strong><br>موعد بداية الوردية: '+esc(String(currentAssignment.start_time).slice(0,5))+'<br>'+zoneSummary+'<br>التكليف من '+esc(currentAssignment.active_from)+' إلى '+esc(currentAssignment.active_until);
   button.disabled=!!currentAttendance.checked_in||!currentAssignment.start_time;
   button.textContent=currentAttendance.checked_in?'تم تسجيل حضور اليوم':'تسجيل الحضور من نقطة البداية';
