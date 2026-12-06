@@ -1629,7 +1629,8 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
   }
   const cairoNow=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
   const currentMinutes=cairoNow.split(':').map(Number).reduce((h,m)=>h*60+m,0);
-  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());\n  const today=dateParts.find(x=>x.type==='year').value+'-'+dateParts.find(x=>x.type==='month').value+'-'+dateParts.find(x=>x.type==='day').value;
+  const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const today=dateParts.find(x=>x.type==='year').value+'-'+dateParts.find(x=>x.type==='month').value+'-'+dateParts.find(x=>x.type==='day').value;
   const alerts=[];
   assignments.forEach(a=>{
    const [hh,mm]=String(a.start_time||'09:00').slice(0,5).split(':').map(Number);
