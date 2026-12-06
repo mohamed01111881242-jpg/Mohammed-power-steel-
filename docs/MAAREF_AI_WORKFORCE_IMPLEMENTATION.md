@@ -10,6 +10,14 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Owner-only entry check uses `memberships.member_role = 'owner'`.
 - Explicit preview labels: messages and meetings are local demo interactions, not live AI inference, persistent cross-device chat, or audio/video.
 
+## Backend foundation added in this branch
+- Added `supabase/functions/maaref-ai-workforce/index.ts` as an owner-authenticated Edge Function.
+- Supported API actions: list enabled employees, create an assigned task, create an agenda-based meeting with selected employees, and send a message to an individual employee.
+- Authentication uses the caller's Supabase session and checks `memberships.member_role = 'owner'` in the database; no user-editable metadata is trusted.
+- Conversations and messages use the caller-scoped Supabase client so RLS remains in force. AI inference uses the server-side `OPENAI_API_KEY`; the model can be set with `OPENAI_MODEL` (default: `gpt-5-mini`).
+- The function is committed to this review branch only. It has NOT been deployed. The SQL schema has NOT been applied. No provider key was added.
+- Until the schema and secrets are configured, the endpoint intentionally returns a setup error instead of pretending the employees are live.
+
 ## Production architecture before activation
 1. Persist employee definitions, task assignments, conversations, messages, meetings, attendance, and audit events in Supabase.
 2. Enable RLS on every exposed table. Restrict all workforce records to the platform owner/admin identity; never rely on user-editable profile metadata for authorization.
@@ -36,4 +44,4 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - No secret/service-role key appears in frontend assets or repository history.
 
 ## Honest current status
-This PR is a frontend foundation and demo interaction layer. It is not yet a production AI workforce. Backend schema, Edge Function orchestration, persistent realtime conversations, model provider configuration, and end-to-end tests remain to be implemented and verified.
+This PR now contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and end-to-end/browser tests remain outstanding.
