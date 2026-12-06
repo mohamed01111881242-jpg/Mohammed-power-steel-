@@ -1098,7 +1098,8 @@ function go(id){
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
- if(cloudUser&&id==='controlCenter')run(runAdminControlHealth);\n if(cloudUser&&id==='home')run(loadLiveOperationsMonitor);
+ if(cloudUser&&id==='controlCenter')run(runAdminControlHealth);
+ if(cloudUser&&id==='home')run(loadLiveOperationsMonitor);
  if(cloudUser&&id==='users')run(loadAdminUsers);
  if(cloudUser&&id==='organizations')run(loadOwnerOrganizationControls);
  if(cloudUser&&id==='settings'){run(loadPlatformStaffWorkspace);run(loadAdminAuditLog);}
