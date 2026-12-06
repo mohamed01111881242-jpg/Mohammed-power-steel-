@@ -34,3 +34,11 @@ Migrations:
 
 ## Existing route booking APIs
 New trips snapshot the route group and direction into `bus_trips.route_label` (e.g. `مجموعة الخط · ذهاب · اسم المسار`) so customers can distinguish outbound and return trips. The route stop, segment fare, capacity and waitlist RPCs are defined in the corresponding timestamped SQL migrations under `supabase/migrations/`. This file should be updated whenever a public RPC or database contract changes.
+
+## Bus route stop areas (admin UI)
+
+- A route stop's existing `district_name` field is used as its major-area/group label (for example, `العبور 2` or `العبور 3`); no new database table or migration is required.
+- In `bus-routes-admin.html`, administrators select an existing area for the current route or add a new area name, then save each detailed stop with its own exact name, order, stop type, coordinates, and expected minutes.
+- The stop list is displayed grouped by major area while preserving the route-wide stop order. Fare selectors show both the area and stop name to reduce selection mistakes.
+- A newly typed area is only persisted when its first stop is saved. Areas with no saved stops are not database records.
+- Routes remain inactive until their stops, directional segment fares, and activation checks are completed. Do not prepopulate approximate stops, coordinates, or prices.
