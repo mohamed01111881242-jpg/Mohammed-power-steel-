@@ -17,6 +17,13 @@
 <div class="field"><label>سعر المقعد الواحد (جنيه)</label><input id="farePrice" type="number" min="1" step="0.5" required></div>
 <div class="field"><label>رسوم الحجز للطلب (جنيه)</label><input id="fareFee" type="number" min="0" step="0.5" value="0" required></div>
 </div><div class="row"><button type="submit">حفظ التعريفة</button><button type="button" class="light" id="fareReset">تعريفة جديدة</button></div><div id="fareStatus" class="status">لا يمكن فتح رحلة جديدة قبل إعداد تعريفة مناسبة.</div></form><div id="fareRules" class="list"></div></section>
+<section class="card" id="busDriverRewardsAdmin"><h3>🏆 إعداد مستويات ومكافآت السائقين</h3>
+<p class="muted">النقاط تُمنح عن كل رحلة مكتملة، وهي نقاط ترتيب وليست نقودًا أو التزامًا ماليًا. غيّر الحدود حسب سياسة المنصة.</p>
+<div class="grid"><div class="field"><label>نقاط لكل رحلة مكتملة</label><input id="busPointsPerTrip" type="number" min="0" max="10000" step="1" value="10"></div>
+<div class="field"><label>نقاط المستوى الفضي</label><input id="busSilverPoints" type="number" min="1" step="1" value="100"></div>
+<div class="field"><label>نقاط المستوى الذهبي</label><input id="busGoldPoints" type="number" min="2" step="1" value="300"></div></div>
+<button type="button" id="saveBusDriverRewards">حفظ نظام المستويات</button><div class="status" id="busDriverRewardsStatus">جارٍ تحميل إعدادات المستويات...</div>
+</section>
 <section class="card" id="busWalletAdmin"><h3>💰 محاسبة السائقين ومستحقات معارف</h3>
 <p class="muted">السائق يحصّل الأجرة من الركاب. هنا تعتمد الإدارة نسبة مستحقات معارف وتسجل ما تم تحصيله من السائق، ويظهر الرصيد المتبقي في محفظته.</p>
 <div class="grid"><div class="field"><label>نسبة عمولة معارف (%)</label><input id="busWalletCommission" type="number" min="0" max="100" step="0.01" placeholder="اعتمد النسبة قبل بدء المحاسبة"></div><div class="field" style="align-content:end"><button type="button" id="saveBusWalletCommission">حفظ نسبة العمولة</button></div></div>
@@ -38,7 +45,7 @@ const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 function say(t,bad=false){$('authStatus').textContent=t;$('authStatus').style.background=bad?'#fff0ed':'#fff7e7';}
 function initMap(){if(map)return;map=L.map('adminBusMap').setView([30.206,31.481],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}
 $('login').onsubmit=async e=>{e.preventDefault();try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;await boot(data.user);}catch(e){say(e.message,true);}};
-async function boot(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data:canRead,error:readError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.read'});if(readError||!canRead){say('هذا الحساب لا يملك صلاحية عرض إدارة الباصات.',true);await db.auth.signOut();return;}const {data:canManage,error:manageError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.manage'});window.canManageBus=!manageError&&!!canManage;if(!window.canManageBus){$('fareForm').classList.add('hidden');$('fareReset').classList.add('hidden');$('busWalletPaymentForm').classList.add('hidden');$('saveBusWalletCommission').classList.add('hidden');$('busWalletCommission').disabled=true;say('وضع المشاهدة فقط: لا تملك صلاحية تعديل السائقين أو الأسعار أو البلاغات.');}$('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');initMap();await refresh();if(channel)db.removeChannel(channel);channel=db.channel('bus-admin-live').on('postgres_changes',{event:'*',schema:'public',table:'bus_trips'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_bookings'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_driver_profiles'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_trip_cases'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_fare_rules'},refresh).subscribe();}
+async function boot(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data:canRead,error:readError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.read'});if(readError||!canRead){say('هذا الحساب لا يملك صلاحية عرض إدارة الباصات.',true);await db.auth.signOut();return;}const {data:canManage,error:manageError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.manage'});window.canManageBus=!manageError&&!!canManage;if(!window.canManageBus){$('fareForm').classList.add('hidden');$('fareReset').classList.add('hidden');$('busWalletPaymentForm').classList.add('hidden');$('saveBusWalletCommission').classList.add('hidden');$('busWalletCommission').disabled=true;$('saveBusDriverRewards').classList.add('hidden');$('busPointsPerTrip').disabled=true;$('busSilverPoints').disabled=true;$('busGoldPoints').disabled=true;say('وضع المشاهدة فقط: لا تملك صلاحية تعديل السائقين أو الأسعار أو البلاغات.');}$('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');initMap();await refresh();if(channel)db.removeChannel(channel);channel=db.channel('bus-admin-live').on('postgres_changes',{event:'*',schema:'public',table:'bus_trips'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_bookings'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_driver_profiles'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_trip_cases'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_fare_rules'},refresh).subscribe();}
 async function refresh(){
  const {data:drivers,error}=await db.rpc('bus_admin_list_drivers');if(error){say(error.message,true);return;}
  const d=drivers||[];$('driverCount').textContent=d.length;$('pendingCount').textContent=d.filter(x=>x.approval_status==='pending').length;
@@ -54,8 +61,26 @@ async function refresh(){
  const {data:cases,error:caseError}=await db.rpc('bus_admin_list_cases');
  $('caseList').innerHTML=caseError?'<div class="status">'+safe(caseError.message)+'</div>':(cases||[]).map(x=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+(x.case_type==='sos'?'🚨 استغاثة عاجلة':'شكوى')+'</strong><span class="pill">'+safe(x.status)+'</span></div><p>'+safe(x.details)+'</p><p class="muted">رقم الرحلة: '+safe(x.trip_id)+' · وقت البلاغ: '+new Date(x.created_at).toLocaleString('ar-EG')+'</p>'+(x.current_lat!=null&&x.current_lng!=null?'<p><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+x.current_lat+','+x.current_lng+'">فتح موقع البلاغ على الخريطة</a></p>':'')+(window.canManageBus?'<div class="row"><button data-case-id="'+x.id+'" data-case-status="acknowledged">استلام</button><button class="light" data-case-id="'+x.id+'" data-case-status="in_progress">قيد المعالجة</button><button class="light" data-case-id="'+x.id+'" data-case-status="resolved">تم الحل</button><button class="danger" data-case-id="'+x.id+'" data-case-status="closed">إغلاق</button></div>':'')+(x.admin_note?'<p class="muted">ملاحظة الإدارة: '+safe(x.admin_note)+'</p>':'')+'</article>').join('')||'<div class="status">لا توجد شكاوى أو استغاثات حاليًا.</div>';
  $('caseList').querySelectorAll('[data-case-id]').forEach(b=>b.onclick=()=>updateBusCase(b.dataset.caseId,b.dataset.caseStatus));
+ await loadBusDriverRewardsConfig();
  await refreshWalletAdmin();
 }
+async function loadBusDriverRewardsConfig(){
+ const {data,error}=await db.from('bus_driver_rewards_config').select('*').eq('id',true).maybeSingle();
+ if(error){$('busDriverRewardsStatus').textContent='تعذر تحميل الإعدادات: '+error.message;return;}
+ if(!data)return;
+ $('busPointsPerTrip').value=data.points_per_completed_trip;
+ $('busSilverPoints').value=data.silver_points;
+ $('busGoldPoints').value=data.gold_points;
+ $('busDriverRewardsStatus').textContent='النظام الحالي: '+data.points_per_completed_trip+' نقطة لكل رحلة · فضي '+data.silver_points+' · ذهبي '+data.gold_points+'.';
+}
+$('saveBusDriverRewards').onclick=async()=>{
+ const points=Number($('busPointsPerTrip').value),silver=Number($('busSilverPoints').value),gold=Number($('busGoldPoints').value);
+ if(!Number.isInteger(points)||!Number.isInteger(silver)||!Number.isInteger(gold)||points<0||silver<1||gold<=silver){$('busDriverRewardsStatus').textContent='راجع الأرقام: الذهبي يجب أن يكون أعلى من الفضي.';return;}
+ if(!confirm('تأكيد حفظ نظام النقاط والمستويات الجديد؟'))return;
+ const {error}=await db.rpc('bus_admin_set_driver_rewards_config',{p_points_per_trip:points,p_silver_points:silver,p_gold_points:gold});
+ if(error){$('busDriverRewardsStatus').textContent=error.message;return;}
+ $('busDriverRewardsStatus').textContent='تم حفظ نظام النقاط والمستويات بنجاح.';
+};
 async function refreshWalletAdmin(){
  const {data,error}=await db.rpc('bus_admin_wallet_overview');
  if(error){$('busWalletAdminStatus').textContent='تعذر تحميل حسابات السائقين: '+error.message;return;}
