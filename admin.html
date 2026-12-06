@@ -1360,6 +1360,7 @@ document.getElementById('advancedSector')?.addEventListener('change',loadAdvance
 <script>
 (()=>{'use strict';
 const db=window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+window.MAAREF_ADMIN_DB=db;
 if(!db||document.getElementById('adminCourierControlScript'))return;
 const tag=document.createElement('meta');tag.id='adminCourierControlScript';document.head.appendChild(tag);
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1600,7 +1601,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
 (function(){
  const byId=id=>document.getElementById(id);
  const panel=byId('adminCourierWorkspace');
- const adminDb=window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+ const adminDb=window.MAAREF_ADMIN_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
  let initialized=false,couriers=[],companies=[],assignments=[];
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function parseCourier(v){const [user_id,courier_type,organization_id]=String(v||'').split('|');return {user_id,courier_type,organization_id:organization_id||null};}
