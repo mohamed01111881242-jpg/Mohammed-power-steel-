@@ -99,8 +99,41 @@ $('addDistrict').onclick=()=>{const name=$('newDistrictName').value.trim();if(!n
 function renderFareControls(){
  $('segmentFares').innerHTML=fares.map(f=>{const a=stops.find(s=>s.id===f.from_stop_id),b=stops.find(s=>s.id===f.to_stop_id);return '<article class="item">'+safe(a?.district_name||'')+' · '+safe(a?.stop_name||'محطة')+' ← '+safe(b?.district_name||'')+' · '+safe(b?.stop_name||'محطة')+' : <strong>'+Number(f.fare_per_seat).toFixed(2)+' جنيه/مقعد</strong></article>';}).join('')||'<div class="muted">لم تعتمد أسعار بين المحطات بعد.</div>';
 }
-$('saveRoute').onclick=async()=>{const fare=$('fareRule').value,name=$('routeName').value.trim(),group=$('routeGroupName').value.trim(),direction=$('routeDirection').value,pair=$('pairedRoute').value||null;if(!fare||!name||!group){say('routeStatus','اختر التعريفة واكتب اسم الخط ومجموعة الذهاب والعودة.',true);return;}const {data,error}=await db.rpc('bus_admin_save_route',{p_fare_rule_id:fare,p_route_name:name,p_description:$('routeDescription').value.trim()||null,p_is_active:true});if(error){say('routeStatus',error.message,true);return;}const {error:metaError}=await db.rpc('bus_admin_set_route_direction',{p_route_id:data,p_route_group_name:group,p_direction:direction,p_paired_route_id:pair});if(metaError){say('routeStatus','تم حفظ الخط لكن تعذر ربط اتجاهه: '+metaError.message,true);await refreshAll();$('routeSelect').value=data;await loadRoute(data);return;}say('routeStatus','تم حفظ الخط واتجاهه. أضف محطات البداية والمرور والنهاية، ثم أسعار الأجزاء.');await refreshAll();$('routeSelect').value=data;await loadRoute(data);};
-$('toggleRoute').onclick=async()=>{const r=routeRows.find(x=>x.id===selectedRoute);if(!r)return;const {error}=await db.rpc('bus_admin_set_route_active',{p_route_id:r.id,p_is_active:!r.is_active});if(error){say('routeStatus',error.message,true);return;}await refreshAll();$('routeSelect').value=r.id;await loadRoute(r.id);};
+$('saveRoute').onclick=async()=>{const fare=$('fareRule').value,name=$('routeName').value.trim(),group=$('routeGroupName').value.trim(),direction=$('routeDirection').value,pair=$('pairedRoute').value||null;if(!fare||!name||!group){say('routeStatus','اختر التعريفة واكتب اسم الخط ومجموعة الذهاب والعودة.',true);return;}const {data,error}=await db.rpc('bus_admin_save_route',{p_fare_rule_id:fare,p_route_name:name,p_description:$('routeDescription').value.trim()||null,p_is_active:!!routeRows.find(r=>r.id===selectedRoute)?.is_active});if(error){say('routeStatus',error.message,true);return;}const {error:metaError}=await db.rpc('bus_admin_set_route_direction',{p_route_id:data,p_route_group_name:group,p_direction:direction,p_paired_route_id:pair});if(metaError){say('routeStatus','تم حفظ الخط لكن تعذر ربط اتجاهه: '+metaError.message,true);await refreshAll();$('routeSelect').value=data;await loadRoute(data);return;}say('routeStatus','تم حفظ الخط واتجاهه. أضف محطات البداية والمرور والنهاية، ثم أسعار الأجزاء.');await refreshAll();$('routeSelect').value=data;await loadRoute(data);};
+function activationIssues(route){
+ const issues=[];
+ if(!route?.route_group_name?.trim())issues.push('اسم مجموعة الخط غير مكتمل');
+ if(!fareRules.some(f=>f.id===route.fare_rule_id&&f.is_active))issues.push('التعريفة المرتبطة غير نشطة');
+ const active=stops.filter(s=>s.is_active).sort((a,b)=>a.stop_order-b.stop_order);
+ if(active.length<2)issues.push('أضف محطتين فعالتين على الأقل');
+ if(active.length){
+  if(!['boarding','both'].includes(active[0].stop_type))issues.push('أول محطة يجب أن تسمح بالركوب');
+  if(!['alighting','both'].includes(active[active.length-1].stop_type))issues.push('آخر محطة يجب أن تسمح بالنزول');
+  for(let i=1;i<active.length;i++)if(Number(active[i].expected_minutes_from_start)<Number(active[i-1].expected_minutes_from_start)){issues.push('أزمنة المحطات غير مرتبة تصاعديًا');break;}
+ }
+ const validStops=active;
+ const missing=[];
+ for(const from of validStops.filter(s=>['boarding','both'].includes(s.stop_type))){
+  for(const to of validStops.filter(s=>['alighting','both'].includes(s.stop_type)&&s.stop_order>from.stop_order)){
+   if(!fares.some(f=>f.from_stop_id===from.id&&f.to_stop_id===to.id&&Number(f.fare_per_seat)>0))missing.push(from.stop_name+' ← '+to.stop_name);
+  }
+ }
+ if(missing.length)issues.push('أسعار ناقصة لعدد '+missing.length+' من مقاطع الركوب والنزول');
+ if(route?.paired_route_id){
+  const pair=routeRows.find(p=>p.id===route.paired_route_id);
+  if(!pair||pair.paired_route_id!==route.id||pair.direction===route.direction||pair.route_group_name!==route.route_group_name)issues.push('ربط الذهاب والعودة يحتاج مراجعة');
+ }
+ return issues;
+}
+$('toggleRoute').onclick=async()=>{
+ const r=routeRows.find(x=>x.id===selectedRoute);if(!r)return;
+ const activating=!r.is_active;
+ if(activating){const issues=activationIssues(r);if(issues.length){say('routeStatus','لا يمكن اعتماد الخط الآن: '+issues.join('؛ '),true);return;}}
+ const {error}=await db.rpc('bus_admin_set_route_active',{p_route_id:r.id,p_is_active:activating});
+ if(error){say('routeStatus',error.message,true);return;}
+ say('routeStatus',activating?'تم اعتماد الخط وتفعيله بعد اجتياز المراجعة.':'تم إيقاف الخط؛ يمكنك الآن تعديل المحطات والأسعار.');
+ await refreshAll();$('routeSelect').value=r.id;await loadRoute(r.id);
+};
 $('saveStop').onclick=async()=>{if(!selectedRoute){say('stopStatus','احفظ خط السير أولًا.',true);return;}const args={p_route_id:selectedRoute,p_stop_order:Number($('stopOrder').value),p_stop_name:$('stopName').value.trim(),p_district_name:$('districtName').value.trim(),p_stop_type:$('stopType').value,p_lat:Number($('stopLat').value),p_lng:Number($('stopLng').value),p_expected_minutes:Number($('stopMinutes').value||0)};if(!args.p_stop_name||!args.p_district_name||!Number.isFinite(args.p_lat)||!Number.isFinite(args.p_lng)){say('stopStatus','أكمل اسم المحطة والحي وحدد مكانها على الخريطة.',true);return;}const {error}=await db.rpc('bus_admin_save_route_stop',args);if(error){say('stopStatus',error.message,true);return;}say('stopStatus','تم حفظ المحطة بالترتيب '+args.p_stop_order+'.');$('stopName').value='';$('districtName').value='';$('stopLat').value='';$('stopLng').value='';await loadRoute(selectedRoute);};
 $('saveSegmentFare').onclick=async()=>{const from=$('fareFrom').value,to=$('fareTo').value,amount=Number($('segmentFare').value);if(!from||!to||!Number.isFinite(amount)||amount<=0){say('segmentStatus','اختر محطتي الركوب والنزول وأدخل سعرًا صحيحًا.',true);return;}const {error}=await db.rpc('bus_admin_save_segment_fare',{p_route_id:selectedRoute,p_from_stop_id:from,p_to_stop_id:to,p_fare_per_seat:amount});if(error){say('segmentStatus',error.message,true);return;}say('segmentStatus','تم حفظ السعر لهذا الجزء من الخط.');$('segmentFare').value='';await loadRoute(selectedRoute);};
 async function searchPlace(){const q=$('placeSearch').value.trim();if(q.length<2){say('searchResults','اكتب اسم حي أو شارع للبحث.',true);return;}say('searchResults','جارٍ البحث...');try{const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=eg&q='+encodeURIComponent(q));if(!res.ok)throw new Error('تعذر البحث الآن.');const rows=await res.json();$('searchResults').innerHTML=rows.map((r,i)=>'<button type="button" class="light" data-place="'+i+'" style="text-align:right;width:100%;margin:3px 0">'+safe(r.display_name)+'</button>').join('')||'<div class="muted">لم نعثر على نتائج.</div>';$('searchResults').querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.place)];setPoint(Number(r.lat),Number(r.lon));map.setView([Number(r.lat),Number(r.lon)],17);});}catch(e){say('searchResults',e.message,true);}}
