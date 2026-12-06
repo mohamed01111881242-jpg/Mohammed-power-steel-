@@ -1656,14 +1656,15 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
 
  async function loadAdminCourierStartTools(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
-  const [cr,co,as,mp]=await Promise.all([
+  const [cr,co,as,mp,ra]=await Promise.all([
    adminDb.rpc('admin_list_all_couriers'),
    adminDb.rpc('admin_list_delivery_companies_for_courier_setup'),
    adminDb.rpc('admin_list_courier_start_assignments'),
-   adminDb.rpc('admin_list_courier_live_map_points')
+   adminDb.rpc('admin_list_courier_live_map_points'),
+   adminDb.rpc('admin_list_courier_reliability_alerts')
   ]);
   if(cr.error){byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';return;}
-  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];
+  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];
   byId('adminCourierStartUser').innerHTML='<option value="">اختر المندوب</option>'+couriers.map(c=>'<option value="'+escHtml([c.user_id,c.courier_type,c.organization_id||''].join('|'))+'">'+escHtml(c.display_name||c.email)+' · '+(c.courier_type==='company'?'مندوب شركة':'مندوب حر')+(c.organization_name?' · '+escHtml(c.organization_name):'')+'</option>').join('');
   byId('adminCourierInviteCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');
   const metricHost=byId('adminCourierMetrics');
@@ -1689,6 +1690,10 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
     const c=couriers.find(x=>x.user_id===a.user_id&&x.courier_type===a.courier_source&&(!a.organization_id||x.organization_id===a.organization_id));
     alerts.push({user:a.user_id,type:a.courier_source,org:a.organization_id,name:a.courier_name||a.courier_email,reason:'لم يسجل الحضور بعد موعد الوردية بأكثر من 10 دقائق',time:a.start_time});
    }
+  });
+  reliabilityAlerts.forEach(x=>{
+   alerts.push({user:x.user_id,type:x.courier_type,org:x.organization_id,name:x.display_name,
+    reason:'تكرار مخالفات موثقة خلال 30 يومًا: رفض '+Number(x.rejected_count||0)+' · تأخير '+Number(x.late_count||0)+' · عدم استجابة '+Number(x.no_response_count||0)});
   });
   couriers.forEach(c=>{
    if(c.is_available&&c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()>20*60*1000){
