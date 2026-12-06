@@ -135,7 +135,7 @@ async function refreshDriverWallet(){
  $('walletDue').textContent=x.commission_percent==null?'غير محدد':moneyEGP(x.platform_due_egp);
  $('walletPaid').textContent=moneyEGP(x.paid_to_platform_egp);
  $('walletRemaining').textContent=x.commission_percent==null?'بانتظار اعتماد النسبة':moneyEGP(x.remaining_due_egp);
- $('walletConfigNotice').textContent=x.commission_percent==null?'الإدارة لم تعتمد نسبة عمولة معارف حتى الآن. لن نحسب عليك أي مبلغ تقديري قبل إعلان النسبة واعتمادها.':'نسبة معارف المعتمدة حاليًا: '+Number(x.commission_percent).toFixed(2)+'% من إجمالي قيمة الحجوزات المسجلة للرحلات المكتملة. التحصيل من الركاب مسؤوليتك، والسداد لمعـارف يظهر هنا بعد تسجيله من الإدارة.';
+ $('walletConfigNotice').textContent=x.commission_percent==null?'الإدارة لم تعتمد نسبة عمولة معارف حتى الآن. لن نحسب عليك أي مبلغ تقديري قبل إعلان النسبة واعتمادها.':'نسبة العمولة العامة الحالية: '+Number(x.commission_percent).toFixed(2)+'%. تُحسب مستحقاتك وفق النسبة المثبتة على كل رحلة عند فتحها، حتى تظل الرحلات السابقة على نسبتها الأصلية. أنت تحصّل الأجرة من الركاب، والسداد لمعـارف يظهر هنا بعد تسجيله من الإدارة.';
  $('walletStats').textContent='رحلات مكتملة: '+Number(x.completed_trips||0)+' · حجوزات تم صعود أصحابها: '+Number(x.completed_bookings||0);
  $('driverLevelBadge').textContent=x.driver_level||'برونزي';
  $('driverPoints').textContent=Number(x.driver_points||0).toLocaleString('ar-EG')+' نقطة';
