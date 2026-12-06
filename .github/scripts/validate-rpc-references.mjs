@@ -29,10 +29,10 @@ function collectSqlFiles(directory) {
 }
 
 const declared = new Set();
-const declaration = /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:(?:"?public"?)\s*\.\s*)?"?([a-z_][a-z0-9_]*)"?/gi;
+const declaration = /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:(?:"?public"?)\s*\.\s*"?([a-z_][a-z0-9_]*)"?|(?!"?[a-z_][a-z0-9_]*"?\s*\.)"?([a-z_][a-z0-9_]*)"?)/gi;
 for (const file of collectSqlFiles("supabase/migrations")) {
   const sql = fs.readFileSync(file, "utf8");
-  for (const match of sql.matchAll(declaration)) declared.add(match[1].toLowerCase());
+  for (const match of sql.matchAll(declaration)) declared.add((match[1] || match[2]).toLowerCase());
 }
 
 const missing = [...referenced.keys()].filter((name) => !declared.has(name.toLowerCase()));
