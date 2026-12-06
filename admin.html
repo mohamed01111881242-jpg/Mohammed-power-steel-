@@ -283,7 +283,7 @@ footer{color:#819087}
    </form>
    <div id="adminCourierInviteResult" class="notice hidden" aria-live="polite"></div>
   </div>
-  <div class="exec-panel"><h4>تحديد / تجديد نقطة بداية المندوب</h4>
+  <div class="exec-panel" id="adminCourierSingleStartLegacy" style="display:none"><h4>تحديد / تجديد نقطة بداية المندوب</h4>
    <form id="adminCourierStartForm" class="formgrid">
     <div class="field full"><label for="adminCourierStartUser">المندوب</label><select id="adminCourierStartUser" required><option value="">اختر المندوب</option></select></div>
     <div class="field"><label for="adminCourierStartLabel">اسم نقطة البداية</label><input id="adminCourierStartLabel" maxlength="120" placeholder="مثال: مقر الشركة / نقطة التجمع" required></div>
@@ -313,6 +313,12 @@ footer{color:#819087}
   <div class="field"><label>أدوات الرسم</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-light" id="adminCourierZoneDrawStart">ابدأ رسم نطاق</button><button type="button" class="btn-light" id="adminCourierZoneUndo" disabled>تراجع عن آخر نقطة</button><button type="button" id="adminCourierZoneSave" disabled>حفظ النطاق</button></div></div>
  </div>
  <p class="muted">اضغط على الخريطة لتحديد زوايا المنطقة بالترتيب، ثم اضغط «حفظ النطاق». ارسم حدود الشوارع أو الحي بدقة؛ تحتاج 3 نقاط على الأقل لإغلاق المنطقة.</p>
+<form id="adminCourierZoneWeeklyForm" class="formgrid" style="margin:14px 0;padding:14px;background:#f6faf7;border:1px solid var(--line);border-radius:12px">
+ <div class="field"><label for="adminCourierZoneWeeklyTime">بداية الوردية للمجموعة</label><input id="adminCourierZoneWeeklyTime" type="time" value="09:00" required></div>
+ <div class="field"><label for="adminCourierZoneWeeklyLabel">اسم منطقة بداية العمل</label><input id="adminCourierZoneWeeklyLabel" maxlength="120" placeholder="مثال: نطاق تشغيل شرق القاهرة" required></div>
+ <div class="field full"><button type="submit">تكليف كل أفراد المجموعة وتجديد الأسبوع</button></div>
+ <p class="muted" style="grid-column:1/-1;margin:0">يتم تطبيق جدول السبعة أيام وإشعار كل مندوب. الحضور يُقبل من أي نطاق نشط مرسوم للمجموعة.</p>
+</form>
  <div id="adminCourierZoneMap" style="height:430px;min-height:300px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#edf3ef;direction:ltr"><div class="empty">اختر مجموعة لفتح الخريطة.</div></div>
  <div id="adminCourierZoneList" class="list" style="margin-top:12px"><div class="empty">لا توجد مجموعات محملة.</div></div>
  <div id="adminCourierZoneMessage" class="notice hidden" aria-live="polite"></div>
