@@ -12,6 +12,7 @@ on:
       - "bus-admin.html"
       - "city-admin.html"
       - "app.html"
+      - "supervisor.html"
       - "customer-workspace.js"
       - "*.js"
       - "maaref-temp-courier.js"
