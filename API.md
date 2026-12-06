@@ -2,7 +2,9 @@
 
 ## Bus routes: outbound and return pairs
 
-Migration: `20261206111051_bus_route_outbound_return_pairing.sql`
+Migrations:
+- `20261206111051_bus_route_outbound_return_pairing.sql`
+- `20261206111249_snapshot_bus_trip_direction_label.sql`
 
 ### `public.bus_routes` additions
 - `route_group_name text`: shared public/admin grouping name for the two directions of a route.
@@ -31,4 +33,4 @@ Migration: `20261206111051_bus_route_outbound_return_pairing.sql`
 - These are route planning instructions only. Exact stop names, map coordinates, fare rules, and segment prices must be supplied and approved in the admin panel before a route is activated.
 
 ## Existing route booking APIs
-The route stop, segment fare, capacity and waitlist RPCs are defined in the corresponding timestamped SQL migrations under `supabase/migrations/`. This file should be updated whenever a public RPC or database contract changes.
+New trips snapshot the route group and direction into `bus_trips.route_label` (e.g. `مجموعة الخط · ذهاب · اسم المسار`) so customers can distinguish outbound and return trips. The route stop, segment fare, capacity and waitlist RPCs are defined in the corresponding timestamped SQL migrations under `supabase/migrations/`. This file should be updated whenever a public RPC or database contract changes.
