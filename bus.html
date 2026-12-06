@@ -108,7 +108,7 @@ function stopGps(){if(driverWatch!==null){navigator.geolocation.clearWatch(drive
 async function subscribeLive(){if(channel)db.removeChannel(channel);channel=db.channel('maaref-bus-live').on('postgres_changes',{event:'*',schema:'public',table:'bus_trips'},()=>{refreshCustomer();refreshDriver();}).on('postgres_changes',{event:'*',schema:'public',table:'bus_bookings'},()=>{refreshCustomer();refreshDriver();}).subscribe();}
 $('refreshTrips').onclick=refreshCustomer;
 db.auth.getSession().then(({data})=>{if(data.session?.user)boot(data.session.user);});
-db.auth.onAuthStateChange((_,s)=>{if(s?.user&&!user)boot(s.user);else if(!s?.user)location.reload();});
+db.auth.onAuthStateChange((_,s)=>{if(s?.user&&!user)boot(s.user);else if(!s?.user&&user){user=null;location.reload();}});
 setInterval(()=>{if(user){refreshCustomer();if(roleMode==='driver')refreshDriver();}},12000);
 window.addEventListener('beforeunload',stopGps);
 </script>
