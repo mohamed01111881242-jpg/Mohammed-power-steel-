@@ -94,13 +94,14 @@ begin
  if found and v_existing.is_active and (v_existing.route_name is distinct from trim(p_route_name) or v_existing.description is distinct from nullif(trim(coalesce(p_description,'')),'')) then
   raise exception 'أوقف الخط أولًا قبل تعديل اسمه أو وصفه';
  end if;
+ -- This save RPC never activates or deactivates. Only bus_admin_set_route_active can change activation state.
  insert into public.bus_routes(fare_rule_id,service_area,route_name,description,is_active,created_by)
- values(p_fare_rule_id,v_fare.service_area,trim(p_route_name),nullif(trim(coalesce(p_description,'')),''),coalesce(p_is_active,true),auth.uid())
- on conflict(fare_rule_id) do update set service_area=excluded.service_area,route_name=excluded.route_name,description=excluded.description,is_active=excluded.is_active,updated_at=now()
+ values(p_fare_rule_id,v_fare.service_area,trim(p_route_name),nullif(trim(coalesce(p_description,'')),''),false,auth.uid())
+ on conflict(fare_rule_id) do update set service_area=excluded.service_area,route_name=excluded.route_name,description=excluded.description,updated_at=now()
  returning id into v_id;
  update public.bus_fare_rules set route_label=trim(p_route_name),updated_at=now(),updated_by=auth.uid() where id=p_fare_rule_id;
  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
- values(auth.uid(),'bus.route_saved','bus_route',v_id,jsonb_build_object('fare_rule_id',p_fare_rule_id,'route_name',p_route_name,'is_active',p_is_active));
+ values(auth.uid(),'bus.route_saved','bus_route',v_id,jsonb_build_object('fare_rule_id',p_fare_rule_id,'route_name',p_route_name));
  return v_id;
 end;$function$;
 
