@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><title>معارف | باصات العبور الجديدة</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--g:#176b4a;--d:#102f24;--bg:#f3f7f4;--ink:#193328;--muted:#6c7d73;--line:#dfe9e2;--gold:#d7ad59}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input,select{font:inherit}button{border:0;border-radius:11px;padding:11px 15px;background:var(--g);color:#fff;font-weight:800;cursor:pointer;min-height:42px}button:disabled{opacity:.5;cursor:not-allowed}.light{background:#e8f2ec;color:var(--g)}.danger{background:#a43c35}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{background:linear-gradient(120deg,#102f24,#24734e);color:#fff;padding:18px 0}.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:22px;font-weight:900}.brand small{display:block;font-size:11px;color:#d5e8dc;font-weight:400}.top a{color:#fff}.hero{margin:18px 0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}.hero h1{margin:0 0 6px;font-size:clamp(23px,4vw,32px)}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0;box-shadow:0 7px 20px #102f2408}.field{display:grid;gap:5px;margin:9px 0}.field label{font-size:13px;font-weight:700}.field input,.field select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.tabs button{background:#e8f2ec;color:var(--g)}.tabs button.active{background:var(--g);color:#fff}.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:14px;align-items:start}.map{height:480px;border-radius:15px;border:1px solid var(--line);overflow:hidden;background:#e6eee9}.list{display:grid;gap:10px}.bus-card{border:1px solid var(--line);border-radius:14px;padding:13px;background:#fff}.bus-card.selected{border:2px solid var(--g);background:#f5fbf7}.bus-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.pill{display:inline-block;background:#e7f2eb;color:var(--g);border-radius:30px;padding:3px 9px;font-size:11px;font-weight:800}.status{padding:11px;border-radius:11px;background:#fff7e7;border:1px solid #eddfbb;margin:10px 0;font-size:13px}.hidden{display:none!important}.auth{max-width:520px;margin:30px auto}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wait{font-weight:800;color:#9a6b20}.seat-big{font-size:25px;font-weight:900;color:var(--g)}.booking{border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}.footer{text-align:center;padding:24px;color:var(--muted);font-size:12px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.map{height:390px}.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 20px)}.hero{padding:14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap toprow"><div class="brand">🚌 معارف | باصات العبور الجديدة<small>احجز مقعدك وتابع العربية لحظة بلحظة</small></div><div class="row"><a href="./customer.html">سوق معارف</a><button id="signOut" class="light hidden">خروج</button></div></div></header>
+<main class="wrap">
+<section id="authPanel" class="card auth">
+<h2>الدخول إلى خدمة الباصات</h2><p class="muted">استخدم حساب معارف الحالي، أو أنشئ حسابًا جديدًا للبدء.</p>
+<div class="tabs"><button type="button" class="active" id="loginTab">دخول</button><button type="button" id="signupTab">حساب جديد</button></div>
+<form id="authForm">
+<div class="field hidden" id="nameWrap"><label>الاسم الكامل</label><input id="authName" autocomplete="name"></div>
+<div class="field hidden" id="phoneWrap"><label>رقم الهاتف</label><input id="authPhone" inputmode="tel"></div>
+<div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="username" required></div>
+<div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div>
+<button id="authSubmit" type="submit">دخول</button><div id="authStatus" class="status">سجّل الدخول لعرض الرحلات المتاحة.</div>
+</form></section>
+
+<section id="appPanel" class="hidden">
+<div class="hero"><h1>المواصلات الذكية في العبور الجديدة</h1><p class="muted">اعرف الباصات المتاحة، احجز مقعدك، وخليك متابع مكان العربية ونقطة استلامك.</p>
+<div class="tabs"><button type="button" id="customerTab" class="active">حجز مقعد</button><button type="button" id="driverTab">أنا سائق</button></div>
+</div>
+<section id="customerPanel">
+<div class="layout">
+<div class="card"><div class="bus-head"><div><h3>خريطة الباصات ونقاط الاستلام</h3><div class="muted">اضغط على الخريطة لتحديد مكان انتظارك، أو استخدم موقعي الحالي.</div></div><button type="button" class="light" id="locatePickup">موقعي الحالي</button></div><div id="busMapCustomer" class="map"></div><div id="pickupStatus" class="status">حدد نقطة الاستلام على الخريطة قبل الحجز.</div><div id="myBooking"></div></div>
+<div class="card"><div class="bus-head"><h3>العربيات المتاحة الآن</h3><button type="button" class="light" id="refreshTrips">تحديث</button></div><div id="tripList" class="list"><div class="muted">جارٍ تحميل الرحلات...</div></div></div>
+</div>
+</section>
+
+<section id="driverPanel" class="hidden">
+<div class="grid">
+<div class="card"><h3>ملف السائق والعربية</h3><div id="driverProfileStatus" class="status">جارٍ تحميل بيانات السائق...</div>
+<form id="driverForm">
+<div class="field"><label>اسم السائق</label><input id="driverName" required minlength="3"></div>
+<div class="field"><label>رقم الهاتف</label><input id="driverPhone" required inputmode="tel"></div>
+<div class="field"><label>نوع العربية</label><select id="vehicleType"><option>ميكروباص</option><option>ميني باص</option><option>أتوبيس</option><option>سيارة 7 راكب</option></select></div>
+<div class="field"><label>رقم اللوحة</label><input id="plateNumber" required></div>
+<div class="field"><label>لون العربية</label><input id="vehicleColor"></div>
+<div class="field"><label>عدد المقاعد الإجمالي</label><input id="vehicleSeats" type="number" min="1" max="50" required></div>
+<div class="field"><label>منطقة التشغيل</label><select id="serviceArea"><option>العبور الجديدة</option><option>العبور</option><option>الشروق</option><option>بدر</option><option>السلام</option><option>مدينة نصر</option><option>القاهرة الكبرى</option></select></div>
+<button type="submit">حفظ بيانات السائق</button>
+</form></div>
+<div class="card"><h3>فتح رحلة واستقبال الحجوزات</h3><p class="muted">عند فتح الرحلة يبدأ ظهور عربيتك للعملاء. يجب السماح بالموقع طوال الرحلة.</p>
+<div class="field"><label>خط السير أو الوجهة (اختياري)</label><input id="routeLabel" placeholder="مثال: الحي الثالث ← محطة العبور"></div>
+<button type="button" id="startTrip" disabled>افتح الرحلة واستقبل الركاب</button>
+<button type="button" id="endTrip" class="danger hidden">إنهاء الرحلة</button>
+<div id="driverTripStatus" class="status">اعتمد بيانات السائق أولًا لفتح رحلة.</div>
+<div class="seat-big" id="driverSeats">—</div><div class="muted">مقاعد متاحة حاليًا</div>
+</div></div>
+<div class="layout" style="margin-top:14px">
+<div class="card"><h3>خريطة الركاب المنتظرين</h3><p class="muted">كل علامة توضح موقع الراكب، وعدد المقاعد، ومدة انتظاره.</p><div id="busMapDriver" class="map"></div></div>
+<div class="card"><h3>قائمة الركاب والحجوزات</h3><div id="driverBookings" class="list"><div class="muted">لا توجد رحلة نشطة.</div></div></div>
+</div>
+</section>
+</section>
+</main>
+<footer class="footer">معارف — تنقّل أسهل داخل العبور الجديدة والمناطق المحيطة.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+let user=null,authMode='login',roleMode='customer',driverProfile=null,activeTrip=null,pickup=null,customerMap=null,driverMap=null,driverWatch=null,lastSentAt=0,lastSentPoint=null,channel=null;
+const center=[30.206,31.481];
+function msg(id,text,bad=false){$(id).textContent=text;$(id).style.background=bad?'#fff0ed':'#fff7e7';}
+function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function showAuth(mode){authMode=mode;$('loginTab').classList.toggle('active',mode==='login');$('signupTab').classList.toggle('active',mode==='signup');$('nameWrap').classList.toggle('hidden',mode!=='signup');$('phoneWrap').classList.toggle('hidden',mode!=='signup');$('authSubmit').textContent=mode==='login'?'دخول':'إنشاء الحساب';}
+$('loginTab').onclick=()=>showAuth('login');$('signupTab').onclick=()=>showAuth('signup');
+$('authForm').onsubmit=async e=>{e.preventDefault();$('authSubmit').disabled=true;try{let r;if(authMode==='login'){r=await db.auth.signInWithPassword({email:$('authEmail').value.trim(),password:$('authPassword').value});}else{r=await db.auth.signUp({email:$('authEmail').value.trim(),password:$('authPassword').value,options:{data:{full_name:$('authName').value.trim(),phone:$('authPhone').value.trim()}}});}if(r.error)throw r.error;if(authMode==='signup'&&!r.data.session){msg('authStatus','تم إنشاء الحساب. افتح بريدك لتأكيده ثم سجّل الدخول.');return;}await boot(r.data.user||r.data.session?.user);}catch(e){msg('authStatus',e.message||'تعذر إتمام الدخول',true);}finally{$('authSubmit').disabled=false;}};
+$('signOut').onclick=async()=>{await db.auth.signOut();location.reload();};
+$('customerTab').onclick=()=>switchRole('customer');$('driverTab').onclick=()=>switchRole('driver');
+function switchRole(r){roleMode=r;$('customerTab').classList.toggle('active',r==='customer');$('driverTab').classList.toggle('active',r==='driver');$('customerPanel').classList.toggle('hidden',r!=='customer');$('driverPanel').classList.toggle('hidden',r!=='driver');if(r==='customer'){setTimeout(()=>customerMap?.invalidateSize(),100);refreshCustomer();}else{setTimeout(()=>driverMap?.invalidateSize(),100);refreshDriver();}}
+function makeMap(id){const m=L.map(id).setView(center,13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);return m;}
+function marker(map,lat,lng,label,kind='bus'){const icon=L.divIcon({className:'',html:'<div style="width:34px;height:34px;border:3px solid #fff;border-radius:50%;background:'+(kind==='rider'?'#d7ad59':'#176b4a')+';box-shadow:0 3px 12px #0005;display:grid;place-items:center;color:white;font-size:17px">'+(kind==='rider'?'👤':'🚌')+'</div>',iconSize:[34,34],iconAnchor:[17,17]});return L.marker([lat,lng],{icon}).addTo(map).bindPopup(label);}
+function ensureMaps(){if(!customerMap){customerMap=makeMap('busMapCustomer');customerMap.on('click',e=>{pickup={lat:e.latlng.lat,lng:e.latlng.lng};$('pickupStatus').textContent='تم تحديد نقطة انتظارك على الخريطة.';drawCustomerMap(lastTrips);});}if(!driverMap)driverMap=makeMap('busMapDriver');}
+let lastTrips=[];
+async function boot(u){user=u;$('authPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('signOut').classList.remove('hidden');ensureMaps();await loadProfile();await refreshCustomer();await refreshDriver();subscribeLive();if(location.hash==='#driver')switchRole('driver');}
+async function loadProfile(){const {data,error}=await db.from('bus_driver_profiles').select('*').eq('user_id',user.id).maybeSingle();if(error)console.warn(error);driverProfile=data||null;if(driverProfile){$('driverName').value=driverProfile.full_name||'';$('driverPhone').value=driverProfile.phone||'';$('vehicleType').value=driverProfile.vehicle_type||'ميكروباص';$('plateNumber').value=driverProfile.plate_number||'';$('vehicleColor').value=driverProfile.vehicle_color||'';$('vehicleSeats').value=driverProfile.vehicle_seats||'';$('serviceArea').value=driverProfile.service_area||'العبور الجديدة';msg('driverProfileStatus',driverProfile.approval_status==='approved'?'حسابك معتمد. يمكنك فتح الرحلات.':driverProfile.approval_status==='pending'?'بياناتك تحت مراجعة الإدارة.':'حالة حسابك: '+driverProfile.approval_status,driverProfile.approval_status!=='approved');$('startTrip').disabled=driverProfile.approval_status!=='approved'||!driverProfile.is_active;}else{msg('driverProfileStatus','سجّل بياناتك مرة واحدة، ثم انتظر اعتماد الإدارة.');$('startTrip').disabled=true;}}
+$('driverForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {data,error}=await db.rpc('bus_register_driver',{p_full_name:$('driverName').value.trim(),p_phone:$('driverPhone').value.trim(),p_vehicle_type:$('vehicleType').value,p_plate_number:$('plateNumber').value.trim(),p_vehicle_color:$('vehicleColor').value.trim(),p_vehicle_seats:Number($('vehicleSeats').value),p_service_area:$('serviceArea').value});if(error)throw error;msg('driverProfileStatus',data.message);await loadProfile();}catch(e){msg('driverProfileStatus',e.message,true);}finally{b.disabled=false;}};
+async function refreshCustomer(){if(!user)return;const {data,error}=await db.from('bus_trips').select('*').in('status',['open','full']).order('opened_at',{ascending:false});if(error){$('tripList').textContent='تعذر تحميل الرحلات: '+error.message;return;}lastTrips=data||[];renderTrips();drawCustomerMap(lastTrips);const {data:mine}=await db.from('bus_bookings').select('*').eq('customer_id',user.id).in('status',['confirmed','boarded']).order('created_at',{ascending:false}).limit(1);renderMyBooking(mine?.[0]||null);}
+function renderTrips(){const host=$('tripList');if(!lastTrips.length){host.innerHTML='<div class="status">لا توجد عربيات مفتوحة الآن. ارجع للتحديث بعد قليل.</div>';return;}host.innerHTML=lastTrips.map(t=>'<article class="bus-card '+(selectedTrip===t.id?'selected':'')+'"><div class="bus-head"><strong>🚌 '+safe(t.vehicle_type)+' · '+safe(t.driver_name)+'</strong><span class="pill">'+(t.status==='full'?'اكتملت المقاعد':'متاح للحجز')+'</span></div><p class="muted">اللوحة: '+safe(t.plate_number)+' · '+safe(t.service_area)+'</p><p>'+safe(t.route_label||'خط سير يحدده السائق')+'</p><div class="seat-big">'+t.available_seats+' / '+t.total_seats+' <small class="muted">مقعد متاح</small></div><button type="button" '+(t.status!=='open'?'disabled':'')+' onclick="chooseTrip(\''+t.id+'\')">اختيار وحجز</button></article>').join('');}
+let selectedTrip=null,busMarkers=[];
+window.chooseTrip=id=>{selectedTrip=id;renderTrips();const t=lastTrips.find(x=>x.id===id);if(t?.current_lat!=null){customerMap.setView([t.current_lat,t.current_lng],15);drawCustomerMap(lastTrips);}if(!pickup){msg('pickupStatus','حدد نقطة انتظارك بالضغط على الخريطة أو اضغط موقعي الحالي.');}else bookSelected();};
+function drawCustomerMap(trips){if(!customerMap)return;busMarkers.forEach(m=>m.remove());busMarkers=[];(trips||[]).forEach(t=>{if(t.current_lat!=null&&t.current_lng!=null){const age=t.location_updated_at?Math.max(0,Math.round((Date.now()-new Date(t.location_updated_at))/1000)):null;busMarkers.push(marker(customerMap,t.current_lat,t.current_lng,'<b>'+safe(t.driver_name)+'</b><br>'+safe(t.plate_number)+'<br>المقاعد: '+t.available_seats+'<br>'+(age!==null?'آخر تحديث منذ '+age+' ثانية':'لا يوجد تحديث حديث')));}});if(pickup){busMarkers.push(marker(customerMap,pickup.lat,pickup.lng,'نقطة انتظارك','rider'));}}
+$('locatePickup').onclick=()=>{navigator.geolocation.getCurrentPosition(p=>{pickup={lat:p.coords.latitude,lng:p.coords.longitude};customerMap.setView([pickup.lat,pickup.lng],16);msg('pickupStatus','تم تحديد موقعك الحالي كنقطة انتظار.');drawCustomerMap(lastTrips);if(selectedTrip)bookSelected();},e=>msg('pickupStatus','تعذر تحديد موقعك: '+e.message,true),{enableHighAccuracy:true,timeout:15000});};
+async function bookSelected(){const t=lastTrips.find(x=>x.id===selectedTrip);if(!t||!pickup){msg('pickupStatus','اختر عربية وحدد مكان انتظارك أولًا.');return;}const seats=Number(prompt('معاك كام راكب شامل أنت؟','1')||0);if(!Number.isInteger(seats)||seats<1||seats>8)return;try{const {data,error}=await db.rpc('bus_book_seats',{p_trip_id:t.id,p_seats_count:seats,p_pickup_lat:pickup.lat,p_pickup_lng:pickup.lng,p_pickup_label:'نقطة انتظار محددة على الخريطة'});if(error)throw error;msg('pickupStatus',data.message);await refreshCustomer();}catch(e){msg('pickupStatus',e.message,true);await refreshCustomer();}}
+function renderMyBooking(b){const host=$('myBooking');if(!b){host.innerHTML='';return;}const trip=lastTrips.find(t=>t.id===b.trip_id);host.innerHTML='<div class="booking"><strong>حجزك النشط</strong><p>عدد المقاعد: '+b.seats_count+' · الحالة: '+(b.status==='boarded'?'تم الصعود':'في انتظار وصول العربية')+'</p><p class="muted">نقطة انتظارك: '+safe(b.pickup_label)+'</p><button type="button" class="danger" onclick="cancelBusBooking(\''+b.id+'\')">إلغاء الحجز</button><p class="muted">تابع موقع العربية على الخريطة أعلاه.</p></div>';if(trip?.current_lat!=null){customerMap.setView([trip.current_lat,trip.current_lng],15);}}
+window.cancelBusBooking=async id=>{if(!confirm('تأكيد إلغاء الحجز؟'))return;const {error}=await db.rpc('bus_cancel_booking',{p_booking_id:id});if(error)alert(error.message);await refreshCustomer();};
+async function refreshDriver(){if(!user)return;await loadProfile();const {data:trip}=await db.from('bus_trips').select('*').eq('driver_id',user.id).in('status',['open','full']).maybeSingle();activeTrip=trip||null;$('endTrip').classList.toggle('hidden',!activeTrip);$('startTrip').classList.toggle('hidden',!!activeTrip);$('driverSeats').textContent=activeTrip?activeTrip.available_seats+' / '+activeTrip.total_seats:'—';msg('driverTripStatus',activeTrip?'رحلتك مفتوحة الآن وتظهر للعملاء. آخر تحديث للموقع: '+(activeTrip.location_updated_at?new Date(activeTrip.location_updated_at).toLocaleTimeString('ar-EG'):'لم يصل بعد'):'لا توجد رحلة مفتوحة.');if(activeTrip){startGps();await refreshBookings();}else{stopGps();$('driverBookings').innerHTML='<div class="muted">لا توجد رحلة نشطة.</div>';}}
+async function refreshBookings(){if(!activeTrip)return;const {data,error}=await db.from('bus_bookings').select('*').eq('trip_id',activeTrip.id).in('status',['confirmed','boarded','no_show']).order('requested_at',{ascending:true});if(error){$('driverBookings').textContent=error.message;return;}const rows=data||[];$('driverBookings').innerHTML=rows.map(b=>{const mins=Math.max(0,Math.floor((Date.now()-new Date(b.requested_at).getTime())/60000));return '<article class="booking"><div class="bus-head"><strong>'+safe(b.customer_name)+'</strong><span class="pill">'+(b.status==='boarded'?'صعد':b.status==='no_show'?'لم يحضر':'ينتظر')+'</span></div><p>عدد المقاعد: '+b.seats_count+' · <span class="wait">منتظر منذ '+mins+' دقيقة</span></p><p class="muted">'+safe(b.pickup_label)+' · '+safe(b.customer_phone||'')+'</p>'+(b.status==='confirmed'?'<div class="row"><button type="button" onclick="setBusBooking(\''+b.id+'\',\'boarded\')">تأكيد الصعود</button><button type="button" class="light" onclick="setBusBooking(\''+b.id+'\',\'no_show\')">لم يحضر</button><button type="button" class="danger" onclick="cancelBusBooking(\''+b.id+'\')">إلغاء</button></div>':'')+'</article>';}).join('')||'<div class="muted">لم يحجز أحد حتى الآن.</div>';drawDriverMap(rows);}
+let riderMarkers=[];
+function drawDriverMap(rows){if(!driverMap)return;riderMarkers.forEach(m=>m.remove());riderMarkers=[];(rows||[]).filter(b=>b.status==='confirmed').forEach(b=>{riderMarkers.push(marker(driverMap,b.pickup_lat,b.pickup_lng,'<b>'+safe(b.customer_name)+'</b><br>'+b.seats_count+' مقعد<br>انتظار: '+Math.max(0,Math.floor((Date.now()-new Date(b.requested_at))/60000))+' دقيقة','rider'));});if(activeTrip?.current_lat!=null)driverMap.setView([activeTrip.current_lat,activeTrip.current_lng],14);}
+window.setBusBooking=async(id,status)=>{const {error}=await db.rpc('bus_set_booking_status',{p_booking_id:id,p_status:status});if(error)alert(error.message);await refreshDriver();};
+$('startTrip').onclick=()=>navigator.geolocation.getCurrentPosition(async p=>{try{const {data,error}=await db.rpc('bus_start_trip',{p_lat:p.coords.latitude,p_lng:p.coords.longitude,p_accuracy_m:p.coords.accuracy,p_route_label:$('routeLabel').value.trim()});if(error)throw error;await refreshDriver();switchRole('driver');}catch(e){msg('driverTripStatus',e.message,true);}},e=>msg('driverTripStatus','فعّل الموقع واسمح للتطبيق باستخدام GPS: '+e.message,true),{enableHighAccuracy:true,timeout:15000});
+$('endTrip').onclick=async()=>{if(!activeTrip||!confirm('إنهاء الرحلة؟ يجب معالجة كل الحجوزات المعلقة أولًا.'))return;const {error}=await db.rpc('bus_end_trip',{p_trip_id:activeTrip.id});if(error){msg('driverTripStatus',error.message,true);return;}stopGps();await refreshDriver();};
+function startGps(){if(driverWatch!==null||!activeTrip)return;driverWatch=navigator.geolocation.watchPosition(async p=>{const point={lat:p.coords.latitude,lng:p.coords.longitude};const now=Date.now();if(now-lastSentAt<5000&&lastSentPoint&&Math.abs(point.lat-lastSentPoint.lat)+Math.abs(point.lng-lastSentPoint.lng)<0.00008)return;lastSentAt=now;lastSentPoint=point;const {error}=await db.rpc('bus_update_driver_location',{p_trip_id:activeTrip.id,p_lat:point.lat,p_lng:point.lng,p_accuracy_m:p.coords.accuracy});if(error)console.warn(error);await refreshCustomer();},e=>msg('driverTripStatus','مشاركة الموقع توقفت: '+e.message,true),{enableHighAccuracy:true,maximumAge:5000,timeout:20000});}
+function stopGps(){if(driverWatch!==null){navigator.geolocation.clearWatch(driverWatch);driverWatch=null;}}
+async function subscribeLive(){if(channel)db.removeChannel(channel);channel=db.channel('maaref-bus-live').on('postgres_changes',{event:'*',schema:'public',table:'bus_trips'},()=>{refreshCustomer();refreshDriver();}).on('postgres_changes',{event:'*',schema:'public',table:'bus_bookings'},()=>{refreshCustomer();refreshDriver();}).subscribe();}
+$('refreshTrips').onclick=refreshCustomer;
+db.auth.getSession().then(({data})=>{if(data.session?.user)boot(data.session.user);});
+db.auth.onAuthStateChange((_,s)=>{if(s?.user&&!user)boot(s.user);else if(!s?.user)location.reload();});
+setInterval(()=>{if(user){refreshCustomer();if(roleMode==='driver')refreshDriver();}},12000);
+window.addEventListener('beforeunload',stopGps);
+</script>
+</body></html>
