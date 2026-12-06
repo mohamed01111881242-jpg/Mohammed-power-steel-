@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10251f"><meta name="description" content="تطبيق مشرفي منصة معارف - صلاحيات حسب الدور المعتمد.">
+<link rel="manifest" href="./supervisor.webmanifest"><link rel="icon" href="./supervisor-icon.svg" type="image/svg+xml">
+<title>معارف | تطبيق المشرفين</title>
+<style>
+:root{--dark:#10251f;--green:#176b4a;--gold:#d5a94e;--bg:#f3f7f4;--ink:#17251f;--muted:#6b7a72;--line:#e1e9e4;--white:#fff;--red:#a43c35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;background:var(--green);color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.top{background:linear-gradient(115deg,#10251f,#1c6448);color:#fff;padding:17px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5}.brand{font-size:21px;font-weight:900}.brand small{display:block;color:#d4e8dc;font-size:11px;font-weight:400}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.top-actions button{background:#ffffff18;border:1px solid #ffffff40}.wrap{max-width:1180px;margin:auto;padding:20px}.auth{max-width:480px;margin:32px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:23px;box-shadow:0 12px 35px #10251f0d}.auth h1{margin:0 0 5px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;font-weight:700}.field input{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fbfdfb;outline-color:var(--green)}.auth-switch{display:flex;gap:8px;margin:12px 0}.auth-switch button{flex:1;background:#e8f2ec;color:var(--green)}.auth-switch button.active{background:var(--green);color:#fff}.status{margin:12px 0;padding:11px 13px;border-radius:11px;background:#eef5f0;color:#285b42;font-size:13px}.status.error{background:#fff0ed;color:#9b3029}.hero{background:linear-gradient(115deg,#10251f,#1c6448);color:#fff;padding:24px;border-radius:19px;margin-bottom:17px}.hero h1{margin:0 0 4px;font-size:clamp(22px,4vw,31px)}.hero p{margin:0;color:#d4e8dc}.stats,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin:15px 0}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}.stat{font-size:26px;font-weight:900;color:var(--green)}.card h3{margin:0 0 5px;font-size:16px}.module{display:flex;flex-direction:column;gap:8px;min-height:165px}.module .ico{font-size:24px}.module button{margin-top:auto;align-self:flex-start}.pill{display:inline-flex;padding:3px 9px;border-radius:20px;background:#e8f2ec;color:var(--green);font-size:11px;font-weight:800}.pill.gold{background:#fff5df;color:#8a641b}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.permission-list{display:flex;flex-wrap:wrap;gap:7px}.permission-list span{font-size:12px;background:#edf3ef;border-radius:9px;padding:6px 9px}.notice{background:#fff7e7;border:1px solid #f1dfb8;border-radius:13px;padding:14px;color:#75571e}.module-view{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:15px}.module-view a{color:var(--green);font-weight:800}.bottom{padding:20px 0;color:var(--muted);font-size:12px;text-align:center}.danger{background:#fff0ed;color:var(--red)}@media(max-width:650px){.top{padding:13px}.wrap{padding:13px}.top-actions button{padding:8px 10px;font-size:12px}.auth{margin:20px 0;padding:18px}.hero{padding:18px}.cards,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:390px){.cards,.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">معارف | المشرفين<small>مركز الإدارة حسب الدور والصلاحيات</small></div><div class="top-actions"><button id="installBtn" class="hidden" type="button">تثبيت التطبيق</button><button id="refreshBtn" class="hidden" type="button">تحديث الصلاحيات</button><button id="logoutBtn" class="hidden" type="button">خروج</button></div></header>
+<main class="wrap">
+<section id="authPanel" class="auth">
+<h1>بوابة المشرفين</h1><p class="muted">سجّل حسابك أولًا. لا تختار دورك بنفسك؛ إدارة المنصة تعتمد حسابك وتحدد صلاحياتك.</p>
+<div class="auth-switch"><button id="loginTab" class="active" type="button">تسجيل الدخول</button><button id="registerTab" type="button">إنشاء حساب مشرف</button></div>
+<form id="authForm">
+<div id="nameField" class="field hidden"><label for="fullName">الاسم بالكامل</label><input id="fullName" autocomplete="name" maxlength="100" placeholder="اسم المشرف"></div>
+<div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required placeholder="name@example.com"></div>
+<div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل"></div>
+<div id="authStatus" class="status" role="status">الاتصال الآمن جاهز. سجّل الدخول أو أنشئ حسابًا جديدًا.</div>
+<button id="authSubmit" type="submit" style="width:100%">دخول إلى التطبيق</button>
+</form></section>
+<section id="pendingPanel" class="auth hidden"><h1 id="pendingTitle">حسابك قيد المراجعة</h1><p id="pendingText" class="muted">تم تسجيل الحساب. انتظر اعتماد المالك وتحديد دورك.</p><div class="notice">لأمان المنصة، التسجيل لا يمنح أي صلاحيات تلقائيًا. المالك فقط هو من يحدد القسم ومستوى الوصول.</div><button id="pendingRefresh" type="button" style="margin-top:14px">التحقق من الاعتماد</button></section>
+<section id="appPanel" class="hidden">
+<div class="hero"><div class="section-head"><div><h1 id="welcomeTitle">مركز المشرف</h1><p id="roleSubtitle">يتم تحميل دورك وصلاحياتك المعتمدة...</p></div><span id="roleBadge" class="pill gold">التحقق من الدور</span></div></div>
+<div class="stats">
+<div class="card"><div class="muted">حالة الحساب</div><div id="accountState" class="stat">نشط</div></div>
+<div class="card"><div class="muted">الأقسام المتاحة</div><div id="moduleCount" class="stat">0</div></div>
+<div class="card"><div class="muted">الصلاحيات المعتمدة</div><div id="permissionCount" class="stat">0</div></div>
+</div>
+<div class="section-head"><h2>أقسام عملك</h2><span class="muted">الأقسام الظاهرة تتحدد تلقائيًا من حسابك</span></div>
+<div id="moduleCards" class="cards"></div>
+<div id="moduleView" class="module-view hidden"></div>
+<div class="card"><div class="section-head"><h3>صلاحيات الحساب</h3><span class="pill">قراءة من قاعدة البيانات</span></div><div id="permissionList" class="permission-list"></div></div>
+</section>
+<div class="bottom">معارف — صلاحيات الخادم هي المرجع النهائي. إخفاء أي قسم في الواجهة ليس بديلًا عن التحقق الأمني داخل قاعدة البيانات.</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const $=s=>document.querySelector(s);
+const permissionLabels={
+'users.read':'عرض المستخدمين','users.review':'مراجعة المستخدمين','organizations.read':'عرض الأنشطة','organizations.moderate':'إدارة الأنشطة والتوثيق',
+'requests.read':'عرض الطلبات','requests.review':'مراجعة الطلبات','subscriptions.read':'عرض الاشتراكات','subscriptions.manage':'إدارة الاشتراكات',
+'finance.read':'عرض التقارير المالية','finance.manage':'إدارة الحركات المالية','delivery.read':'عرض التوصيل','delivery.manage':'إدارة التوصيل',
+'ai.read':'عرض الذكاء الاصطناعي','ai.manage':'إدارة الذكاء الاصطناعي','reports.read':'عرض التقارير','settings.read':'عرض الإعدادات',
+'transport.read':'عرض المواصلات والباصات','transport.manage':'إدارة المواصلات والباصات','city.read':'عرض نبض المدينة','city.manage':'إدارة خدمات المدينة',
+'support.read':'عرض الدعم والشكاوى','support.manage':'إدارة الدعم والشكاوى','safety.read':'عرض السلامة والاستغاثات','safety.manage':'إدارة السلامة والاستغاثات',
+'couriers.read':'عرض المندوبين','couriers.manage':'إدارة المندوبين'
+};
+const modules=[
+{id:'users',title:'المستخدمون',icon:'👥',read:'users.read',manage:'users.review',desc:'مراجعة حسابات العملاء والمستخدمين'},
+{id:'organizations',title:'الشركات والأنشطة',icon:'🏢',read:'organizations.read',manage:'organizations.moderate',desc:'متابعة الأنشطة والتوثيق والإشراف'},
+{id:'requests',title:'الطلبات والعروض',icon:'📋',read:'requests.read',manage:'requests.review',desc:'متابعة الطلبات ومراجعتها'},
+{id:'subscriptions',title:'الاشتراكات',icon:'🧾',read:'subscriptions.read',manage:'subscriptions.manage',desc:'متابعة الاشتراكات وحالات التجديد'},
+{id:'finance',title:'المالية',icon:'💳',read:'finance.read',manage:'finance.manage',desc:'التقارير المالية ومراجعة الحركات'},
+{id:'delivery',title:'التوصيل',icon:'📦',read:'delivery.read',manage:'delivery.manage',desc:'متابعة عمليات وشركات التوصيل'},
+{id:'couriers',title:'المندوبون',icon:'🛵',read:'couriers.read',manage:'couriers.manage',desc:'متابعة المندوبين والمهام والمحافظ'},
+{id:'transport',title:'المواصلات والباصات',icon:'🚌',read:'transport.read',manage:'transport.manage',desc:'إدارة السائقين والرحلات والشكاوى',href:'./bus-admin.html'},
+{id:'city',title:'نبض المدينة',icon:'🏙️',read:'city.read',manage:'city.manage',desc:'طلبات المدينة ومقدمو الخدمات',href:'./city-admin.html'},
+{id:'support',title:'الدعم والشكاوى',icon:'💬',read:'support.read',manage:'support.manage',desc:'محادثات الدعم ومتابعة الشكاوى'},
+{id:'safety',title:'السلامة والاستغاثات',icon:'🆘',read:'safety.read',manage:'safety.manage',desc:'متابعة البلاغات والحالات العاجلة'},
+{id:'ai',title:'الذكاء الاصطناعي',icon:'🤖',read:'ai.read',manage:'ai.manage',desc:'مراقبة المساعد والتفاوض الذكي'},
+{id:'reports',title:'التقارير',icon:'📊',read:'reports.read',desc:'مؤشرات الأداء والتقارير'},
+{id:'settings',title:'إعدادات العرض',icon:'⚙️',read:'settings.read',desc:'إعدادات القسم المسموح لك بها'}
+];
+let authMode='login',currentUser=null,currentAccess=null,installPrompt=null;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function status(msg,error=false){const el=$('#authStatus');if(!el)return;el.textContent=msg;el.classList.toggle('error',error);}
+function setMode(mode){authMode=mode;$('#loginTab').classList.toggle('active',mode==='login');$('#registerTab').classList.toggle('active',mode==='register');$('#nameField').classList.toggle('hidden',mode!=='register');$('#authSubmit').textContent=mode==='register'?'إنشاء الحساب':'دخول إلى التطبيق';$('#password').autocomplete=mode==='register'?'new-password':'current-password';status(mode==='register'?'أنشئ حسابك بالبريد الإلكتروني وكلمة مرور. سيتم اعتماد الدور لاحقًا من المالك.':'أدخل بيانات حسابك المعتمد.');}
+async function ensureProfile(user,fullName=''){if(!user||!db)return;const name=fullName||user.user_metadata?.full_name||user.email?.split('@')[0]||'مشرف';const {error}=await db.from('profiles').upsert({id:user.id,full_name:name},{onConflict:'id'});if(error)console.warn('Supervisor profile:',error.message);}
+async function submitAuth(e){e.preventDefault();if(!db){status('الاتصال بقاعدة البيانات غير متاح. حدّث الصفحة وحاول مرة أخرى.',true);return;}const b=$('#authSubmit');b.disabled=true;try{const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(authMode==='register'){const fullName=$('#fullName').value.trim();if(fullName.length<2){status('اكتب الاسم بالكامل.',true);return;}const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});if(error)throw error;if(data.session&&data.user){await ensureProfile(data.user,fullName);await loadAccess(data.user);}else{status('تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم ارجع وسجّل الدخول. بعد ذلك ينتظر الحساب اعتماد المالك وتحديد الدور.');}}else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await ensureProfile(data.user);await loadAccess(data.user);}}catch(err){status('تعذر إتمام العملية: '+(err?.message||String(err)),true);}finally{b.disabled=false;}}
+function showOnly(id){['authPanel','pendingPanel','appPanel'].forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));$('#logoutBtn').classList.toggle('hidden',id==='authPanel');$('#refreshBtn').classList.toggle('hidden',id==='authPanel');}
+function roleName(access){const p=access.permissions||[];if(access.status==='owner')return'مالك المنصة';const roles=[];if(p.includes('couriers.read')||p.includes('delivery.read'))roles.push('مشرف المندوبين والتوصيل');if(p.includes('transport.read'))roles.push('مشرف المواصلات والباصات');if(p.includes('city.read'))roles.push('مشرف نبض المدينة');if(p.includes('support.read'))roles.push('مشرف الدعم والشكاوى');if(p.includes('safety.read'))roles.push('مسؤول السلامة والاستغاثات');if(p.includes('finance.read'))roles.push('مشرف المالية');if(p.includes('users.read')||p.includes('organizations.read')||p.includes('requests.read'))roles.push('مشرف العمليات');if(p.includes('reports.read'))roles.push('مراقب التقارير');return roles.join(' + ')||'مشرف بصلاحيات مخصصة';}
+function renderModules(access){const p=access.permissions||[];const allowed=modules.filter(m=>access.status==='owner'||p.includes(m.read)||p.includes(m.manage));$('#moduleCount').textContent=allowed.length;$('#permissionCount').textContent=p.length;$('#moduleCards').innerHTML=allowed.map(m=>'<article class="card module"><div class="ico">'+m.icon+'</div><h3>'+esc(m.title)+'</h3><div class="muted">'+esc(m.desc)+'</div><div><span class="pill">'+(access.status==='owner'||p.includes(m.manage)?'قراءة وإدارة':'قراءة فقط')+'</span></div><button type="button" data-module="'+m.id+'">'+(m.href?'فتح لوحة القسم':'عرض صلاحياتي')+'</button></article>').join('')||'<div class="notice">لم يتم منحك أقسامًا بعد. تواصل مع مالك المنصة لتحديد الدور.</div>';$('#permissionList').innerHTML=p.map(x=>'<span>'+esc(permissionLabels[x]||x)+'</span>').join('')||'<span>لا توجد صلاحيات مضافة</span>';$('#moduleCards').querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>openModule(b.dataset.module)));}
+function openModule(id){const m=modules.find(x=>x.id===id);if(!m)return;if(m.href){window.location.href=m.href;return;}const p=currentAccess?.permissions||[];const canRead=currentAccess?.status==='owner'||p.includes(m.read)||p.includes(m.manage);const canManage=currentAccess?.status==='owner'||p.includes(m.manage);$('#moduleView').classList.remove('hidden');$('#moduleView').innerHTML='<div class="section-head"><h3>'+m.icon+' '+esc(m.title)+'</h3><span class="pill">'+(canManage?'إدارة ومشاهدة':'مشاهدة فقط')+'</span></div><p>'+esc(m.desc)+'</p><div class="permission-list"><span>'+esc(permissionLabels[m.read]||m.read)+'</span>'+(m.manage?'<span>'+esc(permissionLabels[m.manage]||m.manage)+'</span>':'')+'</div><div class="notice" style="margin-top:14px">تم التحقق من صلاحية هذا القسم من قاعدة البيانات. واجهة التشغيل التفصيلية لهذا القسم يجري ربطها تدريجيًا؛ لن تظهر أدوات تعديل غير معتمدة.</div>';$('#moduleView').scrollIntoView({behavior:'smooth',block:'start'});}
+async function loadAccess(user){if(!db||!user)return;currentUser=user;status('جارٍ التحقق من الدور والصلاحيات من قاعدة البيانات...');const {data,error}=await db.rpc('get_my_platform_staff_access');if(error){status('تعذر قراءة الصلاحيات: '+error.message,true);showOnly('authPanel');return;}currentAccess=data||{status:'pending',permissions:[]};if(currentAccess.status==='pending'){showOnly('pendingPanel');$('#pendingTitle').textContent='حسابك في انتظار الاعتماد';$('#pendingText').textContent='الحساب مسجل، لكن المالك لم يحدد لك دورًا بعد. لن تظهر أدوات الإدارة قبل الاعتماد.';return;}if(currentAccess.status==='inactive'){showOnly('pendingPanel');$('#pendingTitle').textContent='الحساب موقوف مؤقتًا';$('#pendingText').textContent='تم إيقاف صلاحيات هذا الحساب من إدارة المنصة. تواصل مع المالك.';return;}if(!['active','owner'].includes(currentAccess.status)){showOnly('authPanel');status('تعذر التحقق من حالة الحساب.',true);return;}showOnly('appPanel');$('#welcomeTitle').textContent='أهلًا '+(currentAccess.full_name||'بك');$('#roleSubtitle').textContent=roleName(currentAccess)+' — الأقسام المتاحة تظهر حسب صلاحياتك';$('#roleBadge').textContent=roleName(currentAccess);$('#accountState').textContent='نشط';renderModules(currentAccess);}
+async function refreshAccess(){if(!db)return;const {data,error}=await db.auth.getUser();if(error||!data.user){showOnly('authPanel');return;}await loadAccess(data.user);}
+$('#loginTab').addEventListener('click',()=>setMode('login'));$('#registerTab').addEventListener('click',()=>setMode('register'));$('#authForm').addEventListener('submit',submitAuth);$('#refreshBtn').addEventListener('click',refreshAccess);$('#pendingRefresh').addEventListener('click',refreshAccess);$('#logoutBtn').addEventListener('click',async()=>{await db?.auth.signOut();currentUser=null;currentAccess=null;showOnly('authPanel');setMode('login');});
+db?.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(session?.user)loadAccess(session.user);else if(event==='SIGNED_OUT')showOnly('authPanel');},0);});
+(async()=>{if(!db){status('تعذر تحميل الاتصال السحابي.',true);return;}const {data}=await db.auth.getSession();if(data.session?.user)await loadAccess(data.session.user);else showOnly('authPanel');})();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('#installBtn').classList.remove('hidden');});
+$('#installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#installBtn').classList.add('hidden');});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./supervisor-sw.js').catch(err=>console.warn('PWA worker:',err));
+</script>
+</body></html>
