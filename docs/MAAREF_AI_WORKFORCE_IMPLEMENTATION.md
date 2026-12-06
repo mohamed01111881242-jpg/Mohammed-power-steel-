@@ -3,6 +3,12 @@
 ## Scope
 Internal Maaref operations only. Initial team: executive lead, customer care, sales/subscriptions, marketing, finance, delivery/bus operations, technical support, data quality/analysis, and data-entry specialist.
 
+## Free-work branch safety rules
+- Active no-cost work branch: `feature/maaref-ai-workforce-free`.
+- Do not create a Supabase paid development branch, apply SQL, deploy Edge Functions, add paid AI provider keys, or merge into production without a separate explicit owner approval.
+- Frontend preview uses local browser storage for demo chat/meetings. Authentication is read-only against the existing owner membership; no production table writes are made by this page.
+- Employee keys are aligned with the SQL seed keys (`customer_care`, `operations`, `technical_support`, `data_analyst`, `data_entry`) to prevent future integration mismatches.
+
 ## Current branch deliverable
 - Arabic RTL workforce workspace with responsive employee cards and animated avatars.
 - Individual employee chat window and team meeting participant selector.
@@ -43,5 +49,10 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Audit events are written for every sensitive action.
 - No secret/service-role key appears in frontend assets or repository history.
 
+## Remaining integration checks before any paid/live activation
+- Confirm the exact published site origin before changing the Edge Function CORS allow-list; the current hard-coded origin must not be assumed correct.
+- Confirm the Supabase Edge Function runtime environment variable names against the deployed project before deployment.
+- Add an owner-only integration test plan and validate every schema column against the Edge Function queries.
+
 ## Honest current status
-This PR now contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and end-to-end/browser tests remain outstanding.
+The free-work branch contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and end-to-end/browser tests remain outstanding.
