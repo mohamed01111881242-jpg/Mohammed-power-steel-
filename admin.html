@@ -1699,11 +1699,23 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
    return '<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong>'+escHtml(g.group_name)+'</strong><p class="muted">'+(g.courier_source==='company'?'شركة: '+escHtml(g.organization_name||''):'مندوبو معارف الأحرار')+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).length+' نطاق</p><p class="muted">الأعضاء: '+(g.members||[]).map(m=>escHtml(m.display_name)).join('، ')+'</p><p class="muted">تغطية المجموعة الآن: '+inside.length+'/'+Number(g.member_count||0)+' داخل المناطق · '+available+' متاح · '+busy+' عليه مهام</p></div><button type="button" class="btn-light" data-zone-group-open="'+escHtml(g.group_id)+'">فتح المجموعة على الخريطة</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'+(g.zones||[]).map(z=>'<span class="pill">'+escHtml(z.name)+' · '+(z.is_active?'نشط':'متوقف')+' <button type="button" class="btn-light" style="padding:2px 7px;font-size:10px" data-zone-toggle="'+escHtml(z.id)+'" data-active="'+String(z.is_active)+'">'+(z.is_active?'إيقاف':'تفعيل')+'</button></span>').join('')+'</div></article>';
   }).join('')||'<div class="empty">أنشئ أول مجموعة مناديب لبدء رسم المناطق.</div>';
  }
+ function addGroupLiveCourierMarkers(group){
+  if(!group||!zoneMapLayer)return;
+  const ids=new Set((group.members||[]).map(m=>m.user_id));
+  livePoints.filter(p=>ids.has(p.user_id)).forEach(p=>{
+   const lat=Number(p.latitude),lng=Number(p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+   const color=Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
+   L.circleMarker([lat,lng],{radius:7,color,fillColor:color,fillOpacity:.95,weight:2})
+    .bindPopup('<strong>'+escHtml(p.display_name||p.email)+'</strong><br>'+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0))
+    .addTo(zoneMapLayer);
+  });
+ }
  function redrawCourierZoneDraft(){
   if(!zoneMapLayer)return;
   zoneMapLayer.clearLayers();
   const g=zoneGroups.find(x=>x.group_id===byId('adminCourierZoneGroupSelect')?.value);
   (g?.zones||[]).filter(z=>z.is_active).forEach(z=>{const pts=(z.coordinates||[]).map(p=>[Number(p[1]),Number(p[0])]);if(pts.length>=3)L.polygon(pts,{color:z.color||'#2563eb',weight:3,fillOpacity:.13}).bindTooltip(z.name).addTo(zoneMapLayer);});
+  addGroupLiveCourierMarkers(g);
   zoneDraftPoints.forEach(p=>L.circleMarker(p,{radius:5,color:'#dc2626',fillColor:'#fff',fillOpacity:1}).addTo(zoneMapLayer));
   if(zoneDraftPoints.length>=3)L.polygon(zoneDraftPoints,{color:'#dc2626',dashArray:'6 5',fillOpacity:.12}).addTo(zoneMapLayer);
   else if(zoneDraftPoints.length>=2)L.polyline(zoneDraftPoints,{color:'#dc2626',dashArray:'6 5'}).addTo(zoneMapLayer);
