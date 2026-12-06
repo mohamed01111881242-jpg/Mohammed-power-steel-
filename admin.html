@@ -303,7 +303,7 @@ footer{color:#819087}
   <div class="field"><label for="adminCourierZoneGroupName">اسم مجموعة المندوبين</label><input id="adminCourierZoneGroupName" maxlength="100" placeholder="مثال: مجموعة شرق القاهرة" required></div>
   <div class="field"><label for="adminCourierZoneSource">نوع المجموعة</label><select id="adminCourierZoneSource"><option value="platform">مندوبو معارف الأحرار</option><option value="company">مندوبو شركة توصيل</option></select></div>
   <div class="field" id="adminCourierZoneCompanyWrap" style="display:none"><label for="adminCourierZoneCompany">شركة التوصيل</label><select id="adminCourierZoneCompany"><option value="">اختر الشركة</option></select></div>
-  <div class="field full"><label for="adminCourierZoneMembers">أعضاء المجموعة — يمكنك اختيار أكثر من مندوب</label><select id="adminCourierZoneMembers" multiple size="5" style="min-height:130px"></select><small class="muted">استخدم Ctrl أو الضغط المطول لاختيار أكثر من اسم.</small></div>
+  <div class="field full"><label for="adminCourierZoneMembers">أعضاء المجموعة — يمكنك اختيار أكثر من مندوب</label><div id="adminCourierZoneMembers" class="list" style="max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px"><div class="empty">اختر نوع المجموعة والشركة أولًا.</div></div><small class="muted">ضع علامة أمام كل مندوب تريد إضافته للمجموعة.</small></div>
   <div class="field full"><button type="submit">إنشاء مجموعة وربط المندوبين</button></div>
  </form>
  <div class="divider"></div>
@@ -1714,7 +1714,7 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  function fillCourierZoneMembers(){
   const source=byId('adminCourierZoneSource').value,org=byId('adminCourierZoneCompany').value;
   const eligible=couriers.filter(x=>source==='platform'?x.courier_type==='free':x.courier_type==='company'&&x.organization_id===org);
-  byId('adminCourierZoneMembers').innerHTML=eligible.map(x=>'<option value="'+escHtml(x.user_id)+'">'+escHtml(x.display_name||x.email)+'</option>').join('');
+  byId('adminCourierZoneMembers').innerHTML=eligible.map(x=>'<label style="display:flex;align-items:center;gap:9px;padding:7px;border-bottom:1px solid var(--line);font-weight:500"><input type="checkbox" value="'+escHtml(x.user_id)+'" style="width:18px;height:18px"> <span>'+escHtml(x.display_name||x.email)+'</span></label>').join('')||'<div class="empty">لا يوجد مندوبون مسجلون ضمن الاختيار الحالي.</div>';
  }
 
  async function loadAdminCourierStartTools(){
@@ -1777,11 +1777,11 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  byId('adminCourierZoneSource')?.addEventListener('change',()=>{byId('adminCourierZoneCompanyWrap').style.display=byId('adminCourierZoneSource').value==='company'?'block':'none';fillCourierZoneMembers();});
  byId('adminCourierZoneCompany')?.addEventListener('change',fillCourierZoneMembers);
  byId('adminCourierZoneGroupForm')?.addEventListener('submit',async e=>{
-  e.preventDefault();const source=byId('adminCourierZoneSource').value,org=source==='company'?byId('adminCourierZoneCompany').value:null,members=Array.from(byId('adminCourierZoneMembers').selectedOptions).map(x=>x.value);
+  e.preventDefault();const source=byId('adminCourierZoneSource').value,org=source==='company'?byId('adminCourierZoneCompany').value:null,members=Array.from(byId('adminCourierZoneMembers').querySelectorAll('input[type=checkbox]:checked')).map(x=>x.value);
   if(source==='company'&&!org){alert('اختر شركة التوصيل أولًا.');return;}if(!members.length){alert('اختر مندوبًا واحدًا على الأقل.');return;}
   const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
   try{const {data,error}=await adminDb.rpc('admin_save_courier_zone_group',{p_name:byId('adminCourierZoneGroupName').value.trim(),p_source:source,p_organization_id:org,p_description:'',p_member_ids:members});if(error)throw error;
-   byId('adminCourierZoneGroupName').value='';byId('adminCourierZoneMembers').selectedIndex=-1;await loadCourierZoneGroups();byId('adminCourierZoneGroupSelect').value=data;await ensureCourierZoneMap();renderSelectedCourierZoneGroup();alert('تم إنشاء المجموعة وربط '+members.length+' مندوب. ارسم الآن أول نطاق لها.');
+   byId('adminCourierZoneGroupName').value='';byId('adminCourierZoneMembers').querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);await loadCourierZoneGroups();byId('adminCourierZoneGroupSelect').value=data;await ensureCourierZoneMap();renderSelectedCourierZoneGroup();alert('تم إنشاء المجموعة وربط '+members.length+' مندوب. ارسم الآن أول نطاق لها.');
   }catch(err){alert('تعذر إنشاء المجموعة: '+(err?.message||String(err)));}finally{b.disabled=false;}
  });
  byId('adminCourierZoneGroupSelect')?.addEventListener('change',async()=>{try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}});
