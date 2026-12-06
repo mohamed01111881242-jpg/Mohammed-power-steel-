@@ -1,0 +1,16 @@
+{
+  "id": "./supervisor.html",
+  "name": "معارف | تطبيق المشرفين",
+  "short_name": "معارف مشرفين",
+  "description": "تطبيق إدارة ومتابعة مشرفي منصة معارف حسب الصلاحيات المعتمدة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./supervisor.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f4",
+  "theme_color": "#10251f",
+  "icons": [
+    {"src":"./supervisor-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
+  ]
+}
