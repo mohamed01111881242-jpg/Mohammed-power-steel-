@@ -1,0 +1,1 @@
+drop function if exists public.bus_start_trip(double precision,double precision,double precision,text,integer);
