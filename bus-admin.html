@@ -24,6 +24,13 @@
 <main class="wrap">
 <section id="auth" class="card auth"><h2>دخول الإدارة</h2><form id="login"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" value="mohamed01111881242@gmail.com" readonly></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" required></div><button>دخول</button><div id="authStatus" class="status">الدخول لحساب مالك المنصة فقط.</div></form></section>
 <section id="dashboard" class="hidden">
+<section class="card" id="busLaunchReadiness" style="border:1px solid #cfe4d5;background:linear-gradient(120deg,#f5fbf7,#fff);margin:14px 0">
+<div class="row" style="justify-content:space-between;align-items:flex-start"><div><strong style="font-size:17px">🚦 جاهزية التشغيل والاستلام</strong><div class="muted">متابعة متطلبات إطلاق الخطوط قبل استقبال حجوزات حقيقية.</div></div><span id="busReadinessBadge" class="pill">جارٍ الفحص...</span></div>
+<div id="busReadinessSummary" class="status">جارٍ مراجعة الخطوط والمحطات والتعريفات والسائقين...</div>
+<div id="busReadinessItems" class="grid"></div>
+<div class="row" style="margin-top:10px"><a href="./bus-routes-admin.html" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#176b4a;color:#fff;text-decoration:none;font-weight:800">إعداد خطوط السير والمحطات والأسعار ←</a><a href="#busDriverRewardsAdmin" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#e8f2ec;color:#176b4a;text-decoration:none;font-weight:800">إعداد السائقين والحوافز</a></div>
+</section>
+
 <div class="grid"><div class="card"><div class="muted">السائقون المسجلون</div><div class="stat" id="driverCount">0</div></div><div class="card"><div class="muted">بانتظار الاعتماد</div><div class="stat" id="pendingCount">0</div></div><div class="card"><div class="muted">رحلات نشطة</div><div class="stat" id="tripCount">0</div></div><div class="card"><div class="muted">حجوزات مؤكدة</div><div class="stat" id="bookingCount">0</div></div></div>
 <div class="layout"><section class="card"><div class="row"><h3>السائقون وطلبات الاعتماد</h3><button class="light" id="refresh">تحديث</button></div><div id="drivers" class="list"></div></section><section class="card"><h3>خريطة العربيات العاملة</h3><div id="adminBusMap" class="map"></div><div class="muted">يظهر موقع آخر تحديث لكل رحلة نشطة.</div></section></div>
 <section class="card"><h3>💰 إدارة تعريفات المسارات</h3><p class="muted">الإدارة تنشئ التعريفة المرجعية لكل نوع عربية ومنطقة. السعر النهائي للراكب يُحدد من أسعار كل جزء بين محطتين في صفحة إدارة خطوط السير.</p>
@@ -64,13 +71,38 @@ function say(t,bad=false){$('authStatus').textContent=t;$('authStatus').style.ba
 function initMap(){if(map)return;map=L.map('adminBusMap').setView([30.206,31.481],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}
 $('login').onsubmit=async e=>{e.preventDefault();try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;await boot(data.user);}catch(e){say(e.message,true);}};
 async function boot(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data:canRead,error:readError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.read'});if(readError||!canRead){say('هذا الحساب لا يملك صلاحية عرض إدارة الباصات.',true);await db.auth.signOut();return;}const {data:canManage,error:manageError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.manage'});window.canManageBus=!manageError&&!!canManage;if(!window.canManageBus){$('fareForm').classList.add('hidden');$('fareReset').classList.add('hidden');$('busWalletPaymentForm').classList.add('hidden');$('saveBusWalletCommission').classList.add('hidden');$('busWalletCommission').disabled=true;$('saveBusDriverRewards').classList.add('hidden');$('busPointsPerTrip').disabled=true;$('busSilverPoints').disabled=true;$('busGoldPoints').disabled=true;say('وضع المشاهدة فقط: لا تملك صلاحية تعديل السائقين أو الأسعار أو البلاغات.');}$('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');initMap();await refresh();if(channel)db.removeChannel(channel);channel=db.channel('bus-admin-live').on('postgres_changes',{event:'*',schema:'public',table:'bus_trips'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_bookings'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_driver_profiles'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_trip_cases'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_fare_rules'},refresh).subscribe();}
+async function refreshBusReadiness(drivers,trips){
+ const tasks=await Promise.all([
+  db.from('bus_routes').select('id',{count:'exact',head:true}).eq('is_active',true),
+  db.from('bus_route_stops').select('id',{count:'exact',head:true}).eq('is_active',true),
+  db.from('bus_route_segment_fares').select('id',{count:'exact',head:true}),
+  db.from('bus_fare_rules').select('id',{count:'exact',head:true}).eq('is_active',true)
+ ]);
+ const labels=['الخطوط النشطة','المحطات النشطة','أسعار المحطات المعتمدة','التعريفات المرجعية'];
+ const values=tasks.map(x=>x.count??0);
+ const errors=tasks.filter(x=>x.error);
+ const checks=[
+  {ok:values[0]>0,label:'إضافة خط سير ذهاب وعودة واعتماده'},
+  {ok:values[1]>=2,label:'تسجيل محطتين نشطتين على الأقل'},
+  {ok:values[2]>0,label:'اعتماد سعر واحد على الأقل بين محطتين'},
+  {ok:values[3]>0,label:'إعداد تعريفة مرجعية نشطة'}
+ ];
+ const ready=checks.every(x=>x.ok);
+ $('busReadinessBadge').textContent=errors.length?'تعذر إكمال الفحص':ready?'البيانات الأساسية جاهزة':'الإعداد مطلوب قبل التشغيل';
+ $('busReadinessBadge').style.background=ready?'#e4f4e9':'#fff1d9';
+ $('busReadinessSummary').textContent=errors.length?'تعذر قراءة بعض بيانات الجاهزية. راجع صلاحيات قاعدة البيانات ثم أعد التحديث.':ready?'تم إعداد أساسيات الخطوط والتسعير. يلزم بعدها اختبار حجز حقيقي مع سائق وإدارة قبل استقبال الجمهور.':'لا تبدأ استقبال حجوزات عامة قبل استكمال البيانات الناقصة. الأسعار والمحطات لا تُنشأ تلقائيًا حتى لا يظهر للعميل سعر أو موقع غير معتمد.';
+ $('busReadinessItems').innerHTML=labels.map((label,i)=>'<div class="item"><div class="muted">'+label+'</div><div class="stat">'+values[i]+'</div></div>').join('')+
+  checks.map(x=>'<div class="item"><strong>'+(x.ok?'✓ ':'○ ')+safe(x.label)+'</strong><div class="muted">'+(x.ok?'مكتمل':'مطلوب')+'</div></div>').join('')+
+  '<div class="item"><div class="muted">السائقون المسجلون</div><div class="stat">'+drivers.length+'</div></div><div class="item"><div class="muted">الرحلات النشطة</div><div class="stat">'+trips.length+'</div></div>';
+}
+
 async function refresh(){
  const {data:drivers,error}=await db.rpc('bus_admin_list_drivers');if(error){say(error.message,true);return;}
  const d=drivers||[];$('driverCount').textContent=d.length;$('pendingCount').textContent=d.filter(x=>x.approval_status==='pending').length;
  $('drivers').innerHTML=d.map(x=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+safe(x.full_name)+'</strong><span class="muted">'+safe(x.approval_status)+'</span></div><p>'+safe(x.phone)+' · '+safe(x.vehicle_type)+' · '+safe(x.plate_number)+' · '+x.vehicle_seats+' مقعد</p><p class="muted">منطقة التشغيل: '+safe(x.service_area)+'</p><div class="row">'+(window.canManageBus?((x.approval_status!=='approved'?'<button data-driver-id="'+x.user_id+'" data-driver-status="approved">اعتماد السائق</button>':'')+(x.approval_status!=='rejected'?'<button class="light" data-driver-id="'+x.user_id+'" data-driver-status="rejected">رفض</button>':'')+(x.approval_status!=='suspended'?'<button class="danger" data-driver-id="'+x.user_id+'" data-driver-status="suspended">إيقاف</button>':'')):'<span class="muted">عرض فقط</span>')+'</div></article>').join('')||'<div class="status">لا يوجد سائقون مسجلون بعد.</div>';
  $('drivers').querySelectorAll('[data-driver-id]').forEach(b=>b.onclick=()=>setDriver(b.dataset.driverId,b.dataset.driverStatus));
  const {data:trips}=await db.from('bus_trips').select('*').in('status',['open','full']).order('opened_at',{ascending:false});const ts=trips||[];$('tripCount').textContent=ts.length;
- const {data:bookings}=await db.from('bus_bookings').select('*').in('status',['confirmed','boarded']);const bs=bookings||[];$('bookingCount').textContent=bs.filter(b=>b.status==='confirmed').length;
+ const {data:bookings}=await db.from('bus_bookings').select('*').in('status',['confirmed','boarded']);const bs=bookings||[];await refreshBusReadiness(d,ts);$('bookingCount').textContent=bs.filter(b=>b.status==='confirmed').length;
  $('trips').innerHTML=ts.map(t=>{const riders=bs.filter(b=>b.trip_id===t.id);return '<article class="item"><div class="row" style="justify-content:space-between"><strong>🚌 '+safe(t.driver_name)+' · '+safe(t.plate_number)+'</strong><span class="muted">'+(t.status==='full'?'مكتمل':'مفتوح')+'</span></div><p>'+safe(t.service_area)+' · '+safe(t.route_label||'بدون خط سير محدد')+'</p><p>المقاعد المتاحة: '+t.available_seats+'/'+t.total_seats+' · الركاب: '+riders.length+'</p><p><strong>السعر المرجعي: '+(t.fare_per_seat==null?'غير محدد':Number(t.fare_per_seat).toFixed(2)+' جنيه للمقعد')+'</strong> · رسوم الحجز '+Number(t.booking_fee||0).toFixed(2)+' جنيه</p><p class="muted">آخر موقع: '+(t.location_updated_at?new Date(t.location_updated_at).toLocaleString('ar-EG'):'غير متاح')+'</p></article>';}).join('')||'<div class="status">لا توجد رحلات نشطة حاليًا.</div>';
  map.eachLayer(l=>{if(l instanceof L.Marker)map.removeLayer(l);});ts.filter(t=>t.current_lat!=null&&t.current_lng!=null).forEach(t=>L.marker([t.current_lat,t.current_lng]).addTo(map).bindPopup('<b>'+safe(t.driver_name)+'</b><br>'+safe(t.plate_number)+'<br>المتاح '+t.available_seats+' مقعد'));if(ts.length&&ts[0].current_lat!=null)map.setView([ts[0].current_lat,ts[0].current_lng],12);setTimeout(()=>map.invalidateSize(),80);
  const {data:rules}=await db.rpc('bus_admin_list_fare_rules');window.busFareRules=rules||[];
