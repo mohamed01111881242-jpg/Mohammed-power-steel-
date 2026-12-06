@@ -1,0 +1,34 @@
+# API and database notes
+
+## Bus routes: outbound and return pairs
+
+Migration: `20261206111051_bus_route_outbound_return_pairing.sql`
+
+### `public.bus_routes` additions
+- `route_group_name text`: shared public/admin grouping name for the two directions of a route.
+- `direction text`: `outbound` or `return`; defaults to `outbound` for existing rows.
+- `paired_route_id uuid`: optional self-reference to the opposite-direction route.
+
+### RPC
+`public.bus_admin_set_route_direction(p_route_id uuid, p_route_group_name text, p_direction text, p_paired_route_id uuid default null) returns boolean`
+
+- Requires `transport.manage`.
+- Saves the route group and direction.
+- If a paired route is supplied, verifies it is a different route, in the same service area and route group, and in the opposite direction; then writes the reciprocal pair reference.
+- Does not create stops, fare rules, or prices. Those remain separately configured by the administrator.
+
+### Admin workflow
+1. Create the outbound route using its own fare rule and route name.
+2. Create the return route using its own fare rule and route name.
+3. Give both routes the same route group name.
+4. Set one direction to `outbound` and the other to `return`.
+5. Pair the second route with the first; the database writes the reciprocal link.
+6. Configure each direction's stops and segment fares independently. Return stops must be entered in reverse travel order.
+
+### Planned Obour route groups (not activated automatically)
+- New Obour: Youth Point → Obour 2 → Obour 3 → New Obour, District 16; add individual boarding/alighting stops inside each broad area.
+- Old Obour: Youth Point → District 1; additional separate route groups can connect District 1 → District 2 and onward. Each has its own return direction.
+- These are route planning instructions only. Exact stop names, map coordinates, fare rules, and segment prices must be supplied and approved in the admin panel before a route is activated.
+
+## Existing route booking APIs
+The route stop, segment fare, capacity and waitlist RPCs are defined in the corresponding timestamped SQL migrations under `supabase/migrations/`. This file should be updated whenever a public RPC or database contract changes.
