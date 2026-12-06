@@ -13,7 +13,7 @@ const pages = [
 const referenced = new Map();
 for (const file of pages) {
   const source = fs.readFileSync(file, "utf8");
-  for (const match of source.matchAll(/\\.rpc\\(\\s*["']([^"']+)["']/g)) {
+  for (const match of source.matchAll(/\.rpc\(\s*["']([^"']+)["']/g)) {
     const name = match[1];
     if (!referenced.has(name)) referenced.set(name, new Set());
     referenced.get(name).add(file);
@@ -29,7 +29,7 @@ function collectSqlFiles(directory) {
 }
 
 const declared = new Set();
-const declaration = /\\bcreate\\s+(?:or\\s+replace\\s+)?function\\s+(?:(?:"?public"?)\\s*\\.\\s*)?"?([a-z_][a-z0-9_]*)"?/gi;
+const declaration = /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:(?:"?public"?)\s*\.\s*)?"?([a-z_][a-z0-9_]*)"?/gi;
 for (const file of collectSqlFiles("supabase/migrations")) {
   const sql = fs.readFileSync(file, "utf8");
   for (const match of sql.matchAll(declaration)) declared.add(match[1].toLowerCase());
@@ -39,9 +39,9 @@ const missing = [...referenced.keys()].filter((name) => !declared.has(name.toLow
 if (missing.length) {
   console.error("Frontend RPCs missing from SQL migrations:");
   for (const name of missing.sort()) {
-    console.error(`- ${name} (used by ${[...referenced.get(name)].join(", ")})`);
+    console.error("- " + name + " (used by " + [...referenced.get(name)].join(", ") + ")");
   }
   process.exit(1);
 }
 
-console.log(`Frontend RPC references OK: ${referenced.size} functions are declared in SQL migrations across ${pages.length} pages.`);
+console.log("Frontend RPC references OK: " + referenced.size + " functions are declared in SQL migrations across " + pages.length + " pages.");
