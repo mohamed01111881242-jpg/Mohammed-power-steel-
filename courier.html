@@ -245,6 +245,9 @@ footer{color:#819087}
  #courierOperations .courier-sections>section.courier-section-active{display:block!important}
  #courierMapPanel #courier-support{margin-top:10px!important}
 }
+
+/* MAAREF PREMIUM WORKSPACE */
+body{background:radial-gradient(ellipse at 85% 0%,#e8f3ec 0,transparent 35%),#f4f8f5}.wrap{max-width:1080px}header.top{background:linear-gradient(115deg,#102f24,#176b4a 70%,#25835e);border-radius:20px;padding:19px 22px;box-shadow:0 14px 32px #123b2c20}header.top h2{font-weight:900;letter-spacing:-.3px}.card{border-radius:18px;border-color:#e0eae3;box-shadow:0 8px 24px #123b2c0a;transition:box-shadow .18s,border-color .18s}.card:hover{border-color:#c9dfd1;box-shadow:0 12px 28px #123b2c12}.task{border-radius:16px}.notice{border-radius:13px}button{border-radius:11px;min-height:43px;transition:transform .18s,box-shadow .18s}button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 15px #123b2c18}.field input,.field select{border-radius:11px;min-height:44px;border-color:#dce7df}:where(a,button,input,select,textarea):focus-visible{outline:3px solid #d7ad5680;outline-offset:2px}@media(max-width:600px){header.top{padding:15px}.wrap{padding:12px}}
 </style>
 </head>
 <body><main class="wrap">
@@ -1364,6 +1367,7 @@ document.addEventListener('click',async e=>{
  const d=e.target.closest('[data-decision]');if(d)respond(d.dataset.id,d.dataset.decision);
  const n=e.target.closest('[data-next]');if(n)nextStatus(n.dataset.id,n.dataset.next);
 });
+function maarefAuthRedirect(){const current=new URL(location.href);if(current.protocol==='capacitor:'||['localhost','127.0.0.1'].includes(current.hostname)){return 'https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/courier.html';}current.hash='';return current.toString();}
 async function signUpCourier(){
  if(!db){authMsg('تعذر الاتصال بخدمة التسجيل. تحقق من الإنترنت ثم أعد المحاولة.',true);return;}
  const code=String($('#courierInviteCode')?.value||'').toUpperCase().replace(/\s+/g,'').trim();
@@ -1375,7 +1379,7 @@ async function signUpCourier(){
  if(password.length<8){authMsg('كلمة المرور يجب ألا تقل عن 8 أحرف.',true);return;}
  const button=$('#signUpCourier');button.disabled=true;button.textContent='جارٍ إنشاء الحساب...';
  try{
-  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:{phone:phone,account_type:'courier',courier_invite_code:code}}});
+  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:maarefAuthRedirect(),data:{phone:phone,account_type:'courier',courier_invite_code:code}}});
   if(error){authMsg('تعذر إنشاء الحساب: '+error.message,true);return;}
   if(data.session){user=data.session.user;$('#courierInviteCode').value='';authMsg('تم إنشاء حسابك وربط كود الدعوة بنجاح. جاري فتح تطبيق المندوب...');await loadOrgs();}
   else{authMsg('تم إنشاء الحساب بنجاح. افتح رسالة تأكيد البريد الإلكتروني ثم ارجع وسجّل الدخول بنفس البريد وكلمة المرور. كود الدعوة تم ربطه بالحساب.');}

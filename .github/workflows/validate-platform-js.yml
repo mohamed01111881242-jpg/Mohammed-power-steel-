@@ -36,6 +36,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate frontend RPC references against SQL migrations
+        run: node .github/scripts/validate-rpc-references.mjs
       - name: Check inline and standalone JavaScript syntax
         shell: bash
         run: |
