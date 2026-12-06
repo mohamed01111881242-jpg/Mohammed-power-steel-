@@ -6,7 +6,7 @@
 - إصلاح رابط تأكيد البريد في WebView/Android حتى لا يعود إلى localhost.
 - دمج توثيق API للخطوط والتفاوض.
 
-## تحقق آلي
+## تحسينات أمان إضافية\n- تم تثبيت `search_path = ''` لدوال SECURITY DEFINER التالية بعد التأكد من تأهيل مراجع الجداول والمخططات بالكامل: `list_available_temp_courier_bookings` و`admin_check_platform_permission` و`admin_list_temp_courier_bookings` و`list_my_temp_courier_bookings`.\n- تم التحقق من إعدادات الدوال مباشرة بعد تطبيق migrations على Supabase.\n- لا تزال فحوص Supabase تعرض تحذيرات أوسع تخص 219 دالة SECURITY DEFINER قابلة للتنفيذ من المستخدمين المسجلين؛ بعضها RPC مقصود ومحمّي بفحوص صلاحيات داخلية، ولا يجوز سحب صلاحياتها بالجملة قبل مراجعة كل دالة واعتماد صلاحيات واجهات التطبيق.\n\n## تحقق آلي
 - فحص JavaScript لنسخة التفاوض وحدها: نجح GitHub Actions run 522 على commit `dbff828a98fe84d0547f741abd366cfc88ecdda6`.
 - يجب إعادة تشغيل الفحص على فرع التجميع الحالي بعد هذا الدمج.
 - لم يُجرَ اختبار متصفح/Cloudflare runtime على النسخة المجمعة من هذه الأدوات.
