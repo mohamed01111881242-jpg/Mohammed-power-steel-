@@ -254,10 +254,15 @@ function renderTrips(){
   const isSelected=selectedTrip===t.id;
   const isFull=t.status==='full'||available===0;
   const status=isFull?'المقاعد ممتلئة حاليًا':'الحجز حسب محطات الرحلة';
+  const hasLocation=t.current_lat!==null&&t.current_lat!==undefined&&t.current_lng!==null&&t.current_lng!==undefined;
+  const updatedMs=t.location_updated_at?new Date(t.location_updated_at).getTime():NaN;
+  const ageSeconds=Number.isFinite(updatedMs)?Math.max(0,Math.floor((Date.now()-updatedMs)/1000)):null;
+  const locationText=!hasLocation?'📍 الموقع غير متاح حاليًا — لن نعرض مكانًا تقديريًا':ageSeconds===null?'📍 إحداثيات متاحة، لكن وقت آخر تحديث غير مسجل':ageSeconds<=45?'🟢 موقع العربية محدث منذ '+ageSeconds+' ثانية':'🟠 آخر موقع معروف منذ '+Math.floor(ageSeconds/60)+' دقيقة — قد لا يعكس مكانها الحالي';
   return '<article class="bus-card '+(isSelected?'selected':'')+'">'+
    (isSelected?'<div class="bus-card-selected-label">✓ العربية المختارة</div>':'')+
    '<div class="bus-head"><strong>🚌 '+safe(t.vehicle_type)+' · '+safe(t.driver_name)+'</strong><span class="pill">'+status+'</span></div>'+
    '<p class="muted">رقم العربية: '+safe(t.plate_number)+' · '+safe(t.service_area)+'</p>'+
+   '<p class="muted" aria-live="polite">'+safe(locationText)+'</p>'+
    '<div class="bus-card-route"><span class="bus-card-route-icon">🗺️</span><div><b>'+safe(t.route_label||'خط سير معتمد من معارف')+'</b><small>المحطات المتاحة والسعر بيتحددوا حسب الجزء اللي هتختاره</small></div></div>'+
    '<div class="bus-card-capacity"><div class="bus-card-capacity-top"><span>المقاعد المتاحة على الخط</span><strong>'+available+' من '+(total||'—')+'</strong></div><div class="bus-capacity-track" role="progressbar" aria-label="نسبة المقاعد المتاحة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'"><div class="bus-capacity-fill" style="width:'+percent+'%"></div></div></div>'+
    '<div class="bus-card-note">السعر النهائي ورسوم الحجز هتظهر بعد اختيار محطتي الركوب والنزول. عدد المقاعد الفعلي ممكن يختلف حسب الجزء المختار من الخط.</div>'+
