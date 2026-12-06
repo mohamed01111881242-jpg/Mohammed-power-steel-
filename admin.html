@@ -437,7 +437,7 @@ footer{color:#819087}
 </form><div id="financeFormStatus" class="muted"></div></div>
 <div class="exec-panel"><div class="section-head"><h3>آخر الحركات المالية</h3><span class="muted">يمكن إلغاء الحركة الخاطئة دون حذف أثرها</span></div><div id="financeEntriesList"><div class="empty">جارٍ تحميل السجل المالي...</div></div><div class="exec-panel" style="margin-top:14px"><div class="section-head"><h3>حصة معارف من خدمات التوصيل</h3><span class="pill">مراجعة مدير المنصة</span></div><p class="muted">تظهر حصة المنصة 5% بعد اكتمال التوصيل ومراجعة شركة التوصيل. اعتماد هذا القيد يثبت مستحقات المنصة في الدفتر المالي.</p><div id="platformDeliveryFees" class="list">جارٍ تحميل مستحقات التوصيل...</div></div></div>
 </div></section>
-<section class="page" id="settings"><div class="section-head"><h2>إعدادات وتحكم المالك</h2><button type="button" class="btn-light" id="refreshAdminAudit">تحديث سجل الإدارة</button></div><div class="card" style="margin-bottom:14px"><div class="section-head"><h3>إدارة المشرفين والصلاحيات</h3><button type="button" class="btn-light" id="refreshPlatformStaff">تحديث القائمة</button></div><p class="muted">أضف حسابًا مسجلًا بالفعل كمشرف، وحدد صلاحياته بدقة. صلاحيات المالك لا يمكن منحها من هذه الشاشة أو سحبها.</p><div class="formgrid"><div class="field full"><label>اختيار مستخدم مسجل</label><select id="platformStaffUser"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field full"><label>أو أدخل معرّف المستخدم UUID</label><input id="platformStaffUserId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></div><div class="field full"><label>صلاحيات المشرف</label><div class="formgrid" id="platformStaffPermissions">
+<section class="page" id="settings"><div class="section-head"><h2>إعدادات وتحكم المالك</h2><button type="button" class="btn-light" id="refreshAdminAudit">تحديث سجل الإدارة</button></div><div class="card" style="margin-bottom:14px"><div class="section-head"><h3>إدارة المشرفين والصلاحيات</h3><button type="button" class="btn-light" id="refreshPlatformStaff">تحديث القائمة</button></div><p class="muted">أضف حسابًا مسجلًا بالفعل كمشرف، وحدد صلاحياته بدقة. صلاحيات المالك لا يمكن منحها من هذه الشاشة أو سحبها.</p><div class="formgrid"><div class="field full"><label>اختيار مستخدم مسجل</label><select id="platformStaffUser"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field full"><label>أو أدخل معرّف المستخدم UUID</label><input id="platformStaffUserId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></div><div class="field full"><label>قالب دور جاهز (يمكن تعديله قبل الحفظ)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="platformStaffPreset" style="min-width:210px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">اختر قالب الدور</option><option value="transport">مشرف المواصلات والباصات</option><option value="city">مشرف نبض المدينة</option><option value="support">مشرف الدعم والشكاوى</option><option value="safety">مسؤول السلامة والاستغاثات</option><option value="couriers">مشرف المندوبين والتوصيل</option><option value="auditor">مراقب قراءة فقط</option></select><button type="button" class="btn-light" id="applyPlatformStaffPreset">تطبيق القالب</button></div></div><div class="field full"><label>صلاحيات المشرف</label><div class="formgrid" id="platformStaffPermissions">
 <label><input type="checkbox" value="users.read"> عرض المستخدمين</label><label><input type="checkbox" value="users.review"> مراجعة المستخدمين</label>
 <label><input type="checkbox" value="organizations.read"> عرض الأنشطة</label><label><input type="checkbox" value="organizations.moderate"> توثيق وإخفاء الأنشطة</label>
 <label><input type="checkbox" value="requests.read"> عرض الطلبات</label><label><input type="checkbox" value="requests.review"> مراجعة الطلبات</label>
@@ -1052,6 +1052,20 @@ async function loadPlatformStaffWorkspace(){
  if(list)list.innerHTML=(staff||[]).map(s=>'<div class="item"><div><strong>'+esc(s.full_name||s.email||'مشرف')+'</strong><p>'+esc(s.email||'')+' · '+(s.is_active?'<span class="pill">نشط</span>':'<span class="pill tag-red">موقوف</span>')+'</p><p class="muted">'+esc((s.permissions||[]).map(x=>platformPermissionLabels[x]||x).join('، ')||'بدون صلاحيات')+'</p><p class="muted">UUID: '+esc(s.user_id)+'</p></div><button class="btn-light" type="button" data-staff-edit="'+esc(s.user_id)+'">تعديل</button></div>').join('')||empty('لم تتم إضافة مشرفين حتى الآن.');
  if(status)status.textContent='تم تحميل '+(profiles||[]).length+' حسابًا و'+(staff||[]).length+' مشرفًا. اختر حسابًا مسجلًا وحدد صلاحياته.';
 }
+const platformStaffPresets={
+ transport:['transport.read','transport.manage'],
+ city:['city.read','city.manage','organizations.read','requests.read'],
+ support:['support.read','support.manage','requests.read','requests.review'],
+ safety:['safety.read','safety.manage','transport.read'],
+ couriers:['couriers.read','couriers.manage','delivery.read','delivery.manage'],
+ auditor:['users.read','organizations.read','requests.read','subscriptions.read','finance.read','delivery.read','transport.read','city.read','support.read','safety.read','couriers.read','reports.read']
+};
+$('#applyPlatformStaffPreset')?.addEventListener('click',()=>{
+ const key=$('#platformStaffPreset')?.value,perms=platformStaffPresets[key];
+ if(!perms){$('#platformStaffStatus').textContent='اختر قالب دور أولاً.';return;}
+ $('#platformStaffPermissions input[type="checkbox"]').forEach(x=>x.checked=perms.includes(x.value));
+ $('#platformStaffStatus').textContent='تم تطبيق قالب الدور. راجع الصلاحيات ثم اضغط حفظ صلاحيات المشرف.';
+});
 $('#platformStaffUser')?.addEventListener('change',e=>{$('#platformStaffUserId').value=e.target.value||'';});
 $('#refreshPlatformStaff')?.addEventListener('click',loadPlatformStaffWorkspace);
 $('#platformStaffList')?.addEventListener('click',async e=>{
