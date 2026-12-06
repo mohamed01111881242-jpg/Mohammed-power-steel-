@@ -1364,6 +1364,7 @@ document.addEventListener('click',async e=>{
  const d=e.target.closest('[data-decision]');if(d)respond(d.dataset.id,d.dataset.decision);
  const n=e.target.closest('[data-next]');if(n)nextStatus(n.dataset.id,n.dataset.next);
 });
+function maarefAuthRedirect(){const current=new URL(location.href);if(current.protocol==='capacitor:'||['localhost','127.0.0.1'].includes(current.hostname)){return 'https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/courier.html';}current.hash='';return current.toString();}
 async function signUpCourier(){
  if(!db){authMsg('تعذر الاتصال بخدمة التسجيل. تحقق من الإنترنت ثم أعد المحاولة.',true);return;}
  const code=String($('#courierInviteCode')?.value||'').toUpperCase().replace(/\s+/g,'').trim();
@@ -1375,7 +1376,7 @@ async function signUpCourier(){
  if(password.length<8){authMsg('كلمة المرور يجب ألا تقل عن 8 أحرف.',true);return;}
  const button=$('#signUpCourier');button.disabled=true;button.textContent='جارٍ إنشاء الحساب...';
  try{
-  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:{phone:phone,account_type:'courier',courier_invite_code:code}}});
+  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:maarefAuthRedirect(),data:{phone:phone,account_type:'courier',courier_invite_code:code}}});
   if(error){authMsg('تعذر إنشاء الحساب: '+error.message,true);return;}
   if(data.session){user=data.session.user;$('#courierInviteCode').value='';authMsg('تم إنشاء حسابك وربط كود الدعوة بنجاح. جاري فتح تطبيق المندوب...');await loadOrgs();}
   else{authMsg('تم إنشاء الحساب بنجاح. افتح رسالة تأكيد البريد الإلكتروني ثم ارجع وسجّل الدخول بنفس البريد وكلمة المرور. كود الدعوة تم ربطه بالحساب.');}
