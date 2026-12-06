@@ -24,7 +24,7 @@
 </div>
 <div class="layout">
 <section class="card">
-<h3>إضافة محطة على الخريطة</h3><p class="muted">اضغط على الخريطة لتحديد موقع المحطة، أو ابحث عن الحي أو الشارع. رتب المحطات من بداية الرحلة إلى نهايتها.</p>
+<h3>إضافة محطة على الخريطة</h3><p class="muted">اضغط على الخريطة لتحديد موقع المحطة، أو ابحث عن الحي أو الشارع. أول محطة هي بداية الرحلة، وآخر محطة هي نهايتها. اجعل الأولى للركوب والأخيرة للنزول، والمحطات الوسطى للركوب والنزول حسب الحاجة.</p>
 <div class="field"><label>بحث عن حي أو شارع أو معلم</label><div class="row"><input id="placeSearch" placeholder="مثال: الحي الثالث، العبور الجديدة" style="flex:1;min-width:150px"><button id="searchPlace" type="button">بحث</button></div><div id="searchResults" class="list"></div></div>
 <div id="routeMap" class="map"></div>
 <div class="grid">
@@ -74,7 +74,7 @@ async function loadRoute(id){selectedRoute=id||null;const r=routeRows.find(x=>x.
  renderStops();renderFareControls();if(stops.length){map.setView([stops[0].lat,stops[0].lng],13);}setTimeout(()=>map.invalidateSize(),100);
 }
 function renderStops(){
- $('stops').innerHTML=stops.map(s=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+s.stop_order+'. '+safe(s.stop_name)+'</strong><span class="pill">'+(s.stop_type==='both'?'ركوب ونزول':s.stop_type==='boarding'?'ركوب فقط':'نزول فقط')+'</span></div><div class="muted">'+safe(s.district_name)+' · '+Number(s.lat).toFixed(5)+', '+Number(s.lng).toFixed(5)+' · '+s.expected_minutes_from_start+' دقيقة من البداية</div>'+(canManage?'<button class="light" data-stop-delete="'+s.id+'">إيقاف المحطة</button>':'')+'</article>').join('')||'<div class="status">لا توجد محطات. أضف محطة البداية ثم باقي المحطات بالترتيب.</div>';
+ $('stops').innerHTML=stops.map(s=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+s.stop_order+'. '+safe(s.stop_name)+(s.stop_order===Math.min(...stops.filter(x=>x.is_active).map(x=>x.stop_order))?' · بداية الخط':s.stop_order===Math.max(...stops.filter(x=>x.is_active).map(x=>x.stop_order))?' · نهاية الخط':'')+'</strong><span class="pill">'+(s.stop_type==='both'?'ركوب ونزول':s.stop_type==='boarding'?'ركوب فقط':'نزول فقط')+'</span></div><div class="muted">'+safe(s.district_name)+' · '+Number(s.lat).toFixed(5)+', '+Number(s.lng).toFixed(5)+' · '+s.expected_minutes_from_start+' دقيقة من البداية</div>'+(canManage?'<button class="light" data-stop-delete="'+s.id+'">إيقاف المحطة</button>':'')+'</article>').join('')||'<div class="status">لا توجد محطات. أضف محطة البداية ثم باقي المحطات بالترتيب.</div>';
  $('stops').querySelectorAll('[data-stop-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('إيقاف هذه المحطة؟ لن تظهر في الحجوزات الجديدة.'))return;const {error}=await db.rpc('bus_admin_delete_route_stop',{p_stop_id:b.dataset.stopDelete});if(error){say('stopStatus',error.message,true);return;}await loadRoute(selectedRoute);});
  $('stopOrder').value=String(Math.max(0,...stops.map(s=>s.stop_order))+1);
  $('fareFrom').innerHTML='<option value="">اختر محطة الركوب</option>'+stops.filter(s=>s.is_active&&['boarding','both'].includes(s.stop_type)).map(s=>'<option value="'+s.id+'">'+s.stop_order+'. '+safe(s.stop_name)+'</option>').join('');
