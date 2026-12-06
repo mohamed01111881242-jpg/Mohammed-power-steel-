@@ -1370,7 +1370,7 @@ async function signUpCourier(){
  const email=cleanCourierEmail($('#email').value),phone=cleanCourierPhone($('#courierAccountPhone').value),password=$('#password').value;
  const phoneDigits=phone.replace(/\D/g,'');
  if(!/^MRF-[A-F0-9]{20}$/.test(code)){authMsg('أدخل كود تسجيل صحيحًا حصلت عليه من الإدارة أو شركة التوصيل.',true);return;}
- if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)){authMsg('اكتب بريدًا إلكترونيًا صحيحًا.',true);return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){authMsg('اكتب بريدًا إلكترونيًا صحيحًا.',true);return;}
  if(phoneDigits.length<8||phoneDigits.length>15){authMsg('اكتب رقم هاتف صحيحًا من 8 إلى 15 رقمًا.',true);return;}
  if(password.length<8){authMsg('كلمة المرور يجب ألا تقل عن 8 أحرف.',true);return;}
  const button=$('#signUpCourier');button.disabled=true;button.textContent='جارٍ إنشاء الحساب...';
