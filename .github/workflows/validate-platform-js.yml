@@ -2,8 +2,10 @@ name: Validate Maaref web JavaScript
 
 on:
   push:
-    branches: [main, integration/maaref-release]
+    branches: [main, integration/maaref-release, feature/maaref-ai-workforce-free]
     paths:
+      - "index.html"
+      - "ai-workforce.html"
       - "customer.html"
       - "provider.html"
       - "courier.html"
@@ -45,7 +47,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html"]
+          files = ["index.html", "ai-workforce.html", "customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
