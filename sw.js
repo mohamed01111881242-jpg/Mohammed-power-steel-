@@ -11,6 +11,8 @@ const SHELL = [
   "./bus-admin.html",
   "./city-admin.html",
   "./supervisor.html",
+  "./supervisor.webmanifest",
+  "./supervisor-icon.svg",
   "./business-tools.html",
   "./obour.html",
   "./offline.html",
