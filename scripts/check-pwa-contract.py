@@ -30,7 +30,12 @@ for required in [
     '"./courier.html"',
     '"./bus.html"',
     '"./admin.html"',
+    '"./bus-admin.html"',
+    '"./city-admin.html"',
+    '"./supervisor.html"',
     '"./offline.html"',
+    '"./icons/maaref-icon.svg"',
+    '"./icons/maaref-maskable.svg"',
 ]:
     assert required in worker, f"Offline shell is missing {required}"
 
