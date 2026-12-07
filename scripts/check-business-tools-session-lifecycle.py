@@ -5,7 +5,7 @@ import re
 
 source = Path("business-tools.html").read_text(encoding="utf-8")
 required = [
-    "let user=null,orgs=[],current=null,businessSessionEpoch=0,businessSessionUserId=null,businessBootPromise=null;",
+    "let user=null,orgs=[],current=null,businessSessionEpoch=0,businessSessionUserId=null,businessBootPromise=null",
     "function businessSessionIsCurrent(epoch,userId)",
     "if(businessBootPromise)return businessBootPromise;",
     "const initialBusinessEpoch=businessSessionEpoch;",
