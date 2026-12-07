@@ -16,10 +16,10 @@ function resolveNotificationUrl(targetPath: string, configuredBaseUrl: string): 
   if (base.protocol !== "https:" || base.username || base.password) {
     throw new Error("Notification app base URL must be a valid HTTPS URL");
   }
-  if (/^(?:[a-z][a-z0-9+.-]*:|\\\\|\/\/)/i.test(targetPath) || targetPath.includes("\\\\")) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(targetPath) || targetPath.startsWith("\\") || targetPath.startsWith("//") || targetPath.includes("\\")) {
     throw new Error("Notification target must be a relative in-app path");
   }
-  const resolved = new URL(targetPath.replace(/^\\/+/, ""), base.toString().endsWith("/") ? base : new URL(base.toString() + "/"));
+  const resolved = new URL(targetPath.replace(/^\/+/, ""), base.toString().endsWith("/") ? base : new URL(base.toString() + "/"));
   if (resolved.origin !== base.origin || resolved.protocol !== "https:" || resolved.username || resolved.password) {
     throw new Error("Notification target must stay on the configured app origin");
   }
@@ -35,7 +35,7 @@ async function sendWhatsApp(phone: string, title: string, body: string, targetPa
   const baseUrl = Deno.env.get("MAAREF_APP_BASE_URL");
   if (!token || !phoneId || !template || !version || !baseUrl) throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
   const url = resolveNotificationUrl(targetPath, baseUrl);
-  const normalizedPhone = phone.replace(/\\D/g, "");
+  const normalizedPhone = phone.replace(/\D/g, "");
   if (!normalizedPhone) throw new Error("WhatsApp recipient phone number is invalid");
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
     method: "POST",
