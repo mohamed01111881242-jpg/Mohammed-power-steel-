@@ -19,14 +19,14 @@
 <section class="hero"><div class="eyebrow">MAAREF · INTELLIGENT WORKFORCE</div><h1>فريقك الذكي في مكان واحد</h1><p>تواصل مع كل موظف، اعقد اجتماعًا للفريق، تابع المهام والتقارير، وشاهد حالة كل موظف أثناء العمل.</p><div class="hero-actions"><button id="newMeeting">＋ اجتماع جديد</button><button class="ghost" id="openCEO">التحدث مع المدير التنفيذي</button></div></section>
 <div class="notice">وضع مجاني آمن: لا توجد خدمات ذكاء اصطناعي مدفوعة أو تغييرات على قاعدة بيانات المنصة. المحادثات والاجتماعات محفوظة محليًا في هذا المتصفح للمعاينة فقط، وليست اتصالًا فعليًا بموظفين ذكيين أو صوت/فيديو. لن تظهر أرقام أداء على أنها بيانات حقيقية.</div>
 <div class="metrics"><div class="metric"><small>عدد الموظفين</small><strong>9</strong></div><div class="metric"><small>حالة الواجهة</small><strong style="font-size:19px;color:var(--green)">نشطة تجريبيًا</strong></div><div class="metric"><small>اجتماعاتك</small><strong id="meetingCount">0</strong></div><div class="metric"><small>محادثات محفوظة</small><strong id="chatCount">0</strong></div></div>
-<section id="teamView"><div class="sectionhead"><div><h2>موظفو معارف</h2><p>اضغط على الموظف لفتح ملفه والتواصل معه مباشرة.</p></div><div class="filters"><button class="active" data-filter="all">الكل</button><button data-filter="management">الإدارة</button><button data-filter="operations">التشغيل</button><button data-filter="support">الدعم والنمو</button></div></div><div id="teamGrid" class="team"></div></section>
+<section id="teamView"><div class="sectionhead"><div><h2>موظفو معارف</h2><p>اضغط على الموظف لفتح ملفه والتواصل معه مباشرة.</p></div><div class="filters"><button class="active" data-filter="all">الكل</button><button data-filter="management">الإدارة</button><button data-filter="operations">التشغيل</button><button data-filter="support">الدعم والنمو</button></div></div><div class="panel" style="margin-bottom:12px"><input id="staffSearch" placeholder="ابحث عن موظف أو تخصص..." style="width:100%;border:1px solid var(--line);border-radius:10px;padding:11px" aria-label="بحث عن موظف"></div><div id="teamGrid" class="team"></div></section>
 <section id="meetingsView" class="hidden"><div class="sectionhead"><div><h2>غرفة الاجتماعات</h2><p>اجتماعات الفريق ومراجعة الأعمال.</p></div><button id="meetingFromPage">＋ بدء اجتماع</button></div><div class="panel"><h3>الاجتماعات السابقة</h3><div id="meetingList" class="activity"><p class="role">لا توجد اجتماعات بعد.</p></div></div></section>
-<section id="tasksView" class="hidden"><div class="sectionhead"><div><h2>مركز المهام</h2><p>نموذج أولي لتوزيع ومتابعة المسؤوليات.</p></div></div><div class="panel"><div id="taskList"></div></div></section>
+<section id="tasksView" class="hidden"><div class="sectionhead"><div><h2>مركز المهام</h2><p>نموذج أولي لتوزيع ومتابعة المسؤوليات.</p></div></div><div class="panel"><form id="taskForm" class="chatrow" style="flex-wrap:wrap"><input id="taskTitle" placeholder="عنوان المهمة الجديدة" required style="flex:2"><select id="taskAssignee" style="border:1px solid var(--line);border-radius:10px;padding:9px;flex:1;min-width:145px"></select><select id="taskPriority" style="border:1px solid var(--line);border-radius:10px;padding:9px"><option value="normal">عادية</option><option value="high">مهمة</option><option value="urgent">عاجلة</option></select><button>إضافة مهمة</button></form><p class="role">المهام هنا تجريبية ومحفوظة على هذا الجهاز فقط.</p><div id="taskList"></div></div></section>
 <section id="reportsView" class="hidden"><div class="sectionhead"><div><h2>الأداء والتقارير</h2><p>مؤشرات العرض الحالية توضيحية وليست بيانات تشغيل.</p></div></div><div class="panel"><h3>معايير تقييم الموظفين</h3><div class="task"><span>دقة المعلومات والتحقق من المصدر</span><b>مطلوب قياس فعلي</b></div><div class="task"><span>الالتزام بالصلاحيات وسلامة الإجراءات</span><b>مطلوب اختبار</b></div><div class="task"><span>سرعة إنجاز المهام وجودة التسليم</span><b>مطلوب قياس فعلي</b></div><div class="task"><span>رضا المستخدمين وحل المشكلات</span><b>مطلوب ربط البيانات</b></div></div></section>
 <div class="lower"><div class="panel"><h3>آخر نشاط للفريق</h3><div class="activity" id="activity"><div class="activity-item"><div class="activity-icon">✨</div><div>تم تجهيز مساحة الفريق الافتراضية.<small>معاينة الواجهة</small></div></div></div></div><div class="panel"><h3>أولويات التأسيس</h3><div class="task"><span>تعريف مهام وصلاحيات كل موظف</span><span class="tag">أساسي</span></div><div class="task"><span>ربط سجل المحادثات بقاعدة البيانات</span><span class="tag">قادم</span></div><div class="task"><span>ربط الاجتماعات بمحرك الذكاء الاصطناعي</span><span class="tag">قادم</span></div><div class="task"><span>اختبارات الجودة والاعتماد</span><span class="tag">قادم</span></div></div></div>
 </div><div class="foot">معارف · إدارة الموظفين الافتراضيين · نسخة تأسيسية</div></main></div>
-<div id="employeeModal" class="modal"><div class="dialog"><div class="dialog-head"><h3 id="chatTitle">التواصل مع الموظف</h3><button class="close" data-close="employeeModal">إغلاق</button></div><div class="dialog-body"><div id="chatBox" class="chatbox"></div><form id="chatForm" class="chatrow"><input id="chatInput" placeholder="اكتب رسالتك..." aria-label="رسالتك للموظف" required><button>إرسال</button></form><p class="role">المحادثة تحفظ محليًا في هذا المتصفح خلال النسخة التجريبية فقط.</p></div></div></div>
-<div id="meetingModal" class="modal"><div class="dialog"><div class="dialog-head"><h3>غرفة اجتماع معارف</h3><button class="close" data-close="meetingModal">إغلاق</button></div><div class="dialog-body"><p class="role">اختر الموظفين المشاركين في الاجتماع التجريبي.</p><div id="meetingPeople" class="meeting-grid"></div><div class="meeting-controls"><button id="startMeeting">بدء الاجتماع</button><button id="endMeeting" class="secondary">إنهاء الاجتماع</button></div><div id="meetingStatus" class="meeting-status">لم يبدأ الاجتماع بعد.</div></div></div></div>
+<div id="employeeModal" class="modal"><div class="dialog"><div class="dialog-head"><h3 id="chatTitle">التواصل مع الموظف</h3><button class="close" data-close="employeeModal">إغلاق</button></div><div class="dialog-body"><div id="chatBox" class="chatbox"></div><div class="filters" style="margin-top:9px"><button type="button" data-prompt="اعمل لي تقرير مختصر عن أولوياتك ومهامك اليوم">تقرير اليوم</button><button type="button" data-prompt="ما البيانات أو الصلاحيات التي تحتاجها لإنجاز عملك؟">المطلوب منك</button><button type="button" data-prompt="اقترح خطة عمل عملية من 3 خطوات">خطة عمل</button></div><form id="chatForm" class="chatrow"><input id="chatInput" placeholder="اكتب رسالتك..." aria-label="رسالتك للموظف" required><button>إرسال</button></form><p class="role">المحادثة تحفظ محليًا في هذا المتصفح خلال النسخة التجريبية فقط.</p></div></div></div>
+<div id="meetingModal" class="modal"><div class="dialog"><div class="dialog-head"><h3>غرفة اجتماع معارف</h3><button class="close" data-close="meetingModal">إغلاق</button></div><div class="dialog-body"><label class="role" for="meetingTitle">عنوان الاجتماع</label><input id="meetingTitle" value="اجتماع فريق معارف" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px"><label class="role" for="meetingAgenda">جدول الأعمال</label><textarea id="meetingAgenda" rows="2" placeholder="اكتب النقاط المطلوب مناقشتها..." style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px"></textarea><p class="role">اختر الموظفين المشاركين في الاجتماع التجريبي.</p><div id="meetingPeople" class="meeting-grid"></div><div class="meeting-controls"><button id="startMeeting">بدء الاجتماع</button><button id="endMeeting" class="secondary">إنهاء الاجتماع</button></div><div id="meetingStatus" class="meeting-status">لم يبدأ الاجتماع بعد.</div></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
@@ -64,5 +64,58 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showView(b.dat
 async function boot(){if(!db){$('loginGate').classList.remove('hidden');$('loginMsg').textContent='تعذر تحميل خدمة تسجيل الدخول.';return}const {data:{session}}=await db.auth.getSession();if(!session){$('loginGate').classList.remove('hidden');return}await authorize(session.user)}
 async function authorize(user){const {data,error}=await db.from('memberships').select('member_role').eq('user_id',user.id);if(error){$('loginGate').classList.remove('hidden');$('loginMsg').textContent='تعذر التحقق من الصلاحيات: '+error.message;return}if(!(data||[]).some(x=>x.member_role==='owner')){$('denied').classList.remove('hidden');return}$('app').classList.remove('hidden');renderTeam();renderTasks();renderMeetings();updateCounters()}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){$('loginMsg').textContent='تعذر تسجيل الدخول: '+error.message;return}const {data:{session}}=await db.auth.getSession();await authorize(session.user)});
+
+/* Free preview enhancements: all records remain in this browser only. */
+let localTasks = [];
+try { localTasks = JSON.parse(localStorage.getItem('maaref_ai_tasks_local') || '[]'); } catch { localTasks = []; }
+function saveLocalTasks(){ localStorage.setItem('maaref_ai_tasks_local', JSON.stringify(localTasks)); renderLocalTasks(); }
+function renderLocalTasks(){
+  const starter = staff.map(x=>({id:'starter-'+x.id,title:x.task,agent:x.id,status:'مقترحة',priority:'normal',starter:true}));
+  $('taskList').innerHTML = [...starter,...localTasks].map(t=>{
+    const agent=staff.find(x=>x.id===t.agent);
+    return '<div class="task"><span><b>'+escapeHtml(t.title)+'</b><br><small class="role">'+escapeHtml(agent?.name||'الفريق')+' · '+(t.priority==='urgent'?'عاجلة':t.priority==='high'?'مهمة':'عادية')+'</small></span><span style="display:flex;gap:6px;align-items:center"><span class="tag">'+escapeHtml(t.status)+'</span>'+(t.starter?'':'<button type="button" data-local-task="'+t.id+'" style="padding:5px 9px;font-size:10px">'+(t.status==='مكتملة'?'إعادة فتح':'إنهاء')+'</button>')+'</span></div>';
+  }).join('');
+}
+function fillTaskAssignees(){ $('taskAssignee').innerHTML=staff.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join(''); }
+$('staffSearch').addEventListener('input',()=>{
+ const q=$('staffSearch').value.trim().toLowerCase();
+ const list=staff.filter(x=>(activeFilter==='all'||x.group===activeFilter)&&(!q||(x.name+' '+x.role+' '+x.desc).toLowerCase().includes(q)));
+ $('teamGrid').innerHTML=list.map(x=>'<article class="employee" data-employee="'+x.id+'"><div class="employee-top"><div class="avatar"><span class="agent-motion">'+x.icon+'</span><i class="pulse"></i></div><div><h3>'+x.name+'</h3><div class="role">'+x.role+'</div><span class="status">متاح في المعاينة</span></div></div><p class="employee-desc">'+x.desc+'</p><div class="employee-foot"><span>المهمة: '+x.task+'</span><b>فتح الملف ←</b></div></article>').join('') || '<p class="role">لا توجد نتائج مطابقة.</p>';
+});
+$('taskForm').addEventListener('submit',e=>{
+ e.preventDefault(); const title=$('taskTitle').value.trim(); if(!title)return;
+ localTasks.unshift({id:'task-'+Date.now(),title,agent:$('taskAssignee').value,status:'جديدة',priority:$('taskPriority').value});
+ saveLocalTasks(); $('taskTitle').value=''; addActivity('تمت إضافة مهمة جديدة للفريق');
+});
+$('taskList').addEventListener('click',e=>{
+ const id=e.target.dataset.localTask; if(!id)return;
+ const task=localTasks.find(x=>x.id===id); if(task)task.status=task.status==='مكتملة'?'جديدة':'مكتملة';
+ saveLocalTasks();
+});
+document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{
+ $('chatInput').value=b.dataset.prompt; $('chatInput').focus();
+}));
+document.getElementById('chatForm').addEventListener('submit',e=>{
+ e.preventDefault(); e.stopImmediatePropagation();
+ if(!currentStaff)return;
+ const message=$('chatInput').value.trim(); if(!message)return;
+ const map=chats(),arr=map[currentStaff.id]||[{from:'agent',text:currentStaff.intro}];
+ const plans={
+ ceo:'سأجمع موقف الإدارات، أحدد الأولوية والتبعيات، وأعرض عليك القرارات التي تحتاج اعتمادك.',
+ customer_care:'سأصنف الحالة، أحدد درجة الاستعجال، وأجهز ردًا مهنيًا مع حماية بيانات العميل.',
+ sales:'سأرتب فرص الاشتراك حسب الجدية، وأقترح متابعة واضحة ومؤشر تحويل قابل للقياس.',
+ marketing:'سأحدد الجمهور والرسالة والقناة والميزانية المقترحة ومؤشر النجاح. لن أنشر إعلانًا أو أنفق أموالًا.',
+ finance:'سأراجع مصدر الأرقام وأطابق الفروقات. لن أنفذ تحويلًا أو أغير رصيدًا.',
+ operations:'سأراجع تدفق الطلبات والرحلات والتأخير ونقاط الاختناق، ثم أرتب إجراءات التحسين.',
+ technical_support:'سأحدد خطوات إعادة إنتاج الخطأ والسبب المحتمل واختبار التحقق قبل أي نشر.',
+ data_analyst:'سأحدد مصدر البيانات والفترة وحجم العينة، وأفصل المؤكد عن التقديري.',
+ data_entry:'سأوحد التنسيق وأكشف التكرار والحقول الناقصة وأضع البيانات غير المؤكدة للمراجعة.'
+ };
+ arr.push({from:'me',text:message});
+ arr.push({from:'agent',text:'وصلني طلبك: «'+message+'»\n\n**خطة عملي بصفتي '+currentStaff.name+':**\n'+(plans[currentStaff.id]||'سأحلل الطلب وأحدد الخطوات التالية.')+'\n\n**المهمة المرتبطة بدوري:** '+currentStaff.task+'\n\nتنبيه: هذه محاكاة مجانية محلية وليست ردًا مولدًا من نموذج ذكاء اصطناعي حي.'});
+ map[currentStaff.id]=arr; saveChats(map); $('chatInput').value=''; openChat(currentStaff.id); addActivity('رسالة تجريبية إلى '+currentStaff.name);
+},true);
+
+fillTaskAssignees(); renderLocalTasks();
 boot();
 </script></body></html>
