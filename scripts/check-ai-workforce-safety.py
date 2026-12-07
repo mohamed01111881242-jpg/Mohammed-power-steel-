@@ -1,0 +1,36 @@
+from pathlib import Path
+import re
+import sys
+
+edge_path = Path("supabase/functions/maaref-ai-workforce/index.ts")
+sql_path = Path("docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql")
+ui_path = Path("ai-workforce.html")
+edge = edge_path.read_text(encoding="utf-8")
+sql = sql_path.read_text(encoding="utf-8")
+ui = ui_path.read_text(encoding="utf-8")
+
+checks = {
+    "edge function authenticates the session": "supabase.auth.getUser()" in edge,
+    "edge function enforces platform-owner access": 'supabase.rpc("is_platform_owner")' in edge,
+    "task assignment verifies enabled employee": 'eq("is_enabled", true).maybeSingle()' in edge,
+    "meeting creation verifies enabled participants": '.in("agent_key", agentKeys).eq("is_enabled", true)' in edge,
+    "failed audit writes are surfaced": "audit_saved: false" in edge,
+    "meeting rollback failure is surfaced": "rollbackError" in edge,
+    "SQL exposes platform-owner check": "create or replace function public.is_platform_owner()" in sql,
+    "SQL RLS policy uses immutable platform-admin helper": "using ((select private.is_platform_admin())) with check ((select private.is_platform_admin()))" in sql,
+    "SQL dollar-quoted blocks are balanced": len(re.findall(r"\$\$", sql)) % 2 == 0 and len(re.findall(r"\$\$", sql)) >= 4,
+    "preview uses platform-owner check": "db.rpc('is_platform_owner')" in ui,
+    "preview does not use organization-owner membership shortcut": "from('memberships').select('member_role')" not in ui,
+}
+
+# Secret values must remain server-side; the browser may only call the authenticated function.
+forbidden = ("SUPABASE_SERVICE_ROLE_KEY", "OPENAI_API_KEY", "sk-proj-")
+checks["no server secrets embedded in workforce preview"] = not any(token in ui for token in forbidden)
+
+failed = [name for name, ok in checks.items() if not ok]
+for name, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + " - " + name)
+if failed:
+    print(f"\n{len(failed)} safety check(s) failed.", file=sys.stderr)
+    sys.exit(1)
+print(f"\nAll {len(checks)} AI workforce safety checks passed.")
