@@ -6,7 +6,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 ## Free-work branch safety rules
 - Active no-cost work branch: `feature/maaref-ai-workforce-free`.
 - Do not create a Supabase paid development branch, apply SQL, deploy Edge Functions, add paid AI provider keys, or merge into production without a separate explicit owner approval.
-- Frontend preview uses local browser storage for demo chat/meetings. Authentication is read-only through the database-backed `is_platform_owner()` check; no production table writes are made by this page.
+- Current `ai-workforce.html` is intentionally in `PREVIEW_ONLY = true` mode: anyone with the link can view the generic employee roster, and all demo chats/tasks/meetings stay in that browser's localStorage. It does not authenticate, call the AI Edge Function, read private records, or write to production. Owner-only authentication is enforced by the future backend endpoint, but the page must switch to the authenticated owner gate before connecting to live workforce data.
 - Employee keys are aligned with the SQL seed keys (`customer_care`, `operations`, `technical_support`, `data_analyst`, `data_entry`) to prevent future integration mismatches.
 
 ## Current branch deliverable
@@ -17,7 +17,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Meeting setup includes a title, agenda, and selected participants; the local meeting record is stored in browser localStorage.
 - Individual employee chat window and team meeting participant selector.
 - Tasks and reporting sections.
-- Access is restricted to the immutable platform owner through the existing `private.is_platform_admin()` authority; organization owners and delegated platform staff are not granted access.
+- The live workforce backend is designed to be restricted to the immutable platform owner through `private.is_platform_admin()`; organization owners and delegated platform staff are denied. The current public preview contains only generic demo content and is not owner-authenticated.
 - Explicit preview labels: messages, tasks, meetings, and activity history are local demo interactions, not live AI inference, shared cross-device persistence, or audio/video. Local records can be cleared by the browser and are not a backup.
 
 ## Backend foundation added in this branch
@@ -70,3 +70,10 @@ The free-work branch contains the frontend foundation, a reviewed-draft persiste
 - واجهة `ai-workforce.html` تستخدم `is_platform_owner()` للتحقق من الدخول، بينما المهام والاجتماعات وسجل النشاط في الواجهة الحالية محفوظة محليًا في المتصفح. لا يوجد اتصال تشغيلي مكتمل مع Edge Function بعد.
 - تم تقوية اختبار CI ليتحقق أن Edge Function يستدعي RPC المالك قبل تفريع أي action. نجح التشغيل [47876806668](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47876806668)، بما فيه فحص Deno واختبار المالك/CORS واختبارات السلامة.
 - قرار الإطلاق: لا ننشر Edge Function ولا نطبق مخطط الموظفين قبل مراجعة migration نهائية وسياسات RLS وامتيازات الجداول، ثم اختبار حساب المالك وحساب غير المالك. واجهة الموظفين تبقى تجريبية محلية بوضوح حتى ذلك الحين.
+
+
+## توضيح مهم لوضع المعاينة — 8 ديسمبر 2026
+- `ai-workforce.html` تعمل حاليًا مع `PREVIEW_ONLY = true`؛ لذلك صفحة العرض نفسها عامة لمن لديه الرابط، وليست بوابة مالك محمية في هذه المرحلة.
+- لا تعرض الصفحة بيانات عملاء أو بيانات تشغيل، ولا تستدعي Edge Function، ولا تنفذ أي كتابة على Supabase. المحادثات والمهام والاجتماعات محلية على الجهاز فقط، وردود الموظفين محاكاة وليست ذكاء اصطناعي فعليًا.
+- قبل ربط بيانات حقيقية، يجب إيقاف وضع المعاينة العام وتفعيل تسجيل الدخول وفحص `public.is_platform_owner()` بنجاح، ثم التحقق من رفض حساب مقدم الخدمة/العميل/المشرف غير المالك.
+- واجهة backend في Edge Function مصممة لمالك المنصة فقط، لكنها غير منشورة، وRPC المالك والجداول غير موجودة في قاعدة البيانات الحية حتى الآن.
