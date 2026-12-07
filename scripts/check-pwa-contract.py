@@ -45,6 +45,8 @@ for required in [
     '"./bus-admin.html"',
     '"./city-admin.html"',
     '"./supervisor.html"',
+    '"./supervisor.webmanifest"',
+    '"./supervisor-icon.svg"',
     '"./offline.html"',
     '"./icons/maaref-icon.svg"',
     '"./icons/maaref-maskable.svg"',
