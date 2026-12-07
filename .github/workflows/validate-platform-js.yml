@@ -4,26 +4,12 @@ on:
   push:
     branches: [main, integration/maaref-release, feature/maaref-ai-workforce-free]
     paths:
-      - "index.html"
-      - "ai-workforce.html"
-      - "customer.html"
-      - "provider.html"
-      - "courier.html"
-      - "business-tools.html"
-      - "admin.html"
-      - "bus-admin.html"
-      - "bus.html"
-      - "bus-routes-admin.html"
-      - "city-admin.html"
-      - "app.html"
-      - "supervisor.html"
-      - "customer-workspace.js"
+      - "*.html"
       - "*.js"
-      - "maaref-temp-courier.js"
-      - "supabase/functions/maaref-ai-workforce/**"
+      - "scripts/**"
+      - "supabase/functions/**"
       - "docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql"
       - "docs/MAAREF_AI_WORKFORCE_IMPLEMENTATION.md"
-      - "scripts/check-ai-workforce-safety.py"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -42,35 +28,76 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check inline and standalone JavaScript syntax
+      - name: Check every HTML inline script and standalone JavaScript file
         shell: bash
         run: |
           python3 - <<'PY'
+          from html.parser import HTMLParser
           from pathlib import Path
-          import re
           import subprocess
           import tempfile
 
-          files = ["index.html", "ai-workforce.html", "customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html"]
+          class InlineScriptParser(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=False)
+                  self.current = None
+                  self.scripts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs = dict(attrs)
+                  self.current = {
+                      "src": attrs.get("src"),
+                      "type": (attrs.get("type") or "").lower(),
+                      "parts": [],
+                  }
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current["parts"].append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      self.scripts.append(self.current)
+                      self.current = None
+
           with tempfile.TemporaryDirectory() as temp:
-              count = 0
-              for name in files:
-                  source = Path(name).read_text(encoding="utf-8")
-                  scripts = re.findall(r"<script((?:\\s[^>]*)?)>([\\s\\S]*?)</script\\s*>", source, re.I)
-                  for index, (attrs, script) in enumerate(scripts):
-                      script_type = attrs.lower()
-                      if "application/ld+json" in script_type or "application/json" in script_type or "importmap" in script_type:
+              checked_inline = 0
+              checked_standalone = 0
+              for html_file in sorted(Path(".").glob("*.html")):
+                  parser = InlineScriptParser()
+                  parser.feed(html_file.read_text(encoding="utf-8"))
+                  for index, script in enumerate(parser.scripts):
+                      if script["src"]:
                           continue
-                      if not script.strip():
+                      script_type = script["type"]
+                      if script_type in {
+                          "application/ld+json",
+                          "application/json",
+                          "importmap",
+                      }:
                           continue
-                      target = Path(temp) / f"{Path(name).stem}-{index}.js"
-                      target.write_text(script, encoding="utf-8")
+                      source = "".join(script["parts"])
+                      if not source.strip():
+                          continue
+                      extension = ".mjs" if script_type == "module" else ".js"
+                      target = Path(temp) / f"{html_file.stem}-{index}{extension}"
+                      target.write_text(source, encoding="utf-8")
                       subprocess.run(["node", "--check", str(target)], check=True)
-                      count += 1
-              for standalone in sorted(Path(".").glob("*.js")):
-                  subprocess.run(["node", "--check", str(standalone)], check=True)
-                  count += 1
-              print(f"JavaScript syntax OK: {count} inline and standalone script files checked.")
+                      checked_inline += 1
+
+              for js_file in sorted(Path(".").glob("*.js")):
+                  subprocess.run(["node", "--check", str(js_file)], check=True)
+                  checked_standalone += 1
+
+              print(
+                  "JavaScript syntax OK: "
+                  f"{checked_inline} inline scripts across all HTML pages and "
+                  f"{checked_standalone} standalone JavaScript files checked."
+              )
+              if checked_inline == 0:
+                  raise SystemExit("No inline scripts were checked; refusing a false-green run.")
           PY
       - name: Set up Deno
         uses: denoland/setup-deno@v2
