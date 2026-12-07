@@ -95,7 +95,7 @@ grant execute on function public.is_platform_owner() to authenticated;
 -- Minimum Data API privileges used by the Edge Function. RLS below remains the
 -- authorization boundary; no anon or service-role grants are added here.
 grant select on public.maaref_ai_agents to authenticated;
-grant select, insert on public.maaref_ai_tasks to authenticated;
+grant select, insert, update on public.maaref_ai_tasks to authenticated;
 grant select, insert, update, delete on public.maaref_ai_meetings to authenticated;
 grant insert on public.maaref_ai_meeting_participants to authenticated;
 grant select, insert, update on public.maaref_ai_conversations to authenticated;
