@@ -297,9 +297,11 @@ function updateProviderCommandCenter(){
  set('providerOpportunityCount',matches.length.toLocaleString('ar-EG'));
 }
 async function loadMaarefOrganizationReport(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const host=$('#providerAiReport'),id=$('#homeOrg')?.value||orgs[0]?.id;if(!host||!id)return;
  host.innerHTML='<div class="empty">جارٍ تحميل التقرير...</div>';
  const {data,error}=await db.rpc('get_maaref_dashboard_report',{p_organization_id:id});
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  if(error||!data){host.innerHTML='<div class="notice">التقرير غير متاح: '+String(error?.message||'').replace(/[<>]/g,'')+'</div>';return;}
  const num=(v)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
  const requestsOpen=num(data.requests_open),requests30=num(data.requests_last_30_days),offersSent=num(data.offers_sent),offers30=num(data.offers_last_30_days),accepted=num(data.offers_accepted),negotiations=num(data.negotiations_open),ratingCount=num(data.rating_count),ratingAvg=num(data.rating_avg),deliveries30=num(data.delivery_completed_30d);
@@ -325,10 +327,12 @@ $('#refreshProviderReport')?.addEventListener('click',loadMaarefOrganizationRepo
 $('#homeOrg')?.addEventListener('change',()=>{updateProviderCommandCenter();loadMaarefOrganizationReport();});
 
 async function loadMatches(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const id=$('#requestOrg')?.value||$('#homeOrg')?.value;const host=$('#matchedRequests');
  if(!id){if(host)host.innerHTML='<div class="empty">اختر نشاطًا أولًا.</div>';return;}
  if(host)host.innerHTML='<div class="empty">جارٍ البحث عن طلبات مناسبة...</div>';
  const {data,error}=await db.rpc('match_service_requests_for_provider',{p_provider_organization_id:id});
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  if(error){if(host)host.innerHTML='<div class="empty">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}
  matches=data||[];$('#statRequests').textContent=matches.length;updateProviderCommandCenter();
  const html=matches.length?matches.map(r=>'<article class="card"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">'+(r.match_reason==='same_city'?'نفس المدينة':r.match_reason==='service_area'?'منطقة خدمة':'تخصص مناسب')+'</span></div><p>'+esc(r.request_details||'')+'</p><p class="muted">📍 '+esc(r.request_city||'')+'</p><button data-create-offer="'+esc(r.request_id)+'">قدّم عرض سعر</button></article>').join(''):'<div class="empty">لا توجد طلبات مطابقة حاليًا. راجع تخصصات نشاطك ومناطق الخدمة.</div>';
@@ -358,8 +362,10 @@ async function createOffer(requestId){
  alert('تم إرسال عرضك. ستظهر جلسة تفاوض مرتبطة به عند تحديث الصفحة.');await loadOffers();await loadNegotiations();
 }
 async function loadOffers(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const ids=ownIds();if(!ids.length){$('#myOffers').innerHTML='<div class="empty">لا توجد أنشطة مرتبطة بحسابك.</div>';return;}
  const {data,error}=await db.from('offers').select('id,request_id,provider_organization_id,price,details,estimated_days,status,created_at,request:service_requests(id,title,city,status,request_type,parent_request_id,details)').in('provider_organization_id',ids).order('created_at',{ascending:false}).limit(100);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  if(error){$('#myOffers').innerHTML='<div class="empty">تعذر تحميل عروضك: '+esc(error.message)+'</div>';return;}
  offers=data||[];
  $('#statOffers').textContent=offers.length;
@@ -370,12 +376,14 @@ async function loadOffers(){
 }
 
 async function loadExternalPartnerRequests(companyIds){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const target=$('#externalPartnerRequests');if(!target)return;
  if(!companyIds.length){target.innerHTML='<div class="empty">لا توجد شركة توصيل مرتبطة بالحساب.</div>';return;}
  const results=await Promise.all(companyIds.map(async organizationId=>{
   const {data,error}=await db.rpc('list_external_delivery_partner_requests',{p_organization_id:organizationId});
   return {organizationId,data:data||[],error};
  }));
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  const errors=results.filter(x=>x.error);
  const rows=results.flatMap(x=>x.data.map(row=>({...row,companyOrganizationId:x.organizationId})));
  if(errors.length&&!rows.length){target.innerHTML='<div class="notice">تعذر تحميل طلبات الشراكة: '+esc(errors[0].error.message)+'</div>';return;}
@@ -404,13 +412,15 @@ function renderMaarefDeliveryMap(points){const host=$('#maarefDeliveryMap');if(!
 
 
 async function loadOrganizationJobApplications(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const host=$('#organizationJobApplications');if(!host)return;
  const eligible=orgs.filter(o=>!['delivery_company','customer'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role));
  if(!eligible.length){host.innerHTML='<div class="empty">طلبات التوظيف العامة ستظهر هنا عندما يكون لديك نشاط شركة أو ورشة وصلاحية إدارته.</div>';return;}
  const results=await Promise.all(eligible.map(o=>db.rpc('list_organization_job_applications',{p_organization_id:o.id})));
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  const rows=results.flatMap((r,i)=>(r.data||[]).map(a=>({...a,organization_name:eligible[i].name,organization_id:eligible[i].id})));
- const failure=results.find(r=>r.error);
- if(failure&&!rows.length){host.innerHTML='<div class="notice">تعذر تحميل الطلبات: '+esc(failure.error.message)+'</div>';return;}
+ const failures=results.map((r,i)=>r.error?{company:eligible[i].name,error:r.error}:null).filter(Boolean);
+ if(failures.length&&!rows.length){host.innerHTML='<div class="notice">تعذر تحميل الطلبات: '+failures.map(x=>esc(x.company)+': '+esc(x.error.message)).join(' · ')+'</div>';return;}
  const labels={pending:'طلب جديد',waitlisted:'قائمة الانتظار',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'};
  host.innerHTML=(failures.length?'<div class="notice">تنبيه: تعذر تحميل بيانات '+failures.map(x=>esc(x.company)).join('، ')+' — '+failures.map(x=>esc(x.error.message)).join(' | ')+'</div>':'')+rows.map(a=>'<article class="application-card"><div class="head"><strong>'+esc(a.applicant_name||a.email||'متقدم')+'</strong><span class="pill">'+(labels[a.status]||esc(a.status))+'</span></div><div class="application-meta"><span class="pill">'+esc(a.organization_name)+'</span><span class="pill">'+esc(a.job_title||'وظيفة عامة')+'</span><span class="pill">خبرة: '+(a.experience_years==null?'غير محددة':Number(a.experience_years)+' سنة')+'</span></div><p>'+esc(a.email||'')+(a.applicant_phone?' · '+esc(a.applicant_phone):'')+'</p><p>'+esc(a.applicant_note||'لا توجد رسالة.')+'</p><p class="muted">المهارات: '+esc((a.skills||[]).join('، ')||'لم تحدد')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.organization_note?'<p class="notice">'+esc(a.organization_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<div class="application-actions"><button type="button" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="accepted">قبول وتوظيف</button><button type="button" class="light" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="waitlisted">انتظار</button><button type="button" class="light" data-review-job-application="'+esc(a.application_id)+'" data-job-decision="rejected">رفض</button></div>':'')+'</article>').join('')||'<div class="empty">لا توجد طلبات توظيف حتى الآن.</div>';
 }
@@ -428,11 +438,13 @@ document.addEventListener('click',async e=>{
 });
 
 async function loadCompanyCourierApplications(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const host=$('#companyCourierApplications');if(!host)return;
  const companies=orgs.filter(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
  if(!companies.length){host.innerHTML='<div class="empty">تظهر طلبات الانضمام هنا عندما يكون لديك صلاحية إدارة شركة توصيل.</div>';return;}
  host.innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';
  const results=await Promise.all(companies.map(o=>db.rpc('list_delivery_company_applications',{p_organization_id:o.id})));
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  const rows=results.flatMap((r,i)=>(r.data||[]).map(a=>({...a,company_name:companies[i].name,organization_id:companies[i].id})));
  const failures=results.map((r,i)=>r.error?{company:companies[i].name,error:r.error}:null).filter(Boolean);
  if(failures.length&&!rows.length){host.innerHTML='<div class="notice"><strong>تعذر تحميل طلبات بعض الشركات</strong><p>'+failures.map(x=>esc(x.company)+': '+esc(x.error.message)).join('<br>')+'</p><button type="button" class="light" onclick="loadCompanyCourierApplications()">إعادة المحاولة</button></div>';return;}
@@ -456,15 +468,18 @@ function refreshDeliveryCountdowns(){
 setInterval(refreshDeliveryCountdowns,1000);
 
 async function loadCompanyOpenDeliveryRequests(companyIds){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const host=$('#companyOpenDeliveryRequestsList');if(!host)return;
  window.maarefCompanyDeliveryRequests=new Map();
  const results=await Promise.all(companyIds.map(async organizationId=>{
   const {data,error}=await db.rpc('match_service_requests_for_provider',{p_provider_organization_id:organizationId});
   return {organizationId,data:data||[],error};
  }));
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  const errors=results.filter(x=>x.error);
  const {data:existingOffers}=await db.from('offers').select('request_id,provider_organization_id,status')
   .in('provider_organization_id',companyIds).in('status',['submitted','accepted']);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  const alreadyOffered=new Set((existingOffers||[]).map(x=>x.request_id+':'+x.provider_organization_id));
  const rows=[];
  results.forEach(result=>{
@@ -484,13 +499,17 @@ async function loadCompanyOpenDeliveryRequests(companyIds){
 $('#refreshCompanyOpenDeliveryRequests')?.addEventListener('click',()=>loadCompanyOpenDeliveryRequests(orgs.filter(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role)).map(o=>o.id)));
 
 async function loadDeliveryDispatch(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  window.maarefDeliveryMapPoints=[];
  const host=$('#deliveryDispatchList');if(!host)return;
  const companyIds=orgs.filter(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role)).map(o=>o.id);
  if(!companyIds.length){host.innerHTML='<div class="empty">لا يوجد حساب شركة توصيل مرتبط بحسابك.</div>';$('#deliveryAccountability').textContent='تظهر المحاسبة هنا عند ربط شركة توصيل بحسابك.';return;}
  await Promise.all([loadExternalPartnerRequests(companyIds),loadCompanyCourierApplications(),loadOrganizationJobApplications()]);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  await loadCompanyOpenDeliveryRequests(companyIds);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  const feeResults=await Promise.all(companyIds.map(id=>db.rpc('get_delivery_company_accountability',{p_organization_id:id})));
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  let pending=0,posted=0,entries=[];
  feeResults.forEach(x=>{if(!x.error&&x.data){pending+=Number(x.data.pending_fees||0);posted+=Number(x.data.posted_fees||0);entries.push(...(x.data.entries||[]));}});
  $('#deliveryAccountability').innerHTML='<strong>محاسبة التزام المندوبين</strong><p>رسوم قيد المراجعة: '+pending.toFixed(2)+' جنيه · رسوم معتمدة: '+posted.toFixed(2)+' جنيه</p><small>5 جنيهات لكل رفض أو عدم استجابة موثقة. لا تخصم الرسوم نهائيًا قبل المراجعة والاعتماد.</small>'+(entries.length?'<div>'+entries.slice(0,5).map(x=>'<div><p>طلب '+esc(x.request_id)+' — '+Number(x.amount_egp).toFixed(2)+' جنيه — '+esc(x.status==='pending_review'?'قيد المراجعة':x.status)+'</p>'+(x.status==='pending_review'?'<div class="actions"><button class="light" data-dispute-fee="'+esc(x.id)+'">اعتراض على الرسم</button></div>':x.status==='disputed'?'<small>تم إرسال اعتراضك إلى إدارة معارف</small>':'')+'</div>').join('')+'</div>':'');
@@ -500,6 +519,7 @@ async function loadDeliveryDispatch(){
    db.rpc('list_company_courier_leave_requests',{p_organization_id:orgId}),
    db.rpc('list_company_courier_payouts',{p_organization_id:orgId})
   ]);
+  if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
   (leaves.data||[]).filter(x=>['pending','active'].includes(x.status)).forEach(x=>requests.push({kind:'leave',orgId,row:x}));
   (payouts.data||[]).filter(x=>x.status==='pending'||x.status==='approved').forEach(x=>requests.push({kind:'payout',orgId,row:x}));
  }
@@ -515,6 +535,7 @@ async function loadDeliveryDispatch(){
   Promise.all(companyOptions.map(o=>db.rpc('list_company_courier_profiles',{p_organization_id:o.id}))),
   Promise.all(companyOptions.map(o=>db.rpc('list_delivery_company_applications',{p_organization_id:o.id})))
  ]);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  const teamMap=new Map();
  companyOptions.forEach((company,i)=>{
   const profiles=new Map((profileResults[i].data||[]).map(profile=>[profile.courier_user_id,profile]));
@@ -604,6 +625,7 @@ function syncContractModel(){
 renderHoursRows('companyHoursRows');
 $('#contractModel').addEventListener('change',syncContractModel);
 async function loadCompanySchedule(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const id=$('#hoursCompany').value;if(!id)return;
  $('#contractCompany').value=id;
  fillCourierContractOptions((window.companyCourierTeam||[]).filter(m=>m.organization_id===id));
@@ -611,6 +633,7 @@ async function loadCompanySchedule(){
   db.rpc('get_organization_weekly_hours',{p_organization_id:id}),
   db.rpc('get_delivery_coverage_areas',{p_organization_id:id})
  ]);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  if(hours.error){$('#coverageStatus').textContent='تعذر قراءة جدول الشركة: '+hours.error.message;}
  else{
   const rows=hours.data||[];
@@ -655,13 +678,16 @@ async function assignDeliveryCourier(requestId){
  await loadDeliveryDispatch();
 }
 async function loadNegotiations(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const ids=ownIds();if(!ids.length)return;
  const {data,error}=await db.from('negotiation_sessions').select('id,request_id,offer_id,provider_organization_id,status,updated_at').in('provider_organization_id',ids).order('updated_at',{ascending:false}).limit(50);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  if(error){$('#negotiationList').innerHTML='<div class="empty">تعذر تحميل جلسات التفاوض: '+esc(error.message)+'</div>';return;}
  sessions=data||[];$('#statNegotiations').textContent=sessions.length;
  if(!sessions.length){$('#negotiationList').innerHTML='<div class="empty">لا توجد جلسات بعد. عندما ترسل عرض سعر جديدًا تُنشأ جلسة تفاوض مرتبطة به.</div>';return;}
  const sids=sessions.map(x=>x.id),rids=[...new Set(sessions.map(x=>x.request_id))];
  const [m,a,r,o]=await Promise.all([db.from('negotiation_messages').select('id,session_id,sender_type,audience,body,created_at').in('session_id',sids).or('audience.eq.both,audience.eq.provider_only,sender_user_id.eq.'+user.id).order('created_at',{ascending:true}),db.from('deal_agreements').select('id,session_id,final_terms,status').in('session_id',sids),db.from('service_requests').select('id,title,city').in('id',rids),db.from('offers').select('id,status,price,details,estimated_days').in('id',sessions.map(x=>x.offer_id))]);
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  $('#negotiationList').innerHTML=sessions.map(s=>{
  const req=(r.data||[]).find(x=>x.id===s.request_id),thread=(m.data||[]).filter(x=>x.session_id===s.id),ag=(a.data||[]).find(x=>x.session_id===s.id),offer=(o.data||[]).find(x=>x.id===s.offer_id);
  const messages=thread.map(x=>'<div class="chat"><strong>'+({customer:'العميل',provider:'أنت',ai:'المفاوض الذكي',system:'النظام'}[x.sender_type]||'رسالة')+'</strong><p>'+esc(x.body)+'</p></div>').join('')||'<p class="muted">ابدأ التفاوض مع المساعد الذكي.</p>';
@@ -675,13 +701,14 @@ async function approve(e){const b=e.target.closest('[data-approve]');if(!b)retur
 async function proposeAgreement(e){const b=e.target.closest('[data-propose-agreement]');if(!b)return;const price=prompt('السعر النهائي المتفق عليه بالجنيه:');if(price===null)return;const amount=Number(price);if(!Number.isFinite(amount)||amount<=0){alert('اكتب سعرًا صحيحًا أكبر من صفر.');return;}const scope=prompt('وصف الخدمة والخامات والمواصفات المتفق عليها:');if(!scope||!scope.trim())return;const days=prompt('مدة التنفيذ بالأيام (اختياري):','');if(days===null)return;const warranty=prompt('الضمان (اكتب لا يوجد إذا لم يوجد):','');if(warranty===null)return;const payment=prompt('طريقة ومواعيد الدفع:','');if(payment===null)return;const executionDays=days.trim()?Number(days):null;if(executionDays!==null&&(!Number.isInteger(executionDays)||executionDays<1||executionDays>3650)){alert('مدة التنفيذ يجب أن تكون عددًا صحيحًا من يوم إلى 3650 يومًا، أو اتركها فارغة.');return;}if(!payment.trim()){alert('اكتب طريقة ومواعيد الدفع بوضوح قبل إرسال الاتفاق.');return;}const terms={price_egp:amount,scope:scope.trim(),execution_days:executionDays,warranty:warranty.trim(),payment_terms:payment.trim()};const {error}=await db.rpc('propose_negotiated_agreement',{p_session_id:b.dataset.proposeAgreement,p_final_terms:terms});if(error){alert('تعذر إنشاء الاتفاق: '+error.message);return;}alert('تم إرسال الشروط للطرف الآخر للمراجعة والموافقة.');await loadNegotiations();}
 function renderProfile(){$('#profileList').innerHTML=orgs.map(o=>'<article class="card"><h3>'+esc(o.name)+'</h3><span class="pill">'+esc(typeNames[o.account_type]||o.account_type)+'</span><p>'+esc(o.description||'')+'</p><p class="muted">📍 '+esc(o.city||'')+'</p><p class="muted">التخصصات: '+esc((o.specialties||[]).join('، ')||'لم تحدد')+'</p><p class="muted">التوثيق: '+(o.is_verified?'موثّق':'لم يتم التوثيق بعد')+'</p></article>').join('');}
 
-async function loadMyMarketplaceProducts(){const host=$('#myMarketplaceProducts');if(!host||!user||!orgs.length)return;host.innerHTML='<div class="empty">جارٍ تحميل منتجاتك...</div>';const {data,error}=await db.from('marketplace_products').select('id,title,category,price_egp,image_url,stock_quantity,is_available,status,moderation_note,created_at,organizations(name)').in('organization_id',ownIds()).order('created_at',{ascending:false});if(error){host.innerHTML='<div class="empty">تعذر تحميل المنتجات: '+esc(error.message)+'</div>';return;}const labels={draft:'مسودة',pending:'بانتظار المراجعة',active:'منشور',rejected:'مرفوض',paused:'متوقف'};host.innerHTML=(data||[]).map(p=>'<article class="card"><div class="head"><div style="display:flex;align-items:center;gap:10px">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.title)+'" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:12px">':'<span aria-hidden="true" style="width:64px;height:64px;display:grid;place-items:center;background:#edf6f0;border-radius:12px;font-size:25px">📦</span>')+'<div><strong>'+esc(p.title)+'</strong><p class="muted">'+esc(p.organizations?.name||'')+' · '+esc(p.category)+'</p></div></div><span class="pill">'+(labels[p.status]||esc(p.status))+'</span></div><p class="muted">'+Number(p.price_egp).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+(p.stock_quantity==null?'الكمية حسب الطلب':'المخزون: '+p.stock_quantity)+' · '+(p.is_available?'متاح':'غير متاح')+'</p>'+(p.moderation_note?'<p class="notice">ملاحظة الإدارة: '+esc(p.moderation_note)+'</p>':'')+'<div class="actions"><button type="button" class="light" data-edit-product="'+esc(p.id)+'">تعديل البيانات</button>'+(p.status==='active'?'<button type="button" class="light" data-product-availability="'+esc(p.id)+'" data-next-available="'+(p.is_available?'false':'true')+'">'+(p.is_available?'إيقاف المنتج مؤقتًا':'إعادة إتاحة المنتج')+'</button>':'')+'</div></article>').join('')||'<div class="empty">لم تضف منتجات بعد.</div>';}
+async function loadMyMarketplaceProducts(){const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;const host=$('#myMarketplaceProducts');if(!host||!user||!orgs.length)return;host.innerHTML='<div class="empty">جارٍ تحميل منتجاتك...</div>';const {data,error}=await db.from('marketplace_products').select('id,title,category,price_egp,image_url,stock_quantity,is_available,status,moderation_note,created_at,organizations(name)').in('organization_id',ownIds()).order('created_at',{ascending:false});if(error){host.innerHTML='<div class="empty">تعذر تحميل المنتجات: '+esc(error.message)+'</div>';return;}const labels={draft:'مسودة',pending:'بانتظار المراجعة',active:'منشور',rejected:'مرفوض',paused:'متوقف'};host.innerHTML=(data||[]).map(p=>'<article class="card"><div class="head"><div style="display:flex;align-items:center;gap:10px">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="'+esc(p.title)+'" loading="lazy" style="width:64px;height:64px;object-fit:cover;border-radius:12px">':'<span aria-hidden="true" style="width:64px;height:64px;display:grid;place-items:center;background:#edf6f0;border-radius:12px;font-size:25px">📦</span>')+'<div><strong>'+esc(p.title)+'</strong><p class="muted">'+esc(p.organizations?.name||'')+' · '+esc(p.category)+'</p></div></div><span class="pill">'+(labels[p.status]||esc(p.status))+'</span></div><p class="muted">'+Number(p.price_egp).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+(p.stock_quantity==null?'الكمية حسب الطلب':'المخزون: '+p.stock_quantity)+' · '+(p.is_available?'متاح':'غير متاح')+'</p>'+(p.moderation_note?'<p class="notice">ملاحظة الإدارة: '+esc(p.moderation_note)+'</p>':'')+'<div class="actions"><button type="button" class="light" data-edit-product="'+esc(p.id)+'">تعديل البيانات</button>'+(p.status==='active'?'<button type="button" class="light" data-product-availability="'+esc(p.id)+'" data-next-available="'+(p.is_available?'false':'true')+'">'+(p.is_available?'إيقاف المنتج مؤقتًا':'إعادة إتاحة المنتج')+'</button>':'')+'</div></article>').join('')||'<div class="empty">لم تضف منتجات بعد.</div>';}
 $('#myMarketplaceProducts')?.addEventListener('click',async e=>{const edit=e.target.closest('[data-edit-product]');if(edit){const {data:p,error:readError}=await db.from('marketplace_products').select('id,title,description,category,price_egp,compare_at_price_egp,stock_quantity,sku').eq('id',edit.dataset.editProduct).maybeSingle();if(readError||!p){alert('تعذر تحميل بيانات المنتج للتعديل.');return;}const title=prompt('اسم المنتج:',p.title);if(title===null)return;const category=prompt('التصنيف:',p.category);if(category===null)return;const description=prompt('الوصف والمواصفات:',p.description||'');if(description===null)return;const priceText=prompt('السعر بالجنيه:',String(p.price_egp));if(priceText===null)return;const price=Number(priceText);const compareText=prompt('السعر قبل الخصم (اتركه فارغًا بدون خصم):',p.compare_at_price_egp==null?'':String(p.compare_at_price_egp));if(compareText===null)return;const compare=compareText.trim()===''?null:Number(compareText);const stockText=prompt('المخزون (فارغ = حسب الطلب):',p.stock_quantity==null?'':String(p.stock_quantity));if(stockText===null)return;const stock=stockText.trim()===''?null:Number(stockText);if(title.trim().length<3||!category.trim()||!Number.isFinite(price)||price<0||(compare!==null&&(!Number.isFinite(compare)||compare<price))||(stock!==null&&(!Number.isInteger(stock)||stock<0))){alert('راجع البيانات: الاسم 3 أحرف على الأقل، والسعر صحيح، والسعر قبل الخصم أكبر من الحالي، والمخزون عدد صحيح غير سالب.');return;}edit.disabled=true;const {error}=await db.from('marketplace_products').update({title:title.trim(),category:category.trim(),description:description.trim(),price_egp:price,compare_at_price_egp:compare,stock_quantity:stock,is_available:stock===null||stock>0,updated_at:new Date().toISOString()}).eq('id',p.id);if(error){alert('تعذر حفظ التعديلات: '+error.message);edit.disabled=false;return;}alert('تم تحديث بيانات المنتج.');await loadMyMarketplaceProducts();return;}const b=e.target.closest('[data-product-availability]');if(!b)return;const available=b.dataset.nextAvailable==='true';b.disabled=true;const {error}=await db.from('marketplace_products').update({is_available:available,updated_at:new Date().toISOString()}).eq('id',b.dataset.productAvailability);if(error){alert('تعذر تحديث توفر المنتج: '+error.message);b.disabled=false;return;}await loadMyMarketplaceProducts();});
 let productPreviewUrl=null;$('#productImageFile')?.addEventListener('change',e=>{const file=e.target.files?.[0],host=e.target.closest('.field');let preview=$('#productImagePreview');if(!preview){preview=document.createElement('div');preview.id='productImagePreview';preview.className='muted';host?.appendChild(preview);}if(productPreviewUrl){URL.revokeObjectURL(productPreviewUrl);productPreviewUrl=null;}if(!file){preview.innerHTML='';return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){preview.textContent='الصورة غير مقبولة؛ استخدم JPG أو PNG أو WEBP حتى 5 ميجابايت.';return;}productPreviewUrl=URL.createObjectURL(file);preview.innerHTML='<img src="'+productPreviewUrl+'" alt="معاينة صورة المنتج" style="display:block;width:140px;height:110px;object-fit:cover;border-radius:12px;margin-top:8px"><span>معاينة قبل الإرسال</span>';});
 $('#marketplaceProductForm')?.addEventListener('submit',async e=>{e.preventDefault();if(!user){$('#productFormStatus').textContent='سجّل الدخول أولًا.';return;}const button=$('#submitMarketplaceProduct'),orgId=$('#productOrg').value,title=$('#productTitle').value.trim(),category=$('#productCategory').value.trim(),price=Number($('#productPrice').value),compare=$('#productComparePrice').value,stock=$('#productStock').value,sku=$('#productSku').value.trim();const imageFile=$('#productImageFile').files?.[0]||null;if(!orgId||title.length<3||!category||!Number.isFinite(price)||price<0||(compare!==''&&Number(compare)<price)){ $('#productFormStatus').textContent='راجع النشاط والاسم والتصنيف والسعر. السعر قبل الخصم لا يقل عن السعر الحالي.';return;}if(imageFile&&(!['image/jpeg','image/png','image/webp'].includes(imageFile.type)||imageFile.size>5*1024*1024)){$('#productFormStatus').textContent='الصورة يجب أن تكون JPG أو PNG أو WEBP وبحجم لا يتجاوز 5 ميجابايت.';return;}button.disabled=true;button.textContent=imageFile?'جارٍ رفع الصورة...':'جارٍ الإرسال...';let uploadedPath=null,imageUrl=$('#productImage').value.trim()||null;if(imageFile){const safeName=(globalThis.crypto?.randomUUID?.()||String(Date.now()))+'.'+({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[imageFile.type]);uploadedPath=orgId+'/'+user.id+'/'+safeName;const {error:uploadError}=await db.storage.from('marketplace-product-images').upload(uploadedPath,imageFile,{cacheControl:'3600',upsert:false,contentType:imageFile.type});if(uploadError){$('#productFormStatus').textContent='تعذر رفع الصورة: '+uploadError.message;button.disabled=false;button.textContent='إرسال المنتج للمراجعة';return;}imageUrl=db.storage.from('marketplace-product-images').getPublicUrl(uploadedPath).data.publicUrl;}const payload={organization_id:orgId,created_by:user.id,title,description:$('#productDescription').value.trim(),category,sku:sku||null,price_egp:price,compare_at_price_egp:compare===''?null:Number(compare),image_url:imageUrl,stock_quantity:stock===''?null:Number(stock),is_available:stock===''||Number(stock)>0,status:'pending'};const {error}=await db.from('marketplace_products').insert(payload);if(error){if(uploadedPath)await db.storage.from('marketplace-product-images').remove([uploadedPath]);$('#productFormStatus').textContent='تعذر إضافة المنتج: '+error.message;}else{$('#productFormStatus').textContent='تم رفع الصورة وإرسال المنتج للمراجعة. سيظهر للعملاء بعد اعتماد الإدارة.';e.currentTarget.reset();await loadMyMarketplaceProducts();}button.disabled=false;button.textContent='إرسال المنتج للمراجعة';});
 $('#refreshPromotions')?.addEventListener('click',loadMyMarketplaceProducts);
 
 async function loadMyPromotions(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const host=$('#myPromotions');if(!host||!user||!orgs.length)return;
  host.innerHTML='<div class="empty">جارٍ تحميل عروضك...</div>';
  const {data,error}=await db.from('marketplace_promotions').select('id,title,description,promotion_type,discount_type,discount_value,original_price,promotional_price,starts_at,ends_at,placement,status,organizations(name)').in('organization_id',ownIds()).order('created_at',{ascending:false});
