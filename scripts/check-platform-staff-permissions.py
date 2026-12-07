@@ -10,20 +10,24 @@ migration = Path(
     "supabase/migrations/20261207100000_expand_platform_staff_permissions.sql"
 ).read_text(encoding="utf-8")
 
+marker = 'id="platformStaffPermissions"'
+start = admin.find(marker)
+end = admin.find("</div>", start) if start >= 0 else -1
+if start < 0 or end < 0:
+    raise SystemExit("Could not find #platformStaffPermissions in admin.html")
+permission_section = admin[start:end]
+
 key_pattern = re.compile(r"['\"]([a-z]+\.(?:read|manage|review|moderate))['\"]")
 admin_keys = set(re.findall(
-    r'<input[^>]*type=["\']checkbox["\'][^>]*value=["\']([^"\']+)["\']',
-    admin,
-    re.IGNORECASE,
+    r'value="([a-z]+\.(?:read|manage|review|moderate))"',
+    permission_section,
 ))
 supervisor_keys = set(key_pattern.findall(supervisor))
 sql_keys = set(key_pattern.findall(migration))
 
-# The SQL migration contains both the table constraint and RPC allowlist.
-# Ensure each UI permission is accepted by the SQL-side list.
 errors = []
 if not admin_keys:
-    errors.append("No permission checkboxes found in admin.html")
+    errors.append("No permission checkboxes found in #platformStaffPermissions")
 if not supervisor_keys:
     errors.append("No permission labels found in supervisor.html")
 if admin_keys != supervisor_keys:
@@ -46,7 +50,7 @@ if "The platform owner cannot be managed as staff" not in migration:
     errors.append("SQL staff assignment must protect the immutable platform owner")
 
 if errors:
-    print("\n".join(f"FAIL: {error}" for error in errors))
+    print("\\n".join(f"FAIL: {error}" for error in errors))
     sys.exit(1)
 
 print(
