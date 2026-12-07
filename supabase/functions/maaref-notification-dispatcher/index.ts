@@ -11,6 +11,21 @@ const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+function resolveNotificationUrl(targetPath: string, configuredBaseUrl: string): string {
+  const base = new URL(configuredBaseUrl);
+  if (base.protocol !== "https:" || base.username || base.password) {
+    throw new Error("Notification app base URL must be a valid HTTPS URL");
+  }
+  if (/^(?:[a-z][a-z0-9+.-]*:|\\\\|\/\/)/i.test(targetPath) || targetPath.includes("\\\\")) {
+    throw new Error("Notification target must be a relative in-app path");
+  }
+  const resolved = new URL(targetPath.replace(/^\\/+/, ""), base.toString().endsWith("/") ? base : new URL(base.toString() + "/"));
+  if (resolved.origin !== base.origin || resolved.protocol !== "https:" || resolved.username || resolved.password) {
+    throw new Error("Notification target must stay on the configured app origin");
+  }
+  return resolved.toString();
+}
+
 async function sendWhatsApp(phone: string, title: string, body: string, targetPath: string) {
   const token = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN");
   const phoneId = Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID");
@@ -19,12 +34,14 @@ async function sendWhatsApp(phone: string, title: string, body: string, targetPa
   const version = Deno.env.get("META_GRAPH_VERSION");
   const baseUrl = Deno.env.get("MAAREF_APP_BASE_URL");
   if (!token || !phoneId || !template || !version || !baseUrl) throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
-  const url = new URL(targetPath.replace(/^\/+/, ""), baseUrl.endsWith("/") ? baseUrl : baseUrl + "/").toString();
+  const url = resolveNotificationUrl(targetPath, baseUrl);
+  const normalizedPhone = phone.replace(/\\D/g, "");
+  if (!normalizedPhone) throw new Error("WhatsApp recipient phone number is invalid");
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
     method: "POST",
     headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      messaging_product: "whatsapp", recipient_type: "individual", to: phone.replace(/\D/g, ""), type: "template",
+      messaging_product: "whatsapp", recipient_type: "individual", to: normalizedPhone, type: "template",
       template: { name: template, language: { code: language }, components: [{ type: "body", parameters: [
         { type: "text", text: title.slice(0, 180) }, { type: "text", text: body.slice(0, 180) }, { type: "text", text: url.slice(0, 220) },
       ] }] },
