@@ -4,6 +4,7 @@ from pathlib import Path
 
 edge = Path("supabase/functions/maaref-ai-workforce/index.ts").read_text(encoding="utf-8")
 migration = Path("supabase/migrations/20261207120000_expose_platform_owner_check_for_ai_workforce.sql").read_text(encoding="utf-8")
+pickup_migration = Path("supabase/migrations/20261207110000_restaurant_pickup_location_for_food_orders.sql").read_text(encoding="utf-8")
 
 checks = {
     "legacy GitHub Pages origin remains allowed": '"https://mohamed01111881242-jpg.github.io"' in edge,
