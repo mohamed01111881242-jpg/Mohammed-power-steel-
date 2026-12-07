@@ -31,7 +31,8 @@
 <script>
 const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
 const SUPABASE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
-// Auth-only client: this page performs no production data writes. Workforce data remains local until separately approved.\nconst db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_KEY);
+// Auth-only client: this page performs no production data writes. Workforce data remains local until separately approved.
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const staff=[
 {id:'ceo',name:'المدير التنفيذي',role:'قيادة وإدارة الفريق',icon:'🧑‍💼',group:'management',desc:'يوحد التقارير ويوزع الأولويات ويرفع القرارات المهمة للمالك.',task:'مراجعة خطة اليوم',intro:'أهلًا بك. أنا المدير التنفيذي الافتراضي لمعـارف. في النسخة المتصلة سأجمع تقارير الفريق وأرتب الأولويات والقرارات التي تحتاج موافقتك.'},
