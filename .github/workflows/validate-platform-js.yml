@@ -137,6 +137,8 @@ jobs:
           deno-version: v2.x
       - name: Type-check AI workforce Edge Function
         run: deno check supabase/functions/maaref-ai-workforce/index.ts
+      - name: Type-check notification dispatcher Edge Function
+        run: deno check supabase/functions/maaref-notification-dispatcher/index.ts
       - name: Validate AI workforce owner RPC and CORS origins
         run: python3 scripts/check-ai-workforce-owner-cors.py
       - name: Run AI workforce safety smoke checks
