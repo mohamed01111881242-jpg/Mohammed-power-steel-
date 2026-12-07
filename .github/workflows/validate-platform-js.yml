@@ -20,6 +20,8 @@ on:
       - "customer-workspace.js"
       - "*.js"
       - "maaref-temp-courier.js"
+      - "supabase/functions/maaref-ai-workforce/**"
+      - "docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -68,3 +70,9 @@ jobs:
                   count += 1
               print(f"JavaScript syntax OK: {count} inline and standalone script files checked.")
           PY
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check AI workforce Edge Function
+        run: deno check supabase/functions/maaref-ai-workforce/index.ts
