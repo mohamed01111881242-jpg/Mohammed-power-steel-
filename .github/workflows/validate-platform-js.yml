@@ -114,6 +114,8 @@ jobs:
         run: python3 scripts/check-customer-session-lifecycle.py
       - name: Validate restaurant food delivery route integration
         run: python3 scripts/check-restaurant-food-delivery-route.py
+      - name: Validate business tools session lifecycle
+        run: python3 scripts/check-business-tools-session-lifecycle.py
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
