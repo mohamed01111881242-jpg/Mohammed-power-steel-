@@ -22,7 +22,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = cor
     headers: { ...headers, "Content-Type": "application/json" },
   });
 
-const allowedActions = new Set(["agents", "tasks", "chat", "create_task", "create_meeting", "complete_meeting"]);
+const allowedActions = new Set(["agents", "tasks", "chat", "create_task", "create_meeting", "start_meeting", "complete_meeting"]);
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
@@ -81,13 +81,29 @@ Deno.serve(async (req: Request) => {
     return respond({ success: true, tasks: data ?? [] });
   }
 
+  if (action === "start_meeting") {
+    const meetingId = String(body.meeting_id ?? "");
+    if (!meetingId) return respond({ error: "Meeting ID is required" }, 400);
+    const { data, error } = await supabase.from("maaref_ai_meetings")
+      .update({ status: "in_progress", started_at: new Date().toISOString(), ended_at: null })
+      .eq("id", meetingId).eq("status", "scheduled")
+      .select("id,title,status,started_at").maybeSingle();
+    if (error || !data) return respond({ error: "Meeting not found or it has already started or ended" }, 409);
+    const { error: auditError } = await supabase.from("maaref_ai_audit_log").insert({
+      actor_user_id: user.id, action: "meeting.started", target_type: "meeting", target_id: meetingId,
+    });
+    if (auditError) return respond({ success: false, started: true, audit_saved: false, meeting: data, error: "بدأ الاجتماع لكن تعذر حفظ سجل المراجعة؛ لا تكرر العملية وراجع سجل قاعدة البيانات." }, 500);
+    return respond({ success: true, meeting: data });
+  }
+
   if (action === "complete_meeting") {
     const meetingId = String(body.meeting_id ?? "");
     if (!meetingId) return respond({ error: "Meeting ID is required" }, 400);
     const { data, error } = await supabase.from("maaref_ai_meetings")
       .update({ status: "completed", ended_at: new Date().toISOString() })
-      .eq("id", meetingId).select("id,title,status,ended_at").maybeSingle();
-    if (error || !data) return respond({ error: "Could not complete meeting" }, 503);
+      .eq("id", meetingId).eq("status", "in_progress")
+      .select("id,title,status,started_at,ended_at").maybeSingle();
+    if (error || !data) return respond({ error: "Meeting not found or it has not started or has already ended" }, 409);
     const { error: auditError } = await supabase.from("maaref_ai_audit_log").insert({
       actor_user_id: user.id, action: "meeting.completed", target_type: "meeting", target_id: meetingId,
     });
