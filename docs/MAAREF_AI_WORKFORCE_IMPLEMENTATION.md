@@ -6,7 +6,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 ## Free-work branch safety rules
 - Active no-cost work branch: `feature/maaref-ai-workforce-free`.
 - Do not create a Supabase paid development branch, apply SQL, deploy Edge Functions, add paid AI provider keys, or merge into production without a separate explicit owner approval.
-- Frontend preview uses local browser storage for demo chat/meetings. Authentication is read-only against the existing owner membership; no production table writes are made by this page.
+- Frontend preview uses local browser storage for demo chat/meetings. Authentication is read-only through the database-backed `is_platform_owner()` check; no production table writes are made by this page.
 - Employee keys are aligned with the SQL seed keys (`customer_care`, `operations`, `technical_support`, `data_analyst`, `data_entry`) to prevent future integration mismatches.
 
 ## Current branch deliverable
