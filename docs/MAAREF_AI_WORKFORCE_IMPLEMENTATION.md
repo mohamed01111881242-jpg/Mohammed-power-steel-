@@ -15,13 +15,13 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Meeting setup includes a title, agenda, and selected participants; the local meeting record is stored in browser localStorage.
 - Individual employee chat window and team meeting participant selector.
 - Tasks and reporting sections.
-- Owner-only entry check uses `memberships.member_role = 'owner'`.
+- Access is restricted to the immutable platform owner through the existing `private.is_platform_admin()` authority; organization owners and delegated platform staff are not granted access.
 - Explicit preview labels: messages, tasks, and meetings are local demo interactions, not live AI inference, shared cross-device persistence, or audio/video.
 
 ## Backend foundation added in this branch
 - Added `supabase/functions/maaref-ai-workforce/index.ts` as an owner-authenticated Edge Function.
 - Supported API actions: list enabled employees, create an assigned task, create an agenda-based meeting with selected employees, and send a message to an individual employee.
-- Authentication uses the caller's Supabase session and checks `memberships.member_role = 'owner'` in the database; no user-editable metadata is trusted.
+- Authentication uses the caller's Supabase session and the database-backed `public.is_platform_owner()` RPC, which delegates to the existing `private.is_platform_admin()` authority; organization membership roles and editable user metadata are not trusted.
 - Conversations and messages use the caller-scoped Supabase client so RLS remains in force. AI inference uses the server-side `OPENAI_API_KEY`; the model can be set with `OPENAI_MODEL` (default: `gpt-5-mini`).
 - The function is committed to this review branch only. It has NOT been deployed. The SQL schema has NOT been applied. No provider key was added.
 - Until the schema and secrets are configured, the endpoint intentionally returns a setup error instead of pretending the employees are live.
@@ -54,7 +54,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 ## Remaining integration checks before any paid/live activation
 - Confirm the exact published site origin before changing the Edge Function CORS allow-list; the current hard-coded origin must not be assumed correct.
 - Confirm the Supabase Edge Function runtime environment variable names against the deployed project before deployment.
-- Add an owner-only integration test plan and validate every schema column against the Edge Function queries.
+- Add an immutable-platform-owner integration test (including a normal organization owner and delegated staff denial) and validate every schema column against the Edge Function queries.
 
 ## Honest current status
 The free-work branch contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and end-to-end/browser tests remain outstanding.
