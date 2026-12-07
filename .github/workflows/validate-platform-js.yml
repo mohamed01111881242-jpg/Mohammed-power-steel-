@@ -76,3 +76,5 @@ jobs:
           deno-version: v2.x
       - name: Type-check AI workforce Edge Function
         run: deno check supabase/functions/maaref-ai-workforce/index.ts
+      - name: Run AI workforce safety smoke checks
+        run: python3 scripts/check-ai-workforce-safety.py
