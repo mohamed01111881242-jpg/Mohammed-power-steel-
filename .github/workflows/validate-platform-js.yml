@@ -22,6 +22,8 @@ on:
       - "maaref-temp-courier.js"
       - "supabase/functions/maaref-ai-workforce/**"
       - "docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql"
+      - "docs/MAAREF_AI_WORKFORCE_IMPLEMENTATION.md"
+      - "scripts/check-ai-workforce-safety.py"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
