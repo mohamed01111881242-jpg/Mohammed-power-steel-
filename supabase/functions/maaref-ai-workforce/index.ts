@@ -22,7 +22,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = cor
     headers: { ...headers, "Content-Type": "application/json" },
   });
 
-const allowedActions = new Set(["agents", "tasks", "chat", "create_task", "create_meeting", "start_meeting", "complete_meeting"]);
+const allowedActions = new Set(["agents", "tasks", "chat", "create_task", "update_task_status", "create_meeting", "start_meeting", "complete_meeting"]);
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
@@ -142,6 +142,36 @@ Deno.serve(async (req: Request) => {
     });
     if (auditError) return respond({ success: false, created: true, audit_saved: false, task: data, error: "تم إنشاء المهمة لكن تعذر حفظ سجل المراجعة؛ لا تكرر الطلب." }, 500);
     return respond({ success: true, task: data }, 201);
+  }
+
+  if (action === "update_task_status") {
+    const taskId = String(body.task_id ?? "");
+    const expectedStatus = String(body.expected_status ?? "");
+    const nextStatus = String(body.next_status ?? "");
+    const transitions: Record<string, string[]> = {
+      queued: ["in_progress", "blocked", "cancelled"],
+      in_progress: ["needs_approval", "blocked", "cancelled"],
+      needs_approval: ["completed", "in_progress", "blocked"],
+      blocked: ["queued", "cancelled"],
+    };
+    if (!taskId || !transitions[expectedStatus]?.includes(nextStatus)) {
+      return respond({ error: "Invalid task status transition" }, 400);
+    }
+    if (nextStatus === "completed" && body.confirm_completion !== true) {
+      return respond({ error: "Owner confirmation is required to complete this task" }, 403);
+    }
+    const { data, error } = await supabase.from("maaref_ai_tasks")
+      .update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .eq("id", taskId).eq("status", expectedStatus)
+      .select("id,assigned_agent_key,title,status,priority,updated_at").maybeSingle();
+    if (error || !data) return respond({ error: "Task not found or its status changed; refresh and try again" }, 409);
+    const { error: auditError } = await supabase.from("maaref_ai_audit_log").insert({
+      actor_user_id: user.id, agent_key: data.assigned_agent_key,
+      action: "task.status_changed", target_type: "task", target_id: taskId,
+      details: { from: expectedStatus, to: nextStatus },
+    });
+    if (auditError) return respond({ success: false, updated: true, audit_saved: false, task: data, error: "تم تحديث المهمة لكن تعذر حفظ سجل المراجعة؛ راجع السجل قبل أي إجراء آخر." }, 500);
+    return respond({ success: true, task: data });
   }
 
   if (action === "create_meeting") {
