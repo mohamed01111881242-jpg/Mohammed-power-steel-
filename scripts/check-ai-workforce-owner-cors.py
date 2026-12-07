@@ -15,6 +15,8 @@ checks = {
     "owner-check RPC is SECURITY DEFINER with empty search_path": "security definer\nset search_path = ''" in migration,
     "owner-check RPC is not executable by anon": "from public, anon" in migration,
     "owner-check RPC is executable by authenticated": "to authenticated" in migration,
+    "Edge Function invokes owner-check RPC": 'supabase.rpc("is_platform_owner")' in edge,
+    "owner gate runs before action dispatch": edge.indexOf('supabase.rpc("is_platform_owner")') < edge.indexOf("if (action === \"agents\")"),
 }
 handoff = pickup_migration.split("create or replace function public.save_delivery_handoff", 1)[1].split("$$;", 1)[0]
 checks["delivery handoff is restricted to the request creator"] = (
