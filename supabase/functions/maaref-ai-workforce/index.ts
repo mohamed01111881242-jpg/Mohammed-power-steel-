@@ -81,9 +81,10 @@ Deno.serve(async (req: Request) => {
       .update({ status: "completed", ended_at: new Date().toISOString() })
       .eq("id", meetingId).select("id,title,status,ended_at").maybeSingle();
     if (error || !data) return json({ error: "Could not complete meeting" }, 503);
-    await supabase.from("maaref_ai_audit_log").insert({
+    const { error: auditError } = await supabase.from("maaref_ai_audit_log").insert({
       actor_user_id: user.id, action: "meeting.completed", target_type: "meeting", target_id: meetingId,
     });
+    if (auditError) return json({ success: false, completed: true, audit_saved: false, meeting: data, error: "اكتمل الاجتماع لكن تعذر حفظ سجل المراجعة؛ لا تكرر العملية وراجع سجل قاعدة البيانات." }, 500);
     return json({ success: true, meeting: data });
   }
 
@@ -96,6 +97,9 @@ Deno.serve(async (req: Request) => {
       return json({ error: "A valid employee, task title, and description are required" }, 400);
     }
     if (!["low", "normal", "high", "urgent"].includes(priority)) return json({ error: "Invalid priority" }, 400);
+    const { data: activeAgent, error: activeAgentError } = await supabase.from("maaref_ai_agents")
+      .select("agent_key").eq("agent_key", agentKey).eq("is_enabled", true).maybeSingle();
+    if (activeAgentError || !activeAgent) return json({ error: "Employee not found or disabled" }, 404);
     const { data, error } = await supabase.from("maaref_ai_tasks").insert({
       assigned_agent_key: agentKey,
       title,
@@ -105,7 +109,7 @@ Deno.serve(async (req: Request) => {
       status: "queued",
     }).select("id,assigned_agent_key,title,description,priority,status,created_at").single();
     if (error) return json({ error: "Could not create task. Confirm the workforce schema is installed and the employee exists." }, 503);
-    await supabase.from("maaref_ai_audit_log").insert({
+    const { error: auditError } = await supabase.from("maaref_ai_audit_log").insert({
       actor_user_id: user.id,
       agent_key: agentKey,
       action: "task.created",
@@ -113,6 +117,7 @@ Deno.serve(async (req: Request) => {
       target_id: data.id,
       details: { priority },
     });
+    if (auditError) return json({ success: false, created: true, audit_saved: false, task: data, error: "تم إنشاء المهمة لكن تعذر حفظ سجل المراجعة؛ لا تكرر الطلب." }, 500);
     return json({ success: true, task: data }, 201);
   }
 
@@ -123,6 +128,11 @@ Deno.serve(async (req: Request) => {
     if (!title || title.length > 180 || !agentKeys.length) {
       return json({ error: "Meeting title and at least one employee are required" }, 400);
     }
+    const { data: activeAgents, error: activeAgentsError } = await supabase.from("maaref_ai_agents")
+      .select("agent_key").in("agent_key", agentKeys).eq("is_enabled", true);
+    if (activeAgentsError || (activeAgents ?? []).length !== agentKeys.length) {
+      return json({ error: "One or more employees do not exist or are disabled" }, 400);
+    }
     const { data: meeting, error } = await supabase.from("maaref_ai_meetings")
       .insert({ title, agenda, created_by: user.id, status: "scheduled" })
       .select("id,title,status,agenda,created_at").single();
@@ -130,13 +140,15 @@ Deno.serve(async (req: Request) => {
     const participants = agentKeys.map((agent_key) => ({ meeting_id: meeting.id, agent_key, attendance_status: "invited" }));
     const { error: participantsError } = await supabase.from("maaref_ai_meeting_participants").insert(participants);
     if (participantsError) {
-      await supabase.from("maaref_ai_meetings").delete().eq("id", meeting.id);
+      const { error: rollbackError } = await supabase.from("maaref_ai_meetings").delete().eq("id", meeting.id);
+      if (rollbackError) return json({ success: false, partial: true, meeting_id: meeting.id, error: "تعذرت إضافة المشاركين وفشل التراجع عن إنشاء الاجتماع؛ يلزم تنظيف السجل يدويًا." }, 500);
       return json({ error: "One or more employees could not be added to the meeting" }, 400);
     }
-    await supabase.from("maaref_ai_audit_log").insert({
+    const { error: auditError } = await supabase.from("maaref_ai_audit_log").insert({
       actor_user_id: user.id, action: "meeting.created", target_type: "meeting", target_id: meeting.id,
       details: { participants: agentKeys.length },
     });
+    if (auditError) return json({ success: false, created: true, audit_saved: false, meeting, error: "تم إنشاء الاجتماع لكن تعذر حفظ سجل المراجعة؛ لا تكرر الطلب." }, 500);
     return json({ success: true, meeting }, 201);
   }
 
@@ -228,11 +240,15 @@ Deno.serve(async (req: Request) => {
     });
     if (saveReplyError) return json({ success: false, saved: true, conversation_id: conversation.id, error: "وصل رد الموظف لكن تعذر حفظه." }, 500);
 
-    await supabase.from("maaref_ai_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
-    await supabase.from("maaref_ai_audit_log").insert({
+    const { error: conversationUpdateError } = await supabase.from("maaref_ai_conversations")
+      .update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
+    const { error: auditError } = await supabase.from("maaref_ai_audit_log").insert({
       actor_user_id: user.id, agent_key: agentKey, action: "conversation.reply",
       target_type: "conversation", target_id: conversation.id, details: { model },
     });
+    if (conversationUpdateError || auditError) {
+      return json({ success: false, reply_saved: true, audit_saved: !auditError, conversation_id: conversation.id, reply, error: "وصل رد الموظف وحُفظ، لكن تعذر تحديث بيانات المحادثة أو سجل المراجعة بالكامل." }, 500);
+    }
     return json({ success: true, conversation_id: conversation.id, reply });
   } catch (error) {
     console.error("Maaref workforce request failed", error);
