@@ -33,11 +33,11 @@ bucket_declared = bool(re.search(
 
 print(f"Customer/provider RPCs found: {len(rpc_names)}")
 print(f"Customer/provider direct tables found: {len(table_names)}")
-print(f"Storage bucket reference present in migrations: {'OK' if bucket_declared else 'FAIL'}")
+print(f"Storage bucket reference present in UI: {'OK' if bucket_declared else 'FAIL'}")
 for name in missing_rpc:
     print(f"FAIL: RPC has no matching SQL function declaration: {name}")
 for name in missing_tables:
     print(f"FAIL: direct table has no create/alter migration source: {name}")
 if missing_rpc or missing_tables or not bucket_declared:
-    raise SystemExit("Customer/provider migration-source contract failed.")
-print("Customer/provider migration-source contracts OK.")
+    raise SystemExit("Customer/provider SQL source contract failed.")
+print("Customer/provider SQL source contracts OK.")
