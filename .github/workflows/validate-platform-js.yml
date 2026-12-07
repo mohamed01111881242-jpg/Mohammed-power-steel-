@@ -107,6 +107,8 @@ jobs:
           PY
       - name: Validate PWA manifest and offline shell contract
         run: python3 scripts/check-pwa-contract.py
+      - name: Validate local navigation and asset references
+        run: python3 scripts/check-internal-navigation.py
       - name: Validate notification dispatcher safety contracts
         run: python3 scripts/check-notification-dispatcher-contract.py
       - name: Validate platform staff permission contract
