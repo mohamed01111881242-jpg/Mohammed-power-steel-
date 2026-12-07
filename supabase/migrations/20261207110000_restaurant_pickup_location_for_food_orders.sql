@@ -100,17 +100,18 @@ declare
   v_user uuid:=auth.uid();
   v_org_id uuid;
   v_request_type text;
+  v_request_created_by uuid;
   v_delivery_request_id uuid;
   v_pickup public.restaurant_pickup_locations%rowtype;
 begin
   if v_user is null then raise exception 'Sign in is required' using errcode='42501'; end if;
-  select r.organization_id,r.request_type into v_org_id,v_request_type
+  select r.organization_id,r.request_type,r.created_by into v_org_id,v_request_type,v_request_created_by
   from public.service_requests r where r.id=p_request_id;
   if v_org_id is null or v_request_type not in ('food_order','delivery') then
     raise exception 'Delivery request not found';
   end if;
-  if not private.is_org_member(v_org_id) then
-    raise exception 'Customer access required' using errcode='42501';
+  if v_request_created_by is distinct from v_user then
+    raise exception 'Only the request owner can save delivery details' using errcode='42501';
   end if;
   if nullif(trim(p_contact_name),'') is null or nullif(trim(p_contact_phone),'') is null
     or nullif(trim(p_dropoff_address),'') is null
