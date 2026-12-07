@@ -9,6 +9,7 @@ required = [
     "function customerSessionIsCurrent(epoch,userId)",
     "const initialCustomerEpoch=customerSessionEpoch;",
     "if(customerSessionEpoch!==initialCustomerEpoch)return;",
+    "if(_event==='SIGNED_OUT')customerSessionEpoch++;",
     "if(nextId!==customerSessionUserId){customerSessionEpoch++;customerSessionUserId=nextId;customerOrgId=null;}",
     "customerOrgId=null;$('#customerReport').innerHTML=",
 ]
