@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify AI workforce owner gate and allowed browser origins stay aligned."""
+"""Verify AI workforce owner gate and allowed browser origins stay aligned using Python-native assertions."""
 from pathlib import Path
 
 edge = Path("supabase/functions/maaref-ai-workforce/index.ts").read_text(encoding="utf-8")
