@@ -16,7 +16,7 @@ checks = {
     "owner-check RPC is not executable by anon": "from public, anon" in migration,
     "owner-check RPC is executable by authenticated": "to authenticated" in migration,
 }
-handoff = migration.split("create or replace function public.save_delivery_handoff", 1)[1].split("$;", 1)[0]
+handoff = pickup_migration.split("create or replace function public.save_delivery_handoff", 1)[1].split("$$;", 1)[0]
 checks["delivery handoff is restricted to the request creator"] = (
     "r.created_by into v_org_id,v_request_type,v_request_created_by" in handoff
     and "v_request_created_by is distinct from v_user" in handoff
