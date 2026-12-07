@@ -52,8 +52,11 @@ jobs:
               count = 0
               for name in files:
                   source = Path(name).read_text(encoding="utf-8")
-                  scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
-                  for index, script in enumerate(scripts):
+                  scripts = re.findall(r"<script((?:\\s[^>]*)?)>([\\s\\S]*?)</script\\s*>", source, re.I)
+                  for index, (attrs, script) in enumerate(scripts):
+                      script_type = attrs.lower()
+                      if "application/ld+json" in script_type or "application/json" in script_type or "importmap" in script_type:
+                          continue
                       if not script.strip():
                           continue
                       target = Path(temp) / f"{Path(name).stem}-{index}.js"
