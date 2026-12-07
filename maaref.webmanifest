@@ -1,11 +1,26 @@
 {
   "name": "منصة معارف",
   "short_name": "معارف",
+  "description": "سوق واحد للخدمات والمنتجات والمواصلات والتوصيل.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./customer.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f8f5",
-  "theme_color": "#123b2c"
+  "theme_color": "#123b2c",
+  "icons": [
+    {
+      "src": "./icons/maaref-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/maaref-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
 }
