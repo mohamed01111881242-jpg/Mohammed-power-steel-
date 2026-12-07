@@ -102,6 +102,8 @@ jobs:
           PY
       - name: Validate platform staff permission contract
         run: python3 scripts/check-platform-staff-permissions.py
+      - name: Validate admin session lifecycle
+        run: python3 scripts/check-admin-session-lifecycle.py
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
