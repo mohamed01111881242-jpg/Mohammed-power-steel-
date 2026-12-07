@@ -10,11 +10,13 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Employee keys are aligned with the SQL seed keys (`customer_care`, `operations`, `technical_support`, `data_analyst`, `data_entry`) to prevent future integration mismatches.
 
 ## Current branch deliverable
-- Arabic RTL workforce workspace with responsive employee cards and animated avatars.
+- Arabic RTL workforce workspace with responsive employee cards, animated avatars, employee search, and role-specific local demo replies.
+- Local task board: create tasks, assign them to one of the nine roles, set priority, and mark completion; data stays in browser localStorage.
+- Meeting setup includes a title, agenda, and selected participants; the local meeting record is stored in browser localStorage.
 - Individual employee chat window and team meeting participant selector.
 - Tasks and reporting sections.
 - Owner-only entry check uses `memberships.member_role = 'owner'`.
-- Explicit preview labels: messages and meetings are local demo interactions, not live AI inference, persistent cross-device chat, or audio/video.
+- Explicit preview labels: messages, tasks, and meetings are local demo interactions, not live AI inference, shared cross-device persistence, or audio/video.
 
 ## Backend foundation added in this branch
 - Added `supabase/functions/maaref-ai-workforce/index.ts` as an owner-authenticated Edge Function.
