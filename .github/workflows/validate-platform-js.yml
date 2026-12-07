@@ -127,6 +127,8 @@ jobs:
         run: python3 scripts/check-bus-route-setup.py
       - name: Validate customer session lifecycle
         run: python3 scripts/check-customer-session-lifecycle.py
+      - name: Validate marketplace request and offer flow
+        run: python3 scripts/check-marketplace-request-offer-flow.py
       - name: Validate restaurant food delivery route integration
         run: python3 scripts/check-restaurant-food-delivery-route.py
       - name: Validate restaurant pickup and owner RPC security
