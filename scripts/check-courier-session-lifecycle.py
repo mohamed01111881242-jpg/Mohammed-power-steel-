@@ -12,7 +12,7 @@ required = [
     "if(!courierSessionIsCurrent(sessionEpoch,sessionUserId))return;",
     "const initialCourierEpoch=courierSessionEpoch;",
     "if(courierSessionEpoch!==initialCourierEpoch)return;",
-    "if(nextId!==courierSessionUserId){courierSessionEpoch++;courierSessionUserId=nextId;courierLoadPromise=null;}",
+    "if(event==='SIGNED_OUT'||nextId!==courierSessionUserId){courierSessionEpoch++;courierSessionUserId=nextId;courierLoadPromise=null;}",
     "orgs=[];tasks=[];freeCourierProfile=null;freeCourierTasks=[];stopFreeCourierAlert();",
     "$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');",
 ]
