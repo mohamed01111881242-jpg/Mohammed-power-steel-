@@ -6,6 +6,11 @@ on:
     paths:
       - "*.html"
       - "*.js"
+      - "*.webmanifest"
+      - "icons/**"
+      - "*-icon.svg"
+      - "offline.html"
+      - "sw.js"
       - "scripts/**"
       - "supabase/migrations/**"
       - "supabase/functions/**"
@@ -100,6 +105,8 @@ jobs:
               if checked_inline == 0:
                   raise SystemExit("No inline scripts were checked; refusing a false-green run.")
           PY
+      - name: Validate PWA manifest and offline shell contract
+        run: python3 scripts/check-pwa-contract.py
       - name: Validate platform staff permission contract
         run: python3 scripts/check-platform-staff-permissions.py
       - name: Validate admin session lifecycle
