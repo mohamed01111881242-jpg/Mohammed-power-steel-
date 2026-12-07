@@ -6,7 +6,7 @@ on:
     paths:
       - "*.html"
       - "*.js"
-      - "scripts/**"
+      - "scripts/**"\n      - "supabase/migrations/**"
       - "supabase/functions/**"
       - "docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql"
       - "docs/MAAREF_AI_WORKFORCE_IMPLEMENTATION.md"
@@ -99,7 +99,7 @@ jobs:
               if checked_inline == 0:
                   raise SystemExit("No inline scripts were checked; refusing a false-green run.")
           PY
-      - name: Set up Deno
+      - name: Validate platform staff permission contract\n        run: python3 scripts/check-platform-staff-permissions.py\n      - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
