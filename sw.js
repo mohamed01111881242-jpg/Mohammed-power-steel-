@@ -8,10 +8,15 @@ const SHELL = [
   "./courier.html",
   "./bus.html",
   "./admin.html",
+  "./bus-admin.html",
+  "./city-admin.html",
+  "./supervisor.html",
   "./business-tools.html",
   "./obour.html",
   "./offline.html",
-  "./maaref.webmanifest"
+  "./maaref.webmanifest",
+  "./icons/maaref-icon.svg",
+  "./icons/maaref-maskable.svg"
 ];
 
 self.addEventListener("install", (event) => {
