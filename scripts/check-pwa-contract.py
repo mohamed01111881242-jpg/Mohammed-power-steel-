@@ -30,6 +30,7 @@ for required in [
     '"./courier.html"',
     '"./bus.html"',
     '"./admin.html"',
+    '"./business-tools.html"',
     '"./bus-admin.html"',
     '"./city-admin.html"',
     '"./supervisor.html"',
