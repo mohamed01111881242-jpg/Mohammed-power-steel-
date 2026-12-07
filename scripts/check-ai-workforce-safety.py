@@ -21,6 +21,13 @@ checks = {
     "SQL dollar-quoted blocks are balanced": len(re.findall(r"\$\$", sql)) % 2 == 0 and len(re.findall(r"\$\$", sql)) >= 4,
     "preview uses platform-owner check": "db.rpc('is_platform_owner')" in ui,
     "preview does not use organization-owner membership shortcut": "from('memberships').select('member_role')" not in ui,
+    "meeting records persist locally": "localStorage.setItem('maaref_ai_meetings'" in ui,
+    "meeting cannot end before it starts": "if(!activeMeeting)" in ui,
+    "active meeting cannot be silently replaced": "يوجد اجتماع جارٍ بالفعل" in ui,
+    "meeting duration is recorded": "duration:mins+' دقيقة و'+secs+' ثانية'" in ui,
+    "activity log persists locally": "localStorage.setItem('maaref_ai_activity'" in ui,
+    "team search and category filter share one renderer": "$('staffSearch').addEventListener('input',renderTeam)" in ui,
+    "local chat explicitly disclaims live AI": "ليست ردًا مولدًا من نموذج ذكاء اصطناعي حي" in ui,
 }
 
 # Secret values must remain server-side; the browser may only call the authenticated function.
