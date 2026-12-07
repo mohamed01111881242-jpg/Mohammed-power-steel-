@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static contract checks for the Maaref PWA shell and manifest."""
 import json
+import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -8,6 +9,16 @@ manifest_path = root / "maaref.webmanifest"
 worker_path = root / "sw.js"
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 worker = worker_path.read_text(encoding="utf-8")
+
+shell_match = re.search(r"const SHELL = \[(.*?)\];", worker, re.S)
+assert shell_match, "Service worker shell list is missing"
+shell_urls = re.findall(r'"([^"]+)"', shell_match.group(1))
+assert len(shell_urls) == len(set(shell_urls)), "Service worker shell contains duplicate URLs"
+for url in shell_urls:
+    if url.startswith("./"):
+        local_path = (root / url[2:]).resolve()
+        assert root.resolve() in local_path.parents or local_path == root.resolve(), f"Shell URL escapes repository: {url}"
+        assert local_path.exists(), f"Service worker shell resource is missing: {url}"
 
 assert manifest.get("name") == "منصة معارف", "PWA manifest name is missing or incorrect"
 assert manifest.get("start_url") == "./customer.html", "PWA start URL must open the customer entry"
