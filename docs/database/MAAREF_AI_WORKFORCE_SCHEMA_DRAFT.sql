@@ -86,15 +86,15 @@ language sql
 stable
 security invoker
 set search_path = ''
-as $
+as $$
   select (select private.is_platform_admin());
-$;
+$$;
 revoke all on function public.is_platform_owner() from public, anon;
 grant execute on function public.is_platform_owner() to authenticated;
 
 -- Every table is restricted to the immutable platform owner.
 -- Organization owners and delegated staff must not see internal AI workforce data.
-do $
+do $$
 declare t text;
 begin
   foreach t in array array[
