@@ -50,15 +50,11 @@ Deno.serve(async (req: Request) => {
   const action = String(body.action ?? "");
   if (!allowedActions.has(action)) return json({ error: "Unsupported action" }, 400);
 
-  // Authorization is checked from the database, never from editable user metadata.
-  const { data: memberships, error: membershipError } = await supabase
-    .from("memberships")
-    .select("member_role")
-    .eq("user_id", user.id)
-    .eq("member_role", "owner")
-    .limit(1);
-  if (membershipError) return json({ error: "Could not verify owner access" }, 500);
-  if (!memberships?.length) return json({ error: "Owner access required" }, 403);
+  // Only the immutable platform owner may use the internal AI workforce.
+  // Organization owners and delegated platform staff are not platform owners.
+  const { data: isPlatformOwner, error: ownerCheckError } = await supabase.rpc("is_platform_owner");
+  if (ownerCheckError) return json({ error: "Could not verify platform owner access" }, 500);
+  if (isPlatformOwner !== true) return json({ error: "Platform owner access required" }, 403);
 
   if (action === "agents") {
     const { data, error } = await supabase
