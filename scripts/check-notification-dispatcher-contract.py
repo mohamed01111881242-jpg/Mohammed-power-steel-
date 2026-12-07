@@ -16,6 +16,9 @@ checks = {
     "Expired push endpoints must be removed": "statusCode === 404 || statusCode === 410" in source,
     "Retry limit must be bounded": "attempts >= 5" in source,
     "Concurrent dispatchers must claim only pending jobs": '.eq("status", "pending").select("id")' in source,
+    "Claims must set a lease timestamp": "claimed_at: now" in source,
+    "Expired processing leases must be returned to pending": "expired notification dispatch lease" in source and '.eq("status", "processing")' in source and '.lt("claimed_at", staleBefore)' in source,
+    "Expired lease recovery must clear claimed_at": "claimed_at: null" in source,
 }
 
 failed = [name for name, passed in checks.items() if not passed]
