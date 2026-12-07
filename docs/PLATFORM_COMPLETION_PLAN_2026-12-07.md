@@ -392,3 +392,13 @@
 - جدول الطلبات المعتمد هو `service_requests`، وليس جدولًا منفصلًا باسم food_orders أو delivery_requests. توجد حقول الربط اللازمة في الجدول، لكن لا توجد طلبات طعام في البيانات الحية حاليًا (3 طلبات delivery فقط وكلها cancelled).
 - جدول `restaurant_pickup_locations` ودوال `get_restaurant_pickup_location` و`save_restaurant_pickup_location` و`is_platform_owner` غير موجودة حيًا؛ ترحيلاتها محلية فقط.
 - لا تعتبر رحلة الطعام أو تكامل AI workforce جاهزين للإنتاج حتى تتم مواءمة الترحيلات وتطبيق التغييرات بعد موافقة صريحة واختبار end-to-end.
+
+
+## تحقق قاعدة البيانات وتكامل الموظفين — 7 ديسمبر 2026
+
+- راجعت وجود الجداول التي تعتمد عليها ترحيلات موقع استلام المطعم والتوصيل: `organizations`, `service_requests`, `offers`, `delivery_courier_assignments`, `delivery_handoff_details`, و`delivery_route_details` موجودة في قاعدة البيانات الحية. دوال `private.is_org_member(uuid)` و`private.has_org_role(uuid,text[])` موجودة أيضًا. هذا يزيل مخاطر الاعتماد على أسماء جداول/دوال غير موجودة، لكنه لا يثبت سلامة تنفيذ الترحيل كاملًا.
+- جدول `restaurant_pickup_locations` ودالتا القراءة والحفظ غير موجودة حاليًا؛ الترحيل المحلي ما زال ينتظر المراجعة والتطبيق المعتمد.
+- تحقق الموظفين: دالة `private.is_platform_admin()` موجودة ومقفولة عن anon، لكن `public.is_platform_owner()` غير موجودة؛ وجداول AI workforce السبعة غير موجودة. وظيفة `maaref-ai-workforce` غير منشورة. الواجهة الحالية محلية تجريبية ولا تنفذ مهامًا حقيقية أو مشتركة.
+- اختبار CI الأخير بعد تقوية فحص ربط owner RPC نجح بالكامل: [47876806668](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47876806668).
+- لا تغيير في قاعدة البيانات أو الوظائف الحية أو النشر أو DNS. ما زال إطلاق الموظفين متوقفًا حتى اعتماد مخطط وقواعد صلاحيات واختبار غير المالك.
+- تقدم فرع التطوير وقت هذا التحديث: 252 التزامًا عن main، والتأخر 0.
