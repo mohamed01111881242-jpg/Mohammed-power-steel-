@@ -108,6 +108,8 @@ jobs:
         run: python3 scripts/check-provider-session-lifecycle.py
       - name: Validate courier session lifecycle
         run: python3 scripts/check-courier-session-lifecycle.py
+      - name: Validate authenticated courier payout overload
+        run: python3 scripts/check-courier-payout-overload.py
       - name: Validate bus session lifecycle
         run: python3 scripts/check-bus-session-lifecycle.py
       - name: Validate bus route setup readiness
