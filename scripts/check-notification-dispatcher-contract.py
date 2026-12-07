@@ -2,7 +2,9 @@
 """Static safety contracts for the notification dispatcher."""
 from pathlib import Path
 
-source = (Path(__file__).resolve().parents[1] / "supabase/functions/maaref-notification-dispatcher/index.ts").read_text(encoding="utf-8")
+root = Path(__file__).resolve().parents[1]
+source = (root / "supabase/functions/maaref-notification-dispatcher/index.ts").read_text(encoding="utf-8")
+lease_proposal = (root / "docs/database/MAAREF_NOTIFICATION_JOB_LEASE_MIGRATION_PROPOSAL.sql").read_text(encoding="utf-8")
 
 checks = {
     "WhatsApp links must use the dedicated resolver": "resolveNotificationUrl(targetPath, baseUrl)" in source,
@@ -19,6 +21,8 @@ checks = {
     "Claims must set a lease timestamp": "claimed_at: now" in source,
     "Expired processing leases must be returned to pending": "expired notification dispatch lease" in source and '.eq("status", "processing")' in source and '.lt("claimed_at", staleBefore)' in source,
     "Expired lease recovery must clear claimed_at": "claimed_at: null" in source,
+    "Lease schema proposal adds claimed_at safely": "add column if not exists claimed_at timestamptz" in lease_proposal,
+    "Lease schema proposal indexes processing jobs": "where status = 'processing'" in lease_proposal,
 }
 
 failed = [name for name, passed in checks.items() if not passed]
