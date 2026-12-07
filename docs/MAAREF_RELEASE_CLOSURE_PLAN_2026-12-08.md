@@ -137,3 +137,13 @@
 - تحذير توافق مهم: النسخة المعدلة من Edge Function تحتاج العمود claimed_at بعد نشرها؛ لا تنشر الدالة قبل اعتماد وتطبيق ترقية قاعدة البيانات في بيئة مناسبة واختبارها.
 - قاعدة الإنتاج حاليًا لا تزال تحتوي 18 مهمة معلقة (9 Push و9 WhatsApp)، والـVault secret maaref_service_role_key قيمة إعداد تجريبية بطول 25 حرفًا. لم تتم قراءة قيمة السر ولم يتم تغييرها. يجب على المالك ضبطها مباشرة داخل Vault.
 - لم يتم نشر Edge Function أو تطبيق SQL أو تغيير الأسرار. يلزم انتظار CI للـcommit الأخير ثم اختبار dispatch في بيئة معزولة قبل احتساب الإشعارات جاهزة.
+
+
+## نتائج التحقق بعد إصلاحات الإشعارات — 8 ديسمبر 2026
+- GitHub Actions run 818 نجح بالكامل على commit 011db38f39a7e235ed82e9e48b70d5dca7150156؛ شمل فحص عقد الإشعارات (14 تحققًا) بعد تعديل اختبار دورة جلسات أدوات النشاط ليتقبل متغير ميزة موقع الاستلام.
+- GitHub Actions run 819 نجح بالكامل بعد إضافة تحقق مقترح lease إلى عقد الإشعارات.
+- GitHub Actions run 820 نجح بالكامل بعد إضافة Deno type-check مستقل لـ maaref-notification-dispatcher، إلى جانب فحص AI workforce الموجود.
+- روابط التشغيل: [818](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47945703326) · [819](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47945890758) · [820](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47945902672).
+- أضيف تقرير قراءة فقط لمراجعة Supabase Advisors في docs/database/MAAREF_SECURITY_ADVISOR_REVIEW_2026-12-08.md. أهم النتائج: 61 جدولًا RLS بلا سياسات، لكن جدولًا واحدًا فقط منها لديه منح مباشر لـ anon/authenticated؛ 225 دالة SECURITY DEFINER متاحة لـ authenticated وتحتاج مراجعة موجهة لا سحبًا جماعيًا؛ pg_net في public؛ حماية كلمات المرور المسربة معطلة؛ 134 FK دون فهرس، 96 فهرسًا غير مستخدم، 20 حالة سياسات متعددة، وجدول واحد بلا PK.
+- هذه النتائج لا تثبت ثغرة بمفردها، ولا تمثل اختبار اختراق. لم تُجر أي تغييرات على RLS أو ACL أو إعدادات Auth أو الامتدادات.
+- فحص migration drift أعاد 238 سجلًا حيًا مقابل 146 ملفًا محليًا، 121 تطابقًا تامًا، 117 سجلًا حيًا غير مطابق لمصدر محلي و25 ملفًا محليًا غير مطابق لسجل حي. لا db push ولا تطبيق migrations قبل reconciliation.
