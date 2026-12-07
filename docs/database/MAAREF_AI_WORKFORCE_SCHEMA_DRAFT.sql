@@ -78,8 +78,23 @@ create table if not exists public.maaref_ai_audit_log (
   created_at timestamptz not null default now()
 );
 
--- Every table is owner-only. No service-role key or public access belongs in the browser.
-do $$
+-- Expose a narrow owner-check RPC for the Edge Function.
+-- The source of truth is the existing private.is_platform_admin() helper.
+create or replace function public.is_platform_owner()
+returns boolean
+language sql
+stable
+security invoker
+set search_path = ''
+as $
+  select (select private.is_platform_admin());
+$;
+revoke all on function public.is_platform_owner() from public, anon;
+grant execute on function public.is_platform_owner() to authenticated;
+
+-- Every table is restricted to the immutable platform owner.
+-- Organization owners and delegated staff must not see internal AI workforce data.
+do $
 declare t text;
 begin
   foreach t in array array[
@@ -94,8 +109,8 @@ begin
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists maaref_ai_owner_all on public.%I', t);
     execute format(
-      'create policy maaref_ai_owner_all on public.%I for all to authenticated using (exists (select 1 from public.memberships m where m.user_id = (select auth.uid()) and m.member_role = %L)) with check (exists (select 1 from public.memberships m where m.user_id = (select auth.uid()) and m.member_role = %L))',
-      t, 'owner', 'owner'
+      'create policy maaref_ai_owner_all on public.%I for all to authenticated using ((select private.is_platform_admin())) with check ((select private.is_platform_admin()))',
+      t
     );
   end loop;
 end $$;
