@@ -306,7 +306,7 @@
 
 ## آخر حالة للفروع — 7 ديسمبر 2026
 
-- فرع معارف `feature/maaref-ai-workforce-free`: متقدم **242 التزامًا** عن `main`، ومتأخر عنه بـ0.
+- فرع معارف `feature/maaref-ai-workforce-free`: متقدم **246 التزامًا** عن `main`، ومتأخر عنه بـ0 (بعد تحديث توثيق الفحص الأخير).
 - فرع قَفلة `feature/maaref-ai-workforce-free`: متقدم **10 التزامات** عن `main`، ومتأخر عنه بـ0.
 - آخر اختبارات معارف شملت تدقيق handoff وCORS وRPC نجحت: [CI 47867475281](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47867475281).
 - آخر اختبار قَفلة للترحيل المقترح والتطبيق نجح: [CI 47861459258](https://github.com/mohamed01111881242-jpg/qafla-app/actions/runs/47861459258).
