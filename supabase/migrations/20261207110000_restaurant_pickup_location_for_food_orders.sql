@@ -15,9 +15,9 @@ returns table(pickup_address text,pickup_latitude double precision,pickup_longit
 language plpgsql stable security definer set search_path=''
 as $$
 begin
-  if not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
+  if not private.is_org_member(p_restaurant_organization_id)
     or not exists(select 1 from public.organizations where id=p_restaurant_organization_id and account_type='restaurant') then
-    raise exception 'Restaurant manager access required' using errcode='42501';
+    raise exception 'Restaurant membership required' using errcode='42501';
   end if;
   return query select p.pickup_address,p.pickup_latitude,p.pickup_longitude,p.updated_at
     from public.restaurant_pickup_locations p where p.organization_id=p_restaurant_organization_id;
