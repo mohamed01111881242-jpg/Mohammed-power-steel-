@@ -13,6 +13,17 @@
 <section id="app" class="hidden">
 <section class="card"><h2>اختر النشاط</h2><select id="orgSelect"></select><p id="orgInfo" class="muted"></p><div id="roleNotice" class="notice hidden"></div></section>
 <section id="restaurantPanel" class="card hidden">
+<section class="card" id="restaurantPickupSettings">
+<h2>عنوان وموقع استلام المطعم</h2>
+<p class="muted">يُستخدم موقع الفرع لحساب أجرة توصيل طلبات الطعام تلقائيًا، وإظهار مسار الاستلام للمندوب بعد إسناد الطلب.</p>
+<div class="grid">
+<label class="field">عنوان استلام الطعام<input id="restaurantPickupAddress" maxlength="500" required placeholder="اسم الفرع والعنوان بالتفصيل"></label>
+<div class="field"><label>خط العرض</label><div class="row"><button class="btn light" type="button" id="restaurantPickupGps">تحديد موقعي GPS</button></div><input id="restaurantPickupLat" type="number" step="any" min="-90" max="90" required placeholder="خط العرض"></div>
+<label class="field">خط الطول<input id="restaurantPickupLng" type="number" step="any" min="-180" max="180" required placeholder="خط الطول"></label>
+</div>
+<div class="row"><button class="btn" type="button" id="saveRestaurantPickup">حفظ موقع الفرع</button></div>
+<p id="restaurantPickupStatus" class="notice">احفظ عنوان وموقع الفرع حتى يمكن حساب توصيل طلبات الطعام بالكيلومتر.</p>
+</section>
 <h2>طلب مندوب لطلب خارجي</h2>
 <p class="muted">استخدم النموذج عندما يأتيك الطلب من الهاتف أو واتساب أو فيسبوك أو تطبيق آخر. ستنشئ معارف مهمة توصيل مستقلة، ثم تستطيع شركة التوصيل المؤهلة تعيين أقرب مندوب متاح بناءً على موقع الاستلام.</p>
 <form id="externalDeliveryForm">
@@ -85,11 +96,37 @@ const say=(s,bad=false)=>{$('#authStatus').textContent=s;$('#authStatus').style.
 async function signIn(){const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(!email||!password){say('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}say('جارٍ تسجيل الدخول...');const {data,error}=await db.auth.signInWithPassword({email,password});if(error){say('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user;await boot();}
 function roleCanManage(o){return ['owner','admin','manager'].includes(o.member_role);}
 async function boot(){if(!user)return;const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,city)').eq('user_id',user.id);if(error){say('تعذر تحميل الأنشطة: '+error.message,true);return;}orgs=(data||[]).filter(x=>x.organizations&&['restaurant','delivery_company'].includes(x.organizations.account_type));$('#authCard').classList.add('hidden');$('#app').classList.remove('hidden');if(!orgs.length){$('#orgInfo').textContent='لا يوجد مطعم أو شركة توصيل مرتبط بهذا الحساب.';$('#orgSelect').innerHTML='';$('#restaurantPanel').classList.add('hidden');$('#deliveryPanel').classList.add('hidden');return;}$('#orgSelect').innerHTML=orgs.map((x,i)=>'<option value="'+i+'">'+esc(x.organizations.name)+' — '+(x.organizations.account_type==='restaurant'?'مطعم':'شركة توصيل')+'</option>').join('');await chooseOrg();}
-async function chooseOrg(){const x=orgs[Number($('#orgSelect').value)||0];if(!x)return;current=x;const o=x.organizations,can=roleCanManage(x);$('#orgInfo').textContent=o.name+' — '+o.city+' — '+(can?'صلاحية إدارة':'صلاحية عرض فقط');$('#roleNotice').classList.toggle('hidden',can);$('#roleNotice').textContent=can?'يمكنك إدارة البيانات.':'حسابك لا يملك صلاحية تعديل بيانات النشاط؛ اطلب من المالك أو المدير منحك دورًا مناسبًا.';$('#menuForm').classList.toggle('hidden',!can);$('#saveRestaurantHours').classList.toggle('hidden',!can);$('#areaForm').classList.toggle('hidden',!can);$('#partnerForm').classList.toggle('hidden',!can);$('#externalDeliveryForm').classList.toggle('hidden',!can);$('#restaurantPanel').classList.toggle('read-only',!can);$('#deliveryPanel').classList.toggle('read-only',!can);$('#restaurantPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#restaurantMenuPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#deliveryPanel').classList.toggle('hidden',o.account_type!=='delivery_company');$('#externalCity').value=o.city||'';if(o.account_type==='restaurant'){await Promise.all([loadMenu(),loadRestaurantPartners(),loadRestaurantHours()]);$('#partnerPanel').classList.remove('hidden');}else{$('#partnerPanel').classList.add('hidden');await Promise.all([loadAreas(),loadDeliveryPricing()]);await renderExternalRouteMaps();}}
+async function chooseOrg(){const x=orgs[Number($('#orgSelect').value)||0];if(!x)return;current=x;const o=x.organizations,can=roleCanManage(x);$('#orgInfo').textContent=o.name+' — '+o.city+' — '+(can?'صلاحية إدارة':'صلاحية عرض فقط');$('#roleNotice').classList.toggle('hidden',can);$('#roleNotice').textContent=can?'يمكنك إدارة البيانات.':'حسابك لا يملك صلاحية تعديل بيانات النشاط؛ اطلب من المالك أو المدير منحك دورًا مناسبًا.';$('#menuForm').classList.toggle('hidden',!can);$('#saveRestaurantHours').classList.toggle('hidden',!can);$('#areaForm').classList.toggle('hidden',!can);$('#partnerForm').classList.toggle('hidden',!can);$('#externalDeliveryForm').classList.toggle('hidden',!can);$('#restaurantPanel').classList.toggle('read-only',!can);$('#deliveryPanel').classList.toggle('read-only',!can);$('#restaurantPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#restaurantMenuPanel').classList.toggle('hidden',o.account_type!=='restaurant');$('#deliveryPanel').classList.toggle('hidden',o.account_type!=='delivery_company');$('#externalCity').value=o.city||'';if(o.account_type==='restaurant'){await Promise.all([loadMenu(),loadRestaurantPartners(),loadRestaurantHours(),loadRestaurantPickupLocation()]);$('#restaurantPickupSettings input').forEach(el=>el.disabled=!can);$('#saveRestaurantPickup').classList.toggle('hidden',!can);$('#restaurantPickupGps').classList.toggle('hidden',!can);$('#partnerPanel').classList.remove('hidden');}else{$('#partnerPanel').classList.add('hidden');await Promise.all([loadAreas(),loadDeliveryPricing()]);await renderExternalRouteMaps();}}
 const weekNames=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function renderRestaurantHours(){
  $('#restaurantHoursRows').innerHTML=weekNames.map((d,i)=>'<div class="item"><strong>'+d+'</strong><label class="field">من<input type="time" data-open value="10:00"></label><label class="field">إلى<input type="time" data-close value="23:00"></label><label><input type="checkbox" data-closed '+(i===5?'checked':'')+'> مغلق</label></div>').join('');
 }
+
+async function loadRestaurantPickupLocation(){
+ if(!current||current.organizations.account_type!=='restaurant')return;
+ const status=$('#restaurantPickupStatus');
+ const {data,error}=await db.rpc('get_restaurant_pickup_location',{p_restaurant_organization_id:current.organization_id});
+ if(error){status.textContent='تعذر تحميل موقع الفرع: '+error.message;return;}
+ const row=Array.isArray(data)?data[0]:data;
+ $('#restaurantPickupAddress').value=row?.pickup_address||'';
+ $('#restaurantPickupLat').value=row?.pickup_latitude??'';
+ $('#restaurantPickupLng').value=row?.pickup_longitude??'';
+ status.textContent=row?.pickup_address?'تم تحميل موقع استلام الفرع.':'لم يتم حفظ موقع استلام الفرع بعد؛ لن يتوفر التسعير الآلي لطلبات الطعام حتى تحفظه.';
+}
+$('#restaurantPickupGps').addEventListener('click',async()=>{
+ const status=$('#restaurantPickupStatus');status.textContent='جارٍ تحديد موقع الفرع...';
+ try{const point=await MaarefRouting.getCurrentPosition();$('#restaurantPickupLat').value=point.lat.toFixed(7);$('#restaurantPickupLng').value=point.lng.toFixed(7);status.textContent='تم تحديد الإحداثيات. راجع العنوان ثم احفظ موقع الفرع.';}
+ catch(e){status.textContent='تعذر تحديد الموقع. اسمح بالوصول للموقع أو أدخل الإحداثيات يدويًا.';}
+});
+$('#saveRestaurantPickup').addEventListener('click',async()=>{
+ if(!current||current.organizations.account_type!=='restaurant'||!roleCanManage(current))return;
+ const status=$('#restaurantPickupStatus'),button=$('#saveRestaurantPickup');
+ if(!$('#restaurantPickupAddress').value.trim()||!$('#restaurantPickupLat').value||!$('#restaurantPickupLng').value){status.textContent='أدخل عنوان الفرع وحدد إحداثيات الاستلام أولًا.';return;}
+ button.disabled=true;status.textContent='جارٍ حفظ موقع الفرع...';
+ const {error}=await db.rpc('save_restaurant_pickup_location',{p_restaurant_organization_id:current.organization_id,p_pickup_address:$('#restaurantPickupAddress').value.trim(),p_pickup_latitude:Number($('#restaurantPickupLat').value),p_pickup_longitude:Number($('#restaurantPickupLng').value)});
+ button.disabled=false;status.textContent=error?'تعذر حفظ الموقع: '+error.message:'تم حفظ موقع الفرع. ستُجهز مسارات طلبات الطعام المفتوحة تلقائيًا لتسعير التوصيل.';
+});
+
 async function loadRestaurantHours(){
  if(!current||current.organizations.account_type!=='restaurant')return;
  const {data,error}=await db.rpc('get_restaurant_weekly_hours',{p_restaurant_organization_id:current.organization_id});
