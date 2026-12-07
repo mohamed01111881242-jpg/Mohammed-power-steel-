@@ -50,7 +50,7 @@ if "The platform owner cannot be managed as staff" not in migration:
     errors.append("SQL staff assignment must protect the immutable platform owner")
 
 if errors:
-    print("\\n".join(f"FAIL: {error}" for error in errors))
+    print("\n".join(f"FAIL: {error}" for error in errors))
     sys.exit(1)
 
 print(
