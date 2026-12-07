@@ -12,11 +12,13 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 ## Current branch deliverable
 - Arabic RTL workforce workspace with responsive employee cards, animated avatars, employee search, and role-specific local demo replies.
 - Local task board: create tasks, assign them to one of the nine roles, set priority, and mark completion; data stays in browser localStorage.
+- Local meeting lifecycle: require selected participants before start, prevent duplicate active meetings, block ending a meeting before it starts, record start time/duration/participants/agenda, and retain up to 50 meeting records locally.
+- Local activity history: retain up to 50 recent workforce actions in this browser; employee search and category filters now work together.
 - Meeting setup includes a title, agenda, and selected participants; the local meeting record is stored in browser localStorage.
 - Individual employee chat window and team meeting participant selector.
 - Tasks and reporting sections.
 - Access is restricted to the immutable platform owner through the existing `private.is_platform_admin()` authority; organization owners and delegated platform staff are not granted access.
-- Explicit preview labels: messages, tasks, and meetings are local demo interactions, not live AI inference, shared cross-device persistence, or audio/video.
+- Explicit preview labels: messages, tasks, meetings, and activity history are local demo interactions, not live AI inference, shared cross-device persistence, or audio/video. Local records can be cleared by the browser and are not a backup.
 
 ## Backend foundation added in this branch
 - Added `supabase/functions/maaref-ai-workforce/index.ts` as an owner-authenticated Edge Function.
