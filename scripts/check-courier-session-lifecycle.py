@@ -25,4 +25,4 @@ for name in ["loadOrgsOnce", "loadFreeCourierTasks", "loadFreeCourierWorkspace",
     if not match or "courierSessionIsCurrent(sessionEpoch,sessionUserId)" not in match.group(0):
         raise SystemExit(f"Courier stale-session guard missing in {name}")
 
-print("Courier session lifecycle OK: duplicate bootstrap guarded, initial auth race rejected, and stale async results discarded.")
+print("Courier session lifecycle OK: duplicate bootstrap guarded, sign-out invalidation verified, and stale async results discarded.")
