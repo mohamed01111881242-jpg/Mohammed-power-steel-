@@ -256,6 +256,7 @@ function go(page){if(page==='delivery'&&!hasDeliveryCompany())page='home';docume
 function ownIds(){return orgs.map(o=>o.id);}
 function fillOrgs(){const opts=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+' — '+esc(typeNames[o.account_type]||o.account_type)+'</option>').join('');['homeOrg','requestOrg','promotionOrg','productOrg'].forEach(id=>{const el=$('#'+id);if(el)el.innerHTML=opts||'<option value="">لا توجد أنشطة مقدمي خدمة مرتبطة بحسابك</option>';});}
 let providerLoadPromise=null,providerSessionEpoch=0,providerSessionUserId=null;
+function providerSessionIsCurrent(epoch,userId){return epoch===providerSessionEpoch&&!!user&&user.id===userId;}
 async function loadAll(){
  if(!user)return;
  if(providerLoadPromise)return providerLoadPromise;
