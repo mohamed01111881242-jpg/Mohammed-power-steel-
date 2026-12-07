@@ -60,3 +60,13 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 
 ## Honest current status
 The free-work branch contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and end-to-end/browser tests remain outstanding.
+
+
+## تحقق إضافي من قاعدة البيانات الحية — 7 ديسمبر 2026
+
+- دالة `private.is_platform_admin()` موجودة، SECURITY DEFINER، و`search_path` فارغ، والتنفيذ مسموح للمستخدم المصادق عليه فقط وغير مسموح لـ anon.
+- واجهة `public.is_platform_owner()` التي يستدعيها Edge Function غير موجودة حاليًا؛ لذلك يرفض endpoint التحقق قبل أي إجراء. Edge Function باسم `maaref-ai-workforce` غير منشورة ضمن الوظائف الحية.
+- الجداول السبعة المطلوبة للموظفين غير موجودة في قاعدة البيانات الحية: agents, tasks, meetings, meeting_participants, conversations, messages, audit_log. ملف SQL الحالي ما زال مسودة تصميم فقط، وليس migration مطبقًا.
+- واجهة `ai-workforce.html` تستخدم `is_platform_owner()` للتحقق من الدخول، بينما المهام والاجتماعات وسجل النشاط في الواجهة الحالية محفوظة محليًا في المتصفح. لا يوجد اتصال تشغيلي مكتمل مع Edge Function بعد.
+- تم تقوية اختبار CI ليتحقق أن Edge Function يستدعي RPC المالك قبل تفريع أي action. نجح التشغيل [47876806668](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47876806668)، بما فيه فحص Deno واختبار المالك/CORS واختبارات السلامة.
+- قرار الإطلاق: لا ننشر Edge Function ولا نطبق مخطط الموظفين قبل مراجعة migration نهائية وسياسات RLS وامتيازات الجداول، ثم اختبار حساب المالك وحساب غير المالك. واجهة الموظفين تبقى تجريبية محلية بوضوح حتى ذلك الحين.
