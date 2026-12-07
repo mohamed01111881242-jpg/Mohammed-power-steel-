@@ -9,6 +9,7 @@ required = [
     "function busSessionIsCurrent(epoch,userId)",
     "const initialBusSessionEpoch=busSessionEpoch;",
     "if(busSessionEpoch!==initialBusSessionEpoch)return;",
+    "if(event==='SIGNED_OUT')busSessionEpoch++;",
     "if(nextId!==busSessionUserId){busSessionEpoch++;busSessionUserId=nextId;busBootPromise=null;}",
     "activeTrip=null;driverProfile=null;lastTrips=[];pickup=null;dropoff=null;",
     "if(channel){db.removeChannel(channel);channel=null;}",
