@@ -84,13 +84,23 @@ create or replace function public.is_platform_owner()
 returns boolean
 language sql
 stable
-security invoker
+security definer
 set search_path = ''
 as $$
-  select (select private.is_platform_admin());
+  select private.is_platform_admin();
 $$;
 revoke all on function public.is_platform_owner() from public, anon;
 grant execute on function public.is_platform_owner() to authenticated;
+
+-- Minimum Data API privileges used by the Edge Function. RLS below remains the
+-- authorization boundary; no anon or service-role grants are added here.
+grant select on public.maaref_ai_agents to authenticated;
+grant select, insert on public.maaref_ai_tasks to authenticated;
+grant select, insert, update, delete on public.maaref_ai_meetings to authenticated;
+grant insert on public.maaref_ai_meeting_participants to authenticated;
+grant select, insert, update on public.maaref_ai_conversations to authenticated;
+grant select, insert on public.maaref_ai_messages to authenticated;
+grant insert on public.maaref_ai_audit_log to authenticated;
 
 -- Every table is restricted to the immutable platform owner.
 -- Organization owners and delegated staff must not see internal AI workforce data.
