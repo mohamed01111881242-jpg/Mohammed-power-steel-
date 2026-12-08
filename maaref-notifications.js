@@ -32,7 +32,7 @@ document.body.insertAdjacentHTML('beforeend',`
  <button id="mn-bell" type="button" aria-label="الإشعارات">🔔 <span class="mn-bell-label">الإشعارات</span> <span id="mn-count" hidden>0</span></button>
  <section id="mn-panel" aria-label="مركز إشعارات معارف">
   <header id="mn-head"><strong>مركز إشعارات معارف</strong><button id="mn-close" type="button" aria-label="إغلاق">×</button></header>
-  <div id="mn-tabs"><button type="button" id="mn-refresh">تحديث</button><button type="button" id="mn-enable-push">تفعيل إشعارات الهاتف</button></div>
+  <div id="mn-tabs"><button type="button" id="mn-refresh">تحديث</button><button type="button" id="mn-enable-push">تفعيل إشعارات الهاتف</button><button type="button" id="mn-stop-sound">إيقاف الصوت</button></div>
   <div id="mn-list"><p style="text-align:center;color:#75847a">جارٍ تحميل الإشعارات...</p></div>
   <div id="mn-settings">
    <strong>إعدادات التنبيهات</strong>
@@ -40,7 +40,7 @@ document.body.insertAdjacentHTML('beforeend',`
    <label><input id="mn-push" type="checkbox" checked> السماح بإشعارات الهاتف</label>
    <label><input id="mn-wa" type="checkbox"> أوافق على استقبال إشعارات معارف عبر واتساب</label>
    <input id="mn-phone" type="tel" inputmode="tel" placeholder="رقم واتساب بصيغة دولية مثل +2010xxxxxxxx">
-   <label><input id="mn-sound" type="checkbox"> صوت اختياري عند وصول إشعار جديد (على الجهاز)</label>
+   <label><input id="mn-sound" type="checkbox" checked> تنبيه صوتي متكرر عند وصول إشعار جديد</label>
    <button type="button" id="mn-save">حفظ الإعدادات</button>
    <div id="mn-status">واتساب لا يعمل إلا بعد ربط Meta واعتماد قالب الرسالة وموافقتك الصريحة.</div>
   </div>
@@ -48,14 +48,17 @@ document.body.insertAdjacentHTML('beforeend',`
 </div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
 const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
-let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null;
+let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null,alarmTimer=null,audioContext=null;
+async function unlockNotificationAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext=audioContext||new C();if(audioContext.state==='suspended')await audioContext.resume();}catch(_){}}
+function playNotificationTone(){try{if(!audioContext||audioContext.state!=='running')return;const now=audioContext.currentTime;const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type='sine';oscillator.frequency.setValueAtTime(880,now);oscillator.frequency.setValueAtTime(660,now+.13);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.32);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+.34);}catch(_){}}
+function startNotificationAlarm(){if(!$('mn-sound').checked||alarmTimer)return;playNotificationTone();alarmTimer=setInterval(playNotificationTone,1400);}
+function stopNotificationAlarm(){if(alarmTimer){clearInterval(alarmTimer);alarmTimer=null;}}
+document.addEventListener('pointerdown',()=>{unlockNotificationAudio();},{once:true,passive:true});
 function showToast(title,body){
  if(prefs.in_app_enabled===false)return;
  const el=$('mn-toast');el.textContent=(title||'إشعار جديد')+(body?' — '+body:'');el.classList.add('show');
  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),6500);
- if($('mn-sound').checked||localStorage.getItem('maaref_notification_sound')==='1'){
-  try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.18);o.start();o.stop(c.currentTime+.2);}}catch(_){}
- }
+ if($('mn-sound').checked||localStorage.getItem('maaref_notification_sound')!=='0')startNotificationAlarm();
 }
 function render(){
  const unread=rows.filter(x=>!x.read_at).length;$('mn-count').textContent=unread>99?'99+':String(unread);$('mn-count').hidden=!unread;
@@ -73,7 +76,7 @@ async function loadPrefs(){
  if(error){$('mn-status').textContent='تعذر تحميل الإعدادات: '+error.message;return;}
  if(!data){const inserted=await client.from('maaref_notification_preferences').upsert({user_id:uid},{onConflict:'user_id'}).select('*').maybeSingle();data=inserted.data;}
  if(data){prefs=data;$('mn-inapp').checked=data.in_app_enabled!==false;$('mn-push').checked=data.push_enabled!==false;$('mn-wa').checked=data.whatsapp_enabled===true;$('mn-phone').value=data.whatsapp_phone||'';}
- $('mn-sound').checked=localStorage.getItem('maaref_notification_sound')==='1';
+ $('mn-sound').checked=localStorage.getItem('maaref_notification_sound')!=='0';
 }
 function base64ToBytes(base64){const padding='='.repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
 async function enablePush(){
@@ -108,6 +111,7 @@ async function savePrefs(){
  $('mn-status').textContent='تم حفظ إعداداتك. واتساب يظل معطلاً فعليًا حتى اكتمال ربط Meta واعتماد قالب الرسالة.';
 }
 async function markRead(id){
+ stopNotificationAlarm();
  await client.rpc('mark_maaref_notification_read',{p_notification_id:id});
  const row=rows.find(x=>x.id===id);if(row&&!row.read_at)row.read_at=new Date().toISOString();render();
 }
@@ -124,7 +128,7 @@ async function start(user){
 }
 $('mn-bell').addEventListener('click',()=>{$('mn-panel').classList.toggle('open');if($('mn-panel').classList.contains('open')){loadRows();loadPrefs();}});
 $('mn-close').addEventListener('click',()=>$('mn-panel').classList.remove('open'));
-$('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-save').addEventListener('click',savePrefs);
+$('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-save').addEventListener('click',savePrefs);$('mn-stop-sound').addEventListener('click',stopNotificationAlarm);$('mn-sound').addEventListener('change',()=>{localStorage.setItem('maaref_notification_sound',$('mn-sound').checked?'1':'0');if(!$('mn-sound').checked)stopNotificationAlarm();});
 $('mn-list').addEventListener('click',e=>{const item=e.target.closest('[data-notification]');if(!item)return;const id=item.dataset.notification,row=rows.find(x=>x.id===id);markRead(id);if(row?.target_path)location.href=row.target_path;});
 client.auth.getSession().then(({data})=>start(data.session?.user)).catch(()=>{});
 client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>start(session?.user),0);});
