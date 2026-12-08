@@ -223,3 +223,14 @@
 - أُضيفت وثيقة قرار منتج لخدمة «مشاوير معارف» في `docs/MAAREF_RIDE_HAILING_SCOPE_2026-12-08.md`. وهي خدمة نقل ركاب مستقلة عن توصيل الطرود، موثقة فقط دون جداول أو نشر أو تفعيل إنتاجي.
 - أحدث commit بعد هذه الإضافات: `9c8dce7c83e1218ced536ecd28d51d8680a8ec18`. لم يظهر تشغيل CI أو status check مرتبط بهذا الـcommit وقت الفحص؛ لا نعتبر الإضافات مجتازة CI حتى يظهر تشغيل ناجح.
 - الفرع ما زال منفصلًا عن `main`، ومتقدمًا بـ350 commit ولا يتأخر عنه. لم يحدث merge أو deploy أو تغيير DNS أو تعديل على Supabase production.
+
+## إعادة فحص التسليم الكلي — 8 ديسمبر 2026
+
+- آخر commit مفحوص على فرع التطوير: `5b5a923407978b99d7a4adbb1a0a37a1babb3233`. الفرع متقدم عن `main` بـ362 commit ولا يتأخر عنه.
+- GitHub Actions run [47951297247](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/47951297247) نجح على هذا commit. هذا يثبت فحوص CI المدرجة فقط، ولا يثبت اختبار متصفح/Android أو جاهزية الإنتاج.
+- أعيد فحص migration history من Supabase: 238 سجلًا حيًا مقابل 146 ملفًا محليًا؛ 121 إصدارًا متطابقًا، و117 سجلًا حيًا بلا ملف بنفس الإصدار، و25 ملفًا محليًا بلا سجل مطابق. أُنشئ تقرير تفصيلي بالأسماء في `docs/database/MAAREF_MIGRATION_RECONCILIATION_STATUS_2026-12-08.md`.
+- إعادة الفحص المباشر للإنتاج: 18 notification jobs بحالة pending، و0 processing، و0 push subscriptions. مجدول الإشعارات موجود ونشط كل دقيقة، لكن `maaref_project_url` و`maaref_service_role_key` في Vault ما زالا placeholder/غير جاهزين؛ لذلك لا نعلن dispatch سليمًا.
+- Edge Functions النشطة في الإنتاج تشمل `maaref-notification-dispatcher` الإصدار 3 و`ai-negotiator` الإصدار 18. لم يتم نشر أو استبدال أي function في هذه الخطوة.
+- RPCs الخاصة بمواقع استلام المطعم وفحص مالك المنصة ما زالت غير موجودة في الإنتاج: `get_restaurant_pickup_location`, `save_restaurant_pickup_location`, `is_platform_owner`.
+- جدول `bus_routes` موجود لكنه بلا بيانات تشغيل. لا يُفتح حجز الباص قبل إعداد الخطوط والمحطات والأسعار والرحلات والتحقق منها.
+- كل الفحوص السابقة قراءة فقط. لم يحدث merge أو deploy أو SQL mutation أو تغيير DNS. لا يزال migration drift مانعًا مباشرًا للتسليم العام.
