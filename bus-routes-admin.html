@@ -96,4 +96,5 @@ async function searchPlace(){const q=$('placeSearch').value.trim();if(q.length<2
 $('searchPlace').onclick=searchPlace;$('placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPlace();}});
 $('refresh').onclick=refreshAll;let bootPromise=null;async function boot(){if(bootPromise)return bootPromise;if(!$('dashboard').classList.contains('hidden'))return;bootPromise=(async()=>bootOnce())();try{return await bootPromise;}finally{bootPromise=null;}}
 db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();else{$('dashboard').classList.add('hidden');$('auth').classList.remove('hidden');canManage=false;selectedRoute=null;stops=[];fares=[];routeRows=[];fareRules=[];if(marker){marker.remove();marker=null;}routeMarkers.forEach(x=>x.remove());routeMarkers=[];if(routeLine){routeLine.remove();routeLine=null;}}});boot();
-</script></body></html>
+</script><script src="./maaref-notifications.js?v=20261208-2"></script>
+</body></html>
