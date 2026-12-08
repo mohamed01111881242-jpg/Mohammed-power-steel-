@@ -276,4 +276,5 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installProm
 $('#installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#installBtn').classList.add('hidden');});
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./supervisor-sw.js').catch(err=>console.warn('PWA worker:',err));
 </script>
+<script src="./maaref-notifications.js?v=20261208-2"></script>
 </body></html>
