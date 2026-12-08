@@ -228,3 +228,13 @@
 - مقارنة GitHub: 365 commit متقدمًا عن `main`، ولا commits متأخرة.
 - لا توجد GitHub Actions push runs مرتبطة بهذا commit، وCombined Status فارغ. لذلك لا ننسب إليه نجاح CI حتى يتم تشغيل الفحوص على هذا الرأس.
 - لا دمج أو نشر أو تغيير قاعدة بيانات أو DNS في هذا الفحص.
+
+
+## توافق نسخة عامل الإشعارات مع قاعدة الإنتاج
+
+- مصدر العامل في فرع التطوير يحتوي على حماية روابط HTTPS داخل نطاق التطبيق، وآلية lease تعتمد على العمود `claimed_at`، واستعادة المهام العالقة بحالة `processing`.
+- نسخة العامل المنشورة في Supabase هي الإصدار 3، ومصدرها المنشور لا يحتوي على `resolveNotificationUrl` أو منطق `claimed_at`/lease الموجود في فرع التطوير.
+- فحص `information_schema.columns` في الإنتاج أكد أن جدول `maaref_notification_jobs` لا يحتوي على العمود `claimed_at`.
+- ملف `MAAREF_NOTIFICATION_JOB_LEASE_MIGRATION_PROPOSAL.sql` هو **اقتراح فقط** وليس migration مطبقًا. لا تنشر مصدر العامل الحالي قبل إضافة العمود وفهرسه بعد reconciliation واختبار الترحيل.
+- ملف النشر `.github/workflows/deploy-supabase-functions.yml` لا يتضمن نشر `maaref-notification-dispatcher` أصلًا؛ نشره يحتاج خطوة مستقلة بعد إغلاق متطلبات قاعدة البيانات والأسرار.
+- قرار آمن: إبقاء النسخة المنشورة كما هي وعدم استبدالها الآن. إغلاق شرط Vault أولًا، ثم reconciliation، ثم اختبار migration على staging، ثم نشر العامل الجديد واختباره في الإنتاج باختبار مضبوط.
