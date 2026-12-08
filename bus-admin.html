@@ -209,4 +209,5 @@ window.updateBusCase=async(id,status)=>{const note=prompt('ملاحظة للعم
 window.setDriver=async(id,status)=>{if(!confirm('تأكيد تغيير حالة السائق إلى '+status+'؟'))return;const {error}=await db.rpc('bus_admin_set_driver_status',{p_user_id:id,p_status:status});if(error)alert(error.message);await refresh();};
 $('refresh').onclick=refresh;let bootPromise=null;async function boot(){if(bootPromise)return bootPromise;if(!$('dashboard').classList.contains('hidden'))return;bootPromise=(async()=>bootOnce())();try{return await bootPromise;}finally{bootPromise=null;}}
 db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();else{$('dashboard').classList.add('hidden');$('auth').classList.remove('hidden');window.canManageBus=false;if(channel){db.removeChannel(channel);channel=null;}activeBusSupportAdminThread=null;busSupportAdminRows=[];}});boot();
-</script></body></html>
+</script><script src="./maaref-notifications.js?v=20261208-2"></script>
+</body></html>
