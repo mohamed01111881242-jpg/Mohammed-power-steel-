@@ -234,3 +234,16 @@
 - RPCs الخاصة بمواقع استلام المطعم وفحص مالك المنصة ما زالت غير موجودة في الإنتاج: `get_restaurant_pickup_location`, `save_restaurant_pickup_location`, `is_platform_owner`.
 - جدول `bus_routes` موجود لكنه بلا بيانات تشغيل. لا يُفتح حجز الباص قبل إعداد الخطوط والمحطات والأسعار والرحلات والتحقق منها.
 - كل الفحوص السابقة قراءة فقط. لم يحدث merge أو deploy أو SQL mutation أو تغيير DNS. لا يزال migration drift مانعًا مباشرًا للتسليم العام.
+
+
+## آخر متابعة تنفيذية — 8 ديسمبر 2026
+
+- آخر رأس فرع قبل تحديث هذه الوثائق: `2d8fabc899ae2ba601c709d4f0e69052089dc97c`؛ مقارنة GitHub أظهرت 365 commit ahead عن `main` و0 behind.
+- لم تظهر Actions push runs أو Combined Status على رأس الفرع هذا؛ نجاح CI سابق على commit أقدم لا يثبت فحوص هذا الرأس. يلزم تشغيل CI بعد تحديث المستندات.
+- فُحصت فروع المستودع الـ11. لم تُستعد أي من 117 migration مفقودة من الفروع الأخرى. كما أعادت GitHub commit history نتيجة فارغة لستة مسارات موزعة، بما فيها migration التأسيسي.
+- مجدول الإشعارات يعمل كل دقيقة لكنه لا يرسل HTTP إلا بعد تحقق شرط Vault. السرّان الحاليان قصيران/placeholder (URL بطول 40، service-role key بطول 25)، لذلك لا يصل إلى Edge Function. سجل cron "succeeded" يعني نجاح تقييم الشرط فقط.
+- سجل HTTP القديم فيه 360 استجابة 403، آخرها 2 ديسمبر 2026. لا يوجد HTTP request في الطابور حاليًا. 18 مهمة إشعار pending، attempts=0، ولا توجد push subscriptions.
+- Function `maaref-notification-dispatcher` نشطة بالإصدار 3 وتفرض التحقق من service-role أو dispatch secret عند طلب dispatch. لا نخفف هذا التحقق.
+- مالك المشروع يجب أن يضع القيم الصحيحة بنفسه في Vault، دون مشاركتها في المحادثة. بعد ذلك نعيد اختبار طلب واحد بحساب/جهاز تجريبي ونفحص response code وحالة المهمة.
+- لا يزال migration drift مانعًا لإطلاق عام. لا `db push` ولا migration repair ولا merge/deploy/DNS changes في هذه المتابعة.
+- لا تتوفر في هذه الجلسة أداة متصفح أو جهاز Android لاختبار E2E؛ لا نعلن نجاح اختبار عميل/مقدم خدمة/مندوب/باص قبل تشغيله فعليًا.
