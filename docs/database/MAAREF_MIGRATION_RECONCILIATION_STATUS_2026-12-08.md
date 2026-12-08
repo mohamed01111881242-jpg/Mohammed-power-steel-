@@ -253,3 +253,13 @@
 فرع التطوير هو المصدر المحلي الأكثر اكتمالًا حاليًا، لكن لا يزال 117 إصدارًا حيًا بلا ملف SQL محلي بنفس الإصدار. مقارنة main بفرع التطوير أظهرت 48 عملية rename؛ الإصدارات الجديدة لهذه الملفات تطابق السجلات الحية، ولا تفسر فجوة الـ117.
 
 الاستنتاج: استعادة ملفات من main أو integration لن تحل فجوة الترحيلات، بل ستزيد التغطية سوءًا. يلزم البحث عن commit/repository/backup أقدم أو مصدر SQL موثوق مستقل. لا نُنشئ baseline أو نستخدم migration repair لإخفاء الفجوة.
+
+
+## فحص مباشر إضافي لملحقات قاعدة الإنتاج
+
+- `public.maaref_notification_jobs.claimed_at` غير موجود في الإنتاج.
+- جدول `public.restaurant_pickup_locations` غير موجود.
+- عدد `bus_routes` و`bus_trips` و`bus_bookings` في الإنتاج صفر.
+- هذه النتائج تؤكد أن migration proposal لإضافة claimed_at وmigration موقع استلام المطعم لا يمكن نشرهما منفردين خارج خطة reconciliation الكاملة.
+- لا تزال 18 مهمة إشعار pending، ولا توجد Push subscriptions. إعداد Vault الحالي placeholder/قصير، ولم تتم قراءة قيم الأسرار.
+- لم يتم تطبيق أي SQL أو migration repair أو تغيير في الإنتاج.
