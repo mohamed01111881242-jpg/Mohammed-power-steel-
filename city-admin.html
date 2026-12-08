@@ -23,4 +23,5 @@ window.saveStatus=async id=>{const {error}=await db.rpc('city_admin_set_request_
 window.matchProvider=async id=>{const organizationId=$('p-'+id)?.value;if(!organizationId){alert('اختر مقدم خدمة أولاً.');return;}const {error}=await db.rpc('city_admin_match_provider',{p_request_id:id,p_organization_id:organizationId,p_admin_note:$('n-'+id)?.value||null});if(error){alert(error.message);return;}await refresh();};
 $('refresh').onclick=refresh;$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.status;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));draw();});let bootPromise=null;async function boot(){if(bootPromise)return bootPromise;if(!$('dashboard').classList.contains('hidden'))return;bootPromise=(async()=>bootOnce())();try{return await bootPromise;}finally{bootPromise=null;}}
 db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();else{$('dashboard').classList.add('hidden');$('auth').classList.remove('hidden');window.canManageCity=false;all=[];providers=[];$('requests').innerHTML='';}});boot();
-</script></body></html>
+</script><script src="./maaref-notifications.js?v=20261208-2"></script>
+</body></html>
