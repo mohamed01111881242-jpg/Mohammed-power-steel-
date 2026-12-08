@@ -55,9 +55,10 @@ function startNotificationAlarm(){if(!$('mn-sound').checked||alarmTimer)return;p
 function stopNotificationAlarm(){if(alarmTimer){clearInterval(alarmTimer);alarmTimer=null;}}
 document.addEventListener('pointerdown',()=>{unlockNotificationAudio();},{once:true,passive:true});
 function showToast(title,body){
- if(prefs.in_app_enabled===false)return;
- const el=$('mn-toast');el.textContent=(title||'إشعار جديد')+(body?' — '+body:'');el.classList.add('show');
- clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),6500);
+ if(prefs.in_app_enabled!==false){
+  const el=$('mn-toast');el.textContent=(title||'إشعار جديد')+(body?' — '+body:'');el.classList.add('show');
+  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),6500);
+ }
  if($('mn-sound').checked||localStorage.getItem('maaref_notification_sound')!=='0')startNotificationAlarm();
 }
 function render(){
