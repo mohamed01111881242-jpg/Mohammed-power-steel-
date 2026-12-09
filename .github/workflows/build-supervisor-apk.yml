@@ -12,6 +12,7 @@ on:
       - 'maaref-return-nav.js'
       - 'sw.js'
       - 'bus-admin.html'
+      - 'bus-routes-admin.html'
       - 'city-admin.html'
       - '.github/workflows/build-supervisor-apk.yml'
   workflow_dispatch:
@@ -40,7 +41,7 @@ jobs:
           cp supervisor.webmanifest supervisor-sw.js supervisor-icon.svg www/
           cp maaref-notifications.js sw.js www/
           cp maaref-return-nav.js www/
-          cp bus-admin.html city-admin.html www/
+          cp bus-admin.html bus-routes-admin.html city-admin.html www/
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.maaref.supervisor",
