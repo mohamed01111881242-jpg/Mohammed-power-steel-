@@ -26,7 +26,7 @@ checks = {
     "Timeline has a request/time index": "service_request_events_request_timeline_idx" in sql and "created_at desc" in sql,
     "Feature migration is validated by CI": "check-order-lifecycle-events.py" in workflow,
     "Migration is not auto-applied by this change": "NOT applied to production" in sql,
-    "Existing customer and provider workspaces remain present": "customerWorkspace" in customer and "match_service_requests_for_provider" in provider,
+    "Existing customer and provider workspaces remain present": "customerWorkspace" in customer_workspace and "match_service_requests_for_provider" in provider,
     "Customer app loads the reusable lifecycle timeline": "maaref-order-timeline.js" in customer,
     "Customer workspace reads request events without breaking legacy deployments": "service_request_events" in customer_workspace and "if (!lifecycleResult.error)" in customer_workspace,
     "Timeline renderer escapes event text before rendering": "escapeHtml(event.event_type" in timeline and "Object.freeze({ render: render })" in timeline,
