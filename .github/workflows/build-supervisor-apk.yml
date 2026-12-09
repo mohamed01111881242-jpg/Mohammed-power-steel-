@@ -2,7 +2,7 @@ name: Build Maaref Supervisor Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/maaref-ai-workforce-free]
     paths:
       - 'supervisor.html'
       - 'supervisor.webmanifest'
