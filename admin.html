@@ -1498,6 +1498,8 @@ async function loadAdvancedAnalytics(){
  const fmt=n=>Number(n||0).toLocaleString('ar-EG');
  const pct=(a,b)=>b?Math.round(a/b*100):0;
  const showMetric=(keys,value)=>keys.some(key=>failedSources.has(key))?'غير متاح':fmt(value);
+ const requestMetricSources=sector==='all'?['requests']:['requests','organizations'];
+ const offerMetricSources=sector==='all'?['offers']:['offers','organizations'];
  const checkedAt=new Date().toLocaleString('ar-EG');
  const orgs=data.organizations||[],orgIds=new Set(orgs.filter(o=>sector==='all'||o.account_type===sector).map(o=>o.id));
  let reqs=data.requests||[],offers=data.offers||[];
@@ -1514,9 +1516,9 @@ async function loadAdvancedAnalytics(){
  const goodReviews=reviews.filter(x=>x.is_approved||x.moderation_status==='approved');
  const avgRating=goodReviews.length?goodReviews.reduce((n,x)=>n+Number(x.rating||0),0)/goodReviews.length:0;
  const kpis=[
-  ['الطلبات في الفترة',showMetric(['requests','organizations'],reqs.length),'📋','طلبات ضمن الفلتر والفترة'],
-  ['العروض المقدمة',showMetric(sector==='all'?['offers']:['offers','organizations'],offers.length),'↔','معدل قبول '+(failedSources.has('offers')?'غير متاح':pct(accepted,offers.length)+'%')],
-  ['طلبات مكتملة',showMetric(['requests','organizations'],completed),'✓','من الطلبات الظاهرة'],
+  ['الطلبات في الفترة',showMetric(requestMetricSources,reqs.length),'📋','طلبات ضمن الفلتر والفترة'],
+  ['العروض المقدمة',showMetric(offerMetricSources,offers.length),'↔','معدل قبول '+(failedSources.has('offers')?'غير متاح':pct(accepted,offers.length)+'%')],
+  ['طلبات مكتملة',showMetric(requestMetricSources,completed),'✓','من الطلبات الظاهرة'],
   ['مهام توصيل نشطة',showMetric(['companyAssignments','freeAssignments'],activeDelivery),'🚚','شركات + معارف الحر'],
   ['حجوزات مندوب مؤقت',showMetric(['tempBookings'],temp.length),'🧑‍✈️',showMetric(['tempBookings'],pendingTemp)+' مفتوح أو ينتظر التغطية'],
   ['تقديمات المندوبين المؤقتين',showMetric(['tempApplications'],apps.length),'📝','طلبات التقديم خلال الفترة'],
