@@ -85,7 +85,7 @@ async function enablePush(){
  if(!window.isSecureContext){$('mn-status').textContent='إشعارات الهاتف تحتاج رابط HTTPS.';return;}
  try{
   const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('لم تسمح بإظهار الإشعارات من إعدادات المتصفح.');
-  swReg=await navigator.serviceWorker.register('./maaref-sw.js');
+  swReg=await navigator.serviceWorker.register('./sw.js', { scope: './' });
   const {data:cfg,error}=await client.functions.invoke('maaref-notification-dispatcher',{body:{action:'get-config'}});
   if(error||!cfg?.vapid_public_key)throw new Error('مفتاح إشعارات الهاتف لم يُضبط بعد في إعدادات الخادم.');
   let sub=await swReg.pushManager.getSubscription();
