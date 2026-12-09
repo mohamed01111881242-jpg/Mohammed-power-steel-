@@ -120,20 +120,42 @@ async function refresh(){
 
 function courierFreshnessLabel(ts){if(!ts)return 'لا يوجد وقت تحديث';const age=Math.max(0,Date.now()-new Date(ts).getTime());if(!Number.isFinite(age))return 'وقت غير معروف';if(age<90000)return 'مباشر · آخر تحديث منذ أقل من 90 ثانية';if(age<300000)return 'متأخر · آخر تحديث منذ '+Math.round(age/60000)+' دقيقة';return 'قديم · آخر تحديث منذ '+Math.round(age/60000)+' دقيقة';}
 async function refreshCourierOpsWatch(){
- const [company,platform,shifts,assignments]=await Promise.all([
-  db.from('delivery_courier_presence').select('organization_id,user_id,is_available,current_latitude,current_longitude,current_city,last_seen_at').order('last_seen_at',{ascending:false}).limit(150),
-  db.from('platform_courier_presence').select('user_id,is_available,current_latitude,current_longitude,current_city,location_permission,last_seen_at').order('last_seen_at',{ascending:false}).limit(150),
-  db.from('courier_shift_requests').select('id,requester_user_id,counterpart_user_id,courier_source,organization_id,request_type,starts_at,ends_at,note,status,created_at').in('status',['pending_counterpart','pending_admin','approved']).order('created_at',{ascending:false}).limit(100),
-  db.from('courier_start_assignments').select('user_id,courier_source,organization_id,place_label,start_time,active_from,active_until,is_active,radius_m').eq('is_active',true).limit(150)
+ // Use the platform's permission-checked SECURITY DEFINER admin RPCs.
+ // Direct table reads were blocked by RLS for several of these tables.
+ const [couriers,shifts,assignments]=await Promise.all([
+  db.rpc('admin_list_all_couriers'),
+  db.rpc('admin_list_courier_shift_requests',{p_status:null}),
+  db.rpc('admin_list_courier_start_assignments')
  ]);
- const errors=[company.error,platform.error,shifts.error,assignments.error].filter(Boolean);
- if(errors.length){$('courierOpsWatchStatus').textContent='تعذر تحميل بعض بيانات الرقابة: '+errors.map(e=>e.message).join(' | ')+' — راجع صلاحيات القراءة.';}
- else $('courierOpsWatchStatus').textContent='تم تحديث القراءة. نقطة البداية والورديات المجدولة معروضة كبيانات منفصلة عن إثبات الحضور والانصراف.';
- const c=company.data||[],p=platform.data||[],all=[...c.map(x=>({...x,source:'company'})),...p.map(x=>({...x,source:'platform'}))],fresh=all.filter(x=>x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<90000),stale=all.length-fresh.length;
- $('companyCourierCount').textContent=company.error?'—':c.length;$('platformCourierCount').textContent=platform.error?'—':p.length;$('availableCourierCount').textContent=errors.length?'—':all.filter(x=>x.is_available&&x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<90000).length;$('staleCourierCount').textContent=errors.length?'—':stale;
- $('courierPresenceWatch').innerHTML=all.map(x=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+(x.source==='company'?'مندوب شركة':'مندوب معارف')+' · '+safe(String(x.user_id).slice(0,8))+'</strong><span class="pill">'+(x.is_available?'متاح':'غير متاح')+'</span></div><p>'+safe(x.current_city||'المدينة غير محددة')+' · '+safe(courierFreshnessLabel(x.last_seen_at))+'</p><p class="muted">إذن الموقع: '+safe(x.location_permission||'حسب إعداد الحساب')+' · '+(x.current_latitude!=null&&x.current_longitude!=null?'<a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+x.current_latitude+','+x.current_longitude+'">فتح الموقع</a>':'لا توجد إحداثيات حالية')+'</p></article>').join('')||'<div class="status">لا توجد سجلات حضور مسجلة بعد.</div>';
- const ss=shifts.data||[];$('courierShiftWatch').innerHTML=ss.map(x=>'<article class="item"><div class="row" style="justify-content:space-between"><strong>'+(x.courier_source==='company'?'وردية شركة':'وردية معارف')+' · '+(x.request_type==='extra_shift'?'وردية إضافية':'تبديل وردية')+'</strong><span class="pill">'+safe(({pending_counterpart:'بانتظار الطرف الآخر',pending_admin:'بانتظار الإدارة',approved:'موافق عليها'})[x.status]||x.status)+'</span></div><p>'+new Date(x.starts_at).toLocaleString('ar-EG')+' — '+new Date(x.ends_at).toLocaleString('ar-EG')+'</p><p class="muted">مقدم الطلب: '+safe(String(x.requester_user_id).slice(0,8))+' · '+safe(x.note||'بدون ملاحظات')+'</p></article>').join('')||'<div class="status">لا توجد طلبات ورديات معلقة أو معتمدة.</div>';
- if(!errors.length){const active=assignments.data||[];$('courierShiftWatch').insertAdjacentHTML('beforeend','<div class="status">نقاط بدء العمل النشطة: '+active.length+' · تُستخدم للمراجعة المكانية ولا تمثل تسجيل انصراف أو استراحة.</div>');}
+ const errors=[couriers.error,shifts.error,assignments.error].filter(Boolean);
+ const all=couriers.data||[];
+ const company=all.filter(x=>x.courier_type==='company');
+ const platform=all.filter(x=>x.courier_type==='free');
+ const fresh=all.filter(x=>x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<90000);
+ $('companyCourierCount').textContent=couriers.error?'—':company.length;
+ $('platformCourierCount').textContent=couriers.error?'—':platform.length;
+ $('availableCourierCount').textContent=couriers.error?'—':fresh.filter(x=>x.is_available).length;
+ $('staleCourierCount').textContent=couriers.error?'—':all.filter(x=>!x.last_seen_at||Date.now()-new Date(x.last_seen_at).getTime()>=300000).length;
+ $('courierOpsWatchStatus').textContent=errors.length
+  ?'تعذر تحميل بعض بيانات الرقابة: '+errors.map(e=>e.message).join(' | ')+' — تأكد من صلاحية couriers.read لحساب الإدارة.'
+  :'تم التحديث عبر صلاحيات الإدارة. حداثة الموقع مؤشر اتصال فقط وليست إثبات حضور أو غياب.';
+ $('courierPresenceWatch').innerHTML=all.map(x=>{
+  const source=x.courier_type==='company'?'مندوب شركة':'مندوب معارف';
+  const org=x.organization_name?' · '+safe(x.organization_name):'';
+  const location=x.current_city?safe(x.current_city):'المدينة غير محددة';
+  return '<article class="item"><div class="row" style="justify-content:space-between"><strong>'+safe(x.display_name||x.email||'مندوب')+' · '+source+org+'</strong><span class="pill">'+(x.is_available?'متاح':'غير متاح')+'</span></div><p>'+location+' · '+safe(courierFreshnessLabel(x.last_seen_at))+'</p><p class="muted">'+safe(x.email||'')+' · مهام نشطة: '+Number(x.active_tasks||0)+'</p></article>';
+ }).join('')|| (couriers.error?'<div class="status">تعذر قراءة قائمة المندوبين.</div>':'<div class="status">لا توجد حسابات مناديب مسجلة بعد.</div>');
+ const ss=(shifts.data||[]).filter(x=>['pending_counterpart','pending_admin','approved'].includes(x.status));
+ $('courierShiftWatch').innerHTML=ss.map(x=>{
+  const status=({pending_counterpart:'بانتظار الطرف الآخر',pending_admin:'بانتظار الإدارة',approved:'موافق عليها'})[x.status]||x.status;
+  return '<article class="item"><div class="row" style="justify-content:space-between"><strong>'+(x.courier_source==='company'?'وردية شركة':'وردية معارف')+' · '+(x.request_type==='extra_shift'?'وردية إضافية':'تبديل وردية')+'</strong><span class="pill">'+safe(status)+'</span></div><p>'+new Date(x.starts_at).toLocaleString('ar-EG')+' — '+new Date(x.ends_at).toLocaleString('ar-EG')+'</p><p class="muted">مقدم الطلب: '+safe(x.requester_email||'غير متاح')+(x.counterpart_email?' · الطرف الآخر: '+safe(x.counterpart_email):'')+' · '+safe(x.note||'بدون ملاحظات')+'</p></article>';
+ }).join('')|| (shifts.error?'<div class="status">تعذر قراءة طلبات الورديات.</div>':'<div class="status">لا توجد طلبات ورديات معلقة أو معتمدة.</div>');
+ const starts=assignments.data||[];
+ if(!assignments.error){
+  $('courierShiftWatch').insertAdjacentHTML('beforeend','<div class="status">نقاط بدء العمل النشطة: '+starts.filter(x=>x.is_active).length+' · تم تسجيل حضور اليوم عند '+starts.filter(x=>x.today_checked_in).length+' نقطة/مندوب. لا توجد بيانات انصراف أو استراحات ضمن هذا التقرير.</div>');
+ }else{
+  $('courierShiftWatch').insertAdjacentHTML('beforeend','<div class="status">تعذر قراءة نقاط بدء العمل: '+safe(assignments.error.message)+'</div>');
+ }
 }
 async function refreshBusSupportAdmin(){
  const {data,error}=await db.rpc('admin_list_bus_support_threads',{p_status:null});
