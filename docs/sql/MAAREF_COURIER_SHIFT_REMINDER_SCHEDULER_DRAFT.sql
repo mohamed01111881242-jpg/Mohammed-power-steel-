@@ -158,9 +158,8 @@ begin
             select pa.user_id
               from public.platform_admins pa
              where v_assignment.courier_source = 'platform'
-               and v_recipient_id is distinct from v_assignment.user_id
+               and pa.user_id <> v_assignment.user_id
           loop
-            -- The second UNION arm is intentionally limited to platform admins.
             if v_recipient_id is null or v_recipient_id = v_assignment.user_id then
               continue;
             end if;
