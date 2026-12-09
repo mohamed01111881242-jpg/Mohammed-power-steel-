@@ -6,6 +6,8 @@ root = Path(__file__).resolve().parents[1]
 migration = root / "supabase/migrations/20261209110000_service_request_lifecycle_events.sql"
 workflow = (root / ".github/workflows/validate-platform-js.yml").read_text(encoding="utf-8")
 customer = (root / "customer.html").read_text(encoding="utf-8")
+customer_workspace = (root / "customer-workspace.js").read_text(encoding="utf-8")
+timeline = (root / "maaref-order-timeline.js").read_text(encoding="utf-8")
 provider = (root / "provider.html").read_text(encoding="utf-8")
 
 if not migration.exists():
@@ -23,6 +25,9 @@ checks = {
     "Feature migration is validated by CI": "check-order-lifecycle-events.py" in workflow,
     "Migration is not auto-applied by this change": "NOT applied to production" in sql,
     "Existing customer and provider workspaces remain present": "customerWorkspace" in customer and "match_service_requests_for_provider" in provider,
+    "Customer app loads the reusable lifecycle timeline": "maaref-order-timeline.js" in customer,
+    "Customer workspace reads request events without breaking legacy deployments": "service_request_events" in customer_workspace and "if (!lifecycleResult.error)" in customer_workspace,
+    "Timeline renderer escapes event text before rendering": "escapeHtml(event.event_type" in timeline and "Object.freeze({ render: render })" in timeline,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
