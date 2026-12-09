@@ -31,3 +31,11 @@
 .provider-pulse span{background:#202e50;border-color:#39496d;color:#c0cce6}
 .provider-pulse b{color:#aab6ff}
 @media(max-width:800px){.exec-hero{border-radius:17px}.exec-panel{padding:13px}}
+
+/* Shared KPI surfaces for growth directory and supervisor dashboard */
+.maaref-analytics-page .stats>.stat,.maaref-analytics-page .stats>.card{background:linear-gradient(145deg,#1b2745,#141f39);border:1px solid var(--mrf-border);color:var(--mrf-text);box-shadow:0 12px 30px #07102235;border-radius:16px}
+.maaref-analytics-page .stats>.stat strong,.maaref-analytics-page .stats>.card .stat{color:var(--mrf-text)}
+.maaref-analytics-page .stats>.stat span,.maaref-analytics-page .stats>.card .muted{color:var(--mrf-muted)}
+.maaref-analytics-page .stats>.stat .icon{background:#303e64;color:#c0caff;border-radius:12px}
+.maaref-analytics-page .hero{background:radial-gradient(circle at 12% 18%,#34467a 0,transparent 34%),linear-gradient(120deg,#0b1226,#172342 62%,#25365f);border:1px solid #ffffff18;box-shadow:0 18px 42px #07102255;color:#eef3ff}
+.maaref-analytics-page .hero p,.maaref-analytics-page .hero small{color:#d2dcf5}
