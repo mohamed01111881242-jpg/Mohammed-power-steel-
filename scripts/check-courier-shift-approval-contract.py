@@ -8,6 +8,8 @@ sql = Path("supabase/migrations/20261206040000_courier_shift_requests.sql").read
 
 checks = {
     "courier creates requests through the secured RPC": "create_courier_shift_request" in courier,
+    "company shift requests use the selected organization": "selectedOrganizationId" in courier and "p_organization_id:selectedOrganizationId" in courier,
+    "company shift requests stop if no company is selected": "اختر شركة التوصيل المرتبط بها طلب الوردية أولًا" in courier,
     "courier lists only its own/counterpart requests through RPC": "list_my_courier_shift_requests" in courier,
     "counterpart consent is a separate step": "respond_courier_shift_swap" in courier,
     "admin loads requests awaiting review": "admin_list_courier_shift_requests" in admin,
