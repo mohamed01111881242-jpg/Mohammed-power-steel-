@@ -24,7 +24,7 @@ const css=`
 #mn-status{font-size:11px;color:#68786e;min-height:18px}
 #mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(360px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial}
 #mn-toast.show{display:block}
-@media(max-width:480px){#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:44px;left:0}#mn-toast{top:58px;left:8px}}
+@media(max-width:480px){#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:calc(100% + 8px);right:0;left:auto;width:min(390px,calc(100vw - 20px))}#mn-toast{top:58px;left:8px}}
 `;
 const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
 document.body.insertAdjacentHTML('beforeend',`
@@ -127,8 +127,8 @@ async function start(user){
  if(!uid){if(channel)client.removeChannel(channel);channel=null;rows=[];$('mn-root').style.display='none';return;}
  $('mn-root').style.display='block';await Promise.all([loadPrefs(),loadRows()]);subscribe();
 }
-$('mn-bell').addEventListener('click',()=>{$('mn-panel').classList.toggle('open');if($('mn-panel').classList.contains('open')){loadRows();loadPrefs();}});
-$('mn-close').addEventListener('click',()=>$('mn-panel').classList.remove('open'));
+$('mn-bell').addEventListener('click',()=>{const open=$('mn-panel').classList.toggle('open');$('mn-bell').setAttribute('aria-expanded',String(open));if(open){loadRows();loadPrefs();}});
+$('mn-close').addEventListener('click',()=>{$('mn-panel').classList.remove('open');$('mn-bell').setAttribute('aria-expanded','false');});
 $('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-save').addEventListener('click',savePrefs);$('mn-stop-sound').addEventListener('click',stopNotificationAlarm);$('mn-sound').addEventListener('change',()=>{localStorage.setItem('maaref_notification_sound',$('mn-sound').checked?'1':'0');if(!$('mn-sound').checked)stopNotificationAlarm();});
 $('mn-list').addEventListener('click',e=>{
  const item=e.target.closest('[data-notification]');if(!item)return;
