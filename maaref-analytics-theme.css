@@ -39,3 +39,8 @@
 .maaref-analytics-page .stats>.stat .icon{background:#303e64;color:#c0caff;border-radius:12px}
 .maaref-analytics-page .hero{background:radial-gradient(circle at 12% 18%,#34467a 0,transparent 34%),linear-gradient(120deg,#0b1226,#172342 62%,#25365f);border:1px solid #ffffff18;box-shadow:0 18px 42px #07102255;color:#eef3ff}
 .maaref-analytics-page .hero p,.maaref-analytics-page .hero small{color:#d2dcf5}
+
+/* Role-specific KPI cards: customer, courier and bus wallets/reports */
+.maaref-kpi-page #customerInsights #customerReport>.card,.maaref-kpi-page #courier-report .grid>.card,.maaref-kpi-page #freeCourierWalletSummary>.card,.maaref-kpi-page #freeCourierOrderEarnings>.card,.maaref-kpi-page #courierOrderEarnings>.card,.maaref-kpi-page #driverWallet .grid>.card{background:linear-gradient(145deg,#1b2745,#141f39);border:1px solid var(--mrf-border);color:var(--mrf-text);box-shadow:0 12px 30px #07102235;border-radius:15px}
+.maaref-kpi-page #customerInsights #customerReport .muted,.maaref-kpi-page #courier-report .muted,.maaref-kpi-page #freeCourierWalletSummary .muted,.maaref-kpi-page #freeCourierOrderEarnings .muted,.maaref-kpi-page #courierOrderEarnings .muted,.maaref-kpi-page #driverWallet .muted{color:var(--mrf-muted)}
+.maaref-kpi-page #customerInsights #customerReport .stat,.maaref-kpi-page #courier-report .stat,.maaref-kpi-page #driverWallet .seat-big{color:var(--mrf-text)}
