@@ -137,6 +137,8 @@ jobs:
         run: python3 scripts/check-bus-driver-readiness.py
       - name: Validate bus driver document readiness fail-closed
         run: python3 scripts/check-bus-driver-document-readiness.py
+      - name: Validate courier shift approval contract
+        run: python3 scripts/check-courier-shift-approval-contract.py
       - name: Validate customer session lifecycle
         run: python3 scripts/check-customer-session-lifecycle.py
       - name: Validate marketplace request and offer flow
