@@ -12,29 +12,32 @@ def contains(path, token):
     return p.exists() and token in p.read_text(encoding="utf-8", errors="replace")
 
 migration_dir = root / "supabase/migrations"
-has_teaching_schema = migration_dir.is_dir() and any(
+sql_files = list(migration_dir.glob("*.sql")) if migration_dir.is_dir() else []
+has_teaching_schema = any(
     "teaching_sessions" in p.read_text(encoding="utf-8", errors="replace")
-    for p in migration_dir.glob("*.sql")
+    for p in sql_files
 )
 has_education_ui = any(has(p) for p in (
     "education.html", "teacher.html", "student.html", "classroom.html"
 ))
-
-sql_files = list(migration_dir.glob("*.sql")) if migration_dir.is_dir() else []
+bus_admin = (root / "bus-admin.html").read_text(encoding="utf-8", errors="replace") if has("bus-admin.html") else ""
 has_driver_document_schema = any(
     "bus_driver_documents" in p.read_text(encoding="utf-8", errors="replace")
     or "driver_document_reviews" in p.read_text(encoding="utf-8", errors="replace")
     for p in sql_files
 )
 has_driver_document_upload_ui = any(
-    token in (root / "bus-admin.html").read_text(encoding="utf-8", errors="replace")
-    for token in ("bus_driver_documents", "driver-document-upload", "مستند جديد")
-) if has("bus-admin.html") else False
+    token in bus_admin for token in ("bus_driver_documents", "driver-document-upload", "مستند جديد")
+)
 has_driver_expiry_server_guard = any(
     "bus_start_trip" in p.read_text(encoding="utf-8", errors="replace")
     and ("expires_at" in p.read_text(encoding="utf-8", errors="replace")
          or "valid_until" in p.read_text(encoding="utf-8", errors="replace"))
     for p in sql_files
+)
+has_driver_documents = (
+    has_driver_document_schema and has_driver_document_upload_ui
+    and has_driver_expiry_server_guard
 )
 
 checks = [
@@ -44,8 +47,8 @@ checks = [
      "Interfaces exist; live dispatch and real-device acceptance remain separate."),
     ("Education MVP", has_education_ui and has_teaching_schema,
      "Teacher/student/guardian UI and teaching-session schema are not both present."),
-    ("Driver document workflow", not contains("bus-admin.html", "const verifiedDriverDocuments=0;"),
-     "A hard-coded zero keeps launch blocked until upload, review, expiry and server-side enforcement exist."),
+    ("Driver document workflow", has_driver_documents,
+     "Requires a document registry, upload/review UI and expiry enforcement inside the server-side trip-start path."),
     ("Notification delivery", has("supabase/functions/maaref-notification-dispatcher/index.ts")
      and has("maaref-notifications.js"),
      "Code exists, but live audit found 18 pending jobs and zero registered push devices; secrets and real-device tests remain."),
@@ -58,9 +61,7 @@ checks = [
 print("MAAREF RELEASE READINESS — EVIDENCE GATE")
 blocked = 0
 for name, present, note in checks:
-    if name == "Education MVP" and not present:
-        status = "BLOCKED"
-    elif name == "Driver document workflow" and not present:
+    if name in ("Education MVP", "Driver document workflow") and not present:
         status = "BLOCKED"
     elif name == "Notification delivery" and present:
         status = "PARTIAL"
