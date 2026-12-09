@@ -47,7 +47,7 @@ document.body.insertAdjacentHTML('beforeend',`
  </section>
 </div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
-const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
+const notificationHost=document.querySelector('.header .headrow')||document.querySelector('.top-actions')||document.querySelector('header.top')||document.querySelector('.top');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null,alarmTimer=null,audioContext=null;
 async function unlockNotificationAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext=audioContext||new C();if(audioContext.state==='suspended')await audioContext.resume();}catch(_){}}
 function playNotificationTone(){try{if(!audioContext||audioContext.state!=='running')return;const now=audioContext.currentTime;const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type='sine';oscillator.frequency.setValueAtTime(880,now);oscillator.frequency.setValueAtTime(660,now+.13);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.32);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+.34);}catch(_){}}
