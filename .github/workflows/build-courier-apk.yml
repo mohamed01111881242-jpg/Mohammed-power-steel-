@@ -2,12 +2,12 @@ name: Build Maaref Courier Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/maaref-ai-workforce-free]
     paths:
-      - 'courier.html'
-      - 'admin.html'
-      - 'maaref-temp-courier.js'
-      - 'provider.html'
+      - '*.html'
+      - '*.js'
+      - '*.webmanifest'
+      - 'icons/**'
       - '.github/workflows/build-courier-apk.yml'
   workflow_dispatch:
 
@@ -40,9 +40,9 @@ jobs:
       - name: Prepare standalone courier Android app
         run: |
           mkdir -p courier-app/www
+          cp ./*.html ./*.js ./*.webmanifest courier-app/www/
+          cp -R icons courier-app/www/icons
           cp courier.html courier-app/www/index.html
-          cp provider.html courier-app/www/provider.html
-          cp maaref-temp-courier.js courier-app/www/maaref-temp-courier.js
           cd courier-app
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
