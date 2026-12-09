@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Regression checks: company-scoped courier actions must use the selected membership."""
+"""Regression checks: company-scoped courier actions must use the selected membership.
+This script is wired into validate-platform-js.yml."""
 from pathlib import Path
 
 source = Path("courier.html").read_text(encoding="utf-8")
