@@ -1,0 +1,87 @@
+name: Build Maaref Owner Admin Android APK
+
+on:
+  push:
+    branches: [main, feature/maaref-ai-workforce-free]
+    paths:
+      - 'admin.html'
+      - '*.js'
+      - '*.html'
+      - '*.webmanifest'
+      - 'icons/**'
+      - '.github/workflows/build-admin-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-owner-admin-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-owner-admin-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare dedicated owner dashboard app
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir -p www
+          cp ./*.html ./*.js ./*.webmanifest www/
+          if [ -d icons ]; then cp -R icons www/icons; fi
+          cp admin.html www/index.html
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.maaref.owner",
+            "appName": "معارف - لوحة الإدارة",
+            "webDir": "www",
+            "server": {"androidScheme": "https"}
+          }
+          JSON
+          npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permissions = [
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if permission not in source:
+                  source = source.replace("    <application", f"    {tag}\n    <application", 1)
+          manifest.write_text(source, encoding="utf-8")
+          PY
+          npx cap sync android
+
+      - name: Build owner dashboard APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload owner dashboard APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-owner-admin-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
