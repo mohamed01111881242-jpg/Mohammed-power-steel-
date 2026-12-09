@@ -28,8 +28,11 @@ The Android application and mobile browser/PWA are the primary user experience. 
 
 ## Validation and release gates
 - GitHub Actions checks JavaScript syntax, local navigation, PWA shell, mobile app contract, and existing business/session/security contracts.
-- Android APK workflows produce installable **debug** APK artifacts; these are not signed production release builds.
-- Android artifact builds and tests are being checked on this branch. Do not call an APK ready until its workflow run succeeds and its artifact is present.
+- Android APK workflows produced installable **debug** APK artifacts on 2026-12-09:
+  - Main app artifact: `maaref-android-apk`, about 4.11 MB, workflow run [48346244805](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/48346244805).
+  - Courier artifact: `maaref-courier-android-apk`, about 4.19 MB, workflow run [48346245051](https://github.com/mohamed01111842-jpg/Mohammed-power-steel-/actions/runs/48346245051).
+  - Both artifacts are temporary GitHub Actions artifacts, not public permanent downloads, and expire on 2026-12-23.
+- These are installable **debug** APKs, not signed production release builds. They were built successfully in CI but have not been installed or tested on a physical phone.
 - A physical Android test is still required for sign-in/session persistence, geolocation permissions, map rendering, offline startup, notification permission, and the customer-to-provider-to-courier/bus flows.
 - Native Android push for the main customer/provider app still needs a proper Firebase/FCM project configuration and device test; browser Push API support inside a Capacitor WebView must not be assumed.
 - Courier native foreground GPS and task-alert service must be tested on a real device under screen-off/background conditions and battery optimization settings.
