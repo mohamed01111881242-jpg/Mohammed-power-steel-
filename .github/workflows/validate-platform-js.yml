@@ -155,6 +155,8 @@ jobs:
         run: python3 scripts/check-restaurant-pickup-security.py
       - name: Validate business tools session lifecycle
         run: python3 scripts/check-business-tools-session-lifecycle.py
+      - name: Validate Maaref release readiness evidence
+        run: python3 scripts/check-release-readiness-evidence.py
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
