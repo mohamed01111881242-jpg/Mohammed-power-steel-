@@ -252,4 +252,5 @@ $('refresh').onclick=refresh;
 $('refreshCourierOps').onclick=refreshCourierOpsWatch;let bootPromise=null;async function boot(){if(bootPromise)return bootPromise;if(!$('dashboard').classList.contains('hidden'))return;bootPromise=(async()=>bootOnce())();try{return await bootPromise;}finally{bootPromise=null;}}
 db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();else{$('dashboard').classList.add('hidden');$('auth').classList.remove('hidden');window.canManageBus=false;if(channel){db.removeChannel(channel);channel=null;}activeBusSupportAdminThread=null;busSupportAdminRows=[];}});boot();
 </script><script src="./maaref-notifications.js?v=20261208-2"></script>
+<script src="./maaref-return-nav.js?v=20261209-1"></script>
 </body></html>
