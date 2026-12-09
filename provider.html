@@ -179,6 +179,13 @@ footer{color:#819087}
  <div class="provider-pulse"><span>عروض مرسلة <b id="providerSentCount">0</b></span><span>عروض مقبولة <b id="providerAcceptedCount">0</b></span><span>فرص متاحة <b id="providerOpportunityCount">0</b></span></div>
 </section>
 <section class="card"><div class="head"><h2>📊 تقرير أداء نشاطك</h2><button type="button" class="light" id="refreshProviderReport">تحديث التقرير</button></div><p class="muted">أرقام آخر 30 يومًا ومؤشرات تساعدك تحسن الاستجابة والعروض والتقييم.</p><div id="providerAiReport" class="grid"><div class="empty">جارٍ تحميل تقرير النشاط بعد تسجيل الدخول.</div></div></section>
+
+<section class="card" id="providerGrowthEligibility">
+ <div class="head"><h2>🎯 تارجت التأهّل لسوق نمو معارف</h2><span class="pill">القياس قيد الربط</span></div>
+ <p class="muted">هذا التارجت يخص النشاط المحدد في مساحة عملك. تحقيقه يؤهلك لمراجعة مسار النمو فقط، ولا يعني قبول فرصة مالية أو ضمان عائد.</p>
+ <div id="providerGrowthTargets"><div class="empty">اختر نشاطًا لعرض مؤشرات التأهّل المناسبة لنوعه.</div></div>
+ <div class="actions"><a class="light" href="./growth-market.html#eligibility">عرض معايير سوق نمو كاملة</a></div>
+</section>
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="opportunities">اكتشف فرص نشاطك</button><button class="light" data-go="requests">كل الطلبات المطابقة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
 <section class="page" id="opportunities"><div class="delivery-hero"><div><span class="delivery-eyebrow">MAAREF · BUSINESS OPPORTUNITIES</span><h2>فرص تناسب نشاطك</h2><p>طلبات مفتوحة رشّحها نظام المطابقة حسب تخصص نشاطك ومدينته ومناطق خدمته.</p></div><button class="light" type="button" id="refreshOpportunities">↻ تحديث الفرص</button></div><div class="delivery-kpis"><div><small>إجمالي الفرص المطابقة</small><strong id="opportunityTotal">0</strong></div><div><small>داخل مناطق خدمتك</small><strong id="opportunityArea">0</strong></div><div><small>في نفس المدينة</small><strong id="opportunityCity">0</strong></div><div><small>مطابقة التخصص</small><strong id="opportunitySpecialty">0</strong></div></div><div class="card"><strong>كيف اختيرت هذه الفرص؟</strong><p class="muted">يعرض معارف الطلبات التي أعادها محرك المطابقة الحالي لنشاطك. يظهر سبب الترشيح بوضوح. لا يتم إرسال عرض أو التواصل مع العميل تلقائيًا؛ أنت صاحب قرار التقديم.</p></div><div id="providerOpportunities" class="list"><div class="empty">جارٍ تحميل الفرص بعد اختيار النشاط.</div></div></section>
@@ -284,10 +291,32 @@ async function loadAllOnce(){
  if(deliveryOnly)go('delivery');else go('home');
 }
 
+
+function renderProviderGrowthEligibility(active){
+ const host=$('#providerGrowthTargets');if(!host)return;
+ if(!active){host.innerHTML='<div class="empty">اختر نشاطًا أولًا لعرض تارجته.</div>';return;}
+ const targets={
+  workshop:['جودة التنفيذ وإعادة العمل','الطلبات المكتملة والالتزام بمواعيد التسليم','الطاقة الإنتاجية والقدرة على تنفيذ الطلبات','رضا العملاء والشكاوى المعتمدة','سجلات النشاط والمستندات المطلوبة'],
+  professional:['جودة الخدمة وتقييمات العملاء','سرعة الاستجابة والالتزام بالمواعيد','نسبة إتمام الخدمات المقبولة','الإلغاءات والشكاوى وأسبابها','توثيق الهوية والتخصصات'],
+  company:['نمو المبيعات والعملاء المتكررين','إنجاز العقود والالتزام بالتسليم','استقرار التشغيل والقدرة المالية','الشفافية والسجلات المالية','الكيان القانوني والحوكمة والتراخيص'],
+  contractor:['إنجاز مراحل المشروعات والعقود','الالتزام بالجداول الزمنية','جودة التنفيذ ومعالجة العيوب','إدارة التكاليف والتدفقات المالية','التراخيص والملفات القانونية'],
+  factory:['الطاقة الإنتاجية الفعلية','نسبة العيوب وجودة الدفعات','الالتزام بمواعيد الطلبيات','استمرارية التوريد والمخزون','السجلات المالية والتراخيص'],
+  supplier:['دقة التوريد ومطابقة المواصفات','انتظام التسليم والمرتجعات','توافر المخزون المثبت','استمرارية الموردين والعملاء','السجلات والفواتير والتوثيق'],
+  restaurant:['دقة الطلبات وجودة الخدمة','زمن التجهيز والالتزام','رضا العملاء والشكاوى','الإلغاءات واستمرارية التشغيل','التراخيص والسجلات المطلوبة'],
+  delivery_company:['الالتزام بزمن الاستلام والتسليم','نسبة الطلبات المكتملة والإلغاءات','رضا العملاء وجودة التسليم','إدارة المندوبين والتغطية التشغيلية','السجلات والتراخيص والشفافية المالية']
+ };
+ const items=targets[active.account_type]||['جودة الخدمة','الالتزام بالمواعيد','النمو والاستمرارية','الشفافية المالية','التوثيق والامتثال'];
+ host.innerHTML='<div class="head"><strong>'+esc(active.name||'نشاطك')+'</strong><span class="pill">'+esc(typeNames[active.account_type]||'نشاط')+'</span></div>'+
+ '<div class="grid">'+items.map((item,i)=>'<article class="item"><strong>'+esc(item)+'</strong><p class="muted">الحالة: غير مقاس بعد</p></article>').join('')+'</div>'+
+ '<div class="notice" style="margin-top:12px">لم تُحتسب درجة أو نسبة إنجاز لهذا النشاط بعد. سيتم ربط كل معيار بمصدر بيانات وفترة قياس وأدلة قابلة للتحقق، ثم مراجعته بشريًا. لا يوجد حد قبول نهائي معتمد حتى الآن.</div>'+
+ '<p class="muted" style="margin-top:8px">رسوم الاشتراك أو الإعلان لا ترفع الدرجة ولا تمنح التأهّل. يحق لك طلب مراجعة البيانات والاعتراض على نتيجة القياس بعد تفعيله.</p>';
+}
+
 function updateProviderCommandCenter(){
  const active=orgs.find(o=>o.id===($('#homeOrg')?.value||orgs[0]?.id))||orgs[0];
  const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
  if(active){
+  renderProviderGrowthEligibility(active);
   set('providerActiveName',active.name||'نشاطك');
   set('providerActiveMeta',(typeNames[active.account_type]||active.account_type||'نشاط')+' · '+(active.city||'لم تحدد المنطقة'));
   set('providerVerification',active.is_verified?'✓ نشاط موثّق على معارف':'حالة التحقق: لم يتم توثيق النشاط بعد');
