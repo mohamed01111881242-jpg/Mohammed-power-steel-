@@ -38,6 +38,7 @@ jobs:
           cp supervisor.html www/index.html
           cp supervisor.webmanifest supervisor-sw.js supervisor-icon.svg www/
           cp maaref-notifications.js sw.js www/
+          cp maaref-return-nav.js www/
           cp bus-admin.html city-admin.html www/
           cat > capacitor.config.json <<'JSON'
           {
