@@ -35,6 +35,7 @@ assert 'data-maaref-app="owner-admin"' in admin, "Owner app must identify its ro
 assert 'data-notification-host' in admin, "Owner notification bell must mount in the dedicated header action slot"
 assert 'href="./customer.html"' not in admin and 'href="./app.html"' not in admin, "Owner dashboard must not navigate directly into the customer app"
 assert "document.body.dataset.maarefApp==='owner-admin'" in shared, "Owner notification clicks must stay within the owner app allowlist"
+assert "bus-routes-admin.html" in shared, "Owner notification routes must include the bus route administration page"
 assert "destination.origin!==location.origin" in shared, "Notification navigation must reject cross-origin destinations"
 assert "right:0;left:auto" in shared, "Notification panel must be anchored to the right edge of its bell"
 
