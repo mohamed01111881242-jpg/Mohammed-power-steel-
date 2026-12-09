@@ -121,13 +121,13 @@ footer{color:#819087}
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;box-shadow:none}.top{padding:11px 15px}.wrap{padding:15px}}
 
 </style></head>
-<body>
+<body data-maaref-app="owner-admin">
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav">
 <button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="advancedAnalytics">📊 التحليلات المتقدمة</button><button type="button" data-page="organizations">▦ إدارة الشركات والأعضاء والباقات</button><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="couriers">🛵 إدارة المناديب</button><button type="button" onclick="location.href='./bus-admin.html'">🚌 إدارة الباصات</button><button type="button" onclick="window.location.assign('./city-admin.html')">📊 نبض المدينة وطلبات الخدمات</button><button type="button" data-page="users">👥 إدارة المستخدمين</button><button type="button" data-page="admin">▥ الإدارة والتقارير</button><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="platformAds">📢 حملات إعلانات معارف</button><button type="button" data-page="aiOperations">🧠 تشغيل الذكاء الاصطناعي</button><button type="button" onclick="location.href='./ai-workforce.html'">🤖 الموظفون الافتراضيون</button><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ الإدارة المالية</button><button type="button" data-page="controlCenter">🧰 مركز التحكم والأدوات</button><button type="button" data-page="settings">⚙ الإعدادات</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
-<main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
+<main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div data-notification-host style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
 <p class="muted">دخول بالبريد الإلكتروني وكلمة المرور للحساب المعتمد فقط. إنشاء حساب عادي لا يمنح صلاحية الإدارة.</p>
@@ -468,11 +468,9 @@ footer{color:#819087}
 <button type="button" class="btn-light" data-control-refresh="support">تحديث سجل الإدارة والمشرفين</button>
 </div><div id="controlRefreshStatus" class="notice" aria-live="polite">اختر أداة تحديث أو استخدم تحديث كل الأنظمة.</div></div>
 <div class="exec-panel"><div class="section-head"><h3>مركز فتح الأنظمة</h3><span class="pill">روابط مباشرة</span></div><div class="list">
-<a class="item" href="./app.html" target="_blank" rel="noopener"><strong>تطبيق العميل الموحد ←</strong><span class="muted">السوق والخدمات</span></a>
 <a class="item" href="./provider.html" target="_blank" rel="noopener"><strong>بوابة مقدم الخدمة ←</strong><span class="muted">الأنشطة والمهنيون</span></a>
 <a class="item" href="./bus-admin.html" target="_blank" rel="noopener"><strong>إدارة الباصات ←</strong><span class="muted">الخطوط والرحلات والسائقون</span></a>
 <a class="item" href="./city-admin.html" target="_blank" rel="noopener"><strong>إدارة نبض المدينة ←</strong><span class="muted">بلاغات وخدمات المدينة</span></a>
-<a class="item" href="./customer.html" target="_blank" rel="noopener"><strong>واجهة العميل التفصيلية ←</strong><span class="muted">الطلبات ومتابعة الخدمات</span></a>
 </div></div>
 </div>
 <div class="exec-split">
