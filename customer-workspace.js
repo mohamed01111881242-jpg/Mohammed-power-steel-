@@ -63,6 +63,17 @@ document.addEventListener('DOMContentLoaded', function () {
     var messageResult=sessionIds.length?await db.from('negotiation_messages').select('id,session_id,sender_type,audience,body,created_at').in('session_id',sessionIds).or('audience.eq.both,audience.eq.customer_only,sender_user_id.eq.'+user.id).order('created_at',{ascending:true}):{data:[],error:null};
     var agreementResult=sessionIds.length?await db.from('deal_agreements').select('id,session_id,final_terms,status,created_at,customer_approved_at,provider_approved_at,agreed_at').in('session_id',sessionIds):{data:[],error:null};
     var reviewed = new Set((rev.data || []).map(function(x){ return x.request_id; }));
+    var lifecycleEventsByRequest = {};
+    var lifecycleResult = await db.from('service_request_events')
+      .select('id,request_id,event_type,from_status,to_status,created_at')
+      .in('request_id', ids)
+      .order('created_at', {ascending:true});
+    if (!lifecycleResult.error) {
+      (lifecycleResult.data || []).forEach(function(event) {
+        if (!lifecycleEventsByRequest[event.request_id]) lifecycleEventsByRequest[event.request_id] = [];
+        lifecycleEventsByRequest[event.request_id].push(event);
+      });
+    }
     host.innerHTML = reqs.map(function(r){
       var list = (ofr.data || []).filter(function(o){ return o.request_id === r.id; });
       var label = ({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',draft:'مسودة'})[r.status] || r.status;
@@ -103,10 +114,11 @@ document.addEventListener('DOMContentLoaded', function () {
       } else if (progressIndex != null) {
         progressHtml = '<div class="notice" style="margin:10px 0;padding:12px"><strong>متابعة حالة الطلب</strong><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0">' + progressSteps.map(function(step,i){ var done=i<=progressIndex; var current=i===progressIndex; return '<div style="text-align:center;min-width:0"><div style="height:6px;border-radius:8px;background:'+(done?'#16865b':'#d8dde5')+';margin-bottom:7px"></div><small style="font-size:11px;line-height:1.4;color:'+(current?'var(--text,#16865b)':'var(--muted,#777)')+';font-weight:'+(current?'700':'400')+'">'+step+'</small></div>'; }).join('') + '</div><small class="muted">الموضح هو الوضع الحالي المسجل للطلب، وليس سجلًا زمنيًا لكل تغيير.</small></div>';
       }
+      var lifecycleTimeline = window.MaarefOrderTimeline ? window.MaarefOrderTimeline.render(lifecycleEventsByRequest[r.id] || []) : '';
       var complete = r.status === 'in_progress' ? '<button type=\"button\" class=\"light\" data-complete-request=\"' + escCustomer(r.id) + '\">تأكيد إتمام الخدمة</button>' : '';
       var accepted = list.filter(function(o){ return o.status === 'accepted'; });
       var review = r.status === 'completed' && !reviewed.has(r.id) ? accepted.map(function(o){ return '<form class=\"formgrid\" data-review-form=\"' + escCustomer(r.id) + '\" data-provider=\"' + escCustomer(o.provider_organization_id) + '\"><div class=\"field\"><label>تقييم مقدم الخدمة</label><select name=\"rating\" required><option value=\"\">اختر النجوم</option><option value=\"5\">★★★★★ ممتاز</option><option value=\"4\">★★★★ جيد جدًا</option><option value=\"3\">★★★ جيد</option><option value=\"2\">★★ مقبول</option><option value=\"1\">★ يحتاج تحسين</option></select></div><div class=\"field\"><label>اكتب تجربتك</label><input name=\"review_text\" maxlength=\"1200\" placeholder=\"رأيك يساعد العملاء الآخرين\"></div><div class=\"field full\"><button type=\"submit\">إرسال التقييم للمراجعة</button></div></form>'; }).join('') : '';
-      return '<article class=\"card\" style=\"margin:12px 0\"><div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap\"><strong>' + escCustomer(r.title || kindLabel) + '</strong><span class=\"pill\">' + escCustomer(kindLabel) + ' · ' + label + '</span></div><p>' + escCustomer(r.details) + '</p><p class=\"muted\">📍 ' + escCustomer(r.city || '') + ' · ' + new Date(r.created_at).toLocaleDateString('ar-EG') + '</p>' + progressHtml + '<div>' + offerSummary + offerHtml + '</div>' + complete + review + '</article>';
+      return '<article class=\"card\" style=\"margin:12px 0\"><div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap\"><strong>' + escCustomer(r.title || kindLabel) + '</strong><span class=\"pill\">' + escCustomer(kindLabel) + ' · ' + label + '</span></div><p>' + escCustomer(r.details) + '</p><p class=\"muted\">📍 ' + escCustomer(r.city || '') + ' · ' + new Date(r.created_at).toLocaleDateString('ar-EG') + '</p>' + (lifecycleTimeline || progressHtml) + '<div>' + offerSummary + offerHtml + '</div>' + complete + review + '</article>';
     }).join('');
     status.textContent = 'تم تحميل ' + reqs.length + ' طلبات.';
   }
