@@ -1,5 +1,8 @@
 -- DRAFT ONLY — DO NOT RUN AGAINST PRODUCTION.
 -- Prepared after read-only schema inspection on 2026-12-10.
+-- IMPORTANT: New public tables are not automatically exposed by the Supabase Data API on current projects.
+-- After approval, explicitly configure the API exposed-table allowlist for only the required tables;
+-- do not expose these tables to anon. GRANT + RLS remain mandatory and are not replaced by exposure settings.
 -- Before promotion to a migration: reconcile migration history, verify helper-function
 -- ownership/grants, run security review, then test in a disposable Supabase branch.
 
