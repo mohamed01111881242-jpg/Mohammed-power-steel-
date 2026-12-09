@@ -1,0 +1,114 @@
+name: Build Maaref Bus Driver Android APK
+
+on:
+  push:
+    branches: [main, feature/maaref-ai-workforce-free]
+    paths:
+      - 'bus.html'
+      - '*.js'
+      - '*.webmanifest'
+      - 'icons/**'
+      - '.github/workflows/build-bus-driver-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-bus-driver-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-bus-driver-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare dedicated bus driver app
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir -p www
+          cp ./*.html ./*.js ./*.webmanifest www/
+          if [ -d icons ]; then cp -R icons www/icons; fi
+          cp bus.html www/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("www/index.html")
+          source = page.read_text(encoding="utf-8")
+          driver_mode = """
+          <style>
+            #customerTab,#customerPanel{display:none!important}
+          </style>
+          <script>
+          (() => {
+            const openDriverWorkspace = () => {
+              const app = document.getElementById('appPanel');
+              const driver = document.getElementById('driverTab');
+              if (!app || !driver || app.classList.contains('hidden')) return;
+              if (!driver.classList.contains('active')) driver.click();
+            };
+            const app = document.getElementById('appPanel');
+            if (app) new MutationObserver(openDriverWorkspace).observe(app,{attributes:true,attributeFilter:['class']});
+            document.addEventListener('DOMContentLoaded',openDriverWorkspace);
+            window.addEventListener('load',openDriverWorkspace);
+          })();
+          </script>
+          """
+          if "</body>" not in source:
+              raise SystemExit("bus.html is missing its closing body tag")
+          source = source.replace("</body>", driver_mode + "\\n</body>", 1)
+          page.write_text(source, encoding="utf-8")
+          PY
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.maaref.busdriver",
+            "appName": "معارف سائق الباص",
+            "webDir": "www",
+            "server": {"androidScheme": "https"}
+          }
+          JSON
+          npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          permissions = [
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.POST_NOTIFICATIONS"
+          ]
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if permission not in source:
+                  source = source.replace("    <application", f"    {tag}\\n    <application", 1)
+          manifest.write_text(source, encoding="utf-8")
+          PY
+          npx cap sync android
+
+      - name: Build bus driver APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload bus driver APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-bus-driver-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
