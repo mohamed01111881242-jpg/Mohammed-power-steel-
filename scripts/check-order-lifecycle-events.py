@@ -30,6 +30,9 @@ checks = {
     "Customer app loads the reusable lifecycle timeline": "maaref-order-timeline.js" in customer,
     "Customer workspace reads request events without breaking legacy deployments": "service_request_events" in customer_workspace and "if (!lifecycleResult.error)" in customer_workspace,
     "Timeline renderer escapes event text before rendering": "escapeHtml(event.event_type" in timeline and "Object.freeze({ render: render })" in timeline,
+    "Provider workspace loads the shared timeline renderer": "maaref-order-timeline.js" in provider,
+    "Provider workspace queries lifecycle events for matched requests": "loadProviderLifecycleEvents" in provider and "service_request_events" in provider,
+    "Provider timeline gracefully ignores unavailable lifecycle schema": "if(error)return {}" in provider,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
