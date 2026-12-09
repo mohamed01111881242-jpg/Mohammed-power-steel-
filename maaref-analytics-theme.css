@@ -1,0 +1,33 @@
+/* MAAREF unified analytics design — navy command center */
+:root{--mrf-navy:#10182f;--mrf-navy-2:#172342;--mrf-navy-3:#202e50;--mrf-violet:#8795ff;--mrf-cyan:#45c7c0;--mrf-text:#eef3ff;--mrf-muted:#aebbd8;--mrf-border:#344263}
+.exec-hero{background:radial-gradient(circle at 12% 18%,#34467a 0,transparent 34%),linear-gradient(120deg,#0b1226,#172342 62%,#25365f);border:1px solid #ffffff18;box-shadow:0 18px 42px #07102255}
+.exec-kicker{color:#b9c7f1}
+.exec-sub{color:#d2dcf5}
+.exec-actions button{background:#f2f5ff;color:#18264a}
+.exec-panel,.metric{background:linear-gradient(145deg,#1b2745,#141f39);border:1px solid var(--mrf-border);color:var(--mrf-text);box-shadow:0 12px 30px #07102235}
+.exec-panel h3,.exec-panel h4,.metric-value,.metric-top{color:var(--mrf-text)}
+.exec-panel .muted,.metric-note,.metric-top span:first-child,.exec-bar-value,.exec-bar-label,.exec-legend{color:var(--mrf-muted)}
+.metric-icon{background:#2b3960;color:#b8c4ff}
+.exec-bars{border-color:#39496d}
+.exec-bar{background:linear-gradient(180deg,#9aa5ff,#6475df)}
+.exec-bar.finance-expense{background:linear-gradient(180deg,#64d8d0,#269b9a)}
+.exec-fill{background:linear-gradient(90deg,#8d9aff,#5669d5)}
+.exec-track{background:#303d5e}
+.exec-table td,.exec-table th{border-color:#344263;color:var(--mrf-text)}
+.exec-lock{background:#2b2b3c;border-color:#766b49;color:#f1dca7}
+.mrf-ops-panel,.mrf-ops-list{background:linear-gradient(145deg,#172342,#121d36);border-color:#344263;color:var(--mrf-text)}
+.mrf-ops-list h4{color:var(--mrf-text)}
+.mrf-ops-list .item,.exec-panel .item{background:#202e50;border-color:#39496d;color:var(--mrf-text)}
+.exec-panel .item .muted{color:#b5c2df}
+.exec-panel .pill{background:#303e64;color:#dce4ff}
+.exec-panel .notice{background:#30334a;border-color:#665d48;color:#f0dca9}
+.provider-command{background:linear-gradient(145deg,#172342,#111b33);border-color:#344263;color:#eef3ff}
+.provider-command-head h2,.provider-command-action strong{color:#eef3ff}
+.provider-command-head p,.provider-command-action p{color:#b4c1df}
+.provider-live-mark{background:#203d49;border-color:#37636a;color:#9ce6d9}
+.provider-identity{background:linear-gradient(145deg,#10182f,#26365f)}
+.provider-command-action{background:#202e50;border-color:#39496d}
+.provider-command-icon{background:#303e64;color:#aebaff}
+.provider-pulse span{background:#202e50;border-color:#39496d;color:#c0cce6}
+.provider-pulse b{color:#aab6ff}
+@media(max-width:800px){.exec-hero{border-radius:17px}.exec-panel{padding:13px}}
