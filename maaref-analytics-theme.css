@@ -44,3 +44,8 @@
 .maaref-kpi-page #customerInsights #customerReport>.card,.maaref-kpi-page #courier-report .grid>.card,.maaref-kpi-page #freeCourierWalletSummary>.card,.maaref-kpi-page #freeCourierOrderEarnings>.card,.maaref-kpi-page #courierOrderEarnings>.card,.maaref-kpi-page #driverWallet .grid>.card{background:linear-gradient(145deg,#1b2745,#141f39);border:1px solid var(--mrf-border);color:var(--mrf-text);box-shadow:0 12px 30px #07102235;border-radius:15px}
 .maaref-kpi-page #customerInsights #customerReport .muted,.maaref-kpi-page #courier-report .muted,.maaref-kpi-page #freeCourierWalletSummary .muted,.maaref-kpi-page #freeCourierOrderEarnings .muted,.maaref-kpi-page #courierOrderEarnings .muted,.maaref-kpi-page #driverWallet .muted{color:var(--mrf-muted)}
 .maaref-kpi-page #customerInsights #customerReport .stat,.maaref-kpi-page #courier-report .stat,.maaref-kpi-page #driverWallet .seat-big{color:var(--mrf-text)}
+
+/* City and bus administration KPI surfaces */
+.maaref-kpi-page #dashboard>.grid:first-of-type>.card,.maaref-kpi-page #dashboard .grid>.item,.maaref-kpi-page #categoryStats .item,.maaref-kpi-page #districtStats .item,.maaref-kpi-page #expansionStats .item{background:linear-gradient(145deg,#1b2745,#141f39);border:1px solid var(--mrf-border);color:var(--mrf-text);box-shadow:0 10px 26px #07102230;border-radius:14px}
+.maaref-kpi-page #dashboard .muted,.maaref-kpi-page #dashboard .status{color:var(--mrf-muted)}
+.maaref-kpi-page #dashboard .stat{color:var(--mrf-text)}
