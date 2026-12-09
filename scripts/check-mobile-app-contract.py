@@ -18,6 +18,7 @@ checks = {
     "Unified app home avoids nested iframe navigation": "<iframe" not in app.lower(),
     "Unified app home offers a browser-native install prompt": 'id="installAppButton"' in app and "beforeinstallprompt" in app and 'id="installAppHint"' in app,
     "iOS install guidance is available without a browser prompt": "إضافة إلى الشاشة الرئيسية" in app,
+    "Courier workspace styles contain real CSS line breaks": "\\\\n" not in courier,
     "Customer, bus, provider, courier, city and support routes exist": all(
         f'href="./{route}"' in app for route in [
             "customer.html", "bus.html", "provider.html", "courier.html", "obour.html"
