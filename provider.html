@@ -341,6 +341,23 @@ function renderProviderOpportunities(){
  const rows=[...matches].sort((a,b)=>(rank[a.match_reason]??2)-(rank[b.match_reason]??2));
  host.innerHTML=rows.length?rows.map(r=>'<article class="card"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">'+reason(r)+'</span></div><p>'+esc(r.request_details||'')+'</p><p class="muted">📍 '+esc(r.request_city||'منطقة غير محددة')+'</p><div class="actions"><button type="button" data-create-offer="'+esc(r.request_id)+'">جهّز عرضك للعميل</button><span class="muted">الترشيح لا يعني حجز الطلب؛ أرسل عرضك إذا كنت قادرًا على التنفيذ.</span></div></article>').join(''):'<div class="empty">لا توجد فرص مطابقة الآن. راجع تخصصات نشاطك ومناطق خدمتك ثم حدّث القائمة.</div>';
 }
+async function loadProviderLifecycleEvents(requestIds){
+ if(!Array.isArray(requestIds)||!requestIds.length)return {};
+ try{
+  const {data,error}=await db.from('service_request_events')
+   .select('id,request_id,event_type,from_status,to_status,created_at')
+   .in('request_id',requestIds).order('created_at',{ascending:true});
+  if(error)return {};
+  return (data||[]).reduce((acc,event)=>{(acc[event.request_id]||(acc[event.request_id]=[])).push(event);return acc;},{});
+ }catch(_){return {};}
+}
+function renderProviderLifecyclePanel(eventsByRequest){
+ const ids=Object.keys(eventsByRequest||{});
+ if(!ids.length||!window.MaarefOrderTimeline)return '';
+ return '<section class="card" style="border-inline-start:4px solid var(--green)"><div class="head"><strong>متابعة مراحل الطلبات</strong><span class="pill">سجل زمني موثّق</span></div>'+
+ ids.map(id=>{const req=matches.find(x=>String(x.request_id)===String(id));return '<article class="item"><strong>'+esc(req?.request_title||'طلب خدمة')+'</strong>'+window.MaarefOrderTimeline.render(eventsByRequest[id])+'</article>';}).join('')+
+ '<small class="muted">تظهر المراحل المسجلة بعد تفعيل سجل دورة الطلب في قاعدة البيانات.</small></section>';
+}
 async function loadMatches(){
  const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const id=$('#requestOrg')?.value||$('#homeOrg')?.value;const host=$('#matchedRequests');
@@ -349,9 +366,9 @@ async function loadMatches(){
  const {data,error}=await db.rpc('match_service_requests_for_provider',{p_provider_organization_id:id});
  if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  if(error){if(host)host.innerHTML='<div class="empty">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}
- matches=data||[];$('#statRequests').textContent=matches.length;updateProviderCommandCenter();
+ matches=data||[];const lifecycleEvents=await loadProviderLifecycleEvents(matches.map(r=>r.request_id));if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;$('#statRequests').textContent=matches.length;updateProviderCommandCenter();
  const html=matches.length?matches.map(r=>'<article class="card"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">'+(r.match_reason==='same_city'?'نفس المدينة':r.match_reason==='service_area'?'منطقة خدمة':'تخصص مناسب')+'</span></div><p>'+esc(r.request_details||'')+'</p><p class="muted">📍 '+esc(r.request_city||'')+'</p><button data-create-offer="'+esc(r.request_id)+'">قدّم عرض سعر</button></article>').join(''):'<div class="empty">لا توجد طلبات مطابقة حاليًا. راجع تخصصات نشاطك ومناطق الخدمة.</div>';
- if(host)host.innerHTML=html;renderProviderOpportunities();$('#homeRequests').innerHTML=matches.slice(0,3).map(r=>'<article class="item"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">فرصة مناسبة</span></div><p class="muted">📍 '+esc(r.request_city||'')+'</p><button type="button" data-create-offer="'+esc(r.request_id)+'">قدّم عرضك على الطلب</button></article>').join('')||'<div class="empty">لا توجد طلبات جديدة مناسبة.</div>';
+ if(host)host.innerHTML=html+renderProviderLifecyclePanel(lifecycleEvents);renderProviderOpportunities();$('#homeRequests').innerHTML=matches.slice(0,3).map(r=>'<article class="item"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">فرصة مناسبة</span></div><p class="muted">📍 '+esc(r.request_city||'')+'</p><button type="button" data-create-offer="'+esc(r.request_id)+'">قدّم عرضك على الطلب</button></article>').join('')||'<div class="empty">لا توجد طلبات جديدة مناسبة.</div>';
 }
 async function createOffer(requestId){
  const orgId=$('#requestOrg').value||$('#homeOrg').value;
@@ -898,7 +915,8 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
 });
 
 
-</script><script src="./maaref-chat.js?v=20261201-1"></script>
+</script><script src="./maaref-order-timeline.js?v=20261209-2"></script>
+<script src="./maaref-chat.js?v=20261201-1"></script>
 <script src="./maaref-notifications.js?v=20261208-2"></script>
 
 <script>window.MAAREF_TEMP_DB=db;</script>
