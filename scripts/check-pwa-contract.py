@@ -21,7 +21,8 @@ for url in shell_urls:
         assert local_path.exists(), f"Service worker shell resource is missing: {url}"
 
 assert manifest.get("name") == "منصة معارف", "PWA manifest name is missing or incorrect"
-assert manifest.get("start_url") == "./customer.html", "PWA start URL must open the customer entry"
+assert manifest.get("start_url") == "./app.html", "PWA start URL must open the unified mobile-first app home"
+assert (root / "app.html").is_file(), "Unified mobile-first app home is missing"
 assert manifest.get("scope") == "./", "PWA scope must remain inside the deployed app path"
 assert manifest.get("display") == "standalone", "PWA display mode must be standalone"
 
