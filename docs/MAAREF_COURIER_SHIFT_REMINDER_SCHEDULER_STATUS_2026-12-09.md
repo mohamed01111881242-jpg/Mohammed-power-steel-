@@ -38,3 +38,8 @@
 - It now uses `next_attempt_at` as a 15-minute processing lease: pending jobs are claimed by changing status to processing and setting the lease expiry; expired processing rows are returned to pending.
 - This is committed on the feature branch only. The deployed Edge Function remains unchanged until an explicit, reviewed deployment.
 - Static source inspection confirms no executable `claimed_at` references remain in the updated function. No Edge Function deployment or end-to-end push test has been performed.
+
+## Latest automated verification
+- Static scheduler contract checks now pass in GitHub Actions run [48346864160](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/48346864160).
+- The same run passed the notification dispatcher contract and Deno type-check for the updated dispatcher source.
+- This is code/static validation only. The scheduler SQL is still a branch-only draft and the updated dispatcher has not been deployed; live push delivery remains blocked by Vault configuration and zero device subscriptions at the last database check.
