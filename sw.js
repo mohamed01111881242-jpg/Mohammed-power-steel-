@@ -72,3 +72,30 @@ self.addEventListener("fetch", (event) => {
     }
   })());
 });
+
+
+self.addEventListener("push", (event) => {
+  let data = { title: "معارف", body: "لديك تنبيه جديد", url: "./courier.html" };
+  try { if (event.data) data = { ...data, ...event.data.json() }; }
+  catch (_) { if (event.data) data.body = event.data.text(); }
+  event.waitUntil(self.registration.showNotification(data.title || "معارف", {
+    body: data.body || "لديك تنبيه جديد",
+    tag: data.tag || "maaref-" + (data.notification_id || Date.now()),
+    data: { url: data.url || "./courier.html" },
+    dir: "rtl", lang: "ar", renotify: true
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "./courier.html", self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const client of list) {
+      if (new URL(client.url).origin === self.location.origin) {
+        client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
+});
