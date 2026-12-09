@@ -43,3 +43,9 @@
 
 ## الحالة
 تم إصلاح تعارض Service Worker في الفرع فقط. لم يتم تفعيل التنبيهات التشغيلية المجدولة بعد، ولم يتم تغيير Vault أو قاعدة الإنتاج أو تشغيل أي بيانات اختبارية.
+
+
+## 2026-12-09 follow-up
+- Added a branch-side server scheduler SQL draft in `docs/sql/MAAREF_COURIER_SHIFT_REMINDER_SCHEDULER_DRAFT.sql` and its status report.
+- Reconciled the branch dispatcher lease logic with the live jobs table: `claimed_at` is absent, so the branch source now uses `next_attempt_at` as a 15-minute lease.
+- Neither the scheduler SQL nor the updated Edge Function has been applied/deployed to production. The Vault dispatch guard and device-subscription blockers remain.
