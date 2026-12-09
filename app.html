@@ -26,6 +26,9 @@ button{font:inherit}
 .hero h1{font-size:clamp(24px,5.4vw,35px);line-height:1.35;margin:11px 0 7px;color:#123b2c}
 .hero p{margin:0;color:var(--muted);font-size:13px;max-width:590px}
 .primary{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;padding:13px 16px;border-radius:13px;background:var(--green);color:#fff;font-weight:800;box-shadow:0 7px 16px #176b4a25}
+.install-action{width:100%;margin-top:9px;padding:11px 14px;border:1px solid #cbded1;border-radius:12px;background:#fff;color:var(--green);font-weight:800}
+.install-hint{margin:7px 2px 0;color:var(--muted);font-size:11px}
+[hidden]{display:none!important}
 .section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:21px 2px 11px}
 .section-title h2{font-size:17px;margin:0}
 .section-title span{font-size:11px;color:var(--muted)}
@@ -61,6 +64,8 @@ footer{text-align:center;color:#819087;font-size:10px;padding:19px 0 4px}
     <h1>كل اللي تحتاجه…<br>تلاقيه في معارف.</h1>
     <p>اطلب خدمة، قارن عروض مقدمي الخدمة، احجز الباص، أو تابع طلباتك من مكان واحد.</p>
     <a class="primary" href="./customer.html">🛍️ ابدأ التسوق واطلب خدمة <span aria-hidden="true">←</span></a>
+    <button class="install-action" id="installAppButton" type="button" hidden>＋ تثبيت تطبيق معارف على الهاتف</button>
+    <p class="install-hint" id="installAppHint" aria-live="polite"></p>
   </section>
 
   <div class="section-title"><h2>اختار الخدمة اللي محتاجها</h2><span>كل خدمة في مساحة مستقلة</span></div>
@@ -93,6 +98,44 @@ footer{text-align:center;color:#819087;font-size:10px;padding:19px 0 4px}
   window.addEventListener("online", render);
   window.addEventListener("offline", render);
   render();
+
+  // Offer the native install prompt where the browser supports it.
+  const installButton = document.getElementById("installAppButton");
+  const installHint = document.getElementById("installAppHint");
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let installPrompt = null;
+  if (isStandalone) {
+    installHint.textContent = "معارف مثبت بالفعل على جهازك.";
+  } else if (isIOS) {
+    installHint.textContent = "لتثبيت معارف على iPhone أو iPad: افتح قائمة المشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية».";
+  }
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+    installHint.textContent = "ثبّت التطبيق للوصول إلى معارف من الشاشة الرئيسية.";
+  });
+  installButton.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installButton.disabled = true;
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") installHint.textContent = "جارٍ إضافة معارف إلى جهازك…";
+      else installHint.textContent = "يمكنك تثبيت معارف لاحقًا من قائمة المتصفح.";
+    } catch (error) {
+      installHint.textContent = "تعذر فتح نافذة التثبيت. استخدم قائمة المتصفح لإضافة معارف إلى الشاشة الرئيسية.";
+    } finally {
+      installPrompt = null;
+      installButton.hidden = true;
+      installButton.disabled = false;
+    }
+  });
+  window.addEventListener("appinstalled", () => {
+    installButton.hidden = true;
+    installHint.textContent = "تم تثبيت تطبيق معارف بنجاح.";
+  });
 })();
 </script>
 <script src="./maaref-pwa.js?v=20261209-mobile-first" defer></script>
