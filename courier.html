@@ -706,8 +706,11 @@ $('#courierShiftRequestForm')?.addEventListener('submit',async e=>{
  const startAt=new Date(date+'T'+start),endAt=new Date(date+'T'+end);
  if(endAt<=startAt)endAt.setDate(endAt.getDate()+1);
  if(endAt-startAt>16*60*60*1000){alert('الوردية لا يمكن أن تتجاوز 16 ساعة.');return;}
- const type=$('#courierShiftRequestType').value,b=$('#courierShiftSubmit');b.disabled=true;
- const {error}=await db.rpc('create_courier_shift_request',{p_source:orgs.length?'company':'platform',p_organization_id:orgs[0]?.id||null,p_request_type:type,p_starts_at:startAt.toISOString(),p_ends_at:endAt.toISOString(),p_counterpart_email:type==='swap_shift'?$('#courierShiftCounterpartEmail').value.trim():null,p_note:$('#courierShiftNote').value.trim()});
+ const type=$('#courierShiftRequestType').value,b=$('#courierShiftSubmit');
+ const selectedOrganizationId=orgs.length?String($('#orgSelect')?.value||'').trim():null;
+ if(orgs.length&&!selectedOrganizationId){alert('اختر شركة التوصيل المرتبط بها طلب الوردية أولًا.');return;}
+ b.disabled=true;
+ const {error}=await db.rpc('create_courier_shift_request',{p_source:orgs.length?'company':'platform',p_organization_id:selectedOrganizationId,p_request_type:type,p_starts_at:startAt.toISOString(),p_ends_at:endAt.toISOString(),p_counterpart_email:type==='swap_shift'?$('#courierShiftCounterpartEmail').value.trim():null,p_note:$('#courierShiftNote').value.trim()});
  if(error)alert('تعذر إرسال الطلب: '+error.message);else{e.currentTarget.reset();$('#courierShiftCounterpartField').classList.add('hidden');alert(type==='swap_shift'?'تم إرسال طلب التبديل للمندوب الآخر. بعد موافقته يذهب للإدارة.':'تم إرسال طلب الوردية الإضافية للإدارة للمراجعة.');await loadCourierShiftRequests();}
  b.disabled=false;
 });
