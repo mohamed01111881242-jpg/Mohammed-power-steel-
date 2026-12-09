@@ -16,6 +16,8 @@ checks = {
     "Unified app home respects device safe areas": "env(safe-area-inset-top)" in app and "env(safe-area-inset-bottom)" in app,
     "Unified app home has native-style bottom navigation": 'class="bottom"' in app and 'aria-label="التنقل الرئيسي"' in app,
     "Unified app home avoids nested iframe navigation": "<iframe" not in app.lower(),
+    "Unified app home offers a browser-native install prompt": 'id="installAppButton"' in app and "beforeinstallprompt" in app and 'id="installAppHint"' in app,
+    "iOS install guidance is available without a browser prompt": "إضافة إلى الشاشة الرئيسية" in app,
     "Customer, bus, provider, courier, city and support routes exist": all(
         f'href="./{route}"' in app for route in [
             "customer.html", "bus.html", "provider.html", "courier.html", "obour.html"
