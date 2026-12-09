@@ -2,10 +2,10 @@
 const client=(typeof db!=='undefined'&&db)||(typeof cloud!=='undefined'&&cloud)||window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB||null;
 if(!client||!document.body)return;
 const css=`
-#mn-root{position:relative;z-index:10020;top:auto;left:auto;margin-inline-start:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
+#mn-root{position:relative;z-index:10020;top:auto;left:auto;margin-inline-start:0;align-self:center;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
 #mn-bell{border:0;border-radius:999px;background:#145c42;color:#fff;padding:9px 13px;box-shadow:0 3px 12px #0002;cursor:pointer;font-weight:700;white-space:nowrap}
 #mn-count{display:inline-block;background:#c43b32;color:#fff;border-radius:20px;padding:0 6px;margin-right:5px;font-size:11px}
-#mn-panel{display:none;position:absolute;top:48px;left:0;width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #dce8e0;border-radius:15px;box-shadow:0 12px 35px #0003}
+#mn-panel{display:none;position:absolute;top:calc(100% + 8px);right:0;left:auto;width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #dce8e0;border-radius:15px;box-shadow:0 12px 35px #0003;z-index:10030}
 #mn-panel.open{display:block}
 #mn-head{background:#145c42;color:#fff;padding:12px;display:flex;align-items:center;justify-content:space-between}
 #mn-head button{background:transparent;color:#fff;border:0;font-size:20px;cursor:pointer}
@@ -47,7 +47,7 @@ document.body.insertAdjacentHTML('beforeend',`
  </section>
 </div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
-const notificationHost=document.querySelector('.header .headrow')||document.querySelector('.top-actions')||document.querySelector('header.top')||document.querySelector('.top');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
+const notificationHost=document.querySelector('[data-notification-host]')||document.querySelector('.header .headrow')||document.querySelector('.top-actions')||document.querySelector('header.top')||document.querySelector('.top');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null,alarmTimer=null,audioContext=null;
 async function unlockNotificationAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext=audioContext||new C();if(audioContext.state==='suspended')await audioContext.resume();}catch(_){}}
 function playNotificationTone(){try{if(!audioContext||audioContext.state!=='running')return;const now=audioContext.currentTime;const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();oscillator.type='sine';oscillator.frequency.setValueAtTime(880,now);oscillator.frequency.setValueAtTime(660,now+.13);gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.32);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(now);oscillator.stop(now+.34);}catch(_){}}
@@ -130,7 +130,19 @@ async function start(user){
 $('mn-bell').addEventListener('click',()=>{$('mn-panel').classList.toggle('open');if($('mn-panel').classList.contains('open')){loadRows();loadPrefs();}});
 $('mn-close').addEventListener('click',()=>$('mn-panel').classList.remove('open'));
 $('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-save').addEventListener('click',savePrefs);$('mn-stop-sound').addEventListener('click',stopNotificationAlarm);$('mn-sound').addEventListener('change',()=>{localStorage.setItem('maaref_notification_sound',$('mn-sound').checked?'1':'0');if(!$('mn-sound').checked)stopNotificationAlarm();});
-$('mn-list').addEventListener('click',e=>{const item=e.target.closest('[data-notification]');if(!item)return;const id=item.dataset.notification,row=rows.find(x=>x.id===id);markRead(id);if(row?.target_path)location.href=row.target_path;});
+$('mn-list').addEventListener('click',e=>{
+ const item=e.target.closest('[data-notification]');if(!item)return;
+ const id=item.dataset.notification,row=rows.find(x=>x.id===id);markRead(id);
+ if(!row?.target_path)return;
+ let destination;try{destination=new URL(row.target_path,location.href);}catch(_){showToast('تعذر فتح الإشعار','رابط الإشعار غير صالح.');return;}
+ if(destination.origin!==location.origin){showToast('تعذر فتح الإشعار','تم منع فتح رابط خارجي غير موثوق.');return;}
+ if(document.body.dataset.maarefApp==='owner-admin'){
+  const allowed=['admin.html','index.html','bus-admin.html','city-admin.html','ai-workforce.html'];
+  const page=destination.pathname.split('/').pop();
+  if(!allowed.includes(page)){showToast('إشعار خارج لوحة الإدارة','تم منع الانتقال إلى تطبيق آخر للحفاظ على جلسة الإدارة.');return;}
+ }
+ location.href=destination.href;
+ });
 client.auth.getSession().then(({data})=>start(data.session?.user)).catch(()=>{});
 client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>start(session?.user),0);});
 })();
