@@ -70,7 +70,7 @@ jobs:
           """
           if "</body>" not in source:
               raise SystemExit("bus.html is missing its closing body tag")
-          source = source.replace("</body>", driver_mode + "\\n</body>", 1)
+          source = source.replace("</body>", driver_mode + "\n</body>", 1)
           page.write_text(source, encoding="utf-8")
           PY
           cat > capacitor.config.json <<'JSON'
@@ -94,7 +94,7 @@ jobs:
           for permission in permissions:
               tag = f'<uses-permission android:name="{permission}" />'
               if permission not in source:
-                  source = source.replace("    <application", f"    {tag}\\n    <application", 1)
+                  source = source.replace("    <application", f"    {tag}\n    <application", 1)
           manifest.write_text(source, encoding="utf-8")
           PY
           npx cap sync android
