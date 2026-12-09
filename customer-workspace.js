@@ -152,4 +152,7 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('requestForm').addEventListener('submit', function(){ window.setTimeout(loadWorkspace, 1800); });
   db.auth.onAuthStateChange(function(event, session){ user = session && session.user ? session.user : null; if (user) loadWorkspace(); else workspace.classList.add('hidden'); });
   db.auth.getSession().then(function(result){ user = result.data.session ? result.data.session.user : null; if (user) loadWorkspace(); });
+  db.channel('customer-request-lifecycle')
+    .on('postgres_changes', {event:'*', schema:'public', table:'service_request_events'}, function(){ if (user) loadWorkspace(); })
+    .subscribe();
 });
