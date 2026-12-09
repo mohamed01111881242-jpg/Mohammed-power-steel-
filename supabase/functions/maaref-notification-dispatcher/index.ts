@@ -75,16 +75,16 @@ Deno.serve(async (req) => {
   if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
 
   const now = new Date().toISOString();
-  const staleBefore = new Date(Date.now() - 15 * 60_000).toISOString();
+  // The production jobs table has no claimed_at column. Use next_attempt_at as a
+  // 15-minute lease while status=processing, so claims and recovery match the live schema.
   const { error: recoveryError } = await admin.from("maaref_notification_jobs")
     .update({
       status: "pending",
-      claimed_at: null,
       next_attempt_at: now,
       last_error: "Recovered after an expired notification dispatch lease",
     })
     .eq("status", "processing")
-    .lt("claimed_at", staleBefore);
+    .lt("next_attempt_at", now);
   if (recoveryError) return json({ error: "Could not recover expired notification jobs", detail: recoveryError.message }, 500);
 
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
 
   for (const job of jobs || []) {
     const { data: lock } = await admin.from("maaref_notification_jobs")
-      .update({ status: "processing", claimed_at: now, attempts: Number(job.attempts || 0) + 1, last_error: null })
+      .update({ status: "processing", next_attempt_at: new Date(Date.now() + 15 * 60_000).toISOString(), attempts: Number(job.attempts || 0) + 1, last_error: null })
       .eq("id", job.id).eq("status", "pending").select("id").maybeSingle();
     if (!lock) continue;
     claimed++;
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
       const { data: prefs } = await admin.from("maaref_notification_preferences").select("*").eq("user_id", job.user_id).maybeSingle();
       if (job.channel === "push") {
         if (prefs?.push_enabled === false) {
-          await admin.from("maaref_notification_jobs").update({ status: "skipped", claimed_at: null }).eq("id", job.id); skipped++; continue;
+          await admin.from("maaref_notification_jobs").update({ status: "skipped" }).eq("id", job.id); skipped++; continue;
         }
         const { data: subscriptions, error: subError } = await admin.from("maaref_push_subscriptions").select("id,endpoint,p256dh,auth_secret").eq("user_id", job.user_id);
         if (subError) throw subError;
@@ -130,16 +130,16 @@ Deno.serve(async (req) => {
         }
         const waConfigured = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN") && Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID") && Deno.env.get("META_WHATSAPP_TEMPLATE_NAME") && Deno.env.get("META_GRAPH_VERSION") && Deno.env.get("MAAREF_APP_BASE_URL");
         if (!waConfigured) {
-          await admin.from("maaref_notification_jobs").update({ status: "pending", claimed_at: null, attempts: Number(job.attempts || 0), next_attempt_at: new Date(Date.now() + 60 * 60_000).toISOString(), last_error: "WhatsApp integration is not configured yet" }).eq("id", job.id);
+          await admin.from("maaref_notification_jobs").update({ status: "pending", attempts: Number(job.attempts || 0), next_attempt_at: new Date(Date.now() + 60 * 60_000).toISOString(), last_error: "WhatsApp integration is not configured yet" }).eq("id", job.id);
           skipped++; continue;
         }
         await sendWhatsApp(prefs.whatsapp_phone, notification.title, notification.body, notification.target_path);
       }
-      await admin.from("maaref_notification_jobs").update({ status: "sent", claimed_at: null, sent_at: new Date().toISOString(), last_error: null }).eq("id", job.id); sent++;
+      await admin.from("maaref_notification_jobs").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).eq("id", job.id); sent++;
     } catch (error) {
       const message = String((error as Error)?.message || error).slice(0, 700), attempts = Number(job.attempts || 0) + 1, terminal = attempts >= 5;
       await admin.from("maaref_notification_jobs").update({
-        status: terminal ? "failed" : "pending", claimed_at: null, last_error: message,
+        status: terminal ? "failed" : "pending", last_error: message,
         next_attempt_at: new Date(Date.now() + Math.min(60, 2 ** attempts) * 60_000).toISOString(),
       }).eq("id", job.id); failed++;
     }
