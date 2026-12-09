@@ -14,7 +14,7 @@ required = {
     "Cairo local shift timezone": "at time zone 'Africa/Cairo'",
     "notification event idempotency": "on conflict (user_id, event_key) do nothing",
     "job channel idempotency": "on conflict (notification_id, channel) do nothing",
-    "future delivery uses existing next_attempt_at": "next_attempt_at,",
+    "future delivery uses existing next_attempt_at": "notification_id, user_id, channel, status, next_attempt_at",
     "attendance cancels pending reminders": "after insert on public.courier_start_attendance",
     "assignment changes cancel pending reminders": "after update of is_active, active_from, active_until, start_time or delete",
     "company escalation is organization-scoped": "m.organization_id = v_assignment.organization_id",
