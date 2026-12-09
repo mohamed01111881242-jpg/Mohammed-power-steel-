@@ -137,7 +137,7 @@ $('mn-list').addEventListener('click',e=>{
  let destination;try{destination=new URL(row.target_path,location.href);}catch(_){showToast('تعذر فتح الإشعار','رابط الإشعار غير صالح.');return;}
  if(destination.origin!==location.origin){showToast('تعذر فتح الإشعار','تم منع فتح رابط خارجي غير موثوق.');return;}
  if(document.body.dataset.maarefApp==='owner-admin'){
-  const allowed=['admin.html','index.html','bus-admin.html','city-admin.html','ai-workforce.html'];
+  const allowed=['admin.html','index.html','bus-admin.html','bus-routes-admin.html','city-admin.html','ai-workforce.html'];
   const page=destination.pathname.split('/').pop();
   if(!allowed.includes(page)){showToast('إشعار خارج لوحة الإدارة','تم منع الانتقال إلى تطبيق آخر للحفاظ على جلسة الإدارة.');return;}
  }
