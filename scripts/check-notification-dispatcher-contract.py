@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Static safety contracts for the notification dispatcher."""
+"""Static safety contracts for the notification dispatcher and its live-schema lease."""
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 source = (root / "supabase/functions/maaref-notification-dispatcher/index.ts").read_text(encoding="utf-8")
-lease_proposal = (root / "docs/database/MAAREF_NOTIFICATION_JOB_LEASE_MIGRATION_PROPOSAL.sql").read_text(encoding="utf-8")
 
 checks = {
     "WhatsApp links must use the dedicated resolver": "resolveNotificationUrl(targetPath, baseUrl)" in source,
@@ -18,11 +17,10 @@ checks = {
     "Expired push endpoints must be removed": "statusCode === 404 || statusCode === 410" in source,
     "Retry limit must be bounded": "attempts >= 5" in source,
     "Concurrent dispatchers must claim only pending jobs": '.eq("status", "pending").select("id")' in source,
-    "Claims must set a lease timestamp": "claimed_at: now" in source,
-    "Expired processing leases must be returned to pending": "expired notification dispatch lease" in source and '.eq("status", "processing")' in source and '.lt("claimed_at", staleBefore)' in source,
-    "Expired lease recovery must clear claimed_at": "claimed_at: null" in source,
-    "Lease schema proposal adds claimed_at safely": "add column if not exists claimed_at timestamptz" in lease_proposal,
-    "Lease schema proposal indexes processing jobs": "where status = 'processing'" in lease_proposal,
+    "Claims must set a 15-minute next_attempt_at lease": 'next_attempt_at: new Date(Date.now() + 15 * 60_000).toISOString()' in source,
+    "Expired processing leases must be returned to pending": "expired notification dispatch lease" in source and '.eq("status", "processing")' in source and '.lt("next_attempt_at", now)' in source,
+    "Active dispatcher code must not depend on claimed_at": "claimed_at:" not in source and '.lt("claimed_at"' not in source,
+    "Lease recovery must make jobs immediately eligible": 'next_attempt_at: now' in source,
 }
 
 failed = [name for name, passed in checks.items() if not passed]
