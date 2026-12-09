@@ -1,4 +1,4 @@
-const CACHE_NAME = "maaref-shell-v2";
+const CACHE_NAME = "maaref-shell-v3";
 const SHELL = [
   "./",
   "./index.html",
@@ -48,25 +48,50 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET" || request.mode !== "navigate") return;
+  if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // HTML navigation stays network-first so account state and current screens do not go stale.
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type === "basic") {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
+        }
+        return response;
+      } catch (_) {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        const fallback = await cache.match("./offline.html");
+        return fallback || new Response("أنت غير متصل حاليًا. أعد الاتصال بالإنترنت وحاول مرة أخرى.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    })());
+    return;
+  }
+
+  // Cache only same-origin static assets. API, auth, RPC, and other dynamic fetches
+  // have an empty destination and are deliberately never cached by this rule.
+  const staticDestination = ["script", "style", "image", "font"].includes(request.destination);
+  if (!staticDestination) return;
   event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
     try {
       const response = await fetch(request);
-      if (response.ok && response.type === "basic") {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(request, response.clone());
-      }
+      if (response.ok && response.type === "basic") await cache.put(request, response.clone());
       return response;
     } catch (_) {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request, { ignoreSearch: true });
-      if (cached) return cached;
-      const fallback = await cache.match("./offline.html");
-      return fallback || new Response("أنت غير متصل حاليًا. أعد الاتصال بالإنترنت وحاول مرة أخرى.", {
-        status: 503,
+      return new Response("", {
+        status: 504,
+        statusText: "Offline asset unavailable",
         headers: { "Content-Type": "text/plain; charset=utf-8" }
       });
     }
