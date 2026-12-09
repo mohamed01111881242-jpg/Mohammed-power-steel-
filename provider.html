@@ -401,9 +401,18 @@ async function loadOffers(){
  if(error){$('#myOffers').innerHTML='<div class="empty">تعذر تحميل عروضك: '+esc(error.message)+'</div>';return;}
  offers=data||[];
  $('#statOffers').textContent=offers.length;
+ const activeOffers=offers.filter(o=>o.status==='accepted'&&o.request?.id);
+ let activeLifecycle={};
+ if(activeOffers.length){
+  try{
+   const {data:events,error:eventsError}=await db.from('service_request_events').select('id,request_id,event_type,from_status,to_status,created_at').in('request_id',activeOffers.map(o=>o.request.id)).order('created_at',{ascending:true});
+   if(!eventsError)activeLifecycle=(events||[]).reduce((acc,event)=>{(acc[event.request_id]||(acc[event.request_id]=[])).push(event);return acc;},{});
+  }catch(_){activeLifecycle={};}
+ }
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
  $('#myOffers').innerHTML=offers.length?offers.map(o=>{
   const pickupInfo=o.request?.request_type==='delivery'?'<div class="notice"><strong>بيانات المطعم والطلب للاستلام</strong><p>'+esc(o.request?.details||'راجع تفاصيل الطلب مع المطعم قبل التحرك.')+'</p></div>':'';
-  return '<article class="card"><div class="head"><strong>'+esc(o.request?.title||'طلب خدمة')+'</strong><span class="pill">'+({submitted:'مرسل للعميل',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'}[o.status]||esc(o.status))+'</span></div><strong>'+Number(o.price).toLocaleString('ar-EG')+' جنيه</strong><p>'+esc(o.estimated_days??'حسب الاتفاق')+' يوم · '+esc(o.details)+'</p><p class="muted">'+esc(o.request?.city||'')+' · حالة الطلب: '+({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي'}[o.request?.status]||esc(o.request?.status||'غير محدد'))+'</p>'+pickupInfo+'</article>';
+  return '<article class="card"><div class="head"><strong>'+esc(o.request?.title||'طلب خدمة')+'</strong><span class="pill">'+({submitted:'مرسل للعميل',accepted:'مقبول',rejected:'مرفوض',withdrawn:'مسحوب'}[o.status]||esc(o.status))+'</span></div><strong>'+Number(o.price).toLocaleString('ar-EG')+' جنيه</strong><p>'+esc(o.estimated_days??'حسب الاتفاق')+' يوم · '+esc(o.details)+'</p><p class="muted">'+esc(o.request?.city||'')+' · حالة الطلب: '+({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي'}[o.request?.status]||esc(o.request?.status||'غير محدد'))+'</p>'+pickupInfo+(activeLifecycle[o.request?.id]&&window.MaarefOrderTimeline?window.MaarefOrderTimeline.render(activeLifecycle[o.request.id]):'')+'</article>';
  }).join(''):'<div class="empty">لم ترسل عروض أسعار بعد. افتح الطلبات المناسبة وابدأ بأول عرض.</div>';
 }
 
@@ -875,7 +884,7 @@ document.addEventListener('submit',async e=>{const form=e.target.closest('form[d
 db?.auth.getSession().then(({data})=>{user=data.session?.user||null;providerSessionUserId=user?.id||null;if(user)loadAll();});
 setInterval(()=>{if(user){loadCompanyCourierApplications();if(document.querySelector('#delivery.page.active'))loadDeliveryDispatch();}},15000);
 db?.auth.onAuthStateChange((event,session)=>{const nextUser=session?.user||null,nextId=nextUser?.id||null;if(nextId!==providerSessionUserId){providerSessionEpoch++;providerSessionUserId=nextId;}user=nextUser;if(user)loadAll();else{orgs=[];matches=[];offers=[];sessions=[];providerLoadPromise=null;$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');$('#welcomeTitle').textContent='مساحة مقدم الخدمة';$('#profileList').innerHTML='';$('#myOffers').innerHTML='<div class="empty">سجّل الدخول لعرض عروضك.</div>';$('#negotiationList').innerHTML='<div class="empty">سجّل الدخول لمتابعة التفاوض.</div>';$('#requestMatches').innerHTML='<div class="empty">سجّل الدخول لعرض الطلبات المناسبة.</div>';$('#homeRequests').innerHTML='';$('#deliveryDispatch').innerHTML='';}});
-if(db){db.channel('provider-live-delivery-applications').on('postgres_changes',{event:'*',schema:'public',table:'delivery_company_applications'},()=>{if(user)loadCompanyCourierApplications();}).subscribe();db.channel('provider-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)Promise.all([loadOffers(),loadNegotiations(),loadMatches()]);}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user)Promise.all([loadMatches(),loadOffers()]);}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadNegotiations();}).on('postgres_changes',{event:'*',schema:'public',table:'negotiation_messages'},()=>{if(user)loadNegotiations();}).subscribe();}
+if(db){db.channel('provider-live-delivery-applications').on('postgres_changes',{event:'*',schema:'public',table:'delivery_company_applications'},()=>{if(user)loadCompanyCourierApplications();}).subscribe();db.channel('provider-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)Promise.all([loadOffers(),loadNegotiations(),loadMatches()]);}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user)Promise.all([loadMatches(),loadOffers()]);}).on('postgres_changes',{event:'*',schema:'public',table:'service_request_events'},()=>{if(user)loadOffers();}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadNegotiations();}).on('postgres_changes',{event:'*',schema:'public',table:'negotiation_messages'},()=>{if(user)loadNegotiations();}).subscribe();}
 
 const maarefAiHistory=[];
 const maarefAiPanel=document.getElementById('maarefAiPanel');
