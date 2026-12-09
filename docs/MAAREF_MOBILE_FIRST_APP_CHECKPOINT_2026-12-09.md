@@ -44,3 +44,8 @@ The Android application and mobile browser/PWA are the primary user experience. 
 3. Large touch targets, RTL layout, Arabic-first copy, and safe-area handling.
 4. Do not cache Supabase API/auth/RPC responses in the service worker.
 5. No production deployment or APK release claim without green CI, successful artifact upload, and physical-device verification.
+
+## Latest automated verification
+- Full validation workflow run [48346864160](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/48346864160) completed successfully on branch head `7b2916ef29fb665482bd303cd7f23114fb8005fe`.
+- The run passed JavaScript syntax, PWA, mobile app bundle, reminder scheduler, navigation/assets, schema/session, marketplace, restaurant, and Edge Function type/safety checks.
+- The successful main and courier debug APK artifacts were built from commit `12dcc21359b12951398fcb49f001f50f79545b77`; later commits in this checkpoint add CI contracts and documentation, not changes to the APK runtime bundle.
