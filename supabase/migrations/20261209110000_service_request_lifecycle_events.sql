@@ -99,3 +99,17 @@ create trigger maaref_capture_service_request_status
 
 comment on table public.service_request_events is
   'Append-only lifecycle timeline for customer service requests; readable only by participating organizations.';
+
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'service_request_events'
+  ) then
+    alter publication supabase_realtime add table public.service_request_events;
+  end if;
+end
+$$;
