@@ -9,6 +9,7 @@ on:
       - 'supervisor-sw.js'
       - 'supervisor-icon.svg'
       - 'maaref-notifications.js'
+      - 'maaref-return-nav.js'
       - 'sw.js'
       - 'bus-admin.html'
       - 'city-admin.html'
