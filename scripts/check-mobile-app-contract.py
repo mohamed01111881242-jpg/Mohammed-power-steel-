@@ -10,6 +10,7 @@ capacitor = json.loads((root / "capacitor.config.json").read_text(encoding="utf-
 android_workflow = (root / ".github/workflows/build-android-apk.yml").read_text(encoding="utf-8")
 courier_workflow = (root / ".github/workflows/build-courier-apk.yml").read_text(encoding="utf-8")
 worker = (root / "sw.js").read_text(encoding="utf-8")
+courier = (root / "courier.html").read_text(encoding="utf-8")
 
 checks = {
     "Unified app home has a mobile viewport": 'name="viewport"' in app and "width=device-width" in app,
@@ -18,7 +19,7 @@ checks = {
     "Unified app home avoids nested iframe navigation": "<iframe" not in app.lower(),
     "Unified app home offers a browser-native install prompt": 'id="installAppButton"' in app and "beforeinstallprompt" in app and 'id="installAppHint"' in app,
     "iOS install guidance is available without a browser prompt": "إضافة إلى الشاشة الرئيسية" in app,
-    "Courier workspace styles contain real CSS line breaks": "\\\\n" not in courier,
+    "Courier workspace styles contain real CSS line breaks": "\\n" not in courier,
     "Customer, bus, provider, courier, city and support routes exist": all(
         f'href="./{route}"' in app for route in [
             "customer.html", "bus.html", "provider.html", "courier.html", "obour.html"
