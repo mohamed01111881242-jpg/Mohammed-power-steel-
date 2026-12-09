@@ -20,6 +20,23 @@ has_education_ui = any(has(p) for p in (
     "education.html", "teacher.html", "student.html", "classroom.html"
 ))
 
+sql_files = list(migration_dir.glob("*.sql")) if migration_dir.is_dir() else []
+has_driver_document_schema = any(
+    "bus_driver_documents" in p.read_text(encoding="utf-8", errors="replace")
+    or "driver_document_reviews" in p.read_text(encoding="utf-8", errors="replace")
+    for p in sql_files
+)
+has_driver_document_upload_ui = any(
+    token in (root / "bus-admin.html").read_text(encoding="utf-8", errors="replace")
+    for token in ("bus_driver_documents", "driver-document-upload", "مستند جديد")
+) if has("bus-admin.html") else False
+has_driver_expiry_server_guard = any(
+    "bus_start_trip" in p.read_text(encoding="utf-8", errors="replace")
+    and ("expires_at" in p.read_text(encoding="utf-8", errors="replace")
+         or "valid_until" in p.read_text(encoding="utf-8", errors="replace"))
+    for p in sql_files
+)
+
 checks = [
     ("Core customer/provider apps", has("customer.html") and has("provider.html"),
      "Entry points exist; this is not an end-to-end transaction test."),
