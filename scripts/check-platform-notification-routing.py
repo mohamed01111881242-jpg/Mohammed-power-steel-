@@ -40,11 +40,12 @@ assert "right:0;left:auto" in shared, "Notification panel must be anchored to th
 
 return_nav = Path("maaref-return-nav.js").read_text(encoding="utf-8")
 assert "owner-admin" in return_nav and "supervisor" in return_nav, "Secondary workspaces must provide owner and supervisor return routes"
-for filename in ["provider.html", "bus-admin.html", "city-admin.html", "ai-workforce.html"]:
+for filename in ["provider.html", "bus-admin.html", "bus-routes-admin.html", "city-admin.html", "ai-workforce.html"]:
     page = Path(filename).read_text(encoding="utf-8")
     assert "maaref-return-nav.js" in page, f"{filename} must load return navigation"
 assert "from=supervisor" in supervisor, "Supervisor transport and city links must preserve a return route"
 assert "cp maaref-return-nav.js www/" in workflow, "Supervisor APK must package return navigation"
+assert "cp bus-admin.html bus-routes-admin.html city-admin.html www/" in workflow, "Supervisor APK must include every bus administration destination"
 assert "async function loadReadOnlyModule(id)" in supervisor, "Supervisor non-operational modules must show actual read-only records"
 assert "عرض صلاحياتي" not in supervisor, "Supervisor module cards must not advertise a dead placeholder action"
 
