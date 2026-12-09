@@ -54,10 +54,21 @@ for required in [
 ]:
     assert required in worker, f"Offline shell is missing {required}"
 
-assert 'request.method !== "GET" || request.mode !== "navigate"' in worker, (
-    "Service worker must not intercept API requests or non-navigation requests"
+assert 'if (request.method !== "GET") return;' in worker, (
+    "Service worker must ignore non-GET requests"
 )
-assert 'url.origin !== self.location.origin' in worker, "Service worker must not cache cross-origin navigations"
+assert 'if (url.origin !== self.location.origin) return;' in worker, (
+    "Service worker must ignore cross-origin requests"
+)
+assert 'if (request.mode === "navigate")' in worker, (
+    "Service worker must keep network-first navigation handling"
+)
+assert 'const staticDestination = ["script", "style", "image", "font"].includes(request.destination);' in worker, (
+    "Only static script, style, image, and font assets may use the asset cache"
+)
+assert 'if (!staticDestination) return;' in worker, (
+    "Service worker must not cache API or dynamic fetch requests"
+)
 assert "self.clients.claim()" in worker, "Service worker activation must claim controlled clients"
 
 print(f"PWA contract OK: {len(icons)} manifest icons exist; navigation-only offline shell and fallback are configured.")
