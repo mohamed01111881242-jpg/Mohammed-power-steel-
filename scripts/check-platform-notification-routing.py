@@ -27,4 +27,7 @@ assert 'src="./maaref-notifications.js' in supervisor, "Supervisor page must loa
 assert "cp maaref-notifications.js sw.js www/" in workflow, "Supervisor APK must package notification client and push worker"
 assert "'./sw.js'" in shared, "Shared notification center must register the packaged push worker"
 
+assert "window.MAAREF_ADMIN_DB" in shared and "typeof cloud" in shared, "Admin notification center must reuse the admin Supabase client"
+assert "document.querySelector('.top-actions')" in shared, "Supervisor notification bell must be mounted in the visible app header"
+
 print("Platform owner/supervisor notification routing and supervisor APK notification assets: OK")
