@@ -1494,6 +1494,9 @@ async function loadAdvancedAnalytics(){
  const loaded=await Promise.all(specs.map(async([key,fn])=>({key,...await fn()})));
  const data={},issues=[];
  loaded.forEach(x=>{data[x.key]=x.data||[];if(x.error)issues.push({key:x.key,message:x.error.message});});
+ const failedSources=new Set(issues.map(x=>x.key));
+ const showMetric=(keys,value)=>keys.some(key=>failedSources.has(key))?'غير متاح':fmt(value);
+ const checkedAt=new Date().toLocaleString('ar-EG');
  const orgs=data.organizations||[],orgIds=new Set(orgs.filter(o=>sector==='all'||o.account_type===sector).map(o=>o.id));
  let reqs=(data.requests||[]),offers=(data.offers||[]);
  if(sector!=='all'){
@@ -1513,35 +1516,35 @@ async function loadAdvancedAnalytics(){
  const goodReviews=reviews.filter(x=>x.is_approved||x.moderation_status==='approved');
  const avgRating=goodReviews.length?goodReviews.reduce((n,x)=>n+Number(x.rating||0),0)/goodReviews.length:0;
  const kpis=[
-  ['الطلبات في الفترة',fmt(reqs.length),'📋','طلبات ضمن الفلتر والفترة'],
-  ['العروض المقدمة',fmt(offers.length),'↔','معدل قبول '+pct(accepted,offers.length)+'%'],
-  ['طلبات مكتملة',fmt(completed),'✓','من الطلبات الظاهرة'],
-  ['مهام توصيل نشطة',fmt(activeDelivery),'🚚','شركات + معارف الحر'],
-  ['حجوزات مندوب مؤقت',fmt(temp.length),'🧑‍✈️',fmt(pendingTemp)+' مفتوح أو ينتظر التغطية'],
-  ['تقديمات المندوبين المؤقتين',fmt(apps.length),'📝','طلبات التقديم خلال الفترة'],
-  ['حصة معارف المسجلة بالتسويات',fmt(platformShare)+' ج','💰','من سجلات التسوية المعتمدة فقط'],
-  ['متوسط التقييم',avgRating?avgRating.toFixed(1)+'/5':'—','★',fmt(goodReviews.length)+' تقييم معتمد'],
-  ['مستخدمون نشطون',fmt(new Set(activity.map(x=>x.actor_user_id).filter(Boolean)).size),'👥','أصحاب نشاط مسجل خلال الفترة'],
-  ['اشتراكات نشطة وتجريبية',fmt(subscriptions.filter(x=>['active','trialing'].includes(x.status)).length),'♧','حسب حالة سجل الاشتراك'],
-  ['إجراءات الذكاء الاصطناعي',fmt(aiActions.length),'🧠',fmt(aiActions.filter(x=>x.status==='failed').length)+' إخفاق مسجل']
+  ['الطلبات في الفترة',showMetric(['requests','organizations'],reqs.length),'📋','طلبات ضمن الفلتر والفترة'],
+  ['العروض المقدمة',showMetric(sector==='all'?['offers']:['offers','organizations'],offers.length),'↔','معدل قبول '+(failedSources.has('offers')?'غير متاح':pct(accepted,offers.length)+'%')],
+  ['طلبات مكتملة',showMetric(['requests','organizations'],completed),'✓','من الطلبات الظاهرة'],
+  ['مهام توصيل نشطة',showMetric(['companyAssignments','freeAssignments'],activeDelivery),'🚚','شركات + معارف الحر'],
+  ['حجوزات مندوب مؤقت',showMetric(['tempBookings'],temp.length),'🧑‍✈️',showMetric(['tempBookings'],pendingTemp)+' مفتوح أو ينتظر التغطية'],
+  ['تقديمات المندوبين المؤقتين',showMetric(['tempApplications'],apps.length),'📝','طلبات التقديم خلال الفترة'],
+  ['حصة معارف المسجلة بالتسويات',showMetric(['settlements'],platformShare)+(failedSources.has('settlements')?'':' ج'),'💰','من سجلات التسوية المعتمدة فقط'],
+  ['متوسط التقييم',failedSources.has('reviews')?'غير متاح':(avgRating?avgRating.toFixed(1)+'/5':'—'),'★',showMetric(['reviews'],goodReviews.length)+' تقييم معتمد'],
+  ['مستخدمون نشطون',showMetric(['activity'],new Set(activity.map(x=>x.actor_user_id).filter(Boolean)).size),'👥','أصحاب نشاط مسجل خلال الفترة'],
+  ['اشتراكات نشطة وتجريبية',showMetric(['subscriptions'],subscriptions.filter(x=>['active','trialing'].includes(x.status)).length),'♧','حسب حالة سجل الاشتراك'],
+  ['إجراءات الذكاء الاصطناعي',showMetric(['aiActions'],aiActions.length),'🧠',showMetric(['aiActions'],aiActions.filter(x=>x.status==='failed').length)+' إخفاق مسجل']
  ];
  document.getElementById('advancedKpis').innerHTML=kpis.map(x=>'<div class="metric"><div class="metric-top"><span>'+x[0]+'</span><span class="metric-icon">'+x[2]+'</span></div><div class="metric-value">'+x[1]+'</div><div class="metric-note">'+x[3]+'</div></div>').join('');
  const monthCount=Math.min(12,Math.max(1,Math.ceil(days/30))),months=[];
  for(let i=monthCount-1;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);months.push({start:new Date(d.getFullYear(),d.getMonth(),1),end:new Date(d.getFullYear(),d.getMonth()+1,1),label:d.toLocaleDateString('ar-EG',{month:'short'})});}
  const series=(arr)=>months.map(m=>arr.filter(x=>x.created_at&&new Date(x.created_at)>=m.start&&new Date(x.created_at)<m.end).length);
  const rqSeries=series(reqs),ofSeries=series(offers),maxTrend=Math.max(1,...rqSeries,...ofSeries);
- document.getElementById('advancedTrendChart').innerHTML=months.map((m,i)=>'<div class="exec-bar-col"><span class="exec-bar-value">'+fmt(rqSeries[i])+'/'+fmt(ofSeries[i])+'</span><div style="display:flex;align-items:flex-end;gap:3px;height:115px"><div class="exec-bar" title="طلبات '+rqSeries[i]+'" style="height:'+Math.max(3,rqSeries[i]/maxTrend*105)+'px"></div><div class="exec-bar finance-expense" title="عروض '+ofSeries[i]+'" style="height:'+Math.max(3,ofSeries[i]/maxTrend*105)+'px"></div></div><span class="exec-bar-label">'+m.label+'</span></div>').join('');
- const names={professional:'مهنيون',workshop:'ورش',company:'شركات',contractor:'مقاولون',factory:'مصانع',supplier:'موردون',restaurant:'مطاعم',delivery_company:'توصيل',customer:'عملاء'};
+ document.getElementById('advancedTrendChart').innerHTML=(failedSources.has('requests')||failedSources.has('offers'))?empty('مخطط الاتجاه غير متاح لأن مصدر الطلبات أو العروض تعذر تحميله.') : months.map((m,i)=>'<div class="exec-bar-col"><span class="exec-bar-value">'+fmt(rqSeries[i])+'/'+fmt(ofSeries[i])+'</span><div style="display:flex;align-items:flex-end;gap:3px;height:115px"><div class="exec-bar" title="طلبات '+rqSeries[i]+'" style="height:'+Math.max(3,rqSeries[i]/maxTrend*105)+'px"></div><div class="exec-bar finance-expense" title="عروض '+ofSeries[i]+'" style="height:'+Math.max(3,ofSeries[i]/maxTrend*105)+'px"></div></div><span class="exec-bar-label">'+m.label+'</span></div>').join('');
+ const names={professional:
  const sectorCounts={};orgs.filter(o=>sector==='all'||o.account_type===sector).forEach(o=>sectorCounts[o.account_type]=(sectorCounts[o.account_type]||0)+1);
  const sectorRows=Object.entries(sectorCounts).sort((a,b)=>b[1]-a[1]),sectorMax=Math.max(1,...sectorRows.map(x=>x[1]));
- document.getElementById('advancedSectorChart').innerHTML=sectorRows.length?sectorRows.map(([k,v])=>'<div class="exec-hrow"><span>'+esc(names[k]||k)+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/sectorMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join(''):empty('لا توجد أنشطة في هذه الفترة أو القطاع.');
- const taskRows=[['مهام شركات التوصيل',companyTasks.length],['مهام معارف الحر',freeTasks.length],['نشطة الآن',activeDelivery],['مكتملة', [...companyTasks,...freeTasks].filter(x=>x.status==='delivered').length],['بانتظار رد المندوب',[...companyTasks,...freeTasks].filter(x=>x.status==='offered').length]];
+ document.getElementById('advancedSectorChart').innerHTML=failedSources.has('organizations')?empty('بيانات الأنشطة غير متاحة حاليًا.'):(sectorRows.length?sectorRows.map(([k,v])=>'<div class="exec-hrow"><span>'+esc(names[k]||k)+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/sectorMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join(''):empty('لا توجد أنشطة في هذه الفترة أو القطاع.'));
+ const taskRows=
  const taskMax=Math.max(1,...taskRows.map(x=>x[1]));
- document.getElementById('advancedDeliveryChart').innerHTML=taskRows.map(([k,v])=>'<div class="exec-hrow"><span>'+k+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/taskMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join('');
- const tempRows=[['إجمالي الحجوزات',temp.length],['مفتوحة / تنتظر',pendingTemp],['مقبولة',temp.filter(x=>['accepted','confirmed','in_progress'].includes(x.status)).length],['مكتملة',temp.filter(x=>['completed','closed'].includes(x.status)).length],['تقديمات معلقة',apps.filter(x=>['pending','submitted'].includes(x.status)).length]];
+ document.getElementById('advancedDeliveryChart').innerHTML=(failedSources.has('companyAssignments')||failedSources.has('freeAssignments'))?empty('بيانات مهام التوصيل غير متاحة حاليًا.') : taskRows.map(([k,v])=>'<div class="exec-hrow"><span>'+k+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/taskMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join('');
+ const tempRows=
  const tempMax=Math.max(1,...tempRows.map(x=>x[1]));
- document.getElementById('advancedTempCourierChart').innerHTML=tempRows.map(([k,v])=>'<div class="exec-hrow"><span>'+k+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/tempMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join('');
- const alerts=[];
+ document.getElementById('advancedTempCourierChart').innerHTML=(failedSources.has('tempBookings')||failedSources.has('tempApplications'))?empty('بيانات الحجوزات أو التقديمات غير متاحة حاليًا.') : tempRows.map(([k,v])=>'<div class="exec-hrow"><span>'+k+'</span><div class="exec-track"><div class="exec-fill" style="width:'+v/tempMax*100+'%"></div></div><strong>'+fmt(v)+'</strong></div>').join('');
+ const alerts=
  const oldRequests=reqs.filter(r=>r.status==='open'&&Date.now()-new Date(r.created_at).getTime()>30*60000);
  if(oldRequests.length)alerts.push(['warning',oldRequests.length+' طلب مفتوح تجاوز 30 دقيقة','راجع التغطية وسرعة استجابة مقدمي الخدمة.']);
  const oldOffers=offers.filter(o=>['submitted','pending'].includes(o.status)&&Date.now()-new Date(o.created_at).getTime()>24*3600000);
@@ -1550,19 +1553,20 @@ async function loadAdvancedAnalytics(){
  if(failedJobs.length)alerts.push(['critical',failedJobs.length+' إشعار فشل إرساله','راجع قناة الإرسال وأسباب الفشل قبل إعادة المحاولة.']);
  const pendingReviews=reviews.filter(r=>r.moderation_status==='pending');
  if(pendingReviews.length)alerts.push(['warning',pendingReviews.length+' تقييم ينتظر المراجعة','راجع التقييمات لحماية جودة السوق.']);
+ if(issues.length)alerts.push(['critical',issues.length+' مصدر بيانات تعذر تحميله','بعض المؤشرات قد تظهر غير متاحة؛ راجع صحة المصادر قبل اتخاذ قرار تشغيلي.']);
  if(!alerts.length)alerts.push(['ok','لا توجد إشارات خطر ظاهرة في البيانات المحملة','هذه نتيجة للفترة ومصادر البيانات المتاحة فقط.']);
  document.getElementById('advancedAlerts').innerHTML=alerts.map(x=>'<div class="item '+(x[0]==='critical'?'mrf-ops-alert critical':x[0]==='ok'?'mrf-ops-ok':'mrf-ops-alert')+'"><div><strong>'+esc(x[1])+'</strong><p class="muted">'+esc(x[2])+'</p></div></div>').join('');
  const cityReq={},cityOrgs={};
  reqs.forEach(r=>{const city=(r.city||'غير محدد').trim();cityReq[city]=(cityReq[city]||0)+1;});
  orgs.filter(o=>sector==='all'||o.account_type===sector).forEach(o=>{const city=(o.city||'غير محدد').trim();cityOrgs[city]=(cityOrgs[city]||0)+1;});
  const opportunities=Object.entries(cityReq).map(([city,n])=>({city,requests:n,providers:cityOrgs[city]||0,gap:n-(cityOrgs[city]||0)})).sort((a,b)=>b.gap-a.gap).slice(0,6);
- document.getElementById('advancedOpportunities').innerHTML=opportunities.length?opportunities.map(x=>'<div class="item"><div><strong>'+esc(x.city)+'</strong><p class="muted">'+fmt(x.requests)+' طلب مقابل '+fmt(x.providers)+' نشاط مسجل · فرق عددي أولي '+fmt(x.gap)+'</p></div><span class="pill">'+(x.gap>0?'فرصة تغطية':'تغطية مسجلة')+'</span></div>').join(''):empty('لا توجد بيانات مناطق كافية.');
- document.getElementById('advancedOpportunities').insertAdjacentHTML('beforeend','<p class="muted">تنبيه: الفرق العددي مقارنة أولية فقط؛ لا يقيس تخصص النشاط أو قدرته أو توافره أو جودة تغطيته، ولا يُستخدم وحده لاتخاذ قرار تأهيلي أو استثماري.</p>');
+ document.getElementById('advancedOpportunities').innerHTML=(failedSources.has('requests')||failedSources.has('organizations'))?empty('تحليل التغطية غير متاح لأن بيانات الطلبات أو الأنشطة لم تكتمل.'):(opportunities.length?opportunities.map(x=>'<div class="item"><div><strong>'+esc(x.city)+'</strong><p class="muted">'+fmt(x.requests)+' طلب مقابل '+fmt(x.providers)+' نشاط مسجل · فرق عددي أولي '+fmt(x.gap)+'</p></div><span class="pill">'+(x.gap>0?'فرصة تغطية':'تغطية مسجلة')+'</span></div>').join(''):empty('لا توجد بيانات مناطق كافية.'));
+ document.getElementById('advancedOpportunities').insertAdjacentHTML
  const sourceLabels={requests:'طلبات',offers:'عروض',organizations:'الأنشطة',companyAssignments:'توصيل الشركات',freeAssignments:'توصيل معارف الحر',tempBookings:'حجوزات المندوب المؤقت',tempApplications:'تقديمات المندوب المؤقت',notificationJobs:'الإشعارات',settlements:'تسويات التوصيل',reviews:'التقييمات',activity:'سجل النشاط',aiActions:'سجل الذكاء الاصطناعي',subscriptions:'الاشتراكات'};
  const sourceState=new Map(loaded.map(x=>[x.key,x]));
  const health=Object.entries(sourceLabels);
- document.getElementById('advancedDataHealth').innerHTML=health.map(([key,label])=>{const source=sourceState.get(key),rows=data[key]||[];const state=source?.error?'تعذر الاتصال بالمصدر':('متاح · '+fmt(rows.length)+' سجل محمل'+(rows.length===3000||rows.length===5000?' · قد تكون النتائج محدودة بالحد الأقصى':''));return '<div class="item"><strong>'+label+'</strong><span class="pill">'+state+'</span></div>';}).join('')+(issues.length?issues.map(x=>'<div class="item mrf-ops-alert"><div><strong>مصدر غير متاح: '+esc(x.key)+'</strong><p class="muted">'+esc(x.message)+'</p></div></div>').join(''):'<div class="item mrf-ops-ok">كل استعلامات المصادر انتهت دون أخطاء؛ وقد يكون عدد السجلات صفرًا بصورة طبيعية.</div>');
- const orgNameById=id=>orgs.find(o=>o.id===id)?.name||'شركة توصيل';
+ document.getElementById('advancedDataHealth').innerHTML=health.map(([key,label])=>{const source=sourceState.get(key),rows=data[key]||[];const state=source?.error?'تعذر التحميل: '+source.error.message:('متاح · '+fmt(rows.length)+' سجل محمل'+(rows.length===3000||rows.length===5000?' · قد تكون النتائج محدودة بالحد الأقصى':''));return '<div class="item"><div><strong>'+label+'</strong><p class="muted">آخر فحص: '+checkedAt+'</p></div><span class="pill">'+esc(state)+'</span></div>';}).join('')+'<div class="item mrf-ops-ok">الصفر يعني أن الاستعلام نجح ولم يُرجع سجلات؛ أما تعذر التحميل فيُعرض كـ غير متاح.</div>';
+ const orgNameById=
  const settled=settlements.filter(x=>['approved','settled','paid','posted'].includes(x.status));
  const byCompany={};settled.forEach(x=>{const key=x.organization_id||'unknown';if(!byCompany[key])byCompany[key]={fee:0,platform:0,company:0,courier:0,count:0};byCompany[key].fee+=Number(x.delivery_fee_egp||0);byCompany[key].platform+=Number(x.platform_amount_egp||0);byCompany[key].company+=Number(x.company_amount_egp||0);byCompany[key].courier+=Number(x.courier_amount_egp||0);byCompany[key].count++;});
  const settlementRows=Object.entries(byCompany).sort((a,b)=>b[1].platform-a[1].platform).slice(0,8);
