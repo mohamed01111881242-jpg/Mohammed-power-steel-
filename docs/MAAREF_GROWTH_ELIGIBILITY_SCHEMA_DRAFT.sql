@@ -99,6 +99,8 @@ revoke all on public.growth_eligibility_cycles, public.growth_eligibility_metric
 
 grant select on public.growth_eligibility_cycles, public.growth_eligibility_metrics,
   public.growth_eligibility_reviews, public.growth_eligibility_objections to authenticated;
+grant insert, update on public.growth_eligibility_cycles, public.growth_eligibility_metrics to authenticated;
+grant insert on public.growth_eligibility_reviews to authenticated;
 grant insert on public.growth_eligibility_objections to authenticated;
 grant update (status, resolution_note, resolved_by, resolved_at)
   on public.growth_eligibility_objections to authenticated;
