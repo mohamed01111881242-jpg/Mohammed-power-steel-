@@ -79,17 +79,21 @@ async function refreshBusReadiness(drivers,trips){
   db.from('bus_route_segment_fares').select('id',{count:'exact',head:true}),
   db.from('bus_fare_rules').select('id',{count:'exact',head:true}).eq('is_active',true)
  ]);
- const labels=['الخطوط النشطة','المحطات النشطة','أسعار المحطات المعتمدة','التعريفات المرجعية','السائقون المعتمدون والنشطون'];
+ const labels=['الخطوط النشطة','المحطات النشطة','أسعار المحطات المعتمدة','التعريفات المرجعية','السائقون المعتمدون والنشطون','مستندات السائقين وصلاحيتها'];
  const values=tasks.map(x=>x.count??0);
  const approvedActiveDrivers=drivers.filter(x=>x.approval_status==='approved'&&x.is_active===true).length;
  values.push(approvedActiveDrivers);
+ // Fail closed until a private, reviewed driver-document registry is implemented and verified.
+ const verifiedDriverDocuments=0;
+ values.push(verifiedDriverDocuments);
  const errors=tasks.filter(x=>x.error);
  const checks=[
   {ok:values[0]>0,label:'إضافة خط سير ذهاب وعودة واعتماده'},
   {ok:values[1]>=2,label:'تسجيل محطتين نشطتين على الأقل'},
   {ok:values[2]>0,label:'اعتماد سعر واحد على الأقل بين محطتين'},
   {ok:values[3]>0,label:'إعداد تعريفة مرجعية نشطة'},
-  {ok:approvedActiveDrivers>0,label:'وجود سائق واحد معتمد ونشط على الأقل'}
+  {ok:approvedActiveDrivers>0,label:'وجود سائق واحد معتمد ونشط على الأقل'},
+  {ok:false,label:'رفع ومراجعة مستندات السائقين وتواريخ صلاحيتها (غير منفذ بعد)'}
  ];
  const ready=checks.every(x=>x.ok);
  $('busReadinessBadge').textContent=errors.length?'تعذر إكمال الفحص':ready?'البيانات الأساسية جاهزة':'الإعداد مطلوب قبل التشغيل';
