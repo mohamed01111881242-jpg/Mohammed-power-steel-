@@ -530,6 +530,8 @@ const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)|
 window.MAAREF_AI_DB=db;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let user=null,orgs=[],tasks=[],availabilityEnabled=false,locationStatus='لم يتم تفعيل مشاركة الموقع';
+function selectedCourierOrganization(){const id=String($('#orgSelect')?.value||'').trim();return orgs.find(o=>String(o.id)===id)||orgs[0]||null;}
+function selectedCourierOrganizationId(){return selectedCourierOrganization()?.id||null;}
 let courierSessionEpoch=0,courierSessionUserId=null,courierLoadPromise=null;
 function courierSessionIsCurrent(epoch,userId){return epoch===courierSessionEpoch&&!!user&&user.id===userId;}
 function authMsg(t,bad=false){$('#authStatus').textContent=t;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
@@ -558,13 +560,14 @@ $('#saveCourierHours').addEventListener('click',async()=>{
  const {data,error}=await db.rpc('save_courier_weekly_hours',{p_organization_id:orgId,p_hours:hours});
  $('#courierHoursStatus').textContent=error?'تعذر حفظ جدولك: '+error.message:'تم حفظ '+data+' أيام من جدول عملك.';
 });
-$('#orgSelect').addEventListener('change',loadCourierHours);
+$('#orgSelect').addEventListener('change',async()=>{updateCourierCommandHub();await Promise.all([loadCourierHours(),syncCourierPresenceState(),loadCourierOrderEarnings(),loadTasks(),loadCourierAiReport()]);});
 document.getElementById('courierSOS')?.addEventListener('click',async()=>{
  if(!user){alert('سجّل الدخول أولًا.');return;}
  if(!confirm('هل تريد إرسال تنبيه طوارئ إلى إدارة معارف مع مشاركة موقعك الحالي؟ استخدمه عند وجود خطر أو حادث حقيقي.'))return;
  const details=prompt('اكتب وصفًا مختصرًا للموقف (اختياري):')||'طلب مساعدة عاجلة من المندوب';
  try{
-  const pos=await getLocation(),source=orgs.length?'company':'platform',organizationId=orgs[0]?.id||null;
+  const pos=await getLocation(),source=orgs.length?'company':'platform',organizationId=selectedCourierOrganizationId();
+  if(source==='company'&&!organizationId)throw new Error('اختر شركة التوصيل قبل إرسال بلاغ الطوارئ.');
   const {data,error}=await db.rpc('create_courier_sos_alert',{p_source:source,p_organization_id:organizationId,p_latitude:pos.lat,p_longitude:pos.lng,p_details:details});
   if(error)throw error;
   alert('تم إرسال تنبيه الطوارئ إلى إدارة معارف مع موقعك. إذا كان هناك خطر مباشر، اتصل بخدمات الطوارئ المحلية أيضًا.');
@@ -642,7 +645,8 @@ async function openCourierSupportThread(ticketId,subject){
 }
 $('#courierSupportForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const b=$('#courierSupportSubmit');if(b.disabled)return;b.disabled=true;
- const source=orgs.length?'company':'platform',orgId=orgs[0]?.id||null;
+ const source=orgs.length?'company':'platform',orgId=selectedCourierOrganizationId();
+ if(source==='company'&&!orgId){alert('اختر شركة التوصيل قبل فتح محادثة الدعم.');b.disabled=false;return;}
  try{
   const {data,error}=await db.rpc('create_courier_support_ticket',{p_source:source,p_organization_id:orgId,p_category:$('#courierSupportCategory').value,p_subject:$('#courierSupportSubject').value.trim(),p_message:$('#courierSupportMessage').value.trim()});
   if(error)throw error;
@@ -724,7 +728,7 @@ async function loadCourierOrderEarnings(){
  if(!host||!user)return;
  if(!isCompany&&!freeCourierProfile){host.innerHTML='<p class="muted">يظهر تفصيل الأرباح بعد اعتماد ملف المندوب الحر أو ربط حسابك بشركة.</p>';return;}
  host.innerHTML='<p class="muted">جارٍ حساب صافي المستحقات لكل طلب...</p>';
- const {data,error}=await db.rpc('get_my_courier_earnings_by_order',{p_organization_id:isCompany?orgs[0].id:null});
+ const {data,error}=await db.rpc('get_my_courier_earnings_by_order',{p_organization_id:isCompany?selectedCourierOrganizationId():null});
  if(error){host.innerHTML='<div class="notice">تعذر تحميل صافي الأرباح: '+esc(error.message)+'</div>';return;}
  const rows=data?.orders||[];
  host.innerHTML='<h4>صافي ربح كل طلب</h4>'+(rows.length?rows.map(x=>'<article class="task"><strong>'+esc(x.title||'طلب توصيل')+'</strong><p class="muted">'+esc(x.city||'منطقة غير محددة')+' · '+(x.last_entry_at?esc(new Date(x.last_entry_at).toLocaleDateString('ar-EG')):'')+'</p><div class="grid"><span>المستحق: '+Number(x.earned||0).toFixed(2)+' ج</span><span>الخصومات: '+Number(x.deductions||0).toFixed(2)+' ج</span><strong>الصافي: '+Number(x.net||0).toFixed(2)+' ج</strong><span>معلق للمراجعة: '+Number(x.pending||0).toFixed(2)+' ج</span></div></article>').join(''):'<p class="muted">لا توجد حركات مالية مرتبطة بطلبات مكتملة حتى الآن.</p>')+'<p class="muted">'+esc(data?.note||'الصافي محسوب من الحركات المسجلة فقط.')+'</p>';
@@ -818,7 +822,7 @@ async function loadCourierJoinData(){
  historyHost.innerHTML=(history.data||[]).map(a=>'<article class="item"><div class="top"><strong>'+esc(a.company_name)+'</strong><span class="pill">'+(statuses[a.status]||esc(a.status))+'</span></div><p class="muted">'+esc(a.company_city||'')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.company_note?'<p class="notice">رد الشركة: '+esc(a.company_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<button type="button" class="light" data-withdraw-courier-application="'+esc(a.application_id)+'">سحب الطلب</button>':a.status==='rejected'?'<small class="muted">يمكنك إعادة التقديم من قائمة الشركات إذا كانت ما زالت متاحة.</small>':'')+'</article>').join('')||'<div class="empty">لم ترسل أي طلبات انضمام بعد.</div>';
 }
 function updateCourierCommandHub(){
- const company=orgs[0];
+ const company=selectedCourierOrganization();
  const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
  set('courierCommandCompany',company?.name||'لا توجد شركة مرتبطة');
