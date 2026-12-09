@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103b2b">
+<meta name="description" content="سوق نمو معارف: اكتشف الشركات والورش والمصانع المسجلة، وتابع مؤشرات موثقة ومسارات نمو الأعمال.">
+<link rel="manifest" href="./maaref.webmanifest">
+<title>سوق نمو معارف | الشركات والورش وفرص النمو</title>
+<style>
+:root{color-scheme:light;--green:#176b4a;--dark:#103b2b;--bg:#f4f8f5;--ink:#183328;--muted:#6d7d73;--line:#e1eae4;--gold:#d9b15f;--blue:#245b8d}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:radial-gradient(ellipse at 90% 0,#e6f1e9 0,transparent 34%),var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7;padding-bottom:78px}
+a{color:inherit;text-decoration:none}button,input{font:inherit}button{cursor:pointer}
+.wrap{width:min(1120px,calc(100% - 30px));margin:auto}
+header{position:sticky;top:0;z-index:20;background:#103b2bf5;color:#fff;backdrop-filter:blur(12px);box-shadow:0 5px 18px #0b281c25}
+.head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+.brand{font-size:20px;font-weight:900}.brand small{display:block;font-size:10px;color:#d6e8dc;font-weight:400}
+.head-links{display:flex;gap:8px;flex-wrap:wrap}.head-links a{font-size:12px;color:#e9f3ed;border:1px solid #ffffff30;border-radius:20px;padding:6px 11px}
+.hero{margin:20px auto 18px;padding:clamp(22px,4vw,42px);border-radius:24px;background:linear-gradient(120deg,#0d3024,#176b4a 65%,#24835c);color:white;display:grid;grid-template-columns:1.3fr .7fr;gap:20px;align-items:center;box-shadow:0 16px 36px #103b2a20;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;width:280px;height:280px;border:34px solid #ffffff12;border-radius:50%;left:-120px;bottom:-170px}
+.kicker{display:inline-flex;padding:5px 11px;border-radius:20px;background:#ffffff18;color:#f3d28e;font-size:11px;font-weight:800}
+h1{font-size:clamp(28px,4.8vw,44px);line-height:1.35;margin:12px 0 8px}
+.hero p{margin:0;color:#e0eee5;font-size:14px;max-width:680px}
+.hero-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border-radius:12px;background:#fff;color:#123b2c;font-weight:800;font-size:13px}
+.btn.alt{background:#ffffff17;border:1px solid #ffffff70;color:#fff}
+.hero-art{display:grid;place-items:center;min-height:190px;position:relative;z-index:1}
+.orb{width:190px;height:190px;border-radius:38px;transform:rotate(-7deg);display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#ffffff2b,#ffffff0b);border:1px solid #ffffff55;box-shadow:inset 0 1px #ffffff55,0 18px 38px #00170d55}
+.orb b{font-size:54px}.orb strong{font-size:23px}.orb small{font-size:11px;color:#d7eadf}
+.section{margin:27px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:13px}
+.section-head h2{font-size:21px;margin:0}.section-head p{font-size:12px;color:var(--muted);margin:2px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 6px 18px #123b2c08}
+.stat .icon{font-size:22px}.stat strong{display:block;font-size:27px;color:var(--green);line-height:1.3;margin:5px 0}.stat span{font-size:12px;color:var(--muted)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.search{flex:1;min-width:220px;display:flex;gap:8px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:7px 10px}
+.search input{width:100%;min-width:0;border:0;outline:0;background:transparent;padding:6px;color:var(--ink)}
+.filters{display:flex;gap:7px;overflow-x:auto;padding:3px 0 10px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}
+.filters button{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:22px;padding:8px 13px;font-size:12px;font-weight:800}
+.filters button.active{background:var(--green);border-color:var(--green);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:0 7px 20px #123b2c09;min-width:0}
+.card-top{display:flex;align-items:flex-start;gap:11px}
+.avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:14px;background:#eaf4ed;font-size:24px}
+.card h3{font-size:16px;margin:0 0 3px;overflow-wrap:anywhere}
+.type{font-size:11px;color:var(--green);font-weight:800}
+.badge{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:3px 8px;border-radius:20px;background:#e8f3ff;color:var(--blue);font-size:10px;font-weight:800}
+.place{color:var(--muted);font-size:12px;margin:12px 0 5px}
+.description{font-size:12px;margin:5px 0 10px;min-height:40px}
+.specialties{display:flex;gap:5px;flex-wrap:wrap}.specialties span{font-size:10px;padding:3px 7px;border-radius:9px;background:#f1f5f2;color:#52655a}
+.rating{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;color:#8a6922;font-size:12px}
+.card-actions{display:flex;gap:8px;margin-top:12px}.card-actions a{flex:1;text-align:center;padding:9px;border-radius:10px;background:#eaf4ed;color:var(--green);font-size:11px;font-weight:800}
+.empty{grid-column:1/-1;background:#fff;border:1px dashed #cddbd1;border-radius:17px;padding:27px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);margin-bottom:5px}
+.path-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.path{border-radius:19px;padding:20px;background:#fff;border:1px solid var(--line);box-shadow:0 7px 20px #123b2c08}
+.path .path-icon{font-size:26px}.path h3{margin:8px 0 4px;font-size:17px}.path p{font-size:12px;color:var(--muted);margin:0 0 13px}
+.status{display:inline-flex;border-radius:20px;background:#fff5df;color:#87601a;padding:4px 9px;font-size:10px;font-weight:800}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.step{padding:15px;border-radius:15px;background:#edf5ef;border:1px solid #dce9df}.step b{display:block;font-size:13px;margin-bottom:4px}.step span{font-size:11px;color:#62766a}
+.note{margin-top:14px;padding:13px 15px;border-radius:14px;background:#fff8e9;border:1px solid #f0dfb9;color:#765d2c;font-size:11px}
+footer{text-align:center;padding:25px 0 12px;color:#809087;font-size:11px}
+.bottom{display:none}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.hero-art{display:none}.steps{grid-template-columns:1fr}}
+@media(max-width:560px){body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}.wrap{width:calc(100% - 24px)}.head{padding:9px 0}.head-links a{font-size:10px;padding:5px 8px}.brand{font-size:18px}.hero{margin:13px auto 15px;padding:22px 18px;border-radius:19px}.hero h1{font-size:31px}.hero p{font-size:12px}.stats{gap:7px}.stat{padding:11px 9px}.stat strong{font-size:22px}.stat span{font-size:10px}.stat .icon{font-size:18px}.section{margin:23px 0}.section-head h2{font-size:18px}.section-head p{font-size:10px}.grid{grid-template-columns:1fr;gap:9px}.card{padding:14px}.description{min-height:0}.path-grid{grid-template-columns:1fr}.bottom{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:30;right:0;left:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:7px 5px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #10251f10}.bottom a{display:flex;flex-direction:column;align-items:center;gap:1px;color:#56695e;font-size:10px;font-weight:800}.bottom b{font-size:18px;line-height:1.2}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap head">
+  <a class="brand" href="./app.html">🌿 معارف<small>سوق نمو الأعمال والشركات</small></a>
+  <nav class="head-links" aria-label="روابط السوق"><a href="#directory">الشركات والورش</a><a href="#growth-paths">مسارات النمو</a><a href="./provider.html">سجّل نشاطك</a></nav>
+</div></header>
+<main class="wrap">
+<section class="hero">
+  <div>
+    <span class="kicker">منظومة نمو داخل معارف</span>
+    <h1>شركات حقيقية.<br><span style="color:#f2d18f">نمو يمكن متابعته.</span></h1>
+    <p>اكتشف الشركات والورش والمصانع المسجلة على معارف، تعرّف على أنشطتها ومؤشرات الثقة المتاحة، وتابع تطورها من مكان واحد. ونفصل بين نمو الأعمال والفرص المالية حتى تكون الحقوق واضحة.</p>
+    <div class="hero-actions"><a class="btn" href="#directory">اكتشف الشركات والورش ←</a><a class="btn alt" href="./provider.html">أضف نشاطك إلى معارف</a></div>
+  </div>
+  <div class="hero-art" aria-hidden="true"><div class="orb"><b>📈</b><strong>نمو معارف</strong><small>شراكات · أعمال · فرص</small></div></div>
+</section>
+
+<section class="section" aria-labelledby="statsTitle">
+  <div class="section-head"><div><h2 id="statsTitle">مؤشرات السوق</h2><p>تُحدّث من بيانات الدليل العام والتقييمات المعتمدة.</p></div><span id="updatedAt" style="font-size:10px;color:var(--muted)">جارٍ التحديث…</span></div>
+  <div class="stats">
+    <article class="stat"><div class="icon">🏢</div><strong id="statListed">—</strong><span>نشاط ظاهر في دليل معارف</span></article>
+    <article class="stat"><div class="icon">✓</div><strong id="statVerified">—</strong><span>ملف عليه شارة توثيق المنصة</span></article>
+    <article class="stat"><div class="icon">⭐</div><strong id="statReviews">—</strong><span>تقييم معتمد منشور</span></article>
+  </div>
+</section>
+
+<section class="section" id="directory">
+  <div class="section-head"><div><h2>الشركات والورش على معارف</h2><p>تصفح الأنشطة المدرجة علنًا فقط، وابحث بالاسم أو المدينة أو التخصص.</p></div><a class="section-link" href="./customer.html">السوق الكامل ←</a></div>
+  <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="ابحث عن شركة أو ورشة أو مدينة…" aria-label="ابحث في دليل الأنشطة"></label></div>
+  <div class="filters" id="filters" aria-label="تصفية حسب نوع النشاط">
+    <button type="button" class="active" data-filter="all" aria-pressed="true">الكل</button>
+    <button type="button" data-filter="company" aria-pressed="false">الشركات</button>
+    <button type="button" data-filter="workshop" aria-pressed="false">الورش</button>
+    <button type="button" data-filter="factory" aria-pressed="false">المصانع</button>
+    <button type="button" data-filter="supplier" aria-pressed="false">الموردون</button>
+    <button type="button" data-filter="restaurant" aria-pressed="false">المطاعم</button>
+    <button type="button" data-filter="delivery_company" aria-pressed="false">التوصيل</button>
+    <button type="button" data-filter="professional" aria-pressed="false">المهنيون</button>
+  </div>
+  <div class="grid" id="businessList" aria-live="polite"><div class="empty">جارٍ تحميل الشركات والورش من معارف…</div></div>
+</section>
+
+<section class="section" id="growth-paths">
+  <div class="section-head"><div><h2>مسارات النمو داخل معارف</h2><p>نموذجان مختلفان، ولكل واحد عقده وحقوقه ومساره القانوني.</p></div></div>
+  <div class="path-grid">
+    <article class="path"><div class="path-icon">🏛️</div><h3>ملكية في شركة</h3><p>مسار مستقبلي لعرض حصص أو أسهم في شركات، مع الإفصاحات وحقوق الملكية والمخاطر والجهة المرخصة.</p><span class="status">قيد الدراسة القانونية</span></article>
+    <article class="path"><div class="path-icon">🤝</div><h3>مشاركة في أرباح مشروع</h3><p>مسار تعاقدي مستقل لمشروع محدد، يوضح المساهمة والمدة وطريقة حساب النتائج واحتمالات الخسارة.</p><span class="status">قيد الدراسة القانونية</span></article>
+  </div>
+  <div class="note">لا توجد حاليًا اكتتابات أو فرص مالية مفتوحة من خلال هذه الصفحة. لا يتم استقبال أموال أو تنفيذ شراء أو تداول أو وعد بعائد. أي مسار مالي لن يُفعّل إلا بعد المراجعة القانونية واستيفاء التراخيص أو العمل مع جهة مرخصة.</div>
+</section>
+
+<section class="section">
+  <div class="section-head"><div><h2>كيف نتابع نمو النشاط؟</h2><p>مؤشرات مبنية على بيانات فعلية، لا أرقام تسويقية.</p></div></div>
+  <div class="steps">
+    <div class="step"><b>١. ملف النشاط</b><span>الاسم والنوع والمدينة والتخصصات وحالة توثيق الملف.</span></div>
+    <div class="step"><b>٢. أداء السوق</b><span>تقييمات العملاء والطلبات والمنتجات والمبيعات عندما تتوفر بيانات قابلة للتحقق.</span></div>
+    <div class="step"><b>٣. متابعة التطور</b><span>مقارنة النتائج بالفترات السابقة وإظهار تاريخ تحديث كل مؤشر ومصدره.</span></div>
+  </div>
+</section>
+<section class="section" style="text-align:center">
+  <h2>عندك شركة أو ورشة وعايز تكبر؟</h2>
+  <p style="color:var(--muted);font-size:13px">ابدأ بتسجيل نشاطك على معارف، وبعدها تقدر تضيف بياناتك وتخصصاتك وتظهر في دليل الأنشطة وفق إعدادات النشر.</p>
+  <a class="btn" style="background:var(--green);color:white" href="./provider.html">سجّل نشاطك الآن</a>
+</section>
+<footer>© منصة معارف — سوق نمو الأعمال والشركات</footer>
+</main>
+<nav class="bottom" aria-label="التنقل الرئيسي"><a href="./app.html"><b>⌂</b>الرئيسية</a><a href="./customer.html"><b>▦</b>السوق</a><a href="./growth-market.html"><b>📈</b>النمو</a><a href="./provider.html"><b>＋</b>نشاطك</a></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  'use strict';
+  const SUPABASE_URL = 'https://llkxjglbxxsrhagjfhqx.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+  const db = window.supabase?.createClient?.(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) || null;
+  const $ = (selector) => document.querySelector(selector);
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const labels = {company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
+  const icons = {company:'🏢',contractor:'🏗️',workshop:'🛠️',factory:'🏭',professional:'🧰',supplier:'📦',restaurant:'🍽️',delivery_company:'🚚'};
+  const filterTypes = {company:['company','contractor'],workshop:['workshop'],factory:['factory'],supplier:['supplier'],restaurant:['restaurant'],delivery_company:['delivery_company'],professional:['professional']};
+  let businesses = [];
+  let reviewsByBusiness = {};
+  let activeFilter = 'all';
+
+  function filteredBusinesses() {
+    const term = ($('#searchInput')?.value || '').trim().toLocaleLowerCase('ar');
+    return businesses.filter((business) => {
+      const typeMatches = activeFilter === 'all' || (filterTypes[activeFilter] || [activeFilter]).includes(business.account_type);
+      const haystack = [business.name,business.city,business.description,(business.specialties || []).join(' ')].join(' ').toLocaleLowerCase('ar');
+      return typeMatches && (!term || haystack.includes(term));
+    });
+  }
+
+  function renderBusinesses() {
+    const host = $('#businessList');
+    if (!host) return;
+    const rows = filteredBusinesses();
+    if (!rows.length) {
+      host.innerHTML = '<div class="empty"><strong>لا توجد أنشطة في هذا التصنيف حتى الآن</strong>يمكنك تجربة تصنيف آخر، أو تسجيل شركتك أو ورشتك على معارف لتظهر في الدليل بعد تفعيل النشر.</div>';
+      return;
+    }
+    host.innerHTML = rows.map((business) => {
+      const rating = reviewsByBusiness[business.id] || {count:0,sum:0};
+      const ratingText = rating.count ? '⭐ ' + (rating.sum / rating.count).toFixed(1) + ' / 5 · ' + rating.count.toLocaleString('ar-EG') + ' تقييم معتمد' : 'لا توجد تقييمات معتمدة بعد';
+      const specialties = (business.specialties || []).slice(0,4).map((item) => '<span>' + escapeHtml(item) + '</span>').join('');
+      return '<article class="card">' +
+        '<div class="card-top"><div class="avatar" aria-hidden="true">' + (icons[business.account_type] || '🏪') + '</div><div><h3>' + escapeHtml(business.name) + '</h3><div class="type">' + escapeHtml(labels[business.account_type] || 'نشاط تجاري') + '</div>' + (business.is_verified ? '<span class="badge">✓ موثّق من المنصة</span>' : '') + '</div></div>' +
+        '<div class="place">📍 ' + escapeHtml(business.city || 'لم تحدد المنطقة') + '</div>' +
+        '<p class="description">' + escapeHtml(business.description || (business.specialties || []).join('، ') || 'لم يضف النشاط وصفًا بعد.') + '</p>' +
+        '<div class="specialties">' + specialties + '</div>' +
+        '<div class="rating">' + ratingText + '</div>' +
+        '<div class="card-actions"><a href="./customer.html">عرض في السوق</a><a href="./provider.html">سجّل نشاطك</a></div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderStats() {
+    $('#statListed').textContent = businesses.length.toLocaleString('ar-EG');
+    $('#statVerified').textContent = businesses.filter((item) => item.is_verified).length.toLocaleString('ar-EG');
+    $('#statReviews').textContent = Object.values(reviewsByBusiness).reduce((sum, item) => sum + item.count, 0).toLocaleString('ar-EG');
+    $('#updatedAt').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG', {hour:'2-digit',minute:'2-digit'});
+  }
+
+  async function loadMarket() {
+    const host = $('#businessList');
+    if (!db) {
+      host.innerHTML = '<div class="empty"><strong>الاتصال السحابي غير متاح</strong>تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة.</div>';
+      return;
+    }
+    const {data,error} = await db.from('organizations')
+      .select('id,name,account_type,description,city,specialties,is_verified,created_at')
+      .eq('is_listed',true)
+      .order('created_at',{ascending:false})
+      .limit(150);
+    if (error) {
+      host.innerHTML = '<div class="empty"><strong>تعذر تحميل دليل الأنشطة</strong>لم نتمكن من قراءة الدليل العام الآن. حاول مرة أخرى لاحقًا.</div>';
+      $('#updatedAt').textContent = 'تعذر التحديث';
+      return;
+    }
+    businesses = data || [];
+    const ids = businesses.map((item) => item.id);
+    if (ids.length) {
+      const {data:reviews,error:reviewError} = await db.from('provider_reviews')
+        .select('provider_organization_id,rating')
+        .eq('is_approved',true)
+        .in('provider_organization_id',ids);
+      if (!reviewError) {
+        (reviews || []).forEach((review) => {
+          const group = reviewsByBusiness[review.provider_organization_id] || (reviewsByBusiness[review.provider_organization_id] = {count:0,sum:0});
+          group.count += 1;
+          group.sum += Number(review.rating || 0);
+        });
+      }
+    }
+    renderStats();
+    renderBusinesses();
+  }
+
+  $('#searchInput').addEventListener('input',renderBusinesses);
+  $('#filters').addEventListener('click',(event) => {
+    const button = event.target.closest('button[data-filter]');
+    if (!button) return;
+    activeFilter = button.dataset.filter;
+    $('#filters').querySelectorAll('button').forEach((item) => {
+      const active = item === button;
+      item.classList.toggle('active',active);
+      item.setAttribute('aria-pressed',String(active));
+    });
+    renderBusinesses();
+  });
+  loadMarket();
+})();
+</script>
+<script src="./maaref-pwa.js?v=20261210-growth-market" defer></script>
+</body>
+</html>
