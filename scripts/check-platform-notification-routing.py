@@ -30,4 +30,12 @@ assert "'./sw.js'" in shared, "Shared notification center must register the pack
 assert "window.MAAREF_ADMIN_DB" in shared and "typeof cloud" in shared, "Admin notification center must reuse the admin Supabase client"
 assert "document.querySelector('.top-actions')" in shared, "Supervisor notification bell must be mounted in the visible app header"
 
+admin = Path("admin.html").read_text(encoding="utf-8")
+assert 'data-maaref-app="owner-admin"' in admin, "Owner app must identify its role for safe notification routing"
+assert 'data-notification-host' in admin, "Owner notification bell must mount in the dedicated header action slot"
+assert 'href="./customer.html"' not in admin and 'href="./app.html"' not in admin, "Owner dashboard must not navigate directly into the customer app"
+assert "document.body.dataset.maarefApp==='owner-admin'" in shared, "Owner notification clicks must stay within the owner app allowlist"
+assert "destination.origin!==location.origin" in shared, "Notification navigation must reject cross-origin destinations"
+assert "right:0;left:auto" in shared, "Notification panel must be anchored to the right edge of its bell"
+
 print("Platform owner/supervisor notification routing and supervisor APK notification assets: OK")
