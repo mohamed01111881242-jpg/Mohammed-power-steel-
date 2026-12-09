@@ -32,3 +32,9 @@
 6. Confirm attendance cancels all future pending stages and verify manager escalation with authorized test accounts.
 
 **Status:** scheduler implementation drafted on the feature branch; production delivery remains blocked and unverified.
+
+## Additional branch-side dispatcher repair
+- The dispatcher Edge Function source was updated to remove its dependency on the absent `claimed_at` column.
+- It now uses `next_attempt_at` as a 15-minute processing lease: pending jobs are claimed by changing status to processing and setting the lease expiry; expired processing rows are returned to pending.
+- This is committed on the feature branch only. The deployed Edge Function remains unchanged until an explicit, reviewed deployment.
+- Static source inspection confirms no executable `claimed_at` references remain in the updated function. No Edge Function deployment or end-to-end push test has been performed.
