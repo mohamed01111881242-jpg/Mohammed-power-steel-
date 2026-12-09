@@ -109,6 +109,8 @@ jobs:
         run: python3 scripts/check-pwa-contract.py
       - name: Validate mobile-first app and Android bundle contract
         run: python3 scripts/check-mobile-app-contract.py
+      - name: Validate courier shift reminder scheduler contract
+        run: python3 scripts/check-courier-shift-reminder-scheduler.py
       - name: Validate local navigation and asset references
         run: python3 scripts/check-internal-navigation.py
       - name: Validate customer/provider schema migration contracts
