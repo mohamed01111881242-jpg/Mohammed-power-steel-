@@ -22,7 +22,7 @@ begin
     from public.maaref_notifications n
    where n.id = j.notification_id
      and n.payload ->> 'assignment_id' = p_assignment_id::text
-     and n.event_key like 'courier-shift:%'
+     and (n.event_key like 'courier-shift:%' or n.event_key like 'courier-shift-escalation:%')
      and (p_work_date is null or n.payload ->> 'work_date' = p_work_date::text)
      and j.status = 'pending';
   get diagnostics v_count = row_count;
