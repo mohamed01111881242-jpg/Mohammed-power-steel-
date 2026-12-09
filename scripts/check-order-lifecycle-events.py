@@ -33,6 +33,8 @@ checks = {
     "Provider workspace loads the shared timeline renderer": "maaref-order-timeline.js" in provider,
     "Provider workspace queries lifecycle events for matched requests": "loadProviderLifecycleEvents" in provider and "service_request_events" in provider,
     "Provider timeline gracefully ignores unavailable lifecycle schema": "if(error)return {}" in provider,
+    "Accepted provider offers load their own lifecycle events": "activeOffers=offers.filter" in provider and "activeLifecycle" in provider,
+    "Provider timeline refreshes from lifecycle realtime events": "table:'service_request_events'" in provider,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
