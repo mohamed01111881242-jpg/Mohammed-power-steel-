@@ -1,32 +1,100 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b2c">
+<meta name="description" content="تطبيق معارف: سوق الخدمات والمنتجات والمطاعم والتوصيل والباصات في تطبيق واحد.">
 <link rel="manifest" href="./maaref.webmanifest">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#123b2c"><meta name="description" content="معارف: تطبيق واحد لخدماتك ومواصلاتك وطلبات التوصيل واحتياجات مدينتك.">
 <title>معارف | التطبيق الموحد</title>
 <style>
-:root{--dark:#102f24;--green:#176b4a;--bg:#f2f6f3;--line:#dfe8e2;--ink:#193328}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}.top{background:linear-gradient(120deg,var(--dark),#247653);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}.toprow{max-width:1200px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:900}.brand small{display:block;font-size:11px;color:#d6e8dc;font-weight:400}.status{font-size:12px;color:#d6e8dc}.nav{max-width:1200px;margin:12px auto 0;display:flex;gap:8px;overflow:auto;padding-bottom:2px}.nav button{flex:0 0 auto;border:1px solid #ffffff45;background:#ffffff14;color:#fff;padding:10px 13px;border-radius:12px;font:inherit;cursor:pointer}.nav button.active{background:#fff;color:var(--dark);font-weight:800}.main{max-width:1200px;margin:14px auto;padding:0 12px}.framebox{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:78vh;box-shadow:0 8px 28px #102f2410}iframe{display:block;width:100%;height:calc(100vh - 170px);min-height:680px;border:0;background:white}.foot{text-align:center;color:#6b7b72;font-size:12px;padding:12px}.hint{max-width:1200px;margin:0 auto 10px;padding:0 12px;color:#64756b;font-size:12px}@media(max-width:650px){.toprow{align-items:flex-start}.status{display:none}.main{margin:8px auto;padding:0 6px}.framebox{border-radius:12px}iframe{height:calc(100dvh - 145px);min-height:620px}.nav{margin-top:10px}.nav button{padding:9px 11px;font-size:13px}}
+:root{color-scheme:light;--dark:#103b2b;--green:#176b4a;--mint:#eaf4ed;--bg:#f3f7f4;--ink:#183328;--muted:#687a70;--line:#e0e9e3;--gold:#d8b15e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% 0,#e5f1e9 0,transparent 36%),var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.shell{width:min(900px,100% - 28px);margin:auto}
+.top{padding:calc(14px + env(safe-area-inset-top)) 0 15px;background:linear-gradient(120deg,#0e3023,#176b4a 72%,#25815d);color:white;border-radius:0 0 23px 23px;box-shadow:0 10px 26px #123b2c20}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:23px;font-weight:900;letter-spacing:-.4px}
+.brand small{display:block;font-size:11px;color:#d5e8dc;font-weight:400}
+.status{display:flex;align-items:center;gap:6px;color:#e3f2e8;font-size:11px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#8be0a9;box-shadow:0 0 0 4px #8be0a922}
+.hero{margin:17px auto 20px;padding:22px;border-radius:22px;background:linear-gradient(125deg,#fff,#edf6f0);border:1px solid #dce9e0;box-shadow:0 8px 25px #123b2c0b}
+.kicker{font-size:11px;font-weight:800;color:var(--green);background:#e2f0e7;padding:5px 9px;border-radius:20px;display:inline-block}
+.hero h1{font-size:clamp(24px,5.4vw,35px);line-height:1.35;margin:11px 0 7px;color:#123b2c}
+.hero p{margin:0;color:var(--muted);font-size:13px;max-width:590px}
+.primary{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;padding:13px 16px;border-radius:13px;background:var(--green);color:#fff;font-weight:800;box-shadow:0 7px 16px #176b4a25}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:21px 2px 11px}
+.section-title h2{font-size:17px;margin:0}
+.section-title span{font-size:11px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{position:relative;display:flex;flex-direction:column;gap:8px;min-height:136px;padding:15px;border-radius:17px;background:#fff;border:1px solid var(--line);box-shadow:0 5px 16px #10251f08;transition:transform .16s,border-color .16s}
+.tile:active{transform:scale(.985);border-color:#9fc8ad}
+.tile .ico{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:var(--mint);font-size:23px}
+.tile strong{font-size:14px}
+.tile small{font-size:11px;color:var(--muted);line-height:1.5}
+.tile .arrow{position:absolute;left:13px;top:15px;color:#7a9484;font-size:17px}
+.tile.featured{background:linear-gradient(145deg,#fffdf7,#fff);border-color:#eee3c8}
+.tile.featured .ico{background:#fbf1d9}
+.info{margin:17px 0;padding:14px 15px;border-radius:15px;background:#eaf3ed;color:#315d45;font-size:12px}
+.info strong{display:block;margin-bottom:3px}
+.bottom{position:fixed;z-index:20;right:0;left:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(16px);border-top:1px solid #dce7df;box-shadow:0 -8px 24px #10251f0c}
+.bottom a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 2px;color:#607268;font-size:10px;font-weight:700}
+.bottom b{font-size:19px;line-height:1.2}
+.bottom a.active{color:var(--green)}
+footer{text-align:center;color:#819087;font-size:10px;padding:19px 0 4px}
+:focus-visible{outline:3px solid #d6ad56;outline-offset:3px}
+@media(min-width:680px){.shell{width:min(900px,calc(100% - 40px))}.hero{padding:30px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tile{min-height:150px;padding:18px}.top{border-radius:0 0 28px 28px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="top"><div class="toprow"><div class="brand">معارف<small>كل احتياجاتك من مكان واحد</small></div><div class="status">حساب موحد · تنقل منظم · خدمات متصلة</div></div>
-<nav class="nav" aria-label="أقسام التطبيق">
-<button class="active" data-view="customer">الرئيسية والسوق</button>
-<button data-view="bus">🚌 الباصات</button>
-<button data-view="city">🏙️ نبض المدينة</button>
-<button data-view="support">💬 الدعم وطلباتي</button>
-</nav></header>
-<div class="hint">يمكنك التنقل بين الخدمات من الشريط العلوي. تسجيل الدخول يستخدم جلسة معارف نفسها على الصفحات المتصلة.</div>
-<main class="main"><div class="framebox"><iframe id="serviceFrame" title="خدمات معارف" src="./customer.html" allow="geolocation; camera"></iframe></div><div class="foot">© معارف — خدمات المدينة في تطبيق واحد</div></main>
+<header class="top"><div class="shell toprow">
+  <div class="brand">🌿 معارف<small>سوق واحد لخدمات واحتياجات يومك</small></div>
+  <div class="status" id="networkStatus"><i class="dot"></i><span>متصل بالإنترنت</span></div>
+</div></header>
+<main class="shell" id="home">
+  <section class="hero">
+    <span class="kicker">تطبيقك اليومي للخدمات</span>
+    <h1>كل اللي تحتاجه…<br>تلاقيه في معارف.</h1>
+    <p>اطلب خدمة، قارن عروض مقدمي الخدمة، احجز الباص، أو تابع طلباتك من مكان واحد.</p>
+    <a class="primary" href="./customer.html">🛍️ ابدأ التسوق واطلب خدمة <span aria-hidden="true">←</span></a>
+  </section>
+
+  <div class="section-title"><h2>اختار الخدمة اللي محتاجها</h2><span>كل خدمة في مساحة مستقلة</span></div>
+  <section class="grid" aria-label="خدمات تطبيق معارف">
+    <a class="tile" href="./customer.html"><span class="ico">🛍️</span><strong>السوق والخدمات</strong><small>منتجات وعروض ومهنيون وورش وشركات</small><span class="arrow">‹</span></a>
+    <a class="tile featured" href="./bus.html"><span class="ico">🚌</span><strong>حجز الباصات</strong><small>استعرض الرحلات والمحطات واحجز مقعدك</small><span class="arrow">‹</span></a>
+    <a class="tile" href="./provider.html"><span class="ico">🛠️</span><strong>مقدم الخدمة</strong><small>إدارة النشاط واستقبال الطلبات والعروض</small><span class="arrow">‹</span></a>
+    <a class="tile" href="./courier.html"><span class="ico">🛵</span><strong>معارف مندوب</strong><small>المهام والوردية والحضور والمحفظة</small><span class="arrow">‹</span></a>
+    <a class="tile" href="./obour.html"><span class="ico">🏙️</span><strong>خدمات المدينة</strong><small>خدمات واحتياجات المنطقة</small><span class="arrow">‹</span></a>
+    <a class="tile" href="./customer.html#customerInsights"><span class="ico">💬</span><strong>طلباتي والدعم</strong><small>متابعة الطلبات والتواصل مع الدعم</small><span class="arrow">‹</span></a>
+  </section>
+  <section class="info"><strong>حساب واحد وتجربة مترابطة</strong>استخدم نفس الحساب للتنقل بين خدمات معارف المتاحة لك. بعض الوظائف تظهر حسب نوع حسابك وصلاحياته.</section>
+  <footer>© منصة معارف — كل الحقوق محفوظة</footer>
+</main>
+<nav class="bottom" aria-label="التنقل الرئيسي">
+  <a class="active" href="./app.html"><b>⌂</b>الرئيسية</a>
+  <a href="./customer.html"><b>▦</b>السوق</a>
+  <a href="./bus.html"><b>🚌</b>الباص</a>
+  <a href="./customer.html#customerInsights"><b>☻</b>حسابي</a>
+</nav>
 <script>
-const routes={customer:"./customer.html",bus:"./bus.html",city:"./obour.html",support:"./customer.html#customerInsights"};
-const frame=document.getElementById("serviceFrame");
-document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{
- const view=button.dataset.view;frame.src=routes[view]||routes.customer;
- document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===button));
-}));
+(() => {
+  const status = document.getElementById("networkStatus");
+  const render = () => {
+    const online = navigator.onLine;
+    status.querySelector("span").textContent = online ? "متصل بالإنترنت" : "أنت غير متصل";
+    status.querySelector(".dot").style.background = online ? "#8be0a9" : "#f4c36a";
+    status.setAttribute("aria-label", online ? "متصل بالإنترنت" : "أنت غير متصل بالإنترنت");
+  };
+  window.addEventListener("online", render);
+  window.addEventListener("offline", render);
+  render();
+})();
 </script>
-<script src="./maaref-pwa.js?v=20261208-1" defer></script>
-</body></html>
+<script src="./maaref-pwa.js?v=20261209-mobile-first" defer></script>
+</body>
+</html>
