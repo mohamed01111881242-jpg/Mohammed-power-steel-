@@ -20,6 +20,8 @@ checks = {
     "Read access is limited to participating customer/provider organizations": "private.is_org_member(r.organization_id)" in sql and "private.is_org_member(o.provider_organization_id)" in sql,
     "New requests create an initial lifecycle event": "'request_created'" in sql and "after insert on public.service_requests" in sql,
     "Status transitions are captured once per real change": "'request_status_changed'" in sql and "old.status is distinct from new.status" in sql,
+    "Lifecycle events are published for realtime subscribers": "alter publication supabase_realtime add table public.service_request_events" in sql,
+    "Customer timeline refreshes from realtime events": "customer-request-lifecycle" in customer_workspace and "postgres_changes" in customer_workspace,
     "Event writer is isolated with an empty search_path": "security definer" in sql and "set search_path = ''" in sql,
     "Timeline has a request/time index": "service_request_events_request_timeline_idx" in sql and "created_at desc" in sql,
     "Feature migration is validated by CI": "check-order-lifecycle-events.py" in workflow,
