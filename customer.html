@@ -746,6 +746,7 @@ async function loadMyMaarefWorkerRequests(){
 }
 document.getElementById('publicWorkerRequestForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=document.getElementById('publicWorkerRequestStatus');
+ if(!db){status.textContent='الاتصال بالمنصة غير متاح حاليًا.';return;}
  const {data:sessionData}=await db.auth.getSession();if(!sessionData.session){status.textContent='سجّل الدخول أولًا لنشر طلب عمل.';document.getElementById('account')?.scrollIntoView({behavior:'smooth'});return;}
  const areas=document.getElementById('publicWorkerAreas').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,30);
  const skills=document.getElementById('publicWorkerSkills').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,30);
