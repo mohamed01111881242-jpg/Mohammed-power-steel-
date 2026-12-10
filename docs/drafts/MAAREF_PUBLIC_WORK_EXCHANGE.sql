@@ -419,6 +419,34 @@ begin
 end;
 $$;
 
+create or replace function public.list_my_maaref_worker_request_responses(
+  p_request_id uuid
+)
+returns table(
+  response_id uuid, organization_name text, status text,
+  organization_note text, worker_contact_approved boolean, created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+begin
+  if (select auth.uid()) is null or not exists(
+    select 1 from public.maaref_worker_requests r
+    where r.id=p_request_id and r.worker_user_id=(select auth.uid())
+  ) then
+    raise exception 'Worker request access denied' using errcode='42501';
+  end if;
+  return query
+    select x.id,o.name,x.status,x.organization_note,x.worker_contact_approved,x.created_at
+    from public.maaref_worker_request_responses x
+    join public.organizations o on o.id=x.organization_id
+    where x.request_id=p_request_id
+    order by case x.status when 'invited' then 0 when 'interested' then 1 else 2 end,x.created_at desc;
+end;
+$;
+
 create or replace function public.set_maaref_worker_contact_consent(
   p_response_id uuid,
   p_approved boolean
@@ -578,6 +606,7 @@ revoke all on function public.get_organization_worker_preferences(uuid) from pub
 revoke all on function public.list_matching_maaref_worker_requests(uuid) from public,anon;
 revoke all on function public.set_maaref_worker_request_status(uuid,text) from public,anon;
 revoke all on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) from public,anon;
+revoke all on function public.list_my_maaref_worker_request_responses(uuid) from public,anon;
 revoke all on function public.set_maaref_worker_contact_consent(uuid,boolean) from public,anon;
 
 grant execute on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) to authenticated;
@@ -587,6 +616,7 @@ grant execute on function public.get_organization_worker_preferences(uuid) to au
 grant execute on function public.list_matching_maaref_worker_requests(uuid) to authenticated;
 grant execute on function public.set_maaref_worker_request_status(uuid,text) to authenticated;
 grant execute on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) to authenticated;
+grant execute on function public.list_my_maaref_worker_request_responses(uuid) to authenticated;
 grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean) to authenticated;
 
 -- REQUIRED BEFORE USE:
