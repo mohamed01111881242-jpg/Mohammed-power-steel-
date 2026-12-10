@@ -133,8 +133,8 @@ begin
     raise exception 'Too many preference values';
   end if;
   if exists (
-    select 1 from unnest(coalesce(p_employment_types,'{}')) x
-    where x not in ('full_time','daily','project','training')
+    select 1 from unnest(coalesce(p_employment_types,'{}')) as u(value)
+    where u.value not in ('full_time','daily','project','training')
   ) then
     raise exception 'Invalid employment type';
   end if;
@@ -510,20 +510,82 @@ begin
 end;
 $$;
 
+create or replace function public.list_my_maaref_conversations()
+returns table(
+  conversation_id uuid, conversation_type text, service_request_id uuid,
+  organization_id uuid, customer_user_id uuid, courier_user_id uuid,
+  last_message_at timestamptz, unread_count bigint, other_party text
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $
+ select c.id,c.conversation_type,c.service_request_id,c.organization_id,c.customer_user_id,
+  c.courier_user_id,c.last_message_at,
+  (select count(*) from public.maaref_chat_messages m
+   where m.conversation_id=c.id and m.sender_user_id<>(select auth.uid())
+    and m.created_at>coalesce((select p.last_read_at from public.maaref_conversation_participants p
+      where p.conversation_id=c.id and p.user_id=(select auth.uid()) limit 1),'epoch'::timestamptz)),
+  case
+   when c.conversation_type='company_courier' then
+    case when exists(select 1 from public.maaref_conversation_participants p
+       where p.conversation_id=c.id and p.user_id=(select auth.uid()) and p.participant_role='courier')
+     then coalesce(o.name,'شركة التوصيل')
+     else coalesce((select u.email from auth.users u where u.id=c.courier_user_id),'المندوب') end
+   when c.conversation_type='customer_courier' then
+    case when c.customer_user_id=(select auth.uid())
+     then coalesce((select u.email from auth.users u where u.id=c.courier_user_id),'المندوب')
+     else coalesce((select u.email from auth.users u where u.id=c.customer_user_id),'العميل') end
+   when c.conversation_type='courier_restaurant' then
+    case when c.courier_user_id=(select auth.uid())
+     then coalesce(o.name,'المطعم')
+     else coalesce((select u.email from auth.users u where u.id=c.courier_user_id),'المندوب') end
+   when c.conversation_type='restaurant_customer' then
+    case when c.customer_user_id=(select auth.uid())
+     then coalesce(o.name,'المطعم')
+     else coalesce((select u.email from auth.users u where u.id=c.customer_user_id),'العميل') end
+   when c.conversation_type='company_restaurant' then
+    case when exists(select 1 from public.maaref_conversation_participants p
+       where p.conversation_id=c.id and p.user_id=(select auth.uid()) and p.participant_role='company')
+     then coalesce((select org.name from public.maaref_conversation_participants p
+       join public.organizations org on org.id=p.organization_id
+       where p.conversation_id=c.id and p.participant_role='restaurant' limit 1),'المطعم')
+     else coalesce(o.name,'شركة التوصيل') end
+   when c.conversation_type='worker_organization' then
+    case when c.customer_user_id=(select auth.uid())
+      then coalesce(o.name,'نشاط على معارف')
+      else 'العامل' end
+   when c.conversation_type in ('restaurant_platform','delivery_company_platform')
+    then case when private.is_platform_admin() then coalesce(o.name,'نشاط على معارف') else 'دعم منصة معارف' end
+   else coalesce(o.name,'طرف المحادثة')
+  end
+ from public.maaref_conversations c
+ left join public.organizations o on o.id=c.organization_id
+ where exists(select 1 from public.maaref_conversation_participants p
+   where p.conversation_id=c.id and p.user_id=(select auth.uid()))
+  or (private.is_platform_admin() and c.conversation_type in ('restaurant_platform','delivery_company_platform'))
+ order by c.last_message_at desc limit 200;
+$;
+
 -- No provider-facing function returns worker phone/email. After consent, route both
 -- parties into an authenticated private conversation; do not expose raw auth.users data.
 
 revoke all on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) from public,anon;
 revoke all on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) from public,anon;
 revoke all on function public.list_my_maaref_worker_requests() from public,anon;
-revoke all on function public.get_organization_worker_preferences(uuid) from public,anon;\nrevoke all on function public.list_matching_maaref_worker_requests(uuid) from public,anon;\nrevoke all on function public.set_maaref_worker_request_status(uuid,text) from public,anon;
+revoke all on function public.get_organization_worker_preferences(uuid) from public,anon;
+revoke all on function public.list_matching_maaref_worker_requests(uuid) from public,anon;
+revoke all on function public.set_maaref_worker_request_status(uuid,text) from public,anon;
 revoke all on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) from public,anon;
 revoke all on function public.set_maaref_worker_contact_consent(uuid,boolean) from public,anon;
 
 grant execute on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) to authenticated;
 grant execute on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) to authenticated;
 grant execute on function public.list_my_maaref_worker_requests() to authenticated;
-grant execute on function public.get_organization_worker_preferences(uuid) to authenticated;\ngrant execute on function public.list_matching_maaref_worker_requests(uuid) to authenticated;\ngrant execute on function public.set_maaref_worker_request_status(uuid,text) to authenticated;
+grant execute on function public.get_organization_worker_preferences(uuid) to authenticated;
+grant execute on function public.list_matching_maaref_worker_requests(uuid) to authenticated;
+grant execute on function public.set_maaref_worker_request_status(uuid,text) to authenticated;
 grant execute on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) to authenticated;
 grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean) to authenticated;
 
