@@ -18,7 +18,6 @@ on:
       - "docs/MAAREF_AI_WORKFORCE_IMPLEMENTATION.md"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
-      - ".github/workflows/preview-development.yml"
       - "scripts/check-preview-deployment.py"
   pull_request:
     branches: [main]
