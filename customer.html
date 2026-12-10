@@ -360,6 +360,23 @@ footer{color:#819087}
 <h2>💼 بورصة فرص العمل والانضمام للأنشطة</h2>
 <div class="formbox">
 <p class="muted">ابحث عن ورش وشركات تستقبل طلبات الانضمام. بياناتك لا تظهر في الدليل العام؛ تصل فقط للجهة التي تختار التقديم إليها.</p>
+<div class="card" id="publicWorkerExchange">
+ <h3>📣 انشر طلب عملك في بورصة معارف</h3>
+ <p class="muted">اكتب مهنتك والمنطقة ونوع العمل المطلوب مرة واحدة. سيصل الطلب إلى الأنشطة التي فعّلت استقبال العاملين وتنطبق عليها شروط المطابقة. لا يظهر هاتفك أو بريدك للجهات.</p>
+ <form id="publicWorkerRequestForm" class="formgrid">
+  <div class="field"><label for="publicWorkerProfession">المهنة المطلوبة</label><input id="publicWorkerProfession" maxlength="120" required placeholder="مثال: حداد، فني لحام، سائق"></div>
+  <div class="field"><label for="publicWorkerCity">المدينة</label><input id="publicWorkerCity" maxlength="120" required placeholder="مثال: العبور"></div>
+  <div class="field full"><label for="publicWorkerAreas">مناطق العمل التي تناسبك</label><input id="publicWorkerAreas" maxlength="500" placeholder="العبور، الشروق، القاهرة"></div>
+  <div class="field"><label for="publicWorkerEmployment">نوع العمل</label><select id="publicWorkerEmployment" required><option value="full_time">دوام كامل</option><option value="daily">يومية</option><option value="project">بالقطعة / مشروع</option><option value="training">تدريب</option></select></div>
+  <div class="field"><label for="publicWorkerExperience">سنوات الخبرة</label><input id="publicWorkerExperience" type="number" min="0" max="60" step="0.5"></div>
+  <div class="field full"><label for="publicWorkerSkills">مهاراتك</label><input id="publicWorkerSkills" maxlength="500" placeholder="لحام كهرباء، تقطيع، تركيب..."></div>
+  <div class="field full"><label for="publicWorkerAvailability">موعد التفرغ</label><input id="publicWorkerAvailability" maxlength="160" placeholder="فوري، من الأسبوع القادم..."></div>
+  <div class="field full"><label for="publicWorkerNote">تفاصيل إضافية</label><textarea id="publicWorkerNote" maxlength="1200" rows="3" placeholder="الخبرات أو الراتب المتوقع أو أي شروط مهمة..."></textarea></div>
+  <div class="field full"><button type="submit">نشر طلب العمل</button></div>
+ </form>
+ <div id="publicWorkerRequestStatus" class="muted" aria-live="polite"></div>
+ <h4>طلباتي المنشورة</h4><div id="myPublicWorkerRequests" class="cards"><div class="empty">سجّل الدخول لمتابعة طلبات العمل.</div></div>
+</div>
 <div id="jobMarketStatus" class="notice">جارٍ تحميل الجهات التي تستقبل طلبات الانضمام...</div>
 <div id="jobOrganizationList" class="cards"><div class="empty">جارٍ تحميل الفرص...</div></div>
 <form id="jobApplicationForm" class="formgrid">
@@ -585,7 +602,7 @@ $('#customerDeliveryRatingForm')?.addEventListener('submit',async e=>{
  const url=new URL(location.href);url.searchParams.delete('rate_delivery');url.searchParams.delete('source');history.replaceState({},'',url.pathname+url.search+url.hash);
  button.disabled=false;
 });
-if(db){const initialCustomerEpoch=customerSessionEpoch;db.auth.getSession().then(({data,error})=>{if(customerSessionEpoch!==initialCustomerEpoch)return;if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();loadMaarefJobOrganizations();maybeOpenCustomerDeliveryRating();}else{const host=document.getElementById('jobOrganizationList');if(host)host.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';}});db.auth.onAuthStateChange((_event,session)=>{if(_event==='SIGNED_OUT')customerSessionEpoch++;renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();loadMaarefJobOrganizations();maybeOpenCustomerDeliveryRating();}else{const jobHost=document.getElementById('jobOrganizationList');if(jobHost)jobHost.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';customerOrgId=null;$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';window.maarefCustomerCity='';drawPlatformAds();}});}
+if(db){const initialCustomerEpoch=customerSessionEpoch;db.auth.getSession().then(({data,error})=>{if(customerSessionEpoch!==initialCustomerEpoch)return;if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();loadMaarefJobOrganizations();loadMyMaarefWorkerRequests();maybeOpenCustomerDeliveryRating();}else{const host=document.getElementById('jobOrganizationList');if(host)host.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';}});db.auth.onAuthStateChange((_event,session)=>{if(_event==='SIGNED_OUT')customerSessionEpoch++;renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();loadMaarefJobOrganizations();maybeOpenCustomerDeliveryRating();}else{const jobHost=document.getElementById('jobOrganizationList');if(jobHost)jobHost.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';customerOrgId=null;$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';window.maarefCustomerCity='';drawPlatformAds();}});}
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
@@ -719,6 +736,36 @@ $('#restaurantMenuList').addEventListener('click',e=>{
 });
 
 let maarefJobOrganizations=[];
+async function loadMyMaarefWorkerRequests(){
+ const host=document.getElementById('myPublicWorkerRequests');if(!host||!db)return;
+ const {data:sessionData}=await db.auth.getSession();if(!sessionData.session){host.innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك المنشورة.</div>';return;}
+ const {data,error}=await db.rpc('list_my_maaref_worker_requests');
+ if(error){host.innerHTML='<div class="notice">خدمة بورصة العمل لم تُفعّل على قاعدة البيانات بعد أو تعذر تحميل طلباتك: '+esc(error.message)+'</div>';return;}
+ const labels={open:'نشط',paused:'متوقف مؤقتًا',closed:'مغلق'};
+ host.innerHTML=(data||[]).map(r=>'<article class="card"><div class="head"><strong>'+esc(r.profession)+'</strong><span class="pill">'+(labels[r.status]||esc(r.status))+'</span></div><p class="muted">📍 '+esc(r.city)+' · '+esc(({full_time:'دوام كامل',daily:'يومية',project:'مشروع',training:'تدريب'})[r.employment_type]||r.employment_type)+'</p><p>الجهات المهتمة: <strong>'+Number(r.interested_count||0).toLocaleString('ar-EG')+'</strong></p><p class="muted">ينتهي: '+esc(new Date(r.expires_at).toLocaleDateString('ar-EG'))+'</p>'+(r.status!=='closed'?'<div class="actions"><button type="button" class="light" data-worker-request-status="'+esc(r.request_id)+'" data-status="'+(r.status==='paused'?'open':'paused')+'">'+(r.status==='paused'?'إعادة التنشيط':'إيقاف مؤقت')+'</button><button type="button" class="light" data-worker-request-status="'+esc(r.request_id)+'" data-status="closed">إغلاق الطلب</button></div>':'')+'</article>').join('')||'<div class="empty">لم تنشر طلب عمل بعد.</div>';
+}
+document.getElementById('publicWorkerRequestForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=document.getElementById('publicWorkerRequestStatus');
+ const {data:sessionData}=await db.auth.getSession();if(!sessionData.session){status.textContent='سجّل الدخول أولًا لنشر طلب عمل.';document.getElementById('account')?.scrollIntoView({behavior:'smooth'});return;}
+ const areas=document.getElementById('publicWorkerAreas').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,30);
+ const skills=document.getElementById('publicWorkerSkills').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,30);
+ const experience=document.getElementById('publicWorkerExperience').value;
+ button.disabled=true;status.textContent='جارٍ نشر طلبك ومطابقته مع الأنشطة المناسبة...';
+ try{
+  const {data,error}=await db.rpc('create_maaref_worker_request',{p_profession:document.getElementById('publicWorkerProfession').value.trim(),p_city:document.getElementById('publicWorkerCity').value.trim(),p_service_areas:areas,p_employment_type:document.getElementById('publicWorkerEmployment').value,p_experience_years:experience===''?null:Number(experience),p_skills:skills,p_availability:document.getElementById('publicWorkerAvailability').value.trim()||null,p_note:document.getElementById('publicWorkerNote').value.trim()||null});
+  if(error)throw error;
+  status.textContent='تم تسجيل طلبك. سيظهر للأنشطة المطابقة التي فعّلت استقبال العاملين، دون كشف بيانات التواصل.';
+  form.reset();await loadMyMaarefWorkerRequests();
+ }catch(error){status.textContent='لم يتم نشر الطلب: '+(error.message||'حدث خطأ غير متوقع.');}
+ finally{button.disabled=false;}
+});
+document.getElementById('myPublicWorkerRequests')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-worker-request-status]');if(!b)return;
+ b.disabled=true;
+ const {data,error}=await db.rpc('set_maaref_worker_request_status',{p_request_id:b.dataset.workerRequestStatus,p_status:b.dataset.status});
+ if(error||!data){document.getElementById('publicWorkerRequestStatus').textContent='تعذر تحديث حالة الطلب: '+(error?.message||'لم يؤكد النظام الحفظ.');b.disabled=false;return;}
+ await loadMyMaarefWorkerRequests();
+});
 async function loadMaarefJobOrganizations(){
  const host=document.getElementById('jobOrganizationList'),select=document.getElementById('jobOrganizationSelect'),status=document.getElementById('jobMarketStatus');
  if(!host||!select)return;
