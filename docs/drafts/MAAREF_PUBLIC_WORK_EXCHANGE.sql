@@ -634,10 +634,11 @@ grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean)
 
 -- REQUIRED BEFORE USE:
 -- 1. Add explicit SQL tests for cross-tenant reads/writes, duplicate responses, withdrawn requests,
---    expired requests, paused requests, and concurrent submissions. Add a partial unique index plus
---    ON CONFLICT handling for one active request per worker/profession/city/employment type.
+--    expired requests, paused requests, and concurrent submissions; verify the active-request
+--    partial unique index and ON CONFLICT behavior under concurrent submissions.
 -- 2. Add notification dispatch only after validating current notification triggers/permissions.
 -- 3. Add audit events and retention/cleanup policy for expired worker requests.
 -- 4. Review array matching, normalization, locale, and query plans against real production data.
--- 5. Revisit this draft's consent function: consent must be coupled to creating/opening a private
---    conversation with both parties; this draft currently records consent only.
+-- 5. Test the consent-to-chat path end to end: only the worker can approve; only approved workers
+--    and authorized organization managers become participants; withdrawal removes provider access;
+--    verify chat listing, message authorization, notifications, and participant cleanup.
