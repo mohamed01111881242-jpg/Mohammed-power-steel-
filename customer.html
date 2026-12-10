@@ -307,6 +307,9 @@ footer{color:#819087}
 .customer-sidebar{box-shadow:12px 0 35px rgba(16,47,36,.08)}
 @media(max-width:700px){.hero{border-radius:20px;padding:23px 19px}.cards{gap:12px}.section{margin-top:24px}}
 
+
+/* Ask Maaref unified request entry */
+.ask-maaref-hub{background:linear-gradient(135deg,#102f25,#176b4a);color:#fff;border-radius:22px;padding:22px;margin:22px 0;box-shadow:0 14px 32px #123b2c20}.ask-maaref-hub h2{margin:0 0 6px;font-size:23px}.ask-maaref-hub p{color:#d9eee2;margin:0 0 14px;font-size:13px}.ask-maaref-form{display:flex;gap:9px;align-items:stretch;background:#fff;padding:8px;border-radius:14px}.ask-maaref-form textarea{flex:1;min-width:0;min-height:54px;resize:vertical;border:0;outline:0;padding:10px;color:#17251e;font:inherit}.ask-maaref-form button{white-space:nowrap;background:#d7ad56;color:#173b2b}.ask-maaref-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ask-maaref-shortcuts a{background:#ffffff18;color:#fff;border:1px solid #ffffff40;border-radius:22px;padding:8px 12px;text-decoration:none;font-size:12px}.ask-maaref-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.ask-maaref-foot small{color:#d9eee2;font-size:11px}@media(max-width:520px){.ask-maaref-hub{padding:17px}.ask-maaref-form{flex-direction:column}.ask-maaref-form button{width:100%}}
 </style><link rel="stylesheet" href="./maaref-analytics-theme.css?v=20261210-1">
 <link rel="stylesheet" href="./maaref-analytics-theme.css">
 </head>
@@ -319,6 +322,7 @@ footer{color:#819087}
 <a href="#restaurantCatalog">🛍️ المنتجات والوجبات</a>
 <a href="#providers">🏢 مقدمو الخدمات</a>
 <a href="#sectors">🧭 الأقسام</a>
+<a href="#askMaarefHub">🤖 اسأل معارف</a>
 <a href="#jobMarket">💼 بورصة فرص العمل</a><a href="#request">📝 اطلب خدمة أو توصيل</a>
 <a href="#temp-bookings">🛵 احجز مندوب مؤقت</a>
 <a href="./bus.html">🚌 الباصات وحجز المقاعد</a>
@@ -337,7 +341,8 @@ footer{color:#819087}
 <div id="platformAdRestaurantList" class="cards" aria-label="إعلانات المطاعم"></div><div id="cuisineFilters" class="sectors"></div>
 <p id="restaurantCartStatus" class="muted">سلة الطعام فارغة.</p>
 <div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل قوائم المطاعم...</div></div>
-</section><section class="section" id="sectors"><h2>تدور على إيه النهارده؟</h2><div class="sectors" id="sectorButtons">
+</section><section class="section ask-maaref-hub" id="askMaarefHub" aria-labelledby="askMaarefTitle"><h2 id="askMaarefTitle">🤖 اسأل معارف… وابدأ من طلب واحد</h2><p>اكتب احتياجك بطريقتك: شغل تدور عليه، صنايعي تحتاجه، توريد، تصنيع أو مشروع. مساعد معارف يساعدك تفهم الخطوة التالية وتوجّه طلبك للمسار المناسب.</p><form class="ask-maaref-form" id="askMaarefHubForm"><textarea id="askMaarefHubInput" maxlength="3000" required placeholder="مثال: أنا فني لحام بدور على شغل في العبور… أو محتاج ورشة تصنع 20 باب حديد."></textarea><button type="submit">اسأل معارف ←</button></form><div class="ask-maaref-shortcuts"><a href="#jobMarket">💼 أدور على فرصة عمل</a><a href="#request">🛠️ أطلب خدمة أو صنايعي</a><a href="#request" data-ask-kind="materials">📦 أطلب توريد خامات</a><a href="#request" data-ask-kind="manufacturing">🏭 أطلب تصنيع</a></div><div class="ask-maaref-foot"><small>المساعد يصنّف ويوجهك؛ لا ينشر طلبًا ولا يكشف بياناتك أو يرسلها لمقدم خدمة دون تأكيدك.</small><small>بورصة العمل مستقلة عن طلبات تنفيذ الخدمات.</small></div></section>
+<section class="section" id="sectors"><h2>تدور على إيه النهارده؟</h2><div class="sectors" id="sectorButtons">
 <div class="sector active" data-sector="all"><span>✨</span><strong>كل الخدمات</strong><small class="muted">كل القطاعات</small></div>
 <div class="sector" data-sector="professional"><span>🧰</span><strong>صنايعي / مهني</strong><small class="muted">تنفيذ وصيانة</small></div>
 <div class="sector" data-sector="workshop"><span>🔧</span><strong>ورشة</strong><small class="muted">تصنيع وتجهيز</small></div>
@@ -791,6 +796,10 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
 });
 
 
+
+// Route the unified Ask Maaref entry into the existing authenticated AI assistant.
+document.getElementById('askMaarefHubForm')?.addEventListener('submit',e=>{e.preventDefault();const message=document.getElementById('askMaarefHubInput')?.value.trim();if(!message)return;const panel=document.getElementById('maarefAiPanel'),input=document.getElementById('maarefAiInput');if(!panel||!input)return;panel.hidden=false;input.value='أريد منك فهم طلبي وتصنيفه داخل منصة معارف. حدّد هل هو فرصة عمل لشخص يبحث عن وظيفة، أم طلب خدمة/تنفيذ، أم توريد/تصنيع/تعاقد. اسألني فقط عن البيانات الناقصة، ثم وضّح لي المسار الصحيح والخطوة التالية. لا تنشر الطلب ولا ترسل بياناتي لأي جهة دون موافقتي الصريحة.\n\nطلبي: '+message;document.getElementById('maarefAiForm')?.requestSubmit();});
+document.querySelectorAll('[data-ask-kind]').forEach(link=>link.addEventListener('click',()=>{const select=document.getElementById('requestKind');if(select)select.value=link.dataset.askKind;}));
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
 <script src="./maaref-notifications.js?v=20261208-2"></script>
 
