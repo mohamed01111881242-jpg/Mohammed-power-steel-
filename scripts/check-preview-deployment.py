@@ -2,12 +2,13 @@ from pathlib import Path
 
 workflow = Path(".github/workflows/deploy-pages.yml").read_text(encoding="utf-8")
 checks = {
-    "uses the existing default-branch dispatchable workflow": "on:\n  workflow_dispatch:" in workflow,
-    "feature deployment requires manual branch selection": "github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'" in workflow,
-    "automatic deployments remain limited to main and integration": "branches: [main, integration/maaref-release]" in workflow,
+    "workflow remains manually dispatchable": "on:\n  workflow_dispatch:" in workflow,
+    "development preview is restricted to the dedicated branch": "github.ref_name == 'feature/maaref-ai-workforce-free'" in workflow,
+    "development branch pushes trigger preview updates": "push:\n    branches:\n      - feature/maaref-ai-workforce-free" in workflow,
+    "release automation remains limited to main and integration": "branches: [main, integration/maaref-release]" in workflow,
     "public root is rebuilt from main": "ref: main" in workflow and "site-source/ _site/" in workflow,
     "existing integration preview is retained": "ref: integration/maaref-release" in workflow and "preview-source/ _site/preview/" in workflow,
-    "feature source is checked out only for manual preview": "path: development-source" in workflow and "development-source/ _site/dev-preview/" in workflow,
+    "feature source is copied only into the isolated development preview": "path: development-source" in workflow and "development-source/ _site/dev-preview/" in workflow,
     "all HTTP methods to Supabase are blocked, including GET": "const isSupabaseRequest = url" in workflow and "if (isSupabaseRequest(url) || !safeMethods.has(method))" in workflow,
     "XHR requests to Supabase are blocked": "__maarefPreviewHost" in workflow and r"supabase\.co" in workflow,
     "Supabase realtime WebSockets are blocked": "new Proxy(NativeWebSocket" in workflow and "قاعدة البيانات معطّلة في المعاينة" in workflow,
