@@ -99,19 +99,36 @@ jobs:
                 const requestUrl = input instanceof Request ? input.url : input;
                 const url = new URL(requestUrl, location.href);
                 const method = String((init && init.method) || (input instanceof Request ? input.method : 'GET')).toUpperCase();
-                if (isSupabaseWrite(url, method)) return Promise.resolve(blockedResponse());
+                if (!safeMethods.has(method) || isSupabaseWrite(url, method)) return Promise.resolve(blockedResponse());
               } catch (_) {}
               return originalFetch(input, init);
             };
-            if (navigator.sendBeacon) {
-              const originalBeacon = navigator.sendBeacon.bind(navigator);
-              navigator.sendBeacon = (url, data) => {
-                try {
-                  if (isSupabaseWrite(new URL(url, location.href), 'POST')) return false;
-                } catch (_) {}
-                return originalBeacon(url, data);
-              };
-            }
+            if (navigator.sendBeacon) navigator.sendBeacon = () => false;
+            document.addEventListener('submit', event => {
+              const form = event.target;
+              if (form && String(form.method || 'GET').toUpperCase() !== 'GET') {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }
+            }, true);
+            const xhrOpen = XMLHttpRequest.prototype.open;
+            const xhrSend = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function(method, url, ...args) {
+              this.__maarefPreviewMethod = String(method || 'GET').toUpperCase();
+              return xhrOpen.call(this, method, url, ...args);
+            };
+            XMLHttpRequest.prototype.send = function(...args) {
+              if (!safeMethods.has(this.__maarefPreviewMethod || 'GET')) {
+                queueMicrotask(() => {
+                  try {
+                    this.dispatchEvent(new Event('error'));
+                    this.dispatchEvent(new Event('loadend'));
+                  } catch (_) {}
+                });
+                return;
+              }
+              return xhrSend.apply(this, args);
+            };
             const showBanner = () => {
               if (!document.body || document.getElementById('maaref-dev-preview-banner')) return;
               const banner = document.createElement('div');
