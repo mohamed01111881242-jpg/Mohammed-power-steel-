@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -145,6 +145,16 @@ jobs:
           <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./preview/bus.html"><title>معاينة الباص - معارف</title></head><body><p>جاري فتح معاينة الباص… <a href="./preview/bus.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p></body></html>
           HTML
 
+      - name: Verify development preview is read-only
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'
+        run: |
+          test -f _site/index.html
+          test -f _site/preview/customer.html
+          test -f _site/dev-preview/customer.html
+          grep -q 'MAAREF_READ_ONLY_PREVIEW' _site/dev-preview/customer.html
+          grep -q 'noindex,nofollow,noarchive' _site/dev-preview/customer.html
+          ! grep -q 'MAAREF_READ_ONLY_PREVIEW' _site/customer.html
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
@@ -159,16 +169,6 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
-
-      - name: Verify development preview is read-only
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'
-        run: |
-          test -f _site/index.html
-          test -f _site/preview/customer.html
-          test -f _site/dev-preview/customer.html
-          grep -q 'MAAREF_READ_ONLY_PREVIEW' _site/dev-preview/customer.html
-          grep -q 'noindex,nofollow,noarchive' _site/dev-preview/customer.html
-          ! grep -q 'MAAREF_READ_ONLY_PREVIEW' _site/customer.html
 
       - name: Publish Maaref preview link
         if: success()
