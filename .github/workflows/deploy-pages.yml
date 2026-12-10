@@ -2,6 +2,9 @@ name: Deploy Arabic platform to GitHub Pages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/maaref-ai-workforce-free
   workflow_run:
     workflows: ["Validate Maaref web JavaScript"]
     types: [completed]
@@ -20,7 +23,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free')
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || ((github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref_name == 'feature/maaref-ai-workforce-free')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -39,7 +42,7 @@ jobs:
           path: preview-source
 
       - name: Check out development branch for manually requested preview
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref_name == 'feature/maaref-ai-workforce-free'
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
@@ -178,7 +181,7 @@ jobs:
           HTML
 
       - name: Verify development preview is read-only
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref_name == 'feature/maaref-ai-workforce-free'
         run: |
           test -f _site/index.html
           test -f _site/preview/customer.html
