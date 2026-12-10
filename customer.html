@@ -319,7 +319,7 @@ footer{color:#819087}
 <a href="#restaurantCatalog">🛍️ المنتجات والوجبات</a>
 <a href="#providers">🏢 مقدمو الخدمات</a>
 <a href="#sectors">🧭 الأقسام</a>
-<a href="#request">📝 اطلب خدمة أو توصيل</a>
+<a href="#jobMarket">💼 بورصة فرص العمل</a><a href="#request">📝 اطلب خدمة أو توصيل</a>
 <a href="#temp-bookings">🛵 احجز مندوب مؤقت</a>
 <a href="./bus.html">🚌 الباصات وحجز المقاعد</a>
 <a href="#customerInsights">📊 طلباتي</a>
@@ -351,6 +351,24 @@ footer{color:#819087}
 <section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
 <section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div></section>
+<section class="section" id="jobMarket">
+<h2>💼 بورصة فرص العمل والانضمام للأنشطة</h2>
+<div class="formbox">
+<p class="muted">ابحث عن ورش وشركات تستقبل طلبات الانضمام. بياناتك لا تظهر في الدليل العام؛ تصل فقط للجهة التي تختار التقديم إليها.</p>
+<div id="jobMarketStatus" class="notice">جارٍ تحميل الجهات التي تستقبل طلبات الانضمام...</div>
+<div id="jobOrganizationList" class="cards"><div class="empty">جارٍ تحميل الفرص...</div></div>
+<form id="jobApplicationForm" class="formgrid">
+<div class="field full"><label for="jobOrganizationSelect">الجهة التي تريد الانضمام إليها</label><select id="jobOrganizationSelect" required><option value="">اختر ورشة أو شركة</option></select></div>
+<div class="field"><label for="jobApplicantName">اسمك</label><input id="jobApplicantName" maxlength="120" required placeholder="الاسم بالكامل"></div>
+<div class="field"><label for="jobApplicantPhone">رقم تواصل (اختياري)</label><input id="jobApplicantPhone" type="tel" maxlength="30" placeholder="رقم الهاتف"></div>
+<div class="field"><label for="jobTitleWanted">المهنة أو الوظيفة</label><input id="jobTitleWanted" maxlength="120" required placeholder="مثال: فني لحام، حداد، سائق"></div>
+<div class="field"><label for="jobExperience">سنوات الخبرة</label><input id="jobExperience" type="number" min="0" max="60" step="0.5" placeholder="مثال: 3"></div>
+<div class="field full"><label for="jobSkills">المهارات</label><input id="jobSkills" maxlength="500" placeholder="لحام كهرباء، تقطيع، تركيب..."></div>
+<div class="field full"><label for="jobApplicantNote">نبذة عنك ونوع العمل المطلوب</label><textarea id="jobApplicantNote" maxlength="1200" rows="3" placeholder="دوام كامل، يومية، مشروع، تدريب... ومواعيد تفرغك"></textarea></div>
+<div class="field full"><button type="submit">إرسال طلب الانضمام</button></div>
+</form>
+<div id="jobApplicationStatus" class="muted" aria-live="polite"></div>
+</div></section>
 <section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
 <div id="platformAdRequestList" class="cards" aria-label="إعلانات الطلبات"></div><form id="requestForm" class="formgrid">
 <div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="food_order">طلب وجبة من مطعم</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
@@ -695,6 +713,42 @@ $('#restaurantMenuList').addEventListener('click',e=>{
  $('#request').scrollIntoView({behavior:'smooth'});
 });
 
+let maarefJobOrganizations=[];
+async function loadMaarefJobOrganizations(){
+ const host=document.getElementById('jobOrganizationList'),select=document.getElementById('jobOrganizationSelect'),status=document.getElementById('jobMarketStatus');
+ if(!host||!select)return;
+ if(!db){host.innerHTML='<div class="empty">الاتصال بالمنصة غير متاح حاليًا.</div>';return;}
+ const {data,error}=await db.rpc('list_open_job_organizations');
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل فرص الانضمام: '+esc(error.message)+'</div>';if(status)status.textContent='تعذر تحديث قائمة الجهات.';return;}
+ maarefJobOrganizations=data||[];
+ select.innerHTML='<option value="">اختر ورشة أو شركة</option>'+maarefJobOrganizations.map(o=>'<option value="'+esc(o.organization_id)+'">'+esc(o.organization_name)+' — '+esc(o.city||'الموقع غير محدد')+'</option>').join('');
+ host.innerHTML=maarefJobOrganizations.map(o=>{
+  const applied=o.application_id?'<span class="pill">'+esc(({pending:'طلبك قيد المراجعة',waitlisted:'طلبك في قائمة الانتظار',accepted:'تم قبولك',rejected:'تم الرد على طلبك',withdrawn:'طلب مسحوب'})[o.application_status]||'لديك طلب سابق')+'</span>':'<span class="pill">يستقبل طلبات الانضمام</span>';
+  return '<article class="card"><div class="head"><strong>'+esc(o.organization_name)+'</strong>'+applied+'</div><p class="muted">'+esc(o.account_type||'نشاط')+' · 📍 '+esc(o.city||'الموقع غير محدد')+'</p><p>'+esc(o.description||'جهة مسجلة على منصة معارف.')+'</p><p class="muted">'+(o.is_verified?'✓ جهة موثقة':'جهة غير موثقة حتى الآن')+'</p><button type="button" data-select-job-org="'+esc(o.organization_id)+'" '+(o.application_id?'class="light"':'')+'>'+(o.application_id?'عرض/تحديث بيانات التقديم':'اختيار للتقديم')+'</button></article>';
+ }).join('')||'<div class="empty">لا توجد حاليًا ورش أو شركات منشورة تستقبل طلبات الانضمام. جرّب لاحقًا؛ لن نعرض فرصًا وهمية.</div>';
+ if(status)status.textContent=maarefJobOrganizations.length?'تم تحميل '+maarefJobOrganizations.length+' جهة تستقبل طلبات الانضمام.':'لا توجد جهات متاحة حاليًا.';
+}
+document.getElementById('jobOrganizationList')?.addEventListener('click',e=>{
+ const b=e.target.closest('[data-select-job-org]');if(!b)return;
+ const select=document.getElementById('jobOrganizationSelect');if(select)select.value=b.dataset.selectJobOrg;
+ document.getElementById('jobApplicationForm')?.scrollIntoView({behavior:'smooth',block:'center'});
+});
+document.getElementById('jobApplicationForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const status=document.getElementById('jobApplicationStatus'),button=e.target.querySelector('button[type="submit"]');
+ if(!user){status.textContent='سجّل الدخول أولًا من قسم حساب العميل لإرسال طلب الانضمام.';document.getElementById('account')?.scrollIntoView({behavior:'smooth'});return;}
+ const organizationId=document.getElementById('jobOrganizationSelect').value;
+ if(!organizationId){status.textContent='اختر الجهة التي تريد الانضمام إليها أولًا.';return;}
+ const experience=document.getElementById('jobExperience').value;
+ const skills=document.getElementById('jobSkills').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
+ button.disabled=true;status.textContent='جارٍ إرسال طلبك بشكل آمن...';
+ try{
+  const {data,error}=await db.rpc('submit_organization_job_application',{p_organization_id:organizationId,p_job_title:document.getElementById('jobTitleWanted').value.trim(),p_applicant_name:document.getElementById('jobApplicantName').value.trim(),p_applicant_phone:document.getElementById('jobApplicantPhone').value.trim()||null,p_applicant_note:document.getElementById('jobApplicantNote').value.trim()||null,p_experience_years:experience===''?null:Number(experience),p_skills:skills});
+  if(error)throw error;
+  status.textContent='تم إرسال طلب الانضمام بنجاح. ستصلك رسالة عند رد الجهة، ويمكنك متابعة الحالة من هذه الصفحة.';
+  await loadMaarefJobOrganizations();
+ }catch(error){status.textContent='لم يتم إرسال الطلب: '+(error.message||'حدث خطأ غير متوقع.');}
+ finally{button.disabled=false;}
+});
 loadProviders();
 loadMarketplaceProducts();
 if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)loadCustomerOffers();}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerReport();}}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();}).subscribe();}
