@@ -44,7 +44,7 @@ assert "private.has_org_role" in sql, "Organization role check is missing"
 assert "'worker_organization'" in sql, "Worker conversation type is missing"
 assert "'worker','provider'" in re.sub(r"\s+", "", sql), "Worker/provider participant roles are missing"
 assert "maaref_worker_exchange_conversation_unique" in sql, "Unique worker chat index is missing"
-assert "worker_contact_approved" in sql, "Explicit worker consent state is missing"
+assert "worker_contact_approved" in sql and "worker_contact_declined" in sql, "Explicit worker consent/decline state is missing"
 assert "'system'" in sql and "'work_exchange'" not in sql, "Unsupported notification category found"
 assert not re.search(r"worker_user_id\s*,\s*(?:phone|email)|returns\s+table\([^)]*(?:phone|email)", sql, re.I), \
     "A provider-facing result appears to expose worker contact details"
@@ -77,6 +77,8 @@ exchange_ui_rpcs = {
 assert exchange_ui_rpcs <= ui_rpcs, \
     f"UI RPC calls missing: {sorted(exchange_ui_rpcs-ui_rpcs)}"
 assert "worker_organization:'العامل ↔ جهة العمل'" in chat, "Chat UI label is missing"
+assert "رفض التواصل</button>" in customer and "سحب موافقة التواصل" in customer, \
+    "Worker decline or consent revocation controls are missing"
 
 print("Public work exchange static contracts: OK")
 print("SQL is still a DRAFT; this check does not deploy or validate PostgreSQL execution.")
