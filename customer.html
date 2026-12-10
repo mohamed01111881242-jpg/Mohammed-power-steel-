@@ -742,7 +742,7 @@ async function loadMyMaarefWorkerRequests(){
  const {data,error}=await db.rpc('list_my_maaref_worker_requests');
  if(error){host.innerHTML='<div class="notice">خدمة بورصة العمل لم تُفعّل على قاعدة البيانات بعد أو تعذر تحميل طلباتك: '+esc(error.message)+'</div>';return;}
  const labels={open:'نشط',paused:'متوقف مؤقتًا',closed:'مغلق'};
- host.innerHTML=(data||[]).map(r=>'<article class="card"><div class="head"><strong>'+esc(r.profession)+'</strong><span class="pill">'+(labels[r.status]||esc(r.status))+'</span></div><p class="muted">📍 '+esc(r.city)+' · '+esc(({full_time:'دوام كامل',daily:'يومية',project:'مشروع',training:'تدريب'})[r.employment_type]||r.employment_type)+'</p><p>الجهات المهتمة: <strong>'+Number(r.interested_count||0).toLocaleString('ar-EG')+'</strong></p><p class="muted">ينتهي: '+esc(new Date(r.expires_at).toLocaleDateString('ar-EG'))+'</p>'+(r.status!=='closed'?'<div class="actions"><button type="button" class="light" data-worker-request-status="'+esc(r.request_id)+'" data-status="'+(r.status==='paused'?'open':'paused')+'">'+(r.status==='paused'?'إعادة التنشيط':'إيقاف مؤقت')+'</button><button type="button" class="light" data-worker-request-status="'+esc(r.request_id)+'" data-status="closed">إغلاق الطلب</button></div>':'')+'</article>').join('')||'<div class="empty">لم تنشر طلب عمل بعد.</div>';
+ host.innerHTML=(data||[]).map(r=>'<article class="card"><div class="head"><strong>'+esc(r.profession)+'</strong><span class="pill">'+(labels[r.status]||esc(r.status))+'</span></div><p class="muted">📍 '+esc(r.city)+' · '+esc(({full_time:'دوام كامل',daily:'يومية',project:'مشروع',training:'تدريب'})[r.employment_type]||r.employment_type)+'</p><p>الجهات المهتمة: <strong>'+Number(r.interested_count||0).toLocaleString('ar-EG')+'</strong></p><button type="button" class="light" data-load-worker-responses="'+esc(r.request_id)+'">عرض الجهات المهتمة والردود</button><div id="workerResponses-'+esc(r.request_id)+'" class="list"></div><p class="muted">ينتهي: '+esc(new Date(r.expires_at).toLocaleDateString('ar-EG'))+'</p>'+(r.status!=='closed'?'<div class="actions"><button type="button" class="light" data-worker-request-status="'+esc(r.request_id)+'" data-status="'+(r.status==='paused'?'open':'paused')+'">'+(r.status==='paused'?'إعادة التنشيط':'إيقاف مؤقت')+'</button><button type="button" class="light" data-worker-request-status="'+esc(r.request_id)+'" data-status="closed">إغلاق الطلب</button></div>':'')+'</article>').join('')||'<div class="empty">لم تنشر طلب عمل بعد.</div>';
 }
 document.getElementById('publicWorkerRequestForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),status=document.getElementById('publicWorkerRequestStatus');
@@ -765,6 +765,26 @@ document.getElementById('myPublicWorkerRequests')?.addEventListener('click',asyn
  const {data,error}=await db.rpc('set_maaref_worker_request_status',{p_request_id:b.dataset.workerRequestStatus,p_status:b.dataset.status});
  if(error||!data){document.getElementById('publicWorkerRequestStatus').textContent='تعذر تحديث حالة الطلب: '+(error?.message||'لم يؤكد النظام الحفظ.');b.disabled=false;return;}
  await loadMyMaarefWorkerRequests();
+});
+document.getElementById('myPublicWorkerRequests')?.addEventListener('click',async e=>{
+ const listButton=e.target.closest('[data-load-worker-responses]');
+ if(listButton){
+  const host=document.getElementById('workerResponses-'+listButton.dataset.loadWorkerResponses);if(!host)return;
+  host.innerHTML='<div class="empty">جارٍ تحميل الردود...</div>';
+  const {data,error}=await db.rpc('list_my_maaref_worker_request_responses',{p_request_id:listButton.dataset.loadWorkerResponses});
+  if(error){host.innerHTML='<div class="notice">تعذر تحميل الردود: '+esc(error.message)+'</div>';return;}
+  const labels={interested:'مهتم بطلبك',invited:'أرسل دعوة',declined:'غير متاح'};
+  host.innerHTML=(data||[]).map(x=>'<article class="card"><div class="head"><strong>'+esc(x.organization_name)+'</strong><span class="pill">'+(labels[x.status]||esc(x.status))+'</span></div><p>'+esc(x.organization_note||'لم تضف الجهة ملاحظة.')+'</p><p class="muted">'+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p>'+(x.worker_contact_approved?'<span class="pill">تمت الموافقة على التواصل</span>':(x.status==='interested'||x.status==='invited'?'<button type="button" data-worker-contact-consent="'+esc(x.response_id)+'">موافقة وفتح محادثة</button>':''))+'</article>').join('')||'<div class="empty">لا توجد ردود من الجهات حتى الآن.</div>';
+  return;
+ }
+ const consent=e.target.closest('[data-worker-contact-consent]');if(!consent)return;
+ if(!confirm('بموافقتك ستُفتح محادثة خاصة داخل معارف بينك وبين الجهة. لن يُكشف رقم هاتفك أو بريدك تلقائيًا. هل توافق؟'))return;
+ consent.disabled=true;consent.textContent='جارٍ فتح المحادثة...';
+ const {data,error}=await db.rpc('set_maaref_worker_contact_consent',{p_response_id:consent.dataset.workerContactConsent,p_approved:true});
+ if(error||!data){alert('تعذر فتح المحادثة: '+(error?.message||'لم يُرجع النظام رقم المحادثة.'));consent.disabled=false;consent.textContent='موافقة وفتح محادثة';return;}
+ document.getElementById('publicWorkerRequestStatus').textContent='تمت الموافقة وفتح محادثة آمنة داخل معارف. افتح المحادثات لمتابعة التواصل.';
+ document.getElementById('maarefChatLauncher')?.click();
+ const card=consent.closest('.card');if(card)card.innerHTML+='<p class="pill">تم فتح المحادثة بنجاح</p>';
 });
 async function loadMaarefJobOrganizations(){
  const host=document.getElementById('jobOrganizationList'),select=document.getElementById('jobOrganizationSelect'),status=document.getElementById('jobMarketStatus');
