@@ -20,14 +20,17 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out production root source from main
         uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site-source
 
       - name: Check out latest integration preview
         uses: actions/checkout@v4
@@ -35,12 +38,104 @@ jobs:
           ref: integration/maaref-release
           path: preview-source
 
+      - name: Check out development branch for manually requested preview
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          path: development-source
+
       - name: Prepare complete site
         run: |
           mkdir -p _site
           mkdir -p _site/preview
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' preview-source/ _site/preview/
-          rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' ./ _site/
+          rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='development-source' --exclude='site-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' site-source/ _site/
+          if [[ -d development-source ]]; then
+            mkdir -p _site/dev-preview
+            rsync -av --exclude='.git' --exclude='.github' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' development-source/ _site/dev-preview/
+            cat > _site/dev-preview/index.html <<'HTML'
+          <!doctype html>
+          <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./customer.html"><title>معاينة تطوير معارف</title></head><body><p>جاري فتح معاينة تطوير معارف… <a href="./customer.html">واجهة العميل</a></p></body></html>
+          HTML
+            cat > _site/dev-preview/preview-info.txt <<'INFO'
+          MAAREF DEVELOPMENT PREVIEW
+          Source branch: feature/maaref-ai-workforce-free
+          Mode: read-only. Authentication and non-read Supabase requests are blocked.
+          Do not enter real credentials or submit real customer/provider operations.
+          INFO
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root = Path("_site/dev-preview")
+          guard = r"""
+          <meta name="robots" content="noindex,nofollow,noarchive">
+          <style id="maaref-dev-preview-style">
+          #maaref-dev-preview-banner{position:sticky;top:0;z-index:2147483647;background:#7c2d12;color:#fff;padding:10px 14px;text-align:center;font:700 13px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0003}
+          </style>
+          <script id="maaref-dev-preview-guard">
+          (() => {
+            'use strict';
+            const authKey = key => /^sb-/.test(String(key));
+            const keyPrefix = '__maaref_dev_preview__:';
+            for (const method of ['getItem','setItem','removeItem']) {
+              const original = Storage.prototype[method];
+              Storage.prototype[method] = function(key, ...args) {
+                const value = String(key);
+                return original.call(this, authKey(value) ? keyPrefix + value : value, ...args);
+              };
+            }
+            const safeMethods = new Set(['GET','HEAD','OPTIONS']);
+            const blockedResponse = () => new Response(
+              JSON.stringify({code:'MAAREF_READ_ONLY_PREVIEW',message:'النسخة التجريبية للعرض فقط؛ عمليات الدخول والكتابة معطلة لحماية بيانات الإنتاج.'}),
+              {status:503,headers:{'content-type':'application/json; charset=utf-8'}}
+            );
+            const isSupabaseWrite = (url, method) =>
+              /(^|\.)supabase\.co$/i.test(url.hostname) && !safeMethods.has(method);
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = (input, init) => {
+              try {
+                const requestUrl = input instanceof Request ? input.url : input;
+                const url = new URL(requestUrl, location.href);
+                const method = String((init && init.method) || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+                if (isSupabaseWrite(url, method)) return Promise.resolve(blockedResponse());
+              } catch (_) {}
+              return originalFetch(input, init);
+            };
+            if (navigator.sendBeacon) {
+              const originalBeacon = navigator.sendBeacon.bind(navigator);
+              navigator.sendBeacon = (url, data) => {
+                try {
+                  if (isSupabaseWrite(new URL(url, location.href), 'POST')) return false;
+                } catch (_) {}
+                return originalBeacon(url, data);
+              };
+            }
+            const showBanner = () => {
+              if (!document.body || document.getElementById('maaref-dev-preview-banner')) return;
+              const banner = document.createElement('div');
+              banner.id = 'maaref-dev-preview-banner';
+              banner.textContent = 'معاينة تطويرية للعرض فقط — تسجيل الدخول وإرسال الطلبات والكتابة معطّلة. لا تدخل بيانات حقيقية.';
+              document.body.prepend(banner);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showBanner, {once:true});
+            else showBanner();
+          })();
+          </script>
+          """
+          count = 0
+          for page in root.rglob("*.html"):
+            source = page.read_text(encoding="utf-8")
+            updated, hits = re.subn(r"(<head\b[^>]*>)", lambda m: m.group(1) + guard, source, count=1, flags=re.I)
+            if hits:
+              page.write_text(updated, encoding="utf-8")
+              count += 1
+          if count < 5:
+            raise SystemExit(f"Expected to guard at least five HTML pages, guarded {count}.")
+          print(f"Read-only preview guard injected into {count} HTML pages.")
+          PY
+          fi
           cat > _site/customer-preview.html <<'HTML'
           <!doctype html>
           <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./preview/customer.html"><title>معاينة واجهة العميل - معارف</title></head><body><p>جاري فتح معاينة معارف… <a href="./preview/customer.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p></body></html>
@@ -65,11 +160,31 @@ jobs:
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
 
+      - name: Verify development preview is read-only
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'
+        run: |
+          test -f _site/index.html
+          test -f _site/preview/customer.html
+          test -f _site/dev-preview/customer.html
+          grep -q 'MAAREF_READ_ONLY_PREVIEW' _site/dev-preview/customer.html
+          grep -q 'noindex,nofollow,noarchive' _site/dev-preview/customer.html
+          ! grep -q 'MAAREF_READ_ONLY_PREVIEW' _site/customer.html
+
       - name: Publish Maaref preview link
         if: success()
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          SOURCE_SHA: ${{ github.sha }}
         run: |
           echo "### Maaref preview is ready" >> "$GITHUB_STEP_SUMMARY"
           echo "[Customer preview](${PAGE_URL}preview/customer.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Bus preview](${PAGE_URL}preview/bus.html)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f _site/dev-preview/customer.html ]]; then
+            echo "[Development customer preview](${PAGE_URL}dev-preview/customer.html)" >> "$GITHUB_STEP_SUMMARY"
+            echo "[Development provider preview](${PAGE_URL}dev-preview/provider.html)" >> "$GITHUB_STEP_SUMMARY"
+            echo "[Development owner preview](${PAGE_URL}dev-preview/admin.html)" >> "$GITHUB_STEP_SUMMARY"
+            echo "[Development courier preview](${PAGE_URL}dev-preview/courier.html)" >> "$GITHUB_STEP_SUMMARY"
+            echo "[Development bus preview](${PAGE_URL}dev-preview/bus.html)" >> "$GITHUB_STEP_SUMMARY"
+            echo "Source commit: ${SOURCE_SHA}" >> "$GITHUB_STEP_SUMMARY"
+            echo "Development preview is read-only; Supabase writes/auth are blocked." >> "$GITHUB_STEP_SUMMARY"
+          fi
