@@ -867,7 +867,7 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
 // Route the unified Ask Maaref entry into the existing authenticated AI assistant.
 document.getElementById('askMaarefHubForm')?.addEventListener('submit',e=>{e.preventDefault();const message=document.getElementById('askMaarefHubInput')?.value.trim();if(!message)return;const panel=document.getElementById('maarefAiPanel'),input=document.getElementById('maarefAiInput');if(!panel||!input)return;panel.hidden=false;input.value='أريد منك فهم طلبي وتصنيفه داخل منصة معارف. حدّد هل هو فرصة عمل لشخص يبحث عن وظيفة، أم طلب خدمة/تنفيذ، أم توريد/تصنيع/تعاقد. اسألني فقط عن البيانات الناقصة، ثم وضّح لي المسار الصحيح والخطوة التالية. لا تنشر الطلب ولا ترسل بياناتي لأي جهة دون موافقتي الصريحة.\n\nطلبي: '+message;document.getElementById('maarefAiForm')?.requestSubmit();});
 document.querySelectorAll('[data-ask-kind]').forEach(link=>link.addEventListener('click',()=>{const select=document.getElementById('requestKind');if(select)select.value=link.dataset.askKind;}));
-</script><script src="./maaref-chat.js?v=20261201-1"></script>
+</script><script src="./maaref-chat.js?v=20261210-2"></script>
 <script src="./maaref-notifications.js?v=20261208-2"></script>
 
 <script>window.MAAREF_TEMP_DB=db;</script>
