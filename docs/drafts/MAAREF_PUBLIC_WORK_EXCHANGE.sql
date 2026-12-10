@@ -325,7 +325,7 @@ create or replace function public.list_matching_maaref_worker_requests(p_organiz
 returns table(
   request_id uuid, profession text, city text, service_areas text[],
   employment_type text, experience_years numeric, skills text[],
-  availability text, note text, created_at timestamptz,
+  availability text, created_at timestamptz,
   response_id uuid, response_status text
 )
 language plpgsql
@@ -340,7 +340,7 @@ begin
   end if;
   return query
   select r.id,r.profession,r.city,r.service_areas,r.employment_type,
-    r.experience_years,r.skills,r.availability,r.note,r.created_at,
+    r.experience_years,r.skills,r.availability,r.created_at,
     x.id,x.status
   from public.maaref_worker_requests r
   join public.organization_worker_preferences p
