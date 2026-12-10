@@ -1,9 +1,8 @@
 from pathlib import Path
-import re
 
 workflow = Path(".github/workflows/deploy-pages.yml").read_text(encoding="utf-8")
 checks = {
-    "uses the existing default-branch dispatchable workflow": bool(re.search(r"(?m)^on:\\s*\\n\\s+workflow_dispatch:", workflow)),
+    "uses the existing default-branch dispatchable workflow": "on:\\n  workflow_dispatch:" in workflow,
     "feature deployment requires manual branch selection": "github.event_name == 'workflow_dispatch' && github.ref_name == 'feature/maaref-ai-workforce-free'" in workflow,
     "automatic deployments remain limited to main and integration": "branches: [main, integration/maaref-release]" in workflow,
     "public root is rebuilt from main": "ref: main" in workflow and "site-source/ _site/" in workflow,
