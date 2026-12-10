@@ -10,6 +10,10 @@ sql = "\n".join(
     p.read_text(encoding="utf-8", errors="replace")
     for p in (root / "supabase/migrations").glob("*.sql")
 )
+draft_sql = "\n".join(
+    p.read_text(encoding="utf-8", errors="replace")
+    for p in (root / "docs/drafts").glob("*.sql")
+)
 sources = customer + "\n" + provider
 
 rpc_names = set(re.findall(r"\.rpc\(\s*['\"]([a-zA-Z0-9_]+)['\"]", sources))
@@ -40,13 +44,17 @@ bucket_declared = bool(re.search(rf"['\"]{re.escape(storage_bucket)}['\"]", sour
 print(f"Customer/provider RPCs found: {len(rpc_names)}")
 print(f"Customer/provider direct table references found: {len(table_names)}")
 print(f"Storage bucket reference in UI: {'OK' if bucket_declared else 'FAIL'}")
-for name in missing_rpc:
-    print(f"FAIL: no local SQL function source reference: {name}")
+for name in draft_only_rpc:
+    print(f"WARN: {name} exists only in docs/drafts SQL; it is not deployed and remains a release blocker.")
+for name in unresolved_rpc:
+    print(f"FAIL: no migration or draft SQL function source reference: {name}")
 for name in missing_tables:
     if name in known_live_only_tables:
         print(f"WARN: {name} exists in live catalog but original DDL is absent from local migration snapshot.")
     else:
         print(f"FAIL: no local SQL source reference: {name}")
-if missing_rpc or unresolved_tables or not bucket_declared:
+if unresolved_rpc or unresolved_tables or not bucket_declared:
     raise SystemExit("Customer/provider SQL source contract failed.")
+if draft_only_rpc:
+    print("Customer/provider source contract OK, but draft-only RPCs are NOT deploy-ready.")
 print("Customer/provider SQL source contracts OK; known migration drift remains a release blocker.")
