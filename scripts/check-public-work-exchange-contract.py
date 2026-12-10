@@ -45,9 +45,9 @@ assert "'worker_organization'" in sql, "Worker conversation type is missing"
 assert "'worker','provider'" in re.sub(r"\s+", "", sql), "Worker/provider participant roles are missing"
 assert "maaref_worker_exchange_conversation_unique" in sql, "Unique worker chat index is missing"
 assert "worker_contact_approved" in sql and "worker_contact_declined" in sql, "Explicit worker consent/decline state is missing"
-assert re.search(r"revoke\\s+all\\s+on\\s+function\\s+public\\.list_my_maaref_conversations\\(\\)\\s+from\\s+public,\\s*anon", sql, re.I), \
+assert re.search(r"revoke\s+all\s+on\s+function\s+public\.list_my_maaref_conversations\(\)\s+from\s+public,\s*anon", sql, re.I), \
     "Privileged conversation-list RPC is not revoked from PUBLIC/anon"
-assert re.search(r"grant\\s+execute\\s+on\\s+function\\s+public\\.list_my_maaref_conversations\\(\\)\\s+to\\s+authenticated", sql, re.I), \
+assert re.search(r"grant\s+execute\s+on\s+function\s+public\.list_my_maaref_conversations\(\)\s+to\s+authenticated", sql, re.I), \
     "Privileged conversation-list RPC is not explicitly granted to authenticated"
 assert "'system'" in sql and "'work_exchange'" not in sql, "Unsupported notification category found"
 assert not re.search(r"worker_user_id\s*,\s*(?:phone|email)|returns\s+table\([^)]*(?:phone|email)", sql, re.I), \
