@@ -32,8 +32,13 @@ known_live_only_tables = {
 
 missing_rpc = sorted(
     name for name in rpc_names
-    if not re.search(rf"\bfunction\b[\s\S]{{0,100}}?\b{re.escape(name)}\s*\(", sql, re.I)
+    if not re.search(rf"\\bfunction\\b[\\s\\S]{{0,100}}?\\b{re.escape(name)}\\s*\\(", sql, re.I)
 )
+draft_only_rpc = sorted(
+    name for name in missing_rpc
+    if re.search(rf"\\bfunction\\b[\\s\\S]{{0,100}}?\\b{re.escape(name)}\\s*\\(", draft_sql, re.I)
+)
+unresolved_rpc = sorted(set(missing_rpc) - set(draft_only_rpc))
 missing_tables = sorted(
     name for name in table_names
     if not re.search(rf"\b{re.escape(name)}\b", sql, re.I)
