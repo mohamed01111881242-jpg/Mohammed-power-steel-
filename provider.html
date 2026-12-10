@@ -189,7 +189,22 @@ footer{color:#819087}
 </section>
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="opportunities">اكتشف فرص نشاطك</button><button class="light" data-go="requests">كل الطلبات المطابقة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
-<section class="page" id="opportunities"><div class="delivery-hero"><div><span class="delivery-eyebrow">MAAREF · BUSINESS OPPORTUNITIES</span><h2>فرص تناسب نشاطك</h2><p>طلبات مفتوحة رشّحها نظام المطابقة حسب تخصص نشاطك ومدينته ومناطق خدمته.</p></div><button class="light" type="button" id="refreshOpportunities">↻ تحديث الفرص</button></div><div class="delivery-kpis"><div><small>إجمالي الفرص المطابقة</small><strong id="opportunityTotal">0</strong></div><div><small>داخل مناطق خدمتك</small><strong id="opportunityArea">0</strong></div><div><small>في نفس المدينة</small><strong id="opportunityCity">0</strong></div><div><small>مطابقة التخصص</small><strong id="opportunitySpecialty">0</strong></div></div><div class="card"><strong>كيف اختيرت هذه الفرص؟</strong><p class="muted">يعرض معارف الطلبات التي أعادها محرك المطابقة الحالي لنشاطك. يظهر سبب الترشيح بوضوح. لا يتم إرسال عرض أو التواصل مع العميل تلقائيًا؛ أنت صاحب قرار التقديم.</p></div><div id="providerOpportunities" class="list"><div class="empty">جارٍ تحميل الفرص بعد اختيار النشاط.</div></div>
+<section class="page" id="opportunities"><div class="delivery-hero"><div><span class="delivery-eyebrow">MAAREF · BUSINESS OPPORTUNITIES</span><h2>فرص تناسب نشاطك</h2><p>طلبات مفتوحة رشّحها نظام المطابقة حسب تخصص نشاطك ومدينته ومناطق خدمته.</p></div><button class="light" type="button" id="refreshOpportunities">↻ تحديث الفرص</button></div><div class="delivery-kpis"><div><small>إجمالي الفرص المطابقة</small><strong id="opportunityTotal">0</strong></div><div><small>داخل مناطق خدمتك</small><strong id="opportunityArea">0</strong></div><div><small>في نفس المدينة</small><strong id="opportunityCity">0</strong></div><div><small>مطابقة التخصص</small><strong id="opportunitySpecialty">0</strong></div></div><div class="card" id="publicWorkerExchangeProvider">
+ <div class="head"><h3>🎯 استقبال العاملين من بورصة معارف</h3><span class="pill">اختياري وتحت تحكمك</span></div>
+ <p class="muted">فعّل استقبال طلبات العمل وحدد المهن والمناطق وأنواع العمل. لن تظهر لك بيانات اتصال العامل؛ يمكنك إبداء الاهتمام أو إرسال دعوة، ثم يقرر العامل الموافقة على فتح محادثة.</p>
+ <div class="formgrid">
+  <div class="field"><label for="workerExchangeOrg">النشاط الذي سيستقبل الطلبات</label><select id="workerExchangeOrg"></select></div>
+  <div class="field"><label><input id="workerExchangeAccepting" type="checkbox"> أستقبل طلبات العاملين حاليًا</label></div>
+  <div class="field full"><label for="workerExchangeProfessions">المهن والتخصصات (افصل بينها بفاصلة)</label><input id="workerExchangeProfessions" maxlength="1000" placeholder="حداد، فني لحام، عامل تجميع"></div>
+  <div class="field full"><label for="workerExchangeAreas">المدن ومناطق الخدمة (افصل بينها بفاصلة)</label><input id="workerExchangeAreas" maxlength="1000" placeholder="العبور، الشروق، القاهرة"></div>
+  <div class="field full"><label>أنواع العمل المقبولة</label><div class="actions"><label><input type="checkbox" name="workerExchangeType" value="full_time"> دوام كامل</label><label><input type="checkbox" name="workerExchangeType" value="daily"> يومية</label><label><input type="checkbox" name="workerExchangeType" value="project"> مشروع / بالقطعة</label><label><input type="checkbox" name="workerExchangeType" value="training"> تدريب</label></div></div>
+  <div class="field full"><button type="button" id="saveWorkerExchangePreferences">حفظ إعدادات استقبال العاملين</button></div>
+ </div>
+ <div id="workerExchangePreferenceStatus" class="muted" aria-live="polite"></div>
+ <div class="head"><h3>طلبات العمل المطابقة لنشاطك</h3><button type="button" class="light" id="refreshWorkerExchangeMatches">↻ تحديث</button></div>
+ <div id="workerExchangeMatches" class="list"><div class="empty">حدد نشاطًا واحفظ تخصصاته ومناطقه لعرض الطلبات المطابقة.</div></div>
+</div>
+<div class="card"><strong>كيف اختيرت هذه الفرص؟</strong><p class="muted">يعرض معارف الطلبات التي أعادها محرك المطابقة الحالي لنشاطك. يظهر سبب الترشيح بوضوح. لا يتم إرسال عرض أو التواصل مع العميل تلقائيًا؛ أنت صاحب قرار التقديم.</p></div><div id="providerOpportunities" class="list"><div class="empty">جارٍ تحميل الفرص بعد اختيار النشاط.</div></div>
 <div class="card" id="organizationJobInbox">
  <div class="head"><h3>طلبات الانضمام إلى نشاطك</h3><button type="button" class="light" id="refreshOrganizationJobApplications">↻ تحديث</button></div>
  <p class="muted">طلبات العاملين والفنيين والموظفين الذين اختاروا نشاطك تحديدًا. راجع الطلب ثم اقبل أو ارفض أو ضعه في الانتظار. هذه طلبات انضمام مباشرة وليست بعدُ بورصة وظائف عامة موزعة آليًا.</p>
@@ -288,7 +303,7 @@ async function loadAllOnce(){
  $('#deliveryNav').classList.toggle('hidden',!hasDeliveryCompany());
  document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.toggle('hidden',deliveryOnly));
  if(!orgs.length){$('#deliveryNav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
- $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();updateProviderCommandCenter();
+ $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();await loadWorkerExchangePanel();updateProviderCommandCenter();
  await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch(),loadMyPromotions(),loadMyMarketplaceProducts()]);updateProviderCommandCenter();
  renderProfile();await loadMaarefOrganizationReport();
  if(deliveryOnly)go('delivery');else go('home');
@@ -484,6 +499,54 @@ $('#externalPartnerRequests')?.addEventListener('click',async e=>{
 function renderMaarefDeliveryMap(points){const host=$('#maarefDeliveryMap');if(!host||!window.L)return;if(!window.maarefDeliveryMap){window.maarefDeliveryMap=L.map(host,{scrollWheelZoom:false}).setView([30.0444,31.2357],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(window.maarefDeliveryMap);window.maarefDeliveryLayer=L.layerGroup().addTo(window.maarefDeliveryMap);}const layer=window.maarefDeliveryLayer;layer.clearLayers();const valid=(points||[]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));valid.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:p.kind==='pickup'?8:7,color:'#fff',weight:2,fillColor:p.kind==='pickup'?'#d97706':'#176b4a',fillOpacity:.95}).bindPopup(esc(p.label)).addTo(layer));if(valid.length){window.maarefDeliveryMap.fitBounds(L.latLngBounds(valid.map(p=>[p.lat,p.lng])).pad(.18),{maxZoom:14});$('#deliveryMapStatus').textContent=valid.length+' موقع ظاهر';}else{$('#deliveryMapStatus').textContent='لا توجد مواقع مسجلة حاليًا';window.maarefDeliveryMap.setView([30.0444,31.2357],10);}setTimeout(()=>window.maarefDeliveryMap.invalidateSize(),120);}
 
 
+async function loadWorkerExchangePanel(){
+ const select=$('#workerExchangeOrg'),host=$('#workerExchangeMatches');if(!select||!host||!user)return;
+ const eligible=orgs.filter(o=>!['delivery_company','customer'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role));
+ select.innerHTML=eligible.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
+ if(!eligible.length){host.innerHTML='<div class="empty">لا يوجد نشاط بصلاحية إدارة مؤهل لاستقبال العاملين.</div>';return;}
+ await loadWorkerExchangePreferences();
+}
+async function loadWorkerExchangePreferences(){
+ const orgId=$('#workerExchangeOrg')?.value;if(!orgId)return;
+ const status=$('#workerExchangePreferenceStatus');if(status)status.textContent='جارٍ تحميل إعدادات استقبال العاملين...';
+ const {data,error}=await db.rpc('get_organization_worker_preferences',{p_organization_id:orgId});
+ if(error){if(status)status.textContent='خدمة بورصة العمل لم تُفعّل في قاعدة البيانات بعد أو تعذر تحميل الإعدادات: '+error.message;return;}
+ const p=(data||[])[0]||{};
+ $('#workerExchangeAccepting').checked=!!p.is_accepting;
+ $('#workerExchangeProfessions').value=(p.professions||[]).join('، ');
+ $('#workerExchangeAreas').value=(p.service_areas||[]).join('، ');
+ document.querySelectorAll('input[name="workerExchangeType"]').forEach(x=>x.checked=(p.employment_types||[]).includes(x.value));
+ if(status)status.textContent=p.updated_at?'آخر تحديث: '+new Date(p.updated_at).toLocaleString('ar-EG'):'لم تحفظ إعدادات بعد.';
+ await loadWorkerExchangeMatches();
+}
+async function loadWorkerExchangeMatches(){
+ const orgId=$('#workerExchangeOrg')?.value,host=$('#workerExchangeMatches');if(!orgId||!host)return;
+ host.innerHTML='<div class="empty">جارٍ البحث عن طلبات العمل المطابقة...</div>';
+ const {data,error}=await db.rpc('list_matching_maaref_worker_requests',{p_organization_id:orgId});
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل المطابقات: '+esc(error.message)+'</div>';return;}
+ const typeLabels={full_time:'دوام كامل',daily:'يومية',project:'مشروع / بالقطعة',training:'تدريب'};
+ host.innerHTML=(data||[]).map(r=>'<article class="application-card"><div class="head"><strong>'+esc(r.profession)+'</strong><span class="pill">'+esc(typeLabels[r.employment_type]||r.employment_type)+'</span></div><p class="muted">📍 '+esc(r.city)+(r.service_areas?.length?' · '+esc(r.service_areas.join('، ')):'')+'</p><p>الخبرة: '+(r.experience_years==null?'غير محددة':Number(r.experience_years)+' سنة')+'</p><p>المهارات: '+esc((r.skills||[]).join('، ')||'لم تحدد')+'</p><p>التفرغ: '+esc(r.availability||'غير محدد')+'</p><p>'+esc(r.note||'لا توجد تفاصيل إضافية.')+'</p><p class="muted">تاريخ النشر: '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+(r.response_status?'<span class="pill">حالة ردك: '+esc(r.response_status)+'</span>':'')+(!r.response_status||r.response_status==='declined'?'<div class="application-actions"><button type="button" data-worker-exchange-response="'+esc(r.request_id)+'" data-decision="interested">مهتم بالمتقدم</button><button type="button" class="light" data-worker-exchange-response="'+esc(r.request_id)+'" data-decision="invited">إرسال دعوة</button></div>':'')+'</article>').join('')||'<div class="empty">لا توجد طلبات عمل مطابقة حاليًا. لن نعرض طلبات غير مطابقة.</div>';
+}
+$('#saveWorkerExchangePreferences')?.addEventListener('click',async()=>{
+ const orgId=$('#workerExchangeOrg')?.value;if(!orgId)return;
+ const split=id=>$(id).value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,30);
+ const employmentTypes=[...document.querySelectorAll('input[name="workerExchangeType"]:checked')].map(x=>x.value);
+ const button=$('#saveWorkerExchangePreferences'),status=$('#workerExchangePreferenceStatus');
+ button.disabled=true;status.textContent='جارٍ حفظ الإعدادات...';
+ const {error}=await db.rpc('upsert_organization_worker_preferences',{p_organization_id:orgId,p_is_accepting:$('#workerExchangeAccepting').checked,p_professions:split('#workerExchangeProfessions'),p_service_areas:split('#workerExchangeAreas'),p_employment_types:employmentTypes});
+ if(error){status.textContent='تعذر حفظ الإعدادات: '+error.message;button.disabled=false;return;}
+ status.textContent='تم حفظ إعدادات استقبال العاملين.';button.disabled=false;await loadWorkerExchangeMatches();
+});
+$('#workerExchangeOrg')?.addEventListener('change',loadWorkerExchangePreferences);
+$('#refreshWorkerExchangeMatches')?.addEventListener('click',loadWorkerExchangeMatches);
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-worker-exchange-response]');if(!b)return;
+ const note=prompt(b.dataset.decision==='invited'?'اكتب تفاصيل الدعوة أو الشروط (اختياري):':'ملاحظة للعامل (اختياري):','');if(note===null)return;
+ b.disabled=true;
+ const {error}=await db.rpc('respond_to_maaref_worker_request',{p_organization_id:$('#workerExchangeOrg').value,p_request_id:b.dataset.workerExchangeResponse,p_decision:b.dataset.decision,p_organization_note:note});
+ if(error){alert('تعذر تسجيل ردك: '+error.message);b.disabled=false;return;}
+ await loadWorkerExchangeMatches();
+});
 async function loadOrganizationJobApplications(){
  const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
  const host=$('#organizationJobApplications');if(!host)return;
