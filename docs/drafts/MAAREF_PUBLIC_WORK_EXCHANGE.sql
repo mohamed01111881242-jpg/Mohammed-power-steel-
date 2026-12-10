@@ -278,7 +278,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if (select auth.uid()) is null
     or not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
@@ -292,7 +292,7 @@ begin
     return query select false,'{}'::text[],'{}'::text[],'{}'::text[],null::timestamptz;
   end if;
 end;
-$;
+$$;
 
 create or replace function public.set_maaref_worker_request_status(
   p_request_id uuid,
@@ -302,7 +302,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare v_user uuid := (select auth.uid());
 begin
   if v_user is null then
@@ -319,7 +319,7 @@ begin
     and status in ('open','paused');
   return found;
 end;
-$;
+$$;
 
 create or replace function public.list_matching_maaref_worker_requests(p_organization_id uuid)
 returns table(
@@ -443,7 +443,7 @@ language plpgsql
 stable
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if (select auth.uid()) is null or not exists(
     select 1 from public.maaref_worker_requests r
@@ -458,7 +458,7 @@ begin
     where x.request_id=p_request_id
     order by case x.status when 'invited' then 0 when 'interested' then 1 else 2 end,x.created_at desc;
 end;
-$;
+$$;
 
 create or replace function public.set_maaref_worker_contact_consent(
   p_response_id uuid,
@@ -561,7 +561,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
  select c.id,c.conversation_type,c.service_request_id,c.organization_id,c.customer_user_id,
   c.courier_user_id,c.last_message_at,
   (select count(*) from public.maaref_chat_messages m
@@ -607,7 +607,7 @@ as $
    where p.conversation_id=c.id and p.user_id=(select auth.uid()))
   or (private.is_platform_admin() and c.conversation_type in ('restaurant_platform','delivery_company_platform'))
  order by c.last_message_at desc limit 200;
-$;
+$$;
 
 -- No provider-facing function returns worker phone/email. After consent, route both
 -- parties into an authenticated private conversation; do not expose raw auth.users data.
