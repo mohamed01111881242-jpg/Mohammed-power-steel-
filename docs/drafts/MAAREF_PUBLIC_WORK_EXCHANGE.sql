@@ -239,6 +239,55 @@ begin
 end;
 $$;
 
+create or replace function public.get_organization_worker_preferences(p_organization_id uuid)
+returns table(is_accepting boolean,professions text[],service_areas text[],employment_types text[],updated_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $
+begin
+  if (select auth.uid()) is null
+    or not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+    raise exception 'Organization manager access required' using errcode='42501';
+  end if;
+  return query
+    select p.is_accepting,p.professions,p.service_areas,p.employment_types,p.updated_at
+    from public.organization_worker_preferences p
+    where p.organization_id=p_organization_id;
+  if not found then
+    return query select false,'{}'::text[],'{}'::text[],'{}'::text[],null::timestamptz;
+  end if;
+end;
+$;
+
+create or replace function public.set_maaref_worker_request_status(
+  p_request_id uuid,
+  p_status text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare v_user uuid := (select auth.uid());
+begin
+  if v_user is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if p_status not in ('open','paused','closed') then
+    raise exception 'Invalid request status';
+  end if;
+  update public.maaref_worker_requests
+    set status=p_status,
+        expires_at=case when p_status='open' then greatest(expires_at,now()+interval '30 days') else expires_at end,
+        updated_at=now()
+  where id=p_request_id and worker_user_id=v_user
+    and status in ('open','paused');
+  return found;
+end;
+$;
+
 create or replace function public.list_matching_maaref_worker_requests(p_organization_id uuid)
 returns table(
   request_id uuid, profession text, city text, service_areas text[],
@@ -375,14 +424,14 @@ $$;
 revoke all on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) from public,anon;
 revoke all on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) from public,anon;
 revoke all on function public.list_my_maaref_worker_requests() from public,anon;
-revoke all on function public.list_matching_maaref_worker_requests(uuid) from public,anon;
+revoke all on function public.get_organization_worker_preferences(uuid) from public,anon;\nrevoke all on function public.list_matching_maaref_worker_requests(uuid) from public,anon;\nrevoke all on function public.set_maaref_worker_request_status(uuid,text) from public,anon;
 revoke all on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) from public,anon;
 revoke all on function public.set_maaref_worker_contact_consent(uuid,boolean) from public,anon;
 
 grant execute on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) to authenticated;
 grant execute on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) to authenticated;
 grant execute on function public.list_my_maaref_worker_requests() to authenticated;
-grant execute on function public.list_matching_maaref_worker_requests(uuid) to authenticated;
+grant execute on function public.get_organization_worker_preferences(uuid) to authenticated;\ngrant execute on function public.list_matching_maaref_worker_requests(uuid) to authenticated;\ngrant execute on function public.set_maaref_worker_request_status(uuid,text) to authenticated;
 grant execute on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) to authenticated;
 grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean) to authenticated;
 
