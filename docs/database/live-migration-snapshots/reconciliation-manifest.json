@@ -1,0 +1,1197 @@
+{
+  "captured_on": "2026-12-10",
+  "project_ref": "llkxjglbxxsrhagjfhqx",
+  "method": "Compare GitHub blob SHA-1 (Git blob format) with SHA-1 of SQL statement text stored in Supabase schema_migrations",
+  "warning": "A byte-level mismatch is not automatically a semantic SQL mismatch; review the archived executed SQL before any migration decision.",
+  "counts": {
+    "content_differs": 73,
+    "local_not_in_live": 27,
+    "byte_exact": 48
+  },
+  "files": [
+    {
+      "version": "20261127173046",
+      "filename": "20261127173046_subscription_policy_and_private_rls_helpers.sql",
+      "local_blob_sha": "616af99a7ddc382aba3594c333000999cf36798d",
+      "live_name": "subscription_policy_and_private_rls_helpers",
+      "live_blob_sha": "225a693f2943eba361a5ddbd24aebd0f3a3d446a",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261127173746",
+      "filename": "20261127173746_cloud_marketplace_onboarding_and_matching.sql",
+      "local_blob_sha": "e8cfa70bb7467eff779826ca35da12cb950aac11",
+      "live_name": "cloud_marketplace_onboarding_and_matching",
+      "live_blob_sha": "4407ac375f36bcde853644d45fd2266cc3ff0329",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261127174219",
+      "filename": "20261127174219_private_auth_profile_bootstrap.sql",
+      "local_blob_sha": "34bfcc99b2d203efb339dda8cb2c2b1e3b3efbda",
+      "live_name": "private_auth_profile_bootstrap",
+      "live_blob_sha": "3ccb3e03899a8591def0563247a005331cac6dd8",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261127174258",
+      "filename": "20261127174258_offer_decision_workflow.sql",
+      "local_blob_sha": "9ae7af77dbfef650931bf07c5dd8b82db0c825fa",
+      "live_name": "offer_decision_workflow",
+      "live_blob_sha": "d8e04b8af346b0f7220c4277a6c7a5fdac468e98",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261127174514",
+      "filename": "20261127174514_whatsapp_inbox_foundation.sql",
+      "local_blob_sha": "4eb00acbd96e09b775fd001741b5c97a8e87acca",
+      "live_name": "whatsapp_inbox_foundation",
+      "live_blob_sha": "4a9c3ea94df47cc1e1aa8de2bc65f7024b1f39c5",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261127174558",
+      "filename": "20261127174558_whatsapp_conversation_history.sql",
+      "local_blob_sha": "f36687b98671ecb1362ea798181a096ac6b3f2fd",
+      "live_name": "whatsapp_conversation_history",
+      "live_blob_sha": "7ad3a602d09715639cb1ae54d15293b369e9e417",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261127191500",
+      "filename": "20261127191500_authenticated_business_directory.sql",
+      "local_blob_sha": "ff286bf6432d3bda965ba04d2eafc4fc8fd175c2",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261128072836",
+      "filename": "20261128072836_performance_indexes_and_rls_initplan.sql",
+      "local_blob_sha": "5af888c55e36231521eb691bbcdfa7fa92b00543",
+      "live_name": "performance_indexes_and_rls_initplan",
+      "live_blob_sha": "b5daec9281efdd77eddb84a99bb8014f912d6f9e",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261128074735",
+      "filename": "20261128074735_enable_marketplace_realtime_updates.sql",
+      "local_blob_sha": "632547b6a25564221e5c2e17200145e2e04eead4",
+      "live_name": "enable_marketplace_realtime_updates",
+      "live_blob_sha": "fa9e06ebcf559a142367827d63ab69a6fd7a5f5b",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261128224954",
+      "filename": "20261128224954_enforce_subscription_feature_limits.sql",
+      "local_blob_sha": "10a4363217df5835a7f730f3bced99922d094b73",
+      "live_name": "enforce_subscription_feature_limits",
+      "live_blob_sha": "3e2e635335e5781b47d73579363b1ca9731752d8",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261128225107",
+      "filename": "20261128225107_serialize_subscription_quota_checks.sql",
+      "local_blob_sha": "d9baf42889b72d79dd7d2db260189bf5e4121ed8",
+      "live_name": "serialize_subscription_quota_checks",
+      "live_blob_sha": "c1fffacda72dd220cbb7466dcf654704cafc32c6",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261128225140",
+      "filename": "20261128225140_allow_first_owner_under_free_quota.sql",
+      "local_blob_sha": "cc1142f935a72adb52d80631366f2939b81e7aa2",
+      "live_name": "allow_first_owner_under_free_quota",
+      "live_blob_sha": "ac6035c75bd010cb29cd11c690f05492bc11294d",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261129035352",
+      "filename": "20261129035352_lock_used_platform_owner_bootstrap.sql",
+      "local_blob_sha": "291450eff05f2b609f56f78e411a0776760cd35f",
+      "live_name": "lock_used_platform_owner_bootstrap",
+      "live_blob_sha": "d598dbbebf634545ee090102574f114046942c45",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261130004355",
+      "filename": "20261130004355_restrict_identity_policies_to_authenticated.sql",
+      "local_blob_sha": "0b109646b3911f4990343f8217b0cfe335a4661a",
+      "live_name": "restrict_identity_policies_to_authenticated",
+      "live_blob_sha": "fcc1ac72314da60c3111dab8244a17182f75894f",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261130004520",
+      "filename": "20261130004520_platform_admin_read_analytics_data.sql",
+      "local_blob_sha": "9274573dda6de3b8785f810be9a5901fb2bd779d",
+      "live_name": "platform_admin_read_analytics_data",
+      "live_blob_sha": "c743d5843d034bae20ea93ea6474d7a038d1f1a1",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261130004646",
+      "filename": "20261130004646_require_authorized_roles_for_agreement_approval.sql",
+      "local_blob_sha": "905a67b69bba68b1af8c84cda48f6090bb79f7c7",
+      "live_name": "require_authorized_roles_for_agreement_approval",
+      "live_blob_sha": "006c240f017a5156a67ffa09857b2e04501626cc",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261130004741",
+      "filename": "20261130004741_consolidate_admin_rls_and_fix_public_plan_read.sql",
+      "local_blob_sha": "29359cc0d6298ae127e62ac6d71253119e6bc5e4",
+      "live_name": "consolidate_admin_rls_and_fix_public_plan_read",
+      "live_blob_sha": "83c2e2b113a782cf29aba11ffb0fd4b386d5b507",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261130123000",
+      "filename": "20261130123000_lock_offer_updates_behind_decision_rpc.sql",
+      "local_blob_sha": "81be422405f78bf077bf7e2221379fd3966dc3e0",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261130130000",
+      "filename": "20261130130000_enable_restaurant_and_delivery_sectors.sql",
+      "local_blob_sha": "5f695b45cbc3d8b5fe98e0971e9eae2bc4e29235",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261130150000",
+      "filename": "20261130150000_secure_service_request_completion.sql",
+      "local_blob_sha": "3ec90c6007337b8a83fc4f105dd8a68a217962a6",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261130160000",
+      "filename": "20261130160000_negotiation_foundation_and_private_messages.sql",
+      "local_blob_sha": "e185e90a271f610790b28ff8d785d02fb52a0dd6",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261130170000",
+      "filename": "20261130170000_secure_agreement_proposal.sql",
+      "local_blob_sha": "d519432dac449524ea9dc29c15f94efd89e261de",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261130180000",
+      "filename": "20261130180000_restaurant_menu_and_delivery_areas.sql",
+      "local_blob_sha": "d590aae4dd98783bd7ad6fe39f61749aea6d09a1",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261201090000",
+      "filename": "20261201090000_sector_aware_provider_matching.sql",
+      "local_blob_sha": "71ddac0b8757453ffcfa5a511bd347cb808118d3",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261201120000",
+      "filename": "20261201120000_disable_legacy_paid_trial.sql",
+      "local_blob_sha": "088cc92821b4d22dab31843d26ef41b4a47464ca",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261201195221",
+      "filename": "20261201195221_restaurant_menu_addons.sql",
+      "local_blob_sha": "858a1b70ff800f63dd09ca731a251229f3012d3b",
+      "live_name": "restaurant_menu_addons",
+      "live_blob_sha": "858a1b70ff800f63dd09ca731a251229f3012d3b",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195309",
+      "filename": "20261201195309_link_food_orders_to_delivery_requests.sql",
+      "local_blob_sha": "a33d8f190db22e428c4c5b290fd9fdb885c10b17",
+      "live_name": "link_food_orders_to_delivery_requests",
+      "live_blob_sha": "a33d8f190db22e428c4c5b290fd9fdb885c10b17",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195324",
+      "filename": "20261201195324_target_food_orders_to_selected_restaurant.sql",
+      "local_blob_sha": "79d4a66559de0fb5a710c90ade1a57ad4a1829a6",
+      "live_name": "target_food_orders_to_selected_restaurant",
+      "live_blob_sha": "79d4a66559de0fb5a710c90ade1a57ad4a1829a6",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195329",
+      "filename": "20261201195329_secure_delivery_handoff_details.sql",
+      "local_blob_sha": "1ef873bbe4e354ec99146ec77dafc428dbbfa5f2",
+      "live_name": "secure_delivery_handoff_details",
+      "live_blob_sha": "1ef873bbe4e354ec99146ec77dafc428dbbfa5f2",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195332",
+      "filename": "20261201195332_delivery_courier_dispatch.sql",
+      "local_blob_sha": "14766f807351e2ce5cee6f307c6147b18465adcf",
+      "live_name": "delivery_courier_dispatch",
+      "live_blob_sha": "14766f807351e2ce5cee6f307c6147b18465adcf",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195357",
+      "filename": "20261201195357_courier_dispatch_accountability.sql",
+      "local_blob_sha": "8ea06592acb1a44057ed4880d33c54f0d112434d",
+      "live_name": "courier_dispatch_accountability",
+      "live_blob_sha": "8ea06592acb1a44057ed4880d33c54f0d112434d",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195401",
+      "filename": "20261201195401_restaurant_delivery_partners.sql",
+      "local_blob_sha": "adc51e99fb82359e5cb51014d1cf1e1db4645321",
+      "live_name": "restaurant_delivery_partners",
+      "live_blob_sha": "adc51e99fb82359e5cb51014d1cf1e1db4645321",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195403",
+      "filename": "20261201195403_courier_leave_wallet_incentives.sql",
+      "local_blob_sha": "961ad01ae7242745d2ba01db1d054b6267ecee58",
+      "live_name": "courier_leave_wallet_incentives",
+      "live_blob_sha": "961ad01ae7242745d2ba01db1d054b6267ecee58",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195406",
+      "filename": "20261201195406_courier_hours_compensation_settlement.sql",
+      "local_blob_sha": "aec8e0d258bf5f7aea572d2dfae2ff8c05633882",
+      "live_name": "courier_hours_compensation_settlement",
+      "live_blob_sha": "aec8e0d258bf5f7aea572d2dfae2ff8c05633882",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195408",
+      "filename": "20261201195408_courier_schedule_eligibility.sql",
+      "local_blob_sha": "c076923305dfc444c58c2392c3cc01b31f244f0f",
+      "live_name": "courier_schedule_eligibility",
+      "live_blob_sha": "c076923305dfc444c58c2392c3cc01b31f244f0f",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195411",
+      "filename": "20261201195411_delivery_finance_ledger_review.sql",
+      "local_blob_sha": "3169a9ab691240dd352d98e4b8b462e78e660cd4",
+      "live_name": "delivery_finance_ledger_review",
+      "live_blob_sha": "3169a9ab691240dd352d98e4b8b462e78e660cd4",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195418",
+      "filename": "20261201195418_delivery_routes_and_km_pricing.sql",
+      "local_blob_sha": "4144239c0fffa401b69061b73ebf7457b65277fa",
+      "live_name": "delivery_routes_and_km_pricing",
+      "live_blob_sha": "4144239c0fffa401b69061b73ebf7457b65277fa",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195421",
+      "filename": "20261201195421_delivery_route_quotes_per_company.sql",
+      "local_blob_sha": "2665851e34b612cca1dc1fcd5c7fa8130be23aec",
+      "live_name": "delivery_route_quotes_per_company",
+      "live_blob_sha": "2665851e34b612cca1dc1fcd5c7fa8130be23aec",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195426",
+      "filename": "20261201195426_maaref_private_conversations.sql",
+      "local_blob_sha": "343c5bcc727c8dfa540cc2df551071c6463c0033",
+      "live_name": "maaref_private_conversations",
+      "live_blob_sha": "343c5bcc727c8dfa540cc2df551071c6463c0033",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201195800",
+      "filename": "20261201195800_delivery_pricing_management.sql",
+      "local_blob_sha": "ce3546c1c1bfb2c6dccfcb9ae8e7a7884c16c514",
+      "live_name": "delivery_pricing_management",
+      "live_blob_sha": "ce3546c1c1bfb2c6dccfcb9ae8e7a7884c16c514",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201200425",
+      "filename": "20261201200425_delivery_courier_schedule_guard.sql",
+      "local_blob_sha": "07e3e183b2ca92940da85c8546296c98dd715360",
+      "live_name": "delivery_courier_schedule_guard",
+      "live_blob_sha": "07e3e183b2ca92940da85c8546296c98dd715360",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201200806",
+      "filename": "20261201200806_delivery_dispatch_background_worker.sql",
+      "local_blob_sha": "f43ea06a541f7e5263cc2c81c8936b0240e8ec2c",
+      "live_name": "delivery_dispatch_background_worker",
+      "live_blob_sha": "f43ea06a541f7e5263cc2c81c8936b0240e8ec2c",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201203338",
+      "filename": "20261201203338_restaurant_external_delivery_dispatch.sql",
+      "local_blob_sha": "4d8979500b235fbc2218ebe3cbbfb914c26bdcc5",
+      "live_name": "restaurant_external_delivery_dispatch",
+      "live_blob_sha": "5b6643bdcb1e450979948d544a47074c7e1fa583",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201203503",
+      "filename": "20261201203503_secure_partner_external_routes.sql",
+      "local_blob_sha": "7f38883170cc6343642578a1b210818edf03fae7",
+      "live_name": "secure_partner_external_routes",
+      "live_blob_sha": "7f38883170cc6343642578a1b210818edf03fae7",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201203705",
+      "filename": "20261201203705_delivery_partner_coverage_and_offer_flow.sql",
+      "local_blob_sha": "e5f230b6082f18c2f3b4586275d0517899e1f634",
+      "live_name": "delivery_partner_coverage_and_offer_flow",
+      "live_blob_sha": "f2d536055d1a3e2b7d98bdc90020e3c1dea6fd7e",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201203754",
+      "filename": "20261201203754_external_dispatch_quota_exemption.sql",
+      "local_blob_sha": "5520a52c2938f7b1bf51374195093ad1704d6064",
+      "live_name": "external_dispatch_quota_exemption",
+      "live_blob_sha": "eb634ef246759d33ad91cf368d4225473bf75354",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201203824",
+      "filename": "20261201203824_intercity_partner_coverage.sql",
+      "local_blob_sha": "4c07d9e0de1e250ffc7060a8ce949a5879ee7539",
+      "live_name": "intercity_partner_coverage",
+      "live_blob_sha": "4d005f1aaafd408dbd3bf8ca399ea41247c35317",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201203950",
+      "filename": "20261201203950_atomic_external_request_creation.sql",
+      "local_blob_sha": "1049dbf56630e3663a9174a7afd3d1971743eecc",
+      "live_name": "atomic_external_request_creation",
+      "live_blob_sha": "0e941048c02d5d9868fe8e76ae1d00092ef494c9",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201204045",
+      "filename": "20261201204045_restrict_external_request_rpc.sql",
+      "local_blob_sha": "33725ee6f302a5150cfd2d953667bbb7902c3ec2",
+      "live_name": "restrict_external_request_rpc",
+      "live_blob_sha": "92efa9e8e98f570d6033f5d75b1508bdd6800553",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201204229",
+      "filename": "20261201204229_sequential_restaurant_partner_dispatch.sql",
+      "local_blob_sha": "e6ab6a2640d73466155d2897568c98422ce5ef8e",
+      "live_name": "sequential_restaurant_partner_dispatch",
+      "live_blob_sha": "d5def34e3ded5e8a1b5af25cbbc15890e8896a20",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201204306",
+      "filename": "20261201204306_remove_legacy_external_route_rpc.sql",
+      "local_blob_sha": "b6a439148288668e88eedf1058da6c3adc90ac81",
+      "live_name": "remove_legacy_external_route_rpc",
+      "live_blob_sha": "e6062f86b8f3c8bec3f1a4b0487929ef82a3493f",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201204659",
+      "filename": "20261201204659_maaref_ai_reports.sql",
+      "local_blob_sha": "0f845b83f72f0931f6eedefbf0fdfe478709e1ee",
+      "live_name": "maaref_ai_reports",
+      "live_blob_sha": "3c8b34f82b4906ae6fe022b9e319fff03b04692d",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201204832",
+      "filename": "20261201204832_maaref_ai_customer_reports.sql",
+      "local_blob_sha": "b71a19c7a401d10858adcdb671c686993a2d2d03",
+      "live_name": "maaref_ai_customer_reports",
+      "live_blob_sha": "9e40f10ddf95b3dfa7eb7a3af106f9f5800f1d5e",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201204950",
+      "filename": "20261201204950_maaref_courier_reports.sql",
+      "local_blob_sha": "eab7c783f4be08ce893f9758936f1f0d3f7f927a",
+      "live_name": "maaref_courier_reports",
+      "live_blob_sha": "91a9b9fd6ca2cc45341de8233909fb529aec69ce",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201205038",
+      "filename": "20261201205038_correct_courier_report_statuses.sql",
+      "local_blob_sha": "cf2a26250c48b2caf37581d32da63e0c52464a95",
+      "live_name": "correct_courier_report_statuses",
+      "live_blob_sha": "9c4c939e86555accecec81973450868bba7ad920",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201205619",
+      "filename": "20261201205619_maaref_ai_operations_governance.sql",
+      "local_blob_sha": "916b7e95469f0b9e824e6f478f3b284cff3156c3",
+      "live_name": "maaref_ai_operations_governance",
+      "live_blob_sha": "942a61343a093e131630cb960e171764753be21c",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201210110",
+      "filename": "20261201210110_harden_maaref_ai_approval_rpc.sql",
+      "local_blob_sha": "c1d5cc61cbfc64dd4d4b9dc2ce2cf27bb0db24c5",
+      "live_name": "harden_maaref_ai_approval_rpc",
+      "live_blob_sha": "416b4105412a56d29bedecd9cbdb9e6ffde5e873",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201210329",
+      "filename": "20261201210329_keep_ai_approval_rpc_invoker.sql",
+      "local_blob_sha": "6debc27c54577ff237f45693e6c73f999c0fce5d",
+      "live_name": "keep_ai_approval_rpc_invoker",
+      "live_blob_sha": "0cd534d7576f7c84944e94c7806d5161efd9feb0",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201212143",
+      "filename": "20261201212143_maaref_notification_center_and_delivery_channels.sql",
+      "local_blob_sha": "ecdf799391b2dfe852f2de8c80fe1ffa20e9b108",
+      "live_name": "maaref_notification_center_and_delivery_channels",
+      "live_blob_sha": "4cff7033673dda50c3bbfeb4546472175557f4a1",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201212551",
+      "filename": "20261201212551_maaref_notification_read_permission.sql",
+      "local_blob_sha": "934362beb6cce633005630b1755480db67a70c56",
+      "live_name": "maaref_notification_read_permission",
+      "live_blob_sha": "6ea44cdefe41228c7729e57aae1ab32c69dd3397",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201212801",
+      "filename": "20261201212801_maaref_notification_column_privileges.sql",
+      "local_blob_sha": "93d60b66fc6eb6ce333f26be1bf94a863f0354e8",
+      "live_name": "maaref_notification_column_privileges",
+      "live_blob_sha": "93d60b66fc6eb6ce333f26be1bf94a863f0354e8",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261201213056",
+      "filename": "20261201213056_maaref_message_and_courier_notifications.sql",
+      "local_blob_sha": "005a82f110041995e7b83e0a66aa7970365a6f03",
+      "live_name": "maaref_message_and_courier_notifications",
+      "live_blob_sha": "124dfc1e8953d68c093f435ea50937ed9ca23201",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201213334",
+      "filename": "20261201213334_enable_pg_net_for_maaref_notification_dispatch.sql",
+      "local_blob_sha": "ea27feba4b26ebab803c9da0c4a82026e62f5d42",
+      "live_name": "enable_pg_net_for_maaref_notification_dispatch",
+      "live_blob_sha": "7a203cb30e18689f329b8bb59eccf33377054a07",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261201280000",
+      "filename": "20261201280000_dispatch_respects_work_schedules.sql",
+      "local_blob_sha": "a72b44e97dcfd6945f14863b4ef03380b673978e",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261202064450",
+      "filename": "20261202064450_add_delivery_courier_by_email.sql",
+      "local_blob_sha": "96f860c7f6c678b22dd4d3b3ffced40128fd272e",
+      "live_name": "add_delivery_courier_by_email",
+      "live_blob_sha": "598658850ece4a64b3b4a0cfee48e18fd199ba32",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261202071243",
+      "filename": "20261202071243_allow_contractor_organization_registration.sql",
+      "local_blob_sha": "ed8829a982ee330247b8738f7502fd1e804d9c18",
+      "live_name": "allow_contractor_organization_registration",
+      "live_blob_sha": "ed8829a982ee330247b8738f7502fd1e804d9c18",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261202230442",
+      "filename": "20261202230442_platform_staff_permissions.sql",
+      "local_blob_sha": "12e0d1a3ee8c23a806931817adebc8ce8c403a65",
+      "live_name": "platform_staff_permissions",
+      "live_blob_sha": "b984785d81d85c4115418e0f6c0ae8554cbd1a5f",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261202230922",
+      "filename": "20261202230922_admin_user_directory.sql",
+      "local_blob_sha": "e1f909acfe204c0c4027e43c44a2cfa70ba3f5db",
+      "live_name": "admin_user_directory",
+      "live_blob_sha": "e1f909acfe204c0c4027e43c44a2cfa70ba3f5db",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261202231401",
+      "filename": "20261202231401_secure_dashboard_report_permissions.sql",
+      "local_blob_sha": "6acf75b8a11bde4ec3e78719fe3e261515cd88cc",
+      "live_name": "secure_dashboard_report_permissions",
+      "live_blob_sha": "6acf75b8a11bde4ec3e78719fe3e261515cd88cc",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261202231438",
+      "filename": "20261202231438_guard_notification_dispatch_secret.sql",
+      "local_blob_sha": "f36aeefcd9cdd698c26f9cc3864941bad6d4a5c2",
+      "live_name": "guard_notification_dispatch_secret",
+      "live_blob_sha": "f36aeefcd9cdd698c26f9cc3864941bad6d4a5c2",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261203010000",
+      "filename": "20261203010000_admin_organization_moderation_and_audit.sql",
+      "local_blob_sha": "95db53013cf7df1c0e0e1611fccf0016aa28c23e",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261203060000",
+      "filename": "20261203060000_secure_delivery_pickup_status_and_dispatch_guard.sql",
+      "local_blob_sha": "036862b1d939208931e69fcaaf820163a4269f2a",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261203082150",
+      "filename": "20261203082150_first_month_full_feature_trial.sql",
+      "local_blob_sha": "5e9b1586620e16e6c9492048a3cedd96ffade317",
+      "live_name": "first_month_full_feature_trial",
+      "live_blob_sha": "5e9b1586620e16e6c9492048a3cedd96ffade317",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261204061504",
+      "filename": "20261204061504_admin_courier_management_controls.sql",
+      "local_blob_sha": "127a373755df0f92b5a3b293f7e4abd54908abe9",
+      "live_name": "admin_courier_management_controls",
+      "live_blob_sha": "127a373755df0f92b5a3b293f7e4abd54908abe9",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261204062519",
+      "filename": "20261204062519_secure_courier_read_access_and_dashboard.sql",
+      "local_blob_sha": "205ee086622f54bffcdd5dde87272e946ffe4f7b",
+      "live_name": "secure_courier_read_access_and_dashboard",
+      "live_blob_sha": "205ee086622f54bffcdd5dde87272e946ffe4f7b",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261204062815",
+      "filename": "20261204062815_optimize_participant_rls_auth_checks.sql",
+      "local_blob_sha": "341bd4204d9d1b424169f5cba09821f3d644f2b2",
+      "live_name": "optimize_participant_rls_auth_checks",
+      "live_blob_sha": "341bd4204d9d1b424169f5cba09821f3d644f2b2",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261204063243",
+      "filename": "20261204063243_seed_delivery_company_courier_default_hours.sql",
+      "local_blob_sha": "695fef9635663a69f690a83b3e62acffe6eb4b29",
+      "live_name": "seed_delivery_company_courier_default_hours",
+      "live_blob_sha": "695fef9635663a69f690a83b3e62acffe6eb4b29",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261204095623",
+      "filename": "20261204095623_admin_courier_control_center_tracking.sql",
+      "local_blob_sha": "7a82de2c2731a412529b38e09356f9a2a5f38b7d",
+      "live_name": "admin_courier_control_center_tracking",
+      "live_blob_sha": "272f3c3b7b270c00d5e3cbc5f5f6ad8777368667",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261205213802",
+      "filename": "20261205213802_fix_shared_courier_location_history_trigger.sql",
+      "local_blob_sha": "488d2c405ca5a0f02b6c672e04f15db88522bc78",
+      "live_name": "fix_shared_courier_location_history_trigger",
+      "live_blob_sha": "02c39a0299c5bd2e5b86125f7a69f61ea68e9d3e",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261205225139",
+      "filename": "20261205225139_enable_admin_courier_location_history_rls.sql",
+      "local_blob_sha": "ebba6d742df075f17157ed8964d219208be1539d",
+      "live_name": "enable_admin_courier_location_history_rls",
+      "live_blob_sha": "ebba6d742df075f17157ed8964d219208be1539d",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261205233013",
+      "filename": "20261205233013_notify_admins_on_courier_support_replies.sql",
+      "local_blob_sha": "2875d5043696ea454881ccd586f056d05a089442",
+      "live_name": "notify_admins_on_courier_support_replies",
+      "live_blob_sha": "6f4aea47b2d6e6768d46a2eecfcdcac82e337127",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261205235650",
+      "filename": "20261205235650_courier_support_chat_reliability_and_notifications.sql",
+      "local_blob_sha": "751dc1c5597e34f55c645cb70bc44a7680dd3357",
+      "live_name": "courier_support_chat_reliability_and_notifications",
+      "live_blob_sha": "9b3d17c356da2c56f885fc6e0897536ebf1fdebb",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206001459",
+      "filename": "20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql",
+      "local_blob_sha": "2f9be2e76244f1c3a927b86134f3f62808d2fc4a",
+      "live_name": "courier_registration_codes_weekly_start_location_and_attendance",
+      "live_blob_sha": "2f4228b5d2384cdadf9fc062c5f57908f35dfbb4",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206001744",
+      "filename": "20261206001744_courier_start_reminders_follow_weekly_operating_hours.sql",
+      "local_blob_sha": "fbc197137357d615b6ad3e352b1fcdcc81e747f9",
+      "live_name": "courier_start_reminders_follow_weekly_operating_hours",
+      "live_blob_sha": "fe3bb3a00ae694298393e076d3a7036e27e3f34a",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206001919",
+      "filename": "20261206001919_courier_start_attendance_required_before_availability.sql",
+      "local_blob_sha": "828f78aef31c402f6f472aecdfd52250d6df6054",
+      "live_name": "courier_start_attendance_required_before_availability",
+      "live_blob_sha": "96f7a8beb19fb696a675be94cfbcaec7e61f0e53",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206002028",
+      "filename": "20261206002028_allow_platform_admin_company_courier_invite_codes.sql",
+      "local_blob_sha": "5919ee839177d6aaa2eae1eb90fe38c7b635004f",
+      "live_name": "allow_platform_admin_company_courier_invite_codes",
+      "live_blob_sha": "9fd60b7526f3ab7e946d6263494f236386d7d894",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206002125",
+      "filename": "20261206002125_admin_courier_automatic_performance_scoring.sql",
+      "local_blob_sha": "e3cd94fa4cea838262d3a821d7cf5d42887fd874",
+      "live_name": "admin_courier_automatic_performance_scoring",
+      "live_blob_sha": "b5bae44d90b66f77cd3a14e1a419a54229e86adb",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206002207",
+      "filename": "20261206002207_admin_courier_live_operations_map.sql",
+      "local_blob_sha": "02c26fa04fa149fee53bfced15caf7f4e3873bdd",
+      "live_name": "admin_courier_live_operations_map",
+      "live_blob_sha": "12d33a55f3685b10e5b056a3c362c8e2469b7116",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206002303",
+      "filename": "20261206002303_admin_courier_repeated_delay_and_rejection_alerts.sql",
+      "local_blob_sha": "94cb93beaa4881b1587b0fabb6d533167e2aadae",
+      "live_name": "admin_courier_repeated_delay_and_rejection_alerts",
+      "live_blob_sha": "d37d80c0c6de6708bd7cc98195537690465dfd0f",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206002534",
+      "filename": "20261206002534_invalidate_start_attendance_when_weekly_point_changes.sql",
+      "local_blob_sha": "3184300bcc2271486e4808e6db442101a5b622ac",
+      "live_name": "invalidate_start_attendance_when_weekly_point_changes",
+      "live_blob_sha": "60bcdbb5f034057c66c0d6c6b56b43d78d39c285",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206003428",
+      "filename": "20261206003428_courier_multi_zone_group_management.sql",
+      "local_blob_sha": "739c17f93be6d1c022944be20c03c1069bd148dc",
+      "live_name": "courier_multi_zone_group_management",
+      "live_blob_sha": "e72f53bc650225e31acc10ac3ef44fcdb154f31e",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206003440",
+      "filename": "20261206003440_courier_start_checkin_supports_multiple_group_zones.sql",
+      "local_blob_sha": "a3708c4dab65edfef350007c1f98dd839a7bd15f",
+      "live_name": "courier_start_checkin_supports_multiple_group_zones",
+      "live_blob_sha": "b6a46172a4c68186cd013a9241ac47787c821b0d",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206003602",
+      "filename": "20261206003602_courier_app_displays_assigned_operating_zones.sql",
+      "local_blob_sha": "fbb6f9a35671a0d95c2db9f0d26242218ff4711d",
+      "live_name": "courier_app_displays_assigned_operating_zones",
+      "live_blob_sha": "ee7c9308639bf0a9f9cc712f8d409a91834a31a6",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206003731",
+      "filename": "20261206003731_courier_group_weekly_schedule_and_checkin.sql",
+      "local_blob_sha": "efae6f196e8f961e5554d91b883af5b07c42d7e6",
+      "live_name": "courier_group_weekly_schedule_and_checkin",
+      "live_blob_sha": "b685bdd713c0dfe17bfa2539b97b3645cf9540b3",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206003810",
+      "filename": "20261206003810_courier_zone_boundary_tolerance_and_polygon_validation.sql",
+      "local_blob_sha": "eb69bc02fa2cae91f19eaf96bf10adc21856a172",
+      "live_name": "courier_zone_boundary_tolerance_and_polygon_validation",
+      "live_blob_sha": "735415525b04621b8c92975cf56664cc4785e2a3",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206004030",
+      "filename": "20261206004030_enforce_courier_group_zones_for_delivery_assignment.sql",
+      "local_blob_sha": "06ff8e508a5b0a3a04b4417bf1af314146b5f308",
+      "live_name": "enforce_courier_group_zones_for_delivery_assignment",
+      "live_blob_sha": "fa27bbc7c34cecd3734b3c4ea06b850209315dc6",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206004053",
+      "filename": "20261206004053_courier_attendance_payload_indicates_group_zone_mode.sql",
+      "local_blob_sha": "3a377349fa06cb6d6c769b075da7206f8150567c",
+      "live_name": "courier_attendance_payload_indicates_group_zone_mode",
+      "live_blob_sha": "5dbab11b3f483478bcd1b49b1b4c5040739c7fcd",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206004138",
+      "filename": "20261206004138_platform_dispatch_respects_courier_operating_zones.sql",
+      "local_blob_sha": "ecde82ea6f510baca425290cae9202ca63600bc0",
+      "live_name": "platform_dispatch_respects_courier_operating_zones",
+      "live_blob_sha": "ecde82ea6f510baca425290cae9202ca63600bc0",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206004829",
+      "filename": "20261206004829_maaref_bus_seat_booking_live_tracking.sql",
+      "local_blob_sha": "bb2622a572dcec286dc9f642493fa81de1c6ac12",
+      "live_name": "maaref_bus_seat_booking_live_tracking",
+      "live_blob_sha": "abcd6fd31bdddc5c9b80ddefa8efb3ef42f4f8d4",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206005027",
+      "filename": "20261206005027_bus_trip_driver_and_customer_display_snapshots.sql",
+      "local_blob_sha": "5a7c6c6c4bc23d818fc5684162c6ce430cea2839",
+      "live_name": "bus_trip_driver_and_customer_display_snapshots",
+      "live_blob_sha": "0635abc9470cf664dd70a7c4c07c964af0b128ae",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206005150",
+      "filename": "20261206005150_restrict_anonymous_access_to_bus_data.sql",
+      "local_blob_sha": "36c8ffa82172b0d65660b77507310246731db387",
+      "live_name": "restrict_anonymous_access_to_bus_data",
+      "live_blob_sha": "36c8ffa82172b0d65660b77507310246731db387",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206005429",
+      "filename": "20261206005429_bus_driver_declares_available_seats_per_trip.sql",
+      "local_blob_sha": "2080dd57268319849e0500aea82ff372af29fbb8",
+      "live_name": "bus_driver_declares_available_seats_per_trip",
+      "live_blob_sha": "a548de0a02f02c237ce17c350c779e9358fa9ff0",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206010000",
+      "filename": "20261206010000_courier_private_handoff_proofs.sql",
+      "local_blob_sha": "f5cc6cf067879bfef92712de20aafd0cf1c06732",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206011143",
+      "filename": "20261206011143_city_service_demand_capture.sql",
+      "local_blob_sha": "ee89a9e2b38db3221205136b376ef04826cf12f9",
+      "live_name": "city_service_demand_capture",
+      "live_blob_sha": "7c8a03afe8592371784f63f838c2c6cbf41eab32",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206011356",
+      "filename": "20261206011356_bus_waitlist_auto_promotion.sql",
+      "local_blob_sha": "1e5e991a750cc6ee219bc6edf2bf3d3f2583a76e",
+      "live_name": "bus_waitlist_auto_promotion",
+      "live_blob_sha": "12760a5ec3939ce5656a0c5414255167f38195da",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206011410",
+      "filename": "20261206011410_bus_waitlist_customer_cancel.sql",
+      "local_blob_sha": "124885f998fb9354f59f9d2f57b7dae4df3db656",
+      "live_name": "bus_waitlist_customer_cancel",
+      "live_blob_sha": "ea384e84babcdb155c1a4d1734f5701d047ac77c",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206011838",
+      "filename": "20261206011838_city_service_request_notifications.sql",
+      "local_blob_sha": "3b0c611b03e244e0d8cf2ed15c570ee82588242e",
+      "live_name": "city_service_request_notifications",
+      "live_blob_sha": "758ca47d5f125943909efae321025df95ff8f1f5",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206013000",
+      "filename": "20261206013000_courier_support_center.sql",
+      "local_blob_sha": "eb6afd93cf9aef9a80fa1fca73244004b55f2b74",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206013525",
+      "filename": "20261206013525_bus_fare_rules_and_safety_cases.sql",
+      "local_blob_sha": "54c77605ebaca223be8d91cf62ac42f30307029f",
+      "live_name": "bus_fare_rules_and_safety_cases",
+      "live_blob_sha": "aeb1b3b11f4a96c14832d4262f5d4b7989a3f0a9",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206013544",
+      "filename": "20261206013544_bus_waitlist_fare_snapshot_promotion.sql",
+      "local_blob_sha": "2466c3040069c563a0c1579448944bf08465969d",
+      "live_name": "bus_waitlist_fare_snapshot_promotion",
+      "live_blob_sha": "2466c3040069c563a0c1579448944bf08465969d",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206013728",
+      "filename": "20261206013728_bus_case_notification_category_fix.sql",
+      "local_blob_sha": "2c76c7e11d16b06f7ae16eb5044ff8ae9076b58c",
+      "live_name": "bus_case_notification_category_fix",
+      "live_blob_sha": "2c76c7e11d16b06f7ae16eb5044ff8ae9076b58c",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206013936",
+      "filename": "20261206013936_city_admin_match_provider_lead.sql",
+      "local_blob_sha": "afa6602ea79e178a139bd11e5cf071abb9193c2b",
+      "live_name": "city_admin_match_provider_lead",
+      "live_blob_sha": "c9c124fc41bf0c889a8c8a9869c2f140c8fc5f80",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206013941",
+      "filename": "20261206013941_city_admin_match_provider_lead_fix.sql",
+      "local_blob_sha": "afa6602ea79e178a139bd11e5cf071abb9193c2b",
+      "live_name": "city_admin_match_provider_lead_fix",
+      "live_blob_sha": "15cb1488263f8a416d01ccf0e4081122cfdb6726",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206013951",
+      "filename": "20261206013951_city_admin_provider_directory_for_matching.sql",
+      "local_blob_sha": "804323dafd77ca9a661b6152bef935820ba817c6",
+      "live_name": "city_admin_provider_directory_for_matching",
+      "live_blob_sha": "f7c776a932998a3eb1886b78929f69a59ab11fee",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206014023",
+      "filename": "20261206014023_require_approved_fare_rule_for_bus_trip.sql",
+      "local_blob_sha": "5b59208d0042ceda2813da9c097ff97b1b649ff8",
+      "live_name": "require_approved_fare_rule_for_bus_trip",
+      "live_blob_sha": "5b59208d0042ceda2813da9c097ff97b1b649ff8",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206014226",
+      "filename": "20261206014226_city_provider_matching_respects_service_area.sql",
+      "local_blob_sha": "85441e7578c396ae17ae6888e29c1ed3e56a9536",
+      "live_name": "city_provider_matching_respects_service_area",
+      "live_blob_sha": "85441e7578c396ae17ae6888e29c1ed3e56a9536",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206014328",
+      "filename": "20261206014328_bus_sos_uses_last_known_trip_location.sql",
+      "local_blob_sha": "151baea453c95f00740b459093ccd0a70c758eb8",
+      "live_name": "bus_sos_uses_last_known_trip_location",
+      "live_blob_sha": "151baea453c95f00740b459093ccd0a70c758eb8",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206020000",
+      "filename": "20261206020000_courier_sos_alerts.sql",
+      "local_blob_sha": "64e47ada648ec6e29a092b340880d582031e10f0",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206023000",
+      "filename": "20261206023000_courier_delivery_ratings.sql",
+      "local_blob_sha": "38cd9553e612c9c628f9c67dadd3ba6dd60d4ce9",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206030000",
+      "filename": "20261206030000_courier_demand_insights.sql",
+      "local_blob_sha": "7c926045d59d57767474a2fe8d360429287a0108",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206033000",
+      "filename": "20261206033000_courier_per_order_earnings.sql",
+      "local_blob_sha": "d1306100775bacc1c529e63f64ab351df0d28dd6",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206040000",
+      "filename": "20261206040000_courier_shift_requests.sql",
+      "local_blob_sha": "e8026ca9a00d7619db055df7a17ae1d3c9c28465",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206041000",
+      "filename": "20261206041000_apply_courier_shift_requests_to_availability.sql",
+      "local_blob_sha": "ce6af5a5f48efd14543e2af083d7ff47b76a9664",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206050000",
+      "filename": "20261206050000_restrict_courier_location_trigger_function.sql",
+      "local_blob_sha": "eef659c73980cddff8687d9944d6c248bc743977",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261206105335",
+      "filename": "20261206105335_bus_city_routes_stops_and_segment_fares.sql",
+      "local_blob_sha": "bf129abdf7927591b52dcc4b0a194fcd56caa53c",
+      "live_name": "bus_city_routes_stops_and_segment_fares",
+      "live_blob_sha": "bf129abdf7927591b52dcc4b0a194fcd56caa53c",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206105459",
+      "filename": "20261206105459_tighten_bus_route_fare_direction_and_boarding_permissions.sql",
+      "local_blob_sha": "1a4395c41f9b6810c6cfbfd1fa3fec6f1ef4c93d",
+      "live_name": "tighten_bus_route_fare_direction_and_boarding_permissions",
+      "live_blob_sha": "1a4395c41f9b6810c6cfbfd1fa3fec6f1ef4c93d",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206105700",
+      "filename": "20261206105700_bus_route_segment_capacity_and_waitlist.sql",
+      "local_blob_sha": "03aced5b3c6414cee7859bf61fba5ce0e0851fbe",
+      "live_name": "bus_route_segment_capacity_and_waitlist",
+      "live_blob_sha": "03aced5b3c6414cee7859bf61fba5ce0e0851fbe",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206105756",
+      "filename": "20261206105756_freeze_bus_route_stops_and_segment_fares_during_live_trips.sql",
+      "local_blob_sha": "4abb38fe99956495838eecd95f396c071d4791f0",
+      "live_name": "freeze_bus_route_stops_and_segment_fares_during_live_trips",
+      "live_blob_sha": "4abb38fe99956495838eecd95f396c071d4791f0",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206105827",
+      "filename": "20261206105827_reconcile_bus_no_show_with_segment_capacity.sql",
+      "local_blob_sha": "b99f5f5a03b45f6a7da93d4ec65b851257809c56",
+      "live_name": "reconcile_bus_no_show_with_segment_capacity",
+      "live_blob_sha": "b99f5f5a03b45f6a7da93d4ec65b851257809c56",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206105847",
+      "filename": "20261206105847_bus_trip_segment_capacity_snapshot.sql",
+      "local_blob_sha": "6fb10f6742a0ddbfa21719b9f4a030b2bcf9621a",
+      "live_name": "bus_trip_segment_capacity_snapshot",
+      "live_blob_sha": "6fb10f6742a0ddbfa21719b9f4a030b2bcf9621a",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206110206",
+      "filename": "20261206110206_validate_bus_route_start_and_end_stop_types.sql",
+      "local_blob_sha": "d491ea0a3573f8a408d4bcd33f4b8a8d78a4bcff",
+      "live_name": "validate_bus_route_start_and_end_stop_types",
+      "live_blob_sha": "d491ea0a3573f8a408d4bcd33f4b8a8d78a4bcff",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206111051",
+      "filename": "20261206111051_bus_route_outbound_return_pairing.sql",
+      "local_blob_sha": "d81a9415603d5e8b3077245e631a060d1b435d45",
+      "live_name": "bus_route_outbound_return_pairing",
+      "live_blob_sha": "d81a9415603d5e8b3077245e631a060d1b435d45",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206111249",
+      "filename": "20261206111249_snapshot_bus_trip_direction_label.sql",
+      "local_blob_sha": "419dc959864448acedc50855b1ade18303ddf340",
+      "live_name": "snapshot_bus_trip_direction_label",
+      "live_blob_sha": "419dc959864448acedc50855b1ade18303ddf340",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206121630",
+      "filename": "20261206121630_propose_negotiated_agreement_rpc.sql",
+      "local_blob_sha": "e266f268cd6aa4441d24c6914a43f319198adb21",
+      "live_name": "propose_negotiated_agreement_rpc",
+      "live_blob_sha": "e266f268cd6aa4441d24c6914a43f319198adb21",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206121653",
+      "filename": "20261206121653_harden_propose_negotiated_agreement_validation.sql",
+      "local_blob_sha": "b7d18691b1777972773c4336144d5c9e41a514b8",
+      "live_name": "harden_propose_negotiated_agreement_validation",
+      "live_blob_sha": "b7d18691b1777972773c4336144d5c9e41a514b8",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206135357",
+      "filename": "20261206135357_harden_temp_courier_booking_list_search_path.sql",
+      "local_blob_sha": "bd41facc7e98a471d620fab6521203b23f5d2b70",
+      "live_name": "harden_temp_courier_booking_list_search_path",
+      "live_blob_sha": "1109fa0dac77f63b19f9af69a3ce36fce57f3ab3",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206135450",
+      "filename": "20261206135450_harden_platform_admin_and_temp_courier_rpc_search_paths.sql",
+      "local_blob_sha": "064a82a561ef30ec9cc37c0d7c91e6f4e780b740",
+      "live_name": "harden_platform_admin_and_temp_courier_rpc_search_paths",
+      "live_blob_sha": "dfd71790c64c97839b76d8b4fbedacd273031ec7",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206135543",
+      "filename": "20261206135543_harden_temp_courier_sos_rpc_search_path.sql",
+      "local_blob_sha": "fc5c219be62eb4f1fdd06e4f292e314da2876abb",
+      "live_name": "harden_temp_courier_sos_rpc_search_path",
+      "live_blob_sha": "03b9c331646fa380d90869ad55ea379ee8f4c6a5",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206140145",
+      "filename": "20261206140145_allow_support_read_staff_to_open_courier_support_chat.sql",
+      "local_blob_sha": "26b2a7760139db22dcfeda54a853a3b292e075fd",
+      "live_name": "allow_support_read_staff_to_open_courier_support_chat",
+      "live_blob_sha": "81abfa273f4e4a4cccef8d7d9bc8baddeb2862b3",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206140643",
+      "filename": "20261206140643_snapshot_missing_frontend_rpc_definitions.sql",
+      "local_blob_sha": "bb3b4eab49c5e792a590933041dea3f025c94c5c",
+      "live_name": "snapshot_missing_frontend_rpc_definitions",
+      "live_blob_sha": "bb3b4eab49c5e792a590933041dea3f025c94c5c",
+      "status": "byte_exact"
+    },
+    {
+      "version": "20261206154158",
+      "filename": "20261206154158_bus_customer_support_live_chat.sql",
+      "local_blob_sha": "ed770685f12f0fab0be56129b65c63a3607fdd6e",
+      "live_name": "bus_customer_support_live_chat",
+      "live_blob_sha": "9c8187225c4a04c3a7c70f71f284959b6d455527",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261206162412",
+      "filename": "20261206162412_harden_bus_table_direct_access.sql",
+      "local_blob_sha": "664e4963e10471b576f9ea78eb2dfd35c34e99d0",
+      "live_name": "harden_bus_table_direct_access",
+      "live_blob_sha": "90fe8dcf3e3e9331a68c779f69452fb718a6fc5c",
+      "status": "content_differs"
+    },
+    {
+      "version": "20261207100000",
+      "filename": "20261207100000_expand_platform_staff_permissions.sql",
+      "local_blob_sha": "67bda63bbea661c4d76db4fce51c4f800b2c5f7b",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261207110000",
+      "filename": "20261207110000_restaurant_pickup_location_for_food_orders.sql",
+      "local_blob_sha": "e068947ddf2783daba9335f6e0bf4610e876731c",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261207120000",
+      "filename": "20261207120000_expose_platform_owner_check_for_ai_workforce.sql",
+      "local_blob_sha": "596b126884b7e606a042fe6baede42701ae9d592",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261209100000",
+      "filename": "20261209100000_platform_admin_supervisor_notifications.sql",
+      "local_blob_sha": "23c18800a8198cd51083ee9a118743792c2d3f42",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261209110000",
+      "filename": "20261209110000_service_request_lifecycle_events.sql",
+      "local_blob_sha": "8058e87c8396b20373202279262f9252c4946118",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    },
+    {
+      "version": "20261210100000",
+      "filename": "20261210100000_align_job_application_organization_types.sql",
+      "local_blob_sha": "77cddc6ff5981efc8f9139767c67fdb3dffab6bd",
+      "live_name": null,
+      "live_blob_sha": null,
+      "status": "local_not_in_live"
+    }
+  ]
+}
