@@ -92,7 +92,8 @@ assert "رفض التواصل</button>" in customer and "سحب موافقة ا�
 # because direct table access is revoked; require an empty search_path and
 # explicit authenticated-only execution for every public RPC.
 function_blocks = {
-    name: block for name, block in re.findall(
+    match.group(1): match.group(0)
+    for match in re.finditer(
         r"create\s+or\s+replace\s+function\s+public\.([a-z0-9_]+)\s*\([\s\S]*?(?=\ncreate\s+or\s+replace\s+function|\Z)",
         sql, re.I
     )
