@@ -248,11 +248,11 @@ begin
   left join public.maaref_worker_request_responses x
     on x.request_id=r.id and x.organization_id=p_organization_id
   where r.status='open' and r.expires_at>now()
-    and lower(r.profession)=any(select lower(v) from unnest(p.professions) v)
+    and lower(r.profession)=any(select lower(u.value) from unnest(p.professions) as u(value))
     and (
-      lower(r.city)=any(select lower(v) from unnest(p.service_areas) v)
-      or exists(select 1 from unnest(r.service_areas) a
-        where lower(a)=any(select lower(v) from unnest(p.service_areas) v))
+      lower(r.city)=any(select lower(u.value) from unnest(p.service_areas) as u(value))
+      or exists(select 1 from unnest(r.service_areas) as a(value)
+        where lower(a.value)=any(select lower(u.value) from unnest(p.service_areas) as u(value)))
     )
     and r.employment_type=any(p.employment_types)
   order by r.created_at desc
@@ -288,11 +288,11 @@ begin
     join public.organization_worker_preferences p
       on p.organization_id=p_organization_id and p.is_accepting=true
     where r.id=p_request_id and r.status='open' and r.expires_at>now()
-      and lower(r.profession)=any(select lower(v) from unnest(p.professions) v)
+      and lower(r.profession)=any(select lower(u.value) from unnest(p.professions) as u(value))
       and (
-        lower(r.city)=any(select lower(v) from unnest(p.service_areas) v)
-        or exists(select 1 from unnest(r.service_areas) a
-          where lower(a)=any(select lower(v) from unnest(p.service_areas) v))
+        lower(r.city)=any(select lower(u.value) from unnest(p.service_areas) as u(value))
+        or exists(select 1 from unnest(r.service_areas) as a(value)
+          where lower(a.value)=any(select lower(u.value) from unnest(p.service_areas) as u(value)))
       )
       and r.employment_type=any(p.employment_types)
   ) then
@@ -352,12 +352,15 @@ grant execute on function public.upsert_organization_worker_preferences(uuid,boo
 grant execute on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) to authenticated;
 grant execute on function public.list_my_maaref_worker_requests() to authenticated;
 grant execute on function public.list_matching_maaref_worker_requests(uuid) to authenticated;
-grant execute on function public.respond_to_maaref_worker_request(uuid,text,text) to authenticated;
+grant execute on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) to authenticated;
 grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean) to authenticated;
 
 -- REQUIRED BEFORE USE:
 -- 1. Add explicit SQL tests for cross-tenant reads/writes, duplicate responses, withdrawn requests,
---    expired requests, paused requests, and concurrent submissions.
--- 3. Add notification dispatch only after validating current notification triggers/permissions.
--- 4. Add audit events and retention/cleanup policy for expired worker requests.
--- 5. Review array matching, normalization, locale, and query plans against real production data.
+--    expired requests, paused requests, and concurrent submissions. Add a partial unique index plus
+--    ON CONFLICT handling for one active request per worker/profession/city/employment type.
+-- 2. Add notification dispatch only after validating current notification triggers/permissions.
+-- 3. Add audit events and retention/cleanup policy for expired worker requests.
+-- 4. Review array matching, normalization, locale, and query plans against real production data.
+-- 5. Revisit this draft's consent function: consent must be coupled to creating/opening a private
+--    conversation with both parties; this draft currently records consent only.
