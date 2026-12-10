@@ -261,6 +261,7 @@ end;
 $$;
 
 create or replace function public.respond_to_maaref_worker_request(
+  p_organization_id uuid,
   p_request_id uuid,
   p_decision text,
   p_organization_note text default null
@@ -279,9 +280,13 @@ begin
   if p_decision not in ('interested','invited','declined') then
     raise exception 'Invalid response';
   end if;
+  if not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+    raise exception 'Organization manager access required' using errcode='42501';
+  end if;
   if not exists(
     select 1 from public.maaref_worker_requests r
-    join public.organization_worker_preferences p on p.is_accepting=true
+    join public.organization_worker_preferences p
+      on p.organization_id=p_organization_id and p.is_accepting=true
     where r.id=p_request_id and r.status='open' and r.expires_at>now()
       and lower(r.profession)=any(select lower(v) from unnest(p.professions) v)
       and (
@@ -294,24 +299,7 @@ begin
     raise exception 'Request is not an active match';
   end if;
 
-  -- Resolve the organization from the preference row only after role verification.
-  select p.organization_id into v_org
-  from public.organization_worker_preferences p
-  where p.is_accepting=true
-    and private.has_org_role(p.organization_id,array['owner','admin','manager'])
-    and exists(
-      select 1 from public.maaref_worker_requests r
-      where r.id=p_request_id and lower(r.profession)=any(select lower(v) from unnest(p.professions) v)
-        and r.employment_type=any(p.employment_types)
-        and (
-          lower(r.city)=any(select lower(v) from unnest(p.service_areas) v)
-          or exists(select 1 from unnest(r.service_areas) a
-            where lower(a)=any(select lower(v) from unnest(p.service_areas) v))
-        )
-    )
-  limit 1;
-
-  if v_org is null then raise exception 'No authorized matching organization'; end if;
+  v_org := p_organization_id;
 
   insert into public.maaref_worker_request_responses(
     request_id,organization_id,responded_by,status,organization_note
@@ -357,7 +345,7 @@ revoke all on function public.upsert_organization_worker_preferences(uuid,boolea
 revoke all on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) from public,anon;
 revoke all on function public.list_my_maaref_worker_requests() from public,anon;
 revoke all on function public.list_matching_maaref_worker_requests(uuid) from public,anon;
-revoke all on function public.respond_to_maaref_worker_request(uuid,text,text) from public,anon;
+revoke all on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) from public,anon;
 revoke all on function public.set_maaref_worker_contact_consent(uuid,boolean) from public,anon;
 
 grant execute on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) to authenticated;
@@ -368,9 +356,7 @@ grant execute on function public.respond_to_maaref_worker_request(uuid,text,text
 grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean) to authenticated;
 
 -- REQUIRED BEFORE USE:
--- 1. Resolve current organization_id selection explicitly in respond_to... (accept p_organization_id
---    parameter and verify role); do not infer a user's org by selecting first matching org.
--- 2. Add explicit SQL tests for cross-tenant reads/writes, duplicate responses, withdrawn requests,
+-- 1. Add explicit SQL tests for cross-tenant reads/writes, duplicate responses, withdrawn requests,
 --    expired requests, paused requests, and concurrent submissions.
 -- 3. Add notification dispatch only after validating current notification triggers/permissions.
 -- 4. Add audit events and retention/cleanup policy for expired worker requests.
