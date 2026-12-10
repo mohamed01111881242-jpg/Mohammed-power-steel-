@@ -630,6 +630,7 @@ revoke all on function public.set_maaref_worker_request_status(uuid,text) from p
 revoke all on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) from public,anon;
 revoke all on function public.list_my_maaref_worker_request_responses(uuid) from public,anon;
 revoke all on function public.set_maaref_worker_contact_consent(uuid,boolean) from public,anon;
+revoke all on function public.list_my_maaref_conversations() from public,anon;
 
 grant execute on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) to authenticated;
 grant execute on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) to authenticated;
@@ -640,6 +641,7 @@ grant execute on function public.set_maaref_worker_request_status(uuid,text) to 
 grant execute on function public.respond_to_maaref_worker_request(uuid,uuid,text,text) to authenticated;
 grant execute on function public.list_my_maaref_worker_request_responses(uuid) to authenticated;
 grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean) to authenticated;
+grant execute on function public.list_my_maaref_conversations() to authenticated;
 
 -- REQUIRED BEFORE USE:
 -- 1. Add explicit SQL tests for cross-tenant reads/writes, duplicate responses, withdrawn requests,
