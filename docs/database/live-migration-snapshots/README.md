@@ -25,3 +25,8 @@ Do not copy them into `supabase/migrations`, do not run them through SQL Editor,
 - `versioned-01.json` through `versioned-06.json`: 121 live versions that do have a same-version local file. These are included because matching version numbers do not guarantee the checked-in SQL content is identical to the executed SQL.
 
 All 238 applied versions have been captured from the live migration history. This is a statement archive for forensic comparison, not a restored set of original developer migration files.
+
+
+## Reconciliation manifest
+
+`reconciliation-manifest.json` compares every versioned local migration file against the exact Git blob SHA-1 of the SQL statement stored in Supabase history. It classifies each file as byte-exact, content-different, or local-version-not-in-live. A byte mismatch requires review; it is not by itself proof of a semantic SQL difference.
