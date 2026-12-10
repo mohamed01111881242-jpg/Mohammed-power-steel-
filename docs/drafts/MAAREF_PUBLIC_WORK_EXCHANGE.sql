@@ -197,6 +197,13 @@ begin
     or coalesce(array_length(p_skills,1),0)>30 then
     raise exception 'Too many areas or skills';
   end if;
+  if translate(concat_ws(' ',p_profession,p_city,
+      array_to_string(coalesce(p_service_areas,'{}'),' '),
+      array_to_string(coalesce(p_skills,'{}'),' '),p_availability,p_note),
+      '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')
+      ~* '([[:alnum:]._%+-]+@[[:alnum:].-]+\\.[A-Za-z]{2,}|(\\+?[0-9][0-9[:space:]().-]{6,}[0-9]))' then
+    raise exception 'Do not include phone numbers or email addresses in public work request details';
+  end if;
 
   -- The partial unique index makes this safe under simultaneous submissions.
   insert into public.maaref_worker_requests(
@@ -325,7 +332,7 @@ $$;
 create or replace function public.list_matching_maaref_worker_requests(p_organization_id uuid)
 returns table(
   request_id uuid, profession text, city text, service_areas text[],
-  employment_type text, experience_years numeric, skills text[], note text,
+  employment_type text, experience_years numeric, skills text[],
   availability text, created_at timestamptz,
   response_id uuid, response_status text
 )
@@ -341,7 +348,7 @@ begin
   end if;
   return query
   select r.id,r.profession,r.city,r.service_areas,r.employment_type,
-    r.experience_years,r.skills,r.note,r.availability,r.created_at,
+    r.experience_years,r.skills,r.availability,r.created_at,
     x.id,x.status
   from public.maaref_worker_requests r
   join public.organization_worker_preferences p
