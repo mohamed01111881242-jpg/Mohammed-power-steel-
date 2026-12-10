@@ -93,56 +93,73 @@ assert "رفض التواصل</button>" in customer and "سحب موافقة ا�
 # explicit authenticated-only execution for every public RPC.
 function_blocks = {
     name: block for name, block in re.findall(
-        r"create\\s+or\\s+replace\\s+function\\s+public\\.([a-z0-9_]+)\\s*\\([\\s\\S]*?(?=\\ncreate\\s+or\\s+replace\\s+function|\\Z)",
+        r"create\s+or\s+replace\s+function\s+public\.([a-z0-9_]+)\s*\([\s\S]*?(?=\ncreate\s+or\s+replace\s+function|\Z)",
         sql, re.I
     )
 }
 for name in required_functions:
     block = function_blocks.get(name, "")
-    assert re.search(r"\\bsecurity\\s+definer\\b", block, re.I), \\
+    assert re.search(r"\bsecurity\s+definer\b", block, re.I), (
         f"{name} must declare SECURITY DEFINER explicitly"
-    assert re.search(r"\\bset\\s+search_path\\s*=\\s*''", block, re.I), \\
+    )
+    assert re.search(r"\bset\s+search_path\s*=\s*''", block, re.I), (
         f"{name} must pin an empty search_path"
+    )
     assert re.search(
-        rf"revoke\\s+all\\s+on\\s+function\\s+public\\.{name}\\s*\\(",
+        rf"revoke\s+all\s+on\s+function\s+public\.{name}\s*\(",
         sql, re.I
     ), f"{name} must revoke default PUBLIC execution"
     assert re.search(
-        rf"grant\\s+execute\\s+on\\s+function\\s+public\\.{name}\\s*\\([^;]*?\\)\\s+to\\s+authenticated",
+        rf"grant\s+execute\s+on\s+function\s+public\.{name}\s*\([^;]*?\)\s+to\s+authenticated",
         sql, re.I
     ), f"{name} must be granted explicitly to authenticated"
 
 create_request = function_blocks["create_maaref_worker_request"]
-assert "auth.uid()" in create_request and "Authentication required" in create_request, \\
+assert "auth.uid()" in create_request and "Authentication required" in create_request, (
     "Worker request creation must require a signed-in owner"
-assert "Do not include phone numbers or email addresses" in create_request, \\
+)
+assert "Do not include phone numbers or email addresses" in create_request, (
     "Worker request creation must reject contact details server-side"
+)
 
 set_status = function_blocks["set_maaref_worker_request_status"]
-assert re.search(r"where\\s+id\\s*=\\s*p_request_id\\s+and\\s+worker_user_id\\s*=\\s*v_user", set_status, re.I), \\
-    "Only the request owner may change its status"
+assert re.search(
+    r"where\s+id\s*=\s*p_request_id\s+and\s+worker_user_id\s*=\s*v_user",
+    set_status, re.I
+), "Only the request owner may change its status"
 
 respond = function_blocks["respond_to_maaref_worker_request"]
-assert "private.has_org_role" in respond and "r.status='open'" in respond and "r.expires_at>now()" in respond, \\
-    "Organization responses must require an authorized, active matching request"
+assert (
+    "private.has_org_role" in respond
+    and "r.status='open'" in respond
+    and "r.expires_at>now()" in respond
+), "Organization responses must require an authorized, active matching request"
 
 consent = function_blocks["set_maaref_worker_contact_consent"]
-assert "r.worker_user_id=v_user" in consent, \\
+assert "r.worker_user_id=v_user" in consent, (
     "Only the worker who owns the request may grant or revoke contact consent"
-assert re.search(r"if\\s+not\\s+coalesce\\(p_approved,false\\)\\s+then[\\s\\S]*?delete\\s+from\\s+public\\.maaref_conversation_participants[\\s\\S]*?participant_role='provider'", consent, re.I), \\
-    "Revoking worker consent must remove provider chat participation"
-assert "worker_contact_approved=coalesce(p_approved,false)" in consent, \\
+)
+assert re.search(
+    r"if\s+not\s+coalesce\(p_approved,false\)\s+then[\s\S]*?delete\s+from\s+public\.maaref_conversation_participants[\s\S]*?participant_role='provider'",
+    consent, re.I
+), "Revoking worker consent must remove provider chat participation"
+assert "worker_contact_approved=coalesce(p_approved,false)" in consent, (
     "Contact consent state must be updated from the worker's explicit decision"
+)
 
 conversation_list = function_blocks["list_my_maaref_conversations"]
-assert re.search(r"where\\s+exists\\s*\\(select 1 from public\\.maaref_conversation_participants", conversation_list, re.I), \\
-    "Conversation listing must be limited to actual participants"
-assert "p.user_id=(select auth.uid())" in conversation_list, \\
+assert re.search(
+    r"where\s+exists\s*\(select 1 from public\.maaref_conversation_participants",
+    conversation_list, re.I
+), "Conversation listing must be limited to actual participants"
+assert "p.user_id=(select auth.uid())" in conversation_list, (
     "Conversation listing must bind membership to the current user"
+)
 
-matching = function_blocks["list_matching_maaref_worker_requests"]
-assert "r.note" not in matching and "worker_user_id" not in matching, \\
+matching_rpc = function_blocks["list_matching_maaref_worker_requests"]
+assert "r.note" not in matching_rpc and "worker_user_id" not in matching_rpc, (
     "Provider matching results must not return private notes or worker identifiers"
+)
 
 print("Public work exchange static contracts: OK")
 print("SQL is still a DRAFT; this check does not deploy or validate PostgreSQL execution.")
