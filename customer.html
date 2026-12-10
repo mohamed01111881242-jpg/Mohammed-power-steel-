@@ -775,17 +775,25 @@ document.getElementById('myPublicWorkerRequests')?.addEventListener('click',asyn
   const {data,error}=await db.rpc('list_my_maaref_worker_request_responses',{p_request_id:listButton.dataset.loadWorkerResponses});
   if(error){host.innerHTML='<div class="notice">تعذر تحميل الردود: '+esc(error.message)+'</div>';return;}
   const labels={interested:'مهتم بطلبك',invited:'أرسل دعوة',declined:'غير متاح'};
-  host.innerHTML=(data||[]).map(x=>'<article class="card"><div class="head"><strong>'+esc(x.organization_name)+'</strong><span class="pill">'+(labels[x.status]||esc(x.status))+'</span></div><p>'+esc(x.organization_note||'لم تضف الجهة ملاحظة.')+'</p><p class="muted">'+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p>'+(x.worker_contact_approved?'<span class="pill">تمت الموافقة على التواصل</span>':(x.status==='interested'||x.status==='invited'?'<button type="button" data-worker-contact-consent="'+esc(x.response_id)+'">موافقة وفتح محادثة</button>':''))+'</article>').join('')||'<div class="empty">لا توجد ردود من الجهات حتى الآن.</div>';
+  host.innerHTML=(data||[]).map(x=>{
+   let consentControls='';
+   if(x.worker_contact_approved)consentControls='<span class="pill">المحادثة مفتوحة</span><button type="button" class="light" data-worker-contact-consent="'+esc(x.response_id)+'" data-approved="false">سحب موافقة التواصل</button>';
+   else if(x.worker_contact_declined)consentControls='<span class="pill">رفضت التواصل</span><button type="button" data-worker-contact-consent="'+esc(x.response_id)+'" data-approved="true">تغيير القرار والموافقة</button>';
+   else if(x.status==='interested'||x.status==='invited')consentControls='<button type="button" data-worker-contact-consent="'+esc(x.response_id)+'" data-approved="true">موافقة وفتح محادثة</button><button type="button" class="light" data-worker-contact-consent="'+esc(x.response_id)+'" data-approved="false">رفض التواصل</button>';
+   return '<article class="card"><div class="head"><strong>'+esc(x.organization_name)+'</strong><span class="pill">'+(labels[x.status]||esc(x.status))+'</span></div><p>'+esc(x.organization_note||'لم تضف الجهة ملاحظة.')+'</p><p class="muted">'+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p>'+consentControls+'</article>';
+  }).join('')||'<div class="empty">لا توجد ردود من الجهات حتى الآن.</div>';
   return;
  }
  const consent=e.target.closest('[data-worker-contact-consent]');if(!consent)return;
- if(!confirm('بموافقتك ستُفتح محادثة خاصة داخل معارف بينك وبين الجهة. لن يُكشف رقم هاتفك أو بريدك تلقائيًا. هل توافق؟'))return;
- consent.disabled=true;consent.textContent='جارٍ فتح المحادثة...';
- const {data,error}=await db.rpc('set_maaref_worker_contact_consent',{p_response_id:consent.dataset.workerContactConsent,p_approved:true});
- if(error||!data){alert('تعذر فتح المحادثة: '+(error?.message||'لم يُرجع النظام رقم المحادثة.'));consent.disabled=false;consent.textContent='موافقة وفتح محادثة';return;}
- document.getElementById('publicWorkerRequestStatus').textContent='تمت الموافقة وفتح محادثة آمنة داخل معارف. افتح المحادثات لمتابعة التواصل.';
- document.getElementById('maarefChatLauncher')?.click();
- const card=consent.closest('.card');if(card)card.innerHTML+='<p class="pill">تم فتح المحادثة بنجاح</p>';
+ const approved=consent.dataset.approved==='true';
+ const prompt=approved?'بموافقتك ستُفتح محادثة خاصة داخل معارف دون كشف هاتفك أو بريدك. هل توافق؟':'برفضك أو سحب موافقتك لن تتمكن الجهة من مواصلة المحادثة. هل تؤكد؟';
+ if(!confirm(prompt))return;
+ consent.disabled=true;consent.textContent=approved?'جارٍ فتح المحادثة...':'جارٍ تحديث الموافقة...';
+ const {data,error}=await db.rpc('set_maaref_worker_contact_consent',{p_response_id:consent.dataset.workerContactConsent,p_approved:approved});
+ if(error||!data){alert('تعذر تحديث موافقة التواصل: '+(error?.message||'لم يؤكد النظام الحفظ.'));consent.disabled=false;return;}
+ document.getElementById('publicWorkerRequestStatus').textContent=approved?'تمت الموافقة وفتح محادثة آمنة داخل معارف. افتح المحادثات لمتابعة التواصل.':'تم رفض التواصل أو سحب الموافقة؛ تم إيقاف وصول الجهة إلى المحادثة.';
+ if(approved)document.getElementById('maarefChatLauncher')?.click();
+ await loadMyMaarefWorkerRequests();
 });
 async function loadMaarefJobOrganizations(){
  const host=document.getElementById('jobOrganizationList'),select=document.getElementById('jobOrganizationSelect'),status=document.getElementById('jobMarketStatus');
