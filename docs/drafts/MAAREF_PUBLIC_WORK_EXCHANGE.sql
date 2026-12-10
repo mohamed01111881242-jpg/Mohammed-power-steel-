@@ -1,0 +1,377 @@
+-- DRAFT ONLY: Public work exchange for Maaref.
+-- Not in supabase/migrations. Do not apply to production without schema/RLS review.
+-- No phone/email is copied to provider-facing results. Contact sharing is a later,
+-- explicit consent step that should open an authenticated private conversation.
+
+create table if not exists public.organization_worker_preferences (
+  organization_id uuid primary key references public.organizations(id) on delete cascade,
+  is_accepting boolean not null default false,
+  professions text[] not null default '{}',
+  service_areas text[] not null default '{}',
+  employment_types text[] not null default '{}',
+  updated_at timestamptz not null default now(),
+  constraint organization_worker_preferences_employment_types_check
+    check (employment_types <@ array['full_time','daily','project','training']::text[])
+);
+
+create table if not exists public.maaref_worker_requests (
+  id uuid primary key default gen_random_uuid(),
+  worker_user_id uuid not null references auth.users(id) on delete cascade,
+  profession text not null,
+  city text not null,
+  service_areas text[] not null default '{}',
+  employment_type text not null
+    check (employment_type in ('full_time','daily','project','training')),
+  experience_years numeric
+    check (experience_years is null or experience_years between 0 and 60),
+  skills text[] not null default '{}',
+  availability text,
+  note text,
+  status text not null default 'open'
+    check (status in ('open','paused','closed')),
+  expires_at timestamptz not null default (now() + interval '30 days'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint maaref_worker_requests_profession_check
+    check (length(trim(profession)) between 2 and 120),
+  constraint maaref_worker_requests_city_check
+    check (length(trim(city)) between 2 and 120),
+  constraint maaref_worker_requests_note_check
+    check (note is null or length(note) <= 1200)
+);
+
+create table if not exists public.maaref_worker_request_responses (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.maaref_worker_requests(id) on delete cascade,
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  responded_by uuid not null references auth.users(id),
+  status text not null default 'interested'
+    check (status in ('interested','invited','declined','withdrawn')),
+  organization_note text,
+  worker_contact_approved boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(request_id, organization_id),
+  constraint maaref_worker_response_note_check
+    check (organization_note is null or length(organization_note) <= 800)
+);
+
+create index if not exists maaref_worker_requests_open_city_idx
+  on public.maaref_worker_requests(city, expires_at desc)
+  where status = 'open';
+create index if not exists maaref_worker_requests_worker_idx
+  on public.maaref_worker_requests(worker_user_id, created_at desc);
+create index if not exists maaref_worker_requests_areas_gin
+  on public.maaref_worker_requests using gin(service_areas);
+create index if not exists org_worker_preferences_professions_gin
+  on public.organization_worker_preferences using gin(professions);
+create index if not exists org_worker_preferences_areas_gin
+  on public.organization_worker_preferences using gin(service_areas);
+create index if not exists maaref_worker_responses_org_idx
+  on public.maaref_worker_request_responses(organization_id, status, created_at desc);
+
+alter table public.organization_worker_preferences enable row level security;
+alter table public.maaref_worker_requests enable row level security;
+alter table public.maaref_worker_request_responses enable row level security;
+
+-- Direct table access is intentionally closed. The authenticated RPCs below
+-- perform ownership and organization-role checks on the server.
+revoke all on public.organization_worker_preferences from anon, authenticated;
+revoke all on public.maaref_worker_requests from anon, authenticated;
+revoke all on public.maaref_worker_request_responses from anon, authenticated;
+
+create or replace function public.upsert_organization_worker_preferences(
+  p_organization_id uuid,
+  p_is_accepting boolean,
+  p_professions text[],
+  p_service_areas text[],
+  p_employment_types text[]
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null
+    or not private.has_org_role(p_organization_id, array['owner','admin','manager']) then
+    raise exception 'Organization manager access required' using errcode = '42501';
+  end if;
+  if coalesce(array_length(p_professions,1),0) > 30
+    or coalesce(array_length(p_service_areas,1),0) > 30
+    or coalesce(array_length(p_employment_types,1),0) > 4 then
+    raise exception 'Too many preference values';
+  end if;
+  if exists (
+    select 1 from unnest(coalesce(p_employment_types,'{}')) x
+    where x not in ('full_time','daily','project','training')
+  ) then
+    raise exception 'Invalid employment type';
+  end if;
+  insert into public.organization_worker_preferences(
+    organization_id,is_accepting,professions,service_areas,employment_types,updated_at
+  ) values (
+    p_organization_id,coalesce(p_is_accepting,false),
+    coalesce(p_professions,'{}'),coalesce(p_service_areas,'{}'),
+    coalesce(p_employment_types,'{}'),now()
+  )
+  on conflict(organization_id) do update set
+    is_accepting=excluded.is_accepting,
+    professions=excluded.professions,
+    service_areas=excluded.service_areas,
+    employment_types=excluded.employment_types,
+    updated_at=now();
+end;
+$$;
+
+create or replace function public.create_maaref_worker_request(
+  p_profession text,
+  p_city text,
+  p_service_areas text[],
+  p_employment_type text,
+  p_experience_years numeric default null,
+  p_skills text[] default '{}',
+  p_availability text default null,
+  p_note text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_id uuid;
+begin
+  if v_user is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if nullif(trim(p_profession),'') is null or nullif(trim(p_city),'') is null then
+    raise exception 'Profession and city are required';
+  end if;
+  if p_employment_type not in ('full_time','daily','project','training') then
+    raise exception 'Invalid employment type';
+  end if;
+  if p_experience_years is not null and p_experience_years not between 0 and 60 then
+    raise exception 'Invalid experience';
+  end if;
+  if coalesce(array_length(p_service_areas,1),0)>30
+    or coalesce(array_length(p_skills,1),0)>30 then
+    raise exception 'Too many areas or skills';
+  end if;
+
+  -- Keep one active request per user/profession/city/type; refresh it instead of duplicating.
+  select id into v_id
+  from public.maaref_worker_requests
+  where worker_user_id=v_user and status in ('open','paused')
+    and lower(profession)=lower(trim(p_profession))
+    and lower(city)=lower(trim(p_city))
+    and employment_type=p_employment_type
+  order by created_at desc limit 1;
+
+  if v_id is not null then
+    update public.maaref_worker_requests set
+      service_areas=coalesce(p_service_areas,'{}'),
+      experience_years=p_experience_years,
+      skills=coalesce(p_skills,'{}'),
+      availability=left(nullif(trim(p_availability),''),160),
+      note=left(nullif(trim(p_note),''),1200),
+      status='open', expires_at=now()+interval '30 days', updated_at=now()
+    where id=v_id;
+    return v_id;
+  end if;
+
+  insert into public.maaref_worker_requests(
+    worker_user_id,profession,city,service_areas,employment_type,
+    experience_years,skills,availability,note
+  ) values (
+    v_user,left(trim(p_profession),120),left(trim(p_city),120),
+    coalesce(p_service_areas,'{}'),p_employment_type,p_experience_years,
+    coalesce(p_skills,'{}'),left(nullif(trim(p_availability),''),160),
+    left(nullif(trim(p_note),''),1200)
+  ) returning id into v_id;
+
+  return v_id;
+end;
+$$;
+
+create or replace function public.list_my_maaref_worker_requests()
+returns table(
+  request_id uuid, profession text, city text, service_areas text[],
+  employment_type text, experience_years numeric, skills text[],
+  availability text, note text, status text, expires_at timestamptz,
+  created_at timestamptz, interested_count bigint
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare v_user uuid := (select auth.uid());
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  return query
+  select r.id,r.profession,r.city,r.service_areas,r.employment_type,
+    r.experience_years,r.skills,r.availability,r.note,r.status,r.expires_at,r.created_at,
+    (select count(*) from public.maaref_worker_request_responses x
+      where x.request_id=r.id and x.status in ('interested','invited'))
+  from public.maaref_worker_requests r
+  where r.worker_user_id=v_user
+  order by r.created_at desc;
+end;
+$$;
+
+create or replace function public.list_matching_maaref_worker_requests(p_organization_id uuid)
+returns table(
+  request_id uuid, profession text, city text, service_areas text[],
+  employment_type text, experience_years numeric, skills text[],
+  availability text, note text, created_at timestamptz,
+  response_id uuid, response_status text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null
+    or not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+    raise exception 'Organization manager access required' using errcode='42501';
+  end if;
+  return query
+  select r.id,r.profession,r.city,r.service_areas,r.employment_type,
+    r.experience_years,r.skills,r.availability,r.note,r.created_at,
+    x.id,x.status
+  from public.maaref_worker_requests r
+  join public.organization_worker_preferences p
+    on p.organization_id=p_organization_id and p.is_accepting=true
+  left join public.maaref_worker_request_responses x
+    on x.request_id=r.id and x.organization_id=p_organization_id
+  where r.status='open' and r.expires_at>now()
+    and lower(r.profession)=any(select lower(v) from unnest(p.professions) v)
+    and (
+      lower(r.city)=any(select lower(v) from unnest(p.service_areas) v)
+      or exists(select 1 from unnest(r.service_areas) a
+        where lower(a)=any(select lower(v) from unnest(p.service_areas) v))
+    )
+    and r.employment_type=any(p.employment_types)
+  order by r.created_at desc
+  limit 200;
+end;
+$$;
+
+create or replace function public.respond_to_maaref_worker_request(
+  p_request_id uuid,
+  p_decision text,
+  p_organization_note text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_org uuid;
+  v_user uuid := (select auth.uid());
+  v_response uuid;
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  if p_decision not in ('interested','invited','declined') then
+    raise exception 'Invalid response';
+  end if;
+  if not exists(
+    select 1 from public.maaref_worker_requests r
+    join public.organization_worker_preferences p on p.is_accepting=true
+    where r.id=p_request_id and r.status='open' and r.expires_at>now()
+      and lower(r.profession)=any(select lower(v) from unnest(p.professions) v)
+      and (
+        lower(r.city)=any(select lower(v) from unnest(p.service_areas) v)
+        or exists(select 1 from unnest(r.service_areas) a
+          where lower(a)=any(select lower(v) from unnest(p.service_areas) v))
+      )
+      and r.employment_type=any(p.employment_types)
+  ) then
+    raise exception 'Request is not an active match';
+  end if;
+
+  -- Resolve the organization from the preference row only after role verification.
+  select p.organization_id into v_org
+  from public.organization_worker_preferences p
+  where p.is_accepting=true
+    and private.has_org_role(p.organization_id,array['owner','admin','manager'])
+    and exists(
+      select 1 from public.maaref_worker_requests r
+      where r.id=p_request_id and lower(r.profession)=any(select lower(v) from unnest(p.professions) v)
+        and r.employment_type=any(p.employment_types)
+        and (
+          lower(r.city)=any(select lower(v) from unnest(p.service_areas) v)
+          or exists(select 1 from unnest(r.service_areas) a
+            where lower(a)=any(select lower(v) from unnest(p.service_areas) v))
+        )
+    )
+  limit 1;
+
+  if v_org is null then raise exception 'No authorized matching organization'; end if;
+
+  insert into public.maaref_worker_request_responses(
+    request_id,organization_id,responded_by,status,organization_note
+  ) values (
+    p_request_id,v_org,v_user,p_decision,left(nullif(trim(p_organization_note),''),800)
+  )
+  on conflict(request_id,organization_id) do update set
+    status=excluded.status,organization_note=excluded.organization_note,
+    responded_by=excluded.responded_by,updated_at=now()
+  returning id into v_response;
+
+  return v_response;
+end;
+$$;
+
+create or replace function public.set_maaref_worker_contact_consent(
+  p_response_id uuid,
+  p_approved boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  update public.maaref_worker_request_responses x
+  set worker_contact_approved=coalesce(p_approved,false),updated_at=now()
+  from public.maaref_worker_requests r
+  where x.id=p_response_id and x.request_id=r.id
+    and r.worker_user_id=(select auth.uid())
+    and x.status in ('interested','invited');
+  if not found then raise exception 'Response not found or not eligible'; end if;
+end;
+$$;
+
+-- No provider-facing function returns worker phone/email. After consent, route both
+-- parties into an authenticated private conversation; do not expose raw auth.users data.
+
+revoke all on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) from public,anon;
+revoke all on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) from public,anon;
+revoke all on function public.list_my_maaref_worker_requests() from public,anon;
+revoke all on function public.list_matching_maaref_worker_requests(uuid) from public,anon;
+revoke all on function public.respond_to_maaref_worker_request(uuid,text,text) from public,anon;
+revoke all on function public.set_maaref_worker_contact_consent(uuid,boolean) from public,anon;
+
+grant execute on function public.upsert_organization_worker_preferences(uuid,boolean,text[],text[],text[]) to authenticated;
+grant execute on function public.create_maaref_worker_request(text,text,text[],text,numeric,text[],text,text) to authenticated;
+grant execute on function public.list_my_maaref_worker_requests() to authenticated;
+grant execute on function public.list_matching_maaref_worker_requests(uuid) to authenticated;
+grant execute on function public.respond_to_maaref_worker_request(uuid,text,text) to authenticated;
+grant execute on function public.set_maaref_worker_contact_consent(uuid,boolean) to authenticated;
+
+-- REQUIRED BEFORE USE:
+-- 1. Resolve current organization_id selection explicitly in respond_to... (accept p_organization_id
+--    parameter and verify role); do not infer a user's org by selecting first matching org.
+-- 2. Add explicit SQL tests for cross-tenant reads/writes, duplicate responses, withdrawn requests,
+--    expired requests, paused requests, and concurrent submissions.
+-- 3. Add notification dispatch only after validating current notification triggers/permissions.
+-- 4. Add audit events and retention/cleanup policy for expired worker requests.
+-- 5. Review array matching, normalization, locale, and query plans against real production data.
