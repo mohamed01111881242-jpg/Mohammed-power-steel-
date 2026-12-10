@@ -18,6 +18,8 @@ on:
       - "docs/MAAREF_AI_WORKFORCE_IMPLEMENTATION.md"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
+      - ".github/workflows/preview-development.yml"
+      - "scripts/check-preview-deployment.py"
   pull_request:
     branches: [main]
 
@@ -107,6 +109,8 @@ jobs:
           PY
       - name: Validate PWA manifest and offline shell contract
         run: python3 scripts/check-pwa-contract.py
+      - name: Validate safe development preview deployment contract
+        run: python3 scripts/check-preview-deployment.py
       - name: Validate mobile-first app and Android bundle contract
         run: python3 scripts/check-mobile-app-contract.py
       - name: Validate courier shift reminder scheduler contract
