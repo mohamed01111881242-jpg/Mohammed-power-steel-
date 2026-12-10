@@ -127,6 +127,13 @@ begin
     or not private.has_org_role(p_organization_id, array['owner','admin','manager']) then
     raise exception 'Organization manager access required' using errcode = '42501';
   end if;
+  if not exists(
+    select 1 from public.organizations o
+    where o.id=p_organization_id and o.is_listed=true
+      and o.account_type not in ('customer','delivery_company')
+  ) then
+    raise exception 'Only listed service organizations can join the work exchange';
+  end if;
   if coalesce(array_length(p_professions,1),0) > 30
     or coalesce(array_length(p_service_areas,1),0) > 30
     or coalesce(array_length(p_employment_types,1),0) > 4 then
@@ -220,6 +227,8 @@ begin
     'وصل طلب عمل جديد يطابق تخصص نشاطك ومناطق خدمتك. افتح بورصة فرص العمل للمراجعة.',
     'provider.html',jsonb_build_object('request_id',v_id)
   from public.organization_worker_preferences p
+  join public.organizations o on o.id=p.organization_id and o.is_listed=true
+    and o.account_type not in ('customer','delivery_company')
   join public.memberships m on m.organization_id=p.organization_id
   where p.is_accepting=true and m.member_role in ('owner','admin','manager')
     and lower(left(trim(p_profession),120))=any(
@@ -336,6 +345,8 @@ begin
   from public.maaref_worker_requests r
   join public.organization_worker_preferences p
     on p.organization_id=p_organization_id and p.is_accepting=true
+  join public.organizations o on o.id=p.organization_id and o.is_listed=true
+    and o.account_type not in ('customer','delivery_company')
   left join public.maaref_worker_request_responses x
     on x.request_id=r.id and x.organization_id=p_organization_id
   where r.status='open' and r.expires_at>now()
@@ -378,6 +389,8 @@ begin
     select 1 from public.maaref_worker_requests r
     join public.organization_worker_preferences p
       on p.organization_id=p_organization_id and p.is_accepting=true
+    join public.organizations o on o.id=p.organization_id and o.is_listed=true
+      and o.account_type not in ('customer','delivery_company')
     where r.id=p_request_id and r.status='open' and r.expires_at>now()
       and lower(r.profession)=any(select lower(u.value) from unnest(p.professions) as u(value))
       and (
