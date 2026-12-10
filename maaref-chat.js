@@ -39,7 +39,7 @@ const $=id=>document.getElementById(id),panel=$('maarefChatPanel');
 $('maarefChatLauncher').addEventListener('click',()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))refreshAll();});
 $('mcClose').addEventListener('click',()=>panel.classList.remove('open'));
 let client=null,uid=null,targets=[],threads=[],active=null,busy=false;$('maarefChatLauncher').style.display='none';
-function typeName(t){return ({company_courier:'الشركة ↔ المندوب',courier_restaurant:'المندوب ↔ المطعم',customer_courier:'العميل ↔ المندوب',company_restaurant:'الشركة ↔ المطعم',restaurant_customer:'المطعم ↔ العميل',restaurant_platform:'المطعم ↔ معارف',delivery_company_platform:'شركة التوصيل ↔ معارف'})[t]||'محادثة';}
+function typeName(t){return ({company_courier:'الشركة ↔ المندوب',courier_restaurant:'المندوب ↔ المطعم',customer_courier:'العميل ↔ المندوب',company_restaurant:'الشركة ↔ المطعم',restaurant_customer:'المطعم ↔ العميل',restaurant_platform:'المطعم ↔ معارف',delivery_company_platform:'شركة التوصيل ↔ معارف',worker_organization:'العامل ↔ جهة العمل'})[t]||'محادثة';}
 async function refreshTargets(){
  const {data,error}=await client.rpc('list_my_maaref_chat_targets');
  if(error){$('mcTarget').innerHTML='<option>تعذر تحميل جهات المحادثة</option>';return;}
