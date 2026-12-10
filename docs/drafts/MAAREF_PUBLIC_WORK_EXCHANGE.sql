@@ -69,6 +69,12 @@ create index if not exists org_worker_preferences_areas_gin
   on public.organization_worker_preferences using gin(service_areas);
 create index if not exists maaref_worker_responses_org_idx
   on public.maaref_worker_request_responses(organization_id, status, created_at desc);
+-- Prevent concurrent duplicate active requests for the same worker and job target.
+create unique index if not exists maaref_worker_requests_active_unique
+  on public.maaref_worker_requests(
+    worker_user_id, (lower(profession)), (lower(city)), employment_type
+  )
+  where status in ('open','paused');
 
 alter table public.organization_worker_preferences enable row level security;
 alter table public.maaref_worker_requests enable row level security;
@@ -160,27 +166,7 @@ begin
     raise exception 'Too many areas or skills';
   end if;
 
-  -- Keep one active request per user/profession/city/type; refresh it instead of duplicating.
-  select id into v_id
-  from public.maaref_worker_requests
-  where worker_user_id=v_user and status in ('open','paused')
-    and lower(profession)=lower(trim(p_profession))
-    and lower(city)=lower(trim(p_city))
-    and employment_type=p_employment_type
-  order by created_at desc limit 1;
-
-  if v_id is not null then
-    update public.maaref_worker_requests set
-      service_areas=coalesce(p_service_areas,'{}'),
-      experience_years=p_experience_years,
-      skills=coalesce(p_skills,'{}'),
-      availability=left(nullif(trim(p_availability),''),160),
-      note=left(nullif(trim(p_note),''),1200),
-      status='open', expires_at=now()+interval '30 days', updated_at=now()
-    where id=v_id;
-    return v_id;
-  end if;
-
+  -- The partial unique index makes this safe under simultaneous submissions.
   insert into public.maaref_worker_requests(
     worker_user_id,profession,city,service_areas,employment_type,
     experience_years,skills,availability,note
@@ -189,7 +175,39 @@ begin
     coalesce(p_service_areas,'{}'),p_employment_type,p_experience_years,
     coalesce(p_skills,'{}'),left(nullif(trim(p_availability),''),160),
     left(nullif(trim(p_note),''),1200)
-  ) returning id into v_id;
+  )
+  on conflict (worker_user_id, (lower(profession)), (lower(city)), employment_type)
+    where status in ('open','paused')
+  do update set
+    service_areas=excluded.service_areas,
+    experience_years=excluded.experience_years,
+    skills=excluded.skills,
+    availability=excluded.availability,
+    note=excluded.note,
+    status='open',
+    expires_at=now()+interval '30 days',
+    updated_at=now()
+  returning id into v_id;
+
+  -- Notify only opted-in matching organizations; never include worker contact details.
+  insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
+  select distinct m.user_id,'worker-request:'||v_id::text,'work_exchange',
+    'فرصة عامل جديدة تناسب نشاطك',
+    'وصل طلب عمل جديد يطابق تخصص نشاطك ومناطق خدمتك. افتح بورصة فرص العمل للمراجعة.',
+    'provider.html',jsonb_build_object('request_id',v_id)
+  from public.organization_worker_preferences p
+  join public.memberships m on m.organization_id=p.organization_id
+  where p.is_accepting=true and m.member_role in ('owner','admin','manager')
+    and lower(left(trim(p_profession),120))=any(
+      select lower(u.value) from unnest(p.professions) as u(value)
+    )
+    and (
+      lower(left(trim(p_city),120))=any(select lower(u.value) from unnest(p.service_areas) as u(value))
+      or exists(select 1 from unnest(coalesce(p_service_areas,'{}')) as a(value)
+        where lower(a.value)=any(select lower(u.value) from unnest(p.service_areas) as u(value)))
+    )
+    and p_employment_type=any(p.employment_types)
+  on conflict(user_id,event_key) do nothing;
 
   return v_id;
 end;
@@ -310,6 +328,19 @@ begin
     status=excluded.status,organization_note=excluded.organization_note,
     responded_by=excluded.responded_by,updated_at=now()
   returning id into v_response;
+
+  -- Notify the worker without revealing any contact details.
+  insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
+  select r.worker_user_id,'worker-request-response:'||v_response::text,'work_exchange',
+    case p_decision when 'invited' then 'جهة مهتمة بطلب عملك'
+      when 'interested' then 'جهة أبدت اهتمامًا بطلب عملك'
+      else 'تحديث على طلب عملك' end,
+    case p_decision when 'invited' then 'إحدى الجهات أرسلت لك دعوة لمتابعة طلب العمل.'
+      when 'interested' then 'إحدى الجهات مهتمة بطلبك. يمكنك مراجعة التفاصيل والموافقة على التواصل.'
+      else 'تم تحديث حالة رد إحدى الجهات على طلبك.' end,
+    'customer.html',jsonb_build_object('request_id',r.id,'response_id',v_response,'status',p_decision)
+  from public.maaref_worker_requests r where r.id=p_request_id
+  on conflict(user_id,event_key) do nothing;
 
   return v_response;
 end;
