@@ -49,6 +49,7 @@ create table if not exists public.maaref_worker_request_responses (
     check (status in ('interested','invited','declined','withdrawn')),
   organization_note text,
   worker_contact_approved boolean not null default false,
+  worker_contact_declined boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique(request_id, organization_id),
@@ -437,7 +438,7 @@ create or replace function public.list_my_maaref_worker_request_responses(
 )
 returns table(
   response_id uuid, organization_name text, status text,
-  organization_note text, worker_contact_approved boolean, created_at timestamptz
+  organization_note text, worker_contact_approved boolean, worker_contact_declined boolean, created_at timestamptz
 )
 language plpgsql
 stable
@@ -452,7 +453,7 @@ begin
     raise exception 'Worker request access denied' using errcode='42501';
   end if;
   return query
-    select x.id,o.name,x.status,x.organization_note,x.worker_contact_approved,x.created_at
+    select x.id,o.name,x.status,x.organization_note,x.worker_contact_approved,x.worker_contact_declined,x.created_at
     from public.maaref_worker_request_responses x
     join public.organizations o on o.id=x.organization_id
     where x.request_id=p_request_id
@@ -490,7 +491,8 @@ begin
   end if;
 
   update public.maaref_worker_request_responses
-    set worker_contact_approved=coalesce(p_approved,false),updated_at=now()
+    set worker_contact_approved=coalesce(p_approved,false),
+        worker_contact_declined=not coalesce(p_approved,false),updated_at=now()
   where id=p_response_id;
 
   if not coalesce(p_approved,false) then
@@ -503,7 +505,7 @@ begin
       delete from public.maaref_conversation_participants
       where conversation_id=v_conversation and participant_role='provider';
     end if;
-    return null;
+    return p_response_id;
   end if;
 
   insert into public.maaref_conversations(
