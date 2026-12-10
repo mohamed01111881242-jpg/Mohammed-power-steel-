@@ -61,7 +61,7 @@ jobs:
             cat > _site/dev-preview/preview-info.txt <<'INFO'
           MAAREF DEVELOPMENT PREVIEW
           Source branch: feature/maaref-ai-workforce-free
-          Mode: read-only. Authentication and non-read Supabase requests are blocked.
+          Mode: UI-only. All Supabase API traffic (auth, reads, writes, realtime) is blocked; no production data is loaded.
           Do not enter real credentials or submit real customer/provider operations.
           INFO
             python3 - <<'PY'
@@ -88,18 +88,17 @@ jobs:
             }
             const safeMethods = new Set(['GET','HEAD','OPTIONS']);
             const blockedResponse = () => new Response(
-              JSON.stringify({code:'MAAREF_READ_ONLY_PREVIEW',message:'النسخة التجريبية للعرض فقط؛ عمليات الدخول والكتابة معطلة لحماية بيانات الإنتاج.'}),
+              JSON.stringify({code:'MAAREF_READ_ONLY_PREVIEW',message:'النسخة التجريبية للعرض فقط؛ الاتصال بقاعدة البيانات وتسجيل الدخول والكتابة معطّلة.'}),
               {status:503,headers:{'content-type':'application/json; charset=utf-8'}}
             );
-            const isSupabaseWrite = (url, method) =>
-              /(^|\.)supabase\.co$/i.test(url.hostname) && !safeMethods.has(method);
+            const isSupabaseRequest = url => /(^|\.)supabase\.co$/i.test(url.hostname);
             const originalFetch = window.fetch.bind(window);
             window.fetch = (input, init) => {
               try {
                 const requestUrl = input instanceof Request ? input.url : input;
                 const url = new URL(requestUrl, location.href);
                 const method = String((init && init.method) || (input instanceof Request ? input.method : 'GET')).toUpperCase();
-                if (!safeMethods.has(method) || isSupabaseWrite(url, method)) return Promise.resolve(blockedResponse());
+                if (isSupabaseRequest(url) || !safeMethods.has(method)) return Promise.resolve(blockedResponse());
               } catch (_) {}
               return originalFetch(input, init);
             };
@@ -115,10 +114,11 @@ jobs:
             const xhrSend = XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.open = function(method, url, ...args) {
               this.__maarefPreviewMethod = String(method || 'GET').toUpperCase();
+              try { this.__maarefPreviewHost = new URL(url, location.href).hostname; } catch (_) { this.__maarefPreviewHost = ''; }
               return xhrOpen.call(this, method, url, ...args);
             };
             XMLHttpRequest.prototype.send = function(...args) {
-              if (!safeMethods.has(this.__maarefPreviewMethod || 'GET')) {
+              if (!safeMethods.has(this.__maarefPreviewMethod || 'GET') || /(^|\.)supabase\.co$/i.test(this.__maarefPreviewHost || '')) {
                 queueMicrotask(() => {
                   try {
                     this.dispatchEvent(new Event('error'));
@@ -129,11 +129,25 @@ jobs:
               }
               return xhrSend.apply(this, args);
             };
+            const NativeWebSocket = window.WebSocket;
+            window.WebSocket = new Proxy(NativeWebSocket, {
+              construct(target, args) {
+                try {
+                  const socketUrl = new URL(args[0], location.href);
+                  if (/(^|\.)supabase\.co$/i.test(socketUrl.hostname)) {
+                    throw new DOMException('قاعدة البيانات معطّلة في المعاينة.', 'SecurityError');
+                  }
+                } catch (error) {
+                  if (error && error.name === 'SecurityError') throw error;
+                }
+                return Reflect.construct(target, args);
+              }
+            });
             const showBanner = () => {
               if (!document.body || document.getElementById('maaref-dev-preview-banner')) return;
               const banner = document.createElement('div');
               banner.id = 'maaref-dev-preview-banner';
-              banner.textContent = 'معاينة تطويرية للعرض فقط — تسجيل الدخول وإرسال الطلبات والكتابة معطّلة. لا تدخل بيانات حقيقية.';
+              banner.textContent = 'معاينة تطويرية للواجهة فقط — قاعدة البيانات وتسجيل الدخول والإرسال معطّلة. لا تدخل بيانات حقيقية.';
               document.body.prepend(banner);
             };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showBanner, {once:true});
