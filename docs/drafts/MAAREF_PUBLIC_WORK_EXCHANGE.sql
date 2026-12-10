@@ -78,6 +78,30 @@ create unique index if not exists maaref_worker_requests_active_unique
 
 alter table public.organization_worker_preferences enable row level security;
 alter table public.maaref_worker_requests enable row level security;
+-- Extend the existing Maaref private chat for worker-to-organization contact,
+-- without exposing phone/email and only after explicit worker approval.
+alter table public.maaref_conversations
+  drop constraint if exists maaref_conversations_conversation_type_check;
+alter table public.maaref_conversations
+  add constraint maaref_conversations_conversation_type_check
+  check (conversation_type = any(array[
+    'company_courier','courier_restaurant','customer_courier','company_restaurant',
+    'restaurant_customer','restaurant_platform','delivery_company_platform',
+    'worker_organization'
+  ]::text[]));
+
+alter table public.maaref_conversation_participants
+  drop constraint if exists maaref_conversation_participants_participant_role_check;
+alter table public.maaref_conversation_participants
+  add constraint maaref_conversation_participants_participant_role_check
+  check (participant_role = any(array[
+    'company','courier','restaurant','customer','platform','worker','provider'
+  ]::text[]));
+
+create unique index if not exists maaref_worker_exchange_conversation_unique
+  on public.maaref_conversations(organization_id,customer_user_id)
+  where conversation_type='worker_organization';
+
 alter table public.maaref_worker_request_responses enable row level security;
 
 -- Direct table access is intentionally closed. The authenticated RPCs below
@@ -399,22 +423,90 @@ create or replace function public.set_maaref_worker_contact_consent(
   p_response_id uuid,
   p_approved boolean
 )
-returns void
+returns uuid
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_response record;
+  v_conversation uuid;
 begin
-  if (select auth.uid()) is null then
+  if v_user is null then
     raise exception 'Authentication required' using errcode='42501';
   end if;
-  update public.maaref_worker_request_responses x
-  set worker_contact_approved=coalesce(p_approved,false),updated_at=now()
-  from public.maaref_worker_requests r
-  where x.id=p_response_id and x.request_id=r.id
-    and r.worker_user_id=(select auth.uid())
-    and x.status in ('interested','invited');
-  if not found then raise exception 'Response not found or not eligible'; end if;
+
+  select x.id,x.organization_id,r.worker_user_id,x.status
+    into v_response
+  from public.maaref_worker_request_responses x
+  join public.maaref_worker_requests r on r.id=x.request_id
+  where x.id=p_response_id and r.worker_user_id=v_user
+  for update of x;
+
+  if not found or v_response.status not in ('interested','invited') then
+    raise exception 'Response not found or not eligible';
+  end if;
+
+  update public.maaref_worker_request_responses
+    set worker_contact_approved=coalesce(p_approved,false),updated_at=now()
+  where id=p_response_id;
+
+  if not coalesce(p_approved,false) then
+    select c.id into v_conversation
+    from public.maaref_conversations c
+    where c.conversation_type='worker_organization'
+      and c.organization_id=v_response.organization_id
+      and c.customer_user_id=v_user;
+    if v_conversation is not null then
+      delete from public.maaref_conversation_participants
+      where conversation_id=v_conversation and participant_role='provider';
+    end if;
+    return null;
+  end if;
+
+  insert into public.maaref_conversations(
+    conversation_type,organization_id,customer_user_id,created_by
+  ) values ('worker_organization',v_response.organization_id,v_user,v_user)
+  on conflict (organization_id,customer_user_id)
+    where conversation_type='worker_organization'
+  do nothing
+  returning id into v_conversation;
+
+  if v_conversation is null then
+    select c.id into v_conversation
+    from public.maaref_conversations c
+    where c.conversation_type='worker_organization'
+      and c.organization_id=v_response.organization_id
+      and c.customer_user_id=v_user
+    limit 1;
+  end if;
+
+  insert into public.maaref_conversation_participants(
+    conversation_id,user_id,participant_role
+  ) values (v_conversation,v_user,'worker')
+  on conflict do nothing;
+
+  insert into public.maaref_conversation_participants(
+    conversation_id,user_id,organization_id,participant_role
+  )
+  select v_conversation,m.user_id,v_response.organization_id,'provider'
+  from public.memberships m
+  where m.organization_id=v_response.organization_id
+    and m.member_role in ('owner','admin','manager')
+  on conflict do nothing;
+
+  insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
+  select m.user_id,'worker-contact-approved:'||v_response.id::text,'work_exchange',
+    'العامل وافق على التواصل',
+    'وافق صاحب طلب العمل على فتح محادثة مع نشاطك. يمكنك متابعة التواصل داخل معارف.',
+    'provider.html',jsonb_build_object('conversation_id',v_conversation,'response_id',v_response.id)
+  from public.memberships m
+  where m.organization_id=v_response.organization_id
+    and m.member_role in ('owner','admin','manager')
+  on conflict(user_id,event_key) do nothing;
+
+  return v_conversation;
 end;
 $$;
 
