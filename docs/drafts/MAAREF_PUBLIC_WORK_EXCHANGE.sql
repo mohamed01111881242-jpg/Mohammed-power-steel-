@@ -215,7 +215,7 @@ begin
 
   -- Notify only opted-in matching organizations; never include worker contact details.
   insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
-  select distinct m.user_id,'worker-request:'||v_id::text,'work_exchange',
+  select distinct m.user_id,'worker-request:'||v_id::text,'system',
     'فرصة عامل جديدة تناسب نشاطك',
     'وصل طلب عمل جديد يطابق تخصص نشاطك ومناطق خدمتك. افتح بورصة فرص العمل للمراجعة.',
     'provider.html',jsonb_build_object('request_id',v_id)
@@ -404,7 +404,7 @@ begin
 
   -- Notify the worker without revealing any contact details.
   insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
-  select r.worker_user_id,'worker-request-response:'||v_response::text,'work_exchange',
+  select r.worker_user_id,'worker-request-response:'||v_response::text,'system',
     case p_decision when 'invited' then 'جهة مهتمة بطلب عملك'
       when 'interested' then 'جهة أبدت اهتمامًا بطلب عملك'
       else 'تحديث على طلب عملك' end,
@@ -525,7 +525,7 @@ begin
   on conflict do nothing;
 
   insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
-  select m.user_id,'worker-contact-approved:'||v_response.id::text,'work_exchange',
+  select m.user_id,'worker-contact-approved:'||v_response.id::text,'system',
     'العامل وافق على التواصل',
     'وافق صاحب طلب العمل على فتح محادثة مع نشاطك. يمكنك متابعة التواصل داخل معارف.',
     'provider.html',jsonb_build_object('conversation_id',v_conversation,'response_id',v_response.id)
