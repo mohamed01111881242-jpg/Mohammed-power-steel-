@@ -201,7 +201,7 @@ begin
       array_to_string(coalesce(p_service_areas,'{}'),' '),
       array_to_string(coalesce(p_skills,'{}'),' '),p_availability,p_note),
       '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')
-      ~* '([[:alnum:]._%+-]+@[[:alnum:].-]+\\.[A-Za-z]{2,}|(\\+?[0-9][0-9[:space:]().-]{6,}[0-9]))' then
+      ~* '([[:alnum:]._%+-]+@[[:alnum:].-]+[.][A-Za-z]{2,}|([+]?[0-9][0-9[:space:]().-]{6,}[0-9]))' then
     raise exception 'Do not include phone numbers or email addresses in public work request details';
   end if;
 
