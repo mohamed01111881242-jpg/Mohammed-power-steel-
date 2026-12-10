@@ -54,10 +54,13 @@ matching = re.search(
     r"create\s+or\s+replace\s+function\s+public\.list_matching_maaref_worker_requests\b[\s\S]*?(?=\ncreate\s+or\s+replace\s+function|\Z)",
     sql, re.I
 )
-assert matching and re.search(r"\bnote\s+text\b", matching.group(0), re.I), \
-    "Matching RPC does not return the note displayed by the provider UI"
-assert re.search(r"r\.experience_years\s*,\s*r\.skills\s*,\s*r\.note\s*,\s*r\.availability", matching.group(0), re.I), \
-    "Matching RPC SELECT does not return the note column"
+assert matching and not re.search(r"\bnote\s+text\b", matching.group(0), re.I), \
+    "Private worker notes must not be returned to providers"
+assert "Do not include phone numbers or email addresses" in sql, \
+    "Public work request contact-detail guard is missing"
+assert "لا تكتب رقم هاتف أو بريدًا إلكترونيًا" in customer, \
+    "Customer UI does not warn against publishing contact details"
+assert "r.note||" not in provider, "Private worker notes are rendered in provider UI"
 
 ui_rpcs = set(re.findall(
     r"\.rpc\(\s*['\"]([a-zA-Z0-9_]+)['\"]",
