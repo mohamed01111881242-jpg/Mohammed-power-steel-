@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="./maaref-analytics-config.js?v=20261211-1" defer></script>
+<script src="./maaref-analytics.js?v=20261211-1" defer></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2c"><link rel="manifest" href="./maaref.webmanifest"><title>معارف | بوابة المندوب</title>
 <meta name="description" content="استقبل مهام التوصيل القريبة، تابع المسار والطلبات والمحفظة وساعات العمل من تطبيق مندوب معارف.">
@@ -1112,7 +1114,7 @@ async function signInCourier(){
  if(!email||!password){authMsg('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}
  const button=$('#signInCourier');button.disabled=true;button.textContent='جارٍ الدخول...';
  authMsg('جارٍ تسجيل الدخول...');
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error){authMsg('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user||null;await loadOrgs();}
+ try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error){authMsg('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user||null;window.MaarefAnalytics?.identify(user);window.MaarefAnalytics?.capture('maaref_login_succeeded');await loadOrgs();}
  catch(e){authMsg('حدث خطأ أثناء الدخول: '+(e?.message||String(e)),true);}
  finally{button.disabled=false;button.textContent='دخول المندوب';}
 }
@@ -1417,7 +1419,7 @@ async function signUpCourier(){
  try{
   const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:{phone:phone,account_type:'courier',courier_invite_code:code}}});
   if(error){authMsg('تعذر إنشاء الحساب: '+error.message,true);return;}
-  if(data.session){user=data.session.user;$('#courierInviteCode').value='';authMsg('تم إنشاء حسابك وربط كود الدعوة بنجاح. جاري فتح تطبيق المندوب...');await loadOrgs();}
+  if(data.session){user=data.session.user;window.MaarefAnalytics?.identify(user);window.MaarefAnalytics?.capture('maaref_signup_succeeded');$('#courierInviteCode').value='';authMsg('تم إنشاء حسابك وربط كود الدعوة بنجاح. جاري فتح تطبيق المندوب...');await loadOrgs();}
   else{authMsg('تم إنشاء الحساب بنجاح. افتح رسالة تأكيد البريد الإلكتروني ثم ارجع وسجّل الدخول بنفس البريد وكلمة المرور. كود الدعوة تم ربطه بالحساب.');}
  }catch(e){authMsg('حدث خطأ أثناء التسجيل: '+(e?.message||String(e)),true);}
  finally{button.disabled=false;button.textContent='إنشاء حساب مندوب جديد';}
