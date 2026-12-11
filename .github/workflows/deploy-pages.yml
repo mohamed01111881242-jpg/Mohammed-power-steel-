@@ -74,7 +74,7 @@ jobs:
           root = Path("_site/dev-preview")
           guard = r"""
           <meta name="robots" content="noindex,nofollow,noarchive">
-          <meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+          <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://*.posthog.com">
           <style id="maaref-dev-preview-style">
           #maaref-dev-preview-banner{position:sticky;top:0;z-index:2147483647;background:#7c2d12;color:#fff;padding:10px 14px;text-align:center;font:700 13px/1.5 Arial,sans-serif;box-shadow:0 2px 12px #0003}
           </style>
