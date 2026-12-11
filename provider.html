@@ -309,8 +309,8 @@ async function loadAllOnce(){
  const deliveryOnly=hasDeliveryCompany()&&orgs.every(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
  $('#deliveryNav').classList.toggle('hidden',!hasDeliveryCompany());
  document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.toggle('hidden',deliveryOnly));
- if(!orgs.length){$('#deliveryNav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
- $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();await loadWorkerExchangePanel();updateProviderCommandCenter();
+ if(!orgs.length){$('#deliveryNav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();await loadOpenJobOrganizations();return;}
+ $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();await Promise.all([loadWorkerExchangePanel(),loadOpenJobOrganizations()]);updateProviderCommandCenter();
  await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch(),loadMyPromotions(),loadMyMarketplaceProducts()]);updateProviderCommandCenter();
  renderProfile();await loadMaarefOrganizationReport();
  if(deliveryOnly)go('delivery');else go('home');
