@@ -180,6 +180,40 @@ jobs:
           <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./preview/bus.html"><title>معاينة الباص - معارف</title></head><body><p>جاري فتح معاينة الباص… <a href="./preview/bus.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p></body></html>
           HTML
 
+      - name: Configure privacy-first PostHog analytics
+        env:
+          POSTHOG_PROJECT_TOKEN: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
+          POSTHOG_API_HOST: https://us.i.posthog.com
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          token = os.environ.get("POSTHOG_PROJECT_TOKEN", "").strip()
+          api_host = os.environ.get("POSTHOG_API_HOST", "https://us.i.posthog.com").strip()
+          targets = [
+              (Path("_site"), "production"),
+              (Path("_site/preview"), "integration_preview"),
+              (Path("_site/dev-preview"), "development_preview"),
+          ]
+          configured = 0
+          for root, environment in targets:
+              if not (root / "maaref-analytics.js").is_file():
+                  continue
+              config = {
+                  "token": token,
+                  "apiHost": api_host,
+                  "environment": environment,
+              }
+              source = "window.MAAREF_ANALYTICS_CONFIG = Object.freeze(" + json.dumps(config) + ");\\n"
+              (root / "maaref-analytics-config.js").write_text(source, encoding="utf-8")
+              configured += 1
+          print(f"PostHog runtime config prepared for {configured} site target(s).")
+          if not token:
+              print("POSTHOG_PROJECT_TOKEN is not configured; analytics remains safely disabled.")
+          PY
+
       - name: Verify development preview is read-only
         if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref_name == 'feature/maaref-ai-workforce-free'
         run: |
