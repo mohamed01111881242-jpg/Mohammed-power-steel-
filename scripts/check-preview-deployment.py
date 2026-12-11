@@ -15,7 +15,7 @@ checks = {
     "non-GET forms and sendBeacon are blocked": "event.stopImmediatePropagation()" in workflow and "navigator.sendBeacon = () => false" in workflow,
     "preview auth storage is namespaced": "__maaref_dev_preview__:" in workflow and "key => /^sb-/" in workflow,
     "preview pages are noindex": "noindex,nofollow,noarchive" in workflow,
-    "preview CSP blocks external API connections": "Content-Security-Policy" in workflow and "connect-src 'self'" in workflow,
+    "preview CSP allows only same-origin and PostHog telemetry connections": "Content-Security-Policy" in workflow and "connect-src 'self' https://*.posthog.com" in workflow,
     "preview verification runs before deployment": workflow.index("Verify development preview is read-only") < workflow.index("Deploy to GitHub Pages"),
     "Pages deployment does not cancel an active deployment": "concurrency:\n  group: pages" in workflow and "cancel-in-progress: false" in workflow,
 }
