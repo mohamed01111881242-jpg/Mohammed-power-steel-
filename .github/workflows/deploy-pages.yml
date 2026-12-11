@@ -206,7 +206,7 @@ jobs:
                   "apiHost": api_host,
                   "environment": environment,
               }
-              source = "window.MAAREF_ANALYTICS_CONFIG = Object.freeze(" + json.dumps(config) + ");\\n"
+              source = "window.MAAREF_ANALYTICS_CONFIG = Object.freeze(" + json.dumps(config) + ");\n"
               (root / "maaref-analytics-config.js").write_text(source, encoding="utf-8")
               configured += 1
           print(f"PostHog runtime config prepared for {configured} site target(s).")
