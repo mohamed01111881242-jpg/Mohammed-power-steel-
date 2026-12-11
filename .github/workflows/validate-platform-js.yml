@@ -108,6 +108,8 @@ jobs:
           PY
       - name: Validate PWA manifest and offline shell contract
         run: python3 scripts/check-pwa-contract.py
+      - name: Validate privacy-first PostHog analytics contract
+        run: python3 scripts/check-posthog-analytics-contract.py
       - name: Validate safe development preview deployment contract
         run: python3 scripts/check-preview-deployment.py
       - name: Validate mobile-first app and Android bundle contract
