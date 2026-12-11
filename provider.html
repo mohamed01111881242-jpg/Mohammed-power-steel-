@@ -207,6 +207,11 @@ footer{color:#819087}
  <div id="workerExchangeMatches" class="list"><div class="empty">حدد نشاطًا واحفظ تخصصاته ومناطقه لعرض الطلبات المطابقة.</div></div>
 </div>
 <div class="card"><strong>كيف اختيرت هذه الفرص؟</strong><p class="muted">يعرض معارف الطلبات التي أعادها محرك المطابقة الحالي لنشاطك. يظهر سبب الترشيح بوضوح. لا يتم إرسال عرض أو التواصل مع العميل تلقائيًا؛ أنت صاحب قرار التقديم.</p></div><div id="providerOpportunities" class="list"><div class="empty">جارٍ تحميل الفرص بعد اختيار النشاط.</div></div>
+<div class="card" id="publicOrganizationJobDirectory">
+ <div class="head"><h3>🔎 دليل الجهات وفرص الانضمام</h3><button type="button" class="light" id="refreshOpenJobOrganizations">↻ تحديث الجهات</button></div>
+ <p class="muted">استعرض الشركات والورش والمصانع والموردين والمطاعم المدرجين في معارف، وقدّم طلب انضمام مباشر. لن يظهر نشاطك ضمن الجهات التي أنت عضو فيها بالفعل.</p>
+ <div id="openJobOrganizations" class="list"><div class="empty">جارٍ تحميل الجهات المتاحة...</div></div>
+</div>
 <div class="card" id="organizationJobInbox">
  <div class="head"><h3>طلبات الانضمام إلى نشاطك</h3><button type="button" class="light" id="refreshOrganizationJobApplications">↻ تحديث</button></div>
  <p class="muted">طلبات العاملين والفنيين والموظفين الذين اختاروا نشاطك تحديدًا. راجع الطلب ثم اقبل أو ارفض أو ضعه في الانتظار. هذه طلبات انضمام مباشرة وليست بعدُ بورصة وظائف عامة موزعة آليًا.</p>
@@ -548,6 +553,64 @@ document.addEventListener('click',async e=>{
  const {error}=await db.rpc('respond_to_maaref_worker_request',{p_organization_id:$('#workerExchangeOrg').value,p_request_id:b.dataset.workerExchangeResponse,p_decision:b.dataset.decision,p_organization_note:note});
  if(error){alert('تعذر تسجيل ردك: '+error.message);b.disabled=false;return;}
  await loadWorkerExchangeMatches();
+});
+async function loadOpenJobOrganizations(){
+ const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;
+ const host=$('#openJobOrganizations');if(!host)return;
+ if(!sessionUserId){host.innerHTML='<div class="empty">سجّل الدخول لعرض الجهات المتاحة والتقديم عليها.</div>';return;}
+ host.innerHTML='<div class="empty">جارٍ تحميل الجهات المدرجة...</div>';
+ const {data,error}=await db.rpc('list_open_job_organizations');
+ if(!providerSessionIsCurrent(sessionEpoch,sessionUserId))return;
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل الجهات: '+esc(error.message)+'</div>';return;}
+ const rows=Array.isArray(data)?data:[];
+ if(!rows.length){host.innerHTML='<div class="empty">لا توجد جهات مدرجة متاحة لطلبات الانضمام حاليًا. حاول مرة أخرى لاحقًا.</div>';return;}
+ const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مقدم خدمة',supplier:'مورد',restaurant:'مطعم'};
+ host.innerHTML=rows.map(o=>{
+  const status=o.application_status;
+  const state=status==='pending'?'طلبك قيد المراجعة':status==='waitlisted'?'طلبك في قائمة الانتظار':status==='accepted'?'تم قبولك':status==='rejected'?'سبق رفض الطلب':'';
+  const action=status==='pending'||status==='waitlisted'||status==='accepted'
+   ?'<span class="pill">'+esc(state)+'</span>'
+   :'<button type="button" data-apply-organization="'+esc(o.organization_id)+'">قدّم طلب انضمام</button>';
+  return '<article class="item"><div class="head"><strong>'+esc(o.organization_name||'جهة على معارف')+'</strong><span class="pill">'+esc(labels[o.account_type]||o.account_type||'جهة')+'</span></div>'+
+   '<p>'+esc(o.description||'لا يوجد وصف مضاف.')+'</p><p class="muted">📍 '+esc(o.city||'الموقع غير محدد')+(o.service_areas?.length?' · مناطق الخدمة: '+esc(o.service_areas.join('، ')):'')+(o.is_verified?' · جهة موثقة':'')+'</p>'+
+   '<div class="actions">'+(o.job_title?'<span class="pill">الوظيفة: '+esc(o.job_title)+'</span>':'')+action+'</div></article>';
+ }).join('');
+}
+$('#refreshOpenJobOrganizations')?.addEventListener('click',loadOpenJobOrganizations);
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-apply-organization]');if(!b)return;
+ const organizationId=b.dataset.applyOrganization;
+ const orgName=b.closest('article')?.querySelector('.head strong')?.textContent||'الجهة المختارة';
+ const jobTitle=prompt('المسمى الوظيفي أو التخصص الذي تتقدم به إلى '+orgName+':','');
+ if(jobTitle===null)return;
+ const applicantName=prompt('اسمك الكامل: ',user?.user_metadata?.full_name||'');
+ if(applicantName===null)return;
+ if(!applicantName.trim()){alert('اكتب اسمك قبل إرسال الطلب.');return;}
+ const applicantPhone=prompt('رقم هاتف للتواصل (اختياري):','');
+ if(applicantPhone===null)return;
+ const experience=prompt('سنوات الخبرة (اختياري، من 0 إلى 60):','');
+ if(experience===null)return;
+ const experienceYears=experience.trim()?Number(experience):null;
+ if(experienceYears!==null&&(!Number.isFinite(experienceYears)||experienceYears<0||experienceYears>60)){alert('سنوات الخبرة يجب أن تكون من 0 إلى 60.');return;}
+ const skillsText=prompt('اكتب مهاراتك وافصل بينها بفواصل (اختياري):','');
+ if(skillsText===null)return;
+ const note=prompt('رسالة مختصرة للجهة (اختياري):','');
+ if(note===null)return;
+ const confirmed=confirm('تأكيد إرسال طلب الانضمام إلى '+orgName+'؟');
+ if(!confirmed)return;
+ b.disabled=true;
+ const {data,error}=await db.rpc('submit_organization_job_application',{
+  p_organization_id:organizationId,
+  p_job_title:jobTitle.trim()||null,
+  p_applicant_name:applicantName.trim(),
+  p_applicant_phone:applicantPhone.trim()||null,
+  p_applicant_note:note.trim()||null,
+  p_experience_years:experienceYears,
+  p_skills:skillsText.split(',').map(x=>x.trim()).filter(Boolean).slice(0,30)
+ });
+ if(error){alert('تعذر إرسال الطلب: '+error.message);b.disabled=false;return;}
+ alert('تم إرسال طلب الانضمام بنجاح. رقم الطلب: '+String(data||'تم التسجيل'));
+ await loadOpenJobOrganizations();
 });
 async function loadOrganizationJobApplications(){
  const sessionEpoch=providerSessionEpoch,sessionUserId=user?.id;if(!sessionUserId)return;
