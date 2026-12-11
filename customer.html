@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="./maaref-analytics-config.js?v=20261211-1" defer></script>
-<script src="./maaref-analytics.js?v=20261211-1" defer></script>
+<script src="./maaref-analytics-config.js?v=20261211-1"></script>
+<script src="./maaref-analytics.js?v=20261211-1"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2c"><link rel="manifest" href="./maaref.webmanifest">
 <title>معارف | سوق الخدمات والمنتجات في مكان واحد</title>
@@ -604,7 +604,7 @@ $('#customerDeliveryRatingForm')?.addEventListener('submit',async e=>{
  const url=new URL(location.href);url.searchParams.delete('rate_delivery');url.searchParams.delete('source');history.replaceState({},'',url.pathname+url.search+url.hash);
  button.disabled=false;
 });
-if(db){const initialCustomerEpoch=customerSessionEpoch;db.auth.getSession().then(({data,error})=>{if(customerSessionEpoch!==initialCustomerEpoch)return;if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();loadMaarefJobOrganizations();loadMyMaarefWorkerRequests();maybeOpenCustomerDeliveryRating();}else{const host=document.getElementById('jobOrganizationList');if(host)host.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';}});db.auth.onAuthStateChange((_event,session)=>{if(_event==='SIGNED_OUT')customerSessionEpoch++;renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();loadMaarefJobOrganizations();maybeOpenCustomerDeliveryRating();}else{const jobHost=document.getElementById('jobOrganizationList');if(jobHost)jobHost.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';const workerHost=document.getElementById('myPublicWorkerRequests');if(workerHost)workerHost.innerHTML='<div class="empty">سجّل الدخول لمتابعة طلبات العمل.</div>';customerOrgId=null;$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';window.maarefCustomerCity='';drawPlatformAds();}});}
+if(db){const initialCustomerEpoch=customerSessionEpoch;db.auth.getSession().then(({data,error})=>{if(customerSessionEpoch!==initialCustomerEpoch)return;if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){window.MaarefAnalytics?.identify(data.session.user);loadCustomerReport();loadCustomerOffers();loadMaarefJobOrganizations();loadMyMaarefWorkerRequests();maybeOpenCustomerDeliveryRating();}else{const host=document.getElementById('jobOrganizationList');if(host)host.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';}});db.auth.onAuthStateChange((_event,session)=>{if(_event==='SIGNED_OUT')customerSessionEpoch++;renderCustomerAuthState(session?.user||null);if(session?.user){window.MaarefAnalytics?.identify(session.user);loadCustomerReport();loadCustomerOffers();loadPlatformAds();loadMaarefJobOrganizations();maybeOpenCustomerDeliveryRating();}else{const jobHost=document.getElementById('jobOrganizationList');if(jobHost)jobHost.innerHTML='<div class="empty">سجّل الدخول لعرض جهات العمل والتقديم إليها.</div>';const workerHost=document.getElementById('myPublicWorkerRequests');if(workerHost)workerHost.innerHTML='<div class="empty">سجّل الدخول لمتابعة طلبات العمل.</div>';customerOrgId=null;$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';window.maarefCustomerCity='';drawPlatformAds();}});}
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
@@ -883,5 +883,5 @@ document.querySelectorAll('[data-ask-kind]').forEach(link=>link.addEventListener
 
 <script>window.MAAREF_TEMP_DB=db;</script>
 <script src="./maaref-temp-courier.js?v=20261204-10"></script>
-<script src="./maaref-pwa.js?v=20261208-1" defer></script>
+<script src="./maaref-pwa.js?v=20261208-1"></script>
 </body></html>
