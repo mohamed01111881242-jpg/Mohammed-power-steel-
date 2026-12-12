@@ -987,11 +987,26 @@ function drawRestaurantMenus(){
  $('#restaurantMenuList').innerHTML=html||'<div class="empty">لا توجد مطاعم مطابقة لهذا النوع حاليًا.</div>';
 }
 async function loadRestaurantMenus(){
- const ids=providers.filter(p=>p.account_type==='restaurant').map(p=>p.id);
- if(!ids.length){$('#restaurantMenuList').innerHTML='<div class="empty">لا توجد مطاعم مسجلة حاليًا.</div>';drawCuisineFilters();return;}
- const {data,error}=await db.from('restaurant_menu_items').select('*').in('organization_id',ids).eq('is_available',true).order('category').order('display_order');
- if(error){$('#restaurantMenuList').innerHTML='<div class="empty">تعذر تحميل قوائم الطعام حاليًا.</div>';return;}
- restaurantMenuCache=data||[];drawCuisineFilters();drawRestaurantMenus();
+ const host=$('#restaurantMenuList');
+ if(!host)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل قوائم المطاعم...</div>';
+ try{
+  if(!db)throw new Error('خدمة البيانات غير متاحة الآن.');
+  const ids=providers.filter(p=>p.account_type==='restaurant').map(p=>p.id);
+  if(!ids.length){host.innerHTML='<div class="empty">لا توجد مطاعم مسجلة حاليًا.</div>';drawCuisineFilters();return;}
+  const result=await Promise.race([
+   db.from('restaurant_menu_items').select('*').in('organization_id',ids).eq('is_available',true).order('category').order('display_order'),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل قائمة الطعام. تحقق من الاتصال ثم أعد المحاولة.')),10000))
+  ]);
+  if(result.error)throw result.error;
+  restaurantMenuCache=result.data||[];
+  drawCuisineFilters();drawRestaurantMenus();
+  if(!restaurantMenuCache.length)host.innerHTML='<div class="empty">المطاعم مسجلة، لكن لا توجد أصناف متاحة للطلب حاليًا.</div>';
+ }catch(error){
+  console.error('Restaurant menu load failed:',error);
+  host.innerHTML='<div class="empty">تعذر تحميل قوائم الطعام: '+esc(error.message||'خطأ اتصال')+' <button type="button" id="retryRestaurantMenus">إعادة المحاولة</button></div>';
+  $('#retryRestaurantMenus')?.addEventListener('click',loadRestaurantMenus);
+ }
 }
 $('#cuisineFilters').addEventListener('click',e=>{const b=e.target.closest('[data-cuisine]');if(!b)return;restaurantTypeFilter=b.dataset.cuisine;drawCuisineFilters();drawRestaurantMenus();drawPlatformAds();});
 $('#restaurantMenuList').addEventListener('click',e=>{
