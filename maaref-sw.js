@@ -1,5 +1,5 @@
-const CACHE_NAME='maaref-shell-v3';
-const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./maaref.webmanifest','./maaref-icon.svg'];
+const CACHE_NAME='maaref-shell-v4';
+const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./qafla.html','./maaref.webmanifest','./maaref-icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>Promise.all(SHELL.map(path=>cache.add(new URL(path,self.registration.scope).href).catch(()=>null)))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('maaref-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{
