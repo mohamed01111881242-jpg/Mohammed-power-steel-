@@ -604,7 +604,7 @@ $('#customerRequestList').addEventListener('click',async function(event){
  if(minText===null)return;
  const maxText=prompt('الميزانية إلى (اتركها فارغة إذا لم تحدد):',maxDefault);
  if(maxText===null)return;
- const parseBudget=v=>v.trim()===''?null:Number(v.replace(/[٬,]/g,''));
+ const normalizeDigits=v=>v.replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٬,]/g,'');const parseBudget=v=>v.trim()===''?null:Number(normalizeDigits(v));
  const min=parseBudget(minText),max=parseBudget(maxText);
  if((min!==null&&!Number.isFinite(min))||(max!==null&&!Number.isFinite(max))){alert('أدخل ميزانية رقمية صحيحة أو اترك الحقل فارغًا.');return;}
  edit.disabled=true;edit.textContent='جارٍ الحفظ...';
@@ -816,6 +816,8 @@ async function handleCustomerRequestSubmit(e){
   const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
   console.info('[Maaref customer request] request saved',created?.id);
+  status.textContent='تم حفظ طلبك بنجاح. رقم الطلب: '+created.id+'. جارٍ تحديث «طلباتي»...';
+  await loadCustomerRequests();
   if(['food_order','delivery'].includes(kind)){
    const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
