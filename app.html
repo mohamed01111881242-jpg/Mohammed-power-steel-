@@ -14,6 +14,7 @@
 <header class="top"><div class="toprow"><div class="brand">معارف<small>كل احتياجاتك من مكان واحد</small></div><div class="status">حساب موحد · تنقل منظم · خدمات متصلة</div></div>
 <nav class="nav" aria-label="أقسام التطبيق">
 <button class="active" data-view="customer">الرئيسية والسوق</button>
+<button data-view="qafla">📈 قَفلة</button>
 <button data-view="bus">🚌 الباصات</button>
 <button data-view="city">🏙️ نبض المدينة</button>
 <button data-view="support">💬 الدعم وطلباتي</button>
@@ -21,7 +22,7 @@
 <div class="hint">يمكنك التنقل بين الخدمات من الشريط العلوي. تسجيل الدخول يستخدم جلسة معارف نفسها على الصفحات المتصلة.</div>
 <main class="main"><div class="framebox"><iframe id="serviceFrame" title="خدمات معارف" src="./customer.html" allow="geolocation; camera"></iframe></div><div class="foot">© معارف — خدمات المدينة في تطبيق واحد</div></main>
 <script>
-const routes={customer:"./customer.html",bus:"./bus.html",city:"./obour.html",support:"./customer.html#customerInsights"};
+const routes={customer:"./customer.html",qafla:"./qafla.html",bus:"./bus.html",city:"./obour.html",support:"./customer.html#customerInsights"};
 const frame=document.getElementById("serviceFrame");
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{
  const view=button.dataset.view;frame.src=routes[view]||routes.customer;
