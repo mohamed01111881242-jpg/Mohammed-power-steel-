@@ -4,13 +4,12 @@ on:
   push:
     branches: [main]
     paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - '*.svg'
+      - '*.webmanifest'
       - 'capacitor.config.json'
-      - 'mobile-home.html'
-      - 'customer.html'
-      - 'provider.html'
-      - 'index.html'
-      - 'customer-workspace.js'
-      - 'business-tools.html'
       - '.github/workflows/build-android-apk.yml'
   workflow_dispatch:
 
@@ -21,7 +20,7 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout latest Maaref source
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -35,15 +34,24 @@ jobs:
         with:
           node-version: 22
 
-      - name: Prepare Android wrapper
+      - name: Prepare complete Maaref web bundle
         run: |
+          set -euo pipefail
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           mkdir -p www
-          cp mobile-home.html www/index.html
-          cp customer.html provider.html www/
-          cp business-tools.html www/
-          if [ -f customer-workspace.js ]; then cp customer-workspace.js www/; fi
+          cp ./*.html ./*.js ./*.css ./*.svg ./*.webmanifest www/ 2>/dev/null || true
+          test -s www/app.html
+          test -s www/customer.html
+          test -s www/provider.html
+          test -s www/courier.html
+          test -s www/admin.html
+          test -s www/maaref-chat.js
+          test -s www/maaref-notifications.js
+          test -s www/maaref-delivery-routing.js
+          cp www/app.html www/index.html
+          echo "Bundled files:"
+          find www -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
           npx cap add android
           npx cap sync android
 
@@ -52,6 +60,13 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Verify APK output
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
