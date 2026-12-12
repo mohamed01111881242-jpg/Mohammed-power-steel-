@@ -93,7 +93,7 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          build_types = re.search(r"(?m)^([ \\t]*)buildTypes\\s*\\{", s)
+          build_types = re.search(r"(?m)^([ \t]*)buildTypes\s*\{", s)
           if not build_types:
               raise SystemExit("Could not locate Android buildTypes block.")
           indent = build_types.group(1)
@@ -110,17 +110,17 @@ jobs:
           """
           s = s[:build_types.start()] + signing + s[build_types.start():]
           build_types_start = s.find("buildTypes", build_types.start() + len(signing))
-          release = re.search(r"(?m)^([ \\t]*)release\\s*\\{", s[build_types_start:])
+          release = re.search(r"(?m)^([ \t]*)release\s*\{", s[build_types_start:])
           if not release:
               raise SystemExit("Could not locate release build type inside buildTypes.")
           release_start = build_types_start + release.start()
-          line_end = s.find("\\n", release_start)
+          line_end = s.find("\n", release_start)
           if line_end < 0:
               raise SystemExit("Could not find end of release build type declaration.")
           following = s[line_end + 1:]
           if "signingConfig signingConfigs.release" not in following[:200]:
               release_indent = release.group(1)
-              s = s[:line_end + 1] + release_indent + "    signingConfig signingConfigs.release\\n" + s[line_end + 1:]
+              s = s[:line_end + 1] + release_indent + "    signingConfig signingConfigs.release\n" + s[line_end + 1:]
           p.write_text(s)
           PY
 
