@@ -6,23 +6,32 @@
 <title>معارف | التطبيق الموحد</title>
 <style>
 :root{--dark:#102f24;--green:#176b4a;--bg:#f2f6f3;--line:#dfe8e2;--ink:#193328}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}.top{background:linear-gradient(120deg,var(--dark),#247653);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}.toprow{max-width:1200px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:900}.brand small{display:block;font-size:11px;color:#d6e8dc;font-weight:400}.status{font-size:12px;color:#d6e8dc}.nav{max-width:1200px;margin:12px auto 0;display:flex;gap:8px;overflow:auto;padding-bottom:2px}.nav button{flex:0 0 auto;border:1px solid #ffffff45;background:#ffffff14;color:#fff;padding:10px 13px;border-radius:12px;font:inherit;cursor:pointer}.nav button.active{background:#fff;color:var(--dark);font-weight:800}.main{max-width:1200px;margin:14px auto;padding:0 12px}.framebox{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:78vh;box-shadow:0 8px 28px #102f2410}iframe{display:block;width:100%;height:calc(100vh - 170px);min-height:680px;border:0;background:white}.foot{text-align:center;color:#6b7b72;font-size:12px;padding:12px}.hint{max-width:1200px;margin:0 auto 10px;padding:0 12px;color:#64756b;font-size:12px}@media(max-width:650px){.toprow{align-items:flex-start}.status{display:none}.main{margin:8px auto;padding:0 6px}.framebox{border-radius:12px}iframe{height:calc(100dvh - 145px);min-height:620px}.nav{margin-top:10px}.nav button{padding:9px 11px;font-size:13px}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}.top{background:linear-gradient(120deg,var(--dark),#247653);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}.toprow{max-width:1200px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:22px;font-weight:900}.brand small{display:block;font-size:11px;color:#d6e8dc;font-weight:400}.status{font-size:12px;color:#d6e8dc}.nav{max-width:1200px;margin:12px auto 0;display:flex;gap:8px;overflow:auto;padding-bottom:2px}.nav button{flex:0 0 auto;border:1px solid #ffffff45;background:#ffffff14;color:#fff;padding:10px 13px;border-radius:12px;font:inherit;cursor:pointer}.nav button.active{background:#fff;color:var(--dark);font-weight:800}.main{max-width:1200px;margin:14px auto;padding:0 12px}.framebox{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;min-height:78vh;box-shadow:0 8px 28px #102f2410}iframe{display:block;width:100%;height:calc(100vh - 190px);min-height:680px;border:0;background:white}.foot{text-align:center;color:#6b7b72;font-size:12px;padding:12px}.hint{max-width:1200px;margin:0 auto 10px;padding:0 12px;color:#64756b;font-size:12px}@media(max-width:650px){.toprow{align-items:flex-start}.status{display:none}.main{margin:8px auto;padding:0 6px}.framebox{border-radius:12px}iframe{height:calc(100dvh - 170px);min-height:620px}.nav{margin-top:10px}.nav button{padding:9px 11px;font-size:13px}}
+
+/* Unified navigation cleanup */
+.nav{scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
+.nav button{white-space:nowrap;min-height:42px;transition:background .18s ease,color .18s ease}
+.nav button:focus-visible{outline:3px solid #e5c77f;outline-offset:2px}
+.hint{line-height:1.7}
+@media(max-width:650px){.toprow{align-items:center}.brand{font-size:20px}.nav{gap:6px}.nav button{font-size:12px;min-height:40px}}
 </style>
 <link rel="manifest" href="./maaref.webmanifest">
 </head>
 <body>
 <header class="top"><div class="toprow"><div class="brand">معارف<small>كل احتياجاتك من مكان واحد</small></div><div class="status">حساب موحد · تنقل منظم · خدمات متصلة</div></div>
 <nav class="nav" aria-label="أقسام التطبيق">
-<button class="active" data-view="customer">الرئيسية والسوق</button>
+<button class="active" data-view="customer">🛍️ السوق</button>
+<button data-view="provider">🏢 مقدم الخدمة</button>
+<button data-view="courier">🛵 المندوب</button>
+<button data-view="bus">🚌 المواصلات</button>
+<button data-view="city">🏙️ خدمات المدينة</button>
 <button data-view="qafla">📈 قَفلة</button>
-<button data-view="bus">🚌 الباصات</button>
-<button data-view="city">🏙️ نبض المدينة</button>
-<button data-view="support">💬 الدعم وطلباتي</button>
+<button data-view="support">📋 طلباتي</button>
 </nav></header>
-<div class="hint">يمكنك التنقل بين الخدمات من الشريط العلوي. تسجيل الدخول يستخدم جلسة معارف نفسها على الصفحات المتصلة.</div>
+<div class="hint">اختار القسم المناسب من الشريط. كل مساحة لها أدواتها، مع الاحتفاظ بجلسة الدخول المشتركة على الصفحات المتصلة.</div>
 <main class="main"><div class="framebox"><iframe id="serviceFrame" title="خدمات معارف" src="./customer.html" allow="geolocation; camera"></iframe></div><div class="foot">© معارف — خدمات المدينة في تطبيق واحد</div></main>
 <script>
-const routes={customer:"./customer.html",qafla:"./qafla.html",bus:"./bus.html",city:"./obour.html",support:"./customer.html#customerInsights"};
+const routes={customer:"./customer.html",provider:"./provider.html",courier:"./courier.html",bus:"./bus.html",city:"./obour.html",qafla:"./qafla.html",support:"./customer.html#customerInsights"};
 const frame=document.getElementById("serviceFrame");
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{
  const view=button.dataset.view;frame.src=routes[view]||routes.customer;
