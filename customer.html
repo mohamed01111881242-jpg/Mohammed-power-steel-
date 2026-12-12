@@ -554,15 +554,19 @@ function renderCustomerAuthState(authUser){
   customerOrgPromise=null;
  }
  user=nextUser;
- const account=$('#account'),tools=$('#customerSessionTools'),label=$('#customerSessionLabel');
+ const account=$('#account'),tools=$('#customerSessionTools'),label=$('#customerSessionLabel'),loginBox=account?.querySelector('.formbox');
  const accountLinks=document.querySelectorAll('a[href="#account"]');
  if(user){
   account?.classList.add('authenticated');
+  if(account)account.hidden=true;
+  if(loginBox)loginBox.hidden=true;
   if(tools)tools.hidden=false;
   if(label)label.textContent='مرحبًا، '+(user.email||'عميل معارف');
   accountLinks.forEach(a=>a.classList.add('auth-link-hidden'));
   const status=$('#authStatus');if(status){status.textContent='تم تسجيل الدخول. يمكنك الآن متابعة طلباتك ونشر طلب جديد.';status.style.background='#eaf6ef';}
  }else{
+  if(account)account.hidden=false;
+  if(loginBox)loginBox.hidden=false;
   account?.classList.remove('authenticated');
   if(tools)tools.hidden=true;
   accountLinks.forEach(a=>a.classList.remove('auth-link-hidden'));
@@ -644,7 +648,14 @@ $('#deliveryUsePickupLocation').addEventListener('click',()=>fillCurrentLocation
 $('#requestForm').addEventListener('submit',async e=>{
  e.preventDefault();const status=$('#requestStatus'),form=e.currentTarget;
  if(!db){status.textContent='الاتصال السحابي غير متاح. تحقق من الإنترنت وحاول مرة أخرى.';return;}
- if(!form.reportValidity())return;
+ if(!form.reportValidity()){
+  const invalid=form.querySelector(':invalid');
+  const label=invalid?.closest('.field')?.querySelector('label')?.textContent||invalid?.getAttribute('aria-label')||invalid?.id||'أحد الحقول المطلوبة';
+  status.textContent='لم يتم إرسال الطلب بعد. راجع هذا الحقل: '+label+'. أكمل البيانات المطلوبة ثم اضغط «انشر طلبي» مرة أخرى.';
+  invalid?.scrollIntoView({behavior:'smooth',block:'center'});
+  invalid?.focus({preventScroll:true});
+  return;
+ }
  const submitButton=e.submitter||form.querySelector('button[type="submit"]');if(submitButton?.disabled)return;
  if(submitButton){submitButton.disabled=true;submitButton.textContent='جارٍ النشر...';}
  status.textContent='جارٍ التحقق من جلسة الدخول...';
