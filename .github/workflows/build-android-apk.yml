@@ -87,7 +87,7 @@ jobs:
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/maaref-release.keystore
           test -s android/app/maaref-release.keystore
-          keytool -list -keystore android/app/maaref-release.keystore -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          keytool -list -v -keystore android/app/maaref-release.keystore -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -103,7 +103,7 @@ jobs:
           {indent}        storeType "pkcs12"
           {indent}        storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
           {indent}        keyAlias System.getenv("ANDROID_KEY_ALIAS")
-          {indent}        keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+          {indent}        keyPassword System.getenv("ANDROID_KEY_PASSWORD")
           {indent}    }}
           {indent}}}
 
