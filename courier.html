@@ -845,7 +845,7 @@ function showProviderWorkspaceNotice(message,isError=true){
  notice.textContent=message;notice.classList.remove('hidden');
  notice.style.background=isError?'#fff0ed':'#eaf6ef';
 }
-function setProviderAuthenticated(authUser){
+function setCourierAuthenticated(authUser){
  user=authUser||null;
  const logged=!!user;
  $('#authCard').classList.toggle('hidden',logged);
