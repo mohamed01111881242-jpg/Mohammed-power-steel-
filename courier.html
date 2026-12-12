@@ -360,7 +360,7 @@ footer{color:#819087}
  <button type="button" class="light" id="courierSidebarRefresh">↻ تحديث المهام</button>
 </aside>
 <div class="courier-sections">
-<section class="card" id="courier-status"><h3>حالة العمل والموقع</h3><div id="courierStartAssignmentCard" class="notice" style="margin:12px 0;background:#f4faf6;border-color:#cfe3d6"><strong>📍 نقطة بداية العمل الأسبوعية</strong><p id="courierStartAssignmentInfo" class="muted">جارٍ تحميل تكليف نقطة البداية...</p><p id="courierStartReminder" class="muted" aria-live="polite"></p><button type="button" id="courierStartCheckin" disabled>تسجيل الحضور من نقطة البداية</button><span id="courierStartCheckinStatus" class="muted" style="display:block;margin-top:7px" aria-live="polite"></span></div><div class="field"><label>شركة التوصيل</label><select id="orgSelect"></select></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><button type="button" class="light" id="companyBackgroundPermission">ضبط صلاحية الموقع بالخلفية</button><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
+<section class="card" id="courier-status"><h3>حالة العمل والموقع</h3><div id="courierStartAssignmentCard" class="notice" style="margin:12px 0;background:#f4faf6;border-color:#cfe3d6"><strong>📍 نقطة بداية العمل الأسبوعية</strong><p id="courierStartAssignmentInfo" class="muted">جارٍ تحميل تكليف نقطة البداية...</p><p id="courierStartReminder" class="muted" aria-live="polite"></p><button type="button" id="courierStartCheckin" disabled>تسجيل الحضور من نقطة البداية</button><span id="courierStartCheckinStatus" class="muted" style="display:block;margin-top:7px" aria-live="polite"></span></div><div class="field"><label>الشركة الحالية — اختر الشركة التي تعمل معها</label><select id="orgSelect" aria-label="اختيار شركة التوصيل"></select><p class="muted">يمكنك التبديل بين الشركات التي قبلت عضويتك؛ المهام والموقع والورديات والمستحقات ستتغير حسب الشركة المحددة.</p></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><button type="button" class="light" id="companyBackgroundPermission">ضبط صلاحية الموقع بالخلفية</button><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
 <section class="card" id="courier-report"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
 <section class="card" id="courier-demand"><h3>🧠 مؤشر الطلب الذكي</h3><p class="muted">تحليل فعلي لحجم طلبات التوصيل المسجلة خلال آخر 30 يومًا، حسب المناطق وساعات الذروة. الأرقام تاريخية وليست ضمانًا لطلبات مستقبلية.</p><div id="courierDemandInsights" class="grid"><div class="empty">جارٍ تحليل بيانات الطلبات...</div></div><button type="button" class="light" id="refreshCourierDemand">تحديث تحليل الطلب</button></section>
 <section class="card" id="courier-hours"><h3>جدول ساعات عملي</h3><p class="muted">حدد أيام وورديات عملك. لن تستطيع تفعيل التوفر خارج ساعات شركتك أو خارج ورديتك.</p><div id="courierHoursRows" class="grid"></div><div class="actions"><button type="button" id="saveCourierHours">حفظ جدول عملي</button></div><p id="courierHoursStatus" class="notice">لم يتم تحميل جدول العمل بعد.</p></section>
@@ -526,7 +526,9 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 window.MAAREF_AI_DB=db;
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,orgs=[],tasks=[],availabilityEnabled=false,locationStatus='لم يتم تفعيل مشاركة الموقع';
+let user=null,orgs=[],tasks=[],selectedOrgId=null,availabilityEnabled=false,locationStatus='لم يتم تفعيل مشاركة الموقع';
+function activeCourierOrg(){return orgs.find(o=>o.id===selectedOrgId)||orgs[0]||null;}
+function activeCourierOrgId(){return activeCourierOrg()?.id||null;}
 function authMsg(t,bad=false){$('#authStatus').textContent=t;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 const courierWeekdays=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function renderCourierHours(){
@@ -553,13 +555,18 @@ $('#saveCourierHours').addEventListener('click',async()=>{
  const {data,error}=await db.rpc('save_courier_weekly_hours',{p_organization_id:orgId,p_hours:hours});
  $('#courierHoursStatus').textContent=error?'تعذر حفظ جدولك: '+error.message:'تم حفظ '+data+' أيام من جدول عملك.';
 });
-$('#orgSelect').addEventListener('change',loadCourierHours);
+$('#orgSelect').addEventListener('change',async()=>{
+ selectedOrgId=$('#orgSelect').value||null;
+ try{if(selectedOrgId)localStorage.setItem('maaref_courier_selected_org_'+user.id,selectedOrgId);}catch(_){}
+ updateCourierCommandHub();
+ await Promise.all([syncCourierPresenceState(),loadCourierHours(),loadTasks(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);
+ });
 document.getElementById('courierSOS')?.addEventListener('click',async()=>{
  if(!user){alert('سجّل الدخول أولًا.');return;}
  if(!confirm('هل تريد إرسال تنبيه طوارئ إلى إدارة معارف مع مشاركة موقعك الحالي؟ استخدمه عند وجود خطر أو حادث حقيقي.'))return;
  const details=prompt('اكتب وصفًا مختصرًا للموقف (اختياري):')||'طلب مساعدة عاجلة من المندوب';
  try{
-  const pos=await getLocation(),source=orgs.length?'company':'platform',organizationId=orgs[0]?.id||null;
+  const pos=await getLocation(),source=orgs.length?'company':'platform',organizationId=activeCourierOrgId();
   const {data,error}=await db.rpc('create_courier_sos_alert',{p_source:source,p_organization_id:organizationId,p_latitude:pos.lat,p_longitude:pos.lng,p_details:details});
   if(error)throw error;
   alert('تم إرسال تنبيه الطوارئ إلى إدارة معارف مع موقعك. إذا كان هناك خطر مباشر، اتصل بخدمات الطوارئ المحلية أيضًا.');
@@ -637,7 +644,7 @@ async function openCourierSupportThread(ticketId,subject){
 }
 $('#courierSupportForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const b=$('#courierSupportSubmit');if(b.disabled)return;b.disabled=true;
- const source=orgs.length?'company':'platform',orgId=orgs[0]?.id||null;
+ const source=orgs.length?'company':'platform',orgId=activeCourierOrgId();
  try{
   const {data,error}=await db.rpc('create_courier_support_ticket',{p_source:source,p_organization_id:orgId,p_category:$('#courierSupportCategory').value,p_subject:$('#courierSupportSubject').value.trim(),p_message:$('#courierSupportMessage').value.trim()});
   if(error)throw error;
@@ -692,7 +699,8 @@ async function loadCourierShiftRequests(){
  const host=$('#courierShiftRequests');if(!host||!user)return;
  const {data,error}=await db.rpc('list_my_courier_shift_requests');
  if(error){host.innerHTML='<div class="notice">تعذر تحميل طلبات الورديات: '+esc(error.message)+'</div>';return;}
- host.innerHTML=(data||[]).map(x=>'<article class="task"><div class="top"><strong>'+esc(courierShiftTypeLabels[x.request_type]||x.request_type)+'</strong><span class="pill">'+esc(courierShiftStatusLabels[x.status]||x.status)+'</span></div><p>'+esc(new Date(x.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.ends_at).toLocaleTimeString('ar-EG'))+'</p><p class="muted">'+esc(x.note||'')+' '+esc(x.review_note||'')+'</p>'+(x.is_counterpart&&x.status==='pending_counterpart'?'<div class="actions"><button type="button" data-shift-response="true" data-id="'+esc(x.request_id)+'">موافقة</button><button type="button" class="light" data-shift-response="false" data-id="'+esc(x.request_id)+'">رفض</button></div>':'')+'</article>').join('')||'<p class="muted">لا توجد طلبات ورديات حاليًا.</p>';
+ const rows=orgs.length?(data||[]).filter(x=>x.organization_id===activeCourierOrgId()):(data||[]);
+ host.innerHTML=rows.map(x=>'<article class="task"><div class="top"><strong>'+esc(courierShiftTypeLabels[x.request_type]||x.request_type)+'</strong><span class="pill">'+esc(courierShiftStatusLabels[x.status]||x.status)+'</span></div><p>'+esc(new Date(x.starts_at).toLocaleString('ar-EG'))+' — '+esc(new Date(x.ends_at).toLocaleTimeString('ar-EG'))+'</p><p class="muted">'+esc(x.note||'')+' '+esc(x.review_note||'')+'</p>'+(x.is_counterpart&&x.status==='pending_counterpart'?'<div class="actions"><button type="button" data-shift-response="true" data-id="'+esc(x.request_id)+'">موافقة</button><button type="button" class="light" data-shift-response="false" data-id="'+esc(x.request_id)+'">رفض</button></div>':'')+'</article>').join('')||'<p class="muted">لا توجد طلبات ورديات حاليًا.</p>';
 }
 $('#courierShiftRequestType')?.addEventListener('change',()=>$('#courierShiftCounterpartField').classList.toggle('hidden',$('#courierShiftRequestType').value!=='swap_shift'));
 $('#courierShiftRequestForm')?.addEventListener('submit',async e=>{
@@ -702,7 +710,7 @@ $('#courierShiftRequestForm')?.addEventListener('submit',async e=>{
  if(endAt<=startAt)endAt.setDate(endAt.getDate()+1);
  if(endAt-startAt>16*60*60*1000){alert('الوردية لا يمكن أن تتجاوز 16 ساعة.');return;}
  const type=$('#courierShiftRequestType').value,b=$('#courierShiftSubmit');b.disabled=true;
- const {error}=await db.rpc('create_courier_shift_request',{p_source:orgs.length?'company':'platform',p_organization_id:orgs[0]?.id||null,p_request_type:type,p_starts_at:startAt.toISOString(),p_ends_at:endAt.toISOString(),p_counterpart_email:type==='swap_shift'?$('#courierShiftCounterpartEmail').value.trim():null,p_note:$('#courierShiftNote').value.trim()});
+ const {error}=await db.rpc('create_courier_shift_request',{p_source:orgs.length?'company':'platform',p_organization_id:activeCourierOrgId(),p_request_type:type,p_starts_at:startAt.toISOString(),p_ends_at:endAt.toISOString(),p_counterpart_email:type==='swap_shift'?$('#courierShiftCounterpartEmail').value.trim():null,p_note:$('#courierShiftNote').value.trim()});
  if(error)alert('تعذر إرسال الطلب: '+error.message);else{e.currentTarget.reset();$('#courierShiftCounterpartField').classList.add('hidden');alert(type==='swap_shift'?'تم إرسال طلب التبديل للمندوب الآخر. بعد موافقته يذهب للإدارة.':'تم إرسال طلب الوردية الإضافية للإدارة للمراجعة.');await loadCourierShiftRequests();}
  b.disabled=false;
 });
@@ -716,7 +724,7 @@ async function loadCourierOrderEarnings(){
  if(!host||!user)return;
  if(!isCompany&&!freeCourierProfile){host.innerHTML='<p class="muted">يظهر تفصيل الأرباح بعد اعتماد ملف المندوب الحر أو ربط حسابك بشركة.</p>';return;}
  host.innerHTML='<p class="muted">جارٍ حساب صافي المستحقات لكل طلب...</p>';
- const {data,error}=await db.rpc('get_my_courier_earnings_by_order',{p_organization_id:isCompany?orgs[0].id:null});
+ const {data,error}=await db.rpc('get_my_courier_earnings_by_order',{p_organization_id:isCompany?activeCourierOrgId():null});
  if(error){host.innerHTML='<div class="notice">تعذر تحميل صافي الأرباح: '+esc(error.message)+'</div>';return;}
  const rows=data?.orders||[];
  host.innerHTML='<h4>صافي ربح كل طلب</h4>'+(rows.length?rows.map(x=>'<article class="task"><strong>'+esc(x.title||'طلب توصيل')+'</strong><p class="muted">'+esc(x.city||'منطقة غير محددة')+' · '+(x.last_entry_at?esc(new Date(x.last_entry_at).toLocaleDateString('ar-EG')):'')+'</p><div class="grid"><span>المستحق: '+Number(x.earned||0).toFixed(2)+' ج</span><span>الخصومات: '+Number(x.deductions||0).toFixed(2)+' ج</span><strong>الصافي: '+Number(x.net||0).toFixed(2)+' ج</strong><span>معلق للمراجعة: '+Number(x.pending||0).toFixed(2)+' ج</span></div></article>').join(''):'<p class="muted">لا توجد حركات مالية مرتبطة بطلبات مكتملة حتى الآن.</p>')+'<p class="muted">'+esc(data?.note||'الصافي محسوب من الحركات المسجلة فقط.')+'</p>';
@@ -810,7 +818,7 @@ async function loadCourierJoinData(){
  historyHost.innerHTML=(history.data||[]).map(a=>'<article class="item"><div class="top"><strong>'+esc(a.company_name)+'</strong><span class="pill">'+(statuses[a.status]||esc(a.status))+'</span></div><p class="muted">'+esc(a.company_city||'')+' · '+esc(new Date(a.created_at).toLocaleString('ar-EG'))+'</p>'+(a.company_note?'<p class="notice">رد الشركة: '+esc(a.company_note)+'</p>':'')+(a.status==='pending'||a.status==='waitlisted'?'<button type="button" class="light" data-withdraw-courier-application="'+esc(a.application_id)+'">سحب الطلب</button>':a.status==='rejected'?'<small class="muted">يمكنك إعادة التقديم من قائمة الشركات إذا كانت ما زالت متاحة.</small>':'')+'</article>').join('')||'<div class="empty">لم ترسل أي طلبات انضمام بعد.</div>';
 }
 function updateCourierCommandHub(){
- const company=orgs[0];
+ const company=activeCourierOrg();
  const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
  set('courierCommandCompany',company?.name||'لا توجد شركة مرتبطة');
@@ -831,7 +839,10 @@ async function loadOrgs(){
   if(!memberships.length&&error){authMsg('تعذر التحقق من عضويتك: '+error.message,true);return;}
   if(!memberships.length&&fallback.error){authMsg('تعذر تحميل عضوية الشركة: '+fallback.error.message,true);return;}
  }
- orgs=memberships;updateCourierCommandHub();
+ orgs=memberships;
+ let savedOrgId=null;try{savedOrgId=localStorage.getItem('maaref_courier_selected_org_'+user.id);}catch(_){}
+ selectedOrgId=orgs.some(o=>o.id===savedOrgId)?savedOrgId:(orgs[0]?.id||null);
+ updateCourierCommandHub();
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  const hasCompany=orgs.length>0;
  $('#courierOperations').classList.remove('hidden');
@@ -846,6 +857,7 @@ async function loadOrgs(){
   return;
  }
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
+ $('#orgSelect').value=selectedOrgId||'';
  $('#authMsg')?.classList.add('hidden');
  await Promise.all([syncCourierPresenceState(),loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
 }
@@ -1174,7 +1186,9 @@ document.getElementById('courierLocateMe')?.addEventListener('click',()=>updateC
 async function loadTasks(){
  const {data,error}=await db.rpc('list_my_delivery_tasks');
  if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
- tasks=data||[];updateCourierCommandHub();
+ const allTasks=data||[];
+ tasks=orgs.length?allTasks.filter(t=>t.provider_organization_id===activeCourierOrgId()):allTasks;
+ updateCourierCommandHub();
  await updateCourierPrimaryMap();
  const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#activeCount').textContent=active+' / 2 نشطة';
