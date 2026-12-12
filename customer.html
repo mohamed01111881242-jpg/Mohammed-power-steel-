@@ -492,6 +492,7 @@ body.customer-section-mode .footer,body.customer-section-mode .market-bottom-nav
 </div>
 <div class="field"><label>اسم المستلم</label><input id="deliveryContactName" maxlength="120" placeholder="الاسم بالكامل"></div>
 <div class="field"><label>رقم هاتف المستلم</label><input id="deliveryContactPhone" type="tel" maxlength="18" placeholder="رقم للتواصل وقت التوصيل"></div>
+<div id="foodDropoffCityField" class="field"><label>مدينة / منطقة التسليم</label><input id="deliveryDropoffCity" maxlength="120" placeholder="مثال: العبور أو مدينة نصر"></div>
 <div class="field full"><label>عنوان التوصيل بالتفصيل</label><input id="deliveryDropoffAddress" maxlength="500" placeholder="اسم الشارع ورقم العقار والدور وعلامة مميزة"></div>
 <div class="field full"><button type="button" class="light" id="deliveryUseLocation">استخدم موقعي كنقطة التسليم</button><p id="deliveryMapStatus" class="muted">اسمح باستخدام موقعك أو أدخل الإحداثيات يدويًا.</p></div>
 <div class="field"><label>خط العرض</label><input id="deliveryLatitude" type="number" step="any" min="-90" max="90" placeholder="30.0444"></div>
@@ -899,11 +900,13 @@ async function updateDeliveryMap(){
  }catch(e){$('#deliveryMapStatus').textContent='تعذر تحميل الخريطة أو حساب الطريق: '+e.message+' — يمكنك إدخال الإحداثيات والمحاولة مرة أخرى.';}
 }
 function refreshDeliveryFields(){
- const active=['food_order','delivery'].includes($('#requestKind').value);
+ const kind=$('#requestKind').value,active=['food_order','delivery'].includes(kind);
  $('#deliveryHandoffPanel').classList.toggle('hidden',!active);
  ['deliveryContactName','deliveryContactPhone','deliveryDropoffAddress','deliveryLatitude','deliveryLongitude'].forEach(id=>$('#'+id).required=active);
- $('#parcelPickupFields').classList.toggle('hidden',$('#requestKind').value!=='delivery');
- ['deliveryPickupAddress','deliveryPickupLatitude','deliveryPickupLongitude'].forEach(id=>$('#'+id).required=$('#requestKind').value==='delivery');
+ $('#foodDropoffCityField').classList.toggle('hidden',kind!=='food_order');
+ $('#deliveryDropoffCity').required=kind==='food_order';
+ $('#parcelPickupFields').classList.toggle('hidden',kind!=='delivery');
+ ['deliveryPickupAddress','deliveryPickupLatitude','deliveryPickupLongitude'].forEach(id=>$('#'+id).required=kind==='delivery');
  if(active)updateDeliveryMap();
 }
 $('#requestKind').addEventListener('change',refreshDeliveryFields);
@@ -969,10 +972,13 @@ async function handleCustomerRequestSubmit(e){
   console.info('[Maaref customer request] request saved',created?.id);
   status.textContent='تم حفظ طلبك بنجاح. رقم الطلب: '+created.id+'. جارٍ تحديث «طلباتي»...';
   await loadCustomerRequests();
-  if(['food_order','delivery'].includes(kind)){
+  if(kind==='food_order'){
+   const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value),p_dropoff_city:$('#deliveryDropoffCity').value.trim()});
+   if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
+  }else if(kind==='delivery'){
    const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
-   if(kind==='delivery'){
+   {
     const {error:routeError}=await db.rpc('save_customer_parcel_route',{
      p_delivery_request_id:created.id,p_trip_type:$('#deliveryTripType').value,
      p_pickup_address:$('#deliveryPickupAddress').value.trim(),
