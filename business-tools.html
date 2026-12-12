@@ -148,7 +148,7 @@ $('#externalDeliveryForm').addEventListener('submit',async e=>{
  btn.disabled=true;btn.textContent='جارٍ إنشاء مهمة التوصيل...';
  try{
   const pickup=point('pickupLat','pickupLng','الاستلام'),dropoff=point('dropLat','dropLng','التسليم');
-  const ready=$('#pickupReadyAt').value?new Date($('#pickupReadyAt').value).toISOString():null;
+  const ready=$('#pickupReadyAt').value?new Date($('#pickupReadyAt').value).toISOString():new Date().toISOString();
   const args={
    p_restaurant_organization_id:current.organization_id,
    p_title:$('#externalTitle').value.trim(),p_city:$('#externalCity').value.trim(),
