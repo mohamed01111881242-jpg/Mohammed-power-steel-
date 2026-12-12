@@ -5,7 +5,15 @@
 <meta name="theme-color" content="#10251f"><title>منصة المعارف | لوحة المالك والإدارة</title>
 <style>
 :root{--bg:#f4f7f5;--panel:#fff;--ink:#17251f;--muted:#6b7a72;--green:#176b4a;--dark:#10251f;--line:#e1e9e4;--gold:#d5a94e;--blue:#eaf2ff;--red:#fff0ed}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:700}.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}.side{background:var(--dark);color:#fff;padding:22px 16px;position:sticky;top:0;height:100vh}.brand{font-size:20px;font-weight:800;margin:4px 8px 26px}.brand small{display:block;color:#b9d2c4;font-size:11px;font-weight:400}.nav{display:grid;gap:12px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:700}.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}.side{background:var(--dark);color:#fff;padding:22px 16px;position:sticky;top:0;height:100vh}.brand{font-size:20px;font-weight:800;margin:4px 8px 26px}.brand small{display:block;color:#b9d2c4;font-size:11px;font-weight:400}.nav{display:grid;gap:7px}
+.admin-primary-nav button{min-height:42px;text-align:right;border-radius:10px;background:transparent;color:#d7e5dc;padding:10px 12px;font:inherit}
+.admin-primary-nav button.active,.admin-primary-nav button:hover{background:#214b39;color:#fff}
+.workspace-subnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 24px;background:#f7faf8;border-bottom:1px solid var(--line)}
+.subnav-group{display:none;gap:7px;flex-wrap:wrap;align-items:center}
+.subnav-group.active{display:flex}
+.subnav-group button,.subnav-group a{border:1px solid #dce8e0;border-radius:999px;padding:8px 13px;background:#fff;color:#355444;text-decoration:none;font:inherit;font-size:13px;cursor:pointer}
+.subnav-group button.active,.subnav-group button:hover,.subnav-group a:hover{background:#176b4a;color:#fff;border-color:#176b4a}
+@media(max-width:850px){.admin-primary-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-subnav{padding:10px 14px}.subnav-group button,.subnav-group a{padding:7px 10px;font-size:12px}}
 .nav-group{display:grid;gap:4px;padding-bottom:10px;border-bottom:1px solid #ffffff20}
 .nav-group:last-child{border-bottom:0;padding-bottom:0}
 .nav-group-title{font-size:10px;font-weight:800;color:#9db9aa;padding:4px 12px 2px;letter-spacing:.2px}
@@ -128,14 +136,21 @@ footer{color:#819087}
 <body>
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
-<nav class="nav" aria-label="التنقل الرئيسي">
-<div class="nav-group"><span class="nav-group-title">الرئيسية والتحليل</span><button type="button" class="active" data-page="home">▣ مركز القيادة</button><button type="button" data-page="advancedAnalytics">📊 التحليلات المتقدمة</button></div>
-<div class="nav-group"><span class="nav-group-title">السوق والأنشطة</span><button type="button" data-page="organizations">▦ الأنشطة والأعضاء</button><button type="button" data-page="professionals">♙ المهنيون</button><button type="button" data-page="requests">▤ طلبات الشغل</button><button type="button" data-page="offers">⇄ عروض الأسعار</button><button type="button" data-page="users">👥 المستخدمون</button></div>
-<div class="nav-group"><span class="nav-group-title">تشغيل الخدمات</span><button type="button" data-page="sectorTools">🍽 المطاعم والتوصيل</button><button type="button" data-page="couriers">🛵 المناديب</button><button type="button" onclick="location.href='./bus-admin.html'">🚌 الباصات</button><button type="button" onclick="window.location.assign('./city-admin.html')">📍 نبض المدينة</button></div>
-<div class="nav-group"><span class="nav-group-title">النمو والتسويق</span><button type="button" data-page="marketPromotions">🎯 إعلانات السوق</button><button type="button" data-page="platformAds">📢 حملات معارف</button><button type="button" data-page="aiOperations">🧠 الذكاء الاصطناعي</button></div>
-<div class="nav-group"><span class="nav-group-title">إدارة المنصة</span><button type="button" data-page="subscriptions">♧ الاشتراكات</button><button type="button" data-page="finance">▤ المالية</button><button type="button" data-page="admin">▥ التقارير والإدارة</button><button type="button" data-page="controlCenter">🧰 مركز التحكم</button><button type="button" data-page="settings">⚙ الإعدادات</button></div>
+<nav class="nav admin-primary-nav" aria-label="الأقسام الرئيسية">
+<button type="button" class="active" data-admin-group="overview">▣ الرئيسية</button>
+<button type="button" data-admin-group="market">▦ السوق</button>
+<button type="button" data-admin-group="operations">⚙ التشغيل</button>
+<button type="button" data-admin-group="growth">📈 النمو</button>
+<button type="button" data-admin-group="platform">🧰 إدارة المنصة</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
+<div class="workspace-subnav" id="adminSubnav" aria-label="صفحات القسم">
+<div class="subnav-group active" data-admin-subgroup="overview"><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات</button></div>
+<div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
+<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="sectorTools">المطاعم والتوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
+<div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">حملات معارف</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
+<div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
+</div>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
 <p class="muted">دخول بالبريد الإلكتروني وكلمة المرور للحساب المعتمد فقط. إنشاء حساب عادي لا يمنح صلاحية الإدارة.</p>
@@ -1176,7 +1191,11 @@ function go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
- document.querySelectorAll('.nav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
+ const groups={home:'overview',advancedAnalytics:'overview',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',sectorTools:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',subscriptions:'platform',finance:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
+ const group=groups[id]||'overview';
+ document.querySelectorAll('[data-admin-group]').forEach(b=>b.classList.toggle('active',b.dataset.adminGroup===group));
+ document.querySelectorAll('[data-admin-subgroup]').forEach(el=>el.classList.toggle('active',el.dataset.adminSubgroup===group));
+ document.querySelectorAll('#adminSubnav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
  const subtitles={controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
@@ -1198,7 +1217,9 @@ function go(id){
 document.addEventListener('click',function(event){
  const origin=event.target;
  if(!(origin instanceof Element))return;
- const trigger=origin.closest('.nav button[data-page]');
+ const groupTrigger=origin.closest('.nav button[data-admin-group]');
+ if(groupTrigger){event.preventDefault();event.stopImmediatePropagation();const defaults={overview:'home',market:'organizations',operations:'sectorTools',growth:'marketPromotions',platform:'subscriptions'};go(defaults[groupTrigger.dataset.adminGroup]||'home');return;}
+ const trigger=origin.closest('#adminSubnav button[data-page]');
  if(!trigger)return;
  const id=trigger.dataset.page;
  if(!document.getElementById(id)?.classList.contains('page'))return;
