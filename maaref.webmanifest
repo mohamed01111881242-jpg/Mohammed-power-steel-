@@ -1,11 +1,11 @@
 {
-  "id": "./customer.html",
+  "id": "./app.html",
   "name": "منصة معارف",
   "short_name": "معارف",
   "description": "سوق واحد يوصلك بمقدم الخدمة المناسب",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./customer.html?source=pwa",
+  "start_url": "./app.html?source=pwa",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
