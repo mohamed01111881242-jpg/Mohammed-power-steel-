@@ -290,16 +290,16 @@ async function loadWorkspace(){
   ]);
   for(const [label,r] of [['العملاء',customers],['المنتجات',products],['الطلبات',orders],['المحادثات',conversations],['الفرص',leads],['المتابعات',tasks],['الموافقات',approvals],['القنوات',channels]])if(r.error)throw new Error(label+': '+r.error.message);
   state.customers=customers.data||[];state.products=products.data||[];state.orders=orders.data||[];state.conversations=conversations.data||[];state.leads=leads.data||[];state.tasks=tasks.data||[];state.approvals=approvals.data||[];state.channels=channels.data||[];state.settings=settings.data||{reply_mode:'approve'};state.aiSettings=aiSettings.data||{enabled:true,operation_mode:'hybrid'};
-  renderAll();
+  await renderAll();
  }catch(err){console.error(err);const host=$('metrics');if(host)host.innerHTML='<div class="status error">تعذر تحميل بيانات المساحة: '+esc(err.message)+'</div>';}
 }
 async function renderAll(){
- const counts=await Promise.all(['customers','products','orders','conversations','leads','follow_up_tasks'].map(countTable).catch(()=>[state.customers.length,state.products.length,state.orders.length,state.conversations.length,state.leads.length,state.tasks.length]));
+ const counts=await Promise.all(['customers','products','orders','conversations','leads','follow_up_tasks'].map(countTable)).catch(()=>[state.customers.length,state.products.length,state.orders.length,state.conversations.length,state.leads.length,state.tasks.length]);
  const labels=['العملاء','المنتجات','الطلبات','المحادثات','فرص البيع','المتابعات'];
  $('metrics').innerHTML=labels.map((l,i)=>'<div class="metric"><small>'+l+'</small><strong>'+money(counts[i])+'</strong></div>').join('');
  $('recentOrders').innerHTML=state.orders.length?'<div class="list">'+state.orders.slice(0,5).map(o=>'<div class="card"><strong>'+esc(o.order_number)+'</strong><div class="muted">'+esc(o.customers?.display_name||'عميل')+' · '+money(o.total)+' جنيه</div><span class="pill">'+esc(o.status)+'</span></div>').join('')+'</div>':'<div class="empty">لا توجد طلبات بعد.</div>';
  $('recentConversations').innerHTML=state.conversations.length?state.conversations.slice(0,5).map(c=>'<button type="button" class="list-item" data-open-conversation="'+esc(c.id)+'"><strong>'+esc(c.customers?.display_name||'عميل')+'</strong><div class="muted">'+esc(c.channels?.provider||'محادثة يدوية')+' · '+esc(c.status)+'</div></button>').join(''):'<div class="empty">لا توجد محادثات بعد.</div>';
- renderCustomers();renderProducts();renderOrders();renderLeads();renderTasks();renderApprovals();renderChannels();renderSettings();fillSelects();renderConversationList();
+ renderCustomers();renderProducts();renderOrders();renderLeads();renderTasks();renderApprovals();renderChannels();renderSettings();fillSelects();renderConversationList();await loadAiLog();
 }
 function renderTable(rows,columns,empty){if(!rows.length)return '<div class="empty">'+empty+'</div>';return '<div class="table-wrap"><table><thead><tr>'+columns.map(c=>'<th>'+c.label+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+columns.map(c=>'<td>'+c.value(row)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
 function renderCustomers(){$('customerTable').innerHTML=renderTable(state.customers,[{label:'العميل',value:r=>'<strong>'+esc(r.display_name)+'</strong>'},{label:'الهاتف',value:r=>esc(r.phone||'—')},{label:'المصدر',value:r=>esc(r.source)},{label:'البريد',value:r=>esc(r.email||'—')}],'لا يوجد عملاء مسجلون بعد.');}
@@ -423,7 +423,6 @@ async function refreshSection(section){
  const map={inbox:loadInbox,customers:loadWorkspace,products:loadWorkspace,orders:loadWorkspace,leads:loadWorkspace,tasks:loadWorkspace,approvals:loadWorkspace,channels:loadWorkspace,settings:loadWorkspace};
  if(map[section])await map[section]();
 }
-['Customers','Products','Orders','Leads','Tasks','Approvals','Channels','Settings'].forEach(x=>{const id='refresh'+x;if($(id))$(id).addEventListener('click',()=>refreshSection(x.toLowerCase()));});
 $('refreshCustomers').addEventListener('click',loadWorkspace);
 $('refreshProducts').addEventListener('click',loadWorkspace);
 $('refreshOrders').addEventListener('click',loadWorkspace);
@@ -434,9 +433,6 @@ $('refreshChannels').addEventListener('click',loadWorkspace);
 $('refreshSettings').addEventListener('click',async()=>{await loadWorkspace();await loadExtras();});
 $('modalClose').addEventListener('click',()=>$('modalBackdrop').classList.remove('open'));
 $('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))$('modalBackdrop').classList.remove('open');});
-const oldLoadWorkspace=loadWorkspace;
-const originalLoadWorkspace=loadWorkspace;
-const wrappedLoadWorkspace=async()=>{await originalLoadWorkspace();await loadExtras();};
 if(db){
  const origSelectTenant=selectTenant;
  window.addEventListener('beforeunload',()=>{if(realtime)db.removeChannel(realtime);});
