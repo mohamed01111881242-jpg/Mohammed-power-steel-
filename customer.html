@@ -600,6 +600,41 @@ $('#marketplaceProductList')?.addEventListener('click',e=>{const fav=e.target.cl
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;
 
+// Dedicated sector routes: move the existing live sections into the category shell.
+// This keeps one source of truth for the data and avoids duplicate IDs or duplicate queries.
+(function initCustomerSectorPage(){
+ const key=customerSectionParam;
+ if(!key || !['all','professional','workshop','company','restaurant','delivery_company','supplier','factory','contractor'].includes(key))return;
+ const config={
+  all:['كل الخدمات','استكشف الأنشطة والخدمات المتاحة على منصة معارف.'],
+  professional:['الصنايعية والمهنيون','اعثر على المهني المناسب واطلب عرض سعر مباشر.'],
+  workshop:['الورش','تصفح الورش المسجلة وخدماتها في منطقتك.'],
+  company:['الشركات','اكتشف الشركات المسجلة وتواصل معها أو اطلب عرضًا.'],
+  restaurant:['المطاعم والوجبات','تصفح المطاعم والأصناف المتاحة، واختر وجبتك قبل إرسال الطلب.'],
+  delivery_company:['شركات التوصيل','اعثر على شركات التوصيل المتاحة وتغطية خدماتها.'],
+  supplier:['موردو الخامات','تصفح الموردين المسجلين واطلب احتياجاتك.'],
+  factory:['المصانع','اكتشف المصانع المسجلة ومنتجاتها وخدماتها.'],
+  contractor:['المقاولون','اعثر على المقاول المناسب لمشروعك واطلب عرضًا.']
+ };
+ const shell=$('#customerSectionShell'),host=$('#customerSectionContent');
+ if(!shell||!host)return;
+ const [title,description]=config[key];
+ $('#customerSectionTitle').textContent=title;
+ $('#customerSectionDescription').textContent=description;
+ const providersSection=$('#providers'),restaurantSection=$('#restaurantCatalog');
+ if(key==='restaurant'){
+  if(restaurantSection)host.appendChild(restaurantSection);
+  if(providersSection)host.appendChild(providersSection);
+ }else{
+  if(providersSection)host.appendChild(providersSection);
+  if(key==='all'&&restaurantSection)host.appendChild(restaurantSection);
+ }
+ shell.hidden=false;
+ document.body.classList.add('customer-section-mode');
+ const back=shell.querySelector('.customer-section-back');
+ if(back)back.setAttribute('aria-label','العودة إلى الصفحة الرئيسية');
+})();
+
 async function loadCustomerOffers(){
  const host=$('#customerOffersList');if(!host)return;
  if(!user||!db){host.innerHTML='<div class="empty">سجّل الدخول، وانشر طلبًا، وستظهر عروض الأسعار هنا.</div>';return;}
