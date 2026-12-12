@@ -1,11 +1,19 @@
 {
+  "id": "./customer.html",
   "name": "منصة معارف",
   "short_name": "معارف",
+  "description": "سوق واحد يوصلك بمقدم الخدمة المناسب",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./customer.html",
+  "start_url": "./customer.html?source=pwa",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#f4f8f5",
-  "theme_color": "#123b2c"
+  "theme_color": "#123b2c",
+  "icons": [
+    {"src":"./maaref-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},
+    {"src":"./maaref-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"maskable"}
+  ]
 }
