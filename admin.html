@@ -1767,6 +1767,7 @@ const supportStatusLabels={open:'مفتوح',in_progress:'قيد المعالج�
 const supportCategoryLabels={payment:'المستحقات',task:'المهام',account:'الحساب',safety:'السلامة',technical:'مشكلة فنية',other:'أخرى'};
 async function loadSupportTickets(){
  const host=$('#adminCourierSupportTickets');if(!host)return;
+ if(!cloudUser){host.innerHTML=empty('سجّل الدخول بحساب الإدارة لعرض طلبات الدعم.');return;}
  const {data,error}=await db.rpc('admin_list_courier_support_tickets',{p_status:$('#adminCourierSupportFilter')?.value||null});
  if(error){host.innerHTML=empty('تعذر تحميل طلبات الدعم: '+error.message);return;}
  host.innerHTML=(data||[]).map(t=>'<article class="item"><div><strong>'+esc(t.subject)+'</strong><p class="muted">'+esc(t.courier_email)+' · '+(t.courier_source==='company'?'مندوب شركة':'مندوب معارف الحر')+' · '+esc(t.organization_name||'')+'</p><p class="muted">'+esc(supportCategoryLabels[t.category]||t.category)+' · '+esc(supportStatusLabels[t.status]||t.status)+' · '+fmtDate(t.updated_at)+'</p><p>'+esc(t.last_message||'')+'</p></div><button type="button" data-support-admin-open="'+esc(t.ticket_id)+'" data-subject="'+esc(t.subject)+'" data-status="'+esc(t.status)+'">فتح المحادثة</button></article>').join('')||empty('لا توجد طلبات دعم في هذه الحالة.');
@@ -1813,7 +1814,7 @@ $('#adminCourierSupportReplyForm')?.addEventListener('submit',async e=>{
  finally{b.disabled=false;}
 });
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&selectedSupportTicket)refreshAdminSupportThread(true);});
-let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visible')loadSupportTickets();},20000);
+let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityState==='visible')loadSupportTickets();},20000);
  let selectedCourier=null,courierDetailRefreshTimer=null;
  const detailPanel=$('#adminCourierDetailPanel');
  function detailRows(items,render,emptyText){return (items||[]).length?'<div class="list">'+items.map(render).join('')+'</div>':empty(emptyText);}
