@@ -14,6 +14,11 @@
 .customer-sidebar strong{padding:7px 9px;color:var(--dark);font-size:14px}
 .customer-sidebar a{display:block;text-decoration:none;color:var(--ink);padding:10px;border-radius:10px;font-size:13px}
 .customer-sidebar a:hover,.customer-sidebar a:focus{background:#edf6f0;color:var(--green)}
+.customer-nav-group{border:1px solid #e7eee9;border-radius:12px;padding:5px 7px;background:#fbfdfb}
+.customer-nav-group summary{cursor:pointer;list-style:none;padding:9px 8px;color:var(--dark);font-size:13px;font-weight:700}
+.customer-nav-group summary::-webkit-details-marker{display:none}
+.customer-nav-group[open] summary{color:var(--green);border-bottom:1px solid #e8f0eb;margin-bottom:5px}
+.customer-nav-group a{padding:8px 10px;margin-right:7px;font-size:12px}
 .customer-content{min-width:0}
 .customer-menu-toggle{display:none;background:#e8f2ec;color:var(--green)}
 #customerOffersList .card{border-right:4px solid var(--gold)}
@@ -347,17 +352,16 @@ footer{color:#819087}
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
 <main class="wrap customer-layout">
 <aside class="customer-sidebar" id="customerSidebar" aria-label="قائمة العميل">
-<strong>القائمة الرئيسية</strong>\n<a href="./obour.html">🏙️ مركز خدمات العبور الجديدة</a>
-<a href="#customerOffers">🎁 عروض الأسعار</a>
-<a href="#restaurantCatalog">🛍️ المنتجات والوجبات</a>
-<a href="#providers">🏢 مقدمو الخدمات</a>
-<a href="#sectors">🧭 الأقسام</a>
-<a href="#request">📝 اطلب خدمة أو توصيل</a>
-<a href="#temp-bookings">🛵 احجز مندوب مؤقت</a>
-<a href="./bus.html">🚌 الباصات وحجز المقاعد</a>
-<a href="#customerInsights">📊 طلباتي</a>
-<a href="#account">👤 حساب العميل</a>
-<a href="#trust">🛡️ الثقة والأمان</a>
+<strong>القائمة الرئيسية</strong>
+<details class="customer-nav-group" open><summary>🛍️ اكتشف السوق</summary>
+<a href="#marketPromotions">العروض والمنتجات</a><a href="#restaurantCatalog">الوجبات والمطاعم</a><a href="#sectors">الأقسام</a><a href="#providers">مقدمو الخدمات</a><a href="./obour.html">مركز خدمات العبور الجديدة</a>
+</details>
+<details class="customer-nav-group"><summary>📝 طلباتي وخدماتي</summary>
+<a href="#request">اطلب خدمة أو توصيل</a><a href="#customerInsights">طلباتي ومتابعة العروض</a><a href="#temp-bookings">احجز مندوب مؤقت</a><a href="./bus.html">الباصات وحجز المقاعد</a>
+</details>
+<details class="customer-nav-group"><summary>👤 حسابي وأمانك</summary>
+<a href="#account">حساب العميل</a><a href="#trust">الثقة والأمان</a>
+</details>
 </aside>
 <div class="customer-content">
 <section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">منصة واحدة… اختيارات أكتر</span><h1>كل اللي تحتاجه،<br><em>تلاقيه في معارف.</em></h1><p>اكتشف عروض الأنشطة والمنتجات والوجبات، أو اطلب خدمة واستقبل عروضًا من مقدمي الخدمة في منطقتك.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#marketPromotions">اكتشف العروض <b>←</b></a><a href="#request">اطلب خدمة الآن <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section><div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="#sectors">🧭 كل الأقسام<span>اختر النشاط الذي تبحث عنه</span></a><a href="#request">🛠️ اطلب خدمة<span>انشر طلبك واستقبل عروضًا</span></a></div><div id="platformAdHomeList" class="cards" aria-label="إعلانات معارف"></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="platformAdMarketplaceList" class="cards" aria-label="إعلانات السوق"></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
