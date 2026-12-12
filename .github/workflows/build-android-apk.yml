@@ -56,7 +56,7 @@ jobs:
           test -s www/maaref-delivery-routing.js
           cp www/app.html www/index.html
           echo "Bundled files:"
-          find www -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+          find www -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
           npx cap add android
           npx cap sync android
 
@@ -109,7 +109,7 @@ jobs:
           release_marker = "        release {"
           if release_marker not in s:
               raise SystemExit("Could not locate release build type.")
-          s = s.replace(release_marker, release_marker + "\\n            signingConfig signingConfigs.release", 1)
+          s = s.replace(release_marker, release_marker + "\n            signingConfig signingConfigs.release", 1)
           p.write_text(s)
           PY
 
