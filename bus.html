@@ -299,22 +299,28 @@ async function searchCustomerArea(){const q=$('areaSearch').value.trim();if(q.le
 function busNormalizeArabic(v){return String(v||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[^\u0600-\u06FFa-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
 function busDistanceMeters(a,b){const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));}
 function suggestRouteStopForArea(place,lat,lng,kind){
- const host=$('areaResults');if(!host||!selectedRouteStops.length)return;
- const point={lat,lng},q=busNormalizeArabic(place);
+ const host=$('areaResults');if(!host)return;
+ if(!selectedRouteStops.length){const note=document.createElement('div');note.className='bus-ai-stop-match';note.textContent='لم يتم تحميل محطات معتمدة لهذا الخط بعد. اختر رحلة نشطة لها خط ومحطات معرفة أولاً.';host.append(note);return;}
+ const point={lat,lng},q=busNormalizeArabic(place),tokens=q.split(' ').filter(x=>x.length>2);
  const allowed=kind==='dropoff'?['alighting','both']:['boarding','both'];
  const ranked=selectedRouteStops.filter(s=>allowed.includes(s.stop_type)).map(s=>{
   const dist=busDistanceMeters(point,{lat:Number(s.lat),lng:Number(s.lng)});
   const label=busNormalizeArabic((s.stop_name||'')+' '+(s.district_name||''));
-  const tokens=q.split(' ').filter(x=>x.length>2);
   const match=tokens.filter(x=>label.includes(x)).length;
-  return {s,dist,match,score:match*900-Math.min(dist,6000)/8};
- }).sort((x,y)=>y.score-x.score);
- const best=ranked[0];if(!best||best.dist>3500)return;
- const kindLabel=kind==='dropoff'?'النزول':'الركوب',selectId=kind==='dropoff'?'dropoffStopSelect':'pickupStopSelect';
+  return {s,dist,match,score:match*1200-Math.min(dist,12000)/10};
+ }).filter(x=>x.dist<=6000).sort((x,y)=>y.score-x.score).slice(0,3);
  const card=document.createElement('div');card.className='bus-ai-stop-match';
- const info=document.createElement('div');const strong=document.createElement('strong');strong.textContent='مساعد المحطات: أقرب محطة مطابقة';const small=document.createElement('small');small.textContent=best.s.stop_name+' · '+(best.s.district_name||'')+' · تبعد '+Math.round(best.dist)+' متر · محطة '+kindLabel;info.append(strong,small);
- const button=document.createElement('button');button.type='button';button.textContent='اعتماد المحطة المقترحة';button.addEventListener('click',async()=>{const select=$(selectId);select.value=best.s.id;if(select.value!==best.s.id){msg('pickupStatus','المحطة المقترحة غير متاحة لهذا الاتجاه في الرحلة المختارة.',true);return;}await applyCustomerStop(kind);card.remove();});
- card.append(info,button);host.append(card);
+ const info=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');
+ strong.textContent='مساعد ذكي لترشيح المحطة';small.textContent=ranked.length?'أفضل المحطات المطابقة لاسم المنطقة والمسافة. راجع الاختيار قبل اعتماده.':'لا توجد محطة معتمدة قريبة من المنطقة المختارة ضمن 6 كم.';
+ info.append(strong,small);card.append(info);
+ if(ranked.length){
+  const select=document.createElement('select');select.setAttribute('aria-label','المحطة المقترحة');
+  ranked.forEach((item,i)=>{const option=document.createElement('option');option.value=item.s.id;option.textContent=item.s.stop_name+' — '+(item.s.district_name||'')+' ('+Math.round(item.dist)+' م)';select.append(option);});
+  const button=document.createElement('button');button.type='button';button.textContent='اعتماد المحطة';
+  button.addEventListener('click',async()=>{const chosen=ranked.find(x=>x.s.id===select.value);if(!chosen)return;const target=$(kind==='dropoff'?'dropoffStopSelect':'pickupStopSelect');target.value=chosen.s.id;if(target.value!==chosen.s.id){msg(kind==='dropoff'?'dropoffStatus':'pickupStatus','المحطة غير متاحة في اتجاه الرحلة المختار.',true);return;}await applyCustomerStop(kind);card.remove();});
+  card.append(select,button);
+ }
+ host.append(card);
 }
 /* Passenger helper interactions */
 document.querySelectorAll('[data-bus-area]').forEach(btn=>btn.addEventListener('click',()=>{
