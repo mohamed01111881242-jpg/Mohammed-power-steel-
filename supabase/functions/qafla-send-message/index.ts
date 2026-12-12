@@ -53,6 +53,15 @@ Deno.serve(async (req: Request) => {
     .eq("tenant_id", tenantId).eq("id", conversationId).maybeSingle();
   if (conversationError || !conversation) return json({ error: "المحادثة غير موجودة أو لا يمكن الوصول إليها." }, 404);
   if (!conversation.channel_id || !conversation.channels) return json({ error: "هذه محادثة يدوية ولا ترتبط بقناة إرسال خارجية." }, 409);
+  if (conversation.channels.provider === "whatsapp") {
+    const { data: lastInbound, error: inboundError } = await db.from("messages").select("created_at")
+      .eq("tenant_id", tenantId).eq("conversation_id", conversationId).eq("direction", "inbound")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (inboundError) return json({ error: "تعذر التحقق من نافذة مراسلة واتساب." }, 500);
+    if (!lastInbound || Date.now() - new Date(lastInbound.created_at).getTime() > 24 * 60 * 60 * 1000) {
+      return json({ error: "انتهت نافذة خدمة واتساب البالغة 24 ساعة. استخدم قالب رسالة معتمدًا من Meta لبدء محادثة جديدة." }, 409);
+    }
+  }
   const channel = conversation.channels;
   if (channel.connection_status !== "connected") return json({ error: "القناة غير متصلة بعد. أكمل إعداد Meta أولاً." }, 409);
   if (!channel.credential_ref) return json({ error: "لم يتم تحديد اسم سرّ الوصول لهذه القناة." }, 409);
