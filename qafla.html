@@ -237,9 +237,14 @@ async function createTenant(e){
  try{
   const {data,error}=await db.from('tenants').insert({name,source,maaref_organization_id:orgId,created_by:state.user.id}).select('id').single();
   if(error)throw error;
+  state.tenantId=data.id;
   const {error:aiError}=await db.from('ai_agent_settings').upsert({tenant_id:data.id,enabled:true,operation_mode:'hybrid',updated_by:state.user.id},{onConflict:'tenant_id'});
-  if(aiError)throw aiError;
-  $('tenantName').value='';showStatus('tenantStatus','تم إنشاء مساحة النشاط. جارٍ فتحها…');
+  $('tenantName').value='';
+  if(aiError){
+   showStatus('tenantStatus','تم إنشاء المساحة، لكن تعذر إنشاء إعداد الذكاء الاصطناعي تلقائيًا: '+aiError.message+' — يمكنك إعادة حفظ الإعدادات من داخل قَفلة.',true);
+  }else{
+   showStatus('tenantStatus','تم إنشاء مساحة النشاط. جارٍ فتحها…');
+  }
   await loadTenants();
  }catch(err){showStatus('tenantStatus','تعذر إنشاء المساحة: '+err.message,true);}
  finally{btn.disabled=false;}
