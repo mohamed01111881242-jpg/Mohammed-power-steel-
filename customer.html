@@ -759,6 +759,8 @@ async function loadProviders(){
   $('#retryProviderLoad')?.addEventListener('click',loadProviders);
  }
 }
+}
+loadProviders();
 async function ensureCustomerOrg(ownerUser=user){
  if(!db||!ownerUser?.id)throw new Error('تعذر تحديد حساب العميل. سجّل الدخول ثم حاول مرة أخرى.');
  const ownerId=ownerUser.id;
@@ -1060,7 +1062,6 @@ $('#restaurantMenuList').addEventListener('click',e=>{
  $('#request').scrollIntoView({behavior:'smooth'});
 });
 
-loadProviders();
 loadMarketplaceProducts();
 if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)loadCustomerOffers();}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerReport();loadCustomerRequests();}}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();}).subscribe();}
 
