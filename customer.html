@@ -568,6 +568,7 @@ $('#marketPromotionFilters')?.addEventListener('click',e=>{
 
 
 let platformAdRows=[],platformAdVisitorKey='';
+let restaurantTypeFilter='all';
 function getPlatformAdVisitorKey(){try{let k=localStorage.getItem('maaref_platform_ad_visitor');if(!k){k=crypto.randomUUID();localStorage.setItem('maaref_platform_ad_visitor',k);}return k;}catch(_){return '';}}
 function platformAdUrl(v){const x=String(v||'').trim();return /^https:\/\//i.test(x)||/^(#|\/)/.test(x)?x:'';}
 function platformAdCard(p){const media=p.media_type==='image'&&p.image_url?'<img class="market-promo-image" src="'+esc(p.image_url)+'" alt="'+esc(p.title)+'" loading="lazy">':p.media_type==='video'&&p.video_url?'<video class="market-promo-image" controls preload="none" src="'+esc(p.video_url)+'"></video>':'<div class="market-promo-placeholder">📢</div>';const href=platformAdUrl(p.cta_url)||'#request',banner=p.placement==='homepage'?' platform-ad-hero-banner':' platform-ad-inline-banner';return '<article class="card market-promo-card platform-ad-card'+banner+'" data-ad-section="'+esc(p.target_section)+'"><span class="platform-ad-ribbon">إعلان ممول</span>'+media+'<div class="market-promo-content"><span class="pill">محتوى إعلاني</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.description||'')+'</p><a class="promo-contact" href="'+esc(href)+'" data-platform-ad-click="'+esc(p.id)+'">'+esc(p.cta_label||'اعرف المزيد')+'</a></div></article>';}
@@ -987,7 +988,6 @@ async function handleCustomerRequestSubmit(e){
 }
 $('#requestForm').addEventListener('submit',handleCustomerRequestSubmit);
 
-let restaurantTypeFilter='all';
 let restaurantMenuCache=[];
 let restaurantCart=[];
 let restaurantCartRestaurantId='';
