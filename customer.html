@@ -473,7 +473,7 @@ $('#marketplaceProductControls')?.addEventListener('click',e=>{const b=e.target.
 $('#marketplaceProductList')?.addEventListener('click',e=>{const fav=e.target.closest('[data-favorite-product]');if(fav){const id=fav.dataset.favoriteProduct,on=!getMarketplaceFavorites().includes(id);setMarketplaceFavorite(id,on);drawMarketplaceProducts();return;}const b=e.target.closest('[data-market-product]');if(!b)return;const p=marketplaceProductsCache.find(x=>x.id===b.dataset.marketProduct);if(!p)return;$('#requestKind').value='product';$('#requestDetails').value='أرغب في طلب المنتج التالي: '+p.title+'\nالنشاط: '+(p.organizations?.name||'')+'\nالسعر المعروض: '+Number(p.price_egp||0).toLocaleString('ar-EG')+' جنيه\nيرجى تأكيد التوفر والتفاصيل وموعد التسليم.';if(p.organizations?.city)$('#requestCity').value=p.organizations.city;$('#request').scrollIntoView({behavior:'smooth'});});
 
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
-let user=null,providers=[],sector='all',customerOrgId=null;
+let user=null,providers=[],sector='all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null;
 
 async function loadCustomerOffers(){
  const host=$('#customerOffersList');if(!host)return;
@@ -502,9 +502,44 @@ function showStatus(msg,bad=false){$('#authStatus').textContent=msg;$('#authStat
 function filtered(){const q=$('#searchInput').value.trim().toLowerCase();return providers.filter(p=>(sector==='all'||p.account_type===sector)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' ')].join(' ').toLowerCase().includes(q)));}
 function drawProviders(){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a class="light" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 17px;font-weight:700" href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\\D/g,''))+'" target="_blank" rel="noopener noreferrer">تواصل واتساب</a>':'')+'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button></div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='all'?'مقدمو الخدمات المسجلون':'مقدمو الخدمات — '+(labels[sector]||'');if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}
 async function loadProviders(){if(!db){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الاتصال السحابي. تحقق من الإنترنت وحاول مرة أخرى.</div>';return;}const {data,error}=await db.from('organizations').select('id,name,account_type,description,city,specialties,phone,whatsapp_phone,is_verified').eq('is_listed',true).order('created_at',{ascending:false}).limit(100);if(error){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الدليل الآن. '+esc(error.message)+'</div>';return;}providers=data||[];const ids=providers.map(x=>x.id);if(ids.length){const {data:reviews}=await db.from('provider_reviews').select('provider_organization_id,rating').eq('is_approved',true).in('provider_organization_id',ids);const grouped={};(reviews||[]).forEach(r=>{const g=grouped[r.provider_organization_id]||(grouped[r.provider_organization_id]={sum:0,count:0});g.sum+=r.rating;g.count++;});providers.forEach(p=>{const g=grouped[p.id];p.reviewCount=g?g.count:0;p.averageRating=g?g.sum/g.count:0;});}drawProviders();}
-async function ensureCustomerOrg(){if(customerOrgId)return customerOrgId;const {data:members,error:memberError}=await db.from('memberships').select('organization_id,organizations!inner(account_type)').eq('user_id',user.id).eq('organizations.account_type','customer').limit(1);if(memberError)throw memberError;if(members&&members.length){customerOrgId=members[0].organization_id;const {error:hideExistingError}=await db.from('organizations').update({is_listed:false}).eq('id',customerOrgId);if(hideExistingError)throw hideExistingError;return customerOrgId;}const {data,error}=await db.rpc('create_organization_with_owner',{p_name:'حساب عميل',p_account_type:'customer',p_description:'حساب عميل على منصة المعارف',p_city:$('#requestCity').value.trim()||'غير محدد',p_phone:user.phone||null,p_whatsapp_phone:user.phone||null,p_specialties:[],p_service_areas:[]});if(error)throw error;const {error:hideError}=await db.from('organizations').update({is_listed:false}).eq('id',data);if(hideError)throw hideError;customerOrgId=data;return data;}
+async function ensureCustomerOrg(){
+ if(!db||!user?.id)throw new Error('سجّل الدخول أولًا قبل نشر الطلب.');
+ const ownerId=user.id;
+ if(customerOrgId&&customerOrgUserId===ownerId)return customerOrgId;
+ if(customerOrgPromise&&customerOrgUserId===ownerId)return customerOrgPromise;
+ customerOrgUserId=ownerId;
+ const task=(async()=>{
+  const {data:members,error:memberError}=await db.from('memberships').select('organization_id,organizations!inner(account_type)').eq('user_id',ownerId).eq('organizations.account_type','customer').limit(1);
+  if(memberError)throw memberError;
+  if(members&&members.length){
+   const orgId=members[0].organization_id;
+   const {error:hideExistingError}=await db.from('organizations').update({is_listed:false}).eq('id',orgId);
+   if(hideExistingError)throw hideExistingError;
+   return orgId;
+  }
+  const {data,error}=await db.rpc('create_organization_with_owner',{p_name:'حساب عميل',p_account_type:'customer',p_description:'حساب عميل على منصة المعارف',p_city:$('#requestCity').value.trim()||'غير محدد',p_phone:user?.id===ownerId?(user.phone||null):null,p_whatsapp_phone:user?.id===ownerId?(user.phone||null):null,p_specialties:[],p_service_areas:[]});
+  if(error)throw error;
+  const {error:hideError}=await db.from('organizations').update({is_listed:false}).eq('id',data);
+  if(hideError)throw hideError;
+  return data;
+ })();
+ customerOrgPromise=task;
+ try{
+  const orgId=await task;
+  if(user?.id===ownerId){customerOrgId=orgId;customerOrgUserId=ownerId;}
+  return orgId;
+ }finally{
+  if(customerOrgPromise===task)customerOrgPromise=null;
+ }
+}
 function renderCustomerAuthState(authUser){
- user=authUser||null;
+ const nextUser=authUser||null;
+ if(user?.id!==nextUser?.id){
+  customerOrgId=null;
+  customerOrgUserId=nextUser?.id||null;
+  customerOrgPromise=null;
+ }
+ user=nextUser;
  const account=$('#account'),tools=$('#customerSessionTools'),label=$('#customerSessionLabel');
  const accountLinks=document.querySelectorAll('a[href="#account"]');
  if(user){
@@ -608,7 +643,8 @@ $('#requestForm').addEventListener('submit',async e=>{
   if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
   const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();status.textContent='جارٍ نشر طلبك...';
   const orgId=await ensureCustomerOrg();
-  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
+  if(user?.id!==activeUser.id)throw new Error('تغيّر الحساب أثناء تجهيز الطلب. أعد تسجيل الدخول ثم حاول مرة واحدة.');
+  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error)throw error;
   if(['food_order','delivery'].includes(kind)){
    const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
