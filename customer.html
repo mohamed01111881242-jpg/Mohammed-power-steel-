@@ -321,6 +321,27 @@ footer{color:#819087}
 .customer-fold>.section>.muted:first-of-type{margin-top:0}
 .customer-fold:focus-within{border-color:#b9d5c3}
 @media(max-width:760px){.customer-fold{margin:10px 0;border-radius:14px}.customer-fold>summary{padding:13px 14px;font-size:13px}.customer-fold>.section{padding:12px 11px 14px}}
+
+/* Customer experience polish — clear hierarchy, calm surfaces, mobile-first form */
+#request .formbox{background:linear-gradient(180deg,#fff 0%,#fbfdfb 100%);border:1px solid #dce8e0;border-radius:22px;padding:clamp(16px,3vw,28px);box-shadow:0 14px 38px #123b2c0d}
+#request .formbox>p.muted{font-size:14px;line-height:1.9;margin:0 0 18px;padding:12px 14px;background:#f1f7f3;border-radius:13px;border-right:3px solid var(--green)}
+#requestForm{gap:15px}
+#requestForm>.field{background:#fff;border:1px solid #e5eee8;border-radius:15px;padding:12px;min-width:0}
+#requestForm>.field.full{padding:14px}
+#requestForm .field label{color:#254c39;font-size:13px}
+#requestForm .field input,#requestForm .field select,#requestForm .field textarea{width:100%;border:1px solid #d9e5dd;border-radius:11px;background:#fcfefc;padding:12px 13px;min-height:46px;transition:border-color .18s,box-shadow .18s}
+#requestForm .field input:focus,#requestForm .field select:focus,#requestForm .field textarea:focus{outline:0;border-color:#31845e;box-shadow:0 0 0 3px #31845e18;background:#fff}
+#requestForm textarea{resize:vertical;min-height:118px}
+#requestForm button[type=submit]{width:100%;min-height:52px;border-radius:14px;background:linear-gradient(115deg,#176b4a,#24865c);box-shadow:0 8px 18px #176b4a24;font-size:16px}
+#requestForm button[type=submit]:disabled{opacity:.72;cursor:wait}
+#requestStatus{display:block;min-height:24px;margin:14px 2px 0;padding:10px 13px;border-radius:12px;background:#f2f7f3;color:#28523b;font-weight:600;line-height:1.8;overflow-wrap:anywhere}
+#request .notice{border-radius:13px;line-height:1.9}
+.customer-sidebar{border-color:#dce8e0;box-shadow:0 10px 28px #123b2c0c}
+.customer-sidebar a{transition:background .18s,color .18s,transform .18s}
+.customer-sidebar a:hover{transform:translateX(-2px)}
+#customerOffersList .card,#providerList .card{box-shadow:0 8px 24px #123b2c09;transition:transform .18s,box-shadow .18s}
+#customerOffersList .card:hover,#providerList .card:hover{transform:translateY(-2px);box-shadow:0 13px 30px #123b2c12}
+@media(max-width:600px){#request .formbox{padding:13px;border-radius:17px}#requestForm{grid-template-columns:1fr;gap:10px}#requestForm>.field,#requestForm>.field.full{grid-column:1/-1;padding:11px}#requestForm .field input,#requestForm .field select,#requestForm .field textarea{font-size:16px}#requestForm button[type=submit]{position:sticky;bottom:8px;z-index:5;box-shadow:0 5px 20px #123b2c35}}
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -487,7 +508,7 @@ $('#marketplaceProductControls')?.addEventListener('click',e=>{const b=e.target.
 $('#marketplaceProductList')?.addEventListener('click',e=>{const fav=e.target.closest('[data-favorite-product]');if(fav){const id=fav.dataset.favoriteProduct,on=!getMarketplaceFavorites().includes(id);setMarketplaceFavorite(id,on);drawMarketplaceProducts();return;}const b=e.target.closest('[data-market-product]');if(!b)return;const p=marketplaceProductsCache.find(x=>x.id===b.dataset.marketProduct);if(!p)return;$('#requestKind').value='product';$('#requestDetails').value='أرغب في طلب المنتج التالي: '+p.title+'\nالنشاط: '+(p.organizations?.name||'')+'\nالسعر المعروض: '+Number(p.price_egp||0).toLocaleString('ar-EG')+' جنيه\nيرجى تأكيد التوفر والتفاصيل وموعد التسليم.';if(p.organizations?.city)$('#requestCity').value=p.organizations.city;$('#request').scrollIntoView({behavior:'smooth'});});
 
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
-let user=null,providers=[],sector='all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null;
+let user=null,providers=[],sector='all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;
 
 async function loadCustomerOffers(){
  const host=$('#customerOffersList');if(!host)return;
@@ -516,31 +537,24 @@ function showStatus(msg,bad=false){$('#authStatus').textContent=msg;$('#authStat
 function filtered(){const q=$('#searchInput').value.trim().toLowerCase();return providers.filter(p=>(sector==='all'||p.account_type===sector)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' ')].join(' ').toLowerCase().includes(q)));}
 function drawProviders(){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a class="light" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 17px;font-weight:700" href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\\D/g,''))+'" target="_blank" rel="noopener noreferrer">تواصل واتساب</a>':'')+'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button></div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='all'?'مقدمو الخدمات المسجلون':'مقدمو الخدمات — '+(labels[sector]||'');if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}
 async function loadProviders(){if(!db){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الاتصال السحابي. تحقق من الإنترنت وحاول مرة أخرى.</div>';return;}const {data,error}=await db.from('organizations').select('id,name,account_type,description,city,specialties,phone,whatsapp_phone,is_verified').eq('is_listed',true).order('created_at',{ascending:false}).limit(100);if(error){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الدليل الآن. '+esc(error.message)+'</div>';return;}providers=data||[];const ids=providers.map(x=>x.id);if(ids.length){const {data:reviews}=await db.from('provider_reviews').select('provider_organization_id,rating').eq('is_approved',true).in('provider_organization_id',ids);const grouped={};(reviews||[]).forEach(r=>{const g=grouped[r.provider_organization_id]||(grouped[r.provider_organization_id]={sum:0,count:0});g.sum+=r.rating;g.count++;});providers.forEach(p=>{const g=grouped[p.id];p.reviewCount=g?g.count:0;p.averageRating=g?g.sum/g.count:0;});}drawProviders();}
-async function ensureCustomerOrg(){
- if(!db||!user?.id)throw new Error('سجّل الدخول أولًا قبل نشر الطلب.');
- const ownerId=user.id;
+async function ensureCustomerOrg(ownerUser=user){
+ if(!db||!ownerUser?.id)throw new Error('تعذر تحديد حساب العميل. سجّل الدخول ثم حاول مرة أخرى.');
+ const ownerId=ownerUser.id;
  if(customerOrgId&&customerOrgUserId===ownerId)return customerOrgId;
  if(customerOrgPromise&&customerOrgUserId===ownerId)return customerOrgPromise;
  customerOrgUserId=ownerId;
  const task=(async()=>{
   const {data:members,error:memberError}=await db.from('memberships').select('organization_id,organizations!inner(account_type)').eq('user_id',ownerId).eq('organizations.account_type','customer').limit(1);
-  if(memberError)throw memberError;
-  if(members&&members.length){
-   const orgId=members[0].organization_id;
-   const {error:hideExistingError}=await db.from('organizations').update({is_listed:false}).eq('id',orgId);
-   if(hideExistingError)throw hideExistingError;
-   return orgId;
-  }
-  const {data,error}=await db.rpc('create_organization_with_owner',{p_name:'حساب عميل',p_account_type:'customer',p_description:'حساب عميل على منصة المعارف',p_city:$('#requestCity').value.trim()||'غير محدد',p_phone:user?.id===ownerId?(user.phone||null):null,p_whatsapp_phone:user?.id===ownerId?(user.phone||null):null,p_specialties:[],p_service_areas:[]});
-  if(error)throw error;
-  const {error:hideError}=await db.from('organizations').update({is_listed:false}).eq('id',data);
-  if(hideError)throw hideError;
+  if(memberError)throw new Error('تعذر تجهيز ملف العميل: '+memberError.message);
+  if(members&&members.length)return members[0].organization_id;
+  const {data,error}=await db.rpc('create_organization_with_owner',{p_name:'حساب عميل',p_account_type:'customer',p_description:'حساب عميل على منصة المعارف',p_city:$('#requestCity').value.trim()||'غير محدد',p_phone:ownerUser.phone||null,p_whatsapp_phone:ownerUser.phone||null,p_specialties:[],p_service_areas:[]});
+  if(error)throw new Error('تعذر إنشاء ملف العميل: '+error.message);
   return data;
  })();
  customerOrgPromise=task;
  try{
   const orgId=await task;
-  if(user?.id===ownerId){customerOrgId=orgId;customerOrgUserId=ownerId;}
+  customerOrgId=orgId;customerOrgUserId=ownerId;
   return orgId;
  }finally{
   if(customerOrgPromise===task)customerOrgPromise=null;
@@ -631,7 +645,7 @@ $('#customerDeliveryRatingForm')?.addEventListener('submit',async e=>{
  const url=new URL(location.href);url.searchParams.delete('rate_delivery');url.searchParams.delete('source');history.replaceState({},'',url.pathname+url.search+url.hash);
  button.disabled=false;
 });
-if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((_event,session)=>{renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();maybeOpenCustomerDeliveryRating();}else{window.maarefCustomerCity='';drawPlatformAds();}});}
+if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((_event,session)=>{if(!session?.user&&customerRequestSubmitting){console.warn('Ignored transient empty auth event while customer request is being submitted.');return;}renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();maybeOpenCustomerDeliveryRating();}else{window.maarefCustomerCity='';drawPlatformAds();}});}
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
@@ -675,6 +689,7 @@ $('#deliveryUseLocation').addEventListener('click',()=>fillCurrentLocation('deli
 $('#deliveryUsePickupLocation').addEventListener('click',()=>fillCurrentLocation('deliveryPickupLatitude','deliveryPickupLongitude'));
 $('#requestForm').addEventListener('submit',async e=>{
  e.preventDefault();const status=$('#requestStatus'),form=e.currentTarget;
+ if(customerRequestSubmitting)return;
  if(!db){status.textContent='الاتصال السحابي غير متاح. تحقق من الإنترنت وحاول مرة أخرى.';return;}
  if(!form.reportValidity()){
   const invalid=form.querySelector(':invalid');
@@ -686,6 +701,7 @@ $('#requestForm').addEventListener('submit',async e=>{
  }
  const submitButton=e.submitter||form.querySelector('button[type="submit"]');if(submitButton?.disabled)return;
  if(submitButton){submitButton.disabled=true;submitButton.textContent='جارٍ النشر...';}
+ customerRequestSubmitting=true;
  status.textContent='جارٍ التحقق من جلسة الدخول...';
  try{
   const {data:sessionState,error:sessionError}=await db.auth.getSession();
@@ -704,8 +720,9 @@ $('#requestForm').addEventListener('submit',async e=>{
   }
   if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
   const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();status.textContent='جارٍ نشر طلبك...';
-  const orgId=await ensureCustomerOrg();
-  if(user?.id!==activeUser.id)throw new Error('تغيّر الحساب أثناء تجهيز الطلب. أعد تسجيل الدخول ثم حاول مرة واحدة.');
+  status.textContent='تم تأكيد الدخول. جارٍ تجهيز ملف العميل...';
+  const orgId=await ensureCustomerOrg(activeUser);
+  status.textContent='تم تجهيز الحساب. جارٍ حفظ طلبك...';
   const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error)throw error;
   if(['food_order','delivery'].includes(kind)){
@@ -731,8 +748,8 @@ $('#requestForm').addEventListener('submit',async e=>{
   status.textContent=deliverySuccessMessage||'تم إرسال طلبك بنجاح. بيانات التوصيل محفوظة بشكل خاص وستظهر لشركة التوصيل التي تقبل الطلب فقط.';
   e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
   await Promise.all([loadCustomerReport(),loadCustomerOffers()]);
- }catch(err){status.textContent='لم يتم نشر الطلب: '+(err?.message||String(err));}
- finally{if(submitButton){submitButton.disabled=false;submitButton.textContent='انشر طلبي';}}
+ }catch(err){console.error('Customer request submission failed:',err);status.textContent='لم يتم نشر الطلب: '+(err?.message||String(err))+' — لم يتم تسجيل خروجك، وبيانات النموذج ما زالت محفوظة.';}
+ finally{customerRequestSubmitting=false;if(submitButton){submitButton.disabled=false;submitButton.textContent='انشر طلبي';}}
 });
 
 let restaurantTypeFilter='all';
