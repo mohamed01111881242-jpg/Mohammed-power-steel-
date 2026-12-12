@@ -122,7 +122,7 @@ $('#sourceFoodOrder')?.addEventListener('change',()=>{
  if(!row)return;
  $('#externalTitle').value=row.request_title;
  $('#externalCity').value=current?.organizations.city||row.restaurant_city||'';
- $('#dropoffCity').value=row.restaurant_city||current?.organizations.city||'';
+ $('#dropoffCity').value=row.dropoff_city||row.restaurant_city||current?.organizations.city||'';
  $('#dropName').value=row.contact_name||'';
  $('#dropPhone').value=row.contact_phone||'';
  $('#dropAddress').value=row.dropoff_address||'';
