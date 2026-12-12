@@ -387,7 +387,7 @@ footer{color:#819087}
 </div></section>
 <details class="customer-fold"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
-</details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div></section>
+</details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div><h2 style="margin-top:22px">📋 طلباتي بالتفاصيل</h2><p class="muted">تابع حالة كل طلب، وعدّل أو ألغِ الطلب ما دام بانتظار العروض ولم تقبل عرضًا.</p><div id="customerRequestList"><div class="empty">سجّل الدخول لعرض طلباتك.</div></div><p id="customerRequestListStatus" class="muted" aria-live="polite"></p></section>
 </details><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
 <div id="platformAdRequestList" class="cards" aria-label="إعلانات الطلبات"></div><form id="requestForm" class="formgrid" novalidate>
 <div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="food_order">طلب وجبة من مطعم</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
@@ -547,6 +547,73 @@ async function loadCustomerReport(){
  host.innerHTML=rows.map(x=>'<article class="card"><span class="muted">'+x[0]+'</span><h3 style="font-size:25px;color:#176b4a">'+Number(x[1]||0).toLocaleString('ar-EG')+'</h3></article>').join('');
 }
 
+const customerRequestStatusLabels={open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',draft:'مسودة'};
+async function loadCustomerRequests(){
+ const host=$('#customerRequestList'),note=$('#customerRequestListStatus');
+ if(!host||!db)return;
+ if(!user){host.innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك.</div>';if(note)note.textContent='';return;}
+ host.innerHTML='<div class="empty">جارٍ تحميل طلباتك...</div>';
+ try{
+  const orgId=await ensureCustomerOrg(user);
+  const {data,error}=await db.from('service_requests').select('id,title,request_type,details,city,budget_min,budget_max,status,created_at').eq('organization_id',orgId).eq('created_by',user.id).order('created_at',{ascending:false});
+  if(error)throw error;
+  const requests=data||[];
+  if(!requests.length){host.innerHTML='<div class="empty">لا توجد طلبات منشورة حتى الآن. عندما تنشر طلبًا سيظهر هنا بتفاصيله وحالته.</div>';if(note)note.textContent='';return;}
+  const ids=requests.map(x=>x.id);
+  const acceptedResult=await db.from('offers').select('request_id').in('request_id',ids).eq('status','accepted');
+  if(acceptedResult.error)throw acceptedResult.error;
+  const acceptedIds=new Set((acceptedResult.data||[]).map(x=>x.request_id));
+  host.innerHTML=requests.map(r=>{
+   const canManage=r.status==='open'&&!acceptedIds.has(r.id);
+   const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
+   const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
+   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+controls+'</article>';
+  }).join('');
+  if(note)note.textContent='تم تحميل '+requests.length.toLocaleString('ar-EG')+' طلبات.';
+ }catch(error){
+  host.innerHTML='<div class="empty">تعذر تحميل طلباتك: '+esc(error.message||'تحقق من الاتصال ثم أعد المحاولة.')+'</div>';
+  if(note)note.textContent='';
+ }
+}
+$('#customerRequestList').addEventListener('click',async function(event){
+ const cancel=event.target.closest('[data-customer-request-cancel]');
+ const edit=event.target.closest('[data-customer-request-edit]');
+ if(!cancel&&!edit)return;
+ const requestId=cancel?cancel.dataset.customerRequestCancel:edit.dataset.customerRequestEdit;
+ if(cancel){
+  if(!confirm('هل تريد إلغاء هذا الطلب؟ سيختفي من الطلبات المفتوحة ولن يستقبل عروضًا جديدة.'))return;
+  cancel.disabled=true;cancel.textContent='جارٍ الإلغاء...';
+  const {error}=await db.rpc('customer_cancel_service_request',{p_request_id:requestId});
+  if(error){alert('تعذر إلغاء الطلب: '+error.message);cancel.disabled=false;cancel.textContent='إلغاء الطلب';return;}
+  alert('تم إلغاء الطلب بنجاح.');
+  await Promise.all([loadCustomerRequests(),loadCustomerReport(),loadCustomerOffers()]);
+  return;
+ }
+ const card=edit.closest('article');
+ const detailNode=card?.querySelector('p:not(.muted)');
+ const cityNode=card?.querySelector('p.muted');
+ const details=prompt('عدّل تفاصيل الطلب:',detailNode?.textContent||'');
+ if(details===null)return;
+ const city=prompt('عدّل المدينة أو المنطقة:',(cityNode?.textContent||'').replace(/^📍\s*/,'').split(' · ')[0]||'');
+ if(city===null)return;
+ const budgetNode=card?.querySelectorAll('p.muted')[1];
+ const budgetMatch=(budgetNode?.textContent||'').match(/الميزانية:\s*([\d٠-٩٬,]+|—)\s*إلى\s*([\d٠-٩٬,]+|—)/);
+ const minDefault=budgetMatch&&budgetMatch[1]!=='—'?budgetMatch[1].replace(/[٬,]/g,''):'';
+ const maxDefault=budgetMatch&&budgetMatch[2]!=='—'?budgetMatch[2].replace(/[٬,]/g,''):'';
+ const minText=prompt('الميزانية من (اتركها فارغة إذا لم تحدد):',minDefault);
+ if(minText===null)return;
+ const maxText=prompt('الميزانية إلى (اتركها فارغة إذا لم تحدد):',maxDefault);
+ if(maxText===null)return;
+ const parseBudget=v=>v.trim()===''?null:Number(v.replace(/[٬,]/g,''));
+ const min=parseBudget(minText),max=parseBudget(maxText);
+ if((min!==null&&!Number.isFinite(min))||(max!==null&&!Number.isFinite(max))){alert('أدخل ميزانية رقمية صحيحة أو اترك الحقل فارغًا.');return;}
+ edit.disabled=true;edit.textContent='جارٍ الحفظ...';
+ const {error}=await db.rpc('customer_update_service_request',{p_request_id:requestId,p_details:details,p_city:city,p_budget_min:min,p_budget_max:max});
+ if(error){alert('تعذر تعديل الطلب: '+error.message);edit.disabled=false;edit.textContent='تعديل الطلب';return;}
+ alert('تم تعديل الطلب بنجاح.');
+ await Promise.all([loadCustomerRequests(),loadCustomerReport(),loadCustomerOffers()]);
+});
+
 function showStatus(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 function filtered(){const q=$('#searchInput').value.trim().toLowerCase();return providers.filter(p=>(sector==='all'||p.account_type===sector)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' ')].join(' ').toLowerCase().includes(q)));}
 function drawProviders(){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a class="light" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 17px;font-weight:700" href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\\D/g,''))+'" target="_blank" rel="noopener noreferrer">تواصل واتساب</a>':'')+'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button></div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='all'?'مقدمو الخدمات المسجلون':'مقدمو الخدمات — '+(labels[sector]||'');if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}
@@ -601,7 +668,7 @@ function renderCustomerAuthState(authUser){
  }
 }
 function cleanAuthEmail(value){return String(value||'').normalize('NFKC').replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,'').trim().toLowerCase();}
-async function signUpCustomer(){if(!db){showStatus('الاتصال بالخدمة غير متاح حاليًا.',true);return;}const email=cleanAuthEmail($('#authEmail').value),password=$('#authPassword').value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){showStatus('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}showStatus('جارٍ إنشاء حسابك...');const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});if(error){showStatus('تعذر إنشاء الحساب: '+error.message,true);return;}if(data.session){renderCustomerAuthState(data.session.user);loadCustomerReport();loadCustomerOffers();}else{showStatus('تم إنشاء الحساب. إذا طلب Supabase تأكيد البريد، افتح رسالة التأكيد ثم ارجع وسجّل الدخول بكلمة المرور. لا يوجد رمز OTP.');}}
+async function signUpCustomer(){if(!db){showStatus('الاتصال بالخدمة غير متاح حاليًا.',true);return;}const email=cleanAuthEmail($('#authEmail').value),password=$('#authPassword').value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){showStatus('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}showStatus('جارٍ إنشاء حسابك...');const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});if(error){showStatus('تعذر إنشاء الحساب: '+error.message,true);return;}if(data.session){renderCustomerAuthState(data.session.user);loadCustomerReport();loadCustomerOffers();loadCustomerRequests();}else{showStatus('تم إنشاء الحساب. إذا طلب Supabase تأكيد البريد، افتح رسالة التأكيد ثم ارجع وسجّل الدخول بكلمة المرور. لا يوجد رمز OTP.');}}
 async function signInCustomer(){
  const account=$('#account'),fold=account?.closest('details.customer-fold');
  if(fold)fold.open=true;
@@ -618,7 +685,7 @@ async function signInCustomer(){
   showStatus('تم تسجيل الدخول بنجاح. جاري فتح حسابك وطلباتك.');
   if(fold)fold.open=false;
   $('#customerSessionTools')?.scrollIntoView({behavior:'smooth',block:'nearest'});
-  await Promise.allSettled([loadCustomerReport(),loadCustomerOffers()]);
+  await Promise.allSettled([loadCustomerReport(),loadCustomerOffers(),loadCustomerRequests()]);
  }catch(error){
   const message=String(error?.message||error||'خطأ غير معروف');
   const friendly=/invalid login credentials/i.test(message)?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':
@@ -632,7 +699,7 @@ async function signInCustomer(){
  }
 }
 let customerExplicitSignOut=false;
-async function signOutCustomer(){if(!db)return;const btn=$('#customerSignOut');btn.disabled=true;customerExplicitSignOut=true;try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;renderCustomerAuthState(null);$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';showStatus('تم تسجيل الخروج. يمكنك الدخول مرة أخرى في أي وقت.');}catch(error){customerExplicitSignOut=false;alert('تعذر تسجيل الخروج: '+error.message);}finally{btn.disabled=false;customerExplicitSignOut=false;}}
+async function signOutCustomer(){if(!db)return;const btn=$('#customerSignOut');btn.disabled=true;customerExplicitSignOut=true;try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;renderCustomerAuthState(null);$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';$('#customerRequestList').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك.</div>';showStatus('تم تسجيل الخروج. يمكنك الدخول مرة أخرى في أي وقت.');}catch(error){customerExplicitSignOut=false;alert('تعذر تسجيل الخروج: '+error.message);}finally{btn.disabled=false;customerExplicitSignOut=false;}}
 $('#customerSignOut').addEventListener('click',signOutCustomer);
 $('#signUpEmailPassword').addEventListener('click',signUpCustomer);$('#signInEmailPassword').addEventListener('click',signInCustomer);
 $('#customerMenuToggle').addEventListener('click',()=>{const sidebar=$('#customerSidebar'),open=sidebar.classList.toggle('open');$('#customerMenuToggle').setAttribute('aria-expanded',String(open));$('#customerMenuToggle').setAttribute('aria-label',open?'إغلاق قائمة العميل':'فتح قائمة العميل');});
@@ -660,7 +727,7 @@ $('#customerDeliveryRatingForm')?.addEventListener('submit',async e=>{
  const url=new URL(location.href);url.searchParams.delete('rate_delivery');url.searchParams.delete('source');history.replaceState({},'',url.pathname+url.search+url.hash);
  button.disabled=false;
 });
-if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((event,session)=>{if(!session?.user){if(customerExplicitSignOut&&event==='SIGNED_OUT'){renderCustomerAuthState(null);window.maarefCustomerCity='';drawPlatformAds();return;}if(user?.id||customerRequestSubmitting){console.warn('Ignored external or transient empty auth event; customer UI remains signed in until explicit sign-out.',event);return;}return;}renderCustomerAuthState(session.user);loadCustomerReport();loadCustomerOffers();loadPlatformAds();maybeOpenCustomerDeliveryRating();});}
+if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();loadCustomerRequests();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((event,session)=>{if(!session?.user){if(customerExplicitSignOut&&event==='SIGNED_OUT'){renderCustomerAuthState(null);window.maarefCustomerCity='';drawPlatformAds();return;}if(user?.id||customerRequestSubmitting){console.warn('Ignored external or transient empty auth event; customer UI remains signed in until explicit sign-out.',event);return;}return;}renderCustomerAuthState(session.user);loadCustomerReport();loadCustomerOffers();loadCustomerRequests();loadPlatformAds();maybeOpenCustomerDeliveryRating();});}
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
@@ -769,9 +836,9 @@ async function handleCustomerRequestSubmit(e){
     }
    }
   }
-  status.textContent=deliverySuccessMessage||'تم إرسال طلبك بنجاح. بيانات التوصيل محفوظة بشكل خاص وستظهر لشركة التوصيل التي تقبل الطلب فقط.';
+  status.textContent=(deliverySuccessMessage||'تم إرسال طلبك بنجاح.')+' رقم الطلب: '+created.id+'. يمكنك متابعة حالته من قسم «طلباتي».';
   e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
-  await Promise.all([loadCustomerReport(),loadCustomerOffers()]);
+  await Promise.all([loadCustomerReport(),loadCustomerOffers(),loadCustomerRequests()]);
  }catch(err){console.error('Customer request submission failed:',err);status.textContent='لم يتم نشر الطلب: '+(err?.message||String(err))+' — لم يتم تسجيل خروجك، وبيانات النموذج ما زالت محفوظة.';}
  finally{customerRequestSubmitting=false;if(submitButton){submitButton.disabled=false;submitButton.textContent='انشر طلبي';}}
 }
@@ -836,7 +903,7 @@ $('#restaurantMenuList').addEventListener('click',e=>{
 
 loadProviders();
 loadMarketplaceProducts();
-if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)loadCustomerOffers();}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerReport();}}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();}).subscribe();}
+if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)loadCustomerOffers();}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerReport();loadCustomerRequests();}}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();}).subscribe();}
 
 const maarefAiHistory=[];
 const maarefAiPanel=document.getElementById('maarefAiPanel');
