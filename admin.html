@@ -1189,7 +1189,7 @@ async function handleOrganizationModerationClick(e){
  const b=e.target.closest('[data-org-moderate]');if(!b)return;
  const listed=b.dataset.listed==='true',verified=b.dataset.verified==='true';
  const verb=listed&&verified?'تحديث حالة النشاط':listed?'إظهار النشاط':'تحديث حالة النشاط';
- if(!confirm('تأكيد '+verb+'؟\\nسيتم تسجيل القرار في سجل الإدارة.'))return;
+ if(!confirm('تأكيد '+verb+'؟\nسيتم تسجيل القرار في سجل الإدارة.'))return;
  b.disabled=true;
  const {data,error}=await cloud.rpc('admin_set_organization_moderation',{p_organization_id:b.dataset.orgModerate,p_is_listed:listed,p_is_verified:verified,p_note:'قرار من لوحة مالك المنصة'});
  if(error){alert('تعذر حفظ القرار: '+error.message);b.disabled=false;return;}
