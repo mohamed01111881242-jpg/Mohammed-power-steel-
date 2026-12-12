@@ -43,6 +43,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var reqs = rr.data || [];
     if (!reqs.length) { host.innerHTML = '<div class=\"empty\">لم تنشر طلبات بعد. ابدأ بنشر أول طلب.</div>'; status.textContent = ''; return; }
     var ids = reqs.map(function(x){ return x.id; });
+    var timelineResult = await db.from('service_request_timeline').select('id,request_id,event_type,old_status,new_status,event_details,created_at').in('request_id', ids).order('created_at', {ascending:true});
+    var timelineRows = timelineResult.error ? [] : (timelineResult.data || []);
     var ofr = await db.from('offers').select('id,request_id,provider_organization_id,price,details,estimated_days,status,created_at,provider:organizations!offers_provider_organization_id_fkey(name,phone,whatsapp_phone)').in('request_id', ids).order('created_at', {ascending:false});
     var rev = await db.from('provider_reviews').select('request_id').eq('reviewer_user_id', user.id);
     if (ofr.error) { status.textContent = 'تعذر تحميل العروض: ' + ofr.error.message; return; }
@@ -67,6 +69,14 @@ document.addEventListener('DOMContentLoaded', function () {
       var list = (ofr.data || []).filter(function(o){ return o.request_id === r.id; });
       var label = ({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',draft:'مسودة'})[r.status] || r.status;
       var kindLabel = ({food_order:'عرض المطعم / الوجبة',delivery:'عرض شركة التوصيل',execution:'تنفيذ شغل / صيانة',manufacturing:'تصنيع منتج',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',product:'شراء منتج'})[r.request_type] || r.request_type;
+      var requestEvents = timelineRows.filter(function(ev){ return ev.request_id === r.id; });
+      var eventLabels = {request_created:'تم إنشاء الطلب',status_changed:'تغيرت حالة الطلب'};
+      var timelineHtml = requestEvents.length ? '<div class="notice" style="margin:10px 0;padding:10px"><strong>السجل الزمني للطلب</strong><ol style="margin:8px 0;padding-inline-start:22px">' + requestEvents.map(function(ev){
+        var detail = ev.event_details || {};
+        var label = eventLabels[ev.event_type] || 'تحديث على الطلب';
+        if(ev.event_type === 'status_changed') label += ' — ' + (ev.old_status || 'غير محدد') + ' ← ' + (ev.new_status || 'غير محدد');
+        return '<li style="margin:6px 0"><span>' + escCustomer(label) + '</span><small class="muted" style="display:block">' + escCustomer(new Date(ev.created_at).toLocaleString('ar-EG')) + '</small></li>';
+      }).join('') + '</ol></div>' : '';
       var offerSummary = '';
       var comparableOffers = list.filter(function(o){ return o.status === 'submitted' || o.status === 'accepted'; });
       var pricedOffers = comparableOffers.filter(function(o){ return o.price != null && o.price !== '' && Number.isFinite(Number(o.price)) && Number(o.price) > 0; });
@@ -101,12 +111,12 @@ document.addEventListener('DOMContentLoaded', function () {
       if (r.status === 'cancelled') {
         progressHtml = '<div class="notice" style="margin:10px 0;padding:12px;border-inline-start:4px solid #dc6b6b"><strong>تم إلغاء الطلب</strong><p class="muted">هذا الطلب متوقف حاليًا، ولن يتم احتساب مراحل تنفيذ غير مسجلة.</p></div>';
       } else if (progressIndex != null) {
-        progressHtml = '<div class="notice" style="margin:10px 0;padding:12px"><strong>متابعة حالة الطلب</strong><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0">' + progressSteps.map(function(step,i){ var done=i<=progressIndex; var current=i===progressIndex; return '<div style="text-align:center;min-width:0"><div style="height:6px;border-radius:8px;background:'+(done?'#16865b':'#d8dde5')+';margin-bottom:7px"></div><small style="font-size:11px;line-height:1.4;color:'+(current?'var(--text,#16865b)':'var(--muted,#777)')+';font-weight:'+(current?'700':'400')+'">'+step+'</small></div>'; }).join('') + '</div><small class="muted">الموضح هو الوضع الحالي المسجل للطلب، وليس سجلًا زمنيًا لكل تغيير.</small></div>';
+        progressHtml = '<div class="notice" style="margin:10px 0;padding:12px"><strong>متابعة حالة الطلب</strong><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:12px 0">' + progressSteps.map(function(step,i){ var done=i<=progressIndex; var current=i===progressIndex; return '<div style="text-align:center;min-width:0"><div style="height:6px;border-radius:8px;background:'+(done?'#16865b':'#d8dde5')+';margin-bottom:7px"></div><small style="font-size:11px;line-height:1.4;color:'+(current?'var(--text,#16865b)':'var(--muted,#777)')+';font-weight:'+(current?'700':'400')+'">'+step+'</small></div>'; }).join('') + '</div><small class="muted">يعرض هذا المسار مراحل عامة، ويظهر السجل الزمني المسجل أسفله عند توفر أحداث.</small></div>';
       }
       var complete = r.status === 'in_progress' ? '<button type=\"button\" class=\"light\" data-complete-request=\"' + escCustomer(r.id) + '\">تأكيد إتمام الخدمة</button>' : '';
       var accepted = list.filter(function(o){ return o.status === 'accepted'; });
       var review = r.status === 'completed' && !reviewed.has(r.id) ? accepted.map(function(o){ return '<form class=\"formgrid\" data-review-form=\"' + escCustomer(r.id) + '\" data-provider=\"' + escCustomer(o.provider_organization_id) + '\"><div class=\"field\"><label>تقييم مقدم الخدمة</label><select name=\"rating\" required><option value=\"\">اختر النجوم</option><option value=\"5\">★★★★★ ممتاز</option><option value=\"4\">★★★★ جيد جدًا</option><option value=\"3\">★★★ جيد</option><option value=\"2\">★★ مقبول</option><option value=\"1\">★ يحتاج تحسين</option></select></div><div class=\"field\"><label>اكتب تجربتك</label><input name=\"review_text\" maxlength=\"1200\" placeholder=\"رأيك يساعد العملاء الآخرين\"></div><div class=\"field full\"><button type=\"submit\">إرسال التقييم للمراجعة</button></div></form>'; }).join('') : '';
-      return '<article class=\"card\" style=\"margin:12px 0\"><div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap\"><strong>' + escCustomer(r.title || kindLabel) + '</strong><span class=\"pill\">' + escCustomer(kindLabel) + ' · ' + label + '</span></div><p>' + escCustomer(r.details) + '</p><p class=\"muted\">📍 ' + escCustomer(r.city || '') + ' · ' + new Date(r.created_at).toLocaleDateString('ar-EG') + '</p>' + progressHtml + '<div>' + offerSummary + offerHtml + '</div>' + complete + review + '</article>';
+      return '<article class=\"card\" style=\"margin:12px 0\"><div style=\"display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap\"><strong>' + escCustomer(r.title || kindLabel) + '</strong><span class=\"pill\">' + escCustomer(kindLabel) + ' · ' + label + '</span></div><p>' + escCustomer(r.details) + '</p><p class=\"muted\">📍 ' + escCustomer(r.city || '') + ' · ' + new Date(r.created_at).toLocaleDateString('ar-EG') + '</p>' + progressHtml + timelineHtml + '<div>' + offerSummary + offerHtml + '</div>' + complete + review + '</article>';
     }).join('');
     status.textContent = 'تم تحميل ' + reqs.length + ' طلبات.';
   }
