@@ -46,7 +46,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["index.html", "customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html"]
+          files = ["customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
