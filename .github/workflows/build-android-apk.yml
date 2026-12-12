@@ -87,6 +87,7 @@ jobs:
           set -euo pipefail
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/maaref-release.keystore
           test -s android/app/maaref-release.keystore
+          keytool -list -keystore android/app/maaref-release.keystore -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle")
@@ -99,6 +100,7 @@ jobs:
           s = s.replace(marker, """    signingConfigs {
                   release {
                       storeFile file("maaref-release.keystore")
+                      storeType "pkcs12"
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("ANDROID_KEY_ALIAS")
                       keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
