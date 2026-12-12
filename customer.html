@@ -413,7 +413,7 @@ footer{color:#819087}
 <div class="field"><label>ميزانيتك إلى (جنيه) — اختياري</label><input id="budgetMax" type="number" min="0" placeholder="مثال: 7000"></div>
 <div class="field full"><label>اشرح المطلوب بالتفصيل</label><textarea id="requestDetails" required placeholder="مثال: محتاج باب شقة حديد بالمقاس..."></textarea></div>
 <div class="field full"><button type="submit">انشر طلبي</button></div>
-</form><div class="notice">لن يتم نشر الطلب قبل تسجيل الدخول. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted"></div>
+</form><div class="notice">بعد تسجيل الدخول يمكنك نشر طلبك مجانًا. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted"></div>
 </div></section>
 <details class="customer-fold"><summary>👤 حسابي وتسجيل الدخول<span aria-hidden="true">＋</span></summary><section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
 </details><details class="customer-fold"><summary>🛡️ الثقة والأمان<span aria-hidden="true">＋</span></summary><section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
@@ -645,7 +645,7 @@ $('#customerDeliveryRatingForm')?.addEventListener('submit',async e=>{
  const url=new URL(location.href);url.searchParams.delete('rate_delivery');url.searchParams.delete('source');history.replaceState({},'',url.pathname+url.search+url.hash);
  button.disabled=false;
 });
-if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((_event,session)=>{if(!session?.user&&customerRequestSubmitting){console.warn('Ignored transient empty auth event while customer request is being submitted.');return;}renderCustomerAuthState(session?.user||null);if(session?.user){loadCustomerReport();loadCustomerOffers();loadPlatformAds();maybeOpenCustomerDeliveryRating();}else{window.maarefCustomerCity='';drawPlatformAds();}});}
+if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((event,session)=>{if(!session?.user){if(customerRequestSubmitting||(user?.id&&event!=='SIGNED_OUT')){console.warn('Ignored non-explicit empty auth event; keeping the authenticated customer interface.',event);return;}if(event==='SIGNED_OUT'){renderCustomerAuthState(null);window.maarefCustomerCity='';drawPlatformAds();}return;}renderCustomerAuthState(session.user);loadCustomerReport();loadCustomerOffers();loadPlatformAds();maybeOpenCustomerDeliveryRating();});}
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
@@ -691,6 +691,8 @@ $('#requestForm').addEventListener('submit',async e=>{
  e.preventDefault();const status=$('#requestStatus'),form=e.currentTarget;
  if(customerRequestSubmitting)return;
  if(!db){status.textContent='الاتصال السحابي غير متاح. تحقق من الإنترنت وحاول مرة أخرى.';return;}
+ // Keep conditional delivery requirements synchronized before browser validation.
+ refreshDeliveryFields();
  if(!form.reportValidity()){
   const invalid=form.querySelector(':invalid');
   const label=invalid?.closest('.field')?.querySelector('label')?.textContent||invalid?.getAttribute('aria-label')||invalid?.id||'أحد الحقول المطلوبة';
