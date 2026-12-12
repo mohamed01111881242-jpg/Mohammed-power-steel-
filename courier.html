@@ -838,7 +838,23 @@ function updateCourierCommandHub(){
  set('courierCommandState',availabilityEnabled?'● متاح لاستقبال المهام':'● غير متاح حاليًا');
  set('courierCommandLocation',locationStatus);
 }
+function showProviderWorkspaceNotice(message,isError=true){
+ const host=$('#workspace');if(!host)return;
+ let notice=$('#workspaceAuthNotice');
+ if(!notice){notice=document.createElement('div');notice.id='workspaceAuthNotice';notice.className='notice';host.prepend(notice);}
+ notice.textContent=message;notice.classList.remove('hidden');
+ notice.style.background=isError?'#fff0ed':'#eaf6ef';
+}
+function setProviderAuthenticated(authUser){
+ user=authUser||null;
+ const logged=!!user;
+ $('#authCard').classList.toggle('hidden',logged);
+ $('#workspace').classList.toggle('hidden',!logged);
+ if(!logged){const notice=$('#workspaceAuthNotice');if(notice)notice.classList.add('hidden');}
+}
 async function loadOrgs(){
+ if(!user)return;
+ setCourierAuthenticated(user);
  const {data,error}=await db.rpc('list_my_delivery_company_memberships');
  let memberships=(data||[]).map(x=>({id:x.organization_id,name:x.organization_name,account_type:'delivery_company',member_code:x.member_code}));
  // Recovery path: read the signed-in courier's own staff memberships if the RPC returns no rows.
@@ -847,14 +863,14 @@ async function loadOrgs(){
    .select('organization_id,member_code,member_role,organizations!inner(id,name,account_type)')
    .eq('user_id',user.id).eq('member_role','staff').eq('organizations.account_type','delivery_company');
   if(!fallback.error) memberships=(fallback.data||[]).map(x=>({id:x.organization_id,name:x.organizations?.name||'شركة توصيل',account_type:'delivery_company',member_code:x.member_code}));
-  if(!memberships.length&&error){authMsg('تعذر التحقق من عضويتك: '+error.message,true);return;}
-  if(!memberships.length&&fallback.error){authMsg('تعذر تحميل عضوية الشركة: '+fallback.error.message,true);return;}
+  if(!memberships.length&&error){showCourierSessionNotice('تم تسجيل الدخول بنجاح، لكن تعذر التحقق من عضوية شركة التوصيل: '+error.message+' — مساحة المندوب مفتوحة، أعد المحاولة بعد قليل.');return;}
+  if(!memberships.length&&fallback.error){showCourierSessionNotice('تم تسجيل الدخول بنجاح، لكن تعذر تحميل عضوية الشركة: '+fallback.error.message+' — مساحة المندوب مفتوحة، أعد المحاولة بعد قليل.');return;}
  }
  orgs=memberships;
  let savedOrgId=null;try{savedOrgId=localStorage.getItem('maaref_courier_selected_org_'+user.id);}catch(_){}
  selectedOrgId=orgs.some(o=>o.id===savedOrgId)?savedOrgId:(orgs[0]?.id||null);
  updateCourierCommandHub();
- $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
+ setCourierAuthenticated(user);
  const hasCompany=orgs.length>0;
  $('#courierOperations').classList.remove('hidden');
  $('#joinCompaniesPanel').classList.toggle('hidden',hasCompany);
@@ -1100,7 +1116,7 @@ async function signInCourier(){
  if(!email||!password){authMsg('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}
  const button=$('#signInCourier');button.disabled=true;button.textContent='جارٍ الدخول...';
  authMsg('جارٍ تسجيل الدخول...');
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error){authMsg('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user||null;await loadOrgs();}
+ try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error){authMsg('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user||null;setCourierAuthenticated(user);await loadOrgs();}
  catch(e){authMsg('حدث خطأ أثناء الدخول: '+(e?.message||String(e)),true);}
  finally{button.disabled=false;button.textContent='دخول المندوب';}
 }
@@ -1419,8 +1435,8 @@ $('#signOut').addEventListener('click',async()=>{
  const companyId=$('#orgSelect')?.value;if(companyId)await db.rpc('update_courier_presence',{p_organization_id:companyId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null}).catch(()=>{});
  await db.auth.signOut();location.reload();
 });
-if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
-db?.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(event==='PASSWORD_RECOVERY'){$('#courierRecoveryCard').classList.remove('hidden');$('#authCard').classList.add('hidden');$('#workspace').classList.add('hidden');$('#recoveryStatus').textContent='تم التحقق من رابط الاستعادة. اكتب كلمة مرور جديدة ثم احفظها.';$('#courierRecoveryCard').scrollIntoView({behavior:'smooth',block:'center'});}if(user&&event!=='PASSWORD_RECOVERY')loadOrgs();else if(!user&&event!=='PASSWORD_RECOVERY'){$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;setCourierAuthenticated(user);if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
+db?.auth.onAuthStateChange((event,session)=>{setCourierAuthenticated(session?.user||null);if(event==='PASSWORD_RECOVERY'){$('#courierRecoveryCard').classList.remove('hidden');$('#authCard').classList.add('hidden');$('#workspace').classList.add('hidden');$('#recoveryStatus').textContent='تم التحقق من رابط الاستعادة. اكتب كلمة مرور جديدة ثم احفظها.';$('#courierRecoveryCard').scrollIntoView({behavior:'smooth',block:'center'});}if(user&&event!=='PASSWORD_RECOVERY')loadOrgs();else if(!user&&event!=='PASSWORD_RECOVERY'){$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 // Keep the join screen synchronized if the company accepts the courier while this page stays open.
 setInterval(()=>{if(user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
