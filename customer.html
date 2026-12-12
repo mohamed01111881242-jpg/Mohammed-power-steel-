@@ -349,7 +349,25 @@ footer{color:#819087}
 @media(max-width:600px){#request .formbox{padding:13px;border-radius:17px}#requestForm{grid-template-columns:1fr;gap:10px}#requestForm>.field,#requestForm>.field.full{grid-column:1/-1;padding:11px}#requestForm .field input,#requestForm .field select,#requestForm .field textarea{font-size:16px}#requestForm button[type=submit]{position:sticky;bottom:8px;z-index:5;box-shadow:0 5px 20px #123b2c35}}
 
 .customer-fold{border-radius:18px;box-shadow:0 8px 24px rgba(16,47,36,.06)}.customer-fold>summary{min-height:58px;font-size:15px;background:linear-gradient(90deg,#fff,#f7fbf8)}.customer-fold[open]>summary{background:#eef6f0;color:#145c45}.customer-fold>.section{padding:20px}.menu-choice-label{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:12px;font-weight:700}.menu-choice-label select{width:100%;padding:10px;border:1px solid #d8e5dc;border-radius:10px;background:#f8fbf9;color:#173b2b;font:inherit}.menu-base-price{font-weight:900;color:#176b4a;margin:8px 0}.menu-addons{padding:9px;background:#f7faf8;border:1px solid #e6eee8;border-radius:11px}.menu-addons label{justify-content:space-between;width:100%;padding:5px 0;border-bottom:1px dashed #e2ebe5}.menu-addons label:last-child{border:0}.menu-addons label b{color:#176b4a;font-size:11px;white-space:nowrap}#restaurantCartStatus{position:sticky;bottom:80px;z-index:4;box-shadow:0 6px 20px #123b2c12;font-weight:800}@media(max-width:560px){.customer-fold>.section{padding:12px}.customer-fold>summary{font-size:13px}.menu-addons label{font-size:11px}}
-</style></head>
+</style><style>
+/* Maaref sector identities: restaurant / industry / mobility */
+#restaurantCatalog{--sector-primary:#d92f2f;--sector-accent:#f5c400;--sector-ink:#4b1717}
+#restaurantCatalog h2,#restaurantCatalog .menu-item-price{color:var(--sector-primary)}
+#restaurantCatalog .menu-item-card{border:1px solid #f2d7a1;background:linear-gradient(145deg,#fffdf6,#fff)}
+#restaurantCatalog .menu-item-card .pill{background:#fff1b8;color:#8b4a00}
+#restaurantCatalog button,#restaurantCatalog .menu-item-buy button{background:#d92f2f;color:#fff}
+#restaurantCatalog .menu-choice-label select,#restaurantCatalog .menu-addons{border-color:#f0d36c;background:#fffdf2}
+#restaurantCatalog .menu-addons label b,#restaurantCatalog #restaurantCartStatus{color:#a51f1f}
+#restaurantCatalog .menu-choice-label select:focus{outline:2px solid #f5c400}
+#sectorButtons [data-sector="company"],#sectorButtons [data-sector="workshop"],#sectorButtons [data-sector="professional"],#sectorButtons [data-sector="supplier"],#sectorButtons [data-sector="factory"],#sectorButtons [data-sector="contractor"]{background:#fff;color:#171717;border:1px solid #222;box-shadow:inset 0 0 0 1px #f0f0f0}
+#sectorButtons [data-sector="company"] strong,#sectorButtons [data-sector="workshop"] strong,#sectorButtons [data-sector="professional"] strong,#sectorButtons [data-sector="supplier"] strong,#sectorButtons [data-sector="factory"] strong,#sectorButtons [data-sector="contractor"] strong{color:#111}
+#sectorButtons [data-sector="company"]>span,#sectorButtons [data-sector="workshop"]>span,#sectorButtons [data-sector="professional"]>span,#sectorButtons [data-sector="supplier"]>span,#sectorButtons [data-sector="factory"]>span,#sectorButtons [data-sector="contractor"]>span{filter:grayscale(1)}
+#sectorButtons [data-sector="delivery_company"]{background:#eff6ff;color:#174a82;border:1px solid #9dc4ef}
+#sectorButtons [data-sector="delivery_company"] strong{color:#174a82}
+#sectorButtons [data-sector="restaurant"]{background:#fff5d6;color:#a51f1f;border:1px solid #efc94b}
+#sectorButtons [data-sector="restaurant"] strong{color:#b51e1e}
+</style>
+</head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
 <main class="wrap customer-layout">
