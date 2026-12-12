@@ -93,11 +93,11 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          android = re.search(r"(?m)^([ \\t]*)android\\s*\\{", s)
+          android = re.search(r"(?m)^([ \t]*)android\s*\{", s)
           if not android:
               raise SystemExit("Could not locate Android DSL block.")
           indent = android.group(1)
-          close = re.search(r"(?m)^" + re.escape(indent) + r"\\}", s[android.end():])
+          close = re.search(r"(?m)^" + re.escape(indent) + r"\}", s[android.end():])
           if not close:
               raise SystemExit("Could not locate end of Android DSL block.")
           insert_at = android.end() + close.start()
