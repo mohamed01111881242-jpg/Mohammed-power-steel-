@@ -692,8 +692,38 @@ $('#customerRequestList').addEventListener('click',async function(event){
 
 function showStatus(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 function filtered(){const q=$('#searchInput').value.trim().toLowerCase();return providers.filter(p=>(sector==='all'||p.account_type===sector)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' ')].join(' ').toLowerCase().includes(q)));}
-function drawProviders(){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a class="light" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 17px;font-weight:700" href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\\D/g,''))+'" target="_blank" rel="noopener noreferrer">تواصل واتساب</a>':'')+'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button></div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='all'?'مقدمو الخدمات المسجلون':'مقدمو الخدمات — '+(labels[sector]||'');if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}
-async function loadProviders(){if(!db){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الاتصال السحابي. تحقق من الإنترنت وحاول مرة أخرى.</div>';return;}const {data,error}=await db.from('organizations').select('id,name,account_type,description,city,specialties,phone,whatsapp_phone,is_verified').eq('is_listed',true).order('created_at',{ascending:false}).limit(100);if(error){$('#providerList').innerHTML='<div class="empty">تعذر تحميل الدليل الآن. '+esc(error.message)+'</div>';return;}providers=data||[];const ids=providers.map(x=>x.id);if(ids.length){const {data:reviews}=await db.from('provider_reviews').select('provider_organization_id,rating').eq('is_approved',true).in('provider_organization_id',ids);const grouped={};(reviews||[]).forEach(r=>{const g=grouped[r.provider_organization_id]||(grouped[r.provider_organization_id]={sum:0,count:0});g.sum+=r.rating;g.count++;});providers.forEach(p=>{const g=grouped[p.id];p.reviewCount=g?g.count:0;p.averageRating=g?g.sum/g.count:0;});}drawProviders();}
+function drawProviders(skipMenus=false){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a class="light" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 17px;font-weight:700" href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\\D/g,''))+'" target="_blank" rel="noopener noreferrer">تواصل واتساب</a>':'')+'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button></div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='all'?'مقدمو الخدمات المسجلون':'مقدمو الخدمات — '+(labels[sector]||'');if(!skipMenus){if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}}
+async function loadProviders(){
+ const host=$('#providerList');
+ if(!db){host.innerHTML='<div class="empty">تعذر الاتصال بخدمة البيانات. تحقق من الإنترنت ثم حدّث الصفحة.</div>';return;}
+ host.innerHTML='<div class="empty">جارٍ تحميل مقدمي الخدمات...</div>';
+ try{
+  const result=await Promise.race([
+   db.from('organizations').select('id,name,account_type,description,city,specialties,phone,whatsapp_phone,is_verified').eq('is_listed',true).order('created_at',{ascending:false}).limit(100),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل دليل الأنشطة. تحقق من الاتصال ثم أعد المحاولة.')),12000))
+  ]);
+  if(result.error)throw result.error;
+  providers=result.data||[];
+  providers.forEach(p=>{p.reviewCount=0;p.averageRating=0;});
+  drawProviders();
+  if(!providers.length)return;
+  const ids=providers.map(x=>x.id);
+  try{
+   const reviewResult=await Promise.race([
+    db.from('provider_reviews').select('provider_organization_id,rating').eq('is_approved',true).in('provider_organization_id',ids),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل التقييمات')),8000))
+   ]);
+   if(reviewResult.error)throw reviewResult.error;
+   const grouped={};
+   (reviewResult.data||[]).forEach(r=>{const g=grouped[r.provider_organization_id]||(grouped[r.provider_organization_id]={sum:0,count:0});g.sum+=r.rating;g.count++;});
+   providers.forEach(p=>{const g=grouped[p.id];p.reviewCount=g?g.count:0;p.averageRating=g?g.sum/g.count:0;});
+   drawProviders(true);
+  }catch(reviewError){console.warn('Provider reviews unavailable; directory remains visible:',reviewError);}
+ }catch(error){
+  host.innerHTML='<div class="empty">تعذر تحميل دليل الأنشطة: '+esc(error.message||'خطأ اتصال')+' <button type="button" id="retryProviderLoad">إعادة المحاولة</button></div>';
+  $('#retryProviderLoad')?.addEventListener('click',loadProviders);
+ }
+}
 async function ensureCustomerOrg(ownerUser=user){
  if(!db||!ownerUser?.id)throw new Error('تعذر تحديد حساب العميل. سجّل الدخول ثم حاول مرة أخرى.');
  const ownerId=ownerUser.id;
