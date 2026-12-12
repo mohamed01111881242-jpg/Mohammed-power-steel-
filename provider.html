@@ -185,6 +185,21 @@ button,a,input,select,textarea{scroll-margin-top:90px}
 @media(prefers-reduced-motion:reduce){.page.active{animation:none}.nav button{transition:none}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* Theme follows the selected business, without changing workflows */
+body[data-sector-theme="mono"]{--green:#171717;--dark:#080808;--bg:#f4f4f4;--ink:#151515;--muted:#666;--line:#dedede}
+body[data-sector-theme="mono"] button:not(.light){background:#111;color:#fff}
+body[data-sector-theme="mono"] .light{background:#ededed;color:#111;border:1px solid #ccc}
+body[data-sector-theme="mono"] .pill,body[data-sector-theme="mono"] .provider-verification{background:#f0f0f0;color:#111;border-color:#ddd}
+body[data-sector-theme="food"]{--green:#d92f2f;--dark:#8f1717;--bg:#fff9e9;--ink:#4b1717;--muted:#80645b;--line:#f0dcae}
+body[data-sector-theme="food"] button:not(.light){background:#d92f2f;color:#fff}
+body[data-sector-theme="food"] .light{background:#fff0b5;color:#8f1717}
+body[data-sector-theme="food"] .pill{background:#fff0b5;color:#9b3b00}
+body[data-sector-theme="mobility"]{--green:#1769aa;--dark:#103b68;--bg:#f2f7ff;--ink:#17334f;--muted:#647b92;--line:#d7e5f5}
+body[data-sector-theme="mobility"] button:not(.light){background:#1769aa;color:#fff}
+body[data-sector-theme="mobility"] .light{background:#e4f0ff;color:#14548d}
+body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
+</style>
 </head>
 <body>
 <div class="layout">
@@ -304,6 +319,7 @@ const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)|
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const providerTypes=['company','contractor','workshop','factory','professional','supplier','restaurant','delivery_company'];
 const typeNames={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
+function applyProviderSectorTheme(){const active=orgs.find(o=>o.id===($('#homeOrg')?.value||orgs[0]?.id))||orgs[0];const type=active?.account_type||'';const theme=type==='restaurant'?'food':type==='delivery_company'?'mobility':['company','workshop','factory','supplier','contractor','professional'].includes(type)?'mono':'';document.body.dataset.sectorTheme=theme;}
 let user=null,orgs=[],matches=[],offers=[],sessions=[];
 function status(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 function hasDeliveryCompany(){return orgs.some(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));}
@@ -350,6 +366,7 @@ async function loadAll(){
 }
 
 function updateProviderCommandCenter(){
+ applyProviderSectorTheme();
  const active=orgs.find(o=>o.id===($('#homeOrg')?.value||orgs[0]?.id))||orgs[0];
  const set=(id,value)=>{const el=$('#'+id);if(el)el.textContent=value;};
  if(active){
