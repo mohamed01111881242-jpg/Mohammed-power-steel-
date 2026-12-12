@@ -91,6 +91,14 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -n "$ANDROID_KEYSTORE_B64URL_1$ANDROID_KEYSTORE_B64URL_2$ANDROID_KEYSTORE_B64URL_3$ANDROID_KEYSTORE_B64URL_4$ANDROID_KEYSTORE_B64URL_5" ]]; then
+            expected_hashes=("18bbc21223bb300d3902f38f748dbec563ca6c45cc3e62b6bc50586a02d4b615" "b0596f9c27f728456d83579f516fb546d9b3c9cc98be64141bad0c3b2bc212da" "a4cd16a98e1fc38fba4c4f3d10db27377749c0ce68485f944041202db7e65c2f" "d8de097c916ed584caaa550fa4e9064238249b2213b671c96c38bdc9983a91f3" "9cb5e5b40f92d5326a20ec5efe2341ff6998c6028f517103772eaa22222503e0")
+            for i in 1 2 3 4 5; do
+              var="ANDROID_KEYSTORE_B64URL_${i}"
+              part="${!var}"
+              part_hash="$(printf '%s' "$part" | sha256sum | awk '{print $1}')"
+              echo "Keystore chunk $i: length=${#part}, sha256=$part_hash"
+              [[ "$part_hash" == "${expected_hashes[$((i-1))]}" ]] || { echo "Keystore chunk $i integrity check failed."; exit 1; }
+            done
             B64URL="$ANDROID_KEYSTORE_B64URL_1$ANDROID_KEYSTORE_B64URL_2$ANDROID_KEYSTORE_B64URL_3$ANDROID_KEYSTORE_B64URL_4$ANDROID_KEYSTORE_B64URL_5"
             B64="$(printf '%s' "$B64URL" | tr '_-' '/+')"
             case $((${#B64} % 4)) in
@@ -100,6 +108,10 @@ jobs:
               *) echo "Invalid URL-safe Base64 length."; exit 1 ;;
             esac
             printf '%s' "$B64" | base64 --decode > android/app/maaref-release.keystore
+            echo "Decoded keystore bytes: $(wc -c < android/app/maaref-release.keystore)"
+            decoded_hash="$(sha256sum android/app/maaref-release.keystore | awk '{print $1}')"
+            echo "Decoded keystore sha256: $decoded_hash"
+            [[ "$decoded_hash" == "142ddf014307daad76bbc6ca609b03db92dd330d518ee357300d4c7ec399258f" ]] || { echo "Decoded keystore checksum mismatch."; exit 1; }
           else
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/maaref-release.keystore
           fi
