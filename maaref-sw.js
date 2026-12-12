@@ -1,16 +1,20 @@
+const CACHE_NAME='maaref-shell-v1';
+const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./maaref.webmanifest','./maaref-icon.svg'];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'}))).catch(()=>{})).then(()=>self.skipWaiting()));});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('maaref-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
+self.addEventListener('fetch',event=>{
+ const req=event.request;if(req.method!=='GET')return;
+ const url=new URL(req.url);if(url.origin!==self.location.origin)return;
+ if(req.mode==='navigate'){event.respondWith(fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(req,copy));}return response;}).catch(async()=>await caches.match(req)||await caches.match('./customer.html')||Response.error()));return;}
+ if(/\.(?:css|js|webmanifest|svg|png|jpg|jpeg|webp)$/i.test(url.pathname)){event.respondWith(caches.match(req).then(cached=>{const fresh=fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(req,copy));}return response;}).catch(()=>cached);return cached||fresh;}));}
+});
 self.addEventListener('push',event=>{
  let data={title:'معارف',body:'لديك إشعار جديد',url:'./customer.html'};
  try{if(event.data)data={...data,...event.data.json()};}catch(_){if(event.data)data.body=event.data.text();}
- event.waitUntil(self.registration.showNotification(data.title||'معارف',{
-  body:data.body||'لديك إشعار جديد',tag:data.tag||'maaref-'+(data.notification_id||Date.now()),
-  data:{url:data.url||'./customer.html'},dir:'rtl',lang:'ar'
- }));
+ event.waitUntil(self.registration.showNotification(data.title||'معارف',{body:data.body||'لديك إشعار جديد',tag:data.tag||'maaref-'+(data.notification_id||Date.now()),data:{url:data.url||'./customer.html'},dir:'rtl',lang:'ar',icon:'./maaref-icon.svg',badge:'./maaref-icon.svg'}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const target=new URL(event.notification.data?.url||'./customer.html',self.registration.scope).href;
- event.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
-  for(const client of list){if(new URL(client.url).origin===self.location.origin){client.navigate(target);return client.focus();}}
-  return clients.openWindow(target);
- }));
+ let target;try{target=new URL(event.notification.data?.url||'./customer.html',self.registration.scope);if(target.origin!==self.location.origin)target=new URL('./customer.html',self.registration.scope);}catch(_){target=new URL('./customer.html',self.registration.scope);}
+ event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{for(const client of list){if(new URL(client.url).origin===self.location.origin){client.navigate(target.href);return client.focus();}}return self.clients.openWindow(target.href);}));
 });
