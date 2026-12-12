@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251f">
+<meta name="description" content="قَفلة — مدير مبيعات ذكي لإدارة العملاء والمحادثات والمنتجات والطلبات والمتابعات.">
+<title>قَفلة | مدير المبيعات الذكي</title>
+<style>
+:root{--dark:#10251f;--green:#176b4a;--green2:#24835b;--bg:#f3f7f4;--paper:#fff;--ink:#1a2c23;--muted:#718078;--line:#e0e9e3;--gold:#d5a94e;--red:#b33b35;--blue:#245e91}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}textarea{min-height:90px;resize:vertical}label{font-size:13px;font-weight:700;display:block;margin-bottom:5px}.hidden{display:none!important}.muted{color:var(--muted);font-size:12px}.wrap{max-width:1320px;margin:auto;padding:16px}.top{background:linear-gradient(115deg,var(--dark),#1b6246);color:#fff;padding:15px 18px;position:sticky;top:0;z-index:5}.toprow{max-width:1320px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:22px;font-weight:900}.brand small{display:block;font-size:11px;color:#cce0d3;font-weight:400}.top-actions{display:flex;gap:8px;align-items:center}.top-actions button{background:#ffffff1c;border:1px solid #ffffff45}.shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:15px;max-width:1320px;margin:16px auto;padding:0 16px}.side{background:var(--dark);color:#fff;border-radius:16px;padding:14px;height:max-content;position:sticky;top:82px}.side .tenant-label{font-size:11px;color:#c4d9cd;margin:8px 6px}.side nav{display:grid;gap:5px;margin-top:10px}.side nav button{background:transparent;color:#dce9e1;text-align:right;font-weight:500}.side nav button.active,.side nav button:hover{background:#24513c;color:white}.main{min-width:0}.pane{display:none}.pane.active{display:block}.welcome{background:linear-gradient(120deg,#153c2d,#2a8058);color:white;padding:22px;border-radius:16px;margin-bottom:14px}.welcome h1{margin:0 0 5px;font-size:25px}.welcome p{margin:0;color:#e1efe6;font-size:13px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.metric,.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px}.metric small{color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin-top:4px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.section-head h2{font-size:19px;margin:0}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{min-width:0}.field.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.secondary{background:#e9f2ec;color:#17583e}.danger{background:#fff0ed;color:#9b2f2b}.soft{background:#edf3f8;color:#245e91}.status{padding:9px 12px;border-radius:10px;background:#eef5f0;color:#315b43;font-size:13px;margin:8px 0}.status.error{background:#fff0ed;color:#9b2f2b}.status.warn{background:#fff8e8;color:#765b1c}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:white}table{width:100%;border-collapse:collapse;min-width:560px}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}th{background:#f6faf7;color:#5d6e64;font-size:12px}tr:last-child td{border-bottom:0}.pill{display:inline-block;padding:3px 8px;border-radius:30px;background:#eaf3ed;color:#17583e;font-size:11px}.pill.warn{background:#fff5df;color:#87631c}.pill.red{background:#fff0ed;color:#9b2f2b}.empty{padding:22px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd9cf;border-radius:12px;font-size:13px}.split{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.4fr);gap:12px}.list{display:grid;gap:7px;max-height:65vh;overflow:auto}.list-item{width:100%;text-align:right;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400}.list-item.active{border-color:var(--green);background:#eff7f1}.messages{height:390px;overflow:auto;background:#f7faf8;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}.msg{max-width:88%;padding:9px 11px;border-radius:12px;background:white;border:1px solid var(--line);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.outbound{align-self:flex-start;background:#e6f3e9}.msg.inbound{align-self:flex-end}.msg.internal{align-self:center;background:#fff7e6;border-style:dashed}.msg small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.auth-card{max-width:460px;margin:40px auto;background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 28px #10251f0d}.auth-card h1{margin:0 0 5px}.auth-tabs{display:flex;gap:8px;margin:15px 0}.auth-tabs button{flex:1}.auth-tabs button.active{background:var(--dark)}.connection{border:1px solid var(--line);border-radius:12px;padding:12px;background:white}.connection strong{display:block}.copy{background:#edf3f8;color:#245e91}.note{background:#fff8e8;border:1px solid #f0e1bc;border-radius:11px;padding:12px;font-size:12px;color:#6d571f}.modal-backdrop{position:fixed;inset:0;background:#10251f77;display:none;align-items:center;justify-content:center;padding:15px;z-index:20}.modal-backdrop.open{display:flex}.modal{background:#fff;border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto}.footer{text-align:center;color:var(--muted);font-size:11px;padding:16px}@media(max-width:850px){.shell{grid-template-columns:1fr}.side{position:static}.side nav{grid-template-columns:repeat(3,minmax(0,1fr))}.side nav button{text-align:center;padding:8px 5px;font-size:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.list{max-height:260px}}@media(max-width:560px){.wrap{padding:10px}.shell{padding:0 10px;margin:10px auto}.top{padding:12px}.brand{font-size:19px}.form-grid,.grid2,.grid3{grid-template-columns:1fr}.side nav{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome{padding:16px}.welcome h1{font-size:21px}.metrics{gap:7px}.metric{padding:11px}.metric strong{font-size:21px}.top-actions button{font-size:11px;padding:7px 9px}}
+</style>
+<link rel="manifest" href="./maaref.webmanifest">
+</head>
+<body>
+<header class="top"><div class="toprow"><div class="brand">قَفلة <small>مدير المبيعات الذكي — داخل معارف ومستقل</small></div><div class="top-actions"><span id="userLabel" class="muted" style="color:#d7e8dd"></span><button id="signOutBtn" class="hidden" type="button">خروج</button><a href="./index.html" style="color:white;font-size:12px">معارف</a></div></div></header>
+<main id="authView" class="wrap">
+ <section class="auth-card">
+  <h1>ابدأ إدارة مبيعاتك من مكان واحد</h1><p class="muted">استخدم نفس حساب معارف أو أنشئ حسابًا بالبريد وكلمة المرور. لا يوجد OTP للهاتف.</p>
+  <div class="auth-tabs"><button id="authLoginTab" type="button" class="active">تسجيل الدخول</button><button id="authSignupTab" type="button" class="secondary">حساب جديد</button></div>
+  <form id="authForm" class="form-grid">
+   <div class="field full"><label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" required></div>
+   <div class="field full"><label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required></div>
+   <div class="field full"><button id="authSubmit" type="submit" style="width:100%">دخول</button></div>
+  </form><div id="authStatus" class="status hidden" role="status"></div>
+ </section>
+</main>
+<main id="tenantSetupView" class="wrap hidden">
+ <section class="card" style="max-width:760px;margin:25px auto">
+  <h1 style="margin-top:0">إنشاء مساحة قَفلة لنشاطك</h1><p class="muted">المساحة مستقلة عن حساب العميل، ويمكن ربطها بنشاط تملكه أو تديره على معارف.</p>
+  <form id="tenantForm" class="form-grid">
+   <div class="field full"><label for="tenantName">اسم النشاط التجاري</label><input id="tenantName" maxlength="120" required placeholder="مثال: اسم الورشة أو الشركة أو المتجر"></div>
+   <div class="field"><label for="tenantSource">نوع الربط</label><select id="tenantSource"><option value="standalone">مساحة مستقلة</option><option value="maaref">ربط بنشاط على معارف</option></select></div>
+   <div class="field hidden" id="orgField"><label for="orgSelect">النشاط على معارف</label><select id="orgSelect"></select></div>
+   <div class="field full"><button type="submit">إنشاء مساحة قَفلة</button></div>
+  </form><div id="tenantStatus" class="status hidden"></div>
+ </section>
+</main>
+<div id="workspaceView" class="shell hidden">
+ <aside class="side">
+  <div class="tenant-label">مساحة العمل الحالية</div><select id="tenantSelect" aria-label="اختيار مساحة العمل"></select>
+  <nav id="mainNav">
+   <button type="button" class="active" data-tab="overview">نظرة عامة</button>
+   <button type="button" data-tab="inbox">صندوق المحادثات</button>
+   <button type="button" data-tab="customers">العملاء</button>
+   <button type="button" data-tab="products">المنتجات والأسعار</button>
+   <button type="button" data-tab="orders">الطلبات والمبيعات</button>
+   <button type="button" data-tab="leads">فرص البيع</button>
+   <button type="button" data-tab="tasks">المتابعات</button>
+   <button type="button" data-tab="approvals">موافقات الذكاء الاصطناعي</button>
+   <button type="button" data-tab="channels">ربط القنوات</button>
+   <button type="button" data-tab="settings">إعدادات قَفلة</button>
+  </nav>
+  <p id="roleLabel" class="tenant-label"></p>
+  <button id="newTenantBtn" type="button" class="secondary" style="width:100%;margin-top:8px">إضافة مساحة أخرى</button>
+ </aside>
+ <section class="main">
+  <section id="pane-overview" class="pane active">
+   <div class="welcome"><h1>مبيعاتك أوضح… ومتابعتك أذكى</h1><p>اجمع العملاء والمنتجات والمحادثات والطلبات في لوحة واحدة. قَفلة تقترح وتساعد، والقرار الحساس يظل بموافقتك.</p></div>
+   <div id="metrics" class="metrics"></div>
+   <div class="grid2">
+    <div class="card"><div class="section-head"><h2>أحدث الطلبات</h2><button type="button" class="secondary" data-goto="orders">عرض الكل</button></div><div id="recentOrders"></div></div>
+    <div class="card"><div class="section-head"><h2>آخر المحادثات</h2><button type="button" class="secondary" data-goto="inbox">فتح الصندوق</button></div><div id="recentConversations"></div></div>
+   </div>
+   <div class="note" style="margin-top:12px">حالة التكاملات تُعرض كما هي. لا تعتبر القناة متصلة أو الذكاء الاصطناعي جاهزًا حتى تنجح تجربة فعلية.</div>
+  </section>
+  <section id="pane-inbox" class="pane">
+   <div class="section-head"><h2>صندوق المحادثات</h2><div class="actions"><button id="refreshInbox" type="button" class="secondary">تحديث</button><button id="newConversation" type="button">محادثة جديدة</button></div></div>
+   <div class="split">
+    <div><div id="conversationList" class="list"><div class="empty">جارٍ تحميل المحادثات…</div></div></div>
+    <div class="card">
+     <div id="conversationHeading" class="section-head"><strong>اختر محادثة</strong></div>
+     <div id="messageList" class="messages"><div class="empty">اختر محادثة من القائمة لعرض الرسائل.</div></div>
+     <form id="messageForm" class="form-grid" style="margin-top:9px">
+      <div class="field full"><label for="messageText">الرسالة أو الملاحظة</label><textarea id="messageText" maxlength="4096" placeholder="اكتب رسالة أو ملاحظة داخلية…" required></textarea></div>
+      <div class="field full"><div class="actions"><button id="aiDraftBtn" type="button" class="soft">اقتراح رد بالذكاء الاصطناعي</button><button type="submit">إرسال / حفظ</button></div></div>
+     </form>
+     <p id="messageHint" class="muted">المحادثة اليدوية تحفظ ملاحظة داخلية. الإرسال الخارجي يحتاج قناة متصلة.</p>
+    </div>
+   </div>
+  </section>
+  <section id="pane-customers" class="pane">
+   <div class="section-head"><h2>إدارة العملاء</h2><button id="refreshCustomers" type="button" class="secondary">تحديث</button></div>
+   <div class="card"><form id="customerForm" class="form-grid">
+    <div class="field"><label for="customerName">اسم العميل</label><input id="customerName" maxlength="160" required></div>
+    <div class="field"><label for="customerPhone">رقم الهاتف</label><input id="customerPhone" type="tel" maxlength="40"></div>
+    <div class="field"><label for="customerEmail">البريد الإلكتروني</label><input id="customerEmail" type="email"></div>
+    <div class="field"><label for="customerSource">مصدر العميل</label><select id="customerSource"><option value="manual">إضافة يدوية</option><option value="whatsapp">واتساب</option><option value="instagram">إنستجرام</option><option value="messenger">ماسنجر</option><option value="maaref">معارف</option><option value="website">الموقع</option><option value="other">أخرى</option></select></div>
+    <div class="field full"><label for="customerNotes">ملاحظات</label><textarea id="customerNotes" maxlength="2000"></textarea></div>
+    <div class="field full"><button type="submit">إضافة العميل</button></div>
+   </form><div id="customerStatus" class="status hidden"></div></div>
+   <div id="customerTable"></div>
+  </section>
+  <section id="pane-products" class="pane">
+   <div class="section-head"><h2>المنتجات والأسعار</h2><button id="refreshProducts" type="button" class="secondary">تحديث</button></div>
+   <div class="card"><form id="productForm" class="form-grid">
+    <div class="field"><label for="productName">اسم المنتج / الخدمة</label><input id="productName" maxlength="180" required></div>
+    <div class="field"><label for="productSku">كود المنتج</label><input id="productSku" maxlength="80"></div>
+    <div class="field"><label for="productPrice">السعر بالجنيه</label><input id="productPrice" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label for="productStock">المخزون (اختياري)</label><input id="productStock" type="number" min="0" step="0.01"></div>
+    <div class="field full"><label for="productDescription">الوصف</label><textarea id="productDescription" maxlength="2000"></textarea></div>
+    <div class="field full"><button type="submit">إضافة المنتج</button></div>
+   </form><div id="productStatus" class="status hidden"></div></div>
+   <div id="productTable"></div>
+  </section>
+  <section id="pane-orders" class="pane">
+   <div class="section-head"><h2>الطلبات والمبيعات</h2><button id="refreshOrders" type="button" class="secondary">تحديث</button></div>
+   <div class="card"><form id="orderForm" class="form-grid">
+    <div class="field"><label for="orderCustomer">العميل</label><select id="orderCustomer" required></select></div>
+    <div class="field"><label for="orderProduct">منتج من الكتالوج (اختياري)</label><select id="orderProduct"><option value="">منتج / خدمة يدوية</option></select></div>
+    <div class="field"><label for="orderItemName">اسم البند</label><input id="orderItemName" maxlength="180" required></div>
+    <div class="field"><label for="orderQuantity">الكمية</label><input id="orderQuantity" type="number" min="0.01" step="0.01" value="1" required></div>
+    <div class="field"><label for="orderPrice">سعر الوحدة بالجنيه</label><input id="orderPrice" type="number" min="0" step="0.01" required></div>
+    <div class="field"><label for="orderNotes">ملاحظات الطلب</label><input id="orderNotes" maxlength="1000"></div>
+    <div class="field full"><button type="submit">إنشاء طلب وحساب الإجمالي</button></div>
+   </form><div id="orderStatus" class="status hidden"></div></div>
+   <div id="orderTable"></div>
+  </section>
+  <section id="pane-leads" class="pane">
+   <div class="section-head"><h2>فرص البيع</h2><button id="refreshLeads" type="button" class="secondary">تحديث</button></div>
+   <div class="card"><form id="leadForm" class="form-grid">
+    <div class="field"><label for="leadCustomer">العميل</label><select id="leadCustomer" required></select></div>
+    <div class="field"><label for="leadStage">مرحلة البيع</label><select id="leadStage"><option value="new">جديدة</option><option value="contacted">تم التواصل</option><option value="qualified">مؤهلة</option><option value="proposal">عرض سعر</option><option value="won">تم البيع</option><option value="lost">خسارة</option></select></div>
+    <div class="field"><label for="leadTemperature">درجة الاهتمام</label><select id="leadTemperature"><option value="warm">متوسطة</option><option value="hot">ساخنة</option><option value="cold">باردة</option></select></div>
+    <div class="field"><label for="leadValue">القيمة المتوقعة بالجنيه</label><input id="leadValue" type="number" min="0" step="0.01"></div>
+    <div class="field full"><button type="submit">إضافة فرصة بيع</button></div>
+   </form><div id="leadStatus" class="status hidden"></div></div>
+   <div id="leadTable"></div>
+  </section>
+  <section id="pane-tasks" class="pane">
+   <div class="section-head"><h2>المتابعات والمهام</h2><button id="refreshTasks" type="button" class="secondary">تحديث</button></div>
+   <div class="card"><form id="taskForm" class="form-grid">
+    <div class="field"><label for="taskTitle">عنوان المتابعة</label><input id="taskTitle" maxlength="180" required></div>
+    <div class="field"><label for="taskType">نوع المتابعة</label><select id="taskType"><option value="follow_up">متابعة عميل</option><option value="call">مكالمة</option><option value="meeting">اجتماع</option><option value="quote">عرض سعر</option><option value="delivery">تسليم</option><option value="other">أخرى</option></select></div>
+    <div class="field"><label for="taskCustomer">العميل (اختياري)</label><select id="taskCustomer"><option value="">بدون عميل</option></select></div>
+    <div class="field"><label for="taskDue">موعد التذكير</label><input id="taskDue" type="datetime-local"></div>
+    <div class="field full"><button type="submit">حفظ المتابعة</button></div>
+   </form><div id="taskStatus" class="status hidden"></div></div>
+   <div id="taskTable"></div>
+  </section>
+  <section id="pane-approvals" class="pane">
+   <div class="section-head"><h2>موافقات الذكاء الاصطناعي</h2><button id="refreshApprovals" type="button" class="secondary">تحديث</button></div>
+   <div class="note">أي خصم استثنائي أو سعر ملزم أو موعد أو حجز أو دفع أو استرجاع أو تعديل تعاقدي يظل معلقًا لحين قرار بشري. الموافقة لا تعني أن كل نوع إجراء يمكن تنفيذه آليًا.</div>
+   <div id="approvalList" style="display:grid;gap:10px;margin-top:12px"></div>
+  </section>
+  <section id="pane-channels" class="pane">
+   <div class="section-head"><h2>ربط واتساب وإنستجرام وماسنجر</h2><button id="refreshChannels" type="button" class="secondary">تحديث</button></div>
+   <div class="card"><form id="channelForm" class="form-grid">
+    <div class="field"><label for="channelProvider">القناة</label><select id="channelProvider"><option value="whatsapp">WhatsApp Business</option><option value="instagram">Instagram</option><option value="messenger">Facebook Messenger</option></select></div>
+    <div class="field"><label for="channelAccountId">معرّف الحساب / رقم الهاتف في Meta</label><input id="channelAccountId" maxlength="180" required></div>
+    <div class="field"><label for="channelName">اسم القناة</label><input id="channelName" maxlength="180" placeholder="اسم النشاط أو الرقم"></div>
+    <div class="field"><label for="channelSecretRef">اسم السر داخل Supabase</label><input id="channelSecretRef" maxlength="120" required></div>
+    <div class="field full"><button type="submit">إضافة قناة بحالة انتظار الربط</button></div>
+   </form><div id="channelStatus" class="status hidden"></div></div>
+   <div id="channelList" class="grid2"></div>
+   <div class="card" style="margin-top:12px">
+    <h3 style="margin-top:0">إعداد Webhook في Meta</h3>
+    <p class="muted">ضع الرابط التالي في إعدادات Webhooks داخل تطبيق Meta، ثم اشترك في أحداث الرسائل. لا تضع رمز الوصول أو App Secret في هذه الصفحة.</p>
+    <div class="row"><input id="webhookUrl" readonly value="https://llkxjglbxxsrhagjfhqx.supabase.co/functions/v1/qafla-inbox-webhook"><button id="copyWebhook" type="button" class="copy">نسخ الرابط</button></div>
+    <p class="muted">أضف الأسرار التالية في Supabase Edge Function Secrets، واستخدم نفس اسم السر الذي سجلته للقناة:</p>
+    <ul class="muted"><li>QAFLA_META_VERIFY_TOKEN</li><li>QAFLA_META_APP_SECRET</li><li>QAFLA_WHATSAPP_ACCESS_TOKEN أو اسم السر الذي اخترته للقناة</li><li>META_GRAPH_VERSION</li><li>OPENAI_API_KEY وOPENAI_MODEL لتفعيل مسودات الردود</li></ul>
+    <p class="note">حالة القناة تظل «بانتظار أول رسالة واردة» حتى يصل Webhook صحيح من Meta. لا تعتبر الإعداد مكتملًا قبل تجربة رسالة واردة ثم تجربة إرسال فعلية.</p>
+   </div>
+  </section>
+  <section id="pane-settings" class="pane">
+   <div class="section-head"><h2>إعدادات قَفلة</h2><button id="refreshSettings" type="button" class="secondary">إعادة تحميل</button></div>
+   <div class="card">
+    <h3 style="margin-top:0">طريقة رد الذكاء الاصطناعي</h3>
+    <form id="settingsForm" class="form-grid">
+     <div class="field"><label for="replyMode">نمط الرد</label><select id="replyMode"><option value="approve">مراجعة بشرية قبل أي إرسال</option><option value="mixed">رد تلقائي على الأسئلة العامة فقط</option><option value="automatic">تلقائي للأسئلة العامة مع بقاء القرارات الحساسة للموافقة</option></select></div>
+     <div class="field"><label for="aiEnabled">مساعد الذكاء الاصطناعي</label><select id="aiEnabled"><option value="true">مفعّل</option><option value="false">متوقف</option></select></div>
+     <div class="field full"><p class="muted">حتى في الوضع التلقائي، لا يوافق الذكاء الاصطناعي تلقائيًا على سعر نهائي أو خصم أو موعد أو حجز أو دفع أو استرجاع أو عقد. الرد التلقائي يقتصر على الأسئلة العامة الآمنة.</p></div>
+     <div class="field full"><button type="submit">حفظ إعدادات الذكاء الاصطناعي</button></div>
+    </form><div id="settingsStatus" class="status hidden"></div>
+   </div>
+   <div class="card"><h3 style="margin-top:0">سجل نشاط الذكاء الاصطناعي</h3><div id="aiLog"></div></div>
+  </section>
+ </section>
+</div>
+<div id="modalBackdrop" class="modal-backdrop"><div class="modal"><div class="section-head"><h2 id="modalTitle">إضافة</h2><button id="modalClose" type="button" class="secondary">إغلاق</button></div><div id="modalBody"></div></div></div>
+<footer class="footer">قَفلة — مدير المبيعات الذكي · جزء من منظومة معارف</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase&&window.supabase.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{db:{schema:'qafla'},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>Number(v||0).toLocaleString('ar-EG',{maximumFractionDigits:2});
+const roleNames={owner:'مالك',admin:'مدير',manager:'مشرف',sales:'مبيعات',analyst:'محلل'};
+const state={user:null,tenantId:null,tenant:null,role:null,tenants:[],customers:[],products:[],conversations:[],selectedConversation:null,channels:[],orgs:[],settings:null,aiSettings:null};
+let authMode='login',realtime=null;
+function showStatus(id,msg,error){const el=$(id);if(!el)return;el.textContent=msg;el.classList.remove('hidden','error');if(error)el.classList.add('error');}
+function clearStatus(id){const el=$(id);if(el){el.textContent='';el.classList.add('hidden');el.classList.remove('error');}}
+function showView(name){$('authView').classList.toggle('hidden',name!=='auth');$('tenantSetupView').classList.toggle('hidden',name!=='setup');$('workspaceView').classList.toggle('hidden',name!=='workspace');}
+function canWrite(){return ['owner','admin','manager','sales'].includes(state.role);}
+function canManage(){return ['owner','admin','manager'].includes(state.role);}
+function canConfigure(){return ['owner','admin'].includes(state.role);}
+function authStatus(msg,bad){showStatus('authStatus',msg,bad);}
+function renderAuth(){const logged=!!state.user;$('userLabel').textContent=logged?(state.user.email||'حساب قَفلة'):'';$('signOutBtn').classList.toggle('hidden',!logged);showView(logged?(state.tenantId?'workspace':'setup'):'auth');}
+async function loadOrganizations(){
+ state.orgs=[];
+ try{
+  const {data,error}=await db.schema('public').from('memberships').select('organization_id,member_role,organizations!inner(id,name,account_type)').eq('user_id',state.user.id).in('member_role',['owner','admin']);
+  if(error)throw error;
+  state.orgs=(data||[]).map(x=>x.organizations).filter(o=>o&&o.account_type!=='customer');
+ }catch(e){console.warn('Could not load Maaref organizations',e);}
+ const select=$('orgSelect');select.innerHTML=state.orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+' — '+esc(o.account_type)+'</option>').join('');
+ $('tenantSource').querySelector('option[value="maaref"]').disabled=!state.orgs.length;
+ $('orgField').classList.toggle('hidden',$('tenantSource').value!=='maaref'||!state.orgs.length);
+}
+$('tenantSource').addEventListener('change',()=> $('orgField').classList.toggle('hidden',$('tenantSource').value!=='maaref'));
+async function loadTenants(){
+ if(!state.user)return;
+ const {data,error}=await db.from('tenant_members').select('tenant_id,member_role,status,tenants(id,name,source,status)').eq('user_id',state.user.id).eq('status','active');
+ if(error){showView('setup');showStatus('tenantStatus','تعذر تحميل مساحات قَفلة: '+error.message,true);return;}
+ state.tenants=(data||[]).filter(x=>x.tenants&&x.tenants.status==='active');
+ if(!state.tenants.length){await loadOrganizations();state.tenantId=null;renderAuth();return;}
+ const select=$('tenantSelect');select.innerHTML=state.tenants.map(x=>'<option value="'+esc(x.tenant_id)+'">'+esc(x.tenants.name)+'</option>').join('');
+ const preferred=state.tenants.find(x=>x.tenant_id===state.tenantId)||state.tenants[0];
+ await selectTenant(preferred.tenant_id);
+}
+async function selectTenant(id){
+ const row=state.tenants.find(x=>x.tenant_id===id);if(!row)return;
+ state.tenantId=id;state.tenant=row.tenants;state.role=row.member_role;
+ $('tenantSelect').value=id;$('roleLabel').textContent='صلاحيتك: '+(roleNames[state.role]||state.role);
+ $('newTenantBtn').classList.toggle('hidden',!canManage());
+ renderAuth();await loadWorkspace();
+}
+async function createTenant(e){
+ e.preventDefault();const name=$('tenantName').value.trim(),source=$('tenantSource').value,orgId=source==='maaref'?$('orgSelect').value:null;
+ if(name.length<2){showStatus('tenantStatus','اكتب اسم نشاط صحيح.',true);return;}
+ if(source==='maaref'&&!orgId){showStatus('tenantStatus','اختر نشاطًا تملكه أو تديره على معارف.',true);return;}
+ const btn=e.submitter;btn.disabled=true;
+ try{
+  const {data,error}=await db.from('tenants').insert({name,source,maaref_organization_id:orgId,created_by:state.user.id}).select('id').single();
+  if(error)throw error;
+  const {error:aiError}=await db.from('ai_agent_settings').upsert({tenant_id:data.id,enabled:true,operation_mode:'hybrid',updated_by:state.user.id},{onConflict:'tenant_id'});
+  if(aiError)throw aiError;
+  $('tenantName').value='';showStatus('tenantStatus','تم إنشاء مساحة النشاط. جارٍ فتحها…');
+  await loadTenants();
+ }catch(err){showStatus('tenantStatus','تعذر إنشاء المساحة: '+err.message,true);}
+ finally{btn.disabled=false;}
+}
+$('tenantForm').addEventListener('submit',createTenant);
+$('tenantSelect').addEventListener('change',e=>selectTenant(e.target.value));
+$('newTenantBtn').addEventListener('click',async()=>{await loadOrganizations();state.tenantId=null;showView('setup');});
+$('authLoginTab').addEventListener('click',()=>{authMode='login';$('authLoginTab').classList.add('active');$('authSignupTab').classList.remove('active');$('authSignupTab').classList.add('secondary');$('authSubmit').textContent='دخول';$('authPassword').autocomplete='current-password';});
+$('authSignupTab').addEventListener('click',()=>{authMode='signup';$('authSignupTab').classList.add('active');$('authSignupTab').classList.remove('secondary');$('authLoginTab').classList.remove('active');$('authSubmit').textContent='إنشاء حساب';$('authPassword').autocomplete='new-password';});
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!db){authStatus('الاتصال غير متاح. حدّث الصفحة وحاول مرة أخرى.',true);return;}
+ const email=$('authEmail').value.trim().toLowerCase(),password=$('authPassword').value,btn=$('authSubmit');btn.disabled=true;
+ try{
+  if(authMode==='signup'){
+   const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});
+   if(error)throw error;
+   if(!data.session){authStatus('تم إنشاء الحساب. إذا طُلب تأكيد البريد، افتح رسالة التأكيد ثم سجّل الدخول.');return;}
+   state.user=data.user;
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;state.user=data.user;
+  }
+  authStatus('تم الدخول بنجاح.');
+  await loadTenants();
+ }catch(err){authStatus('تعذر تسجيل الدخول: '+err.message,true);}
+ finally{btn.disabled=false;}
+});
+$('signOutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج: '+error.message);return;}state.user=null;state.tenantId=null;state.tenant=null;state.tenants=[];renderAuth();});
+if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn(error);return;}state.user=data.session?.user||null;renderAuth();if(state.user)loadTenants();});db.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;if(!state.user){state.tenantId=null;state.tenant=null;state.tenants=[];renderAuth();}else{renderAuth();Promise.resolve().then(()=>loadTenants());}});}
+function goto(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='pane-'+tab));}
+$('mainNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;goto(b.dataset.tab);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b)goto(b.dataset.goto);});
+async function countTable(table){const {count,error}=await db.from(table).select('id',{count:'exact',head:true}).eq('tenant_id',state.tenantId);if(error)throw error;return count||0;}
+async function loadWorkspace(){
+ if(!state.tenantId)return;
+ const id=state.tenantId;
+ try{
+  const [customers,products,orders,conversations,leads,tasks,approvals,channels,settings,aiSettings]=await Promise.all([
+   db.from('customers').select('id,display_name,phone,email,source,notes,created_at').eq('tenant_id',id).order('created_at',{ascending:false}).limit(250),
+   db.from('products').select('id,name,sku,description,price,currency,stock_quantity,is_active,created_at').eq('tenant_id',id).order('created_at',{ascending:false}).limit(250),
+   db.from('orders').select('id,order_number,status,total,currency,created_at,customers(display_name)').eq('tenant_id',id).order('created_at',{ascending:false}).limit(50),
+   db.from('conversations').select('id,status,channel_id,external_thread_id,last_message_at,customers(display_name,phone),channels(provider,display_name,connection_status)').eq('tenant_id',id).order('last_message_at',{ascending:false}).limit(100),
+   db.from('leads').select('id,stage,temperature,expected_value,created_at,customers(display_name)').eq('tenant_id',id).order('created_at',{ascending:false}).limit(200),
+   db.from('follow_up_tasks').select('id,title,status,task_type,due_at,created_at,customers(display_name)').eq('tenant_id',id).order('created_at',{ascending:false}).limit(200),
+   db.from('ai_approval_requests').select('id,action_type,title,details,proposed_action,status,execution_status,created_at,expires_at').eq('tenant_id',id).order('created_at',{ascending:false}).limit(100),
+   db.from('channels').select('id,provider,external_account_id,display_name,connection_status,credential_ref,updated_at').eq('tenant_id',id).order('created_at',{ascending:false}),
+   db.from('tenant_settings').select('reply_mode,allow_discounts,max_discount_percent').eq('tenant_id',id).maybeSingle(),
+   db.from('ai_agent_settings').select('enabled,operation_mode,negotiation_limits,human_approval_actions').eq('tenant_id',id).maybeSingle()
+  ]);
+  for(const [label,r] of [['العملاء',customers],['المنتجات',products],['الطلبات',orders],['المحادثات',conversations],['الفرص',leads],['المتابعات',tasks],['الموافقات',approvals],['القنوات',channels]])if(r.error)throw new Error(label+': '+r.error.message);
+  state.customers=customers.data||[];state.products=products.data||[];state.orders=orders.data||[];state.conversations=conversations.data||[];state.leads=leads.data||[];state.tasks=tasks.data||[];state.approvals=approvals.data||[];state.channels=channels.data||[];state.settings=settings.data||{reply_mode:'approve'};state.aiSettings=aiSettings.data||{enabled:true,operation_mode:'hybrid'};
+  renderAll();
+ }catch(err){console.error(err);const host=$('metrics');if(host)host.innerHTML='<div class="status error">تعذر تحميل بيانات المساحة: '+esc(err.message)+'</div>';}
+}
+async function renderAll(){
+ const counts=await Promise.all(['customers','products','orders','conversations','leads','follow_up_tasks'].map(countTable).catch(()=>[state.customers.length,state.products.length,state.orders.length,state.conversations.length,state.leads.length,state.tasks.length]));
+ const labels=['العملاء','المنتجات','الطلبات','المحادثات','فرص البيع','المتابعات'];
+ $('metrics').innerHTML=labels.map((l,i)=>'<div class="metric"><small>'+l+'</small><strong>'+money(counts[i])+'</strong></div>').join('');
+ $('recentOrders').innerHTML=state.orders.length?'<div class="list">'+state.orders.slice(0,5).map(o=>'<div class="card"><strong>'+esc(o.order_number)+'</strong><div class="muted">'+esc(o.customers?.display_name||'عميل')+' · '+money(o.total)+' جنيه</div><span class="pill">'+esc(o.status)+'</span></div>').join('')+'</div>':'<div class="empty">لا توجد طلبات بعد.</div>';
+ $('recentConversations').innerHTML=state.conversations.length?state.conversations.slice(0,5).map(c=>'<button type="button" class="list-item" data-open-conversation="'+esc(c.id)+'"><strong>'+esc(c.customers?.display_name||'عميل')+'</strong><div class="muted">'+esc(c.channels?.provider||'محادثة يدوية')+' · '+esc(c.status)+'</div></button>').join(''):'<div class="empty">لا توجد محادثات بعد.</div>';
+ renderCustomers();renderProducts();renderOrders();renderLeads();renderTasks();renderApprovals();renderChannels();renderSettings();fillSelects();renderConversationList();
+}
+function renderTable(rows,columns,empty){if(!rows.length)return '<div class="empty">'+empty+'</div>';return '<div class="table-wrap"><table><thead><tr>'+columns.map(c=>'<th>'+c.label+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+columns.map(c=>'<td>'+c.value(row)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+function renderCustomers(){$('customerTable').innerHTML=renderTable(state.customers,[{label:'العميل',value:r=>'<strong>'+esc(r.display_name)+'</strong>'},{label:'الهاتف',value:r=>esc(r.phone||'—')},{label:'المصدر',value:r=>esc(r.source)},{label:'البريد',value:r=>esc(r.email||'—')}],'لا يوجد عملاء مسجلون بعد.');}
+function renderProducts(){$('productTable').innerHTML=renderTable(state.products,[{label:'المنتج',value:r=>'<strong>'+esc(r.name)+'</strong><div class="muted">'+esc(r.sku||'')+'</div>'},{label:'السعر',value:r=>money(r.price)+' '+esc(r.currency)},{label:'المخزون',value:r=>r.stock_quantity==null?'غير محدد':money(r.stock_quantity)},{label:'الحالة',value:r=>'<span class="pill">'+(r.is_active?'نشط':'متوقف')+'</span>'}],'أضف منتجاتك وأسعارك لتستخدمها في الطلبات ومسودات الرد.');}
+function renderOrders(){$('orderTable').innerHTML=renderTable(state.orders,[{label:'رقم الطلب',value:r=>'<strong>'+esc(r.order_number)+'</strong>'},{label:'العميل',value:r=>esc(r.customers?.display_name||'—')},{label:'الإجمالي',value:r=>money(r.total)+' جنيه'},{label:'الحالة',value:r=>'<span class="pill">'+esc(r.status)+'</span>'},{label:'التاريخ',value:r=>new Date(r.created_at).toLocaleDateString('ar-EG')}],'لا توجد طلبات مبيعات بعد.');}
+function renderLeads(){$('leadTable').innerHTML=renderTable(state.leads,[{label:'العميل',value:r=>esc(r.customers?.display_name||'—')},{label:'المرحلة',value:r=>esc(r.stage)},{label:'الاهتمام',value:r=>esc(r.temperature)},{label:'القيمة المتوقعة',value:r=>r.expected_value==null?'—':money(r.expected_value)+' جنيه'}],'لا توجد فرص بيع بعد.');}
+function renderTasks(){$('taskTable').innerHTML=renderTable(state.tasks,[{label:'المهمة',value:r=>'<strong>'+esc(r.title)+'</strong>'},{label:'العميل',value:r=>esc(r.customers?.display_name||'—')},{label:'النوع',value:r=>esc(r.task_type)},{label:'الموعد',value:r=>r.due_at?new Date(r.due_at).toLocaleString('ar-EG'):'غير محدد'},{label:'الحالة',value:r=>'<span class="pill">'+esc(r.status)+'</span>'}],'لا توجد متابعات بعد.');}
+function fillSelects(){
+ const customerOptions=state.customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.display_name)+'</option>').join('');
+ ['orderCustomer','leadCustomer'].forEach(id=>$(id).innerHTML=customerOptions||'<option value="">أضف عميلًا أولًا</option>');
+ $('taskCustomer').innerHTML='<option value="">بدون عميل</option>'+customerOptions;
+ $('orderProduct').innerHTML='<option value="">منتج / خدمة يدوية</option>'+state.products.filter(p=>p.is_active).map(p=>'<option value="'+esc(p.id)+'" data-name="'+esc(p.name)+'" data-price="'+esc(p.price)+'">'+esc(p.name)+' — '+money(p.price)+' جنيه</option>').join('');
+}
+$('orderProduct').addEventListener('change',e=>{const o=e.target.selectedOptions[0];if(o&&o.value){$('orderItemName').value=o.dataset.name||'';$('orderPrice').value=o.dataset.price||0;}});
+async function addCustomer(e){e.preventDefault();if(!canWrite())return;const btn=e.submitter;btn.disabled=true;try{const {error}=await db.from('customers').insert({tenant_id:state.tenantId,display_name:$('customerName').value.trim(),phone:$('customerPhone').value.trim()||null,email:$('customerEmail').value.trim()||null,source:$('customerSource').value,notes:$('customerNotes').value.trim()||null});if(error)throw error;$('customerForm').reset();showStatus('customerStatus','تمت إضافة العميل.');await loadWorkspace();}catch(err){showStatus('customerStatus','تعذر إضافة العميل: '+err.message,true);}finally{btn.disabled=false;}}
+$('customerForm').addEventListener('submit',addCustomer);
+async function addProduct(e){e.preventDefault();if(!canManage())return;const btn=e.submitter;btn.disabled=true;try{const stock=$('productStock').value;const {error}=await db.from('products').insert({tenant_id:state.tenantId,name:$('productName').value.trim(),sku:$('productSku').value.trim()||null,description:$('productDescription').value.trim()||null,price:Number($('productPrice').value),stock_quantity:stock===''?null:Number(stock),currency:'EGP',is_active:true});if(error)throw error;$('productForm').reset();showStatus('productStatus','تمت إضافة المنتج.');await loadWorkspace();}catch(err){showStatus('productStatus','تعذر إضافة المنتج: '+err.message,true);}finally{btn.disabled=false;}}
+$('productForm').addEventListener('submit',addProduct);
+async function addOrder(e){e.preventDefault();if(!canWrite())return;const btn=e.submitter;btn.disabled=true;try{const orderNumber='QF-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();const productId=$('orderProduct').value||null;const items=[{product_id:productId,item_name:$('orderItemName').value.trim(),quantity:Number($('orderQuantity').value),unit_price:Number($('orderPrice').value)}];const {data,error}=await db.rpc('create_order_with_items',{p_tenant_id:state.tenantId,p_customer_id:$('orderCustomer').value,p_order_number:orderNumber,p_notes:$('orderNotes').value.trim()||null,p_items:items});if(error)throw error;$('orderForm').reset();$('orderQuantity').value='1';showStatus('orderStatus','تم إنشاء الطلب وحفظ بنوده بشكل ذري. رقم الطلب: '+(data?.[0]?.order_number||orderNumber));await loadWorkspace();}catch(err){showStatus('orderStatus','تعذر إنشاء الطلب: '+err.message,true);}finally{btn.disabled=false;}}
+$('orderForm').addEventListener('submit',addOrder);
+async function addLead(e){e.preventDefault();if(!canWrite())return;const btn=e.submitter;btn.disabled=true;try{const value=$('leadValue').value;const {error}=await db.from('leads').insert({tenant_id:state.tenantId,customer_id:$('leadCustomer').value,stage:$('leadStage').value,temperature:$('leadTemperature').value,expected_value:value===''?null:Number(value)});if(error)throw error;$('leadForm').reset();showStatus('leadStatus','تمت إضافة فرصة البيع.');await loadWorkspace();}catch(err){showStatus('leadStatus','تعذر إضافة الفرصة: '+err.message,true);}finally{btn.disabled=false;}}
+$('leadForm').addEventListener('submit',addLead);
+async function addTask(e){e.preventDefault();if(!canWrite())return;const btn=e.submitter;btn.disabled=true;try{const due=$('taskDue').value;const {error}=await db.from('follow_up_tasks').insert({tenant_id:state.tenantId,title:$('taskTitle').value.trim(),task_type:$('taskType').value,customer_id:$('taskCustomer').value||null,due_at:due?new Date(due).toISOString():null,status:'open'});if(error)throw error;$('taskForm').reset();showStatus('taskStatus','تم حفظ المتابعة.');await loadWorkspace();}catch(err){showStatus('taskStatus','تعذر حفظ المتابعة: '+err.message,true);}finally{btn.disabled=false;}}
+$('taskForm').addEventListener('submit',addTask);
+async function loadConversation(id){
+ const c=state.conversations.find(x=>x.id===id);if(!c)return;state.selectedConversation=c;
+ $('conversationHeading').innerHTML='<div><strong>'+esc(c.customers?.display_name||'عميل')+'</strong><div class="muted">'+esc(c.channels?.display_name||c.channels?.provider||'محادثة يدوية')+'</div></div><span class="pill">'+esc(c.status)+'</span>';
+ $('messageHint').textContent=c.channel_id?(c.channels?.connection_status==='connected'?'الإرسال يذهب إلى القناة الخارجية بعد الضغط على إرسال.':'القناة تنتظر أول رسالة واردة من Meta؛ يمكنك حفظ ملاحظة داخلية الآن.'):'محادثة يدوية: النص يحفظ كملاحظة داخلية ولا يرسل للعميل.';
+ const {data,error}=await db.from('messages').select('id,direction,content_type,body,delivery_status,created_at').eq('tenant_id',state.tenantId).eq('conversation_id',id).order('created_at',{ascending:true}).limit(200);
+ if(error){$('messageList').innerHTML='<div class="status error">'+esc(error.message)+'</div>';return;}
+ $('messageList').innerHTML=(data||[]).length?(data||[]).map(m=>'<div class="msg '+esc(m.direction)+'">'+esc(m.body||'['+m.content_type+']')+'<small>'+esc(m.direction==='inbound'?'العميل':m.direction==='outbound'?'النشاط':'ملاحظة داخلية')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</small></div>').join(''):'<div class="empty">لا توجد رسائل بعد.</div>';
+ $('messageList').scrollTop=$('messageList').scrollHeight;renderConversationList();
+}
+function renderConversationList(){$('conversationList').innerHTML=state.conversations.length?state.conversations.map(c=>'<button type="button" class="list-item '+(state.selectedConversation?.id===c.id?'active':'')+'" data-open-conversation="'+esc(c.id)+'"><strong>'+esc(c.customers?.display_name||'عميل')+'</strong><div class="muted">'+esc(c.channels?.provider||'يدوية')+' · '+esc(c.status)+'</div></button>').join(''):'<div class="empty">لا توجد محادثات بعد. أضف قناة أو أنشئ محادثة يدوية.</div>';}
+$('conversationList').addEventListener('click',e=>{const b=e.target.closest('[data-open-conversation]');if(b)loadConversation(b.dataset.openConversation);});
+$('recentConversations').addEventListener('click',e=>{const b=e.target.closest('[data-open-conversation]');if(b){goto('inbox');loadConversation(b.dataset.openConversation);}});
+async function loadInbox(){const {data,error}=await db.from('conversations').select('id,status,channel_id,external_thread_id,last_message_at,customers(display_name,phone),channels(provider,display_name,connection_status)').eq('tenant_id',state.tenantId).order('last_message_at',{ascending:false}).limit(100);if(error){$('conversationList').innerHTML='<div class="status error">'+esc(error.message)+'</div>';return;}state.conversations=data||[];renderConversationList();if(state.selectedConversation){const fresh=state.conversations.find(c=>c.id===state.selectedConversation.id);if(fresh)await loadConversation(fresh.id);else state.selectedConversation=null;}}
+$('refreshInbox').addEventListener('click',loadInbox);
+$('newConversation').addEventListener('click',()=>{
+ if(!state.customers.length){alert('أضف العميل أولًا من صفحة العملاء.');return;}
+ $('modalTitle').textContent='محادثة يدوية جديدة';
+ $('modalBody').innerHTML='<form id="manualConversationForm"><label>اختر العميل</label><select id="manualCustomer">'+state.customers.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.display_name)+'</option>').join('')+'</select><div class="actions"><button type="submit">إنشاء المحادثة</button></div></form>';
+ $('modalBackdrop').classList.add('open');
+ $('manualConversationForm').addEventListener('submit',async e=>{e.preventDefault();const {data,error}=await db.from('conversations').insert({tenant_id:state.tenantId,customer_id:$('manualCustomer').value,status:'open'}).select('id').single();if(error){alert(error.message);return;}$('modalBackdrop').classList.remove('open');await loadInbox();goto('inbox');await loadConversation(data.id);});
+});
+$('messageForm').addEventListener('submit',async e=>{
+ e.preventDefault();const c=state.selectedConversation,text=$('messageText').value.trim();if(!c||!text)return;if(!canWrite())return;
+ const btn=e.submitter;btn.disabled=true;
+ try{
+  if(c.channel_id&&c.channels?.connection_status==='connected'){
+   const {data,error}=await db.functions.invoke('qafla-send-message',{body:{tenant_id:state.tenantId,conversation_id:c.id,body:text}});
+   if(error)throw error;if(data?.error)throw new Error(data.error);if(data?.sent===false)throw new Error('لم يتم إرسال الرسالة.');
+  }else{
+   const {error}=await db.from('messages').insert({tenant_id:state.tenantId,conversation_id:c.id,direction:'internal',content_type:'text',body:text,delivery_status:'received'});
+   if(error)throw error;
+   await db.from('conversations').update({last_message_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('tenant_id',state.tenantId).eq('id',c.id);
+  }
+  $('messageText').value='';await loadInbox();await loadConversation(c.id);
+ }catch(err){alert('تعذر الإرسال أو الحفظ: '+err.message);}
+ finally{btn.disabled=false;}
+});
+$('aiDraftBtn').addEventListener('click',async()=>{
+ const c=state.selectedConversation;if(!c){alert('اختر محادثة أولًا.');return;}
+ const btn=$('aiDraftBtn');btn.disabled=true;btn.textContent='جارٍ إعداد المسودة…';
+ try{const {data,error}=await db.functions.invoke('qafla-ai-draft-reply',{body:{tenant_id:state.tenantId,conversation_id:c.id}});if(error)throw error;if(data?.error)throw new Error(data.error);$('messageText').value=data.suggestion||'';$('messageText').focus();$('messageHint').textContent='هذه مسودة فقط. راجعها وعدّلها ثم اضغط إرسال بنفسك.';}
+ catch(err){alert('تعذر إنشاء المسودة: '+err.message);}
+ finally{btn.disabled=false;btn.textContent='اقتراح رد بالذكاء الاصطناعي';}
+});
+function renderApprovals(){
+ const rows=state.approvals.filter(a=>a.status==='pending');
+ $('approvalList').innerHTML=rows.length?rows.map(a=>'<article class="card"><div class="section-head"><strong>'+esc(a.title)+'</strong><span class="pill warn">بانتظار المراجعة</span></div><p class="muted">نوع الإجراء: '+esc(a.action_type)+' · '+new Date(a.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(a.details?.reason||a.details?.customer||'يتطلب قرارًا بشريًا.')+'</p><div class="actions">'+(canManage()?'<button type="button" data-approval="approve" data-id="'+esc(a.id)+'">موافقة</button><button type="button" class="danger" data-approval="reject" data-id="'+esc(a.id)+'">رفض</button>':'<span class="muted">الموافقة متاحة للمالك والمدير فقط.</span>')+'</div></article>').join(''):'<div class="empty">لا توجد موافقات معلقة.</div>';
+}
+$('approvalList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-approval]');if(!b)return;if(!canManage())return;
+ const approval=state.approvals.find(x=>x.id===b.dataset.id);if(!approval)return;
+ const approve=b.dataset.approval==='approve';if(!confirm(approve?'تأكيد الموافقة على الإجراء؟':'تأكيد رفض الإجراء؟'))return;
+ b.disabled=true;
+ try{
+  const isSend=approval.proposed_action?.type==='send_message';
+  const update={status:approve?'approved':'rejected',reviewed_by:state.user.id,reviewed_at:new Date().toISOString(),review_note:approve?'تمت الموافقة من لوحة قَفلة':'تم الرفض من لوحة قَفلة',execution_status:approve?(isSend?'pending':'not_required'):'not_required'};
+  const {error}=await db.from('ai_approval_requests').update(update).eq('tenant_id',state.tenantId).eq('id',approval.id).eq('status','pending');
+  if(error)throw error;
+  if(approve&&isSend){
+   const {data,error:runError}=await db.functions.invoke('qafla-execute-approved-action',{body:{approval_id:approval.id}});
+   if(runError)throw runError;if(data?.error)throw new Error(data.error);
+   if(data?.executed===false)alert('تم تسجيل الموافقة، لكن التنفيذ لم يكتمل: '+(data.reason||data.error||'نوع الإجراء يحتاج منفذًا منفصلًا.'));
+  }else if(approve){alert('تم تسجيل الموافقة. هذا النوع لا يُنفذ آليًا من هذه النسخة، ويحتاج إجراءً منفصلًا.');}
+  await loadWorkspace();
+ }catch(err){alert('تعذر تحديث الموافقة: '+err.message);}
+ finally{b.disabled=false;}
+});
+function renderChannels(){
+ $('channelList').innerHTML=state.channels.length?state.channels.map(c=>'<div class="connection"><strong>'+esc(c.display_name||c.provider)+'</strong><p class="muted">'+esc(c.provider)+' · معرّف: '+esc(c.external_account_id||'غير محدد')+'</p><span class="pill '+(c.connection_status==='connected'?'':'warn')+'">'+esc(c.connection_status)+'</span><p class="muted">اسم السر: '+esc(c.credential_ref||'غير محدد')+'</p></div>').join(''):'<div class="empty">لم يتم إضافة قنوات بعد.</div>';
+}
+$('channelProvider').addEventListener('change',e=>{$('channelSecretRef').value=e.target.value==='whatsapp'?'QAFLA_WHATSAPP_ACCESS_TOKEN':e.target.value==='instagram'?'QAFLA_INSTAGRAM_ACCESS_TOKEN':'QAFLA_MESSENGER_ACCESS_TOKEN';});
+$('channelSecretRef').value='QAFLA_WHATSAPP_ACCESS_TOKEN';
+$('channelForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!canManage())return;const btn=e.submitter;btn.disabled=true;
+ try{const {error}=await db.from('channels').insert({tenant_id:state.tenantId,provider:$('channelProvider').value,external_account_id:$('channelAccountId').value.trim(),display_name:$('channelName').value.trim()||null,connection_status:'pending',credential_ref:$('channelSecretRef').value.trim(),metadata:{configured_from:'qafla_dashboard'}});if(error)throw error;$('channelForm').reset();$('channelSecretRef').value='QAFLA_WHATSAPP_ACCESS_TOKEN';showStatus('channelStatus','تم تسجيل القناة كقيد الربط. أضف السر في Supabase وأكمل إعداد Webhook في Meta.');await loadWorkspace();}catch(err){showStatus('channelStatus','تعذر إضافة القناة: '+err.message,true);}finally{btn.disabled=false;}
+});
+$('copyWebhook').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('webhookUrl').value);$('copyWebhook').textContent='تم النسخ';setTimeout(()=>$('copyWebhook').textContent='نسخ الرابط',1800);}catch(_){$('webhookUrl').select();document.execCommand('copy');}});
+function renderSettings(){
+ $('replyMode').value=state.settings?.reply_mode||'approve';$('aiEnabled').value=String(state.aiSettings?.enabled!==false);
+ $('settingsForm').querySelector('button[type=submit]').disabled=!canConfigure();
+}
+$('settingsForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!canConfigure())return;const btn=e.submitter;btn.disabled=true;
+ try{
+  const {error}=await db.from('tenant_settings').upsert({tenant_id:state.tenantId,reply_mode:$('replyMode').value},{onConflict:'tenant_id'});if(error)throw error;
+  const {error:aiError}=await db.from('ai_agent_settings').upsert({tenant_id:state.tenantId,enabled:$('aiEnabled').value==='true',operation_mode:'hybrid',updated_by:state.user.id,updated_at:new Date().toISOString()},{onConflict:'tenant_id'});if(aiError)throw aiError;
+  showStatus('settingsStatus','تم حفظ الإعدادات. وضع الموافقة البشرية هو الافتراضي والآمن.');await loadWorkspace();
+ }catch(err){showStatus('settingsStatus','تعذر حفظ الإعدادات: '+err.message,true);}
+ finally{btn.disabled=false;}
+});
+async function loadAiLog(){
+ const {data,error}=await db.from('ai_action_log').select('id,actor_type,action_type,summary,outcome,created_at').eq('tenant_id',state.tenantId).order('created_at',{ascending:false}).limit(30);
+ $('aiLog').innerHTML=error?'<div class="status error">'+esc(error.message)+'</div>':renderTable(data||[],[{label:'الحدث',value:r=>esc(r.summary)},{label:'النوع',value:r=>esc(r.action_type)},{label:'النتيجة',value:r=>esc(r.outcome)},{label:'التاريخ',value:r=>new Date(r.created_at).toLocaleString('ar-EG')}],'لا توجد أحداث ذكاء اصطناعي مسجلة بعد.');
+}
+async function loadExtras(){await loadAiLog();}
+async function refreshSection(section){
+ const map={inbox:loadInbox,customers:loadWorkspace,products:loadWorkspace,orders:loadWorkspace,leads:loadWorkspace,tasks:loadWorkspace,approvals:loadWorkspace,channels:loadWorkspace,settings:loadWorkspace};
+ if(map[section])await map[section]();
+}
+['Customers','Products','Orders','Leads','Tasks','Approvals','Channels','Settings'].forEach(x=>{const id='refresh'+x;if($(id))$(id).addEventListener('click',()=>refreshSection(x.toLowerCase()));});
+$('refreshCustomers').addEventListener('click',loadWorkspace);
+$('refreshProducts').addEventListener('click',loadWorkspace);
+$('refreshOrders').addEventListener('click',loadWorkspace);
+$('refreshLeads').addEventListener('click',loadWorkspace);
+$('refreshTasks').addEventListener('click',loadWorkspace);
+$('refreshApprovals').addEventListener('click',loadWorkspace);
+$('refreshChannels').addEventListener('click',loadWorkspace);
+$('refreshSettings').addEventListener('click',async()=>{await loadWorkspace();await loadExtras();});
+$('modalClose').addEventListener('click',()=>$('modalBackdrop').classList.remove('open'));
+$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))$('modalBackdrop').classList.remove('open');});
+const oldLoadWorkspace=loadWorkspace;
+const originalLoadWorkspace=loadWorkspace;
+const wrappedLoadWorkspace=async()=>{await originalLoadWorkspace();await loadExtras();};
+if(db){
+ const origSelectTenant=selectTenant;
+ window.addEventListener('beforeunload',()=>{if(realtime)db.removeChannel(realtime);});
+}
+})();
+</script>
+<script src="./maaref-pwa.js?v=20261212-3"></script>
+</body>
+</html>
