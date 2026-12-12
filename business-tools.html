@@ -16,6 +16,12 @@
 <h2>طلب مندوب عند جاهزية الطلب</h2>
 <p class="muted">عندما يصبح الطلب جاهزًا، أدخل بيانات الاستلام والتسليم واضغط «اطلب مندوب». ستبحث معارف تلقائيًا عن شركات التوصيل التي تغطي خط السير. لا تحتاج لاختيار شركة أو ضبط أي تعريفة؛ كل شركة تحدد أجرتها بنفسها.</p>
 <form id="externalDeliveryForm">
+<div class="notice" style="background:#fff7d6;border:1px solid #f0dc91">
+<strong>طلبات الطعام المقبولة من معارف</strong>
+<p class="muted">اختار طلبًا مقبولًا لتعبئة بيانات العميل والعنوان تلقائيًا وبشكل آمن. لن يظهر هنا إلا الطلب الذي وافق مطعمك على تنفيذه. أو اترك الاختيار فارغًا لطلب مندوب لطلب خارجي.</p>
+<div class="row"><select id="sourceFoodOrder" style="flex:1;min-width:180px"><option value="">طلب خارجي / إدخال يدوي</option></select><button class="btn light" type="button" id="refreshFoodOrders">تحديث الطلبات</button></div>
+<p id="foodOrderLoadStatus" class="muted">جارٍ تحميل الطلبات المقبولة...</p>
+</div>
 <div class="grid">
 <label class="field">اسم/رقم الطلب<input id="externalTitle" maxlength="150" required placeholder="مثال: طلب واتساب 125"></label>
 <label class="field">المدينة<input id="externalCity" maxlength="120" required></label>
@@ -93,11 +99,38 @@ async function chooseOrg(){
   $('#externalCity').value=o.city||'';
   if(o.account_type==='restaurant'){
     $('#dropoffCity').value=o.city||'';
-    await Promise.all([loadMenu(),renderExternalRouteMaps()]);
+    await Promise.all([loadMenu(),renderExternalRouteMaps(),loadRestaurantFoodOrders()]);
   }else{
     await Promise.all([loadAreas(),loadDeliveryPricing()]);
   }
 }
+let restaurantFoodOrders=[];
+async function loadRestaurantFoodOrders(){
+ if(!current||current.organizations.account_type!=='restaurant')return;
+ const select=$('#sourceFoodOrder'),status=$('#foodOrderLoadStatus');
+ if(!select||!status)return;
+ status.textContent='جارٍ تحميل طلبات الطعام المقبولة...';
+ const {data,error}=await db.rpc('list_restaurant_ready_food_orders',{p_restaurant_organization_id:current.organization_id});
+ if(error){status.textContent='تعذر تحميل الطلبات المقبولة: '+error.message;restaurantFoodOrders=[];select.innerHTML='<option value="">طلب خارجي / إدخال يدوي</option>';return;}
+ restaurantFoodOrders=data||[];
+ select.innerHTML='<option value="">طلب خارجي / إدخال يدوي</option>'+restaurantFoodOrders.map(x=>'<option value="'+esc(x.request_id)+'">'+esc(x.request_title)+' — '+esc(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</option>').join('');
+ status.textContent=restaurantFoodOrders.length?'متاح '+restaurantFoodOrders.length+' طلب مقبول لم يطلب المطعم له مندوبًا بعد.':'لا توجد طلبات مقبولة تنتظر طلب مندوب حاليًا.';
+}
+$('#refreshFoodOrders')?.addEventListener('click',loadRestaurantFoodOrders);
+$('#sourceFoodOrder')?.addEventListener('change',()=>{
+ const row=restaurantFoodOrders.find(x=>x.request_id===$('#sourceFoodOrder').value);
+ if(!row)return;
+ $('#externalTitle').value=row.request_title;
+ $('#externalCity').value=current?.organizations.city||row.restaurant_city||'';
+ $('#dropoffCity').value=row.restaurant_city||current?.organizations.city||'';
+ $('#dropName').value=row.contact_name||'';
+ $('#dropPhone').value=row.contact_phone||'';
+ $('#dropAddress').value=row.dropoff_address||'';
+ $('#dropLat').value=row.dropoff_latitude??'';
+ $('#dropLng').value=row.dropoff_longitude??'';
+ $('#externalNotes').value='توصيل مرتبط بطلب طعام داخل معارف.';
+ $('#externalDeliveryStatus').textContent='تم تعبئة بيانات العميل من الطلب المقبول. راجع عنوان الاستلام وحدد موقع المطعم وموعد الجاهزية ثم اطلب المندوب.';
+});
 async function loadMenu(){const {data,error}=await db.from('restaurant_menu_items').select('*').eq('organization_id',current.organization_id).order('display_order').order('created_at',{ascending:false});if(error){$('#menuList').textContent='تعذر تحميل القائمة: '+error.message;return;}$('#menuList').innerHTML=(data||[]).map(x=>{const opts=Array.isArray(x.price_options)?x.price_options:[],extras=Array.isArray(x.addons)?x.addons:[];return '<article class="item"><strong>'+esc(x.name)+'</strong> — '+Number(x.price_egp).toFixed(2)+' جنيه <span class="muted">('+esc(x.category)+') '+(x.is_available?'متاح':'غير متاح')+'</span><p>'+esc(x.description)+'</p>'+(opts.length?'<p class="muted">الأسعار: '+opts.map(o=>esc(o.name)+' '+Number(o.price).toFixed(2)+' جنيه').join(' · ')+'</p>':'')+(extras.length?'<p class="muted">الإضافات: '+extras.map(a=>esc(typeof a==='string'?a:a.name)+' '+(typeof a==='string'?'':Number(a.price||0)+' جنيه')).join(' · ')+'</p>':'')+'<div class="row"><button class="btn light" data-edit-menu="'+esc(x.id)+'">تعديل</button><button class="btn light" data-toggle-menu="'+esc(x.id)+'" data-available="'+x.is_available+'">'+(x.is_available?'إيقاف مؤقت':'إتاحة')+'</button><button class="btn danger" data-delete-menu="'+esc(x.id)+'">حذف</button></div></article>';}).join('')||'<p class="muted">لم تضف أصنافًا بعد.</p>';window.menuRows=data||[];}
 function resetMenu(){$('#menuId').value='';$('#menuForm').reset();$('#menuCategory').value='عام';$('#menuAddons').value='';$('#menuPriceOptions').value='';$('#menuSave').textContent='حفظ الصنف';}
 function parsePricedLines(raw){const digits=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));return raw.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const i=line.lastIndexOf(':');if(i<1)throw new Error('اكتب كل سطر بالشكل: الاسم: السعر');const name=line.slice(0,i).trim(),price=Number(digits(line.slice(i+1).trim()).replace(/٫/g,'.'));if(!name||!Number.isFinite(price)||price<0)throw new Error('راجع اسم وسعر كل اختيار أو إضافة.');return {name,price};}).slice(0,30);}
@@ -126,7 +159,18 @@ $('#externalDeliveryForm').addEventListener('submit',async e=>{
    p_dropoff_longitude:dropoff.lng,p_notes:$('#externalNotes').value.trim()||null,
    p_dropoff_city:$('#dropoffCity').value.trim()
   };
-  const {data,error}=await db.rpc('create_external_delivery_request',args);
+  const sourceFoodOrderId=$('#sourceFoodOrder').value;
+  const {data,error}=sourceFoodOrderId
+   ?await db.rpc('create_restaurant_food_order_delivery_request',{
+      p_restaurant_organization_id:current.organization_id,
+      p_food_order_request_id:sourceFoodOrderId,
+      p_title:$('#externalTitle').value.trim(),
+      p_pickup_address:$('#pickupAddress').value.trim(),
+      p_pickup_latitude:pickup.lat,p_pickup_longitude:pickup.lng,
+      p_ready_at:ready,p_dropoff_city:$('#dropoffCity').value.trim(),
+      p_notes:$('#externalNotes').value.trim()||null
+    })
+   :await db.rpc('create_external_delivery_request',args);
   if(error)throw error;
   if(!data)throw new Error('لم ترجع قاعدة البيانات رقم طلب المندوب.');
   createdId=data;
@@ -144,6 +188,7 @@ $('#externalDeliveryForm').addEventListener('submit',async e=>{
    note.textContent='تم إنشاء طلب المندوب رقم '+createdId+'، لكن تعذر تحميل حالة الشركات: '+(statusError.message||'خطأ اتصال')+'. لا تنشئ الطلب مرة أخرى؛ حدّث الصفحة أو راجع الطلب من لوحة الإدارة.';
   }
   e.currentTarget.reset();$('#externalCity').value=current.organizations.city||'';$('#dropoffCity').value=current.organizations.city||'';
+  await loadRestaurantFoodOrders();
  }catch(error){
   note.textContent=createdId?'تم إنشاء طلب المندوب رقم '+createdId+'، لكن حدث خطأ بعد الإنشاء. لا تعِد إرسال الطلب. التفاصيل: '+(error.message||'خطأ غير معروف'):'لم يتم إنشاء طلب المندوب: '+(error.message||'خطأ غير معروف')+' — بيانات النموذج ما زالت محفوظة.';
  }finally{
