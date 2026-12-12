@@ -385,7 +385,7 @@ footer{color:#819087}
 
 </details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div></section>
 </details><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
-<div id="platformAdRequestList" class="cards" aria-label="إعلانات الطلبات"></div><form id="requestForm" class="formgrid" novalidate onsubmit="return false;">
+<div id="platformAdRequestList" class="cards" aria-label="إعلانات الطلبات"></div><form id="requestForm" class="formgrid" novalidate>
 <div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="food_order">طلب وجبة من مطعم</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
 <div class="field"><label>المنطقة / المدينة</label><input id="requestCity" required placeholder="مثال: حدائق أكتوبر"></div>
 <div class="field"><label>الحي / المنطقة الفرعية (مهم للتوصيل) — اختياري</label><input id="requestDistrict" maxlength="120" placeholder="مثال: الحي السابع أو شارع..."></div>
@@ -444,6 +444,16 @@ const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=s=>document.querySelector(s);
+// Bind the primary publish action immediately, before the rest of the page initializes.
+document.addEventListener('click',function(event){
+ const button=event.target?.closest?.('#requestForm button[type="submit"]');
+ if(!button)return;
+ event.preventDefault();
+ const form=button.form||button.closest('form');
+ if(form&&typeof handleCustomerRequestSubmit==='function'){
+  handleCustomerRequestSubmit({preventDefault:function(){},currentTarget:form,target:form,submitter:button});
+ }
+},true);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let marketplacePromotionsCache=[];
@@ -688,11 +698,9 @@ function fillCurrentLocation(latId,lngId){
 }
 $('#deliveryUseLocation').addEventListener('click',()=>fillCurrentLocation('deliveryLatitude','deliveryLongitude'));
 $('#deliveryUsePickupLocation').addEventListener('click',()=>fillCurrentLocation('deliveryPickupLatitude','deliveryPickupLongitude'));
-// Capture submit before browser navigation: the request form must never reload the page.
-document.addEventListener('submit',event=>{
- if(event.target?.id==='requestForm')event.preventDefault();
-},true);
-$('#requestForm').addEventListener('submit',async e=>{
+// Request publishing has an early delegated click fallback, so the action remains reachable
+// even if a later page initializer fails before the form-level listener is attached.
+async function handleCustomerRequestSubmit(e){
  e.preventDefault();const status=$('#requestStatus'),form=e.currentTarget;
  if(customerRequestSubmitting)return;
  if(!db){status.textContent='الاتصال السحابي غير متاح. تحقق من الإنترنت وحاول مرة أخرى.';return;}
@@ -762,7 +770,8 @@ $('#requestForm').addEventListener('submit',async e=>{
   await Promise.all([loadCustomerReport(),loadCustomerOffers()]);
  }catch(err){console.error('Customer request submission failed:',err);status.textContent='لم يتم نشر الطلب: '+(err?.message||String(err))+' — لم يتم تسجيل خروجك، وبيانات النموذج ما زالت محفوظة.';}
  finally{customerRequestSubmitting=false;if(submitButton){submitButton.disabled=false;submitButton.textContent='انشر طلبي';}}
-});
+}
+$('#requestForm').addEventListener('submit',handleCustomerRequestSubmit);
 
 let restaurantTypeFilter='all';
 let restaurantMenuCache=[];
