@@ -690,9 +690,18 @@ $('#requestForm').addEventListener('submit',async e=>{
  try{
   const {data:sessionState,error:sessionError}=await db.auth.getSession();
   if(sessionError)throw new Error('تعذر التحقق من جلسة الدخول: '+sessionError.message);
-  let activeUser=sessionState?.session?.user||null;
-  if(!activeUser){const {data:verified,error:verifyError}=await db.auth.getUser();if(!verifyError)activeUser=verified?.user||null;}
-  if(!activeUser){user=null;renderCustomerAuthState(null);status.textContent='جلسة الدخول غير متاحة حاليًا. سجّل الدخول مرة أخرى؛ تفاصيل طلبك لم تُحذف.';$('#account').scrollIntoView({behavior:'smooth'});return;}
+  let activeUser=sessionState?.session?.user||null,authCheckError=null;
+  if(!activeUser){const {data:verified,error:verifyError}=await db.auth.getUser();if(!verifyError)activeUser=verified?.user||null;else authCheckError=verifyError;}
+  if(!activeUser&&authCheckError&&/refresh|expired|jwt/i.test(String(authCheckError.message||authCheckError))){
+   const {data:refreshed,error:refreshError}=await db.auth.refreshSession();
+   if(!refreshError)activeUser=refreshed?.session?.user||null;else authCheckError=refreshError;
+  }
+  if(!activeUser){
+   // A temporary auth lookup failure must never clear a valid-looking customer session.
+   if(user?.id){status.textContent='تعذر التحقق من جلسة الدخول مؤقتًا. لم يتم تسجيل خروجك؛ تحقق من الاتصال ثم اضغط نشر مرة أخرى.';return;}
+   status.textContent='لم أتمكن من التحقق من جلسة الدخول. افتح حسابك وسجّل الدخول ثم أعد المحاولة؛ لم يتم حذف بيانات الطلب.';
+   $('#account').scrollIntoView({behavior:'smooth'});return;
+  }
   if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
   const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();status.textContent='جارٍ نشر طلبك...';
   const orgId=await ensureCustomerOrg();
