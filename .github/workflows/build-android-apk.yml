@@ -108,7 +108,7 @@ jobs:
           {indent}            storeType "pkcs12"
           {indent}            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
           {indent}            keyAlias System.getenv("ANDROID_KEY_ALIAS")
-          {indent}            keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+          {indent}            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
           {indent}        }}
           {indent}    }}
           {indent}    buildTypes {{
