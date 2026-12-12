@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -51,7 +51,7 @@ jobs:
           test -s www/maaref-delivery-routing.js
           cp www/app.html www/index.html
           echo "Bundled files:"
-          find www -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+          find www -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
           npx cap add android
           npx cap sync android
 
@@ -61,17 +61,74 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Verify APK output
+      - name: Verify debug APK
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           ls -lh "$APK"
           sha256sum "$APK"
 
-      - name: Upload installable APK
+      - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: maaref-android-apk
+          name: maaref-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Configure Android release signing
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/maaref-release.keystore
+          test -s android/app/maaref-release.keystore
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs {" in s:
+              raise SystemExit("Signing config already exists; refusing to patch twice.")
+          marker = "    buildTypes {"
+          if marker not in s:
+              raise SystemExit("Could not locate Android buildTypes block.")
+          s = s.replace(marker, """    signingConfigs {
+                  release {
+                      storeFile file("maaref-release.keystore")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+
+          """ + marker, 1)
+          release_marker = "        release {"
+          if release_marker not in s:
+              raise SystemExit("Could not locate release build type.")
+          s = s.replace(release_marker, release_marker + "\\n            signingConfig signingConfigs.release", 1)
+          p.write_text(s)
+          PY
+
+      - name: Build signed release APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          cd android
+          ./gradlew assembleRelease
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          apksigner verify --verbose "$APK"
+          sha256sum "$APK"
+
+      - name: Publish stable Android release download
+        if: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maaref-android-v1.0.${{ github.run_number }}
+          name: Maaref Android v1.0.${{ github.run_number }}
+          files: android/app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: true
