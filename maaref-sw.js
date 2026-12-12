@@ -1,11 +1,11 @@
-const CACHE_NAME='maaref-shell-v1';
+const CACHE_NAME='maaref-shell-v2';
 const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./maaref.webmanifest','./maaref-icon.svg'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'}))).catch(()=>{})).then(()=>self.skipWaiting()));});
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>Promise.all(SHELL.map(path=>cache.add(new URL(path,self.registration.scope).href).catch(()=>null)))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('maaref-shell-')&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{
  const req=event.request;if(req.method!=='GET')return;
  const url=new URL(req.url);if(url.origin!==self.location.origin)return;
- if(req.mode==='navigate'){event.respondWith(fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(req,copy));}return response;}).catch(async()=>await caches.match(req)||await caches.match('./customer.html')||Response.error()));return;}
+ if(req.mode==='navigate'){event.respondWith(fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(req,copy));}return response;}).catch(async()=>await caches.match(req,{ignoreSearch:true})||await caches.match('./app.html')||await caches.match('./customer.html')||Response.error()));return;}
  if(/\.(?:css|js|webmanifest|svg|png|jpg|jpeg|webp)$/i.test(url.pathname)){event.respondWith(caches.match(req).then(cached=>{const fresh=fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(req,copy));}return response;}).catch(()=>cached);return cached||fresh;}));}
 });
 self.addEventListener('push',event=>{
