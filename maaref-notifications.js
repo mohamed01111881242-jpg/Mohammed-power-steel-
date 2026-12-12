@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const client=typeof db!=='undefined'?db:null;
+const client=typeof db!=='undefined'?db:(window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB||null);
 if(!client||!document.body)return;
 const css=`
 #mn-root{position:relative;z-index:10020;top:auto;left:auto;margin-inline-start:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
