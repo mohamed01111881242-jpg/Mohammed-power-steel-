@@ -21,6 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_B64URL_1: ${{ secrets.ANDROID_KEYSTORE_B64URL_1 }}
+      ANDROID_KEYSTORE_B64URL_2: ${{ secrets.ANDROID_KEYSTORE_B64URL_2 }}
+      ANDROID_KEYSTORE_B64URL_3: ${{ secrets.ANDROID_KEYSTORE_B64URL_3 }}
+      ANDROID_KEYSTORE_B64URL_4: ${{ secrets.ANDROID_KEYSTORE_B64URL_4 }}
+      ANDROID_KEYSTORE_B64URL_5: ${{ secrets.ANDROID_KEYSTORE_B64URL_5 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -85,7 +90,19 @@ jobs:
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         run: |
           set -euo pipefail
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/maaref-release.keystore
+          if [[ -n "$ANDROID_KEYSTORE_B64URL_1$ANDROID_KEYSTORE_B64URL_2$ANDROID_KEYSTORE_B64URL_3$ANDROID_KEYSTORE_B64URL_4$ANDROID_KEYSTORE_B64URL_5" ]]; then
+            B64URL="$ANDROID_KEYSTORE_B64URL_1$ANDROID_KEYSTORE_B64URL_2$ANDROID_KEYSTORE_B64URL_3$ANDROID_KEYSTORE_B64URL_4$ANDROID_KEYSTORE_B64URL_5"
+            B64="$(printf '%s' "$B64URL" | tr '_-' '/+')"
+            case $((${#B64} % 4)) in
+              0) ;;
+              2) B64="${B64}==" ;;
+              3) B64="${B64}=" ;;
+              *) echo "Invalid URL-safe Base64 length."; exit 1 ;;
+            esac
+            printf '%s' "$B64" | base64 --decode > android/app/maaref-release.keystore
+          else
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/maaref-release.keystore
+          fi
           test -s android/app/maaref-release.keystore
           keytool -list -v -keystore android/app/maaref-release.keystore -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
           python3 - <<'PY'
