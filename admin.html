@@ -383,7 +383,7 @@ footer{color:#819087}
 <section class="page" id="platformAds">
 <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · AD CAMPAIGNS</div><div class="exec-title">مركز الحملات الإعلانية</div><p class="exec-sub">إنشاء حملات للمنصة وتحديد القسم والفئة والمنطقة ومواضع الظهور ومتابعة النتائج.</p><div class="exec-actions"><button type="button" id="platformAdsRefresh">تحديث الحملات</button><button type="button" id="platformAdNew">＋ حملة جديدة</button></div></div>
 <div class="exec-metrics" id="platformAdMetrics"></div>
-<div class="notice">هذا المركز لإعلانات معارف المركزية، وهو منفصل عن مراجعة إعلانات الأنشطة. الميزانيات للتخطيط فقط ولا يوجد تحصيل إلكتروني تلقائي.</div>
+<div class="notice">هذا المركز لإعلانات معارف المركزية، وهو منفصل عن مراجعة إعلانات الأنشطة. يمكنك عرض بانر رئيسي في الصفحة الرئيسية أو إعلان داخل القسم والفئة. يفضّل أن تكون صورة البانر عريضة بنسبة 16:5، وصورة إعلان القسم 16:9. الميزانيات للتخطيط فقط ولا يوجد تحصيل إلكتروني تلقائي.</div>
 <div class="card" id="platformAdEditor"><div class="section-head"><h3 id="platformAdEditorTitle">إنشاء حملة</h3><button type="button" class="btn-light" id="platformAdCancel">إلغاء</button></div>
 <form id="platformAdForm" class="formgrid">
 <input type="hidden" name="id">
@@ -393,9 +393,9 @@ footer{color:#819087}
 <div class="field"><label>رابط الصورة https</label><input name="image_url" type="url"></div>
 <div class="field"><label>رابط الفيديو https</label><input name="video_url" type="url"></div>
 <div class="field"><label>القسم المستهدف</label><select name="target_section"><option value="all">كل المنصة</option><option value="homepage">الرئيسية</option><option value="marketplace">السوق والعروض</option><option value="sectors">الأقسام ومقدمو الخدمات</option><option value="restaurantCatalog">المطاعم والوجبات</option><option value="request">الطلبات</option></select></div>
-<div class="field"><label>الفئة (اختياري)</label><input name="target_category" placeholder="مثال: workshop أو restaurant"></div>
+<div class="field"><label>الفئة (اختياري)</label><input name="target_category" list="platformAdCategorySuggestions" placeholder="اختر أو اكتب فئة النشاط"><datalist id="platformAdCategorySuggestions"><option value="restaurant">مطاعم</option><option value="company">شركات</option><option value="workshop">ورش</option><option value="professional">مهنيون</option><option value="factory">مصانع</option><option value="supplier">موردون</option><option value="contractor">مقاولون</option><option value="delivery_company">شركات توصيل</option><option value="bus">باصات ونقل</option></datalist><small class="muted">اتركه فارغًا لعرض الإعلان لكل الفئات داخل القسم.</small></div>
 <div class="field"><label>المدينة / المنطقة (اختياري)</label><input name="target_city" placeholder="مثال: العبور"></div>
-<div class="field"><label>موضع الظهور</label><select name="placement"><option value="all">كل المواضع</option><option value="homepage">الرئيسية</option><option value="section">داخل القسم</option><option value="category">داخل الفئة</option></select></div>
+<div class="field"><label>موضع الظهور</label><select name="placement"><option value="all">كل المواضع</option><option value="homepage">بانر رئيسي في الصفحة الرئيسية</option><option value="section">بانر / إعلان داخل القسم</option><option value="category">إعلان داخل الفئة المستهدفة</option></select></div>
 <div class="field"><label>نص الزر</label><input name="cta_label" maxlength="40" value="اعرف المزيد"></div>
 <div class="field"><label>رابط الزر</label><input name="cta_url" placeholder="#request أو https://..."></div>
 <div class="field"><label>بداية الحملة</label><input name="starts_at" type="datetime-local" required></div>
