@@ -307,6 +307,19 @@ footer{color:#819087}
 .customer-sidebar{box-shadow:12px 0 35px rgba(16,47,36,.08)}
 @media(max-width:700px){.hero{border-radius:20px;padding:23px 19px}.cards{gap:12px}.section{margin-top:24px}}
 
+
+/* Customer storefront organization: keep secondary areas tucked away until requested */
+.customer-fold{margin:13px 0;border:1px solid #dfe9e2;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(18,59,44,.045);overflow:hidden}
+.customer-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:15px 17px;color:#183b2b;font-size:14px;font-weight:800}
+.customer-fold>summary::-webkit-details-marker{display:none}
+.customer-fold>summary span{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;background:#edf5ef;color:#176b4a;font-size:17px;transition:transform .18s ease}
+.customer-fold[open]>summary{border-bottom:1px solid #e7eee9;background:#f8fbf9}
+.customer-fold[open]>summary span{transform:rotate(45deg)}
+.customer-fold>.section{margin:0;padding:15px 16px 17px;scroll-margin-top:110px}
+.customer-fold>.section>.section-heading:first-child,.customer-fold>.section>h2:first-child{display:none}
+.customer-fold>.section>.muted:first-of-type{margin-top:0}
+.customer-fold:focus-within{border-color:#b9d5c3}
+@media(max-width:760px){.customer-fold{margin:10px 0;border-radius:14px}.customer-fold>summary{padding:13px 14px;font-size:13px}.customer-fold>.section{padding:12px 11px 14px}}
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -326,16 +339,16 @@ footer{color:#819087}
 </aside>
 <div class="customer-content">
 <section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">منصة واحدة… اختيارات أكتر</span><h1>كل اللي تحتاجه،<br><em>تلاقيه في معارف.</em></h1><p>اكتشف عروض الأنشطة والمنتجات والوجبات، أو اطلب خدمة واستقبل عروضًا من مقدمي الخدمة في منطقتك.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#marketPromotions">اكتشف العروض <b>←</b></a><a href="#request">اطلب خدمة الآن <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section><div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="#sectors">🧭 كل الأقسام<span>اختر النشاط الذي تبحث عنه</span></a><a href="#request">🛠️ اطلب خدمة<span>انشر طلبك واستقبل عروضًا</span></a></div><div id="platformAdHomeList" class="cards" aria-label="إعلانات معارف"></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="platformAdMarketplaceList" class="cards" aria-label="إعلانات السوق"></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
-<section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
+<details class="customer-fold"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
 
-<section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
-<section class="section" id="restaurantCatalog">
+</details><section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
+<details class="customer-fold"><summary>🍽️ المطاعم والوجبات<span aria-hidden="true">＋</span></summary><section class="section" id="restaurantCatalog">
 <h2>🛍️ المنتجات والوجبات المتاحة</h2>
 <p class="muted">تصفّح الأصناف المتاحة حاليًا من المطاعم، اختار الإضافات والكمية، ثم أضفها لطلبك. كتالوج المنتجات العامة للموردين سيظهر عند تفعيل نشر المنتجات لهم.</p>
 <div id="platformAdRestaurantList" class="cards" aria-label="إعلانات المطاعم"></div><div id="cuisineFilters" class="sectors"></div>
 <p id="restaurantCartStatus" class="muted">سلة الطعام فارغة.</p>
 <div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل قوائم المطاعم...</div></div>
-</section><section class="section" id="sectors"><h2>تدور على إيه النهارده؟</h2><div class="sectors" id="sectorButtons">
+</section></details><section class="section" id="sectors"><h2>تدور على إيه النهارده؟</h2><div class="sectors" id="sectorButtons">
 <div class="sector active" data-sector="all"><span>✨</span><strong>كل الخدمات</strong><small class="muted">كل القطاعات</small></div>
 <div class="sector" data-sector="professional"><span>🧰</span><strong>صنايعي / مهني</strong><small class="muted">تنفيذ وصيانة</small></div>
 <div class="sector" data-sector="workshop"><span>🔧</span><strong>ورشة</strong><small class="muted">تصنيع وتجهيز</small></div>
@@ -346,10 +359,10 @@ footer{color:#819087}
 <div class="sector" data-sector="factory"><span>🏭</span><strong>مصنع</strong><small class="muted">إنتاج بالجملة</small></div>
 <div class="sector" data-sector="contractor"><span>👷</span><strong>مقاول</strong><small class="muted">تنفيذ مشروعات</small></div>
 </div></section>
-<section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
+<details class="customer-fold"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
-<section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div></section>
-<section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
+</details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div></section>
+</details><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
 <div id="platformAdRequestList" class="cards" aria-label="إعلانات الطلبات"></div><form id="requestForm" class="formgrid">
 <div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="food_order">طلب وجبة من مطعم</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
 <div class="field"><label>المنطقة / المدينة</label><input id="requestCity" required placeholder="مثال: حدائق أكتوبر"></div>
@@ -380,9 +393,9 @@ footer{color:#819087}
 <div class="field full"><button type="submit">انشر طلبي</button></div>
 </form><div class="notice">لن يتم نشر الطلب قبل تسجيل الدخول. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted"></div>
 </div></section>
-<section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
-<section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
-<dialog id="customerDeliveryRatingDialog" style="width:min(92vw,440px);border:0;border-radius:18px;padding:20px;box-shadow:0 18px 55px #0004">
+<details class="customer-fold"><summary>👤 حسابي وتسجيل الدخول<span aria-hidden="true">＋</span></summary><section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
+</details><details class="customer-fold"><summary>🛡️ الثقة والأمان<span aria-hidden="true">＋</span></summary><section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
+</details><dialog id="customerDeliveryRatingDialog" style="width:min(92vw,440px);border:0;border-radius:18px;padding:20px;box-shadow:0 18px 55px #0004">
  <form id="customerDeliveryRatingForm">
   <h3>قيّم تجربة التوصيل</h3><p class="muted">رأيك يساعدنا في تحسين الخدمة وتقدير المندوبين الملتزمين.</p>
   <label class="field">تقييمك<select id="customerDeliveryRating" required><option value="5">⭐⭐⭐⭐⭐ ممتاز</option><option value="4">⭐⭐⭐⭐ جيد جدًا</option><option value="3">⭐⭐⭐ جيد</option><option value="2">⭐⭐ ضعيف</option><option value="1">⭐ سيئ</option></select></label>
@@ -778,4 +791,17 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
 <script>window.MAAREF_TEMP_DB=db;</script>
 <script src="./maaref-temp-courier.js?v=20261204-10"></script>
 <script src="./maaref-pwa.js?v=20261212-2"></script>
+
+<script>
+// Open the relevant compact section before following in-page navigation.
+document.addEventListener('click',function(event){
+ const link=event.target.closest('a[href^="#"]');
+ if(!link)return;
+ const hash=link.getAttribute('href');
+ if(!hash||hash==="#")return;
+ let target=null;try{target=document.getElementById(decodeURIComponent(hash.slice(1)));}catch(_){return;}
+ const fold=target?.closest('details.customer-fold');
+ if(fold)fold.open=true;
+});
+</script>
 </body></html>
