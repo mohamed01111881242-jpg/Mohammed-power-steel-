@@ -461,6 +461,7 @@ body.customer-section-mode .footer,body.customer-section-mode .market-bottom-nav
 <details class="customer-fold"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
 
 </details><section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
+<section class="section" id="customerNegotiations"><h2>💬 التفاوض والاتفاقات</h2><p class="muted">ناقش تفاصيل العرض مع مقدم الخدمة والمفاوض الذكي. لا يصبح الاتفاق نهائيًا إلا بعد موافقة الطرفين على الشروط.</p><div id="customerNegotiationsList" class="cards"><div class="empty">سجّل الدخول لمتابعة محادثات التفاوض.</div></div></section>
 <details class="customer-fold"><summary>🍽️ المطاعم والوجبات<span aria-hidden="true">＋</span></summary><section class="section" id="restaurantCatalog">
 <h2>🛍️ المنتجات والوجبات المتاحة</h2>
 <p class="muted">تصفّح الأصناف المتاحة حاليًا من المطاعم، اختار الإضافات والكمية، ثم أضفها لطلبك. كتالوج المنتجات العامة للموردين سيظهر عند تفعيل نشر المنتجات لهم.</p>
@@ -658,7 +659,55 @@ async function loadCustomerOffers(){
   host.innerHTML=rows.length?rows.map(o=>{const stateLabels={submitted:'عرض جديد — بانتظار قرارك',accepted:'وافقت على العرض',rejected:'رفضت العرض',withdrawn:'سحب مقدم الخدمة العرض'};const canDecide=o.status==='submitted'&&o.service_requests?.status==='open';return '<article class="card"><span class="pill">'+esc(stateLabels[o.status]||o.status||'عرض جديد')+'</span><h3>'+esc(o.service_requests?.title||'طلب خدمة')+'</h3><strong>'+esc(o.organizations?.name||'مقدم خدمة')+'</strong><p class="muted">📍 '+esc(o.organizations?.city||'')+' · '+(o.estimated_days?('مدة التنفيذ: '+o.estimated_days+' يوم'):'المدة حسب الاتفاق')+'</p><p>'+esc(o.details||'')+'</p><div class="actions"><strong>'+Number(o.price||0).toLocaleString('ar-EG')+' جنيه</strong></div>'+(canDecide?'<div class="actions offer-decision-actions"><button type="button" data-offer-decision="accepted" data-offer-id="'+esc(o.id)+'">موافقة على العرض</button><button type="button" class="light" data-offer-decision="rejected" data-offer-id="'+esc(o.id)+'">رفض العرض</button></div>':o.status==='submitted'?'<p class="muted">الطلب لم يعد مفتوحًا؛ لا يمكن اتخاذ قرار على هذا العرض.</p>':o.status==='accepted'?'<p class="notice">تم قبول هذا العرض، وأُغلقت العروض الأخرى على نفس الطلب.</p>':'')+'</article>';}).join(''):'<div class="empty">لا توجد عروض على طلباتك حتى الآن. انشر طلبًا وسيظهر أي عرض جديد هنا.</div>';
  }catch(e){host.innerHTML='<div class="empty">تعذر تحميل العروض الآن: '+esc(e.message||'حاول مرة أخرى')+'</div>';}
 }
-$('#customerOffersList').addEventListener('click',async e=>{const button=e.target.closest('[data-offer-decision]');if(!button)return;const offerId=button.dataset.offerId,decision=button.dataset.offerDecision;if(!offerId||!['accepted','rejected'].includes(decision))return;const verb=decision==='accepted'?'الموافقة على العرض':'رفض العرض';if(!confirm('هل أنت متأكد من '+verb+'؟'+(decision==='accepted'?' عند الموافقة سيتم رفض بقية العروض على نفس الطلب تلقائيًا.':'')))return;button.disabled=true;button.textContent='جارٍ التنفيذ...';const {error}=await db.rpc('respond_to_offer',{p_offer_id:offerId,p_decision:decision});if(error){alert('لم يتم تنفيذ القرار: '+error.message);button.disabled=false;button.textContent=decision==='accepted'?'موافقة على العرض':'رفض العرض';return;}alert(decision==='accepted'?'تم قبول العرض بنجاح.':'تم رفض العرض.');await loadCustomerOffers();await loadCustomerReport();});
+$('#customerOffersList').addEventListener('click',async e=>{const button=e.target.closest('[data-offer-decision]');if(!button)return;const offerId=button.dataset.offerId,decision=button.dataset.offerDecision;if(!offerId||!['accepted','rejected'].includes(decision))return;const verb=decision==='accepted'?'الموافقة على العرض':'رفض العرض';if(!confirm('هل أنت متأكد من '+verb+'؟'+(decision==='accepted'?' عند الموافقة سيتم رفض بقية العروض على نفس الطلب تلقائيًا.':'')))return;button.disabled=true;button.textContent='جارٍ التنفيذ...';const {error}=await db.rpc('respond_to_offer',{p_offer_id:offerId,p_decision:decision});if(error){alert('لم يتم تنفيذ القرار: '+error.message);button.disabled=false;button.textContent=decision==='accepted'?'موافقة على العرض':'رفض العرض';return;}alert(decision==='accepted'?'تم قبول العرض بنجاح.':'تم رفض العرض.');await loadCustomerOffers();await loadCustomerReport();await loadCustomerNegotiations();});
+
+async function loadCustomerNegotiations(){
+ const host=$('#customerNegotiationsList');if(!host)return;
+ if(!user||!db){host.innerHTML='<div class="empty">سجّل الدخول لمتابعة محادثات التفاوض.</div>';return;}
+ host.innerHTML='<div class="empty">جارٍ تحميل محادثاتك...</div>';
+ try{
+  const orgId=customerOrgId||await ensureCustomerOrg();
+  const {data:sessions,error}=await db.from('negotiation_sessions').select('id,request_id,offer_id,provider_organization_id,status,updated_at').eq('customer_organization_id',orgId).order('updated_at',{ascending:false}).limit(30);
+  if(error)throw error;
+  if(!sessions?.length){host.innerHTML='<div class="empty">لا توجد مفاوضات بعد. عندما يصلك عرض سعر ستظهر محادثته هنا.</div>';return;}
+  const sessionIds=sessions.map(x=>x.id),requestIds=[...new Set(sessions.map(x=>x.request_id))],providerIds=[...new Set(sessions.map(x=>x.provider_organization_id))];
+  const [messagesResult,agreementsResult,requestsResult,providersResult]=await Promise.all([
+   db.from('negotiation_messages').select('id,session_id,sender_type,sender_user_id,audience,body,created_at').in('session_id',sessionIds).or('audience.eq.both,audience.eq.customer_only,sender_user_id.eq.'+user.id).order('created_at',{ascending:true}),
+   db.from('deal_agreements').select('id,session_id,final_terms,status').in('session_id',sessionIds),
+   db.from('service_requests').select('id,title,city').in('id',requestIds),
+   db.from('organizations').select('id,name').in('id',providerIds)
+  ]);
+  for(const result of [messagesResult,agreementsResult,requestsResult,providersResult])if(result.error)throw result.error;
+  const messages=messagesResult.data||[],agreements=agreementsResult.data||[],requests=requestsResult.data||[],providers=providersResult.data||[];
+  host.innerHTML=sessions.map(session=>{
+   const request=requests.find(x=>x.id===session.request_id),provider=providers.find(x=>x.id===session.provider_organization_id),agreement=agreements.find(x=>x.session_id===session.id);
+   const thread=messages.filter(x=>x.session_id===session.id);
+   const messageHtml=thread.map(m=>'<article class="notice"><strong>'+esc(m.sender_type==='customer'?'أنت':m.sender_type==='provider'?'مقدم الخدمة':m.sender_type==='ai'?'المفاوض الذكي':'النظام')+'</strong><p>'+esc(m.body)+'</p><small class="muted">'+(m.audience==='both'?'مشاركة مع الطرفين':'رسالة خاصة بك')+'</small></article>').join('')||'<p class="muted">ابدأ المحادثة برسالة توضّح استفسارك عن العرض.</p>';
+   const agreementHtml=agreement?'<article class="notice"><strong>الشروط النهائية</strong><pre style="white-space:pre-wrap;font-family:inherit">'+esc(JSON.stringify(agreement.final_terms,null,2))+'</pre><p>حالة الاتفاق: '+esc(agreement.status)+'</p>'+(agreement.status==='proposed'||agreement.status==='partially_approved'?'<button type="button" class="light" data-customer-neg-approve="'+esc(agreement.id)+'">أوافق على الشروط النهائية</button>':'')+'</article>':'';
+   const closed=['agreed','cancelled','human_review'].includes(session.status);
+   const form=closed?'':'<form data-customer-neg-form="'+esc(session.id)+'" class="formgrid"><div class="field full"><label>رسالتك للمفاوض الذكي</label><textarea name="message" required maxlength="4000" placeholder="اكتب سؤالك أو التعديل الذي تريده في السعر أو المواصفات أو المدة"></textarea><label class="muted"><input type="checkbox" name="share" value="yes"> أسمح بمشاركة الرسالة والرد مع مقدم الخدمة</label></div><div class="field full"><button type="submit">إرسال للمفاوض الذكي</button><p class="muted" data-customer-neg-status aria-live="polite"></p></div></form>';
+   return '<article class="card"><div class="head"><strong>'+esc(request?.title||'طلب خدمة')+'</strong><span class="pill">'+(session.status==='agreed'?'اتفاق مكتمل':session.status==='cancelled'?'مغلق':'محادثة تفاوض')+'</span></div><p class="muted">'+esc(provider?.name||'مقدم الخدمة')+' · '+esc(request?.city||'')+'</p>'+messageHtml+agreementHtml+form+'</article>';
+  }).join('');
+ }catch(error){host.innerHTML='<div class="empty">تعذر تحميل محادثات التفاوض: '+esc(error.message||'حاول مرة أخرى')+'</div>';}
+}
+$('#customerNegotiationsList')?.addEventListener('submit',async event=>{
+ const form=event.target.closest('[data-customer-neg-form]');if(!form)return;event.preventDefault();
+ const button=form.querySelector('button[type="submit"]'),status=form.querySelector('[data-customer-neg-status]'),data=new FormData(form),message=String(data.get('message')||'').trim();
+ if(!message){status.textContent='اكتب رسالتك أولًا.';return;}if(button.disabled)return;
+ button.disabled=true;button.textContent='جارٍ الإرسال...';status.textContent='المفاوض الذكي يراجع رسالتك...';
+ const {error}=await db.functions.invoke('ai-negotiator',{body:{session_id:form.dataset.customerNegForm,message,share_with_other_party:data.get('share')==='yes'}});
+ if(error){status.textContent='تعذر إرسال الرسالة: '+error.message;button.disabled=false;button.textContent='إرسال للمفاوض الذكي';return;}
+ await loadCustomerNegotiations();
+});
+$('#customerNegotiationsList')?.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-customer-neg-approve]');if(!button)return;
+ if(!confirm('هل توافق على جميع الشروط النهائية؟ لا يكتمل الاتفاق إلا بموافقة مقدم الخدمة أيضًا.'))return;
+ button.disabled=true;button.textContent='جارٍ تسجيل الموافقة...';
+ const {data,error}=await db.rpc('approve_negotiated_agreement',{p_agreement_id:button.dataset.customerNegApprove});
+ if(error){alert('تعذر تسجيل الموافقة: '+error.message);button.disabled=false;button.textContent='أوافق على الشروط النهائية';return;}
+ alert(data==='agreed'?'تم الاتفاق النهائي بموافقة الطرفين.':'تم تسجيل موافقتك وننتظر موافقة مقدم الخدمة.');
+ await loadCustomerNegotiations();await loadCustomerRequests();
+});
 
 async function loadCustomerReport(){
  const host=$('#customerReport');if(!host||!user||!db)return;
@@ -879,7 +928,7 @@ $('#customerDeliveryRatingForm')?.addEventListener('submit',async e=>{
  const url=new URL(location.href);url.searchParams.delete('rate_delivery');url.searchParams.delete('source');history.replaceState({},'',url.pathname+url.search+url.hash);
  button.disabled=false;
 });
-if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();loadCustomerRequests();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((event,session)=>{if(!session?.user){if(event==='SIGNED_OUT'||customerExplicitSignOut){renderCustomerAuthState(null);window.maarefCustomerCity='';drawPlatformAds();$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';$('#customerRequestList').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك.</div>';return;}if(user?.id||customerRequestSubmitting){console.warn('Ignored transient empty auth event; customer UI remains signed in until an explicit SIGNED_OUT event.',event);return;}return;}renderCustomerAuthState(session.user);loadCustomerReport();loadCustomerOffers();loadCustomerRequests();loadPlatformAds();maybeOpenCustomerDeliveryRating();});}
+if(db){db.auth.getSession().then(({data,error})=>{if(error){console.warn('Customer session check failed',error);return;}renderCustomerAuthState(data.session?.user||null);if(data.session?.user){loadCustomerReport();loadCustomerOffers();loadCustomerRequests();loadCustomerNegotiations();maybeOpenCustomerDeliveryRating();}});db.auth.onAuthStateChange((event,session)=>{if(!session?.user){if(event==='SIGNED_OUT'||customerExplicitSignOut){renderCustomerAuthState(null);window.maarefCustomerCity='';drawPlatformAds();$('#customerReport').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div>';$('#customerOffersList').innerHTML='<div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div>';$('#customerRequestList').innerHTML='<div class="empty">سجّل الدخول لعرض طلباتك.</div>';return;}if(user?.id||customerRequestSubmitting){console.warn('Ignored transient empty auth event; customer UI remains signed in until an explicit SIGNED_OUT event.',event);return;}return;}renderCustomerAuthState(session.user);loadCustomerReport();loadCustomerOffers();loadCustomerRequests();loadCustomerNegotiations();loadPlatformAds();maybeOpenCustomerDeliveryRating();});}
 async function updateDeliveryMap(){
  const pickup={lat:Number($('#deliveryPickupLatitude').value),lng:Number($('#deliveryPickupLongitude').value)};
  const dropoff={lat:Number($('#deliveryLatitude').value),lng:Number($('#deliveryLongitude').value)};
