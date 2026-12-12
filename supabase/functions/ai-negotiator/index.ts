@@ -167,7 +167,7 @@ Deno.serve(async (req: Request) => {
       sender_type: "ai",
       sender_user_id: share ? null : user.id,
       body: reply.slice(0, 3500),
-      is_shared: share,
+      audience: share ? "both" : `${senderType}_only`,
     });
     if (replyError) return json({ error: "The AI replied but the response could not be saved." }, 500);
 
