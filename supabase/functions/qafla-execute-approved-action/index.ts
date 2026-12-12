@@ -80,6 +80,15 @@ Deno.serve(async (req: Request) => {
     .eq("tenant_id", approval.tenant_id).eq("id", conversationId).maybeSingle();
   if (conversationError || !conversation?.channels) return await fail("المحادثة أو قناة الإرسال غير موجودة.");
   const channel = conversation.channels;
+  if (channel.provider === "whatsapp") {
+    const { data: lastInbound, error: inboundError } = await db.from("messages").select("created_at")
+      .eq("tenant_id", approval.tenant_id).eq("conversation_id", conversationId).eq("direction", "inbound")
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (inboundError) return await fail("تعذر التحقق من نافذة مراسلة واتساب.");
+    if (!lastInbound || Date.now() - new Date(lastInbound.created_at).getTime() > 24 * 60 * 60 * 1000) {
+      return await fail("انتهت نافذة خدمة واتساب البالغة 24 ساعة. استخدم قالب رسالة معتمدًا من Meta.");
+    }
+  }
   if (channel.connection_status !== "connected" || !channel.credential_ref) return await fail("القناة غير متصلة أو لم يتم تحديد رمز الوصول.");
   const accessToken = Deno.env.get(channel.credential_ref);
   if (!accessToken) return await fail("رمز الوصول غير موجود في Supabase Edge Function Secrets: " + channel.credential_ref);
