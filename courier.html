@@ -37,6 +37,11 @@ button:active:not(:disabled){transform:translateY(0)}
 .courier-sidebar strong{padding:7px 9px;color:#d9eee2}
 .courier-sidebar a{display:block;color:#edf7f0;text-decoration:none;padding:10px;border-radius:9px;font-size:13px}
 .courier-sidebar a:hover,.courier-sidebar a:focus-visible{background:#236346;outline:none}
+.courier-nav-group{border:1px solid #ffffff20;border-radius:11px;padding:4px 6px;background:#17382e}
+.courier-nav-group summary{cursor:pointer;list-style:none;padding:9px 7px;color:#e5f1e9;font-size:13px;font-weight:700}
+.courier-nav-group summary::-webkit-details-marker{display:none}
+.courier-nav-group[open] summary{color:#bfe3cb;border-bottom:1px solid #ffffff20;margin-bottom:4px}
+.courier-nav-group a{padding:8px 9px;margin-right:6px;font-size:12px}
 .courier-sidebar button{margin-top:7px}
 .courier-sections{min-width:0}
 .courier-sections section{scroll-margin-top:14px}
@@ -356,18 +361,16 @@ footer{color:#819087}
 </section>
 <button type="button" class="courier-sidebar-toggle" id="courierMenuToggle" aria-label="فتح القائمة">☰ القائمة</button><aside class="courier-sidebar" id="courierSidebar" aria-label="قائمة المندوب">
  <strong>مساحة المندوب</strong>
- <a href="#courier-status">حالة العمل والموقع</a>
- <a href="#courier-report">تقرير الأداء</a>
- <a href="#courier-demand">مؤشر الطلب الذكي</a>
- <a href="#courier-hours">ساعات العمل</a>
- <a href="#courier-shifts">حجز وتبديل الورديات</a>
- <a href="#courier-tasks">مهامي والطلبات</a>
- <a href="#courier-reliability">الالتزام والتنبيهات</a>
- <a href="#courier-support">مركز الدعم</a>
- <a href="#courier-wallet">المحفظة والمستحقات</a>
- <a href="#courier-campaigns">الأهداف والحوافز</a>
- <a href="#courier-leave">الإجازات والإيقاف</a>
- <a href="#temp-bookings">🛵 فرص العمل والحجوزات المؤقتة</a>
+ <details class="courier-nav-group" open><summary>🚦 التشغيل والمهام</summary>
+  <a href="#courier-status">حالة العمل والموقع</a><a href="#courier-tasks">مهامي والطلبات</a>
+ </details>
+ <details class="courier-nav-group"><summary>📊 الأداء والتطوير</summary>
+  <a href="#courier-report">تقرير الأداء</a><a href="#courier-demand">مؤشر الطلب الذكي</a><a href="#courier-reliability">الالتزام والتنبيهات</a>
+ </details>
+ <details class="courier-nav-group"><summary>🗓️ الورديات والمستحقات</summary>
+  <a href="#courier-hours">ساعات العمل</a><a href="#courier-shifts">حجز وتبديل الورديات</a><a href="#courier-wallet">المحفظة والمستحقات</a><a href="#courier-campaigns">الأهداف والحوافز</a><a href="#courier-leave">الإجازات والإيقاف</a><a href="#temp-bookings">فرص العمل والحجوزات المؤقتة</a><a href="#courier-membership-code">كود العضوية</a>
+ </details>
+ <details class="courier-nav-group"><summary>💬 المساعدة</summary><a href="#courier-support">مركز الدعم</a></details>
  <button type="button" class="light" id="courierSidebarRefresh">↻ تحديث المهام</button>
 </aside>
 <div class="courier-sections">
