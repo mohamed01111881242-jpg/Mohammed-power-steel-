@@ -119,7 +119,8 @@ footer{color:#819087}
 @keyframes mrfPageIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;box-shadow:none}.top{padding:11px 15px}.wrap{padding:15px}}
 
-</style></head>
+</style><link rel="manifest" href="./maaref.webmanifest">
+</head>
 <body>
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
@@ -2083,5 +2084,6 @@ let supportInboxPollTimer=setInterval(()=>{if(document.visibilityState==='visibl
  const watch=setInterval(()=>{if(panel&&!panel.classList.contains('hidden')){clearInterval(watch);initialized=true;loadAdminCourierStartTools();}},1000);
  setTimeout(()=>{if(!initialized)clearInterval(watch);},60000);
 })();
-</script></body></html>
+</script><script src="./maaref-pwa.js?v=20261212-1"></script>
+</body></html>
 <!-- Trigger GitHub Pages branch deployment -->
