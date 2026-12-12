@@ -227,10 +227,10 @@ footer{color:#819087}
 </div></section>
 <section class="page" id="sectorTools">
 <div class="section-head"><h2>إدارة المطاعم وشركات التوصيل</h2><button class="btn-light" type="button" id="reloadSectorTools">تحديث البيانات</button></div>
-<div class="notice">هذه الأدوات تحفظ البيانات في قاعدة البيانات المشتركة. اختر نشاطًا تملكه أو تديره. لا يوجد تحصيل أو دفع إلكتروني هنا؛ رسوم التوصيل تُتفق مباشرة وتُدفع نقدًا.</div>
+<div class="notice">الفصل التشغيلي: المطعم يدير المنيو ويطلب مندوبًا عند جاهزية الطلب فقط. شركة التوصيل وحدها تدير مناطق تغطيتها وتعريفتها وتعيين المندوبين. لا تُطلب من المطعم أي بيانات تسعير أو شركة شريكة.</div>
 <div class="grid">
 <div class="card">
-<h3>إضافة صنف إلى قائمة مطعم</h3>
+<h3>المطاعم — إدارة قوائم الطعام</h3>
 <form id="menuItemForm" class="formgrid">
 <div class="field full"><label>المطعم</label><select name="organizationId" id="menuRestaurantSelect" required><option value="">اختر مطعمًا تملكه</option></select></div>
 <div class="field"><label>اسم الوجبة / الصنف</label><input name="name" required maxlength="120"></div>
@@ -242,7 +242,7 @@ footer{color:#819087}
 <div id="restaurantMenuList" class="list"></div>
 </div>
 <div class="card">
-<h3>إضافة منطقة تغطية لشركة توصيل</h3>
+<h3>شركات التوصيل — مناطق التغطية</h3>
 <form id="deliveryAreaForm" class="formgrid">
 <div class="field full"><label>شركة التوصيل</label><select name="organizationId" id="deliveryCompanySelect" required><option value="">اختر شركة تملكها</option></select></div>
 <div class="field"><label>المدينة / المحافظة</label><input name="city" required></div>
@@ -255,8 +255,8 @@ footer{color:#819087}
 <div id="deliveryAreaList" class="list"></div>
 </div>
 <div class="card">
-<h3>التعريفة الافتراضية لمنصة معارف — سعر الكيلومتر</h3>
-<p class="muted">تُستخدم عندما لا تكون للشركة تعريفة خاصة. يمكن لكل شركة توصيل ضبط تعريفتها المستقلة من بوابتها.</p>
+<h3>إعدادات المنصة — التعريفة الاحتياطية</h3>
+<p class="muted">هذه تعريفة احتياطية للمنصة فقط. شركة التوصيل تضبط تعريفتها الخاصة من بوابتها، والمطعم لا يحدد أجرة التوصيل.</p>
 <form id="platformDeliveryPricingForm" class="formgrid">
 <div class="field"><label>رسوم بداية الرحلة داخل المدينة</label><input name="cityBase" type="number" min="0" step="0.01" value="0" required></div>
 <div class="field"><label>سعر الكيلومتر داخل المدينة</label><input name="cityKm" type="number" min="0" step="0.01" required></div>
