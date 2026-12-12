@@ -92,8 +92,6 @@ jobs:
           from pathlib import Path
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          if "signingConfigs {" in s:
-              raise SystemExit("Signing config already exists; refusing to patch twice.")
           marker = "    buildTypes {"
           if marker not in s:
               raise SystemExit("Could not locate Android buildTypes block.")
