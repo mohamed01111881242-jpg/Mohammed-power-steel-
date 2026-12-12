@@ -93,34 +93,31 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          build_types = re.search(r"(?m)^([ \t]*)buildTypes\s*\{", s)
-          if not build_types:
-              raise SystemExit("Could not locate Android buildTypes block.")
-          indent = build_types.group(1)
-          signing = f"""{indent}signingConfigs {{
-          {indent}    release {{
-          {indent}        storeFile file("maaref-release.keystore")
-          {indent}        storeType "pkcs12"
-          {indent}        storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-          {indent}        keyAlias System.getenv("ANDROID_KEY_ALIAS")
-          {indent}        keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+          android = re.search(r"(?m)^([ \\t]*)android\\s*\\{", s)
+          if not android:
+              raise SystemExit("Could not locate Android DSL block.")
+          indent = android.group(1)
+          close = re.search(r"(?m)^" + re.escape(indent) + r"\\}", s[android.end():])
+          if not close:
+              raise SystemExit("Could not locate end of Android DSL block.")
+          insert_at = android.end() + close.start()
+          signing_and_release = f"""
+          {indent}    signingConfigs {{
+          {indent}        release {{
+          {indent}            storeFile file("maaref-release.keystore")
+          {indent}            storeType "pkcs12"
+          {indent}            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+          {indent}            keyAlias System.getenv("ANDROID_KEY_ALIAS")
+          {indent}            keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+          {indent}        }}
           {indent}    }}
-          {indent}}}
-
+          {indent}    buildTypes {{
+          {indent}        release {{
+          {indent}            signingConfig signingConfigs.release
+          {indent}        }}
+          {indent}    }}
           """
-          s = s[:build_types.start()] + signing + s[build_types.start():]
-          build_types_start = s.find("buildTypes", build_types.start() + len(signing))
-          release = re.search(r"(?m)^([ \t]*)release\s*\{", s[build_types_start:])
-          if not release:
-              raise SystemExit("Could not locate release build type inside buildTypes.")
-          release_start = build_types_start + release.start()
-          line_end = s.find("\n", release_start)
-          if line_end < 0:
-              raise SystemExit("Could not find end of release build type declaration.")
-          following = s[line_end + 1:]
-          if "signingConfig signingConfigs.release" not in following[:200]:
-              release_indent = release.group(1)
-              s = s[:line_end + 1] + release_indent + "    signingConfig signingConfigs.release\n" + s[line_end + 1:]
+          s = s[:insert_at] + signing_and_release + s[insert_at:]
           p.write_text(s)
           PY
 
