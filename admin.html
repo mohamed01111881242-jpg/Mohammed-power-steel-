@@ -140,7 +140,7 @@ footer{color:#819087}
 <h3>دخول مالك المنصة</h3>
 <p class="muted">دخول بالبريد الإلكتروني وكلمة المرور للحساب المعتمد فقط. إنشاء حساب عادي لا يمنح صلاحية الإدارة.</p>
 <div class="formgrid">
-<div class="field"><label>البريد الإلكتروني</label><input id="adminEmail" type="email" autocomplete="username" value="mohamed01111881242@gmail.com" readonly aria-readonly="true"></div>
+<div class="field"><label for="adminEmail">البريد الإلكتروني لحساب المالك</label><input id="adminEmail" type="email" autocomplete="username" inputmode="email" placeholder="أدخل بريد حساب المالك المعتمد" required></div>
 <div class="field"><label>كلمة المرور</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="كلمة مرور المالك"></div>
 <div class="field"><button type="button" id="adminSignInBtn">دخول لوحة الإدارة</button></div>
 </div>
@@ -848,18 +848,18 @@ async function refreshCloudSession(){
  const gate=$('#cloudAuthCard');
  if(cloudUser&&String(cloudUser.email||'').toLowerCase()!=='mohamed01111881242@gmail.com'){
   await cloud.auth.signOut();cloudUser=null;gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');
-  authStatus('دخول الإدارة مسموح فقط للبريد mohamed01111881242@gmail.com.',true);return;
+  authStatus('هذا الحساب غير معتمد لدخول لوحة المالك.',true);return;
  }
  if(!cloudUser){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('الاتصال بالخدمة جاهز. أدخل بريد المالك وكلمة المرور للدخول.');return;}
  authStatus('تم تسجيل الدخول. جارٍ التحقق من صلاحية إدارة المنصة...');
  const {data:adminAccess,error:adminError}=await cloud.rpc('get_platform_subscription_dashboard');
- if(adminError||!adminAccess){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('تم تسجيل الدخول، لكن هذا الحساب غير معتمد كمالك للمنصة. استخدم حساب الإدارة الصحيح.',true);return;}
+ if(adminError||!adminAccess){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('تم تسجيل الدخول، لكن هذا الحساب غير معتمد كمالك للمنصة. استخدم حساب مالك المنصة المعتمد.',true);return;}
  gate?.classList.add('hidden');$('#adminPassword').value='';
  $('#cloudOrgBox').classList.remove('hidden');authStatus('تم التحقق من صلاحية مالك المنصة بنجاح.');
  await loadSubscriptionWorkspace();await loadWorkspaceData();await loadOwnerOrganizationControls();
  await Promise.all([loadExecutiveDashboard(),loadFinanceDashboard(),loadPlatformSubscriptionDashboard(),loadPlatformDeliveryPricing(),loadLiveOperationsMonitor()]);
 }
-$('#adminSignInBtn').addEventListener('click',async()=>{if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}const email=adminEmailValue(),password=$('#adminPassword').value;if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');if(email.toLowerCase()!=='mohamed01111881242@gmail.com'){authStatus('دخول الإدارة مسموح فقط للبريد mohamed01111881242@gmail.com.',true);return;}const {data,error}=await cloud.auth.signInWithPassword({email,password});if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}cloudUser=data.user;await refreshCloudSession();
+$('#adminSignInBtn').addEventListener('click',async()=>{if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}const email=adminEmailValue(),password=$('#adminPassword').value;if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');if(email.toLowerCase()!=='mohamed01111881242@gmail.com'){authStatus('هذا الحساب غير معتمد لدخول لوحة المالك.',true);return;}const {data,error}=await cloud.auth.signInWithPassword({email,password});if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}cloudUser=data.user;await refreshCloudSession();
 setInterval(()=>{if(cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations refresh:',error));},30000);});
 
 $('#createCloudOrgBtn').addEventListener('click',async()=>{
