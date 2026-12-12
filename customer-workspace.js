@@ -70,12 +70,23 @@ document.addEventListener('DOMContentLoaded', function () {
       var label = ({open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',draft:'مسودة'})[r.status] || r.status;
       var kindLabel = ({food_order:'عرض المطعم / الوجبة',delivery:'عرض شركة التوصيل',execution:'تنفيذ شغل / صيانة',manufacturing:'تصنيع منتج',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',product:'شراء منتج'})[r.request_type] || r.request_type;
       var requestEvents = timelineRows.filter(function(ev){ return ev.request_id === r.id; });
-      var eventLabels = {request_created:'تم إنشاء الطلب',status_changed:'تغيرت حالة الطلب'};
+      var eventLabels = {
+        request_created:'تم إنشاء الطلب',status_changed:'تغيرت حالة الطلب',
+        offer_submitted:'تم استلام عرض سعر جديد',offer_status_changed:'تم تحديث حالة عرض السعر',
+        agreement_created:'تم إرسال الاتفاق النهائي',agreement_updated:'تحديث موافقات الاتفاق',
+        delivery_company_notified:'تم إرسال طلب التوصيل لشركة تغطي المسار',
+        delivery_company_response:'تحديث رد شركة التوصيل',delivery_route_recorded:'تم تسجيل مسار التوصيل'
+      };
       var timelineHtml = requestEvents.length ? '<div class="notice" style="margin:10px 0;padding:10px"><strong>السجل الزمني للطلب</strong><ol style="margin:8px 0;padding-inline-start:22px">' + requestEvents.map(function(ev){
         var detail = ev.event_details || {};
         var label = eventLabels[ev.event_type] || 'تحديث على الطلب';
-        if(ev.event_type === 'status_changed') label += ' — ' + (ev.old_status || 'غير محدد') + ' ← ' + (ev.new_status || 'غير محدد');
-        return '<li style="margin:6px 0"><span>' + escCustomer(label) + '</span><small class="muted" style="display:block">' + escCustomer(new Date(ev.created_at).toLocaleString('ar-EG')) + '</small></li>';
+        var extra = '';
+        if(ev.event_type === 'status_changed' || ev.event_type === 'offer_status_changed') extra = (ev.old_status || '—') + ' ← ' + (ev.new_status || '—');
+        if(ev.event_type === 'offer_submitted' && detail.price != null) extra = 'السعر المعروض: ' + Number(detail.price).toLocaleString('ar-EG') + ' جنيه';
+        if(ev.event_type === 'agreement_updated') extra = 'موافقة العميل: ' + (detail.customer_approved?'نعم':'لا') + ' · موافقة مقدم الخدمة: ' + (detail.provider_approved?'نعم':'لا');
+        if(ev.event_type === 'delivery_route_recorded') extra = (detail.dropoff_city ? 'مدينة الوصول: '+detail.dropoff_city : '') + (detail.quoted_delivery_fee_egp != null ? ' · التعريفة: '+Number(detail.quoted_delivery_fee_egp).toLocaleString('ar-EG')+' جنيه' : '');
+        if(ev.event_type === 'delivery_company_response') extra = 'حالة الإسناد: ' + (ev.new_status || 'تم التحديث');
+        return '<li style="margin:6px 0"><span>' + escCustomer(label) + '</span>' + (extra ? '<small class="muted" style="display:block">' + escCustomer(extra) + '</small>' : '') + '<small class="muted" style="display:block">' + escCustomer(new Date(ev.created_at).toLocaleString('ar-EG')) + '</small></li>';
       }).join('') + '</ol></div>' : '';
       var offerSummary = '';
       var comparableOffers = list.filter(function(o){ return o.status === 'submitted' || o.status === 'accepted'; });
