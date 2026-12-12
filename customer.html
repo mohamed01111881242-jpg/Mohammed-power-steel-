@@ -759,7 +759,6 @@ async function loadProviders(){
   $('#retryProviderLoad')?.addEventListener('click',loadProviders);
  }
 }
-}
 loadProviders();
 async function ensureCustomerOrg(ownerUser=user){
  if(!db||!ownerUser?.id)throw new Error('تعذر تحديد حساب العميل. سجّل الدخول ثم حاول مرة أخرى.');
