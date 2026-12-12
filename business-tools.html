@@ -104,30 +104,51 @@ function parsePricedLines(raw){const digits=s=>String(s).replace(/[٠-٩]/g,d=>'
 $('#externalDeliveryForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!current||current.organizations.account_type!=='restaurant'||!roleCanManage(current)){alert('تحتاج صلاحية مدير المطعم.');return;}
- const btn=$('#externalDeliverySubmit'),note=$('#externalDeliveryStatus');btn.disabled=true;btn.textContent='جارٍ إنشاء مهمة التوصيل...';
- const ready=$('#pickupReadyAt').value?new Date($('#pickupReadyAt').value).toISOString():null;
- const args={
-  p_restaurant_organization_id:current.organization_id,
-  p_title:$('#externalTitle').value.trim(),p_city:$('#externalCity').value.trim(),
-  p_pickup_address:$('#pickupAddress').value.trim(),p_pickup_latitude:Number($('#pickupLat').value),
-  p_pickup_longitude:Number($('#pickupLng').value),p_ready_at:ready,
-  p_contact_name:$('#dropName').value.trim(),p_contact_phone:$('#dropPhone').value.trim(),
-  p_dropoff_address:$('#dropAddress').value.trim(),p_dropoff_latitude:Number($('#dropLat').value),
-  p_dropoff_longitude:Number($('#dropLng').value),p_notes:$('#externalNotes').value.trim()||null,
-  p_dropoff_city:$('#dropoffCity').value.trim()
+ const btn=$('#externalDeliverySubmit'),note=$('#externalDeliveryStatus');
+ if(btn.disabled)return;
+ const point=(latId,lngId,label)=>{
+  const lat=Number($('#'+latId).value),lng=Number($('#'+lngId).value);
+  if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180)throw new Error('حدد موقع '+label+' على الخريطة أو استخدم GPS، ثم راجع الإحداثيات.');
+  return {lat,lng};
  };
- const {data,error}=await db.rpc('create_external_delivery_request',args);
- if(error){note.textContent='تعذر إنشاء طلب المندوب: '+error.message;btn.disabled=false;btn.textContent='اطلب مندوب من معارف';return;}
- const {data:partnerRows,error:partnerError}=await db.rpc('list_restaurant_external_delivery_status',{p_delivery_request_id:data});
-  const rows=partnerRows||[];
-  if(partnerError){note.textContent='تم إنشاء طلب المندوب رقم '+data+'، لكن تعذر تحميل حالة التوجيه: '+partnerError.message;}
-  else if(!rows.length){note.textContent='تم تسجيل طلب المندوب رقم '+data+'، لكن لا توجد حاليًا شركة توصيل مسجلة تغطي خط السير. سيظل الطلب مسجلًا؛ تواصل مع دعم معارف لمراجعة التغطية.';}
-  else{
-   const labels=rows.map(x=>x.company_name+' ('+(x.status==='pending'?'استلمت الطلب للمراجعة':x.status==='accepted'?'قبلت التنفيذ':x.status==='rejected'?'اعتذرت':x.status==='no_coverage'?'خارج نطاق التغطية':x.status==='waiting_turn'?'في انتظار دورها':'أُغلقت')+')');
-   note.textContent='تم إرسال طلب المندوب رقم '+data+' تلقائيًا إلى '+rows.length+' شركة تغطي خط السير. لا يلزمك اختيار شركة أو تحديد أجرة؛ الشركة التي تقبل التنفيذ تحسب أجرتها من تعريفتها وتكمل تعيين المندوب. '+labels.join('، ');
+ let createdId=null;
+ btn.disabled=true;btn.textContent='جارٍ إنشاء مهمة التوصيل...';
+ try{
+  const pickup=point('pickupLat','pickupLng','الاستلام'),dropoff=point('dropLat','dropLng','التسليم');
+  const ready=$('#pickupReadyAt').value?new Date($('#pickupReadyAt').value).toISOString():null;
+  const args={
+   p_restaurant_organization_id:current.organization_id,
+   p_title:$('#externalTitle').value.trim(),p_city:$('#externalCity').value.trim(),
+   p_pickup_address:$('#pickupAddress').value.trim(),p_pickup_latitude:pickup.lat,
+   p_pickup_longitude:pickup.lng,p_ready_at:ready,
+   p_contact_name:$('#dropName').value.trim(),p_contact_phone:$('#dropPhone').value.trim(),
+   p_dropoff_address:$('#dropAddress').value.trim(),p_dropoff_latitude:dropoff.lat,
+   p_dropoff_longitude:dropoff.lng,p_notes:$('#externalNotes').value.trim()||null,
+   p_dropoff_city:$('#dropoffCity').value.trim()
+  };
+  const {data,error}=await db.rpc('create_external_delivery_request',args);
+  if(error)throw error;
+  if(!data)throw new Error('لم ترجع قاعدة البيانات رقم طلب المندوب.');
+  createdId=data;
+  note.textContent='تم إنشاء طلب المندوب رقم '+createdId+'. جارٍ التحقق من شركات التوصيل المطابقة...';
+  try{
+   const {data:partnerRows,error:partnerError}=await db.rpc('list_restaurant_external_delivery_status',{p_delivery_request_id:createdId});
+   if(partnerError)throw partnerError;
+   const rows=partnerRows||[];
+   if(!rows.length)note.textContent='تم تسجيل طلب المندوب رقم '+createdId+'، لكن لا توجد حاليًا شركة توصيل مسجلة تغطي خط السير. سيظل الطلب مسجلًا؛ لا تنشئه مرة أخرى. راجع تغطية الشركات من الإدارة.';
+   else{
+    const labels=rows.map(x=>x.company_name+' ('+(x.status==='pending'?'استلمت الطلب للمراجعة':x.status==='accepted'?'قبلت التنفيذ':x.status==='rejected'?'اعتذرت':x.status==='no_coverage'?'خارج نطاق التغطية':x.status==='waiting_turn'?'في انتظار دورها':'أُغلقت')+')');
+    note.textContent='تم إرسال طلب المندوب رقم '+createdId+' تلقائيًا إلى '+rows.length+' شركة تغطي خط السير. لا يلزمك اختيار شركة أو تحديد أجرة؛ الشركة التي تقبل التنفيذ تحسب أجرتها من تعريفتها وتكمل تعيين المندوب. '+labels.join('، ');
+   }
+  }catch(statusError){
+   note.textContent='تم إنشاء طلب المندوب رقم '+createdId+'، لكن تعذر تحميل حالة الشركات: '+(statusError.message||'خطأ اتصال')+'. لا تنشئ الطلب مرة أخرى؛ حدّث الصفحة أو راجع الطلب من لوحة الإدارة.';
   }
   e.currentTarget.reset();$('#externalCity').value=current.organizations.city||'';$('#dropoffCity').value=current.organizations.city||'';
- btn.disabled=false;btn.textContent='اطلب مندوب من معارف';
+ }catch(error){
+  note.textContent=createdId?'تم إنشاء طلب المندوب رقم '+createdId+'، لكن حدث خطأ بعد الإنشاء. لا تعِد إرسال الطلب. التفاصيل: '+(error.message||'خطأ غير معروف'):'لم يتم إنشاء طلب المندوب: '+(error.message||'خطأ غير معروف')+' — بيانات النموذج ما زالت محفوظة.';
+ }finally{
+  btn.disabled=false;btn.textContent='اطلب مندوب من معارف';
+ }
 });
 $('#menuForm').addEventListener('submit',async e=>{e.preventDefault();if(!current||!roleCanManage(current))return;let priceOptions,addons;try{priceOptions=parsePricedLines($('#menuPriceOptions').value);addons=parsePricedLines($('#menuAddons').value);}catch(err){alert(err.message);return;}const row={organization_id:current.organization_id,name:$('#menuName').value.trim(),category:$('#menuCategory').value.trim()||'عام',price_egp:Number($('#menuPrice').value),description:$('#menuDescription').value.trim(),price_options:priceOptions,addons};const id=$('#menuId').value;const q=id?db.from('restaurant_menu_items').update(row).eq('id',id).eq('organization_id',current.organization_id):db.from('restaurant_menu_items').insert(row);const {error}=await q;if(error){alert('تعذر حفظ الصنف: '+error.message);return;}resetMenu();await loadMenu();});
 $('#menuCancel').addEventListener('click',resetMenu);
