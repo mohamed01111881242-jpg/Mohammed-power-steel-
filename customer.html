@@ -403,7 +403,7 @@ footer{color:#819087}
     <small>الحركة توضح حالة الطلب فقط؛ ولا يتم اعتماد اتفاق أو تنفيذ إجراء مهم دون موافقتك.</small>
   </section>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-delivery-routing.js?v=20261202-6"></script><script src="./customer-workspace.js?v=20261128-3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-delivery-routing.js?v=20261202-6"></script>
 <script>
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
@@ -593,11 +593,20 @@ function fillCurrentLocation(latId,lngId){
 $('#deliveryUseLocation').addEventListener('click',()=>fillCurrentLocation('deliveryLatitude','deliveryLongitude'));
 $('#deliveryUsePickupLocation').addEventListener('click',()=>fillCurrentLocation('deliveryPickupLatitude','deliveryPickupLongitude'));
 $('#requestForm').addEventListener('submit',async e=>{
- e.preventDefault();const status=$('#requestStatus');
- if(!user){status.textContent='سجّل الدخول أولًا من قسم دخول العميل.';$('#account').scrollIntoView({behavior:'smooth'});return;}
- if(!db){status.textContent='الاتصال السحابي غير متاح.';return;}
- const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();if(!document.getElementById('requestForm').reportValidity())return;status.textContent='جارٍ نشر طلبك...';
+ e.preventDefault();const status=$('#requestStatus'),form=e.currentTarget;
+ if(!db){status.textContent='الاتصال السحابي غير متاح. تحقق من الإنترنت وحاول مرة أخرى.';return;}
+ if(!form.reportValidity())return;
+ const submitButton=e.submitter||form.querySelector('button[type="submit"]');if(submitButton?.disabled)return;
+ if(submitButton){submitButton.disabled=true;submitButton.textContent='جارٍ النشر...';}
+ status.textContent='جارٍ التحقق من جلسة الدخول...';
  try{
+  const {data:sessionState,error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw new Error('تعذر التحقق من جلسة الدخول: '+sessionError.message);
+  let activeUser=sessionState?.session?.user||null;
+  if(!activeUser){const {data:verified,error:verifyError}=await db.auth.getUser();if(!verifyError)activeUser=verified?.user||null;}
+  if(!activeUser){user=null;renderCustomerAuthState(null);status.textContent='جلسة الدخول غير متاحة حاليًا. سجّل الدخول مرة أخرى؛ تفاصيل طلبك لم تُحذف.';$('#account').scrollIntoView({behavior:'smooth'});return;}
+  if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
+  const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();status.textContent='جارٍ نشر طلبك...';
   const orgId=await ensureCustomerOrg();
   const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:kind,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error)throw error;
@@ -623,7 +632,9 @@ $('#requestForm').addEventListener('submit',async e=>{
   }
   status.textContent=deliverySuccessMessage||'تم إرسال طلبك بنجاح. بيانات التوصيل محفوظة بشكل خاص وستظهر لشركة التوصيل التي تقبل الطلب فقط.';
   e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
- }catch(err){status.textContent='لم يتم نشر الطلب: '+err.message;}
+  await Promise.all([loadCustomerReport(),loadCustomerOffers()]);
+ }catch(err){status.textContent='لم يتم نشر الطلب: '+(err?.message||String(err));}
+ finally{if(submitButton){submitButton.disabled=false;submitButton.textContent='انشر طلبي';}}
 });
 
 let restaurantTypeFilter='all';
@@ -726,7 +737,7 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
 
 
 </script><script src="./maaref-chat.js?v=20261201-1"></script>
-<script src="./maaref-notifications.js?v=20261212-1"></script>
+<script src="./maaref-notifications.js?v=20261212-2"></script>
 
 <script>window.MAAREF_TEMP_DB=db;</script>
 <script src="./maaref-temp-courier.js?v=20261204-10"></script>
