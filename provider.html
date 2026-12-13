@@ -388,7 +388,7 @@ async function loadAll(){
  document.querySelectorAll('#providerSubnav a[href="#temp-bookings"]').forEach(el=>el.classList.toggle('hidden',orgs[0]?.account_type==='restaurant'));
  if(!orgs.length){$('#deliverySubnav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
  $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();updateProviderCommandCenter();
- await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch(),loadMyPromotions(),loadMyMarketplaceProducts()]);updateProviderCommandCenter();
+ await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),hasDeliveryCompany()?loadDeliveryDispatch():Promise.resolve(),canManage?loadMyPromotions():Promise.resolve(),canManage?loadMyMarketplaceProducts():Promise.resolve()]);updateProviderCommandCenter();
  renderProfile();await loadMaarefOrganizationReport();
  if(deliveryOnly)go('delivery');else go('home');
 }
