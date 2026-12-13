@@ -200,7 +200,11 @@ body[data-sector-theme="mobility"] button:not(.light){background:#1769aa;color:#
 body[data-sector-theme="mobility"] .light{background:#e4f0ff;color:#14548d}
 body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 </style>
-</head>
+<style id="provider-sector-isolation">
+.provider-primary-nav [data-provider-group="delivery"].hidden,#providerSubnav .hidden{display:none!important}
+#providerSubnav .subnav-group:empty{display:none}
+#providerSectorBadge{font-weight:800}
+</style></head>
 <body>
 <div class="layout">
 <aside class="side"><div class="brand">🛠 منصة المعارف<small>بوابة مقدم الخدمة</small></div>
@@ -211,7 +215,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <button type="button" data-provider-group="delivery">التوصيل</button>
 </nav>
 <div class="side-note">هذه مساحة العمل الخاصة بمقدم الخدمة، وليست لوحة إدارة المنصة.</div></aside>
-<main class="main"><header class="top"><div><strong>مساحة مقدم الخدمة</strong><br><small id="subtitle">طلبات مناسبة، عروض أسعار، واتفاقات</small></div><div class="top-actions"><a class="pill" href="./bus.html#driver" style="text-decoration:none;color:inherit;padding:8px 10px">🚌 بوابة سائق الباص</a><span class="pill">حساب مقدم خدمة</span><button class="light" id="signOut" type="button">خروج</button></div></header>
+<main class="main"><header class="top"><div><strong>مساحة مقدم الخدمة</strong><br><small id="subtitle">طلبات مناسبة، عروض أسعار، واتفاقات</small></div><div class="top-actions"><span class="pill" id="providerSectorBadge">حساب مقدم خدمة</span><span class="pill">حساب مقدم خدمة</span><button class="light" id="signOut" type="button">خروج</button></div></header>
 <div class="workspace-subnav" id="providerSubnav" aria-label="صفحات القسم">
 <div class="subnav-group active" data-provider-subgroup="overview"><button type="button" data-page="home" class="active">ملخص النشاط</button></div>
 <div class="subnav-group" data-provider-subgroup="work"><button type="button" data-page="requests">الطلبات المناسبة</button><button type="button" data-page="offers">عروضي</button><button type="button" data-page="negotiation">التفاوض والاتفاقات</button><a href="#temp-bookings">حجز مندوب مؤقت</a></div>
@@ -331,7 +335,7 @@ function go(page){if(page==='delivery'&&!hasDeliveryCompany())page='home';docume
  $('#subtitle').textContent=({home:'ملخص نشاطك',requests:'الطلبات المطابقة لتخصصك ومنطقتك',offers:'عروض الأسعار المرسلة',negotiation:'التفاوض والاتفاقات',profile:'بيانات أنشطتك',marketPromotions:'إعلاناتك وعروض نشاطك',delivery:'مركز تشغيل شركة التوصيل'}[page]||'مساحة مقدم الخدمة');}
 document.addEventListener('click',function(event){const b=event.target.closest('[data-provider-group]');if(!b)return;const defaults={overview:'home',work:'requests',business:'profile',delivery:'delivery'};go(defaults[b.dataset.providerGroup]||'home');});
 function ownIds(){return orgs.map(o=>o.id);}
-function fillOrgs(){const opts=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+' — '+esc(typeNames[o.account_type]||o.account_type)+'</option>').join('');['homeOrg','requestOrg','promotionOrg','productOrg'].forEach(id=>{const el=$('#'+id);if(el)el.innerHTML=opts||'<option value="">لا توجد أنشطة مقدمي خدمة مرتبطة بحسابك</option>';});}
+function fillOrgs(){const opts=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');['homeOrg','requestOrg','promotionOrg','productOrg'].forEach(id=>{const el=$('#'+id);if(el){el.innerHTML=opts||'<option value="">لا يوجد نشاط مرتبط بحسابك</option>';if(orgs.length===1){el.value=orgs[0].id;const field=el.closest('.field');if(field)field.classList.add('hidden');}}});}
 function showProviderWorkspaceNotice(message,isError=true){
  const host=$('#workspace');if(!host)return;
  let notice=$('#workspaceAuthNotice');
@@ -351,13 +355,21 @@ async function loadAll(){
  setProviderAuthenticated(user);
  const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,description,city,specialties,service_areas,is_verified)').eq('user_id',user.id);
  if(error){showProviderWorkspaceNotice('تم تسجيل الدخول، لكن تعذر تحميل أنشطتك: '+error.message+' — أعد المحاولة من داخل مساحة العمل.');return;}
- orgs=(data||[]).filter(x=>x.organizations&&providerTypes.includes(x.organizations.account_type)).map(x=>({...x.organizations,role:x.member_role}));
+ const membershipOrgs=(data||[]).filter(x=>x.organizations&&providerTypes.includes(x.organizations.account_type)).map(x=>({...x.organizations,role:x.member_role}));
+ const requestedSector=new URLSearchParams(location.search).get('sector');
+ const activeSector=providerTypes.includes(requestedSector)&&membershipOrgs.some(o=>o.account_type===requestedSector)?requestedSector:membershipOrgs[0]?.account_type;
+ orgs=membershipOrgs.filter(o=>o.account_type===activeSector);
  $('#businessToolsCard')?.classList.toggle('hidden',!orgs.some(o=>['restaurant','delivery_company'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role)));
  if(orgs.length&&orgs.every(o=>o.account_type==='delivery_company'&&o.role==='staff')){location.href='./courier.html';return;}
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  const deliveryOnly=hasDeliveryCompany()&&orgs.every(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
- $('#deliverySubnav').classList.toggle('hidden',!hasDeliveryCompany());
+ const isDeliverySector=orgs.some(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
+ $('#deliverySubnav').classList.toggle('hidden',!isDeliverySector);
+ $('#providerDeliveryGroup')?.classList.toggle('hidden',!isDeliverySector);
+ $('#providerSectorBadge').textContent=typeNames[orgs[0]?.account_type]||'حساب مقدم خدمة';
  document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.toggle('hidden',deliveryOnly));
+ document.querySelectorAll('#providerSubnav [data-page="delivery"]').forEach(el=>el.classList.toggle('hidden',!isDeliverySector));
+ document.querySelectorAll('#providerSubnav a[href="#temp-bookings"]').forEach(el=>el.classList.toggle('hidden',orgs[0]?.account_type==='restaurant'));
  if(!orgs.length){$('#deliverySubnav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
  $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();updateProviderCommandCenter();
  await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),loadDeliveryDispatch(),loadMyPromotions(),loadMyMarketplaceProducts()]);updateProviderCommandCenter();
