@@ -240,6 +240,7 @@
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+window.MAAREF_SUPPORT_DB=db;
 const $=id=>document.getElementById(id);
 let user=null,authMode='login',roleMode='customer',driverProfile=null,activeTrip=null,pickup=null,dropoff=null,selectingDropoff=false,customerMap=null,driverMap=null,driverWatch=null,lastSentAt=0,lastSentPoint=null,channel=null,activeCustomerBooking=null,driverFareRules=[];
 const center=[30.206,31.481];
