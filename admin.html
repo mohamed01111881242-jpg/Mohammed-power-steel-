@@ -1305,6 +1305,7 @@ function go(id){
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  const workspaceTitles={overview:'الرئيسية · مركز القيادة',market:'السوق · إدارة الأنشطة والطلبات',operations:'التشغيل · القطاعات والخدمات الميدانية',growth:'النمو · التسويق واكتساب العملاء',community:'إدارة المجتمع · العملاء والسفراء والدعم',platform:'إدارة المنصة · الأدوات والتحكم'};
  const workspaceHeading=document.getElementById('workspaceNavHeading');if(workspaceHeading)workspaceHeading.textContent=workspaceTitles[group]||workspaceTitles.overview;
+ window.dispatchEvent(new CustomEvent('maaref:admin-page',{detail:{page:id}}));
  const workspaceSearch=document.getElementById('workspaceToolSearch');if(workspaceSearch){workspaceSearch.value='';filterWorkspaceTools('');}
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
@@ -2281,6 +2282,7 @@ const sectorNames={customer:'العملاء',restaurant:'المطاعم',courier
 const statusNames={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار العميل',waiting_internal:'بانتظار قسم آخر',resolved:'تم الحل',closed:'مغلقة'};
 let selected=null,rows=[],agents=[],poll=null;
 function isOnPage(){return $('support')?.classList.contains('active');}
+window.addEventListener('maaref:admin-page',event=>{if(event.detail?.page==='support'&&isOnPage()){loadQueue();loadAgents();}});
 function note(el,msg){if(el)el.textContent=msg;}
 async function loadAgents(){
  const sel=$('unifiedSupportAgent');if(!sel)return;
