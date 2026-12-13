@@ -85,7 +85,7 @@ $('projectForm').addEventListener('submit',async e=>{
  try{
   const name=$('projectName').value.trim(),city=$('projectCity').value.trim(),brief=$('projectBrief').value.trim(),budget=$('projectBudget').value,neededBy=$('projectDue').value;
   const meta={version:1,brief,budget_egp:budget?Number(budget):null,needed_by:neededBy||null,stage_count:stageRows.length};
-  const parent={organization_id:customerOrgIds[0],created_by:user.id,request_type:'contracting',title:'مشروع: '+name,details:'MAAREF_PROJECT_V1\n'+JSON.stringify(meta),city,status:'open',is_public:false};
+  const parent={organization_id:customerOrgIds[0],created_by:user.id,request_type:'contracting',title:'مشروع: '+name,details:'MAAREF_PROJECT_V1\n'+JSON.stringify(meta),city,needed_by:neededBy||null,status:'open',is_public:false};
   const {data:created,error}=await db.from('service_requests').insert(parent).select('id').single();
   if(error)throw error;parentId=created.id;
   const children=stageRows.map((s,i)=>({organization_id:customerOrgIds[0],created_by:user.id,request_type:s.request_type,title:s.title,details:'مرحلة '+(i+1)+' من مشروع '+name+(brief?'\n'+brief:''),city,status:'open',is_public:true,parent_request_id:parentId,budget_min:s.budget?Number(s.budget):null}));
