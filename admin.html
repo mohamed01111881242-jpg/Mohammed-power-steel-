@@ -1344,7 +1344,7 @@ document.addEventListener('click',function(event){
  const origin=event.target;
  if(!(origin instanceof Element))return;
  const groupTrigger=origin.closest('.nav button[data-admin-group]');
- if(groupTrigger){event.preventDefault();event.stopImmediatePropagation();const defaults={overview:'home',market:'organizations',operations:'sectorTools',growth:'marketPromotions',platform:'subscriptions'};go(defaults[groupTrigger.dataset.adminGroup]||'home');return;}
+ if(groupTrigger){event.preventDefault();event.stopImmediatePropagation();const defaults={overview:'home',market:'organizations',operations:'sectorTools',growth:'marketPromotions',community:'users',platform:'subscriptions'};go(defaults[groupTrigger.dataset.adminGroup]||'home');return;}
  const trigger=origin.closest('#adminSubnav button[data-page]');
  if(!trigger)return;
  const id=trigger.dataset.page;
