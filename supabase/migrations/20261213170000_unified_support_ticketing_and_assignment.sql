@@ -222,7 +222,7 @@ as $$
 begin
  if auth.uid() is null or not (public.admin_check_platform_permission('support.read') or public.admin_check_platform_permission('support.manage')) then raise exception 'Support read permission required' using errcode='42501';end if;
  return query
- select s.user_id,coalesce(p.full_name,''),u.email::text,'support.manage'=any(s.permissions),s.support_departments
+ select s.user_id,coalesce(p.full_name,''),u.email::text,false,s.support_departments
  from public.platform_admin_staff s join auth.users u on u.id=s.user_id left join public.profiles p on p.id=s.user_id
  where s.is_active and 'support.read'=any(s.permissions)
  union
