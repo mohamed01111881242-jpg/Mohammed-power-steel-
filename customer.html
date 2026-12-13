@@ -794,7 +794,7 @@ async function loadProviders(){
  host.innerHTML='<div class="empty">جارٍ تحميل مقدمي الخدمات...</div>';
  try{
   const result=await Promise.race([
-   db.from('organizations').select('id,name,account_type,description,city,specialties,phone,whatsapp_phone,is_verified').eq('is_listed',true).order('created_at',{ascending:false}).limit(100),
+   db.from('organizations').select('id,name,account_type,description,city,specialties,phone,whatsapp_phone,is_verified').eq('is_listed',true).order('is_verified',{ascending:false}).order('name',{ascending:true}).limit(100),
    new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة تحميل دليل الأنشطة. تحقق من الاتصال ثم أعد المحاولة.')),12000))
   ]);
   if(result.error)throw result.error;
