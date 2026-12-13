@@ -3,7 +3,7 @@ if(window.MAAREF_SUPPORT_WIDGET_LOADED)return;
 window.MAAREF_SUPPORT_WIDGET_LOADED=true;
 const URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
 const KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
-const db=window.MAAREF_SUPPORT_DB||(window.supabase?.createClient?.(URL,KEY));
+const db=window.MAAREF_SUPPORT_DB||window.MAAREF_AI_DB||window.MAAREF_TEMP_DB||window.MAAREF_ADMIN_DB||(window.supabase?.createClient?.(URL,KEY));
 if(!db)return;
 window.MAAREF_SUPPORT_DB=db;
 const path=location.pathname.toLowerCase();
