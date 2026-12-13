@@ -183,6 +183,7 @@ button,a,input,select,textarea{scroll-margin-top:90px}
 }
 @media(max-width:420px){.main>.top{top:94px}.top-actions>a{display:none}.top-actions .pill{display:none}.main>.top{min-height:48px}}
 @media(prefers-reduced-motion:reduce){.page.active{animation:none}.nav button{transition:none}}
+#exchangeGoalPanel{border-color:#d8e7dc;background:linear-gradient(145deg,#fff,#f7fbf8)}#exchangeGoalProgress{margin:12px 0;padding:16px;border:1px solid #e0ebe3;border-radius:14px;background:#fff}#exchangeMetrics .card{margin:0}@media(max-width:520px){#exchangeGoalForm{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -220,7 +221,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <div class="side-note">هذه مساحة العمل الخاصة بمقدم الخدمة، وليست لوحة إدارة المنصة.</div></aside>
 <main class="main"><header class="top"><div><strong>مساحة مقدم الخدمة</strong><br><small id="subtitle">طلبات مناسبة، عروض أسعار، واتفاقات</small></div><div class="top-actions"><span class="pill" id="providerSectorBadge">حساب مقدم خدمة</span><button class="light" id="signOut" type="button">خروج</button></div></header>
 <div class="workspace-subnav" id="providerSubnav" aria-label="صفحات القسم">
-<div class="subnav-group active" data-provider-subgroup="overview"><button type="button" data-page="home" class="active">ملخص النشاط</button></div>
+<div class="subnav-group active" data-provider-subgroup="overview"><button type="button" data-page="home" class="active">ملخص النشاط</button><button type="button" data-page="exchange">بورصة معارف</button></div>
 <div class="subnav-group" data-provider-subgroup="work"><button type="button" data-page="requests">الطلبات المناسبة</button><button type="button" data-page="offers">عروضي</button><button type="button" data-page="negotiation">التفاوض والاتفاقات</button><a href="#temp-bookings">حجز مندوب مؤقت</a></div>
 <div class="subnav-group" data-provider-subgroup="business"><button type="button" data-page="profile">ملف النشاط</button><button type="button" data-page="marketPromotions">إعلاناتي وعروضي</button></div>
 <div class="subnav-group" data-provider-subgroup="delivery"><button type="button" data-page="delivery" id="deliverySubnav">إدارة شركة التوصيل</button></div>
@@ -258,6 +259,21 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <section class="card"><div class="head"><h2>📊 تقرير أداء نشاطك</h2><button type="button" class="light" id="refreshProviderReport">تحديث التقرير</button></div><p class="muted">أرقام آخر 30 يومًا ومؤشرات تساعدك تحسن الاستجابة والعروض والتقييم.</p><div id="providerAiReport" class="grid"><div class="empty">جارٍ تحميل تقرير النشاط بعد تسجيل الدخول.</div></div></section>
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="requests">شوف الطلبات المناسبة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
+<section class="page" id="exchange">
+ <div class="head"><div><h2>📈 بورصة معارف</h2><p class="muted">مؤشرات موثوقة لنشاطك وأهداف نمو قابلة للقياس.</p></div><button class="light" type="button" id="refreshMaarefExchange">تحديث المؤشرات</button></div>
+ <div id="exchangeMetrics" class="grid"><div class="empty">جارٍ تحميل مؤشرات نشاطك...</div></div>
+ <section class="card" id="exchangeGoalPanel">
+  <div class="head"><h3>🎯 هدف النمو الحالي</h3><span class="pill">متابعة فعلية</span></div>
+  <div id="exchangeGoalProgress" class="empty">لم يتم تحديد هدف نشط لهذه الفترة.</div>
+  <form id="exchangeGoalForm" class="formgrid">
+   <div class="field"><label for="exchangeGoalTarget">عدد الطلبات المكتملة المستهدف</label><input id="exchangeGoalTarget" type="number" min="1" max="10000" step="1" value="10" required></div>
+   <div class="field"><label for="exchangeGoalStart">بداية الفترة</label><input id="exchangeGoalStart" type="date" required></div>
+   <div class="field"><label for="exchangeGoalEnd">نهاية الفترة</label><input id="exchangeGoalEnd" type="date" required></div>
+   <div class="field full"><button type="submit" id="saveExchangeGoal">حفظ هدف النشاط</button><div id="exchangeGoalStatus" class="muted" aria-live="polite">يمكن لمالك النشاط أو المدير أو مدير التشغيل تحديد الهدف.</div></div>
+  </form>
+ </section>
+ <section class="card"><h3>كيف تعمل بورصة معارف؟</h3><p class="muted">نعرض هنا أداء نشاطك من العروض المقبولة والطلبات المكتملة والتقييمات المعتمدة فقط. لا نعرض مبيعات مالية لأن الدفع يتم خارج المنصة حاليًا. ترتيب الأنشطة العام ومؤشر نمو السوق لن يُفعّلا قبل توافر حجم بيانات كافٍ ومعايير مقارنة عادلة تمنع التلاعب وتُخفي بيانات المنافسين الفردية.</p><p class="muted">ملاحظة: احتساب إنجاز الهدف يعتمد حاليًا على تاريخ آخر تحديث للطلب المكتمل؛ سنحسّنه لاحقًا بسجل مستقل لتاريخ الإتمام.</p></section>
+</section>
 <section class="page" id="requests"><div class="head"><h2>الطلبات المناسبة لنشاطك</h2><button class="light" id="refreshMatches">تحديث الطلبات</button></div><div class="card"><div class="field"><label>اختر النشاط</label><select id="requestOrg"></select></div><p class="muted">تظهر هنا الطلبات العامة المفتوحة المناسبة لنوع نشاطك. المطابقة تعتمد على المدينة أو مناطق الخدمة التي سجلتها، وكذلك كلمات التخصص في عنوان الطلب وتفاصيله. الطلب يصل لأكثر من مقدم خدمة مناسب، وكل واحد يرسل عرضه بشكل مستقل. تظهر الإشعارات داخل معارف، ويمكن تفعيل إشعارات الهاتف من زر الإشعارات. كما يمكن اختيار واتساب بعد موافقتك، عند اكتمال إعدادات الربط الرسمي.</p></div><div id="matchedRequests" class="list"><div class="empty">اختر نشاطًا لعرض الطلبات المناسبة.</div></div>
 <div class="card" id="restaurantDeliveryPrep" hidden>
  <h3>تجهيز طلبات المطعم للاستلام</h3>
@@ -341,7 +357,7 @@ function go(page){
  if(page==='delivery'&&!hasDeliveryCompany())page='home';
  if(page==='marketPromotions'&&!canManageBusiness())page='home';
  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));
- const groups={home:'overview',requests:'work',offers:'work',negotiation:'work',profile:'business',marketPromotions:'business',delivery:'delivery'};const group=groups[page]||'overview';
+ const groups={home:'overview',exchange:'overview',requests:'work',offers:'work',negotiation:'work',profile:'business',marketPromotions:'business',delivery:'delivery'};const group=groups[page]||'overview';
  document.querySelectorAll('[data-provider-group]').forEach(x=>x.classList.toggle('active',x.dataset.providerGroup===group));
  document.querySelectorAll('[data-provider-subgroup]').forEach(x=>x.classList.toggle('active',x.dataset.providerSubgroup===group));
  document.querySelectorAll('#providerSubnav [data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
@@ -394,7 +410,7 @@ async function loadAll(){
  if(!orgs.length){$('#deliverySubnav').classList.add('hidden');document.querySelectorAll('[data-provider-nav]').forEach(el=>el.classList.remove('hidden'));go('home');$('#welcomeTitle').textContent='سجّل نشاطك كمقدم خدمة أولًا';$('#providerSetup').classList.remove('hidden');$('#profileList').innerHTML='<div class="empty">سجّل نشاطك من النموذج أعلى الصفحة لبدء استقبال الطلبات.</div>';fillOrgs();return;}
  $('#providerSetup').classList.add('hidden');$('#welcomeTitle').textContent='أهلاً بك، '+orgs[0].name;fillOrgs();updateProviderCommandCenter();
  await Promise.all([loadMatches(),loadOffers(),loadNegotiations(),hasDeliveryCompany()?loadDeliveryDispatch():Promise.resolve(),canManage?loadMyPromotions():Promise.resolve(),canManage?loadMyMarketplaceProducts():Promise.resolve()]);updateProviderCommandCenter();
- renderProfile();await loadMaarefOrganizationReport();
+ renderProfile();await loadMaarefOrganizationReport();await loadMaarefExchange();
  if(deliveryOnly)go('delivery');else go('home');
 }
 
@@ -439,8 +455,49 @@ async function loadMaarefOrganizationReport(){
  '<section class="card" style="grid-column:1/-1"><div class="head"><h3>خطوات نمو نشاطك</h3><span class="pill">مبنية على بياناتك</span></div><p class="muted">اقتراحات تشغيلية من الأرقام المتاحة حاليًا، وليست قرارات تلقائية أو وعودًا بالنتائج.</p>'+tips.map((tip,i)=>'<article class="item"><strong>'+String(i+1).toLocaleString('ar-EG')+'. '+tip[0]+'</strong><p>'+tip[1]+'</p></article>').join('')+'</section>';
 }
 $('#refreshProviderReport')?.addEventListener('click',loadMaarefOrganizationReport);
-$('#homeOrg')?.addEventListener('change',()=>{updateProviderCommandCenter();loadMaarefOrganizationReport();});
+$('#homeOrg')?.addEventListener('change',()=>{updateProviderCommandCenter();loadMaarefOrganizationReport();loadMaarefExchange();});
 
+function setExchangeGoalDefaults(){
+ const start=$('#exchangeGoalStart'),end=$('#exchangeGoalEnd');if(!start||!end||start.value||end.value)return;
+ const now=new Date(),local=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10);};
+ start.value=local(new Date(now.getFullYear(),now.getMonth(),1));end.value=local(new Date(now.getFullYear(),now.getMonth()+1,0));
+}
+async function loadMaarefExchange(){
+ const orgId=$('#homeOrg')?.value||orgs[0]?.id,metrics=$('#exchangeMetrics'),progress=$('#exchangeGoalProgress'),form=$('#exchangeGoalForm');
+ if(!orgId||!metrics||!progress)return;
+ metrics.innerHTML='<div class="empty">جارٍ تحميل المؤشرات...</div>';progress.textContent='جارٍ تحميل الهدف...';
+ const [{data,error},goalRows]=await Promise.all([
+  db.rpc('get_maaref_exchange_snapshot',{p_organization_id:orgId}),
+  db.from('organization_growth_goals').select('id,target_value,period_start,period_end,is_active').eq('organization_id',orgId).eq('is_active',true).order('created_at',{ascending:false}).limit(1)
+ ]);
+ if(error||!data){metrics.innerHTML='<div class="notice">تعذر تحميل البورصة: '+esc(error?.message||'تعذر قراءة البيانات')+'</div>';progress.textContent='المؤشرات غير متاحة حاليًا.';return;}
+ const n=v=>Number.isFinite(Number(v))?Number(v):0;
+ const cards=[['إجمالي العروض',n(data.offers_sent)],['العروض المقبولة',n(data.offers_accepted)],['طلبات مكتملة',n(data.completed_work)],['تقييمات معتمدة',n(data.rating_count)],['متوسط التقييم',data.rating_avg==null?'—':n(data.rating_avg).toLocaleString('ar-EG')+' / 5']];
+ metrics.innerHTML=cards.map(([label,value])=>'<article class="card"><span class="muted">'+label+'</span><div class="stat">'+value+'</div></article>').join('');
+ const goal=data.goal;
+ if(goal){
+  const pct=Math.max(0,Math.min(100,n(goal.progress_percent)));
+  progress.innerHTML='<div class="head"><strong>هدفك: '+n(goal.target_value).toLocaleString('ar-EG')+' طلب مكتمل</strong><span class="pill">'+pct.toLocaleString('ar-EG')+'%</span></div><p class="muted">الفترة: '+esc(goal.period_start)+' إلى '+esc(goal.period_end)+'</p><div style="height:13px;background:#e8f1eb;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#176b4a,#d7ad59);border-radius:20px"></div></div><p><strong>'+n(goal.progress_value).toLocaleString('ar-EG')+'</strong> من '+n(goal.target_value).toLocaleString('ar-EG')+' طلب مكتمل</p>';
+ }else{progress.textContent='لا يوجد هدف نشط حاليًا. حدّد هدفًا واقعيًا لنشاطك من النموذج أدناه.';}
+ const existing=goalRows.data?.[0];
+ if(existing){$('#exchangeGoalTarget').value=existing.target_value;$('#exchangeGoalStart').value=existing.period_start;$('#exchangeGoalEnd').value=existing.period_end;}
+ const mayEdit=orgs.some(o=>o.id===orgId&&['owner','admin','manager'].includes(o.role));
+ form?.querySelectorAll('input,button').forEach(el=>el.disabled=!mayEdit);
+ const statusEl=$('#exchangeGoalStatus');if(statusEl)statusEl.textContent=mayEdit?'يمكن لمالك النشاط أو المدير أو مدير التشغيل تحديد الهدف.':'يمكنك مشاهدة مؤشرات النشاط؛ تعديل الأهداف متاح للمالك والمدير ومدير التشغيل فقط.';
+}
+setExchangeGoalDefaults();
+$('#exchangeGoalForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const orgId=$('#homeOrg')?.value||orgs[0]?.id;if(!orgId||!user)return;
+ const target=Number($('#exchangeGoalTarget').value),start=$('#exchangeGoalStart').value,end=$('#exchangeGoalEnd').value,statusEl=$('#exchangeGoalStatus'),btn=$('#saveExchangeGoal');
+ if(!Number.isInteger(target)||target<1||target>10000||!start||!end||end<start){if(statusEl)statusEl.textContent='راجع العدد وتواريخ الفترة؛ يجب أن يكون الهدف من 1 إلى 10000 والنهاية بعد البداية.';return;}
+ btn.disabled=true;if(statusEl)statusEl.textContent='جارٍ حفظ الهدف...';
+ const off=await db.from('organization_growth_goals').update({is_active:false,updated_at:new Date().toISOString()}).eq('organization_id',orgId).eq('is_active',true);
+ if(off.error){if(statusEl)statusEl.textContent='تعذر تحديث الهدف السابق: '+esc(off.error.message);btn.disabled=false;return;}
+ const saved=await db.from('organization_growth_goals').insert({organization_id:orgId,created_by:user.id,metric_key:'completed_work',target_value:target,period_start:start,period_end:end,is_active:true});
+ if(saved.error){if(statusEl)statusEl.textContent='تعذر حفظ الهدف: '+esc(saved.error.message);btn.disabled=false;return;}
+ if(statusEl)statusEl.textContent='تم حفظ هدف النمو بنجاح.';await loadMaarefExchange();btn.disabled=false;
+});
+$('#refreshMaarefExchange')?.addEventListener('click',loadMaarefExchange);
 async function loadMatches(){
  const id=$('#requestOrg')?.value||$('#homeOrg')?.value;const host=$('#matchedRequests');
  if(!id){if(host)host.innerHTML='<div class="empty">اختر نشاطًا أولًا.</div>';return;}
