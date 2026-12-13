@@ -41,4 +41,4 @@ These require separate product and security review. In particular, reaching the 
 - Run Supabase security/performance advisors after staging application.
 
 ## Deployment gate
-This is a review-only migration candidate. Do not apply to production until staging tests pass, the Supabase migration is generated/validated with the project CLI, and the user explicitly approves production deployment.
+The SQL is a review-only proposal under `docs/proposals/`, not an active migration. The Supabase CLI is not available in this workspace, so no migration was generated with `supabase migration new`. Before implementation, generate the migration with the project CLI, validate it against a staging database, run the security/performance advisors, and obtain explicit approval before any production deployment.
