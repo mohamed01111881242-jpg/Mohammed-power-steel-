@@ -1076,6 +1076,13 @@ async function handleCustomerRequestSubmit(e){
   const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:kind==='food_order'&&restaurantCart.length?restaurantCartRestaurantId:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
   console.info('[Maaref customer request] request saved',created?.id);
+  if(kind==='food_order'){
+   const restaurantId=restaurantCartRestaurantId;
+   if(!restaurantId||!restaurantCart.length)throw new Error('تم إنشاء الطلب لكن تفاصيل السلة غير مكتملة. احتفظ برقم الطلب '+created.id+' وتواصل مع الدعم قبل إعادة الإرسال.');
+   const orderLines=restaurantCart.map(x=>({request_id:created.id,restaurant_organization_id:restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
+   const {error:itemsError}=await db.from('restaurant_order_items').insert(orderLines);
+   if(itemsError){status.textContent='تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ تفاصيل الأصناف: '+itemsError.message+' — لا تعِد نشر الطلب. احتفظ بالرقم وتواصل مع الدعم.';return;}
+  }
   status.textContent='تم حفظ طلبك بنجاح. رقم الطلب: '+created.id+'. جارٍ تحديث «طلباتي»...';
   await loadCustomerRequests();
   if(kind==='food_order'){
