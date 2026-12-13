@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b2c"><title>معارف | مركز الدعم الموحد</title>
+<style>
+:root{--green:#176b4a;--dark:#123b2c;--bg:#f4f8f5;--line:#e1eae4;--ink:#17251f;--muted:#708078}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:white;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.light{background:#e8f2ec;color:var(--green)}
+header{background:var(--dark);color:white;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header a{color:white;text-decoration:none;border:1px solid #ffffff55;border-radius:9px;padding:7px 11px;font-size:12px}
+main{max-width:1200px;margin:auto;padding:18px}
+.hero{background:linear-gradient(115deg,#123b2c,#23734e);color:white;border-radius:18px;padding:20px;margin-bottom:16px}
+.hero h1{margin:0 0 5px;font-size:25px}.hero p{margin:0;color:#d7e9df;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:14px}
+.stat strong{display:block;font-size:25px;color:var(--green)}.muted{color:var(--muted);font-size:12px}
+.filters{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:13px}
+label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;background:white;color:var(--ink)}
+.list{display:grid;gap:9px}.case{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px}
+.case p{margin:3px 0}.case-main{min-width:0;flex:1}.actions{display:flex;gap:7px;flex-wrap:wrap}
+#thread{margin-top:15px;display:none}.messages{display:grid;gap:8px;max-height:440px;overflow:auto;background:#f5f9f6;padding:10px;border-radius:12px}
+.msg{background:white;border:1px solid var(--line);border-radius:12px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}.msg.internal{background:#fff8e8}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.full{grid-column:1/-1}
+.empty{text-align:center;padding:24px;color:var(--muted);background:#fff;border:1px dashed var(--line);border-radius:12px}
+@media(max-width:700px){main{padding:12px}.stats{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.case{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}}
+</style></head>
+<body>
+<header><div><strong>💬 مركز دعم معارف</strong><div class="muted" style="color:#c9dfd2">لوحة موظفي الدعم والمشرفين</div></div><a href="./supervisor.html">العودة لتطبيق المشرف</a></header>
+<main>
+<section class="hero"><h1>إدارة تذاكر الدعم</h1><p>استلم تذكرة واحدة فقط، تابع العميل، أو حوّلها لموظف آخر مع الاحتفاظ بكامل السجل.</p></section>
+<div id="authNotice" class="panel">جارٍ التحقق من تسجيل الدخول وصلاحية الدعم...</div>
+<div id="workspace" style="display:none">
+<div class="stats"><div class="stat"><span class="muted">غير مستلمة</span><strong id="nOpen">0</strong></div><div class="stat"><span class="muted">مسندة لي</span><strong id="nMine">0</strong></div><div class="stat"><span class="muted">بانتظار العميل</span><strong id="nWaiting">0</strong></div><div class="stat"><span class="muted">تم الحل</span><strong id="nResolved">0</strong></div></div>
+<section class="panel"><div class="filters">
+<div><label for="filterStatus">الحالة</label><select id="filterStatus"><option value="">كل الحالات المفتوحة</option><option value="open">جديدة</option><option value="assigned">تم الاستلام</option><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select></div>
+<div><label for="filterSector">القسم</label><select id="filterSector"><option value="">كل الأقسام</option><option value="customer">العملاء</option><option value="restaurant">المطاعم</option><option value="courier">المندوبون</option><option value="bus">الباصات</option><option value="professional">المهنيون</option><option value="workshop">الورش</option><option value="company">الشركات</option><option value="factory">المصانع</option><option value="supplier">الموردون</option><option value="contractor">المقاولون</option><option value="delivery_company">شركات التوصيل</option><option value="platform">المنصة</option></select></div>
+<div style="align-self:end"><button class="light" id="refresh">تحديث</button></div>
+</div><div id="cases" class="list"><div class="empty">جارٍ التحميل...</div></div></section>
+<section id="thread" class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h2 id="threadTitle" style="margin:0">التذكرة</h2><div id="threadMeta" class="muted"></div></div><button class="light" id="closeThread">إغلاق</button></div>
+<div id="messages" class="messages" style="margin-top:12px"></div>
+<form id="replyForm" class="formgrid"><div class="full"><label for="reply">الرد</label><textarea id="reply" maxlength="4000" required></textarea></div><div><label for="nextStatus">الحالة بعد الرد</label><select id="nextStatus"><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">إغلاق</option></select></div><div style="display:flex;align-items:end"><label><input type="checkbox" id="internal" style="width:auto"> ملاحظة داخلية فقط</label></div><div><button type="submit">إرسال الرد</button></div></form>
+<div id="transferTools" class="formgrid" style="border-top:1px solid var(--line);padding-top:12px"><div><label for="agent">تحويل إلى موظف</label><select id="agent"><option value="">اختر الموظف</option></select></div><div><label for="reason">سبب التحويل</label><input id="reason" maxlength="250" placeholder="سبب واضح للتحويل"></div><div><button type="button" id="transfer">تحويل</button></div><div><button type="button" class="light" id="release">إرجاع للطابور</button></div></div>
+</section></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{'use strict';
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names={customer:'العملاء',restaurant:'المطاعم',courier:'المندوبون',bus:'الباصات',professional:'المهنيون',workshop:'الورش',company:'الشركات',factory:'المصانع',supplier:'الموردون',contractor:'المقاولون',delivery_company:'شركات التوصيل',platform:'المنصة'};
+const statuses={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار العميل',waiting_internal:'بانتظار قسم آخر',resolved:'تم الحل',closed:'مغلقة'};
+let user=null,rows=[],agents=[],active=null,manager=false;
+async function init(){
+ const {data}=await db.auth.getUser();user=data?.user;
+ if(!user){$('authNotice').textContent='يجب تسجيل الدخول من تطبيق المشرف أولًا، ثم فتح مركز الدعم.';return;}
+ const {data:access,error}=await db.rpc('get_my_platform_staff_access');
+ if(error||!access||access.status==='none'||!(access.status==='owner'||(access.permissions||[]).includes('support.read'))){$('authNotice').textContent='حسابك لا يملك صلاحية عرض الدعم. اطلب من مالك المنصة تفعيل support.read.';return;}
+ manager=access.status==='owner'||(access.permissions||[]).includes('support.manage');
+ $('authNotice').style.display='none';$('workspace').style.display='block';
+ if(!manager)$('transferTools').style.display='none';else loadAgents();
+ await loadQueue();
+}
+async function loadAgents(){
+ const {data,error}=await db.rpc('support_list_agents');if(error)return;
+ agents=data||[];$('agent').innerHTML='<option value="">اختر الموظف</option>'+agents.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+'</option>').join('');
+}
+function stats(){
+ $('nOpen').textContent=rows.filter(x=>x.status==='open'&&!x.assigned_to).length;
+ $('nMine').textContent=rows.filter(x=>x.assigned_to===user.id).length;
+ $('nWaiting').textContent=rows.filter(x=>x.status==='waiting_requester').length;
+ $('nResolved').textContent=rows.filter(x=>['resolved','closed'].includes(x.status)).length;
+}
+async function loadQueue(){
+ $('cases').innerHTML='<div class="empty">جارٍ تحميل التذاكر...</div>';
+ const {data,error}=await db.rpc('support_list_queue',{p_status:$('filterStatus').value||null,p_sector:$('filterSector').value||null});
+ if(error){$('cases').innerHTML='<div class="empty">تعذر تحميل التذاكر: '+esc(error.message)+'</div>';return;}
+ rows=data||[];stats();
+ $('cases').innerHTML=rows.map(c=>{
+ const unassigned=!c.assigned_to,own=c.assigned_to===user.id;
+ return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
+ }).join('')||'<div class="empty">لا توجد تذاكر في هذه القائمة.</div>';
+}
+async function openCase(id){
+ active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');
+ const {data,error}=await db.rpc('support_get_case_messages',{p_case_id:id});
+ if(error){$('messages').textContent=error.message;return;}
+ $('messages').innerHTML=(data||[]).map(m=>'<article class="msg '+(m.is_internal?'internal':'')+'"><div class="muted">'+esc(m.sender_role==='requester'?'صاحب الطلب':m.sender_role==='supervisor'?'مشرف':'موظف دعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</article>').join('');
+ $('thread').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('cases').addEventListener('click',async e=>{
+ const c=e.target.closest('[data-claim]');if(c){c.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:c.dataset.claim});if(error)alert(error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلك.');await loadQueue();return;}
+ const o=e.target.closest('[data-open]');if(o)openCase(o.dataset.open);
+});
+$('refresh').addEventListener('click',loadQueue);$('filterStatus').addEventListener('change',loadQueue);$('filterSector').addEventListener('change',loadQueue);
+$('closeThread').addEventListener('click',()=>{$('thread').style.display='none';active=null;});
+$('replyForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!active)return;const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+ try{const {error}=await db.rpc('support_reply_case',{p_case_id:active,p_body:$('reply').value.trim(),p_status:$('nextStatus').value,p_is_internal:$('internal').checked});if(error)throw error;$('reply').value='';$('internal').checked=false;await openCase(active);await loadQueue();}
+ catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
+});
+$('transfer').addEventListener('click',async()=>{
+ if(!active)return;const target=$('agent').value,reason=$('reason').value.trim();if(!target||!reason){alert('اختر الموظف واكتب سبب التحويل.');return;}
+ const {error}=await db.rpc('support_transfer_case',{p_case_id:active,p_new_assignee:target,p_reason:reason});if(error){alert(error.message);return;}
+ $('thread').style.display='none';active=null;$('reason').value='';await loadQueue();alert('تم التحويل بنجاح، مع الاحتفاظ بكامل سجل التذكرة.');
+});
+$('release').addEventListener('click',async()=>{
+ if(!active)return;const reason=prompt('سبب إرجاع التذكرة إلى الطابور:');if(!reason)return;
+ const {error}=await db.rpc('support_transfer_case',{p_case_id:active,p_new_assignee:null,p_reason:reason});if(error){alert(error.message);return;}
+ $('thread').style.display='none';active=null;await loadQueue();
+});
+db.auth.onAuthStateChange(()=>init());
+setInterval(()=>{if(document.visibilityState==='visible')loadQueue();},20000);
+init();
+})();
+</script></body></html>
