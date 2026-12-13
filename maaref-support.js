@@ -45,6 +45,7 @@ shade.innerHTML=`<section id="maarefSupportPanel" role="dialog" aria-modal="true
 <div id="maarefSupportNew">
 <label for="maarefSupportSector">القسم المرتبط بالمشكلة</label><select id="maarefSupportSector"></select>
 <label for="maarefSupportCategory">نوع المشكلة</label><select id="maarefSupportCategory"><option value="order">طلب أو حجز</option><option value="delivery">توصيل أو مندوب</option><option value="account">الحساب وتسجيل الدخول</option><option value="payment">مستحقات أو دفع</option><option value="technical">مشكلة فنية</option><option value="complaint">شكوى</option><option value="other">أخرى</option></select>
+<label for="maarefSupportRelated">اربط المشكلة بطلب سابق (اختياري)</label><select id="maarefSupportRelated"><option value="">مشكلة عامة - بدون ربط بطلب</option></select>
 <label for="maarefSupportSubject">عنوان المشكلة</label><input id="maarefSupportSubject" maxlength="160" placeholder="اكتب عنوانًا مختصرًا للمشكلة">
 <label for="maarefSupportMessage">اشرح المشكلة</label><textarea id="maarefSupportMessage" maxlength="4000" placeholder="اكتب التفاصيل ورقم الطلب إن وجد..."></textarea>
 <label><input type="checkbox" id="maarefSupportUrgent" style="width:auto"> المشكلة عاجلة وتحتاج متابعة سريعة</label>
@@ -72,6 +73,23 @@ function showTab(name){
  shade.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
  if(name==='mine')loadCases();
 }
+async function loadRelatedOrders(){
+ const select=$('maarefSupportRelated');select.innerHTML='<option value="">مشكلة عامة - بدون ربط بطلب</option>';
+ const {data:userData}=await db.auth.getUser();const user=userData?.user;if(!user)return;
+ const add=(type,id,label)=>{const o=document.createElement('option');o.value=type+':'+id;o.textContent=label;select.appendChild(o);};
+ try{
+  const {data:own}=await db.from('service_requests').select('id,title,status,created_at').eq('created_by',user.id).order('created_at',{ascending:false}).limit(30);
+  (own||[]).forEach(r=>add('service_request',r.id,'طلب خدمة · '+(r.title||'طلب')+' · '+(r.status||'')));
+  if(path.includes('provider')){
+   const {data:members}=await db.from('memberships').select('organization_id').eq('user_id',user.id);
+   const orgs=[...new Set((members||[]).map(m=>m.organization_id).filter(Boolean))];
+   if(orgs.length){const {data:orgRequests}=await db.from('service_requests').select('id,title,status,created_at').in('organization_id',orgs).order('created_at',{ascending:false}).limit(30);
+    (orgRequests||[]).forEach(r=>{if(!own?.some(x=>x.id===r.id))add('service_request',r.id,'طلب وارد للمنشأة · '+(r.title||'طلب')+' · '+(r.status||''));});}
+  }
+  const {data:bookings}=await db.from('bus_bookings').select('id,status,requested_at,pickup_label,dropoff_label').eq('customer_id',user.id).order('requested_at',{ascending:false}).limit(30);
+  (bookings||[]).forEach(b=>add('bus_booking',b.id,'حجز باص · '+(b.pickup_label||'نقطة ركوب')+' ← '+(b.dropoff_label||'الوجهة')+' · '+(b.status||'')));
+ }catch(e){console.warn('Could not load related support orders',e);}
+}
 async function requireLogin(){
  const {data}=await db.auth.getUser();
  if(!data?.user){$('maarefSupportNotice').textContent='سجّل الدخول أولًا حتى نقدر نتابع طلبك.';return false;}
@@ -90,7 +108,7 @@ async function openCase(id){
  $('maarefSupportMessages').innerHTML=(data||[]).map(m=>'<div class="msg '+(m.sender_role==='requester'?'mine':'')+'">'+esc(m.body)+'<div class="muted">'+new Date(m.created_at).toLocaleString('ar-EG')+'</div></div>').join('');
  const {data:cases}=await db.rpc('list_my_support_cases');const c=(cases||[]).find(x=>x.case_id===id);$('maarefSupportThreadTitle').textContent=c?.subject||'محادثة الدعم';
 }
-fab.addEventListener('click',async()=>{shade.classList.add('open');mySector=await currentSector();$('maarefSupportSector').innerHTML=sectors.map(([v,l])=>'<option value="'+v+'" '+(v===mySector?'selected':'')+'>'+l+'</option>').join('');});
+fab.addEventListener('click',async()=>{shade.classList.add('open');mySector=await currentSector();$('maarefSupportSector').innerHTML=sectors.map(([v,l])=>'<option value="'+v+'" '+(v===mySector?'selected':'')+'>'+l+'</option>').join('');await loadRelatedOrders();});
 $('maarefSupportClose').addEventListener('click',()=>shade.classList.remove('open'));
 shade.addEventListener('click',e=>{if(e.target===shade)shade.classList.remove('open');});
 shade.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
@@ -100,9 +118,10 @@ $('maarefSupportCreate').addEventListener('click',async()=>{
  if(subject.length<4||!message){$('maarefSupportNotice').textContent='اكتب عنوانًا لا يقل عن 4 أحرف وتفاصيل المشكلة.';return;}
  b.disabled=true;$('maarefSupportNotice').textContent='جارٍ إرسال التذكرة...';
  try{
-  const {data,error}=await db.rpc('create_support_case',{p_sector:$('maarefSupportSector').value,p_category:$('maarefSupportCategory').value,p_subject:subject,p_message:message,p_related_entity_type:null,p_related_entity_id:null,p_priority:$('maarefSupportUrgent').checked?'high':'normal'});
+  const selected=$('maarefSupportRelated').value.split(':');const relatedType=selected.length===2?selected[0]:null;const relatedId=selected.length===2?selected[1]:null;
+  const {data,error}=await db.rpc('create_support_case',{p_sector:$('maarefSupportSector').value,p_category:$('maarefSupportCategory').value,p_subject:subject,p_message:message,p_related_entity_type:relatedType,p_related_entity_id:relatedId,p_priority:$('maarefSupportUrgent').checked?'high':'normal'});
   if(error)throw error;
-  $('maarefSupportSubject').value='';$('maarefSupportMessage').value='';$('maarefSupportUrgent').checked=false;
+  $('maarefSupportSubject').value='';$('maarefSupportMessage').value='';$('maarefSupportRelated').value='';$('maarefSupportUrgent').checked=false;
   $('maarefSupportNotice').textContent='تم إرسال طلب الدعم بنجاح. رقم التذكرة: '+data;
   showTab('mine');
  }catch(err){$('maarefSupportNotice').textContent='تعذر إرسال التذكرة: '+err.message;}
