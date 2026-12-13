@@ -423,6 +423,54 @@ body.customer-section-mode .footer,body.customer-section-mode .market-bottom-nav
 #sectorButtons [data-sector="restaurant"]{background:#fff5d6;color:#a51f1f;border:1px solid #efc94b}
 #sectorButtons [data-sector="restaurant"] strong{color:#b51e1e}
 </style>
+<style id="restaurant-brand-refresh">
+/* Restaurant identity: warm yellow + confident red, isolated from all other sectors */
+#restaurantCatalog{
+ --sector-primary:#c9252b;--sector-accent:#f4c51b;--sector-ink:#3b2020;
+ --sector-soft:#fff8df;--sector-line:#f0dfad;
+ background:linear-gradient(180deg,#fff9e6 0%,#fff 42%);
+ border:1px solid #f0dfad;border-radius:24px;padding:clamp(14px,2.5vw,24px);
+ box-shadow:0 14px 36px rgba(145,85,0,.08);
+}
+#restaurantCatalog>h2{color:#a91f25;font-weight:900}
+#restaurantCatalog .eyebrow,#restaurantCatalog .section-heading .eyebrow{color:#9b6500}
+#restaurantCatalog .restaurant-discovery-tools input{border:1px solid #ead99f;background:#fff}
+#restaurantCatalog .restaurant-discovery-tools button,
+#restaurantCatalog .restaurant-directory-info button,
+#restaurantCatalog .menu-item-buy button{background:#c9252b;color:#fff}
+#restaurantCatalog .restaurant-directory-card{border:1px solid #efdfb1;box-shadow:0 8px 22px rgba(110,65,0,.08);transition:transform .18s,box-shadow .18s}
+#restaurantCatalog .restaurant-directory-card:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(110,65,0,.13)}
+#restaurantCatalog .restaurant-directory-cover{background:linear-gradient(135deg,#fff1b7,#ffe2d7)}
+#restaurantCatalog .restaurant-directory-info h3{color:#3b2020}
+#restaurantCatalog .restaurant-directory-info p{color:#76634b}
+#restaurantCatalog #cuisineFilters button{border:1px solid #ead99f;background:#fffaf0;color:#5d4b28}
+#restaurantCatalog #cuisineFilters button.active{background:#f4c51b;border-color:#e0b000;color:#352700}
+#restaurantCatalog .restaurant-detail-back{background:#fff0b5;color:#684900;border:1px solid #e8ce72}
+#restaurantCatalog .restaurant-store-card{border:1px solid #efdfb1;background:#fff;box-shadow:0 10px 28px rgba(110,65,0,.07)}
+#restaurantCatalog .restaurant-store-head{border-color:#f0e4c7}
+#restaurantCatalog .restaurant-avatar-fallback,
+#restaurantCatalog .menu-item-placeholder{background:linear-gradient(145deg,#fff4c9,#ffe4d9);color:#b5262d}
+#restaurantCatalog .menu-item-card{border:1px solid #efdfb1;background:#fff;box-shadow:0 6px 18px rgba(110,65,0,.06)}
+#restaurantCatalog .menu-item-card .pill{background:#fff1bd;color:#845500}
+#restaurantCatalog .menu-item-price,#restaurantCatalog .menu-base-price{color:#b52229;font-weight:900}
+#restaurantCatalog .menu-choice-label select,
+#restaurantCatalog .menu-addons{border:1px solid #efdfb1;background:#fffdf5;border-radius:10px;padding:7px}
+#restaurantCatalog .menu-addons label b{color:#b52229}
+#restaurantCatalog .menu-item-buy input{border:1px solid #e8d8a8}
+#restaurantCatalog .restaurant-cart-bar{background:#3b2020;border:1px solid #5a3430;box-shadow:0 12px 28px rgba(54,22,18,.2)}
+#restaurantCatalog .restaurant-cart-bar button{background:#f4c51b;color:#352700;font-weight:900}
+#restaurantCatalog #restaurantCartStatus{color:#ffe28a;background:transparent;border:0;padding:0}
+#restaurantCatalog .restaurant-cart-bar small{color:#f5e8d5}
+#restaurantCatalog .restaurant-cart-line{background:#fff4c8;border-color:#efd77d;color:#4b3211}
+#restaurantCatalog .restaurant-cart-remove{background:transparent!important;color:#b52229!important}
+#restaurantCatalog button:focus-visible,#restaurantCatalog input:focus-visible,#restaurantCatalog select:focus-visible{outline:3px solid #f4c51b;outline-offset:2px}
+@media(max-width:560px){
+ #restaurantCatalog{padding:12px;border-radius:18px}
+ #restaurantCatalog .restaurant-cart-bar{gap:8px;flex-wrap:wrap}
+ #restaurantCatalog .restaurant-cart-bar>div{min-width:0;flex:1}
+ #restaurantCatalog .restaurant-cart-bar>button{min-height:42px}
+}
+</style>
 </head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
