@@ -32,13 +32,15 @@ input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;
 <div id="authNotice" class="panel">جارٍ التحقق من تسجيل الدخول وصلاحية الدعم...</div>
 <div id="workspace" style="display:none">
 <div class="stats"><div class="stat"><span class="muted">غير مستلمة</span><strong id="nOpen">0</strong></div><div class="stat"><span class="muted">مسندة لي</span><strong id="nMine">0</strong></div><div class="stat"><span class="muted">بانتظار العميل</span><strong id="nWaiting">0</strong></div><div class="stat"><span class="muted">تم الحل</span><strong id="nResolved">0</strong></div></div>
+<section id="teamPanel" class="panel" style="display:none;margin-bottom:14px"><h3 style="margin-top:0">توزيع تخصصات فريق الدعم</h3><p class="muted">حدد الأقسام التي يستطيع كل موظف استلام تذاكرها. خيار «كل الأقسام» يلغي التخصصات المحددة.</p><div id="teamAgents" class="list"></div></section>
+<section id="qualityPanel" class="panel" style="display:none;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">جودة الدعم – آخر 30 يومًا</h3><button type="button" class="light" id="refreshQuality">تحديث</button></div><div id="qualityMetrics" class="list" style="margin-top:10px"></div></section>
 <section class="panel"><div class="filters">
 <div><label for="filterStatus">الحالة</label><select id="filterStatus"><option value="">كل الحالات المفتوحة</option><option value="open">جديدة</option><option value="assigned">تم الاستلام</option><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select></div>
 <div><label for="filterSector">القسم</label><select id="filterSector"><option value="">كل الأقسام</option><option value="customer">العملاء</option><option value="restaurant">المطاعم</option><option value="courier">المندوبون</option><option value="bus">الباصات</option><option value="professional">المهنيون</option><option value="workshop">الورش</option><option value="company">الشركات</option><option value="factory">المصانع</option><option value="supplier">الموردون</option><option value="contractor">المقاولون</option><option value="delivery_company">شركات التوصيل</option><option value="platform">المنصة</option></select></div>
 <div style="align-self:end"><button class="light" id="refresh">تحديث</button></div>
 </div><div id="cases" class="list"><div class="empty">جارٍ التحميل...</div></div></section>
 <section id="thread" class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h2 id="threadTitle" style="margin:0">التذكرة</h2><div id="threadMeta" class="muted"></div></div><button class="light" id="closeThread">إغلاق</button></div>
-<div id="messages" class="messages" style="margin-top:12px"></div>
+<div id="messages" class="messages" style="margin-top:12px"></div><div id="assignmentHistory" class="list" style="margin-top:10px"></div>
 <form id="replyForm" class="formgrid"><div class="full"><label for="reply">الرد</label><textarea id="reply" maxlength="4000" required></textarea></div><div><label for="nextStatus">الحالة بعد الرد</label><select id="nextStatus"><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">إغلاق</option></select></div><div style="display:flex;align-items:end"><label><input type="checkbox" id="internal" style="width:auto"> ملاحظة داخلية فقط</label></div><div><button type="submit">إرسال الرد</button></div></form>
 <div id="transferTools" class="formgrid" style="border-top:1px solid var(--line);padding-top:12px"><div><label for="agent">تحويل إلى موظف</label><select id="agent"><option value="">اختر الموظف</option></select></div><div><label for="reason">سبب التحويل</label><input id="reason" maxlength="250" placeholder="سبب واضح للتحويل"></div><div><button type="button" id="transfer">تحويل</button></div><div><button type="button" class="light" id="release">إرجاع للطابور</button></div></div>
 </section></div>
@@ -59,11 +61,18 @@ async function init(){
  manager=access.status==='owner'||(access.permissions||[]).includes('support.manage');
  $('authNotice').style.display='none';$('workspace').style.display='block';
  loadAgents();
- await loadQueue();
+ await loadQueue();await loadQuality();
 }
 async function loadAgents(){
  const {data,error}=await db.rpc('support_list_agents');if(error)return;
  agents=data||[];$('agent').innerHTML='<option value="">اختر الموظف</option>'+agents.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+'</option>').join('');
+ if(manager){
+  $('teamPanel').style.display='block';
+  $('teamAgents').innerHTML=agents.map(a=>{
+   const opts=[['all','كل الأقسام'],['restaurants','المطاعم'],['delivery','التوصيل والمندوبون'],['transport','الباصات'],['marketplace','السوق والمهنيون'],['general','عام']];
+   return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">'+(a.is_supervisor?'مشرف دعم':'موظف دعم')+'</p><label>الأقسام المسموح بها</label><select multiple size="4" data-departments="'+esc(a.user_id)+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+((a.departments||['all']).includes(v)?'selected':'')+'>'+l+'</option>').join('')+'</select></div><button type="button" class="light" data-save-departments="'+esc(a.user_id)+'">حفظ التخصصات</button></article>';
+  }).join('')||'<div class="empty">لا يوجد موظفو دعم نشطون. أضف موظفًا من لوحة الإدارة وامنحه support.read.</div>';
+ }
 }
 function stats(){
  $('nOpen').textContent=rows.filter(x=>x.status==='open'&&!x.assigned_to).length;
@@ -72,6 +81,7 @@ function stats(){
  $('nResolved').textContent=rows.filter(x=>['resolved','closed'].includes(x.status)).length;
 }
 async function loadQueue(){
+ if(manager)await db.rpc('support_escalate_overdue_cases');
  $('cases').innerHTML='<div class="empty">جارٍ تحميل التذاكر...</div>';
  const {data,error}=await db.rpc('support_list_queue',{p_status:$('filterStatus').value||null,p_sector:$('filterSector').value||null});
  if(error){$('cases').innerHTML='<div class="empty">تعذر تحميل التذاكر: '+esc(error.message)+'</div>';return;}
@@ -83,9 +93,13 @@ async function loadQueue(){
 }
 async function openCase(id){
  active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');
- const {data,error}=await db.rpc('support_get_case_messages',{p_case_id:id});
+ const [{data,error},{data:history}]=await Promise.all([
+  db.rpc('support_get_case_messages',{p_case_id:id}),
+  db.rpc('support_get_assignment_history',{p_case_id:id})
+ ]);
  if(error){$('messages').textContent=error.message;return;}
  $('messages').innerHTML=(data||[]).map(m=>'<article class="msg '+(m.is_internal?'internal':'')+'"><div class="muted">'+esc(m.sender_role==='requester'?'صاحب الطلب':m.sender_role==='supervisor'?'مشرف':'موظف دعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</article>').join('');
+ $('assignmentHistory').innerHTML=(history||[]).length?'<div class="muted">سجل التحويلات والاستلام</div>'+(history||[]).map(h=>'<article class="case"><strong>'+esc(h.action==='claimed'?'استلام':h.action==='transferred'?'تحويل':h.action==='released'?'إرجاع للطابور':'توزيع تلقائي')+'</strong><div class="muted">'+esc(h.from_name||'الطابور')+' ← '+esc(h.to_name||'الطابور')+' · '+new Date(h.created_at).toLocaleString('ar-EG')+'</div><div class="muted">'+esc(h.reason||'')+'</div></article>').join(''):'';
  $('thread').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('cases').addEventListener('click',async e=>{
@@ -99,6 +113,23 @@ $('replyForm').addEventListener('submit',async e=>{
  try{const {error}=await db.rpc('support_reply_case',{p_case_id:active,p_body:$('reply').value.trim(),p_status:$('nextStatus').value,p_is_internal:$('internal').checked});if(error)throw error;$('reply').value='';$('internal').checked=false;await openCase(active);await loadQueue();}
  catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
 });
+$('teamAgents')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-save-departments]');if(!b)return;
+ const userId=b.dataset.saveDepartments,select=$('teamAgents').querySelector('[data-departments="'+userId+'"]');
+ const departments=[...select.selectedOptions].map(o=>o.value);
+ if(!departments.length){alert('اختر قسمًا واحدًا على الأقل.');return;}
+ b.disabled=true;
+ try{const {error}=await db.rpc('support_set_agent_departments',{p_user_id:userId,p_departments:departments});if(error)throw error;alert('تم حفظ تخصصات الموظف.');await loadAgents();}
+ catch(err){alert('تعذر حفظ التخصصات: '+err.message);}finally{b.disabled=false;}
+});
+async function loadQuality(){
+ if(!manager)return;
+ $('qualityPanel').style.display='block';
+ const {data,error}=await db.rpc('support_get_quality_metrics',{p_since:new Date(Date.now()-30*86400000).toISOString()});
+ if(error){$('qualityMetrics').textContent=error.message;return;}
+ $('qualityMetrics').innerHTML=(data||[]).map(x=>'<article class="case"><strong>'+esc(names[x.sector]||x.sector)+'</strong><div class="muted">التذاكر: '+x.case_count+' · المحلولة: '+x.resolved_count+' · متوسط أول رد: '+(x.avg_first_response_minutes??'—')+' دقيقة · متوسط الحل: '+(x.avg_resolution_minutes??'—')+' دقيقة · التحويلات: '+x.transfer_count+'</div></article>').join('')||'<div class="empty">لا توجد بيانات خلال الفترة.</div>';
+}
+$('refreshQuality')?.addEventListener('click',loadQuality);
 $('transfer').addEventListener('click',async()=>{
  if(!active)return;const target=$('agent').value,reason=$('reason').value.trim();if(!target||!reason){alert('اختر الموظف واكتب سبب التحويل.');return;}
  const {error}=await db.rpc('support_transfer_case',{p_case_id:active,p_new_assignee:target,p_reason:reason});if(error){alert(error.message);return;}
@@ -110,7 +141,7 @@ $('release').addEventListener('click',async()=>{
  $('thread').style.display='none';active=null;await loadQueue();
 });
 db.auth.onAuthStateChange(()=>init());
-setInterval(()=>{if(document.visibilityState==='visible')loadQueue();},20000);
+setInterval(()=>{if(document.visibilityState==='visible'){loadQueue();if(manager)loadQuality();}},20000);
 init();
 })();
 </script></body></html>
