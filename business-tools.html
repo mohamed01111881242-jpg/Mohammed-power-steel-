@@ -6,6 +6,15 @@
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#20352b;background:#f4f7f5}*{box-sizing:border-box}body{margin:0}.wrap{max-width:950px;margin:auto;padding:18px}.top,.card{background:#fff;border:1px solid #e1e9e4;border-radius:14px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#68776e;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:8px 0}.field input,.field select,.field textarea{font:inherit;border:1px solid #cfdcd4;border-radius:9px;padding:11px;width:100%;background:#fff}.btn{border:0;border-radius:9px;background:#145c45;color:white;padding:11px 15px;font:inherit;cursor:pointer}.btn.light{background:#e8f1eb;color:#145c45}.btn.danger{background:#fff0ed;color:#a32e20}.btn:disabled{opacity:.5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.item{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:8px 0}.hidden{display:none}.read-only .item .row{display:none}.notice{background:#fff8e8;padding:11px;border-radius:9px;margin:10px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:#145c45;color:#fff}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
 </style>
+<style id="restaurant-management-brand">
+#restaurantPanel,#restaurantMenuPanel{border-color:#efd98d;background:linear-gradient(180deg,#fff9e7,#fff 48%);box-shadow:0 8px 24px rgba(133,86,0,.07)}
+#restaurantPanel h2,#restaurantMenuPanel h2{color:#ad2428}
+#restaurantPanel .btn,#restaurantMenuPanel .btn{background:#c9252b;color:#fff}
+#restaurantPanel .btn.light,#restaurantMenuPanel .btn.light{background:#fff0b8;color:#684900;border:1px solid #e9d17c}
+#restaurantPanel input:focus,#restaurantPanel select:focus,#restaurantPanel textarea:focus,#restaurantMenuPanel input:focus,#restaurantMenuPanel select:focus,#restaurantMenuPanel textarea:focus{outline:3px solid #f4c51b55;border-color:#c9252b}
+#restaurantMenuPanel .item{border-color:#efdfb1;background:#fffdf6}
+#restaurantPanel .notice{border:1px solid #efdc91}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><strong>🛠 معارف — إدارة النشاط</strong><div class="muted">إدارة قائمة الطعام وطلب مندوب عند جاهزية الطلب. تعريفة التوصيل تديرها شركة التوصيل.</div></div><div class="row"><a href="./provider.html">العودة لبوابة مقدم الخدمة</a><button class="btn light" id="signOut">خروج</button></div></header>
@@ -113,7 +122,18 @@ async function loadRestaurantFoodOrders(){
  const {data,error}=await db.rpc('list_restaurant_ready_food_orders',{p_restaurant_organization_id:current.organization_id});
  if(error){status.textContent='تعذر تحميل الطلبات المقبولة: '+error.message;restaurantFoodOrders=[];select.innerHTML='<option value="">طلب خارجي / إدخال يدوي</option>';return;}
  restaurantFoodOrders=data||[];
- select.innerHTML='<option value="">طلب خارجي / إدخال يدوي</option>'+restaurantFoodOrders.map(x=>'<option value="'+esc(x.request_id)+'">'+esc(x.request_title)+' — '+esc(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</option>').join('');
+ const orderIds=restaurantFoodOrders.map(x=>x.request_id);
+ if(orderIds.length){
+  const {data:lines,error:linesError}=await db.from('restaurant_order_items').select('request_id,item_name,variant_name,quantity,line_total_egp,addons').in('request_id',orderIds);
+  if(!linesError){
+   const grouped={};(lines||[]).forEach(line=>(grouped[line.request_id]??=[]).push(line));
+   restaurantFoodOrders=restaurantFoodOrders.map(order=>({...order,order_items:grouped[order.request_id]||[]}));
+  }
+ }
+ select.innerHTML='<option value="">طلب خارجي / إدخال يدوي</option>'+restaurantFoodOrders.map(x=>{
+  const total=(x.order_items||[]).reduce((n,line)=>n+Number(line.line_total_egp||0),0);
+  return '<option value="'+esc(x.request_id)+'">'+esc(x.request_title)+' — '+(total?total.toFixed(2)+' جنيه':'')+' — '+esc(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</option>';
+ }).join('');
  status.textContent=restaurantFoodOrders.length?'متاح '+restaurantFoodOrders.length+' طلب مقبول لم يطلب المطعم له مندوبًا بعد.':'لا توجد طلبات مقبولة تنتظر طلب مندوب حاليًا.';
 }
 $('#refreshFoodOrders')?.addEventListener('click',loadRestaurantFoodOrders);
@@ -128,8 +148,9 @@ $('#sourceFoodOrder')?.addEventListener('change',()=>{
  $('#dropAddress').value=row.dropoff_address||'';
  $('#dropLat').value=row.dropoff_latitude??'';
  $('#dropLng').value=row.dropoff_longitude??'';
- $('#externalNotes').value='توصيل مرتبط بطلب طعام داخل معارف.';
- $('#externalDeliveryStatus').textContent='تم تعبئة بيانات العميل من الطلب المقبول. راجع عنوان الاستلام وحدد موقع المطعم وموعد الجاهزية ثم اطلب المندوب.';
+ const orderLines=row.order_items||[];
+ $('#externalNotes').value='توصيل مرتبط بطلب طعام داخل معارف.\n'+(orderLines.length?'الأصناف: '+orderLines.map(x=>x.item_name+' × '+x.quantity+' ('+Number(x.line_total_egp||0).toFixed(2)+' جنيه)').join('، ')+'\nإجمالي الطعام: '+orderLines.reduce((n,x)=>n+Number(x.line_total_egp||0),0).toFixed(2)+' جنيه.':'راجع تفاصيل الطلب المحفوظة في معارف.');
+ $('#externalDeliveryStatus').textContent='تم تعبئة بيانات العميل وتفاصيل الطلب. راجع عنوان الاستلام وحدد موقع المطعم وموعد الجاهزية ثم اطلب المندوب.';
 });
 async function loadMenu(){const {data,error}=await db.from('restaurant_menu_items').select('*').eq('organization_id',current.organization_id).order('display_order').order('created_at',{ascending:false});if(error){$('#menuList').textContent='تعذر تحميل القائمة: '+error.message;return;}$('#menuList').innerHTML=(data||[]).map(x=>{const opts=Array.isArray(x.price_options)?x.price_options:[],extras=Array.isArray(x.addons)?x.addons:[];return '<article class="item"><strong>'+esc(x.name)+'</strong> — '+Number(x.price_egp).toFixed(2)+' جنيه <span class="muted">('+esc(x.category)+') '+(x.is_available?'متاح':'غير متاح')+'</span><p>'+esc(x.description)+'</p>'+(opts.length?'<p class="muted">الأسعار: '+opts.map(o=>esc(o.name)+' '+Number(o.price).toFixed(2)+' جنيه').join(' · ')+'</p>':'')+(extras.length?'<p class="muted">الإضافات: '+extras.map(a=>esc(typeof a==='string'?a:a.name)+' '+(typeof a==='string'?'':Number(a.price||0)+' جنيه')).join(' · ')+'</p>':'')+'<div class="row"><button class="btn light" data-edit-menu="'+esc(x.id)+'">تعديل</button><button class="btn light" data-toggle-menu="'+esc(x.id)+'" data-available="'+x.is_available+'">'+(x.is_available?'إيقاف مؤقت':'إتاحة')+'</button><button class="btn danger" data-delete-menu="'+esc(x.id)+'">حذف</button></div></article>';}).join('')||'<p class="muted">لم تضف أصنافًا بعد.</p>';window.menuRows=data||[];}
 function resetMenu(){$('#menuId').value='';$('#menuForm').reset();$('#menuCategory').value='عام';$('#menuAddons').value='';$('#menuPriceOptions').value='';$('#menuSave').textContent='حفظ الصنف';}
