@@ -69,12 +69,17 @@ revoke all on public.collective_deals from anon, authenticated;
 revoke all on public.collective_deal_participants from anon, authenticated;
 revoke all on public.collective_deal_offers from anon, authenticated;
 grant select on public.collective_deals to anon, authenticated;
-grant insert on public.collective_deals to authenticated;
+grant insert (organizer_organization_id, created_by, title, description, category, city, target_quantity, unit, target_budget_per_unit, min_participants, closes_at)
+  on public.collective_deals to authenticated;
 grant update (title, description, category, city, target_quantity, unit, target_budget_per_unit, min_participants, closes_at, status)
   on public.collective_deals to authenticated;
-grant select, insert on public.collective_deal_participants to authenticated;
+grant select on public.collective_deal_participants to authenticated;
+grant insert (deal_id, organization_id, user_id, requested_quantity, note)
+  on public.collective_deal_participants to authenticated;
 grant update (status) on public.collective_deal_participants to authenticated;
-grant select, insert on public.collective_deal_offers to authenticated;
+grant select on public.collective_deal_offers to authenticated;
+grant insert (deal_id, provider_organization_id, submitted_by, unit_price, estimated_days, terms)
+  on public.collective_deal_offers to authenticated;
 grant update (status) on public.collective_deal_offers to authenticated;
 grant all on public.collective_deals, public.collective_deal_participants, public.collective_deal_offers to service_role;
 
@@ -241,6 +246,39 @@ create policy collective_deal_offers_organizer_decide
         and private.has_org_role(d.organizer_organization_id, array['owner','admin','manager'])
     )
   );
+
+
+-- Once a customer has joined, deal terms are frozen. The organizer can still close
+-- or cancel the deal, but cannot change the agreed scope, quantity, budget, or deadline.
+create or replace function private.guard_collective_deal_terms_after_join()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if (
+    new.title, new.description, new.category, new.city, new.target_quantity,
+    new.unit, new.target_budget_per_unit, new.min_participants, new.closes_at
+  ) is distinct from (
+    old.title, old.description, old.category, old.city, old.target_quantity,
+    old.unit, old.target_budget_per_unit, old.min_participants, old.closes_at
+  ) and exists (
+    select 1 from public.collective_deal_participants p
+    where p.deal_id = old.id and p.status = 'joined'
+  ) then
+    raise exception 'Deal terms cannot change after a customer organization joins'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_collective_deal_terms_after_join() from public, anon, authenticated;
+
+drop trigger if exists guard_collective_deal_terms_after_join on public.collective_deals;
+create trigger guard_collective_deal_terms_after_join
+  before update on public.collective_deals
+  for each row execute function private.guard_collective_deal_terms_after_join();
 
 comment on table public.collective_deals is
   'Maaref collective purchase/contract opportunities. No online payment or automatic contract is implied.';
