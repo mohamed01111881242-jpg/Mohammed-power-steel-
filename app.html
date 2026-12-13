@@ -33,8 +33,9 @@
 <script>
 const routes={customer:"./customer.html",provider:"./provider.html",courier:"./courier.html",bus:"./bus.html",city:"./obour.html",qafla:"./qafla.html",support:"./customer.html#customerInsights"};
 const frame=document.getElementById("serviceFrame");
+const referralSearch=location.search;frame.src=routes.customer+referralSearch;
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{
- const view=button.dataset.view;frame.src=routes[view]||routes.customer;
+ const view=button.dataset.view;frame.src=(routes[view]||routes.customer)+referralSearch;
  document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===button));
 }));
 </script>
