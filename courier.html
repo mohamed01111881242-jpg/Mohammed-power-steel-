@@ -1087,7 +1087,7 @@ $('#freeCourierGoOffline')?.addEventListener('click',()=>setFreeCourierAvailabil
 $('#freeCourierRefresh')?.addEventListener('click',loadFreeCourierTasks);
 document.addEventListener('click',async e=>{
  const d=e.target.closest('[data-free-decision]');if(d){d.disabled=true;const {error}=await db.rpc('respond_to_platform_delivery_offer',{p_assignment_id:d.dataset.id,p_decision:d.dataset.freeDecision});if(error)alert('تعذر تسجيل الرد: '+error.message);await loadFreeCourierTasks();return;}
- const n=e.target.closest('[data-free-next]');if(n){n.disabled=true;if(n.dataset.freeNext==='delivered'){await completeDeliveryWithProof(n.dataset.id,'platform');await loadFreeCourierTasks();return;}if(!navigator.onLine){queueCourierOfflineAction('platform',n.dataset.id,n.dataset.freeNext);n.disabled=false;return;}const {error}=await db.rpc('update_platform_delivery_status',{p_assignment_id:n.dataset.id,p_next_status:n.dataset.freeNext});if(error)alert('تعذر تحديث حالة المهمة: '+error.message);await loadFreeCourierTasks();}
+ const n=e.target.closest('[data-free-next]');if(n){n.disabled=true;if(n.dataset.freeNext==='delivered'){await completeDeliveryWithProof(n.dataset.id,'platform');await loadFreeCourierTasks();return;}if(n.dataset.freeNext==='picked_up'){if(!navigator.onLine){alert('تأكيد الاستلام يحتاج اتصالًا مباشرًا وفحص GPS عند نقطة الالتقاط.');n.disabled=false;return;}try{const pos=await getLocation();if(!Number.isFinite(pos.accuracy)||pos.accuracy>100)throw new Error('دقة GPS الحالية ضعيفة؛ انتظر حتى تصبح 100 متر أو أفضل.');const {error}=await db.rpc('confirm_platform_delivery_pickup_location',{p_assignment_id:n.dataset.id,p_latitude:pos.lat,p_longitude:pos.lng,p_accuracy_m:pos.accuracy});if(error)throw error;alert('تم التحقق من موقعك وتأكيد استلام الطرد.');}catch(err){alert('لم يتم تأكيد الاستلام: '+(err?.message||'تعذر تحديد الموقع'));}await loadFreeCourierTasks();return;}if(!navigator.onLine){queueCourierOfflineAction('platform',n.dataset.id,n.dataset.freeNext);n.disabled=false;return;}const {error}=await db.rpc('update_platform_delivery_status',{p_assignment_id:n.dataset.id,p_next_status:n.dataset.freeNext});if(error)alert('تعذر تحديث حالة المهمة: '+error.message);await loadFreeCourierTasks();}
 });
 async function platformCourierHeartbeat(){
  if(!user||!freeCourierProfile||freeCourierProfile.approval_status!=='approved'||!freeCourierProfile.is_available)return;
@@ -1134,7 +1134,7 @@ async function signInCourier(){
  catch(e){authMsg('حدث خطأ أثناء الدخول: '+(e?.message||String(e)),true);}
  finally{button.disabled=false;button.textContent='دخول المندوب';}
 }
-function getLocation(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('المتصفح لا يدعم تحديد الموقع'));navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude}),reject,{enableHighAccuracy:true,timeout:12000,maximumAge:60000});});}
+function getLocation(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('المتصفح لا يدعم تحديد الموقع'));navigator.geolocation.getCurrentPosition(p=>resolve({lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy}),reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0});});}
 async function setAvailability(on){
  const orgId=$('#orgSelect').value;if(!orgId)return;
  let pos={lat:null,lng:null};
@@ -1327,14 +1327,14 @@ async function respond(id,decision){
  await loadTasks();
 }
 const COURIER_OFFLINE_QUEUE_KEY='maaref_courier_offline_actions_v1';
-function readCourierOfflineQueue(){try{return JSON.parse(localStorage.getItem(COURIER_OFFLINE_QUEUE_KEY)||'[]').filter(x=>x&&['company','platform'].includes(x.source)&&x.assignmentId&&['heading_to_pickup','picked_up','heading_to_customer'].includes(x.status));}catch(_){return [];}}
+function readCourierOfflineQueue(){try{return JSON.parse(localStorage.getItem(COURIER_OFFLINE_QUEUE_KEY)||'[]').filter(x=>x&&['company','platform'].includes(x.source)&&x.assignmentId&&['heading_to_pickup','heading_to_customer'].includes(x.status));}catch(_){return [];}}
 function writeCourierOfflineQueue(rows){try{localStorage.setItem(COURIER_OFFLINE_QUEUE_KEY,JSON.stringify(rows));}catch(_){}updateCourierOfflineQueueStatus();}
 function updateCourierOfflineQueueStatus(){
  const host=$('#courierOfflineQueueStatus');if(!host)return;const rows=readCourierOfflineQueue();
  host.hidden=!rows.length;if(rows.length)host.textContent='لديك '+rows.length+' تحديث حالة محفوظ على هذا الجهاز بانتظار عودة الإنترنت. لم تعتمد هذه التحديثات على الخادم بعد.';
 }
 function queueCourierOfflineAction(source,assignmentId,status){
- if(!['heading_to_pickup','picked_up','heading_to_customer'].includes(status)){alert('هذا الإجراء يحتاج اتصالًا مباشرًا ولا يمكن حفظه دون إنترنت.');return;}
+ if(!['heading_to_pickup','heading_to_customer'].includes(status)){alert('تأكيد الاستلام أو التسليم يحتاج اتصالًا مباشرًا وفحص الموقع؛ لا يمكن حفظه دون إنترنت.');return;}
  const rows=readCourierOfflineQueue();
  if(!rows.some(x=>x.source===source&&x.assignmentId===assignmentId&&x.status===status))rows.push({source,assignmentId,status,createdAt:new Date().toISOString()});
  writeCourierOfflineQueue(rows);
@@ -1358,6 +1358,18 @@ window.addEventListener('online',flushCourierOfflineQueue);
 updateCourierOfflineQueueStatus();
 async function nextStatus(id,status){
  if(status==='delivered'){await completeDeliveryWithProof(id,'company');return;}
+ if(status==='picked_up'){
+  if(!navigator.onLine){alert('تأكيد الاستلام يحتاج اتصالًا مباشرًا وفحص GPS عند المطعم أو نقطة الالتقاط.');return;}
+  try{
+   const pos=await getLocation();
+   if(!Number.isFinite(pos.accuracy)||pos.accuracy>100)throw new Error('دقة GPS الحالية ضعيفة؛ انتظر حتى تصبح 100 متر أو أفضل.');
+   const {error}=await db.rpc('confirm_delivery_pickup_location',{p_assignment_id:id,p_latitude:pos.lat,p_longitude:pos.lng,p_accuracy_m:pos.accuracy});
+   if(error)throw error;
+   alert('تم التحقق من موقعك وتأكيد استلام الطرد.');
+   await loadTasks();
+  }catch(err){alert('لم يتم تأكيد الاستلام: '+(err?.message||'تعذر تحديد الموقع')); }
+  return;
+ }
  if(!navigator.onLine){queueCourierOfflineAction('company',id,status);return;}
  const {error}=await db.rpc('update_delivery_assignment_status',{p_assignment_id:id,p_new_status:status});
  if(error){alert('تعذر تحديث حالة المهمة: '+error.message);return;}
