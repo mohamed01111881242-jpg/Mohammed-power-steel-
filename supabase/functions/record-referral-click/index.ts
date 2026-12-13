@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
     const { referral_code, visitor_key } = await req.json();
     const code = String(referral_code || "").trim().toLowerCase();
     const visitor = String(visitor_key || "");
-    if (!/^[a-f0-9]{8}-[a-f0-9-]{27,}$/i.test(visitor)) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitor)) {
       return Response.json({ error: "Invalid visitor key" }, { status: 400, headers: cors });
     }
     if (!/^[a-f0-9]{10,32}$/i.test(code)) {
