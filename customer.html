@@ -919,8 +919,10 @@ function renderCustomerAuthState(authUser){
  }
  user=nextUser;
  const account=$('#account'),tools=$('#customerSessionTools'),label=$('#customerSessionLabel'),loginBox=account?.querySelector('.formbox');
+ const accountFold=account?.closest('details.customer-fold');
  const accountLinks=document.querySelectorAll('a[href="#account"]');
  if(user){
+  if(accountFold)accountFold.hidden=true;
   account?.classList.add('authenticated');
   if(account)account.hidden=true;
   if(loginBox)loginBox.hidden=true;
@@ -929,6 +931,7 @@ function renderCustomerAuthState(authUser){
   accountLinks.forEach(a=>a.classList.add('auth-link-hidden'));
   const status=$('#authStatus');if(status){status.textContent='تم تسجيل الدخول. يمكنك الآن متابعة طلباتك ونشر طلب جديد.';status.style.background='#eaf6ef';}
  }else{
+  if(accountFold)accountFold.hidden=false;
   if(account)account.hidden=false;
   if(loginBox)loginBox.hidden=false;
   account?.classList.remove('authenticated');
