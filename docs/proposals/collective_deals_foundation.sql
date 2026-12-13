@@ -68,7 +68,14 @@ alter table public.collective_deal_offers enable row level security;
 revoke all on public.collective_deals from anon, authenticated;
 revoke all on public.collective_deal_participants from anon, authenticated;
 revoke all on public.collective_deal_offers from anon, authenticated;
-grant select on public.collective_deals to anon, authenticated;
+-- Authenticated users need full deal rows for organizer workflows. Anonymous
+-- discovery is restricted to non-sensitive catalogue columns so auth user UUIDs
+-- and internal organizer identifiers are not exposed publicly.
+grant select on public.collective_deals to authenticated;
+grant select (
+  id, title, description, category, city, target_quantity, unit,
+  target_budget_per_unit, min_participants, closes_at, status, created_at
+) on public.collective_deals to anon;
 grant insert (organizer_organization_id, created_by, title, description, category, city, target_quantity, unit, target_budget_per_unit, min_participants, closes_at)
   on public.collective_deals to authenticated;
 grant update (title, description, category, city, target_quantity, unit, target_budget_per_unit, min_participants, closes_at, status)
