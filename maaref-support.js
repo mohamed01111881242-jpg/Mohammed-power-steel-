@@ -36,6 +36,7 @@ const css=document.createElement('style');css.textContent=`
 @media(max-width:480px){#maarefSupportFab{bottom:82px;right:10px;padding:11px 14px}}
 `;document.head.appendChild(css);
 const fab=document.createElement('button');fab.id='maarefSupportFab';fab.type='button';fab.textContent='💬 الدعم والمساعدة';
+if(path.includes('courier'))fab.style.bottom='92px';
 const shade=document.createElement('div');shade.id='maarefSupportShade';
 shade.innerHTML=`<section id="maarefSupportPanel" role="dialog" aria-modal="true" aria-label="دعم معارف">
 <header><div><strong>مركز دعم معارف</strong><div style="font-size:10px;color:#d7e9df">نحن هنا لمساعدتك في أي قسم</div></div><button type="button" id="maarefSupportClose">إغلاق ✕</button></header>
