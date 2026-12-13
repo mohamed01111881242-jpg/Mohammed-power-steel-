@@ -8,6 +8,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{border:0;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.light{background:#e8f2ec;color:var(--green)}.layout{display:grid;grid-template-columns:235px 1fr;min-height:100vh}.side{background:var(--dark);color:white;padding:22px 16px}.brand{font-size:20px;font-weight:bold;margin-bottom:8px}.brand small{display:block;font-size:11px;color:#c3d9cc;font-weight:normal}.nav{display:grid;gap:7px;margin-top:24px}
 .provider-primary-nav button{min-height:42px;text-align:right;background:transparent;color:#dce9e1;border-radius:10px;padding:10px 12px;font:inherit}
 .provider-primary-nav button.active,.provider-primary-nav button:hover{background:#24513c;color:#fff}
+.provider-primary-nav [data-provider-page-link]{min-height:42px;text-align:right;background:transparent;color:#dce9e1;border-radius:10px;padding:10px 12px;font:inherit}
+.provider-primary-nav [data-provider-page-link].active,.provider-primary-nav [data-provider-page-link]:hover{background:#24513c;color:#fff}
 .workspace-subnav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px;background:#f7faf8;border-bottom:1px solid var(--line)}
 .subnav-group{display:none;gap:7px;flex-wrap:wrap;align-items:center}
 .subnav-group.active{display:flex}
@@ -214,6 +216,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <aside class="side"><div class="brand">🛠 منصة المعارف<small>بوابة مقدم الخدمة</small></div>
 <nav class="nav provider-primary-nav" aria-label="الأقسام الرئيسية">
 <button type="button" class="active" data-provider-group="overview">الرئيسية</button>
+<button type="button" data-provider-page-link="exchange">📈 بورصة معارف</button>
 <button type="button" data-provider-group="work">إدارة الشغل</button>
 <button type="button" data-provider-group="business">نشاطي</button>
 <button type="button" data-provider-group="delivery">التوصيل</button>
@@ -221,7 +224,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <div class="side-note">هذه مساحة العمل الخاصة بمقدم الخدمة، وليست لوحة إدارة المنصة.</div></aside>
 <main class="main"><header class="top"><div><strong>مساحة مقدم الخدمة</strong><br><small id="subtitle">طلبات مناسبة، عروض أسعار، واتفاقات</small></div><div class="top-actions"><span class="pill" id="providerSectorBadge">حساب مقدم خدمة</span><button class="light" id="signOut" type="button">خروج</button></div></header>
 <div class="workspace-subnav" id="providerSubnav" aria-label="صفحات القسم">
-<div class="subnav-group active" data-provider-subgroup="overview"><button type="button" data-page="home" class="active">ملخص النشاط</button><button type="button" data-page="exchange">بورصة معارف</button></div>
+<div class="subnav-group active" data-provider-subgroup="overview"><button type="button" data-page="home" class="active">ملخص النشاط</button></div>
 <div class="subnav-group" data-provider-subgroup="work"><button type="button" data-page="requests">الطلبات المناسبة</button><button type="button" data-page="offers">عروضي</button><button type="button" data-page="negotiation">التفاوض والاتفاقات</button><a href="#temp-bookings">حجز مندوب مؤقت</a></div>
 <div class="subnav-group" data-provider-subgroup="business"><button type="button" data-page="profile">ملف النشاط</button><button type="button" data-page="marketPromotions">إعلاناتي وعروضي</button></div>
 <div class="subnav-group" data-provider-subgroup="delivery"><button type="button" data-page="delivery" id="deliverySubnav">إدارة شركة التوصيل</button></div>
@@ -358,11 +361,12 @@ function go(page){
  if(page==='marketPromotions'&&!canManageBusiness())page='home';
  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));
  const groups={home:'overview',exchange:'overview',requests:'work',offers:'work',negotiation:'work',profile:'business',marketPromotions:'business',delivery:'delivery'};const group=groups[page]||'overview';
- document.querySelectorAll('[data-provider-group]').forEach(x=>x.classList.toggle('active',x.dataset.providerGroup===group));
+ document.querySelectorAll('[data-provider-group]').forEach(x=>x.classList.toggle('active',x.dataset.providerGroup===group&&page!=='exchange'));
+  document.querySelectorAll('[data-provider-page-link]').forEach(x=>x.classList.toggle('active',x.dataset.providerPageLink===page));
  document.querySelectorAll('[data-provider-subgroup]').forEach(x=>x.classList.toggle('active',x.dataset.providerSubgroup===group));
  document.querySelectorAll('#providerSubnav [data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
  $('#subtitle').textContent=({home:'ملخص نشاطك',requests:'الطلبات المطابقة لتخصصك ومنطقتك',offers:'عروض الأسعار المرسلة',negotiation:'التفاوض والاتفاقات',profile:'بيانات أنشطتك',marketPromotions:'إعلاناتك وعروض نشاطك',delivery:'مركز تشغيل شركة التوصيل'}[page]||'مساحة مقدم الخدمة');}
-document.addEventListener('click',function(event){const b=event.target.closest('[data-provider-group]');if(!b)return;const defaults={overview:'home',work:'requests',business:'profile',delivery:'delivery'};go(defaults[b.dataset.providerGroup]||'home');});
+document.addEventListener('click',function(event){const direct=event.target.closest('[data-provider-page-link]');if(direct){go(direct.dataset.providerPageLink);return;}const b=event.target.closest('[data-provider-group]');if(!b)return;const defaults={overview:'home',work:'requests',business:'profile',delivery:'delivery'};go(defaults[b.dataset.providerGroup]||'home');});
 function ownIds(){return orgs.map(o=>o.id);}
 function fillOrgs(){const opts=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');['homeOrg','requestOrg','promotionOrg','productOrg'].forEach(id=>{const el=$('#'+id);if(el){el.innerHTML=opts||'<option value="">لا يوجد نشاط مرتبط بحسابك</option>';if(orgs.length===1){el.value=orgs[0].id;const field=el.closest('.field');if(field)field.classList.add('hidden');}}});}
 function showProviderWorkspaceNotice(message,isError=true){
