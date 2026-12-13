@@ -43,8 +43,8 @@ async function loadRadar(){
    const city=String(row.request_city||'غير محدد').trim(),type=String(row.request_type||'other');
    if($('cityFilter').value.trim()&&city!==$('cityFilter').value.trim())return;
    const key=city+'|'+type;
-   if(!buckets.has(key))buckets.set(key,{city,type,ids:new Set(),titles:new Set()});
-   const b=buckets.get(key);if(row.request_id)b.ids.add(row.request_id);if(row.request_title)b.titles.add(row.request_title);
+   if(!buckets.has(key))buckets.set(key,{city,type,ids:new Set()});
+   const b=buckets.get(key);if(row.request_id)b.ids.add(row.request_id);
   });
  }
  const groups=[...buckets.values()].map(x=>({...x,count:x.ids.size})).filter(x=>x.count>0).sort((a,b)=>b.count-a.count);
