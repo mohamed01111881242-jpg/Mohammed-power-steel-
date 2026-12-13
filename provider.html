@@ -204,6 +204,9 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 .provider-primary-nav [data-provider-group="delivery"].hidden,#providerSubnav .hidden{display:none!important}
 #providerSubnav .subnav-group:empty{display:none}
 #providerSectorBadge{font-weight:800}
+</style><style id="provider-role-permissions">
+#providerSubnav [data-page="marketPromotions"].hidden,#marketPromotions.hidden{display:none!important}
+#providerRoleNotice{margin:12px 0;padding:10px 14px;border-inline-start:4px solid #c99a18}
 </style></head>
 <body>
 <div class="layout">
@@ -327,7 +330,12 @@ function applyProviderSectorTheme(){const active=orgs.find(o=>o.id===($('#homeOr
 let user=null,orgs=[],matches=[],offers=[],sessions=[];
 function status(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 function hasDeliveryCompany(){return orgs.some(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));}
-function go(page){if(page==='delivery'&&!hasDeliveryCompany())page='home';document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));
+function canManageBusiness(){return orgs.some(o=>['owner','admin','manager'].includes(o.role));}
+function canAdminOrganization(){return orgs.some(o=>['owner','admin'].includes(o.role));}
+function go(page){
+ if(page==='delivery'&&!hasDeliveryCompany())page='home';
+ if(page==='marketPromotions'&&!canManageBusiness())page='home';
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));
  const groups={home:'overview',requests:'work',offers:'work',negotiation:'work',profile:'business',marketPromotions:'business',delivery:'delivery'};const group=groups[page]||'overview';
  document.querySelectorAll('[data-provider-group]').forEach(x=>x.classList.toggle('active',x.dataset.providerGroup===group));
  document.querySelectorAll('[data-provider-subgroup]').forEach(x=>x.classList.toggle('active',x.dataset.providerSubgroup===group));
@@ -359,7 +367,15 @@ async function loadAll(){
  const requestedSector=new URLSearchParams(location.search).get('sector');
  const activeSector=providerTypes.includes(requestedSector)&&membershipOrgs.some(o=>o.account_type===requestedSector)?requestedSector:membershipOrgs[0]?.account_type;
  orgs=membershipOrgs.filter(o=>o.account_type===activeSector);
+ const canManage=canManageBusiness();
  $('#businessToolsCard')?.classList.toggle('hidden',!orgs.some(o=>['restaurant','delivery_company'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role)));
+ document.querySelectorAll('#providerSubnav [data-page="marketPromotions"]').forEach(el=>el.classList.toggle('hidden',!canManage));
+ $('#marketPromotions')?.classList.toggle('hidden',!canManage);
+ let roleNote=$('#providerRoleNotice');
+ if(!roleNote){roleNote=document.createElement('div');roleNote.id='providerRoleNotice';roleNote.className='notice';$('#workspace').prepend(roleNote);}
+ const roleLabel=orgs[0]?.role==='staff'?'موظف':orgs[0]?.role==='manager'?'مدير تشغيل':orgs[0]?.role==='admin'?'مدير حساب':'مالك النشاط';
+ roleNote.textContent='صلاحية حسابك: '+roleLabel+'. تظهر لك الأدوات المتاحة لدورك فقط.';
+ roleNote.classList.toggle('hidden',!orgs.length||orgs[0]?.role==='owner');
  if(orgs.length&&orgs.every(o=>o.account_type==='delivery_company'&&o.role==='staff')){location.href='./courier.html';return;}
  $('#authCard').classList.add('hidden');$('#workspace').classList.remove('hidden');
  const deliveryOnly=hasDeliveryCompany()&&orgs.every(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));
