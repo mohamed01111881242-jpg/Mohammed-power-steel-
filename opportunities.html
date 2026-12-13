@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><link rel="manifest" href="./maaref.webmanifest">
+<title>محرك الفرص | معارف</title>
+<style>
+:root{--blue:#174d75;--dark:#123b2c;--bg:#f4f8f5;--ink:#1c2c23;--muted:#6c7c73;--line:#e1eae4;--gold:#d6ad59}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select{font:inherit}button{border:0;border-radius:10px;padding:10px 15px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}.light{background:#e8f0f6;color:var(--blue)}.wrap{width:min(1050px,calc(100% - 28px));margin:auto}.top{background:#12344c;color:#fff;padding:15px 0}.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:21px;font-weight:900}.brand small{display:block;font-size:11px;color:#d2e3ef;font-weight:400}.top a{color:#fff;text-decoration:none}.hero{margin:22px 0;background:linear-gradient(120deg,#12344c,#236c99);color:#fff;border-radius:20px;padding:25px}.hero h1{margin:0 0 8px;font-size:clamp(24px,4vw,36px)}.hero p{margin:0;color:#dcebf4}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:5px}.field label{font-size:13px;font-weight:700}.field input{border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}.metric{font-size:27px;font-weight:900;color:var(--blue)}.muted{font-size:13px;color:var(--muted)}.pill{display:inline-block;background:#e8f0f6;color:var(--blue);padding:3px 9px;border-radius:20px;font-size:11px}.signal{border-top:3px solid var(--gold)}.empty,.notice{padding:16px;border-radius:12px;background:#fff;border:1px dashed var(--line);color:var(--muted)}.notice{background:#fff8e8;border-style:solid;border-color:#f0dfb9;color:#705c2e}.status{min-height:22px;color:var(--muted);font-size:13px}@media(max-width:720px){.grid{grid-template-columns:1fr 1fr}.toprow{align-items:flex-start}}@media(max-width:480px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap toprow"><div class="brand">📡 محرك فرص معارف<small>رادار الطلب والنمو لمقدمي الخدمة</small></div><a href="./provider.html">العودة لمساحة نشاطك ←</a></div></header>
+<main class="wrap">
+<section class="hero"><h1>ما تستناش العميل يدور عليك</h1><p>راقب الطلب المتاح المطابق لنشاطك، واعرف المناطق والقطاعات التي يظهر فيها احتياج فعلي. المؤشرات هنا مبنية على طلبات مفتوحة تستطيع مؤسستك الوصول إليها، وليست توقعات أو بيانات شخصية.</p></section>
+<div id="authState" class="notice">جارٍ التحقق من حساب مقدم الخدمة...</div>
+<section id="workspace" class="hidden">
+<div class="card"><div class="toolbar"><div class="field"><label for="cityFilter">تصفية حسب المدينة</label><input id="cityFilter" placeholder="كل المدن"></div><button id="refresh" type="button" class="light">تحديث الرادار</button></div><div id="status" class="status" role="status"></div></div>
+<div class="grid" id="summary"><div class="empty">جارٍ تحميل المؤشرات...</div></div>
+<h2>فرص الطلب المتجمعة</h2><p class="muted">التجميع حسب نوع الطلب والمدينة، مع إخفاء أسماء العملاء وتفاصيلهم.</p>
+<div id="signals"><div class="empty">جارٍ تحليل الطلبات المطابقة...</div></div>
+<section class="card"><h2>🤝 الصفقات الجماعية</h2><p>المرحلة التالية من محرك الفرص هي تجميع العملاء الذين لديهم احتياج متشابه في فرصة شراء أو تعاقد واحدة، ثم استقبال عروض الموردين والمصانع.</p><div class="notice">هذه الشاشة تعرض حاليًا إشارات الطلب فقط. تسجيل اهتمام جماعي، ضم العملاء، واستقبال عرض موحد يحتاج جداول وصلاحيات مستقلة ومراجعة أمنية قبل تفعيله؛ لم يتم إنشاء مجموعة شراء وهمية أو اعتبار الطلبات المتشابهة موافقة من أصحابها.</div></section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={food_order:'طلبات مطاعم',delivery:'توصيل',execution:'تنفيذ وصيانة',manufacturing:'تصنيع',contracting:'مقاولات',materials:'توريد خامات',worker:'عمالة ومهنيون',product:'منتجات',other:'طلبات أخرى'};
+let orgs=[];
+async function loadRadar(){
+ $('status').textContent='جارٍ جلب الطلبات التي تطابق أنشطتك...';
+ const buckets=new Map();let total=0;
+ for(const org of orgs){
+  const {data,error}=await db.rpc('match_service_requests_for_provider',{p_provider_organization_id:org.id});
+  if(error){$('status').textContent='تعذر تحميل المطابقة لنشاط '+org.name+': '+error.message;continue;}
+  (data||[]).forEach(row=>{
+   const city=String(row.city||'غير محدد').trim(),type=String(row.request_type||'other');
+   if($('cityFilter').value.trim()&&city!==$('cityFilter').value.trim())return;
+   const key=city+'|'+type;
+   if(!buckets.has(key))buckets.set(key,{city,type,ids:new Set(),titles:new Set()});
+   const b=buckets.get(key);if(row.request_id)b.ids.add(row.request_id);if(row.title)b.titles.add(row.title);
+  });
+ }
+ const groups=[...buckets.values()].map(x=>({...x,count:x.ids.size})).filter(x=>x.count>0).sort((a,b)=>b.count-a.count);
+ total=groups.reduce((sum,x)=>sum+x.count,0);
+ $('summary').innerHTML='<article class="card"><div class="muted">طلبات مفتوحة مطابقة</div><div class="metric">'+total.toLocaleString('ar-EG')+'</div><div class="muted">ضمن صلاحيات أنشطتك</div></article><article class="card"><div class="muted">مناطق بها طلب</div><div class="metric">'+new Set(groups.map(x=>x.city)).size.toLocaleString('ar-EG')+'</div><div class="muted">من بيانات المطابقة المتاحة</div></article><article class="card"><div class="muted">أنواع احتياج</div><div class="metric">'+new Set(groups.map(x=>x.type)).size.toLocaleString('ar-EG')+'</div><div class="muted">حسب نوع الطلب</div></article>';
+ $('signals').innerHTML=groups.length?groups.map(x=>'<article class="card signal"><div class="toolbar"><span class="pill">'+esc(labels[x.type]||x.type)+'</span><span class="pill">منطقة: '+esc(x.city)+'</span></div><div class="metric">'+x.count.toLocaleString('ar-EG')+'</div><strong>طلب مفتوح مطابق لنشاطك</strong><p class="muted">هذه إشارة طلب حالي وليست توقعًا أو ضمانًا للحصول على تعاقد. راجع كل طلب على حدة قبل إرسال عرض.</p><p class="muted">'+[...x.titles].slice(0,3).map(esc).join(' · ')+'</p><a href="./provider.html" style="color:var(--blue);font-weight:700">افتح مساحة مقدم الخدمة لمراجعة الطلبات ←</a></article>').join(''):'<div class="empty">لا توجد حاليًا طلبات مفتوحة مطابقة وفق بيانات المطابقة المتاحة. جرّب تحديث الرادار لاحقًا.</div>';
+ $('status').textContent='تم تحديث الرادار. الأرقام تعكس الطلبات التي أرجعتها قاعدة المطابقة لأنشطتك فقط.';
+}
+async function boot(){
+ if(!db){$('authState').textContent='تعذر الاتصال بالخدمة.';return;}
+ const {data:{session}}=await db.auth.getSession();
+ if(!session?.user){$('authState').innerHTML='سجّل الدخول أولًا من <a href="./provider.html">بوابة مقدم الخدمة</a>.';return;}
+ const {data,error}=await db.from('memberships').select('organization_id,organizations!inner(id,name,account_type)').eq('user_id',session.user.id);
+ if(error){$('authState').textContent='تعذر تحميل الأنشطة: '+error.message;return;}
+ orgs=(data||[]).map(x=>({id:x.organization_id,name:x.organizations?.name||'نشاط',type:x.organizations?.account_type})).filter(x=>x.type!=='customer');
+ if(!orgs.length){$('authState').textContent='لا يوجد نشاط مقدم خدمة مرتبط بحسابك.';return;}
+ $('authState').classList.add('hidden');$('workspace').classList.remove('hidden');await loadRadar();
+}
+$('refresh').addEventListener('click',loadRadar);
+$('cityFilter').addEventListener('change',loadRadar);
+db?.auth.onAuthStateChange((_event,session)=>{if(!session?.user)location.href='./provider.html';});
+boot();
+})();
+</script>
+</body></html>
