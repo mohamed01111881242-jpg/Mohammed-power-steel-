@@ -35,6 +35,7 @@
 </main><footer class="footer">معارف — مركز خدمات العبور الجديدة، ويتوسع لخدمة المدن المجاورة.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const db=window.supabase.createClient("https://llkxjglbxxsrhagjfhqx.supabase.co","sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY");
+window.MAAREF_SUPPORT_DB=db;
 const $=id=>document.getElementById(id);let organizations=[],filter='الكل';
 const safe=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={professional:'مهني / مقدم خدمة',workshop:'ورشة',company:'شركة',restaurant:'مطعم',delivery:'توصيل',supplier:'مورد',factory:'مصنع',contractor:'مقاول'};
@@ -55,4 +56,5 @@ $('cityRequestForm').onsubmit=async e=>{
  }catch(err){status.textContent=err.message||'تعذر إرسال الطلب، حاول مرة أخرى.';status.style.color='#a43c35';}
  finally{btn.disabled=false;}
 };
-</script></body></html>
+</script><script src="./maaref-support.js?v=20261213-2"></script>
+</body></html>
