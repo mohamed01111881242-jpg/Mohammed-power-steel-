@@ -70,7 +70,8 @@ async function loadAgents(){
   $('teamPanel').style.display='block';
   $('teamAgents').innerHTML=agents.map(a=>{
    const opts=[['all','كل الأقسام'],['restaurants','المطاعم'],['delivery','التوصيل والمندوبون'],['transport','الباصات'],['marketplace','السوق والمهنيون'],['general','عام']];
-   return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">'+(a.is_supervisor?'مشرف دعم':'موظف دعم')+'</p><label>الأقسام المسموح بها</label><select multiple size="4" data-departments="'+esc(a.user_id)+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+((a.departments||['all']).includes(v)?'selected':'')+'>'+l+'</option>').join('')+'</select></div><button type="button" class="light" data-save-departments="'+esc(a.user_id)+'">حفظ التخصصات</button></article>';
+   if(a.is_supervisor)return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">مشرف / مالك منصة · صلاحية جميع الأقسام</p></div></article>';
+   return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">موظف دعم</p><label>الأقسام المسموح بها</label><select multiple size="4" data-departments="'+esc(a.user_id)+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+((a.departments||['all']).includes(v)?'selected':'')+'>'+l+'</option>').join('')+'</select></div><button type="button" class="light" data-save-departments="'+esc(a.user_id)+'">حفظ التخصصات</button></article>';
   }).join('')||'<div class="empty">لا يوجد موظفو دعم نشطون. أضف موظفًا من لوحة الإدارة وامنحه support.read.</div>';
  }
 }
