@@ -1,0 +1,10 @@
+{
+  "name": "mohammed-power-steel",
+  "compatibility_date": "2026-12-13",
+  "preview_urls": true,
+  "assets": {
+    "directory": ".",
+    "html_handling": "auto-trailing-slash"
+  },
+  "previews": {}
+}
