@@ -634,7 +634,7 @@ async function createOfferWorkflow(requestId,orgId,req){
  if(!confirm(summary))return;
  const {error}=await db.from('offers').insert({request_id:requestId,provider_organization_id:orgId,created_by:user.id,price:n,details:cleanDetails,estimated_days:daysValue,delivery_route_quote_id:deliveryRouteQuoteId,status:'submitted'});
  if(error){alert('تعذر إرسال العرض: '+error.message);return;}
- alert('تم إرسال عرضك. ستظهر جلسة تفاوض مرتبطة به عند تحديث الصفحة.');await loadOffers();await loadNegotiations();
+ alert('تم إرسال عرضك. ستظهر جلسة تفاوض مرتبطة به عند تحديث الصفحة.');await loadOffers();await loadNegotiations();await loadMatches();
 }
 async function loadOffers(){
  const ids=ownIds();if(!ids.length){$('#myOffers').innerHTML='<div class="empty">لا توجد أنشطة مرتبطة بحسابك.</div>';return;}
