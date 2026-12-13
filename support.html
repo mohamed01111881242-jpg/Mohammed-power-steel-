@@ -81,6 +81,12 @@ function stats(){
  $('nWaiting').textContent=rows.filter(x=>x.status==='waiting_requester').length;
  $('nResolved').textContent=rows.filter(x=>['resolved','closed'].includes(x.status)).length;
 }
+async function refreshActiveMessages(){
+ if(!active)return;
+ const {data,error}=await db.rpc('support_get_case_messages',{p_case_id:active});
+ if(error)return;
+ $('messages').innerHTML=(data||[]).map(m=>'<article class="msg '+(m.is_internal?'internal':'')+'"><div class="muted">'+esc(m.sender_role==='requester'?'صاحب الطلب':m.sender_role==='supervisor'?'مشرف':'موظف دعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</article>').join('');
+}
 async function loadQueue(){
  if(manager)await db.rpc('support_escalate_overdue_cases');
  $('cases').innerHTML='<div class="empty">جارٍ تحميل التذاكر...</div>';
@@ -142,7 +148,7 @@ $('release').addEventListener('click',async()=>{
  $('thread').style.display='none';active=null;await loadQueue();
 });
 db.auth.onAuthStateChange(()=>init());
-setInterval(()=>{if(document.visibilityState==='visible'){loadQueue();if(manager)loadQuality();}},20000);
+setInterval(()=>{if(document.visibilityState==='visible'){loadQueue();if(manager)loadQuality();if(active)refreshActiveMessages();}},15000);
 init();
 })();
 </script></body></html>
