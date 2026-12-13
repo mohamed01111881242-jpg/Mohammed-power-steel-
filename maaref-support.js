@@ -115,5 +115,6 @@ $('maarefSupportSend').addEventListener('click',async()=>{
  try{const {error}=await db.rpc('support_reply_case',{p_case_id:activeCase,p_body:body,p_status:'open',p_is_internal:false});if(error)throw error;$('maarefSupportReply').value='';await openCase(activeCase);}
  catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
 });
+setInterval(()=>{if(shade.classList.contains('open')&&activeCase&&!$('maarefSupportThread').classList.contains('hidden'))openCase(activeCase);},10000);
 db.auth.onAuthStateChange(()=>{if(shade.classList.contains('open')&&!$('maarefSupportMine').classList.contains('hidden'))loadCases();});
 })();
