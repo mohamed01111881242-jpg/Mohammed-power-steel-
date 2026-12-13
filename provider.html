@@ -415,7 +415,20 @@ async function loadMatches(){
  const {data,error}=await db.rpc('match_service_requests_for_provider',{p_provider_organization_id:id});
  if(error){if(host)host.innerHTML='<div class="empty">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}
  matches=data||[];$('#statRequests').textContent=matches.length;updateProviderCommandCenter();
- const html=matches.length?matches.map(r=>'<article class="card"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">'+(r.match_reason==='same_city'?'نفس المدينة':r.match_reason==='service_area'?'منطقة خدمة':'تخصص مناسب')+'</span></div><p>'+esc(r.request_details||'')+'</p><p class="muted">📍 '+esc(r.request_city||'')+'</p><button data-create-offer="'+esc(r.request_id)+'">قدّم عرض سعر</button></article>').join(''):'<div class="empty">لا توجد طلبات مطابقة حاليًا. راجع تخصصات نشاطك ومناطق الخدمة.</div>';
+ const selectedOrg=orgs.find(o=>o.id===id),foodOrderLinesByRequest={};
+ if(selectedOrg?.account_type==='restaurant'&&matches.length){
+  const foodIds=matches.filter(r=>r.request_type==='food_order').map(r=>r.request_id);
+  if(foodIds.length){
+   const {data:foodLines,error:foodLinesError}=await db.from('restaurant_order_items').select('request_id,item_name,variant_name,quantity,unit_price_egp,addons,extras_total_egp,line_total_egp').in('request_id',foodIds);
+   if(!foodLinesError)(foodLines||[]).forEach(line=>(foodOrderLinesByRequest[line.request_id]??=[]).push(line));
+  }
+ }
+ const html=matches.length?matches.map(r=>{
+  const isFood=selectedOrg?.account_type==='restaurant'&&r.request_type==='food_order',lines=foodOrderLinesByRequest[r.request_id]||[];
+  const subtotal=lines.reduce((n,x)=>n+Number(x.line_total_egp||0),0);
+  const foodSummary=isFood?'<div class="notice restaurant-order-summary"><strong>تفاصيل طلب الطعام</strong>'+(lines.length?'<ul>'+lines.map(x=>'<li>'+esc(x.item_name)+' — '+esc(x.variant_name)+' × '+Number(x.quantity)+' · '+Number(x.line_total_egp).toFixed(2)+' ج'+((x.addons||[]).length?' <small>('+x.addons.map(a=>esc(a.name)).join('، ')+')</small>':'')+'</li>').join('')+'</ul><b>إجمالي الأصناف والإضافات: '+subtotal.toFixed(2)+' جنيه</b><p class="muted">التوصيل منفصل ولا يدخل في إجمالي المطعم.</p>':'<p>تفاصيل الأصناف غير متاحة لهذا الطلب القديم.</p>')+'</div>':'';
+  return '<article class="card"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">'+(isFood?'طلب وجبة':r.match_reason==='same_city'?'نفس المدينة':r.match_reason==='service_area'?'منطقة خدمة':'تخصص مناسب')+'</span></div>'+foodSummary+'<p>'+esc(r.request_details||'')+'</p><p class="muted">📍 '+esc(r.request_city||'')+'</p><button data-create-offer="'+esc(r.request_id)+'">'+(isFood?'تأكيد استلام الطلب وإرسال الإجمالي':'قدّم عرض سعر')+'</button></article>';
+ }).join(''):'<div class="empty">لا توجد طلبات مطابقة حاليًا. راجع تخصصات نشاطك ومناطق الخدمة.</div>';
  if(host)host.innerHTML=html;$('#homeRequests').innerHTML=matches.slice(0,3).map(r=>'<article class="item"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">فرصة مناسبة</span></div><p class="muted">📍 '+esc(r.request_city||'')+'</p><button type="button" data-create-offer="'+esc(r.request_id)+'">قدّم عرضك على الطلب</button></article>').join('')||'<div class="empty">لا توجد طلبات جديدة مناسبة.</div>';
 }
 async function createOffer(requestId){
@@ -423,6 +436,19 @@ async function createOffer(requestId){
  const req=matches.find(x=>x.request_id===requestId);if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
  let suggestedPrice='',deliveryRouteQuoteId=null,routeDistanceKm='',routeMinutes='';
  const {data:requestInfo}=await db.from('service_requests').select('request_type').eq('id',requestId).maybeSingle();
+ const activeOrg=orgs.find(o=>o.id===orgId);
+ if(requestInfo?.request_type==='food_order'&&activeOrg?.account_type==='restaurant'){
+  const {data:lines,error:linesError}=await db.from('restaurant_order_items').select('item_name,variant_name,quantity,unit_price_egp,addons,extras_total_egp,line_total_egp').eq('request_id',requestId);
+  if(linesError){alert('تعذر قراءة تفاصيل طلب الطعام: '+linesError.message);return;}
+  const total=(lines||[]).reduce((n,x)=>n+Number(x.line_total_egp||0),0);
+  if(!lines?.length||total<=0){alert('لا توجد تفاصيل أصناف مسجلة لهذا الطلب. اطلب من العميل مراجعة الطلب قبل قبوله.');return;}
+  const orderText=lines.map(x=>x.item_name+' ('+x.variant_name+') × '+x.quantity+' = '+Number(x.line_total_egp).toFixed(2)+' جنيه').join('\n');
+  if(!confirm('تأكيد استلام طلب الطعام؟\n\n'+orderText+'\n\nإجمالي الأصناف والإضافات: '+total.toFixed(2)+' جنيه\nالتوصيل منفصل على العميل.\n\nسيتم إرسال الإجمالي للعميل ليؤكد الطلب.'))return;
+  const details='تأكيد استلام طلب طعام من المنيو.\n'+orderText+'\nإجمالي الأصناف والإضافات: '+total.toFixed(2)+' جنيه. رسوم التوصيل منفصلة وتحددها شركة التوصيل.';
+  const {error}=await db.from('offers').insert({request_id:requestId,provider_organization_id:orgId,created_by:user.id,price:total,details,estimated_days:null,status:'submitted'});
+  if(error){alert('تعذر إرسال تأكيد الاستلام: '+error.message);return;}
+  alert('تم إرسال تأكيد الاستلام وإجمالي الطلب للعميل. ينتظر موافقته النهائية.');await loadOffers();await loadMatches();return;
+ }
  if(requestInfo?.request_type==='delivery'&&orgs.some(o=>o.id===orgId&&o.account_type==='delivery_company')){
   const {data:routeQuote,error:routeQuoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:requestId,company_organization_id:orgId}});
   if(!routeQuoteError&&routeQuote?.success){suggestedPrice=String(routeQuote.delivery_fee_egp);deliveryRouteQuoteId=routeQuote.quote_id||null;routeDistanceKm=String(routeQuote.road_distance_km||'');routeMinutes=String(routeQuote.estimated_minutes||'');}
