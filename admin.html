@@ -553,95 +553,7 @@ footer{color:#819087}
 </section>
 </div><div class="footer">© منصة المعارف — تطوير تدريجي، مع موافقة بشرية على العروض والالتزامات.</div></main></div>
 
-<script id="unifiedSupportAdminScript">
-(()=>{'use strict';
-const db=window.MAAREF_ADMIN_DB;
-if(!db)return;
-const $=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sectorNames={customer:'العملاء',restaurant:'المطاعم',courier:'المندوبون',bus:'الباصات',professional:'المهنيون',workshop:'الورش',company:'الشركات',factory:'المصانع',supplier:'الموردون',contractor:'المقاولون',delivery_company:'شركات التوصيل',platform:'المنصة'};
-const statusNames={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار العميل',waiting_internal:'بانتظار قسم آخر',resolved:'تم الحل',closed:'مغلقة'};
-let selected=null,rows=[],agents=[],poll=null;
-function isOnPage(){return $('support')?.classList.contains('active');}
-function note(el,msg){if(el)el.textContent=msg;}
-async function loadAgents(){
- const sel=$('unifiedSupportAgent');if(!sel)return;
- const {data,error}=await db.rpc('support_list_agents');
- if(error){sel.innerHTML='<option value="">التحويل يتطلب صلاحية مشرف الدعم</option>';return;}
- agents=data||[];
- sel.innerHTML='<option value="">اختر الموظف</option>'+agents.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+' · '+(a.is_supervisor?'مشرف':'دعم')+'</option>').join('');
-}
-function renderStats(){
- $('supportStatOpen').textContent=rows.filter(x=>x.status==='open'&&!x.assigned_to).length;
- $('supportStatMine').textContent=rows.filter(x=>x.assigned_to===window.MAAREF_ADMIN_USER_ID).length;
- $('supportStatWaiting').textContent=rows.filter(x=>x.status==='waiting_requester').length;
- $('supportStatResolved').textContent=rows.filter(x=>['resolved','closed'].includes(x.status)).length;
-}
-async function loadQueue(){
- const host=$('unifiedSupportCases');if(!host)return;
- host.innerHTML='<div class="empty">جارٍ تحميل التذاكر...</div>';
- const {data,error}=await db.rpc('support_list_queue',{p_status:$('unifiedSupportStatus')?.value||null,p_sector:$('unifiedSupportSector')?.value||null});
- if(error){host.innerHTML='<div class="empty">تعذر تحميل مركز الدعم: '+esc(error.message)+'</div>';return;}
- rows=data||[];
- renderStats();
- host.innerHTML=rows.map(c=>{
-  const mine=c.assigned_to===window.MAAREF_ADMIN_USER_ID;
-  const unassigned=!c.assigned_to;
-  const action=unassigned?'<button type="button" data-support-claim="'+esc(c.case_id)+'">استلام التذكرة</button>':'<button type="button" class="btn-light" data-support-open="'+esc(c.case_id)+'">فتح المحادثة</button>';
-  return '<article class="item"><div style="min-width:0;flex:1"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(sectorNames[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statusNames[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name|| (unassigned?'لم يستلمها أحد':'موظف دعم'))+' · الأولوية: '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+action+(mine?'<button type="button" class="btn-light" data-support-open="'+esc(c.case_id)+'">متابعة</button>':'')+'</div></article>';
- }).join('')||'<div class="empty">لا توجد تذاكر مطابقة للفلاتر.</div>';
-}
-async function openCase(id){
- selected=id;
- $('unifiedSupportThread').style.display='block';
- const c=rows.find(x=>x.case_id===id);
- $('unifiedSupportTitle').textContent=c?.subject||'محادثة الدعم';
- $('unifiedSupportMeta').textContent=(sectorNames[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');
- $('unifiedSupportMessages').innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
- const {data,error}=await db.rpc('support_get_case_messages',{p_case_id:id});
- if(error){$('unifiedSupportMessages').innerHTML='<div class="empty">تعذر فتح المحادثة: '+esc(error.message)+'</div>';return;}
- $('unifiedSupportMessages').innerHTML=(data||[]).map(m=>'<article class="item" style="background:'+(m.is_internal?'#fff8e8':'#fff')+'"><div class="muted">'+esc(m.sender_role==='requester'?'العميل':m.sender_role==='supervisor'?'المشرف':m.sender_role==='agent'?'موظف الدعم':'النظام')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div><p style="white-space:pre-wrap">'+esc(m.body)+'</p></article>').join('')||'<div class="empty">لا توجد رسائل بعد.</div>';
- $('unifiedSupportThread').scrollIntoView({behavior:'smooth',block:'start'});
-}
-$('unifiedSupportCases')?.addEventListener('click',async e=>{
- const claim=e.target.closest('[data-support-claim]');
- if(claim){claim.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:claim.dataset.supportClaim});if(error)alert('تعذر استلام التذكرة: '+error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلَك. حدّث القائمة.');await loadQueue();return;}
- const open=e.target.closest('[data-support-open]');if(open)await openCase(open.dataset.supportOpen);
-});
-$('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
-$('unifiedSupportStatus')?.addEventListener('change',loadQueue);
-$('unifiedSupportSector')?.addEventListener('change',loadQueue);
-$('unifiedSupportClose')?.addEventListener('click',()=>{$('unifiedSupportThread').style.display='none';selected=null;});
-$('unifiedSupportReplyForm')?.addEventListener('submit',async e=>{
- e.preventDefault();if(!selected)return;
- const b=e.currentTarget.querySelector('button[type=submit]'),body=$('unifiedSupportReply').value.trim();if(!body||b.disabled)return;b.disabled=true;
- try{
-  const {error}=await db.rpc('support_reply_case',{p_case_id:selected,p_body:body,p_status:$('unifiedSupportReplyStatus').value,p_is_internal:$('unifiedSupportInternal').checked});
-  if(error)throw error;
-  $('unifiedSupportReply').value='';$('unifiedSupportInternal').checked=false;
-  await openCase(selected);await loadQueue();
- }catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
-});
-$('unifiedSupportTransfer')?.addEventListener('click',async()=>{
- if(!selected)return;const target=$('unifiedSupportAgent').value,reason=$('unifiedSupportTransferReason').value.trim();
- if(!target||!reason){alert('اختر موظفًا واكتب سبب التحويل.');return;}
- const {error}=await db.rpc('support_transfer_case',{p_case_id:selected,p_new_assignee:target,p_reason:reason});
- if(error){alert('تعذر تحويل التذكرة: '+error.message);return;}
- $('unifiedSupportTransferReason').value='';$('unifiedSupportThread').style.display='none';selected=null;await loadQueue();alert('تم تحويل التذكرة. لن تظهر في قائمة الموظف السابق، وستظهر للموظف الجديد كتذكرة مستلمة حديثًا مع سجلها السابق.');
-});
-$('unifiedSupportRelease')?.addEventListener('click',async()=>{
- if(!selected)return;const reason=prompt('اكتب سبب إرجاع التذكرة إلى طابور الدعم:');if(!reason)return;
- const {error}=await db.rpc('support_transfer_case',{p_case_id:selected,p_new_assignee:null,p_reason:reason});
- if(error){alert('تعذر إرجاع التذكرة: '+error.message);return;}
- $('unifiedSupportThread').style.display='none';selected=null;await loadQueue();
-});
-db.auth.getUser().then(({data})=>{window.MAAREF_ADMIN_USER_ID=data?.user?.id||null;});
-document.querySelectorAll('#adminSubnav [data-page="support"],[data-admin-group="platform"]').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.page==='support'||el.dataset.adminGroup==='platform'){setTimeout(()=>{if(isOnPage()){loadQueue();loadAgents();}},100);}}));
-$('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
-if(poll)clearInterval(poll);poll=setInterval(()=>{if(isOnPage()&&document.visibilityState==='visible')loadQueue();},20000);
-db.auth.onAuthStateChange((_event,session)=>{window.MAAREF_ADMIN_USER_ID=session?.user?.id||null;if(isOnPage())loadQueue();});
-})();
-</script>
+
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -2268,5 +2180,94 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
 })();
 </script><script src="./maaref-notifications.js?v=20261212-2"></script>
 <script src="./maaref-pwa.js?v=20261212-2"></script>
+<script id="unifiedSupportAdminScript">
+(()=>{'use strict';
+const db=window.MAAREF_ADMIN_DB;
+if(!db)return;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sectorNames={customer:'العملاء',restaurant:'المطاعم',courier:'المندوبون',bus:'الباصات',professional:'المهنيون',workshop:'الورش',company:'الشركات',factory:'المصانع',supplier:'الموردون',contractor:'المقاولون',delivery_company:'شركات التوصيل',platform:'المنصة'};
+const statusNames={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار العميل',waiting_internal:'بانتظار قسم آخر',resolved:'تم الحل',closed:'مغلقة'};
+let selected=null,rows=[],agents=[],poll=null;
+function isOnPage(){return $('support')?.classList.contains('active');}
+function note(el,msg){if(el)el.textContent=msg;}
+async function loadAgents(){
+ const sel=$('unifiedSupportAgent');if(!sel)return;
+ const {data,error}=await db.rpc('support_list_agents');
+ if(error){sel.innerHTML='<option value="">التحويل يتطلب صلاحية مشرف الدعم</option>';return;}
+ agents=data||[];
+ sel.innerHTML='<option value="">اختر الموظف</option>'+agents.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+' · '+(a.is_supervisor?'مشرف':'دعم')+'</option>').join('');
+}
+function renderStats(){
+ $('supportStatOpen').textContent=rows.filter(x=>x.status==='open'&&!x.assigned_to).length;
+ $('supportStatMine').textContent=rows.filter(x=>x.assigned_to===window.MAAREF_ADMIN_USER_ID).length;
+ $('supportStatWaiting').textContent=rows.filter(x=>x.status==='waiting_requester').length;
+ $('supportStatResolved').textContent=rows.filter(x=>['resolved','closed'].includes(x.status)).length;
+}
+async function loadQueue(){
+ const host=$('unifiedSupportCases');if(!host)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل التذاكر...</div>';
+ const {data,error}=await db.rpc('support_list_queue',{p_status:$('unifiedSupportStatus')?.value||null,p_sector:$('unifiedSupportSector')?.value||null});
+ if(error){host.innerHTML='<div class="empty">تعذر تحميل مركز الدعم: '+esc(error.message)+'</div>';return;}
+ rows=data||[];
+ renderStats();
+ host.innerHTML=rows.map(c=>{
+  const mine=c.assigned_to===window.MAAREF_ADMIN_USER_ID;
+  const unassigned=!c.assigned_to;
+  const action=unassigned?'<button type="button" data-support-claim="'+esc(c.case_id)+'">استلام التذكرة</button>':'<button type="button" class="btn-light" data-support-open="'+esc(c.case_id)+'">فتح المحادثة</button>';
+  return '<article class="item"><div style="min-width:0;flex:1"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(sectorNames[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statusNames[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name|| (unassigned?'لم يستلمها أحد':'موظف دعم'))+' · الأولوية: '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+action+(mine?'<button type="button" class="btn-light" data-support-open="'+esc(c.case_id)+'">متابعة</button>':'')+'</div></article>';
+ }).join('')||'<div class="empty">لا توجد تذاكر مطابقة للفلاتر.</div>';
+}
+async function openCase(id){
+ selected=id;
+ $('unifiedSupportThread').style.display='block';
+ const c=rows.find(x=>x.case_id===id);
+ $('unifiedSupportTitle').textContent=c?.subject||'محادثة الدعم';
+ $('unifiedSupportMeta').textContent=(sectorNames[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');
+ $('unifiedSupportMessages').innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
+ const {data,error}=await db.rpc('support_get_case_messages',{p_case_id:id});
+ if(error){$('unifiedSupportMessages').innerHTML='<div class="empty">تعذر فتح المحادثة: '+esc(error.message)+'</div>';return;}
+ $('unifiedSupportMessages').innerHTML=(data||[]).map(m=>'<article class="item" style="background:'+(m.is_internal?'#fff8e8':'#fff')+'"><div class="muted">'+esc(m.sender_role==='requester'?'العميل':m.sender_role==='supervisor'?'المشرف':m.sender_role==='agent'?'موظف الدعم':'النظام')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div><p style="white-space:pre-wrap">'+esc(m.body)+'</p></article>').join('')||'<div class="empty">لا توجد رسائل بعد.</div>';
+ $('unifiedSupportThread').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('unifiedSupportCases')?.addEventListener('click',async e=>{
+ const claim=e.target.closest('[data-support-claim]');
+ if(claim){claim.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:claim.dataset.supportClaim});if(error)alert('تعذر استلام التذكرة: '+error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلَك. حدّث القائمة.');await loadQueue();return;}
+ const open=e.target.closest('[data-support-open]');if(open)await openCase(open.dataset.supportOpen);
+});
+$('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
+$('unifiedSupportStatus')?.addEventListener('change',loadQueue);
+$('unifiedSupportSector')?.addEventListener('change',loadQueue);
+$('unifiedSupportClose')?.addEventListener('click',()=>{$('unifiedSupportThread').style.display='none';selected=null;});
+$('unifiedSupportReplyForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!selected)return;
+ const b=e.currentTarget.querySelector('button[type=submit]'),body=$('unifiedSupportReply').value.trim();if(!body||b.disabled)return;b.disabled=true;
+ try{
+  const {error}=await db.rpc('support_reply_case',{p_case_id:selected,p_body:body,p_status:$('unifiedSupportReplyStatus').value,p_is_internal:$('unifiedSupportInternal').checked});
+  if(error)throw error;
+  $('unifiedSupportReply').value='';$('unifiedSupportInternal').checked=false;
+  await openCase(selected);await loadQueue();
+ }catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
+});
+$('unifiedSupportTransfer')?.addEventListener('click',async()=>{
+ if(!selected)return;const target=$('unifiedSupportAgent').value,reason=$('unifiedSupportTransferReason').value.trim();
+ if(!target||!reason){alert('اختر موظفًا واكتب سبب التحويل.');return;}
+ const {error}=await db.rpc('support_transfer_case',{p_case_id:selected,p_new_assignee:target,p_reason:reason});
+ if(error){alert('تعذر تحويل التذكرة: '+error.message);return;}
+ $('unifiedSupportTransferReason').value='';$('unifiedSupportThread').style.display='none';selected=null;await loadQueue();alert('تم تحويل التذكرة. لن تظهر في قائمة الموظف السابق، وستظهر للموظف الجديد كتذكرة مستلمة حديثًا مع سجلها السابق.');
+});
+$('unifiedSupportRelease')?.addEventListener('click',async()=>{
+ if(!selected)return;const reason=prompt('اكتب سبب إرجاع التذكرة إلى طابور الدعم:');if(!reason)return;
+ const {error}=await db.rpc('support_transfer_case',{p_case_id:selected,p_new_assignee:null,p_reason:reason});
+ if(error){alert('تعذر إرجاع التذكرة: '+error.message);return;}
+ $('unifiedSupportThread').style.display='none';selected=null;await loadQueue();
+});
+db.auth.getUser().then(({data})=>{window.MAAREF_ADMIN_USER_ID=data?.user?.id||null;});
+document.querySelectorAll('#adminSubnav [data-page="support"],[data-admin-group="platform"]').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.page==='support'||el.dataset.adminGroup==='platform'){setTimeout(()=>{if(isOnPage()){loadQueue();loadAgents();}},100);}}));
+$('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
+if(poll)clearInterval(poll);poll=setInterval(()=>{if(isOnPage()&&document.visibilityState==='visible')loadQueue();},20000);
+db.auth.onAuthStateChange((_event,session)=>{window.MAAREF_ADMIN_USER_ID=session?.user?.id||null;if(isOnPage())loadQueue();});
+})();
+</script>
 </body></html>
 <!-- Trigger GitHub Pages branch deployment -->
