@@ -185,7 +185,7 @@ begin
   select o.price,org.created_by into v_price,v_provider_owner
   from public.offers o
   join public.organizations org on org.id=o.provider_organization_id
-  where o.request_id=new.id and o.status='accepted'
+  where o.request_id=new.id and o.status in ('accepted','approved')
   order by o.updated_at desc limit 1;
   if coalesce(v_price,0)<=0 then return new; end if;
 
@@ -275,6 +275,22 @@ end;
 $function$;
 revoke all on function public.maaref_admin_list_ambassadors() from public,anon;
 grant execute on function public.maaref_admin_list_ambassadors() to authenticated;
+
+create or replace function public.maaref_admin_set_ambassador_status(p_user_id uuid,p_status text)
+returns void language plpgsql security definer set search_path=''
+as $function$
+begin
+  if (select auth.uid()) is null or not private.is_platform_admin() then
+    raise exception 'Platform owner access required' using errcode='42501';
+  end if;
+  if p_status not in ('active','paused','suspended') then raise exception 'Unsupported ambassador status'; end if;
+  update public.maaref_ambassadors set status=p_status,updated_at=now() where user_id=p_user_id;
+  if not found then raise exception 'Ambassador account not found'; end if;
+end;
+$function$;
+revoke all on function public.maaref_admin_set_ambassador_status(uuid,text) from public,anon;
+grant execute on function public.maaref_admin_set_ambassador_status(uuid,text) to authenticated;
+
 
 create or replace function public.maaref_admin_list_commissions(p_status text default 'pending')
 returns table(id uuid,ambassador_user_id uuid,ambassador_name text,group_name text,commission_type text,base_amount numeric,rate numeric,amount_egp numeric,status text,created_at timestamptz)
