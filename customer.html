@@ -597,7 +597,7 @@ body.customer-section-mode #customerSectionContent #request .notice{max-width:10
     <small>الحركة توضح حالة الطلب فقط؛ ولا يتم اعتماد اتفاق أو تنفيذ إجراء مهم دون موافقتك.</small>
   </section>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-delivery-routing.js?v=20261202-6"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./maaref-referrals.js?v=1"></script><script src="./maaref-delivery-routing.js?v=20261202-6"></script>
 <script>
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
@@ -940,7 +940,7 @@ function renderCustomerAuthState(authUser){
  }
 }
 function cleanAuthEmail(value){return String(value||'').normalize('NFKC').replace(/[\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,'').trim().toLowerCase();}
-async function signUpCustomer(){if(!db){showStatus('الاتصال بالخدمة غير متاح حاليًا.',true);return;}const email=cleanAuthEmail($('#authEmail').value),password=$('#authPassword').value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){showStatus('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}showStatus('جارٍ إنشاء حسابك...');const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});if(error){showStatus('تعذر إنشاء الحساب: '+error.message,true);return;}if(data.session){renderCustomerAuthState(data.session.user);loadCustomerReport();loadCustomerOffers();loadCustomerRequests();}else{showStatus('تم إنشاء الحساب. إذا طلب Supabase تأكيد البريد، افتح رسالة التأكيد ثم ارجع وسجّل الدخول بكلمة المرور. لا يوجد رمز OTP.');}}
+async function signUpCustomer(){if(!db){showStatus('الاتصال بالخدمة غير متاح حاليًا.',true);return;}const email=cleanAuthEmail($('#authEmail').value),password=$('#authPassword').value;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8){showStatus('اكتب بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}showStatus('جارٍ إنشاء حسابك...');const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0],data:window.MaarefReferrals?.signupMetadata('customer')||{maaref_signup_type:'customer'}}});if(error){showStatus('تعذر إنشاء الحساب: '+error.message,true);return;}window.MaarefReferrals?.clear();if(data.session){renderCustomerAuthState(data.session.user);loadCustomerReport();loadCustomerOffers();loadCustomerRequests();}else{showStatus('تم إنشاء الحساب. إذا طلب Supabase تأكيد البريد، افتح رسالة التأكيد ثم ارجع وسجّل الدخول بكلمة المرور. لا يوجد رمز OTP.');}}
 async function signInCustomer(){
  const account=$('#account'),fold=account?.closest('details.customer-fold');
  if(fold)fold.open=true;
