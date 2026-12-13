@@ -471,6 +471,15 @@ body.customer-section-mode .footer,body.customer-section-mode .market-bottom-nav
  #restaurantCatalog .restaurant-cart-bar>button{min-height:42px}
 }
 </style>
+<style id="restaurant-menu-sections">
+#restaurantCatalog .restaurant-menu-category{margin:18px 0 22px}
+#restaurantCatalog .restaurant-menu-category>h4{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 11px;padding:10px 13px;border-right:5px solid #c9252b;border-radius:10px;background:linear-gradient(90deg,#fff9e6,#fff0b8);color:#6b2822;font-size:16px;font-weight:900}
+#restaurantCatalog .restaurant-menu-category>h4 span{font-size:11px;font-weight:700;color:#906b18;background:#fff;border:1px solid #f0dfad;border-radius:99px;padding:4px 9px}
+#restaurantCatalog .restaurant-menu-category .menu-items-grid{margin-top:0}
+#restaurantCatalog .restaurant-store-head h3{color:#a91f25}
+#restaurantCatalog .restaurant-cart-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:15}
+@media(min-width:761px){#restaurantCatalog .restaurant-cart-bar{bottom:12px}}
+</style>
 </head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -1139,12 +1148,13 @@ function drawRestaurantMenus(){
  const selected=selectedRestaurantId?rows.find(p=>p.id===selectedRestaurantId):null;
  if(selected){
   const items=restaurantMenuCache.filter(x=>x.organization_id===selected.id&&x.is_available!==false);
-  const menu=items.length?'<div class="menu-items-grid">'+items.map(x=>{
+  const menuGroups=[...new Set(items.map(x=>String(x.category||'عام').trim()||'عام'))].map(category=>({category,items:items.filter(x=>(String(x.category||'عام').trim()||'عام')===category)}));
+  const menu=items.length?menuGroups.map(group=>'<section class="restaurant-menu-category"><h4>'+esc(group.category)+' <span>'+group.items.length+' أصناف</span></h4><div class="menu-items-grid">'+group.items.map(x=>{
    const photo=x.image_url?'<img class="menu-item-photo" src="'+esc(x.image_url)+'" alt="'+esc(x.name)+'" loading="lazy">':'<div class="menu-item-placeholder" aria-hidden="true">🍽️</div>';
    const variants=Array.isArray(x.price_options)?x.price_options:[],variantControl=variants.length?'<label class="menu-choice-label">اختار الحجم / الوجبة<select data-item-variant>'+variants.map((v,i)=>'<option value="'+i+'">'+esc(v.name)+' — '+Number(v.price).toFixed(2)+' جنيه</option>').join('')+'</select></label>':'<div class="menu-base-price">السعر '+Number(x.price_egp||0).toFixed(2)+' جنيه</div>';
    const addons=(x.addons||[]).length?'<div class="menu-addons"><span class="muted">اختار الإضافات</span>'+x.addons.map((a,i)=>{const obj=typeof a==='string'?{name:a,price:0}:a;return '<label><input type="checkbox" data-addon="'+i+'" data-addon-price="'+Number(obj.price||0)+'" value="'+esc(obj.name)+'"> '+esc(obj.name)+' <b>+'+Number(obj.price||0).toFixed(2)+' ج</b></label>';}).join('')+'</div>':'';
    return '<div class="item menu-item-card">'+photo+'<div class="menu-item-body"><div class="menu-item-title"><strong>'+esc(x.name)+'</strong><span class="pill">'+esc(x.category||'عام')+'</span></div>'+variantControl+(x.description?'<p class="muted">'+esc(x.description)+'</p>':'')+addons+'<div class="menu-item-buy"><label class="muted">الكمية <input type="number" min="1" max="50" value="1" data-item-quantity></label><button type="button" data-order-item="'+esc(x.id)+'" data-restaurant="'+esc(selected.id)+'">أضف للسلة</button></div></div></div>';
-  }).join('')+'</div>':'<div class="empty">المطعم لم يضف أصنافًا متاحة للطلب حتى الآن.</div>';
+  }).join('')+'</div></section>').join(''):'<div class="empty">المطعم لم يضف أصنافًا متاحة للطلب حتى الآن.</div>';
   const logo=selected.logo_url||selected.image_url,avatar=logo?'<img class="restaurant-avatar" src="'+esc(logo)+'" alt="" loading="lazy">':'<span class="restaurant-avatar restaurant-avatar-fallback">🍴</span>';
   $('#restaurantMenuList').innerHTML='<button type="button" class="restaurant-detail-back" id="restaurantBackToList">← رجوع لكل المطاعم</button><article class="card restaurant-store-card"><div class="restaurant-store-head">'+avatar+'<div><h3>'+esc(selected.name)+'</h3><span class="pill">🍽️ مطعم</span><p class="muted">📍 '+esc(selected.city||'')+' · '+esc((selected.specialties||[]).join('، '))+'</p></div></div>'+menu+'</article>';
   return;
