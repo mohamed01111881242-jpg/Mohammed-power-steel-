@@ -48,7 +48,7 @@ document.body.insertAdjacentHTML('beforeend',`
 </div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
 const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
-let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null;
+let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:false,whatsapp_enabled:false,whatsapp_phone:null},swReg=null,pushSubscriptionAvailable=false;
 function showToast(title,body){
  if(prefs.in_app_enabled===false)return;
  const el=$('mn-toast');el.textContent=(title||'إشعار جديد')+(body?' — '+body:'');el.classList.add('show');
@@ -72,13 +72,30 @@ async function loadPrefs(){
  let {data,error}=await client.from('maaref_notification_preferences').select('*').eq('user_id',uid).maybeSingle();
  if(error){$('mn-status').textContent='تعذر تحميل الإعدادات: '+error.message;return;}
  if(!data){const inserted=await client.from('maaref_notification_preferences').upsert({user_id:uid},{onConflict:'user_id'}).select('*').maybeSingle();data=inserted.data;}
- if(data){prefs=data;$('mn-inapp').checked=data.in_app_enabled!==false;$('mn-push').checked=data.push_enabled!==false;$('mn-wa').checked=data.whatsapp_enabled===true;$('mn-phone').value=data.whatsapp_phone||'';}
+ const {data:pushRows,error:pushError}=await client.from('maaref_push_subscriptions').select('endpoint').eq('user_id',uid).limit(1);
+ pushSubscriptionAvailable=!pushError&&(pushRows||[]).length>0;
+ if(data){
+  prefs=data;
+  $('mn-inapp').checked=data.in_app_enabled!==false;
+  $('mn-push').checked=data.push_enabled===true&&pushSubscriptionAvailable;
+  $('mn-wa').checked=data.whatsapp_enabled===true;
+  $('mn-phone').value=data.whatsapp_phone||'';
+  if(data.push_enabled===true&&!pushSubscriptionAvailable){
+   $('mn-status').textContent=pushError?'تعذر التحقق من اشتراك إشعارات الهاتف. حاول تحديث الإعدادات.':'تفضيل الإشعارات محفوظ، لكن لا يوجد جهاز مسجل لاستقبالها. اضغط «تفعيل إشعارات الهاتف» على هذا الجهاز.';
+  }
+ }
  $('mn-sound').checked=localStorage.getItem('maaref_notification_sound')==='1';
 }
 function base64ToBytes(base64){const padding='='.repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
 async function enablePush(){
- if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){$('mn-status').textContent='هذا المتصفح لا يدعم إشعارات الويب. جرّب Chrome على الهاتف.';return;}
- if(!window.isSecureContext){$('mn-status').textContent='إشعارات الهاتف تحتاج رابط HTTPS.';return;}
+ const previousPushEnabled=Boolean(prefs?.push_enabled===true&&pushSubscriptionAvailable);
+ if(!uid){$('mn-push').checked=false;$('mn-status').textContent='سجّل الدخول أولًا لتفعيل إشعارات الهاتف.';return;}
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){
+  $('mn-push').checked=previousPushEnabled;$('mn-status').textContent='هذا المتصفح لا يدعم إشعارات الويب. جرّب Chrome على الهاتف.';return;
+ }
+ if(!window.isSecureContext){
+  $('mn-push').checked=previousPushEnabled;$('mn-status').textContent='إشعارات الهاتف تحتاج رابط HTTPS.';return;
+ }
  try{
   const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('لم تسمح بإظهار الإشعارات من إعدادات المتصفح.');
   swReg=await navigator.serviceWorker.register('./maaref-sw.js');
@@ -89,14 +106,26 @@ async function enablePush(){
   const json=sub.toJSON();
   const {error:saveError}=await client.from('maaref_push_subscriptions').upsert({user_id:uid,endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth_secret:json.keys?.auth,user_agent:navigator.userAgent},{onConflict:'user_id,endpoint'});
   if(saveError)throw saveError;
+  pushSubscriptionAvailable=true;prefs={...prefs,push_enabled:true};
   $('mn-push').checked=true;$('mn-status').textContent='تم تفعيل اشتراك هذا الجهاز في إشعارات الهاتف.';
- }catch(e){$('mn-status').textContent='تعذر التفعيل: '+(e?.message||String(e));}
+ }catch(e){
+  $('mn-push').checked=previousPushEnabled;
+  $('mn-status').textContent='تعذر التفعيل: '+(e?.message||String(e));
+ }
 }
 async function savePrefs(){
  if(!uid)return;
- const wa=$('mn-wa').checked,phone=$('mn-phone').value.trim();
+ const wa=$('mn-wa').checked,phone=$('mn-phone').value.trim(),pushEnabled=$('mn-push').checked;
  if(wa&&!/^[+][1-9]\d{7,14}$/.test(phone)){$('mn-status').textContent='اكتب رقم واتساب بصيغة دولية صحيحة، مثل +2010xxxxxxxx.';return;}
- const next={user_id:uid,in_app_enabled:$('mn-inapp').checked,push_enabled:$('mn-push').checked,whatsapp_enabled:wa,whatsapp_phone:wa?phone:null,whatsapp_consent_at:wa?new Date().toISOString():null,updated_at:new Date().toISOString()};
+ if(pushEnabled){
+  const {data:pushRows,error:pushError}=await client.from('maaref_push_subscriptions').select('endpoint').eq('user_id',uid).limit(1);
+  if(pushError||!pushRows?.length){
+   $('mn-push').checked=false;
+   $('mn-status').textContent='لم يتم حفظ تفعيل الإشعارات؛ سجّل هذا الجهاز أولًا بالضغط على «تفعيل إشعارات الهاتف».';
+   return;
+  }
+ }
+ const next={user_id:uid,in_app_enabled:$('mn-inapp').checked,push_enabled:pushEnabled,whatsapp_enabled:wa,whatsapp_phone:wa?phone:null,whatsapp_consent_at:wa?new Date().toISOString():null,updated_at:new Date().toISOString()};
  const {error}=await client.from('maaref_notification_preferences').upsert(next,{onConflict:'user_id'});
  if(error){$('mn-status').textContent='تعذر حفظ الإعدادات: '+error.message;return;}
  prefs={...prefs,...next};localStorage.setItem('maaref_notification_sound',$('mn-sound').checked?'1':'0');
