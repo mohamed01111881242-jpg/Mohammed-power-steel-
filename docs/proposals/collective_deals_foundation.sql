@@ -250,6 +250,8 @@ create policy collective_deal_offers_organizer_decide
     and exists (
       select 1 from public.collective_deals d
       where d.id = deal_id
+        and d.status = 'open'
+        and d.closes_at > now()
         and private.has_org_role(d.organizer_organization_id, array['owner','admin','manager'])
     )
   );
@@ -293,3 +295,59 @@ comment on table public.collective_deal_participants is
   'Explicit customer-organization consent and requested quantity for a collective deal.';
 comment on table public.collective_deal_offers is
   'Provider quotes for collective deals; only the organizer sees all offers and participants see the selected offer.';
+
+
+-- Serialize joins, supplier submissions, and award decisions against deal closure.
+-- This is an invoker trigger: it does not bypass RLS or elevate privileges.
+-- Locking the parent deal row prevents a join/offer from racing with a close/cancel
+-- or terms update. The parent row is re-read after the lock is acquired.
+create or replace function private.lock_collective_deal_for_child_write()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_deal_id uuid;
+  v_status text;
+  v_closes_at timestamptz;
+begin
+  v_deal_id := new.deal_id;
+
+  select d.status, d.closes_at
+    into v_status, v_closes_at
+  from public.collective_deals d
+  where d.id = v_deal_id
+  for update;
+
+  if not found then
+    raise exception 'Collective deal is unavailable'
+      using errcode = '23503';
+  end if;
+
+  if v_status <> 'open' or v_closes_at <= now() then
+    raise exception 'Collective deal is not open for this action'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.lock_collective_deal_for_child_write() from public, anon, authenticated;
+
+drop trigger if exists lock_collective_deal_before_participation on public.collective_deal_participants;
+create trigger lock_collective_deal_before_participation
+  before insert on public.collective_deal_participants
+  for each row execute function private.lock_collective_deal_for_child_write();
+
+drop trigger if exists lock_collective_deal_before_offer on public.collective_deal_offers;
+create trigger lock_collective_deal_before_offer
+  before insert on public.collective_deal_offers
+  for each row execute function private.lock_collective_deal_for_child_write();
+
+drop trigger if exists lock_collective_deal_before_award on public.collective_deal_offers;
+create trigger lock_collective_deal_before_award
+  before update of status on public.collective_deal_offers
+  for each row
+  when (new.status in ('selected','rejected'))
+  execute function private.lock_collective_deal_for_child_write();
