@@ -3,6 +3,13 @@
 /database/**
 /docs/**
 /.github/**
+/توصيله محمد مع fluttre/**
+/qafla.html
+/vapid-key-generator.html
+/worker.js
+/wrangler.jsonc
+/capacitor.config.json
+/**/*.md
 /*.md
 /.gitignore
 /.assetsignore
