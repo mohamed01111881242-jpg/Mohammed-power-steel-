@@ -1410,6 +1410,7 @@ document.getElementById('courierProofForm')?.addEventListener('submit',async e=>
  let uploadedPath=null;
  try{
   const pos=await getLocation();
+  if(!Number.isFinite(pos.accuracy)||pos.accuracy>100)throw new Error('دقة GPS الحالية ضعيفة؛ انتظر حتى تصبح 100 متر أو أفضل قبل توثيق التسليم.');
   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
   uploadedPath=user.id+'/'+pending.id+'/'+crypto.randomUUID()+'.'+ext;
   const {error:uploadError}=await db.storage.from('courier-handoff-proofs').upload(uploadedPath,file,{contentType:file.type,upsert:false});
