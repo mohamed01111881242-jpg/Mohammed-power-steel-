@@ -517,7 +517,7 @@ $('#restaurantDeliveryPrep')?.addEventListener('click',async e=>{
    p_restaurant_organization_id:orgId,p_food_order_request_id:btn.dataset.restaurantDelivery,
    p_title:'توصيل طلب مطعم',p_pickup_address:pickupAddress.trim(),
    p_pickup_latitude:pos.coords.latitude,p_pickup_longitude:pos.coords.longitude,
-   p_ready_at:readyDate.toISOString(),p_dropoff_city:dropoffCity,
+   p_pickup_accuracy_m:accuracy,p_ready_at:readyDate.toISOString(),p_dropoff_city:dropoffCity,
    p_notes:'نقطة الاستلام تم تحديدها من GPS داخل المطعم بدقة '+Math.round(accuracy)+' متر.'
   });
   if(error)throw error;
