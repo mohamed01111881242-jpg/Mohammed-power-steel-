@@ -229,7 +229,8 @@ begin
  select a.user_id,coalesce(p.full_name,''),u.email::text,true,array['all']::text[]
  from public.platform_admins a join auth.users u on u.id=a.user_id and lower(u.email)='mohamed01111881242@gmail.com'
  left join public.profiles p on p.id=a.user_id order by 2,3;
-end $$;
+end $;
+revoke all on function public.support_list_agents() from public,anon;
 
 create or replace function public.support_set_agent_departments(p_user_id uuid,p_departments text[]) returns boolean
 language plpgsql security definer set search_path=''
