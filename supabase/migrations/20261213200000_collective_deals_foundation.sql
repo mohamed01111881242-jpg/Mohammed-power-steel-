@@ -121,7 +121,7 @@ drop policy if exists collective_deal_participants_party_read on public.collecti
 create policy collective_deal_participants_party_read
   on public.collective_deal_participants for select to authenticated
   using (
-    user_id = (select auth.uid())
+    private.is_org_member(organization_id)
     or exists (
       select 1 from public.collective_deals d
       where d.id = deal_id
