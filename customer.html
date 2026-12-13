@@ -696,7 +696,7 @@ $('#customerNegotiationsList')?.addEventListener('submit',async event=>{
  if(!message){status.textContent='اكتب رسالتك أولًا.';return;}if(button.disabled)return;
  button.disabled=true;button.textContent='جارٍ الإرسال...';status.textContent='المفاوض الذكي يراجع رسالتك...';
  const {error}=await db.functions.invoke('ai-negotiator',{body:{session_id:form.dataset.customerNegForm,message,share_with_other_party:data.get('share')==='yes'}});
- if(error){status.textContent='تعذر إرسال الرسالة: '+error.message;button.disabled=false;button.textContent='إرسال للمفاوض الذكي';return;}
+ if(error){let detail=error.message||'تعذر الاتصال بالمفاوض الذكي.';try{const response=error.context;if(response&&typeof response.clone==='function'){const body=await response.clone().json();if(body?.error)detail=body.error;}}catch{}status.textContent=detail;button.disabled=false;button.textContent='إرسال للمفاوض الذكي';return;}
  await loadCustomerNegotiations();
 });
 $('#customerNegotiationsList')?.addEventListener('click',async event=>{
