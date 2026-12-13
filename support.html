@@ -100,7 +100,7 @@ async function loadQueue(){
  }).join('')||'<div class="empty">لا توجد تذاكر في هذه القائمة.</div>';
 }
 async function openCase(id){
- active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');
+ active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');const eligible=agents.filter(a=>a.is_supervisor||(a.departments||['all']).includes('all')||(a.departments||[]).includes(c?.department)||(a.departments||[]).includes('general'));$('agent').innerHTML='<option value="">اختر الموظف</option>'+eligible.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+'</option>').join('');
  const [{data,error},{data:history}]=await Promise.all([
   db.rpc('support_get_case_messages',{p_case_id:id}),
   db.rpc('support_get_assignment_history',{p_case_id:id})
