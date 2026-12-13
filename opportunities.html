@@ -40,11 +40,11 @@ async function loadRadar(){
   const {data,error}=await db.rpc('match_service_requests_for_provider',{p_provider_organization_id:org.id});
   if(error){$('status').textContent='تعذر تحميل المطابقة لنشاط '+org.name+': '+error.message;continue;}
   (data||[]).forEach(row=>{
-   const city=String(row.city||'غير محدد').trim(),type=String(row.request_type||'other');
+   const city=String(row.request_city||'غير محدد').trim(),type=String(row.request_type||'other');
    if($('cityFilter').value.trim()&&city!==$('cityFilter').value.trim())return;
    const key=city+'|'+type;
    if(!buckets.has(key))buckets.set(key,{city,type,ids:new Set(),titles:new Set()});
-   const b=buckets.get(key);if(row.request_id)b.ids.add(row.request_id);if(row.title)b.titles.add(row.title);
+   const b=buckets.get(key);if(row.request_id)b.ids.add(row.request_id);if(row.request_title)b.titles.add(row.request_title);
   });
  }
  const groups=[...buckets.values()].map(x=>({...x,count:x.ids.size})).filter(x=>x.count>0).sort((a,b)=>b.count-a.count);
