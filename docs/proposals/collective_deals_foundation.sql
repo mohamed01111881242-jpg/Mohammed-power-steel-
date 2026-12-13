@@ -324,7 +324,7 @@ begin
       using errcode = '23503';
   end if;
 
-  if v_status <> 'open' or v_closes_at <= now() then
+  if v_status <> 'open' or v_closes_at <= clock_timestamp() then
     raise exception 'Collective deal is not open for this action'
       using errcode = '23514';
   end if;
