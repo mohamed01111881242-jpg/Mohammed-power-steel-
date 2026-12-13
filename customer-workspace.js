@@ -38,9 +38,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (mr.error) { status.textContent = 'تعذر تحميل حساب العميل: ' + mr.error.message; return; }
     var orgIds = (mr.data || []).map(function(x){ return x.organization_id; });
     if (!orgIds.length) { host.innerHTML = '<div class=\"empty\">لم تنشر طلبات بعد. أول طلب تنشره سيظهر هنا.</div>'; status.textContent = ''; return; }
-    var rr = await db.from('service_requests').select('id,title,request_type,details,city,status,created_at').in('organization_id', orgIds).order('created_at', {ascending:false});
+    var rr = await db.from('service_requests').select('id,parent_request_id,title,request_type,details,city,status,created_at').in('organization_id', orgIds).order('created_at', {ascending:false});
     if (rr.error) { status.textContent = 'تعذر تحميل الطلبات: ' + rr.error.message; return; }
-    var reqs = (rr.data || []).filter(function(r){ return !String(r.details || '').startsWith('MAAREF_PROJECT_V1\n'); });
+    var reqs = (rr.data || []).filter(function(r){ return !r.parent_request_id && !String(r.details || '').startsWith('MAAREF_PROJECT_V1\n'); });
     if (!reqs.length) { host.innerHTML = '<div class=\"empty\">لم تنشر طلبات بعد. ابدأ بنشر أول طلب.</div>'; status.textContent = ''; return; }
     var ids = reqs.map(function(x){ return x.id; });
     var timelineResult = await db.from('service_request_timeline').select('id,request_id,event_type,old_status,new_status,event_details,created_at').in('request_id', ids).order('created_at', {ascending:true});
