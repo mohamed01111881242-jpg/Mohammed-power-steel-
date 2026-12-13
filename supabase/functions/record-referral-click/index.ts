@@ -35,6 +35,20 @@ Deno.serve(async (req) => {
     if (groupError || !group) return Response.json({ error: "Referral link is unavailable" }, { status: 404, headers: cors });
 
     const now = new Date();
+    const { data: existing } = await db.from("maaref_referral_clicks")
+      .select("token")
+      .eq("group_id", group.id)
+      .eq("visitor_key", visitor)
+      .is("used_by_user_id", null)
+      .gt("expires_at", now.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (existing?.token) {
+      await db.from("maaref_referral_clicks").update({ last_seen_at: now.toISOString() })
+        .eq("token", existing.token);
+      return Response.json({ token: existing.token, group_name: group.name }, { headers: cors });
+    }
     const token = crypto.randomUUID();
     const row = {
       token, group_id: group.id, ambassador_user_id: group.ambassador_user_id,
