@@ -1032,9 +1032,11 @@ function fillCurrentLocation(latId,lngId){
  const msg=$('#deliveryMapStatus');
  if(!navigator.geolocation){msg.textContent='تحديد الموقع غير مدعوم. أدخل الإحداثيات يدويًا.';return;}
  msg.textContent='جارٍ تحديد موقعك...';
- MaarefRouting.getCurrentPosition().then(pos=>{
+ MaarefRouting.getCurrentPosition({maximumAge:0}).then(pos=>{
+  if(!Number.isFinite(pos.accuracy)||pos.accuracy>100){msg.textContent='دقة GPS ضعيفة ('+Math.round(pos.accuracy||0)+' متر). فعّل الموقع الدقيق وحاول مرة أخرى.';return;}
   $('#'+latId).value=pos.lat.toFixed(6);$('#'+lngId).value=pos.lng.toFixed(6);
   if(latId==='deliveryPickupLatitude'&&!$('#deliveryPickupAddress').value.trim())$('#deliveryPickupAddress').value='موقعي الحالي';
+  msg.textContent='تم تحديد الموقع بدقة تقريبية '+Math.round(pos.accuracy)+' متر.';
   updateDeliveryMap();
  }).catch(()=>{msg.textContent='تعذر تحديد الموقع. اسمح للمتصفح بالموقع أو أدخل الإحداثيات يدويًا.';});
 }
