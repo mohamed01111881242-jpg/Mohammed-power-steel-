@@ -135,17 +135,27 @@ footer{color:#819087}
 /* Maaref workspace shell: a dedicated nested navigation rail for each primary area. */
 .workspace-layout{display:grid;grid-template-columns:238px minmax(0,1fr);align-items:start;min-height:calc(100vh - 68px)}
 .workspace-subnav{display:block;position:sticky;top:0;height:calc(100vh - 68px);overflow-y:auto;overflow-x:hidden;padding:18px 14px;background:#f7faf8;border-left:1px solid var(--line);border-bottom:0}
-.workspace-nav-heading{font-size:12px;font-weight:900;color:#74847b;padding:3px 10px 13px;border-bottom:1px solid var(--line);margin-bottom:10px}
-.subnav-group{display:none;flex-direction:column;align-items:stretch;gap:6px}
+.workspace-nav-heading{font-size:13px;font-weight:900;color:#244d39;padding:3px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.workspace-search-label{display:block;font-size:11px;font-weight:800;color:#6b7e73;margin:0 4px 5px}
+.workspace-tool-search{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px 11px;font:inherit;font-size:12px;margin-bottom:13px;outline-offset:2px}
+.workspace-tool-search:focus{border-color:#6b9d7e;box-shadow:0 0 0 3px #e3f0e7}
+.subnav-group{display:none;flex-direction:column;align-items:stretch;gap:12px}
 .subnav-group.active{display:flex}
+.workspace-tool-group{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.workspace-tool-heading{font-size:11px;font-weight:900;color:#89978e;padding:0 10px 4px;border-bottom:1px solid #e8eee9;margin-bottom:2px}
 .subnav-group button,.subnav-group a{display:block;width:100%;text-align:right;border:1px solid transparent;border-radius:10px;padding:10px 12px;background:transparent;color:#355444;text-decoration:none;font:inherit;font-size:13px;cursor:pointer}
 .subnav-group button.active,.subnav-group button:hover,.subnav-group a:hover{background:#e5f0e9;color:#145b3c;border-color:#d4e5da}
+.workspace-search-empty{font-size:12px;color:#8a5b22;background:#fff8e8;border:1px solid #f0e2bf;border-radius:9px;padding:9px;margin:0 0 10px}
+.workspace-tool-group[hidden]{display:none}
 .wrap{min-width:0;width:100%;max-width:1450px;padding:24px}
 @media(max-width:850px){
  .workspace-layout{grid-template-columns:minmax(0,1fr);min-height:0}
  .workspace-subnav{position:relative;top:auto;height:auto;overflow:visible;padding:10px 14px;border-left:0;border-bottom:1px solid var(--line)}
  .workspace-nav-heading{padding:0 5px 7px;margin-bottom:7px}
- .subnav-group.active{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+ .workspace-tool-search{margin-bottom:9px}
+ .subnav-group.active{flex-direction:column;overflow:visible;flex-wrap:nowrap;padding-bottom:4px;gap:9px}
+ .workspace-tool-group{display:flex;flex-direction:row;align-items:center;overflow-x:auto;gap:6px;padding-bottom:3px}
+ .workspace-tool-heading{flex:0 0 auto;border:0;border-left:1px solid #e8eee9;padding:0 4px 0 8px;margin:0;white-space:nowrap}
  .subnav-group button,.subnav-group a{width:auto;flex:0 0 auto;white-space:nowrap;padding:8px 11px}
  .wrap{padding:15px}
 }
@@ -166,11 +176,28 @@ footer{color:#819087}
 <div class="workspace-layout">
 <aside class="workspace-subnav" id="adminSubnav" aria-label="قائمة أدوات مساحة العمل">
 <div class="workspace-nav-heading" id="workspaceNavHeading">الرئيسية</div>
-<div class="subnav-group active" data-admin-subgroup="overview"><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات</button></div>
-<div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
-<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="sectorTools">المطاعم والتوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
-<div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">الإعلانات ومستوياتها</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
-<div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
+<label class="workspace-search-label" for="workspaceToolSearch">ابحث داخل أدوات القسم</label>
+<input id="workspaceToolSearch" class="workspace-tool-search" type="search" placeholder="اكتب اسم الأداة..." autocomplete="off" aria-controls="adminSubnav">
+<div class="workspace-search-empty" id="workspaceSearchEmpty" hidden>لا توجد أداة مطابقة في هذا القسم.</div>
+<div class="subnav-group active" data-admin-subgroup="overview">
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">نظرة عامة</div><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات المتقدمة</button></div>
+</div>
+<div class="subnav-group" data-admin-subgroup="market">
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">الأنشطة ومقدمو الخدمات</div><button type="button" data-page="organizations">دليل الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون ومقدمو الخدمات</button><button type="button" data-page="users">حسابات المستخدمين</button></div>
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">الطلبات والاتفاقات</div><button type="button" data-page="requests">طلبات الشغل والتوريد</button><button type="button" data-page="offers">عروض الأسعار والتفاوض</button></div>
+</div>
+<div class="subnav-group" data-admin-subgroup="operations">
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">المطاعم والتوصيل</div><button type="button" data-page="sectorTools">إدارة المطاعم وشركات التوصيل</button><button type="button" data-page="couriers">إدارة المناديب والورديات</button></div>
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">النقل ومتابعة المدينة</div><a href="./bus-admin.html">إدارة الباصات والخطوط</a><a href="./city-admin.html">نبض المدينة والمناطق</a></div>
+</div>
+<div class="subnav-group" data-admin-subgroup="growth">
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">الإعلانات والظهور</div><button type="button" data-page="marketPromotions">مراجعة إعلانات وعروض السوق</button><button type="button" data-page="platformAds">الحملات الإعلانية للمنصة</button></div>
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">الذكاء والأتمتة</div><button type="button" data-page="aiOperations">تشغيل الذكاء الاصطناعي والموافقات</button></div>
+</div>
+<div class="subnav-group" data-admin-subgroup="platform">
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">إدارة المنصة</div><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button></div>
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">الحوكمة والتحكم</div><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات وسجل الإدارة</button></div>
+</div>
 </aside>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
@@ -1257,6 +1284,7 @@ function go(id){
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  const workspaceTitles={overview:'الرئيسية · مركز القيادة',market:'السوق · إدارة الأنشطة والطلبات',operations:'التشغيل · القطاعات والخدمات الميدانية',growth:'النمو · التسويق واكتساب العملاء',platform:'إدارة المنصة · الأدوات والتحكم'};
  const workspaceHeading=document.getElementById('workspaceNavHeading');if(workspaceHeading)workspaceHeading.textContent=workspaceTitles[group]||workspaceTitles.overview;
+ const workspaceSearch=document.getElementById('workspaceToolSearch');if(workspaceSearch){workspaceSearch.value='';filterWorkspaceTools('');}
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
  if(cloudUser&&id==='controlCenter')run(runAdminControlHealth);
@@ -1273,6 +1301,24 @@ function go(id){
  window.scrollTo({top:0,behavior:'smooth'});
  return true;
 }
+function filterWorkspaceTools(rawQuery){
+ const query=String(rawQuery||'').trim().toLocaleLowerCase('ar');
+ const activeGroup=document.querySelector('#adminSubnav .subnav-group.active');
+ const emptyState=document.getElementById('workspaceSearchEmpty');
+ if(!activeGroup){if(emptyState)emptyState.hidden=true;return;}
+ let visible=0;
+ activeGroup.querySelectorAll('.workspace-tool-group').forEach(cluster=>{
+  let clusterVisible=0;
+  cluster.querySelectorAll('button[data-page],a[href]').forEach(tool=>{
+   const match=!query||tool.textContent.toLocaleLowerCase('ar').includes(query);
+   tool.hidden=!match;
+   if(match){clusterVisible++;visible++;}
+  });
+  cluster.hidden=clusterVisible===0;
+ });
+ if(emptyState)emptyState.hidden=visible!==0;
+}
+document.getElementById('workspaceToolSearch')?.addEventListener('input',event=>filterWorkspaceTools(event.target.value));
 document.addEventListener('click',function(event){
  const origin=event.target;
  if(!(origin instanceof Element))return;
