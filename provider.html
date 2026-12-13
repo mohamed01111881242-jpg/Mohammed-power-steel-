@@ -480,17 +480,14 @@ async function loadRestaurantDeliveryPrep(orgId){
  const rows=(accepted||[]).filter(x=>x.request?.id);
  if(!rows.length){host.innerHTML='<div class="empty">لا توجد طلبات طعام مقبولة وجاهزة لطلب مندوب حاليًا.</div>';return;}
  const ids=rows.map(x=>x.request_id);
- const [{data:handoffs,error:handoffError},{data:legs,error:legsError}]=await Promise.all([
-  db.from('delivery_handoff_details').select('request_id,dropoff_city').in('request_id',ids),
-  db.from('service_requests').select('parent_request_id,status').eq('request_type','delivery').in('parent_request_id',ids)
- ]);
- if(handoffError||legsError){host.innerHTML='<div class="notice">تعذر قراءة بيانات التوصيل المرتبطة بالطلبات.</div>';return;}
- const cityById=new Map((handoffs||[]).map(x=>[x.request_id,x.dropoff_city||'']));
+ const {data:legs,error:legsError}=await db.from('service_requests')
+  .select('parent_request_id,status').eq('request_type','delivery').in('parent_request_id',ids);
+ if(legsError){host.innerHTML='<div class="notice">تعذر قراءة حالة طلبات التوصيل المرتبطة.</div>';return;}
  const legById=new Map((legs||[]).map(x=>[x.parent_request_id,x.status]));
  host.innerHTML=rows.map(x=>{
-  const leg=legById.get(x.request_id),city=cityById.get(x.request_id)||'';
+  const leg=legById.get(x.request_id),city=x.request?.city||'';
   const state=leg?('طلب التوصيل موجود بالفعل · '+esc(leg)):'لم يتم طلب مندوب بعد';
-  return '<article class="item"><div class="head"><strong>'+esc(x.request?.title||'طلب طعام')+'</strong><span class="pill">'+state+'</span></div><p class="muted">مدينة العميل: '+esc(city||'غير مسجلة')+'</p>'+(leg?'':'<button type="button" data-restaurant-delivery="'+esc(x.request_id)+'" data-dropoff-city="'+esc(city)+'">تسجيل موقع المطعم وطلب مندوب</button>')+'</article>';
+  return '<article class="item"><div class="head"><strong>'+esc(x.request?.title||'طلب طعام')+'</strong><span class="pill">'+state+'</span></div><p class="muted">مدينة الطلب: '+esc(city||'مسجلة في بيانات الطلب')+'</p>'+(leg?'':'<button type="button" data-restaurant-delivery="'+esc(x.request_id)+'">تسجيل موقع المطعم وطلب مندوب</button>')+'</article>';
  }).join('');
 }
 $('#restaurantDeliveryPrep')?.addEventListener('click',async e=>{
@@ -511,13 +508,11 @@ $('#restaurantDeliveryPrep')?.addEventListener('click',async e=>{
   if(!readyInput)throw new Error('موعد الجاهزية مطلوب.');
   const readyDate=new Date(readyInput);
   if(Number.isNaN(readyDate.getTime())||readyDate.getTime()<Date.now()-60000)throw new Error('موعد الجاهزية غير صحيح أو في الماضي.');
-  const dropoffCity=btn.dataset.dropoffCity||'';
-  if(!dropoffCity)throw new Error('مدينة العميل غير مسجلة في بيانات التوصيل.');
   const {data,error}=await db.rpc('create_restaurant_food_order_delivery_request',{
    p_restaurant_organization_id:orgId,p_food_order_request_id:btn.dataset.restaurantDelivery,
    p_title:'توصيل طلب مطعم',p_pickup_address:pickupAddress.trim(),
    p_pickup_latitude:pos.coords.latitude,p_pickup_longitude:pos.coords.longitude,
-   p_pickup_accuracy_m:accuracy,p_ready_at:readyDate.toISOString(),p_dropoff_city:dropoffCity,
+   p_pickup_accuracy_m:accuracy,p_ready_at:readyDate.toISOString(),p_dropoff_city:'',
    p_notes:'نقطة الاستلام تم تحديدها من GPS داخل المطعم بدقة '+Math.round(accuracy)+' متر.'
   });
   if(error)throw error;
