@@ -276,17 +276,17 @@ end $$;
 create or replace function private.escalate_overdue_support_cases() returns integer
 language plpgsql security definer set search_path=''
 as $$
-declare r record;v_count integer:=0;a record;
+declare r record;v_count integer:=0;v_recipient record;
 begin
  for r in update public.support_cases c set priority='urgent',escalation_notified_at=now(),updated_at=now()
   where c.sla_due_at is not null and c.sla_due_at<=now() and c.escalation_notified_at is null and c.status not in ('resolved','closed')
   returning c.id,c.subject,c.assigned_to,c.sector
  loop
   v_count:=v_count+1;
-  for a in select a.user_id from public.platform_admins a join auth.users u on u.id=a.user_id where lower(u.email)='mohamed01111881242@gmail.com'
+  for v_recipient in select a.user_id from public.platform_admins a join auth.users u on u.id=a.user_id where lower(u.email)='mohamed01111881242@gmail.com'
    union select user_id from public.platform_admin_staff where is_active and 'support.manage'=any(permissions)
   loop
-   perform private.queue_maaref_notification(a.user_id,'support_case_escalated:'||r.id::text||':'||a.user_id::text,'system',
+   perform private.queue_maaref_notification(v_recipient.user_id,'support_case_escalated:'||r.id::text||':'||v_recipient.user_id::text,'system',
     'تذكرة دعم تجاوزت وقت الاستجابة','التذكرة "'||left(r.subject,140)||'" تجاوزت زمن الاستجابة المحدد.',
     'support.html',jsonb_build_object('case_id',r.id,'assigned_to',r.assigned_to,'sector',r.sector));
   end loop;
