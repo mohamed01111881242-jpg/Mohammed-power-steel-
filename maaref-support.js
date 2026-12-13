@@ -88,6 +88,21 @@ async function loadRelatedOrders(){
   }
   const {data:bookings}=await db.from('bus_bookings').select('id,status,requested_at,pickup_label,dropoff_label').eq('customer_id',user.id).order('requested_at',{ascending:false}).limit(30);
   (bookings||[]).forEach(b=>add('bus_booking',b.id,'حجز باص · '+(b.pickup_label||'نقطة ركوب')+' ← '+(b.dropoff_label||'الوجهة')+' · '+(b.status||'')));
+  if(path.includes('courier')){
+   const [{data:companyJobs},{data:platformJobs}]=await Promise.all([
+    db.from('delivery_courier_assignments').select('delivery_request_id').eq('courier_user_id',user.id),
+    db.from('platform_delivery_assignments').select('delivery_request_id').eq('courier_user_id',user.id)
+   ]);
+   const ids=[...new Set([...(companyJobs||[]),...(platformJobs||[])].map(x=>x.delivery_request_id).filter(Boolean))];
+   if(ids.length){const {data:jobs}=await db.from('service_requests').select('id,title,status,created_at').in('id',ids).order('created_at',{ascending:false}).limit(30);
+    (jobs||[]).forEach(r=>add('service_request',r.id,'طلب توصيل مسند إليك · '+(r.title||'طلب توصيل')+' · '+(r.status||'')));}
+  }
+  if(path.includes('bus')){
+   const {data:trips}=await db.from('bus_trips').select('id,route_label').eq('driver_id',user.id).limit(30);
+   const tripIds=(trips||[]).map(t=>t.id);
+   if(tripIds.length){const {data:driverBookings}=await db.from('bus_bookings').select('id,status,requested_at,pickup_label,dropoff_label').in('trip_id',tripIds).order('requested_at',{ascending:false}).limit(30);
+    (driverBookings||[]).forEach(b=>{if(!bookings?.some(x=>x.id===b.id))add('bus_booking',b.id,'حجز على رحلتك · '+(b.pickup_label||'ركوب')+' ← '+(b.dropoff_label||'الوجهة')+' · '+(b.status||''));});}
+  }
  }catch(e){console.warn('Could not load related support orders',e);}
 }
 async function requireLogin(){
