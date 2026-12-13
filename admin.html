@@ -205,7 +205,8 @@ footer{color:#819087}
  <div class="workspace-tool-group"><div class="workspace-tool-heading">الحوكمة والتحكم</div><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات وسجل الإدارة</button></div>
 </div>
 </aside>
-<div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
+<div class="wrap">
+<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
 <p class="muted">دخول بالبريد الإلكتروني وكلمة المرور للحساب المعتمد فقط. إنشاء حساب عادي لا يمنح صلاحية الإدارة.</p>
 <div class="formgrid">
@@ -410,7 +411,8 @@ footer{color:#819087}
  <div id="adminCourierZoneMessage" class="notice hidden" aria-live="polite"></div>
 </div>
 <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
-</div>\n<div class="exec-metrics" id="adminCourierMetrics"></div>
+</div>
+<div class="exec-metrics" id="adminCourierMetrics"></div>
 <div class="exec-panel" id="adminCourierLiveMapPanel" style="margin:14px 0">
  <div class="section-head"><div><h3>الخريطة الحية للمندوبين</h3><p class="muted">آخر موقع أرسله كل مندوب، مع حالة التوفر والمهام النشطة.</p></div><button type="button" class="btn-light" id="adminCourierLiveMapRefresh">تحديث الخريطة</button></div>
  <div id="adminCourierLiveMap" style="height:360px;min-height:260px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#edf3ef;direction:ltr;display:grid;place-items:center"><span class="muted">جارٍ تحميل الخريطة...</span></div>
@@ -575,7 +577,12 @@ footer{color:#819087}
 <label><input type="checkbox" value="requests.read"> عرض الطلبات</label><label><input type="checkbox" value="requests.review"> مراجعة الطلبات</label>
 <label><input type="checkbox" value="subscriptions.read"> عرض الاشتراكات</label><label><input type="checkbox" value="subscriptions.manage"> إدارة الاشتراكات</label>
 <label><input type="checkbox" value="finance.read"> عرض التقارير المالية</label><label><input type="checkbox" value="finance.manage"> إدارة الحركات المالية</label>
-<label><input type="checkbox" value="delivery.read"> عرض التوصيل</label><label><input type="checkbox" value="delivery.manage"> إدارة التوصيل</label>\n<label><input type="checkbox" value="couriers.read"> عرض ملفات المندوبين</label><label><input type="checkbox" value="couriers.manage"> إدارة المندوبين</label>\n<label><input type="checkbox" value="transport.read"> عرض المواصلات والباصات</label><label><input type="checkbox" value="transport.manage"> إدارة الخطوط والتعريفات والرحلات</label>\n<label><input type="checkbox" value="city.read"> عرض نبض المدينة</label><label><input type="checkbox" value="city.manage"> إدارة طلبات المدينة ومقدمي الخدمات</label>\n<label><input type="checkbox" value="support.read"> عرض محادثات الدعم</label><label><input type="checkbox" value="support.manage"> إدارة محادثات الدعم والشكاوى</label>\n<label><input type="checkbox" value="safety.read"> عرض بلاغات السلامة والاستغاثة</label><label><input type="checkbox" value="safety.manage"> إدارة بلاغات السلامة والاستغاثة</label>
+<label><input type="checkbox" value="delivery.read"> عرض التوصيل</label><label><input type="checkbox" value="delivery.manage"> إدارة التوصيل</label>
+<label><input type="checkbox" value="couriers.read"> عرض ملفات المندوبين</label><label><input type="checkbox" value="couriers.manage"> إدارة المندوبين</label>
+<label><input type="checkbox" value="transport.read"> عرض المواصلات والباصات</label><label><input type="checkbox" value="transport.manage"> إدارة الخطوط والتعريفات والرحلات</label>
+<label><input type="checkbox" value="city.read"> عرض نبض المدينة</label><label><input type="checkbox" value="city.manage"> إدارة طلبات المدينة ومقدمي الخدمات</label>
+<label><input type="checkbox" value="support.read"> عرض محادثات الدعم</label><label><input type="checkbox" value="support.manage"> إدارة محادثات الدعم والشكاوى</label>
+<label><input type="checkbox" value="safety.read"> عرض بلاغات السلامة والاستغاثة</label><label><input type="checkbox" value="safety.manage"> إدارة بلاغات السلامة والاستغاثة</label>
 <label><input type="checkbox" value="ai.read"> عرض تشغيل الذكاء الاصطناعي</label><label><input type="checkbox" value="ai.manage"> إدارة إعدادات الذكاء الاصطناعي</label>
 <label><input type="checkbox" value="reports.read"> عرض التقارير</label><label><input type="checkbox" value="settings.read"> عرض الإعدادات</label>
 </div></div><div class="field"><label><input type="checkbox" id="platformStaffActive" checked> حساب المشرف نشط</label></div><div class="field"><button type="button" id="savePlatformStaff">حفظ صلاحيات المشرف</button></div></div><div id="platformStaffStatus" class="muted" style="margin-top:10px"></div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>المشرفون الحاليون</h3><div id="platformStaffList" class="list"><div class="empty">جارٍ تحميل المشرفين...</div></div></div><div class="card"><h3>إدارة ظهور الأنشطة والتوثيق</h3><p class="muted">يمكنك إظهار أو إخفاء أي نشاط من دليل السوق، واعتماد أو إلغاء توثيقه. كل تغيير يسجل باسم مدير المنصة وتوقيته.</p><p class="notice">التوثيق لا يُمنح تلقائيًا بمجرد التسجيل؛ راجع بيانات النشاط قبل اعتماده. إخفاء النشاط لا يحذف بياناته.</p><div id="adminModerationHelp" class="muted">استخدم قسم «الشركات والورش» أو «المهنيون» لإدارة كل نشاط.</div></div><div class="card" style="margin-top:14px"><div class="section-head"><h3>سجل قرارات الإدارة</h3><span class="pill">سجل تدقيق</span></div><div id="adminAuditLog" class="list"><div class="empty">جارٍ تحميل سجل الإدارة...</div></div></div><div class="card" style="margin-top:14px"><h3>حالة الاتصال والتكاملات</h3><p><span class="pill">اتصال Supabase مضاف</span></p><p class="muted">تسجيل الحسابات والأنشطة والطلبات والعروض والاشتراكات متصل بقاعدة البيانات المشتركة.</p><h3>قنوات التواصل</h3><p class="muted">لم يتم توصيل WhatsApp Business Cloud API أو تشغيل رسائل آلية في هذه النسخة.</p><h3>حماية البيانات</h3><p class="muted">صلاحيات الوصول تُفرض من قاعدة البيانات. مراجعة الأمان والاختبارات التشغيلية الشاملة ما زالت مطلوبة.</p></div></section>
