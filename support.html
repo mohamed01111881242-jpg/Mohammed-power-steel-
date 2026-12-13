@@ -58,7 +58,7 @@ async function init(){
  if(error||!access||access.status==='none'||!(access.status==='owner'||(access.permissions||[]).includes('support.read'))){$('authNotice').textContent='حسابك لا يملك صلاحية عرض الدعم. اطلب من مالك المنصة تفعيل support.read.';return;}
  manager=access.status==='owner'||(access.permissions||[]).includes('support.manage');
  $('authNotice').style.display='none';$('workspace').style.display='block';
- if(!manager)$('transferTools').style.display='none';else loadAgents();
+ loadAgents();
  await loadQueue();
 }
 async function loadAgents(){
