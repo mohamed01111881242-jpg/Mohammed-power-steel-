@@ -129,9 +129,13 @@ begin
   v_kind := coalesce(new.raw_user_meta_data->>'maaref_signup_type','');
   if v_token is null or v_kind not in ('customer','provider') then return new; end if;
 
-  select * into v_click from public.maaref_referral_clicks c
+  -- A previously issued token must stop working if its group or ambassador is disabled.
+  select c.* into v_click
+  from public.maaref_referral_clicks c
+  join public.maaref_ambassador_groups g on g.id=c.group_id and g.is_active=true
+  join public.maaref_ambassadors a on a.user_id=c.ambassador_user_id and a.status='active'
   where c.token=v_token and c.used_by_user_id is null and c.expires_at>now()
-  for update;
+  for update of c;
   if not found or v_click.ambassador_user_id=new.id then return new; end if;
 
   insert into public.maaref_referrals(referred_user_id,ambassador_user_id,group_id,referral_kind)
