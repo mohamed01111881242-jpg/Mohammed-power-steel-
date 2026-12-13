@@ -46,3 +46,9 @@ The SQL is a review-only proposal under `docs/proposals/`, not an active migrati
 
 ## Additional privacy review
 Anonymous catalogue access is column-limited to public opportunity details. The anonymous role must not receive `created_by` or the internal organizer organization UUID. Authenticated organizer workflows retain full row access subject to RLS. This reduces unnecessary identifier exposure but does not replace staging tests.
+
+
+## Concurrency and transaction safety update
+The proposal now includes an invoker-rights trigger that locks the parent deal row before a participant join or supplier offer is inserted, and before an offer is selected/rejected. This serializes those child writes against closing/cancelling the parent deal and against the terms-freeze trigger. The organizer decision policy also rejects awards after a deal is closed or expired. The unique partial index remains the final database guard against two selected offers.
+
+This is still a static design change, not a concurrency test. Staging tests must run two simultaneous sessions for: join vs close, offer submit vs close, two award attempts, and terms edit vs join. The trigger deliberately does not use SECURITY DEFINER; verify the authenticated role has the required SELECT access to the parent deal under RLS in staging.
