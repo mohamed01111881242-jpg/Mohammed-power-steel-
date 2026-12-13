@@ -149,7 +149,7 @@ footer{color:#819087}
 <div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
 <div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="sectorTools">المطاعم والتوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
 <div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">الإعلانات ومستوياتها</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
-<div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
+<div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
 </div>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
@@ -518,7 +518,131 @@ footer{color:#819087}
 <label><input type="checkbox" value="reports.read"> عرض التقارير</label><label><input type="checkbox" value="settings.read"> عرض الإعدادات</label>
 </div></div><div class="field"><label><input type="checkbox" id="platformStaffActive" checked> حساب المشرف نشط</label></div><div class="field"><button type="button" id="savePlatformStaff">حفظ صلاحيات المشرف</button></div></div><div id="platformStaffStatus" class="muted" style="margin-top:10px"></div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>المشرفون الحاليون</h3><div id="platformStaffList" class="list"><div class="empty">جارٍ تحميل المشرفين...</div></div></div><div class="card"><h3>إدارة ظهور الأنشطة والتوثيق</h3><p class="muted">يمكنك إظهار أو إخفاء أي نشاط من دليل السوق، واعتماد أو إلغاء توثيقه. كل تغيير يسجل باسم مدير المنصة وتوقيته.</p><p class="notice">التوثيق لا يُمنح تلقائيًا بمجرد التسجيل؛ راجع بيانات النشاط قبل اعتماده. إخفاء النشاط لا يحذف بياناته.</p><div id="adminModerationHelp" class="muted">استخدم قسم «الشركات والورش» أو «المهنيون» لإدارة كل نشاط.</div></div><div class="card" style="margin-top:14px"><div class="section-head"><h3>سجل قرارات الإدارة</h3><span class="pill">سجل تدقيق</span></div><div id="adminAuditLog" class="list"><div class="empty">جارٍ تحميل سجل الإدارة...</div></div></div><div class="card" style="margin-top:14px"><h3>حالة الاتصال والتكاملات</h3><p><span class="pill">اتصال Supabase مضاف</span></p><p class="muted">تسجيل الحسابات والأنشطة والطلبات والعروض والاشتراكات متصل بقاعدة البيانات المشتركة.</p><h3>قنوات التواصل</h3><p class="muted">لم يتم توصيل WhatsApp Business Cloud API أو تشغيل رسائل آلية في هذه النسخة.</p><h3>حماية البيانات</h3><p class="muted">صلاحيات الوصول تُفرض من قاعدة البيانات. مراجعة الأمان والاختبارات التشغيلية الشاملة ما زالت مطلوبة.</p></div></section>
 <div class="notice">تنبيه: تسجيل الدخول وملفات الأنشطة والاشتراكات متصلة بـ Supabase. تظل بعض التكاملات الخارجية والاختبارات التشغيلية قيد الاستكمال. لم يتم توصيل WhatsApp Business API أو بوابة الدفع بعد.</div>
+
+<section class="page" id="support">
+ <div class="section-head"><div><h2>مركز الدعم الموحد</h2><p class="muted">كل أقسام معارف في طابور واحد، مع استلام حصري وتحويل موثق وسجل محادثة مستمر.</p></div><button type="button" class="btn-light" id="unifiedSupportRefresh">تحديث التذاكر</button></div>
+ <div class="grid" id="unifiedSupportStats">
+  <div class="card"><div class="muted">جديدة / غير مستلمة</div><div class="stat" id="supportStatOpen">—</div></div>
+  <div class="card"><div class="muted">مسندة لي</div><div class="stat" id="supportStatMine">—</div></div>
+  <div class="card"><div class="muted">بانتظار العميل</div><div class="stat" id="supportStatWaiting">—</div></div>
+  <div class="card"><div class="muted">تم الحل</div><div class="stat" id="supportStatResolved">—</div></div>
+ </div>
+ <div class="card">
+  <div class="formgrid">
+   <div class="field"><label for="unifiedSupportStatus">الحالة</label><select id="unifiedSupportStatus"><option value="">كل الحالات المفتوحة</option><option value="open">جديدة</option><option value="assigned">تم الاستلام</option><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select></div>
+   <div class="field"><label for="unifiedSupportSector">القسم</label><select id="unifiedSupportSector"><option value="">كل الأقسام</option><option value="customer">العملاء</option><option value="restaurant">المطاعم</option><option value="courier">المندوبون</option><option value="bus">الباصات</option><option value="professional">المهنيون</option><option value="workshop">الورش</option><option value="company">الشركات</option><option value="factory">المصانع</option><option value="supplier">الموردون</option><option value="contractor">المقاولون</option><option value="delivery_company">شركات التوصيل</option><option value="platform">المنصة</option></select></div>
+  </div>
+  <div id="unifiedSupportCases" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التذاكر...</div></div>
+ </div>
+ <section id="unifiedSupportThread" class="card" style="display:none">
+  <div class="section-head"><div><h3 id="unifiedSupportTitle">محادثة الدعم</h3><p class="muted" id="unifiedSupportMeta"></p></div><button type="button" class="btn-light" id="unifiedSupportClose">إغلاق المحادثة</button></div>
+  <div id="unifiedSupportMessages" class="list" style="max-height:430px;overflow:auto;padding:10px;background:#f5f9f6;border-radius:12px"></div>
+  <form id="unifiedSupportReplyForm" class="formgrid" style="margin-top:12px">
+   <div class="field full"><label for="unifiedSupportReply">الرد أو الملاحظة الداخلية</label><textarea id="unifiedSupportReply" maxlength="4000" required placeholder="اكتب ردًا واضحًا للعميل أو ملاحظة للفريق..."></textarea></div>
+   <div class="field"><label for="unifiedSupportReplyStatus">الحالة بعد الرد</label><select id="unifiedSupportReplyStatus"><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">إغلاق</option></select></div>
+   <div class="field"><label><input type="checkbox" id="unifiedSupportInternal"> ملاحظة داخلية لا تظهر للعميل</label></div>
+   <div class="field"><button type="submit">إرسال الرد</button></div>
+  </form>
+  <div class="formgrid" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px">
+   <div class="field"><label for="unifiedSupportAgent">تحويل إلى موظف</label><select id="unifiedSupportAgent"><option value="">تحميل الموظفين...</option></select></div>
+   <div class="field"><label for="unifiedSupportTransferReason">سبب التحويل</label><input id="unifiedSupportTransferReason" maxlength="250" placeholder="مثال: يحتاج مراجعة قسم المطاعم"></div>
+   <div class="field"><button type="button" class="btn-light" id="unifiedSupportTransfer">تحويل التذكرة</button></div>
+   <div class="field"><button type="button" class="btn-light" id="unifiedSupportRelease">إرجاع إلى طابور الدعم</button></div>
+  </div>
+ </section>
+</section>
 </div><div class="footer">© منصة المعارف — تطوير تدريجي، مع موافقة بشرية على العروض والالتزامات.</div></main></div>
+
+<script id="unifiedSupportAdminScript">
+(()=>{'use strict';
+const db=window.MAAREF_ADMIN_DB;
+if(!db)return;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sectorNames={customer:'العملاء',restaurant:'المطاعم',courier:'المندوبون',bus:'الباصات',professional:'المهنيون',workshop:'الورش',company:'الشركات',factory:'المصانع',supplier:'الموردون',contractor:'المقاولون',delivery_company:'شركات التوصيل',platform:'المنصة'};
+const statusNames={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار العميل',waiting_internal:'بانتظار قسم آخر',resolved:'تم الحل',closed:'مغلقة'};
+let selected=null,rows=[],agents=[],poll=null;
+function isOnPage(){return $('support')?.classList.contains('active');}
+function note(el,msg){if(el)el.textContent=msg;}
+async function loadAgents(){
+ const sel=$('unifiedSupportAgent');if(!sel)return;
+ const {data,error}=await db.rpc('support_list_agents');
+ if(error){sel.innerHTML='<option value="">التحويل يتطلب صلاحية مشرف الدعم</option>';return;}
+ agents=data||[];
+ sel.innerHTML='<option value="">اختر الموظف</option>'+agents.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+' · '+(a.is_supervisor?'مشرف':'دعم')+'</option>').join('');
+}
+function renderStats(){
+ $('supportStatOpen').textContent=rows.filter(x=>x.status==='open'&&!x.assigned_to).length;
+ $('supportStatMine').textContent=rows.filter(x=>x.assigned_to===window.MAAREF_ADMIN_USER_ID).length;
+ $('supportStatWaiting').textContent=rows.filter(x=>x.status==='waiting_requester').length;
+ $('supportStatResolved').textContent=rows.filter(x=>['resolved','closed'].includes(x.status)).length;
+}
+async function loadQueue(){
+ const host=$('unifiedSupportCases');if(!host)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل التذاكر...</div>';
+ const {data,error}=await db.rpc('support_list_queue',{p_status:$('unifiedSupportStatus')?.value||null,p_sector:$('unifiedSupportSector')?.value||null});
+ if(error){host.innerHTML='<div class="empty">تعذر تحميل مركز الدعم: '+esc(error.message)+'</div>';return;}
+ rows=data||[];
+ renderStats();
+ host.innerHTML=rows.map(c=>{
+  const mine=c.assigned_to===window.MAAREF_ADMIN_USER_ID;
+  const unassigned=!c.assigned_to;
+  const action=unassigned?'<button type="button" data-support-claim="'+esc(c.case_id)+'">استلام التذكرة</button>':'<button type="button" class="btn-light" data-support-open="'+esc(c.case_id)+'">فتح المحادثة</button>';
+  return '<article class="item"><div style="min-width:0;flex:1"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(sectorNames[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statusNames[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name|| (unassigned?'لم يستلمها أحد':'موظف دعم'))+' · الأولوية: '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+action+(mine?'<button type="button" class="btn-light" data-support-open="'+esc(c.case_id)+'">متابعة</button>':'')+'</div></article>';
+ }).join('')||'<div class="empty">لا توجد تذاكر مطابقة للفلاتر.</div>';
+}
+async function openCase(id){
+ selected=id;
+ $('unifiedSupportThread').style.display='block';
+ const c=rows.find(x=>x.case_id===id);
+ $('unifiedSupportTitle').textContent=c?.subject||'محادثة الدعم';
+ $('unifiedSupportMeta').textContent=(sectorNames[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');
+ $('unifiedSupportMessages').innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
+ const {data,error}=await db.rpc('support_get_case_messages',{p_case_id:id});
+ if(error){$('unifiedSupportMessages').innerHTML='<div class="empty">تعذر فتح المحادثة: '+esc(error.message)+'</div>';return;}
+ $('unifiedSupportMessages').innerHTML=(data||[]).map(m=>'<article class="item" style="background:'+(m.is_internal?'#fff8e8':'#fff')+'"><div class="muted">'+esc(m.sender_role==='requester'?'العميل':m.sender_role==='supervisor'?'المشرف':m.sender_role==='agent'?'موظف الدعم':'النظام')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div><p style="white-space:pre-wrap">'+esc(m.body)+'</p></article>').join('')||'<div class="empty">لا توجد رسائل بعد.</div>';
+ $('unifiedSupportThread').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('unifiedSupportCases')?.addEventListener('click',async e=>{
+ const claim=e.target.closest('[data-support-claim]');
+ if(claim){claim.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:claim.dataset.supportClaim});if(error)alert('تعذر استلام التذكرة: '+error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلَك. حدّث القائمة.');await loadQueue();return;}
+ const open=e.target.closest('[data-support-open]');if(open)await openCase(open.dataset.supportOpen);
+});
+$('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
+$('unifiedSupportStatus')?.addEventListener('change',loadQueue);
+$('unifiedSupportSector')?.addEventListener('change',loadQueue);
+$('unifiedSupportClose')?.addEventListener('click',()=>{$('unifiedSupportThread').style.display='none';selected=null;});
+$('unifiedSupportReplyForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();if(!selected)return;
+ const b=e.currentTarget.querySelector('button[type=submit]'),body=$('unifiedSupportReply').value.trim();if(!body||b.disabled)return;b.disabled=true;
+ try{
+  const {error}=await db.rpc('support_reply_case',{p_case_id:selected,p_body:body,p_status:$('unifiedSupportReplyStatus').value,p_is_internal:$('unifiedSupportInternal').checked});
+  if(error)throw error;
+  $('unifiedSupportReply').value='';$('unifiedSupportInternal').checked=false;
+  await openCase(selected);await loadQueue();
+ }catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
+});
+$('unifiedSupportTransfer')?.addEventListener('click',async()=>{
+ if(!selected)return;const target=$('unifiedSupportAgent').value,reason=$('unifiedSupportTransferReason').value.trim();
+ if(!target||!reason){alert('اختر موظفًا واكتب سبب التحويل.');return;}
+ const {error}=await db.rpc('support_transfer_case',{p_case_id:selected,p_new_assignee:target,p_reason:reason});
+ if(error){alert('تعذر تحويل التذكرة: '+error.message);return;}
+ $('unifiedSupportTransferReason').value='';$('unifiedSupportThread').style.display='none';selected=null;await loadQueue();alert('تم تحويل التذكرة. لن تظهر في قائمة الموظف السابق، وستظهر للموظف الجديد كتذكرة مستلمة حديثًا مع سجلها السابق.');
+});
+$('unifiedSupportRelease')?.addEventListener('click',async()=>{
+ if(!selected)return;const reason=prompt('اكتب سبب إرجاع التذكرة إلى طابور الدعم:');if(!reason)return;
+ const {error}=await db.rpc('support_transfer_case',{p_case_id:selected,p_new_assignee:null,p_reason:reason});
+ if(error){alert('تعذر إرجاع التذكرة: '+error.message);return;}
+ $('unifiedSupportThread').style.display='none';selected=null;await loadQueue();
+});
+db.auth.getUser().then(({data})=>{window.MAAREF_ADMIN_USER_ID=data?.user?.id||null;});
+document.querySelectorAll('#adminSubnav [data-page="support"],[data-admin-group="platform"]').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.page==='support'||el.dataset.adminGroup==='platform'){setTimeout(()=>{if(isOnPage()){loadQueue();loadAgents();}},100);}}));
+$('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
+if(poll)clearInterval(poll);poll=setInterval(()=>{if(isOnPage()&&document.visibilityState==='visible')loadQueue();},20000);
+db.auth.onAuthStateChange((_event,session)=>{window.MAAREF_ADMIN_USER_ID=session?.user?.id||null;if(isOnPage())loadQueue();});
+})();
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
@@ -1191,12 +1315,12 @@ function go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
- const groups={home:'overview',advancedAnalytics:'overview',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',sectorTools:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',subscriptions:'platform',finance:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
+ const groups={home:'overview',advancedAnalytics:'overview',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',sectorTools:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',subscriptions:'platform',finance:'platform',support:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
  const group=groups[id]||'overview';
  document.querySelectorAll('[data-admin-group]').forEach(b=>b.classList.toggle('active',b.dataset.adminGroup===group));
  document.querySelectorAll('[data-admin-subgroup]').forEach(el=>el.classList.toggle('active',el.dataset.adminSubgroup===group));
  document.querySelectorAll('#adminSubnav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
- const subtitles={controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
+ const subtitles={support:'إدارة تذاكر العملاء وجميع قطاعات المنصة، مع توزيع واستلام وتحويل حصري',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
