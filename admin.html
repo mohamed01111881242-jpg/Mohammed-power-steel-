@@ -170,6 +170,7 @@ footer{color:#819087}
 <button type="button" data-admin-group="market">▦ السوق</button>
 <button type="button" data-admin-group="operations">⚙ التشغيل</button>
 <button type="button" data-admin-group="growth">📈 النمو</button>
+<button type="button" data-admin-group="community">👥 إدارة المجتمع</button>
 <button type="button" data-admin-group="platform">🧰 إدارة المنصة</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
@@ -194,8 +195,13 @@ footer{color:#819087}
  <div class="workspace-tool-group"><div class="workspace-tool-heading">الإعلانات والظهور</div><button type="button" data-page="marketPromotions">مراجعة إعلانات وعروض السوق</button><button type="button" data-page="platformAds">الحملات الإعلانية للمنصة</button></div>
  <div class="workspace-tool-group"><div class="workspace-tool-heading">الذكاء والأتمتة</div><button type="button" data-page="aiOperations">تشغيل الذكاء الاصطناعي والموافقات</button></div>
 </div>
+<div class="subnav-group" data-admin-subgroup="community">
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">العملاء والحسابات</div><button type="button" data-page="users">إدارة العملاء والحسابات</button></div>
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">الشراكات والنمو المجتمعي</div><a href="./ambassadors.html">إدارة سفراء معارف</a></div>
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">خدمة العملاء</div><button type="button" data-page="support">مركز الدعم الموحد</button></div>
+</div>
 <div class="subnav-group" data-admin-subgroup="platform">
- <div class="workspace-tool-group"><div class="workspace-tool-heading">إدارة المنصة</div><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button></div>
+ <div class="workspace-tool-group"><div class="workspace-tool-heading">إدارة المنصة</div><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button></div>
  <div class="workspace-tool-group"><div class="workspace-tool-heading">الحوكمة والتحكم</div><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات وسجل الإدارة</button></div>
 </div>
 </aside>
@@ -224,6 +230,14 @@ footer{color:#819087}
 <section class="page active" id="home"><div class="welcome"><h1>أهلاً بك في منصة المعارف</h1><p>مكان واحد للشركات والمقاولين والورش والمصانع والمهنيين والموردين والمطاعم وشركات التوصيل والعملاء.</p></div>
 <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · OWNER COMMAND CENTER</div><div class="exec-title">مركز قيادة منصة المعارف</div><p class="exec-sub">نظرة شاملة على نبض المنصة: المستخدمون، الأنشطة، الطلبات، الصفقات، الاشتراكات، الإيرادات، وثقة المجتمع.</p><div class="exec-actions"><button type="button" id="dashboardRefreshBtn">↻ تحديث المؤشرات</button><span class="exec-kicker" id="dashboardUpdatedAt">بانتظار تحميل بيانات الإدارة</span></div></div>
 <div id="executiveDashboard"><div class="exec-lock">تم تفعيل مالك المنصة مسبقًا. سجّل الدخول بالحساب المعتمد لفتح المؤشرات والإدارة المالية.</div></div>
+<div class="exec-panel" style="margin:14px 0">
+ <div class="section-head"><div><h3>إدارة المجتمع وخدمة العملاء</h3><p class="muted">وصول مباشر إلى ملفات العملاء والحسابات، برنامج السفراء، وطابور الدعم الموحد.</p></div><span class="pill">مساحات مستقلة</span></div>
+ <div class="grid" style="margin-bottom:0">
+  <div class="card"><h3>👥 إدارة العملاء والحسابات</h3><p class="muted">بحث ومراجعة ملفات حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة.</p><button type="button" onclick="go('users')">فتح إدارة الحسابات</button></div>
+  <div class="card"><h3>🤝 سفراء معارف</h3><p class="muted">إدارة السفراء وروابط الإحالة والجروبات والعمولات من مساحة برنامج السفراء.</p><a href="./ambassadors.html" style="display:inline-block;text-decoration:none;background:#e8f1eb;color:#176b4a;padding:10px 15px;border-radius:11px;font-weight:700">فتح إدارة السفراء</a></div>
+  <div class="card"><h3>🎧 مركز الدعم الموحد</h3><p class="muted">متابعة التذاكر واستلامها وتحويلها والرد على العملاء وتوثيق قرارات الدعم.</p><button type="button" onclick="go('support')">فتح مركز الدعم</button></div>
+ </div>
+</div>
 <div class="exec-panel mrf-ops-panel" style="margin:16px 0">
  <div class="section-head"><div><h3>مركز المراقبة المباشرة</h3><p class="muted">حالة الطلبات والتوصيل وتوفر المندوبين — بيانات فعلية من قاعدة البيانات</p></div><button type="button" class="btn-light" id="refreshLiveOperations">↻ تحديث مباشر</button></div>
  <div id="liveOperationsUpdated" class="muted" aria-live="polite">بانتظار تحميل بيانات التشغيل</div>
@@ -282,7 +296,7 @@ footer{color:#819087}
 <div id="orgList" class="list"></div></section>
 <section class="page" id="users">
 <div class="section-head"><h2>إدارة حسابات المستخدمين</h2><button class="btn-light" type="button" id="refreshAdminUsers">↻ تحديث الحسابات</button></div>
-<div class="notice">عرض مركزي لحسابات المنصة وبياناتها الأساسية. هذه الشاشة لا تحذف الحسابات ولا توقفها؛ أي إجراء يؤثر على دخول المستخدم يحتاج مسارًا آمنًا مستقلًا.</div>
+<div class="notice">إدارة ملفات حسابات العملاء ومقدمي الخدمات من سجل موحد، مع البحث في الاسم والبريد والهاتف والمدينة ومعرّف الحساب والأنشطة المرتبطة. هذه الشاشة لا تحذف الحسابات ولا توقفها؛ أي إجراء يؤثر على الدخول يحتاج مسارًا آمنًا مستقلًا.</div>
 <div class="card">
 <div class="formgrid"><div class="field full"><label for="adminUserSearch">بحث بالاسم أو البريد أو الهاتف أو UUID</label><input id="adminUserSearch" type="search" placeholder="اكتب كلمة البحث..."></div><div class="field"><button type="button" id="searchAdminUsers">بحث</button></div><div class="field"><button type="button" class="btn-light" id="clearAdminUserSearch">مسح البحث</button></div></div>
 <div id="adminUserStats" class="muted" style="margin:10px 0">لم يتم تحميل الحسابات بعد.</div>
@@ -1275,14 +1289,14 @@ function go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
- const groups={home:'overview',advancedAnalytics:'overview',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',sectorTools:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',subscriptions:'platform',finance:'platform',support:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
+ const groups={home:'overview',advancedAnalytics:'overview',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'community',support:'community',sectorTools:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',subscriptions:'platform',finance:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
  const group=groups[id]||'overview';
  document.querySelectorAll('[data-admin-group]').forEach(b=>b.classList.toggle('active',b.dataset.adminGroup===group));
  document.querySelectorAll('[data-admin-subgroup]').forEach(el=>el.classList.toggle('active',el.dataset.adminSubgroup===group));
  document.querySelectorAll('#adminSubnav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
- const subtitles={support:'إدارة تذاكر العملاء وجميع قطاعات المنصة، مع توزيع واستلام وتحويل حصري',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
+ const subtitles={support:'مركز دعم العملاء والقطاعات: استلام التذاكر وتحويلها والرد عليها وتوثيقها',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'إدارة حسابات العملاء ومقدمي الخدمات والبحث في ملفاتهم',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
- const workspaceTitles={overview:'الرئيسية · مركز القيادة',market:'السوق · إدارة الأنشطة والطلبات',operations:'التشغيل · القطاعات والخدمات الميدانية',growth:'النمو · التسويق واكتساب العملاء',platform:'إدارة المنصة · الأدوات والتحكم'};
+ const workspaceTitles={overview:'الرئيسية · مركز القيادة',market:'السوق · إدارة الأنشطة والطلبات',operations:'التشغيل · القطاعات والخدمات الميدانية',growth:'النمو · التسويق واكتساب العملاء',community:'إدارة المجتمع · العملاء والسفراء والدعم',platform:'إدارة المنصة · الأدوات والتحكم'};
  const workspaceHeading=document.getElementById('workspaceNavHeading');if(workspaceHeading)workspaceHeading.textContent=workspaceTitles[group]||workspaceTitles.overview;
  const workspaceSearch=document.getElementById('workspaceToolSearch');if(workspaceSearch){workspaceSearch.value='';filterWorkspaceTools('');}
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
