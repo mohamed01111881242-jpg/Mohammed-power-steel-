@@ -1077,7 +1077,25 @@ async function handleCustomerRequestSubmit(e){
    $('#account').scrollIntoView({behavior:'smooth'});return;
   }
   if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
-  const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();status.textContent='جارٍ نشر طلبك...';
+  const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();
+ if(kind==='food_order'||kind==='delivery'){
+  const contactName=$('#deliveryContactName').value.trim(),contactPhone=$('#deliveryContactPhone').value.trim();
+  const dropoffAddress=$('#deliveryDropoffAddress').value.trim(),dropoffCity=$('#deliveryDropoffCity').value.trim();
+  const dropLat=Number($('#deliveryLatitude').value),dropLng=Number($('#deliveryLongitude').value);
+  if(contactName.length<2||contactPhone.length<7||!dropoffAddress||!dropoffCity||!Number.isFinite(dropLat)||!Number.isFinite(dropLng)||dropLat < -90||dropLat > 90||dropLng < -180||dropLng > 180){
+   status.textContent='قبل نشر الطلب: أكمل اسم المستلم ورقم الهاتف وعنوان ومدينة التسليم وحدد موقع العميل على الخريطة.';
+   $('#deliveryDropoffAddress').focus();return;
+  }
+  if(kind==='delivery'){
+   const pickupAddress=$('#deliveryPickupAddress').value.trim();
+   const pickupLat=Number($('#deliveryPickupLatitude').value),pickupLng=Number($('#deliveryPickupLongitude').value);
+   if(!pickupAddress||!Number.isFinite(pickupLat)||!Number.isFinite(pickupLng)||pickupLat < -90||pickupLat > 90||pickupLng < -180||pickupLng > 180){
+    status.textContent='قبل نشر طلب الدليفري: أدخل عنوان الاستلام وحدد موقع الشخص الذي سيُسلّم الطرد للمندوب.';
+    $('#deliveryPickupAddress').focus();return;
+   }
+  }
+ }
+ status.textContent='جارٍ نشر طلبك...';
   status.textContent='تم تأكيد الدخول. جارٍ تجهيز ملف العميل...';
   console.info('[Maaref customer request] authenticated user confirmed');
   const orgId=await ensureCustomerOrg(activeUser);
