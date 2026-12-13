@@ -73,6 +73,7 @@ async function loadAgents(){
    if(a.is_supervisor)return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">مشرف / مالك منصة · صلاحية جميع الأقسام</p></div></article>';
    return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">موظف دعم</p><label>الأقسام المسموح بها</label><select multiple size="4" data-departments="'+esc(a.user_id)+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+((a.departments||['all']).includes(v)?'selected':'')+'>'+l+'</option>').join('')+'</select></div><button type="button" class="light" data-save-departments="'+esc(a.user_id)+'">حفظ التخصصات</button></article>';
   }).join('')||'<div class="empty">لا يوجد موظفو دعم نشطون. أضف موظفًا من لوحة الإدارة وامنحه support.read.</div>';
+  if(!agents.some(a=>!a.is_supervisor))$('teamAgents').insertAdjacentHTML('afterbegin','<div class="notice">لا يوجد موظفو دعم مضافون حاليًا. التذاكر الجديدة ستُسند إلى مالك المنصة حتى تضيف موظفين وتمنحهم صلاحية support.read.</div>');
  }
 }
 function stats(){
