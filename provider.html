@@ -258,7 +258,12 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <section class="card"><div class="head"><h2>📊 تقرير أداء نشاطك</h2><button type="button" class="light" id="refreshProviderReport">تحديث التقرير</button></div><p class="muted">أرقام آخر 30 يومًا ومؤشرات تساعدك تحسن الاستجابة والعروض والتقييم.</p><div id="providerAiReport" class="grid"><div class="empty">جارٍ تحميل تقرير النشاط بعد تسجيل الدخول.</div></div></section>
 <section class="grid"><div class="card"><span class="muted">أنشطتي</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات مناسبة</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروضي المرسلة</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">جلسات تفاوض</span><div class="stat" id="statNegotiations">0</div></div></section>
 <section class="page active" id="home"><div class="card"><h3>ابدأ من هنا</h3><p class="muted">اختار نشاطك، اعرض الطلبات المطابقة، وقدّم سعر ومدة تنفيذ واضحة. المفاوض الذكي يساعدك أنت والعميل في الوصول لاتفاق، لكن الموافقة النهائية لازم تصدر من الطرفين.</p><div class="field"><label>النشاط الذي تعمل به الآن</label><select id="homeOrg"></select></div><div class="actions"><button data-go="requests">شوف الطلبات المناسبة</button><button class="light" data-go="offers">تابع عروضي</button></div></div><div class="head"><h2>أحدث الطلبات المناسبة</h2><button class="light" id="homeRefresh">تحديث</button></div><div id="homeRequests" class="list"></div></section>
-<section class="page" id="requests"><div class="head"><h2>الطلبات المناسبة لنشاطك</h2><button class="light" id="refreshMatches">تحديث الطلبات</button></div><div class="card"><div class="field"><label>اختر النشاط</label><select id="requestOrg"></select></div><p class="muted">تظهر هنا الطلبات العامة المفتوحة المناسبة لنوع نشاطك. المطابقة تعتمد على المدينة أو مناطق الخدمة التي سجلتها، وكذلك كلمات التخصص في عنوان الطلب وتفاصيله. الطلب يصل لأكثر من مقدم خدمة مناسب، وكل واحد يرسل عرضه بشكل مستقل. تظهر الإشعارات داخل معارف، ويمكن تفعيل إشعارات الهاتف من زر الإشعارات. كما يمكن اختيار واتساب بعد موافقتك، عند اكتمال إعدادات الربط الرسمي.</p></div><div id="matchedRequests" class="list"><div class="empty">اختر نشاطًا لعرض الطلبات المناسبة.</div></div></section>
+<section class="page" id="requests"><div class="head"><h2>الطلبات المناسبة لنشاطك</h2><button class="light" id="refreshMatches">تحديث الطلبات</button></div><div class="card"><div class="field"><label>اختر النشاط</label><select id="requestOrg"></select></div><p class="muted">تظهر هنا الطلبات العامة المفتوحة المناسبة لنوع نشاطك. المطابقة تعتمد على المدينة أو مناطق الخدمة التي سجلتها، وكذلك كلمات التخصص في عنوان الطلب وتفاصيله. الطلب يصل لأكثر من مقدم خدمة مناسب، وكل واحد يرسل عرضه بشكل مستقل. تظهر الإشعارات داخل معارف، ويمكن تفعيل إشعارات الهاتف من زر الإشعارات. كما يمكن اختيار واتساب بعد موافقتك، عند اكتمال إعدادات الربط الرسمي.</p></div><div id="matchedRequests" class="list"><div class="empty">اختر نشاطًا لعرض الطلبات المناسبة.</div></div>
+<div class="card" id="restaurantDeliveryPrep" hidden>
+ <h3>تجهيز طلبات المطعم للاستلام</h3>
+ <p class="muted">بعد قبول العميل لطلب الطعام وتجهيزه، سجّل نقطة المطعم من داخل الفرع. لن تستطيع شركة التوصيل أو المندوب تأكيد الاستلام إلا عند الوصول إلى دائرة 150 متر من هذا الموقع.</p>
+ <div id="restaurantDeliveryPrepList" class="list"><div class="empty">لا توجد طلبات طعام مقبولة تحتاج مندوبًا.</div></div>
+</div></section>
 <section class="page" id="delivery">
 <div class="delivery-hero"><div><span class="delivery-eyebrow">MAAREF · DELIVERY CONTROL</span><h2>مركز تشغيل شركة التوصيل</h2><p>الطلبات والمواقع وحركة المندوبين في واجهة واحدة.</p></div><button class="light" id="refreshDeliveryDispatch" type="button">↻ تحديث البيانات</button></div>
 <div class="delivery-kpis"><div><small>الطلبات المعروضة</small><strong id="deliveryMetricTotal">—</strong></div><div><small>تحتاج تعيينًا</small><strong id="deliveryMetricUnassigned">—</strong></div><div><small>المندوبون المتاحون</small><strong id="deliveryMetricAvailable">—</strong></div><div><small>مندوبون نشطون</small><strong id="deliveryMetricActive">—</strong></div></div>
@@ -458,7 +463,68 @@ async function loadMatches(){
   return '<article class="card"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">'+(isFood?'طلب وجبة':r.match_reason==='same_city'?'نفس المدينة':r.match_reason==='service_area'?'منطقة خدمة':'تخصص مناسب')+'</span></div>'+foodSummary+'<p>'+esc(r.request_details||'')+'</p><p class="muted">📍 '+esc(r.request_city||'')+'</p><button data-create-offer="'+esc(r.request_id)+'">'+(isFood?'تأكيد استلام الطلب وإرسال الإجمالي':'قدّم عرض سعر')+'</button></article>';
  }).join(''):'<div class="empty">لا توجد طلبات مطابقة حاليًا. راجع تخصصات نشاطك ومناطق الخدمة.</div>';
  if(host)host.innerHTML=html;$('#homeRequests').innerHTML=matches.slice(0,3).map(r=>'<article class="item"><div class="head"><strong>'+esc(r.request_title||'طلب خدمة')+'</strong><span class="pill">فرصة مناسبة</span></div><p class="muted">📍 '+esc(r.request_city||'')+'</p><button type="button" data-create-offer="'+esc(r.request_id)+'">قدّم عرضك على الطلب</button></article>').join('')||'<div class="empty">لا توجد طلبات جديدة مناسبة.</div>';
+ await loadRestaurantDeliveryPrep(id);
 }
+async function loadRestaurantDeliveryPrep(orgId){
+ const panel=$('#restaurantDeliveryPrep'),host=$('#restaurantDeliveryPrepList');
+ const org=orgs.find(x=>x.id===orgId);
+ if(!panel||!host)return;
+ if(org?.account_type!=='restaurant'){panel.hidden=true;return;}
+ panel.hidden=false;host.innerHTML='<div class="empty">جارٍ تحميل الطلبات المقبولة...</div>';
+ const {data:accepted,error}=await db.from('offers')
+  .select('request_id,request:service_requests!inner(id,title,status,request_type,city)')
+  .eq('provider_organization_id',orgId).eq('status','accepted')
+  .eq('request.request_type','food_order').eq('request.status','in_progress')
+  .order('created_at',{ascending:false}).limit(50);
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل الطلبات المقبولة: '+esc(error.message)+'</div>';return;}
+ const rows=(accepted||[]).filter(x=>x.request?.id);
+ if(!rows.length){host.innerHTML='<div class="empty">لا توجد طلبات طعام مقبولة وجاهزة لطلب مندوب حاليًا.</div>';return;}
+ const ids=rows.map(x=>x.request_id);
+ const [{data:handoffs,error:handoffError},{data:legs,error:legsError}]=await Promise.all([
+  db.from('delivery_handoff_details').select('request_id,dropoff_city').in('request_id',ids),
+  db.from('service_requests').select('parent_request_id,status').eq('request_type','delivery').in('parent_request_id',ids)
+ ]);
+ if(handoffError||legsError){host.innerHTML='<div class="notice">تعذر قراءة بيانات التوصيل المرتبطة بالطلبات.</div>';return;}
+ const cityById=new Map((handoffs||[]).map(x=>[x.request_id,x.dropoff_city||'']));
+ const legById=new Map((legs||[]).map(x=>[x.parent_request_id,x.status]));
+ host.innerHTML=rows.map(x=>{
+  const leg=legById.get(x.request_id),city=cityById.get(x.request_id)||'';
+  const state=leg?('طلب التوصيل موجود بالفعل · '+esc(leg)):'لم يتم طلب مندوب بعد';
+  return '<article class="item"><div class="head"><strong>'+esc(x.request?.title||'طلب طعام')+'</strong><span class="pill">'+state+'</span></div><p class="muted">مدينة العميل: '+esc(city||'غير مسجلة')+'</p>'+(leg?'':'<button type="button" data-restaurant-delivery="'+esc(x.request_id)+'" data-dropoff-city="'+esc(city)+'">تسجيل موقع المطعم وطلب مندوب</button>')+'</article>';
+ }).join('');
+}
+$('#restaurantDeliveryPrep')?.addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-restaurant-delivery]');if(!btn)return;
+ const orgId=$('#requestOrg')?.value||$('#homeOrg')?.value;
+ const org=orgs.find(x=>x.id===orgId);
+ if(!org||org.account_type!=='restaurant'){alert('اختر حساب المطعم أولًا.');return;}
+ if(!navigator.geolocation){alert('المتصفح لا يدعم تحديد الموقع.');return;}
+ btn.disabled=true;
+ try{
+  const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
+  const accuracy=Number(pos.coords.accuracy);
+  if(!Number.isFinite(accuracy)||accuracy>100)throw new Error('دقة GPS ضعيفة. فعّل الموقع الدقيق وأعد المحاولة داخل المطعم.');
+  const pickupAddress=prompt('اكتب عنوان نقطة استلام المندوب داخل المطعم:');
+  if(!pickupAddress||!pickupAddress.trim())throw new Error('عنوان الاستلام مطلوب.');
+  const readyDefault=new Date(Date.now()+20*60000).toISOString().slice(0,16);
+  const readyInput=prompt('موعد جاهزية الطلب للاستلام (YYYY-MM-DDTHH:mm):',readyDefault);
+  if(!readyInput)throw new Error('موعد الجاهزية مطلوب.');
+  const readyDate=new Date(readyInput);
+  if(Number.isNaN(readyDate.getTime())||readyDate.getTime()<Date.now()-60000)throw new Error('موعد الجاهزية غير صحيح أو في الماضي.');
+  const dropoffCity=btn.dataset.dropoffCity||'';
+  if(!dropoffCity)throw new Error('مدينة العميل غير مسجلة في بيانات التوصيل.');
+  const {data,error}=await db.rpc('create_restaurant_food_order_delivery_request',{
+   p_restaurant_organization_id:orgId,p_food_order_request_id:btn.dataset.restaurantDelivery,
+   p_title:'توصيل طلب مطعم',p_pickup_address:pickupAddress.trim(),
+   p_pickup_latitude:pos.coords.latitude,p_pickup_longitude:pos.coords.longitude,
+   p_ready_at:readyDate.toISOString(),p_dropoff_city:dropoffCity,
+   p_notes:'نقطة الاستلام تم تحديدها من GPS داخل المطعم بدقة '+Math.round(accuracy)+' متر.'
+  });
+  if(error)throw error;
+  alert('تم إنشاء طلب التوصيل وربطه بموقع المطعم وموقع العميل. أصبح ظاهرًا لشركات التوصيل المؤهلة.');
+  await loadRestaurantDeliveryPrep(orgId);
+ }catch(err){alert('لم يتم إنشاء طلب المندوب: '+(err?.message||'تعذر تحديد الموقع'));btn.disabled=false;}
+});
 async function createOffer(requestId){
  const orgId=$('#requestOrg').value||$('#homeOrg').value;
  const req=matches.find(x=>x.request_id===requestId);if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
