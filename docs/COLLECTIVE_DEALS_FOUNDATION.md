@@ -42,3 +42,7 @@ These require separate product and security review. In particular, reaching the 
 
 ## Deployment gate
 The SQL is a review-only proposal under `docs/proposals/`, not an active migration. The Supabase CLI is not available in this workspace, so no migration was generated with `supabase migration new`. Before implementation, generate the migration with the project CLI, validate it against a staging database, run the security/performance advisors, and obtain explicit approval before any production deployment.
+
+
+## Additional privacy review
+Anonymous catalogue access is column-limited to public opportunity details. The anonymous role must not receive `created_by` or the internal organizer organization UUID. Authenticated organizer workflows retain full row access subject to RLS. This reduces unnecessary identifier exposure but does not replace staging tests.
