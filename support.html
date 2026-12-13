@@ -101,10 +101,12 @@ async function loadQueue(){
 }
 async function openCase(id){
  active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');const eligible=agents.filter(a=>a.is_supervisor||(a.departments||['all']).includes('all')||(a.departments||[]).includes(c?.department)||(a.departments||[]).includes('general'));$('agent').innerHTML='<option value="">اختر الموظف</option>'+eligible.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+'</option>').join('');
- const [{data,error},{data:history}]=await Promise.all([
+ const [{data,error},{data:history},{data:linked}]=await Promise.all([
   db.rpc('support_get_case_messages',{p_case_id:id}),
-  db.rpc('support_get_assignment_history',{p_case_id:id})
+  db.rpc('support_get_assignment_history',{p_case_id:id}),
+  db.rpc('support_get_case_context',{p_case_id:id})
  ]);
+ const relation=linked?.[0];if(relation?.related_entity_id)$('threadMeta').textContent+=' · مرتبط بـ '+(relation.related_label||'طلب')+' · '+(relation.related_status||'');
  if(error){$('messages').textContent=error.message;return;}
  $('messages').innerHTML=(data||[]).map(m=>'<article class="msg '+(m.is_internal?'internal':'')+'"><div class="muted">'+esc(m.sender_role==='requester'?'صاحب الطلب':m.sender_role==='supervisor'?'مشرف':'موظف دعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</article>').join('');
  $('assignmentHistory').innerHTML=(history||[]).length?'<div class="muted">سجل التحويلات والاستلام</div>'+(history||[]).map(h=>'<article class="case"><strong>'+esc(h.action==='claimed'?'استلام':h.action==='transferred'?'تحويل':h.action==='released'?'إرجاع للطابور':'توزيع تلقائي')+'</strong><div class="muted">'+esc(h.from_name||'الطابور')+' ← '+esc(h.to_name||'الطابور')+' · '+new Date(h.created_at).toLocaleString('ar-EG')+'</div><div class="muted">'+esc(h.reason||'')+'</div></article>').join(''):'';
