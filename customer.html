@@ -486,6 +486,11 @@ body.customer-section-mode .customer-sidebar{display:none!important}
 body.customer-section-mode .customer-content{min-width:0}
 body.customer-section-mode #customerSectionShell{max-width:1120px;margin-inline:auto}
 @media(max-width:760px){body.customer-section-mode .customer-layout{display:block}}
+</style><style id="customer-sector-tools">
+body.customer-section-mode #customerMenuToggle{display:none!important}
+body.customer-section-mode #customerSectionContent #request{display:block!important}
+body.customer-section-mode #customerSectionContent #request .formbox{border-color:#e5eae6}
+body.customer-section-mode #customerSectionContent #request .notice{max-width:100%}
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -1320,6 +1325,22 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  if(param==='restaurant'&&restaurant)host.appendChild(restaurant);
  const ad=document.getElementById('platformAdSectorList');
  if(ad&&providers)providers.insertBefore(ad,providers.firstChild);
+ const request=document.getElementById('request');
+ if(request)host.appendChild(request);
+ const kind=document.getElementById('requestKind');
+ const requestKinds={
+  professional:['worker','execution'],workshop:['manufacturing','execution'],company:['contracting','execution'],
+  restaurant:['food_order'],delivery_company:['delivery'],supplier:['materials'],factory:['manufacturing'],contractor:['contracting']
+ };
+ const allowed=requestKinds[param];
+ if(kind&&allowed){
+  [...kind.options].forEach(option=>{if(option.value)option.hidden=!allowed.includes(option.value);});
+  kind.value=allowed[0];
+  const kindField=kind.closest('.field');if(kindField&&allowed.length===1)kindField.hidden=true;
+  const titles={professional:'اطلب صنايعي أو خدمة مهنية',workshop:'اطلب تصنيعًا أو خدمة من ورشة',company:'اطلب خدمة من شركة',restaurant:'أكمل طلب وجبتك',delivery_company:'اطلب خدمة توصيل',supplier:'اطلب توريد خامات',factory:'اطلب منتجًا أو تصنيعًا من مصنع',contractor:'اطلب تنفيذ مشروع أو مقاولة'};
+  const heading=request.querySelector('h2');if(heading)heading.textContent=titles[param]||'أكمل طلبك';
+  const intro=request.querySelector('.formbox>p');if(intro)intro.textContent=param==='restaurant'?'راجع سلة الطعام وأدخل عنوان التسليم وبيانات التواصل لإرسال الطلب للمطعم.':'اكتب احتياجك الخاص بهذا القسم، وسيصل إلى مقدمي الخدمة المناسبين فقط.';
+ }
 })();
 </script>
 </body></html>
