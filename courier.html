@@ -1416,7 +1416,7 @@ document.getElementById('courierProofForm')?.addEventListener('submit',async e=>
   const {error:uploadError}=await db.storage.from('courier-handoff-proofs').upload(uploadedPath,file,{contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
   const signature=JSON.stringify({v:1,s:strokes});
-  const {error}=await db.rpc('submit_delivery_handoff_proof',{p_assignment_id:pending.id,p_source:pending.source,p_recipient_name:recipient,p_confirmation_code:code,p_latitude:pos.lat,p_longitude:pos.lng,p_photo_url:uploadedPath,p_signature_text:signature,p_note:note});
+  const {error}=await db.rpc('submit_delivery_handoff_proof',{p_assignment_id:pending.id,p_source:pending.source,p_recipient_name:recipient,p_confirmation_code:code,p_latitude:pos.lat,p_longitude:pos.lng,p_accuracy_m:pos.accuracy,p_photo_url:uploadedPath,p_signature_text:signature,p_note:note});
   if(error)throw error;
   status.textContent='تم توثيق التسليم بالصورة والتوقيع والرمز والموقع.';
   document.getElementById('courierProofDialog').close();courierProofPending=null;pending.resolve(true);
