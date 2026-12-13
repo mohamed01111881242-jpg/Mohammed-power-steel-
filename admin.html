@@ -2282,7 +2282,15 @@ const sectorNames={customer:'العملاء',restaurant:'المطاعم',courier
 const statusNames={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار العميل',waiting_internal:'بانتظار قسم آخر',resolved:'تم الحل',closed:'مغلقة'};
 let selected=null,rows=[],agents=[],poll=null;
 function isOnPage(){return $('support')?.classList.contains('active');}
-window.addEventListener('maaref:admin-page',event=>{if(event.detail?.page==='support'&&isOnPage()){loadQueue();loadAgents();}});
+window.addEventListener('maaref:admin-page',event=>{
+ const page=event.detail?.page;
+ const run=fn=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin page refresh failed:',error));}catch(error){console.error('Admin page refresh failed:',error);}};
+ if(page==='support'&&isOnPage()){run(loadQueue);run(loadAgents);run(loadSupportTickets);}
+ if(page==='couriers'){run(loadAdminCourierStartTools);run(loadCourierShiftRequests);run(loadCourierSosAlerts);run(loadSupportTickets);}
+ if(page==='admin')run(loadPendingReviews);
+ if(page==='sectorTools')run(loadSectorTools);
+ if(['requests','offers','professionals'].includes(page))run(loadWorkspaceData);
+});
 function note(el,msg){if(el)el.textContent=msg;}
 async function loadAgents(){
  const sel=$('unifiedSupportAgent');if(!sel)return;
