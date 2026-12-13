@@ -1,0 +1,44 @@
+# Maaref Collective Deals — Foundation
+
+## Scope
+This proposal adds three isolated tables:
+- `collective_deals`: the opportunity and its target quantity, city, category, close time, and non-binding budget target.
+- `collective_deal_participants`: explicit consent from a customer organization, requested quantity, and a withdrawable participation record.
+- `collective_deal_offers`: competing quotes from eligible provider organizations.
+
+## Business rules
+1. A deal is created by a customer organization owner/admin/manager.
+2. A customer organization joins only after an authenticated member explicitly submits its quantity and consent.
+3. One active participation per customer organization and deal. A withdrawn organization may rejoin with a new consent record.
+4. Only approved provider organization types can submit one quote per deal.
+5. A provider may withdraw its own submitted quote but cannot select itself.
+6. Only the organizer can select or reject a submitted quote. A partial unique index allows at most one selected quote.
+7. The organizer sees participant details and all submitted quotes. Participants see their own participation and only the selected quote. Providers see their own quote.
+8. Anonymous users can discover open, non-expired opportunities, but cannot join, see participants, or see quotes.
+9. No payment, deposit, discount guarantee, purchase order, contract, or binding award is created by this foundation.
+
+## Deliberately deferred
+- Atomic join/withdraw/award RPCs and aggregate public counters.
+- Automatic target-quantity / minimum-participant status transitions.
+- Group chat, payment collection, escrow, invoices, shipping, refunds, and supplier settlement.
+- Notifications and mobile push for deal events.
+- Admin moderation screens and dispute workflows.
+
+These require separate product and security review. In particular, reaching the target quantity must not be represented as a completed purchase or guaranteed discount.
+
+## Staging validation checklist
+- Customer organization owner/admin/manager can create an open deal.
+- Non-customer organization and non-manager cannot create a deal.
+- Anonymous visitor can read an open, non-expired deal but not closed/cancelled deals.
+- Customer member can join with positive quantity and explicit consent.
+- Non-customer cannot join; same customer organization cannot have two active participations.
+- Participant can withdraw; another organization cannot withdraw it.
+- Eligible supplier can submit one offer; customer and unrelated organization cannot.
+- Provider can withdraw its own submitted offer but cannot select/reject an offer.
+- Organizer can select one offer; second selected offer is rejected by the unique index.
+- Organizer can read all participants/offers; participant sees only its own participation and selected offer; provider sees only its own offer.
+- Expired deals reject new joins and offers.
+- Run Supabase security/performance advisors after staging application.
+
+## Deployment gate
+This is a review-only migration candidate. Do not apply to production until staging tests pass, the Supabase migration is generated/validated with the project CLI, and the user explicitly approves production deployment.
