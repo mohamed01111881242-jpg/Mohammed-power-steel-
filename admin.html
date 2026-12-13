@@ -131,6 +131,25 @@ footer{color:#819087}
 @keyframes mrfPageIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;box-shadow:none}.top{padding:11px 15px}.wrap{padding:15px}}
 
+
+/* Maaref workspace shell: a dedicated nested navigation rail for each primary area. */
+.workspace-layout{display:grid;grid-template-columns:238px minmax(0,1fr);align-items:start;min-height:calc(100vh - 68px)}
+.workspace-subnav{display:block;position:sticky;top:0;height:calc(100vh - 68px);overflow-y:auto;overflow-x:hidden;padding:18px 14px;background:#f7faf8;border-left:1px solid var(--line);border-bottom:0}
+.workspace-nav-heading{font-size:12px;font-weight:900;color:#74847b;padding:3px 10px 13px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.subnav-group{display:none;flex-direction:column;align-items:stretch;gap:6px}
+.subnav-group.active{display:flex}
+.subnav-group button,.subnav-group a{display:block;width:100%;text-align:right;border:1px solid transparent;border-radius:10px;padding:10px 12px;background:transparent;color:#355444;text-decoration:none;font:inherit;font-size:13px;cursor:pointer}
+.subnav-group button.active,.subnav-group button:hover,.subnav-group a:hover{background:#e5f0e9;color:#145b3c;border-color:#d4e5da}
+.wrap{min-width:0;width:100%;max-width:1450px;padding:24px}
+@media(max-width:850px){
+ .workspace-layout{grid-template-columns:minmax(0,1fr);min-height:0}
+ .workspace-subnav{position:relative;top:auto;height:auto;overflow:visible;padding:10px 14px;border-left:0;border-bottom:1px solid var(--line)}
+ .workspace-nav-heading{padding:0 5px 7px;margin-bottom:7px}
+ .subnav-group.active{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+ .subnav-group button,.subnav-group a{width:auto;flex:0 0 auto;white-space:nowrap;padding:8px 11px}
+ .wrap{padding:15px}
+}
+
 </style><link rel="manifest" href="./maaref.webmanifest">
 </head>
 <body>
@@ -144,13 +163,15 @@ footer{color:#819087}
 <button type="button" data-admin-group="platform">🧰 إدارة المنصة</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">إدارة المستخدمين والأنشطة والطلبات والاشتراكات والتقييمات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
-<div class="workspace-subnav" id="adminSubnav" aria-label="صفحات القسم">
+<div class="workspace-layout">
+<aside class="workspace-subnav" id="adminSubnav" aria-label="قائمة أدوات مساحة العمل">
+<div class="workspace-nav-heading" id="workspaceNavHeading">الرئيسية</div>
 <div class="subnav-group active" data-admin-subgroup="overview"><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات</button></div>
 <div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
 <div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="sectorTools">المطاعم والتوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
 <div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">الإعلانات ومستوياتها</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
 <div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
-</div>
+</aside>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
 <p class="muted">دخول بالبريد الإلكتروني وكلمة المرور للحساب المعتمد فقط. إنشاء حساب عادي لا يمنح صلاحية الإدارة.</p>
@@ -551,7 +572,7 @@ footer{color:#819087}
   </div>
  </section>
 </section>
-</div><div class="footer">© منصة المعارف — تطوير تدريجي، مع موافقة بشرية على العروض والالتزامات.</div></main></div>
+</div></div><div class="footer">© منصة المعارف — تطوير تدريجي، مع موافقة بشرية على العروض والالتزامات.</div></main></div>
 
 
 
@@ -1234,6 +1255,8 @@ function go(id){
  document.querySelectorAll('#adminSubnav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
  const subtitles={support:'إدارة تذاكر العملاء وجميع قطاعات المنصة، مع توزيع واستلام وتحويل حصري',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
+ const workspaceTitles={overview:'الرئيسية · مركز القيادة',market:'السوق · إدارة الأنشطة والطلبات',operations:'التشغيل · القطاعات والخدمات الميدانية',growth:'النمو · التسويق واكتساب العملاء',platform:'إدارة المنصة · الأدوات والتحكم'};
+ const workspaceHeading=document.getElementById('workspaceNavHeading');if(workspaceHeading)workspaceHeading.textContent=workspaceTitles[group]||workspaceTitles.overview;
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
  if(cloudUser&&id==='controlCenter')run(runAdminControlHealth);
