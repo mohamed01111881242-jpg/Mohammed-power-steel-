@@ -32,10 +32,10 @@ create table if not exists public.maaref_referral_clicks (
   used_by_user_id uuid unique references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
-  expires_at timestamptz not null default (now() + interval '30 days'),
-  unique(group_id,visitor_key)
+  expires_at timestamptz not null default (now() + interval '30 days')
 );
 create index if not exists maaref_referral_clicks_group_seen_idx on public.maaref_referral_clicks(group_id,last_seen_at desc);
+create index if not exists maaref_referral_clicks_group_visitor_idx on public.maaref_referral_clicks(group_id,visitor_key);
 
 create table if not exists public.maaref_referrals (
   id uuid primary key default gen_random_uuid(),

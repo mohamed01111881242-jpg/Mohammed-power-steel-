@@ -35,25 +35,13 @@ Deno.serve(async (req) => {
     if (groupError || !group) return Response.json({ error: "Referral link is unavailable" }, { status: 404, headers: cors });
 
     const now = new Date();
-    const { data: existing } = await db.from("maaref_referral_clicks")
-      .select("token,expires_at,used_by_user_id")
-      .eq("group_id", group.id)
-      .eq("visitor_key", visitor)
-      .maybeSingle();
-
-    if (existing && !existing.used_by_user_id && new Date(existing.expires_at) > now) {
-      await db.from("maaref_referral_clicks").update({ last_seen_at: now.toISOString() })
-        .eq("group_id", group.id).eq("visitor_key", visitor);
-      return Response.json({ token: existing.token, group_name: group.name }, { headers: cors });
-    }
-
     const token = crypto.randomUUID();
     const row = {
       token, group_id: group.id, ambassador_user_id: group.ambassador_user_id,
       visitor_key: visitor, used_by_user_id: null, created_at: now.toISOString(),
       last_seen_at: now.toISOString(), expires_at: new Date(now.getTime() + 30 * 86400000).toISOString(),
     };
-    const { error: writeError } = await db.from("maaref_referral_clicks").upsert(row, { onConflict: "group_id,visitor_key" });
+    const { error: writeError } = await db.from("maaref_referral_clicks").insert(row);
     if (writeError) throw writeError;
     return Response.json({ token, group_name: group.name }, { headers: cors });
   } catch (error) {
