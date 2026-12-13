@@ -13,7 +13,7 @@ This proposal adds three isolated tables:
 4. Only approved provider organization types can submit one quote per deal.
 5. A provider may withdraw its own submitted quote but cannot select itself.
 6. Only the organizer can select or reject a submitted quote. A partial unique index allows at most one selected quote.
-7. The organizer sees participant details and all submitted quotes. Participants see their own participation and only the selected quote. Providers see their own quote.
+7. The organizer sees participant details and all submitted quotes. Members of a participating customer organization can see that organization’s participation; participants see only the selected quote. Providers see their own quote. Deal terms freeze after the first active participant joins.
 8. Anonymous users can discover open, non-expired opportunities, but cannot join, see participants, or see quotes.
 9. No payment, deposit, discount guarantee, purchase order, contract, or binding award is created by this foundation.
 
