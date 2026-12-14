@@ -1028,6 +1028,7 @@ async function loadOrgs(){
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
+ await platformCourierHeartbeat();
  await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);await flushCourierOfflineQueue();
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
@@ -1038,6 +1039,7 @@ async function loadOrgs(){
  $('#orgSelect').value=selectedOrgId||'';
  $('#authMsg')?.classList.add('hidden');
  await Promise.all([syncCourierPresenceState(),loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
+ await courierHeartbeat();
 }
 $('#courierCommandGoTasks')?.addEventListener('click',()=>document.getElementById('courier-tasks')?.scrollIntoView({behavior:'smooth',block:'start'}));
 $('#courierCommandGoWallet')?.addEventListener('click',()=>document.querySelector('#courierSidebar a[href="#courier-wallet"]')?.click());
