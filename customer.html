@@ -572,7 +572,7 @@ body.customer-section-mode.restaurant-section-mode #request{display:none!importa
 <div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل المطاعم...</div></div>
 <div id="restaurantCartBar" class="restaurant-cart-bar"><div><strong id="restaurantCartStatus">سلة الطعام فارغة.</strong><small id="restaurantCartHint">اختار أصنافك من المطعم ثم راجع السلة هنا.</small></div><button type="button" id="restaurantCheckoutButton" disabled>إتمام الطلب</button></div>
 </section></details>
-<details class="customer-fold"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
+<details class="customer-fold"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><p id="providerRankingHint" class="muted" style="margin:-5px 0 14px">الترشيحات تعتمد على التقييمات المعتمدة، توثيق النشاط، وعدد التجارب الفعلية. الأنشطة الجديدة تظل لها فرصة للظهور.</p><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
 </details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div><h2 style="margin-top:22px">📋 طلباتي بالتفاصيل</h2><p class="muted">تابع حالة كل طلب، وعدّل أو ألغِ الطلب ما دام بانتظار العروض ولم تقبل عرضًا.</p><div id="customerRequestList"><div class="empty">سجّل الدخول لعرض طلباتك.</div></div><p id="customerRequestListStatus" class="muted" aria-live="polite"></p></section>
 </details><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
@@ -930,8 +930,32 @@ $('#customerRequestList').addEventListener('click',async function(event){
 });
 
 function showStatus(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
-function filtered(){const q=$('#searchInput').value.trim().toLowerCase();return providers.filter(p=>(sector==='all'||p.account_type===sector)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' ')].join(' ').toLowerCase().includes(q)));}
-function drawProviders(skipMenus=false){const rows=filtered();$('#providerList').innerHTML=rows.length?rows.map(p=>'<article class="card"><h3>'+esc(p.name)+'</h3><span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'<p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a class="light" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 17px;font-weight:700" href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\\D/g,''))+'" target="_blank" rel="noopener noreferrer">تواصل واتساب</a>':'')+(p.account_type==='restaurant'?'<span class="muted">اختار وجبتك من قائمة المطعم بالأعلى</span>':'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button>')+'</div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';$('#providerList').querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{ $('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'}); }));$('#providerHeading').textContent=sector==='restaurant'?'المطاعم المتاحة':sector==='delivery_company'?'شركات التوصيل المتاحة':sector==='all'?'مقدمو الخدمات المسجلون':(labels[sector]||'')+' المتاحة';if(!skipMenus){if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}}
+function providerRecommendationScore(p){
+ const count=Math.max(0,Number(p.reviewCount)||0),rating=Math.max(0,Math.min(5,Number(p.averageRating)||0));
+ const priorRating=4.2,priorWeight=4;
+ const adjustedRating=(rating*count+priorRating*priorWeight)/(count+priorWeight);
+ const quality=(adjustedRating/5)*70;
+ const verification=p.is_verified?15:0;
+ const experience=Math.min(15,Math.log2(count+1)*4);
+ return Math.round((quality+verification+experience)*10)/10;
+}
+function filtered(){
+ const q=$('#searchInput').value.trim().toLowerCase();
+ const rows=providers.filter(p=>(sector==='all'||p.account_type===sector)&&(!q||[p.name,p.city,p.description,(p.specialties||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+ rows.forEach(p=>{p.recommendationScore=providerRecommendationScore(p);p.isTopRecommended=false;});
+ rows.sort((a,b)=>b.recommendationScore-a.recommendationScore||(b.reviewCount||0)-(a.reviewCount||0)||Number(b.is_verified)-Number(a.is_verified)||String(a.name||'').localeCompare(String(b.name||''),'ar'));
+ let featuredCount=0;
+ rows.forEach(p=>{if(featuredCount<3&&p.is_verified&&p.reviewCount>=3&&p.averageRating>=4.5){p.isTopRecommended=true;featuredCount++;}});
+ return rows;
+}
+function drawProviders(skipMenus=false){
+ const rows=filtered(),host=$('#providerList');
+ host.innerHTML=rows.length?rows.map(p=>'<article class="card provider-directory-card'+(p.isTopRecommended?' provider-top-recommended':'')+'"><div class="provider-card-heading"><h3>'+esc(p.name)+'</h3><div class="provider-card-badges">'+(p.isTopRecommended?'<span class="provider-featured-badge">★ مرشح مميز</span>':'')+'<span class="pill">'+esc(labels[p.account_type]||p.account_type)+'</span>'+(p.is_verified?'<span class="pill verify">✓ موثّق من المنصة</span>':'')+'</div></div><p class="muted">📍 '+esc(p.city||'لم تحدد المنطقة')+'</p><p>'+esc((p.specialties||[]).join('، ')||p.description||'لم يضف وصفًا بعد')+'</p><p class="muted">'+(p.reviewCount?'⭐ '+p.averageRating.toFixed(1)+' / 5 · '+p.reviewCount+' تقييم معتمد':'لا توجد تقييمات معتمدة بعد.')+'</p><div class="actions">'+(p.whatsapp_phone||p.phone?'<a class="light" style="display:inline-block;text-decoration:none;border-radius:12px;padding:11px 17px;font-weight:700" href="https://wa.me/'+esc(String(p.whatsapp_phone||p.phone).replace(/\D/g,''))+'" target="_blank" rel="noopener noreferrer">تواصل واتساب</a>':'')+(p.account_type==='restaurant'?'<span class="muted">اختار وجبتك من قائمة المطعم بالأعلى</span>':'<button type="button" data-request-provider="'+esc(p.name)+'">اطلب عرض سعر</button>')+'</div></article>').join(''):'<div class="empty">لا توجد نتائج مطابقة حاليًا. جرّب قسمًا آخر أو غيّر كلمات البحث.</div>';
+ host.querySelectorAll('[data-request-provider]').forEach(b=>b.addEventListener('click',()=>{$('#requestDetails').value='أرغب في عرض سعر من: '+b.dataset.requestProvider+'\n';$('#request').scrollIntoView({behavior:'smooth'});}));
+ $('#providerHeading').textContent=sector==='restaurant'?'المطاعم المتاحة':sector==='delivery_company'?'شركات التوصيل المتاحة':sector==='all'?'مقدمو الخدمات المسجلون':(labels[sector]||'')+' المتاحة';
+ const hint=$('#providerRankingHint');if(hint)hint.textContent=rows.some(p=>p.isTopRecommended)?'الترشيحات المميزة تظهر أولاً بناءً على تقييمات معتمدة وتوثيق النشاط. الترتيب يتغير حسب نتائج البحث والقسم.':'الترتيب يعتمد على التقييمات المعتمدة، توثيق النشاط، وعدد التقييمات. الأنشطة الجديدة تظل لها فرصة للظهور.';
+ if(!skipMenus){if(sector==='restaurant'||sector==='all'){loadRestaurantMenus();$('#restaurantCatalog').classList.remove('hidden');}else $('#restaurantCatalog').classList.add('hidden');}
+}
 async function loadProviders(){
  const host=$('#providerList');
  if(!db){host.innerHTML='<div class="empty">تعذر الاتصال بخدمة البيانات. تحقق من الإنترنت ثم حدّث الصفحة.</div>';return;}
