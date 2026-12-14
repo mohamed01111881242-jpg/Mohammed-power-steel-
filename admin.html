@@ -582,6 +582,10 @@ input,select,textarea{max-width:100%}
    </div>
   </div>
  </div>
+ <div class="exec-panel" style="margin-top:16px">
+  <div class="section-head"><div><h3>سجل الإشعارات ونتائجها</h3><p class="muted">عدد المستلمين، من قرأ الإشعار، وحالة مهام الهاتف وواتساب.</p></div><button type="button" class="btn-light" id="adminNotificationHistoryRefresh">تحديث السجل</button></div>
+  <div id="adminNotificationHistory" class="list"><div class="empty">جارٍ تحميل سجل الإشعارات...</div></div>
+ </div>
 </section>
 <section class="page" id="support">
  <div class="section-head"><div><h2>مركز الدعم الموحد</h2><p class="muted">كل أقسام معارف في طابور واحد، مع استلام حصري وتحويل موثق وسجل محادثة مستمر.</p></div><button type="button" class="btn-light" id="unifiedSupportRefresh">تحديث التذاكر</button></div>
@@ -2456,6 +2460,25 @@ function updateTarget(){
  userWrap.style.display=target.value==='user'?'flex':'none';
 }
 target.addEventListener('change',updateTarget);updateTarget();
+const sectorNames={customer:'العملاء',provider:'مقدمو الخدمات',restaurant:'المطاعم',courier:'المندوبون',delivery_company:'شركات التوصيل'};
+const targetNames={all:'كل المستخدمين',sector:'قطاع محدد',user:'مستخدم واحد'};
+async function loadHistory(){
+ const host=$('adminNotificationHistory');if(!host||!$('notifications')?.classList.contains('active'))return;
+ host.innerHTML='<div class="empty">جارٍ تحديث سجل الإشعارات...</div>';
+ const {data,error}=await db.rpc('admin_list_notification_batches');
+ if(error){host.innerHTML='<div class="empty">تعذر تحميل السجل: '+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ host.innerHTML=rows.map(x=>{
+  const total=Number(x.recipient_count||0),read=Number(x.read_count||0),rate=total?Math.round(read*100/total):0;
+  const audience=targetNames[x.target_type]||x.target_type;
+  const sector=x.target_type==='sector'?' · '+(sectorNames[x.sector]||x.sector):'';
+  return '<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+esc(x.title)+'</strong><span class="pill">'+esc(audience+sector)+'</span></div><p>'+esc(x.body)+'</p><p class="muted">'+new Date(x.created_at).toLocaleString('ar-EG')+' · '+total+' مستلم · قرأه '+read+' ('+rate+'%)</p><p class="muted">الهاتف: '+Number(x.push_sent||0)+' تم · '+Number(x.push_pending||0)+' قيد الإرسال · واتساب: '+Number(x.whatsapp_sent||0)+' تم · '+Number(x.whatsapp_pending||0)+' قيد الإرسال · '+Number(x.whatsapp_failed||0)+' فشل</p></article>';
+ }).join('')||'<div class="empty">لا توجد إشعارات إدارية مرسلة حتى الآن.</div>';
+}
+$('adminNotificationHistoryRefresh').addEventListener('click',loadHistory);
+const page=$('notifications');
+if(page&&window.MutationObserver){new MutationObserver(()=>{if(page.classList.contains('active'))loadHistory();}).observe(page,{attributes:true,attributeFilter:['class']});}
+setInterval(()=>{if(page?.classList.contains('active')&&document.visibilityState==='visible')loadHistory();},30000);
 async function searchRecipients(){
  const q=$('adminNotificationSearch').value.trim(),status=$('adminNotificationSearchStatus'),select=$('adminNotificationUser');
  if(q.length<2){status.textContent='اكتب حرفين على الأقل.';return;}
@@ -2488,6 +2511,7 @@ $('adminNotificationForm').addEventListener('submit',async e=>{
   const d=Array.isArray(data)?data[0]:data;
   result.textContent='تم إنشاء '+Number(d?.notification_count||0)+' إشعار داخل حسابات '+Number(d?.recipient_count||0)+' مستلم. مهام إشعار الهاتف: '+Number(d?.push_jobs||0)+'، مهام واتساب الموافق عليه: '+Number(d?.whatsapp_jobs||0)+'.';
   $('adminNotificationForm').reset();$('adminNotificationPath').value='/';updateTarget();
+  loadHistory();
  }catch(err){result.textContent='لم يتم الإرسال: '+(err?.message||String(err));}
  finally{b.disabled=false;b.textContent='إرسال الإشعار';}
 });
