@@ -2055,7 +2055,7 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
  window.addEventListener('online',paint);window.addEventListener('offline',paint);paint();
  bar.querySelector('#courierQuickRefresh').addEventListener('click',()=>{
   if(!navigator.onLine){textNode.textContent='اتصل بالإنترنت أولًا ثم أعد التحديث';return;}
-  const ids=['refreshTasks','courierSidebarRefresh','courierSupportRefresh','refreshCourierReport'];
+  const ids=['freeCourierRefresh','refreshTasks','courierSidebarRefresh','courierSupportRefresh','refreshCourierReport'];
   let triggered=0;
   ids.forEach(id=>{const control=document.getElementById(id);if(control&&!control.disabled){control.click();triggered++;}});
   textNode.textContent=triggered?'بدأ تحديث المهام والدعم والتقارير المتاحة':'سجّل الدخول أولًا لتحديث بياناتك';
