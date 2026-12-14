@@ -1,0 +1,72 @@
+name: Maaref Admin PR15 Preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout production site source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-source
+
+      - name: Checkout integration preview pages
+        uses: actions/checkout@v4
+        with:
+          ref: integration/maaref-release
+          path: integration-source
+
+      - name: Checkout PR15 admin dashboard
+        uses: actions/checkout@v4
+        with:
+          ref: 4209da8ab1559476178233c9abeb2189bbc82146
+          path: admin-source
+
+      - name: Prepare site without replacing production root
+        run: |
+          mkdir -p _site/preview
+          rsync -a production-source/ _site/ --exclude='.git' --exclude='.github' --exclude='_site'
+          rsync -a integration-source/ _site/preview/ --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README*' --exclude='WHATSAPP_LOGIN_SETUP*'
+          cp admin-source/admin.html _site/preview/admin.html
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("_site/preview/admin.html")
+          s = p.read_text(encoding="utf-8")
+          if "<head>" not in s:
+              raise SystemExit("admin.html has no head tag; refusing to publish")
+          s = s.replace("<head>", '<head>\n<base href="../">', 1)
+          p.write_text(s, encoding="utf-8")
+          PY
+          printf '%s\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/customer.html">' > _site/customer-preview.html
+          printf '%s\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/bus.html">' > _site/bus-preview.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy preview while preserving main site
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Print preview URL
+        run: |
+          echo "Admin preview: ${{ steps.deployment.outputs.page_url }}preview/admin.html" >> "$GITHUB_STEP_SUMMARY"
