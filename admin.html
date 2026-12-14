@@ -358,9 +358,12 @@ input,select,textarea{max-width:100%}
  <div class="formgrid">
   <div class="field full"><label for="adminCourierZoneGroupSelect">اختر المجموعة لرسم مناطقها</label><select id="adminCourierZoneGroupSelect"><option value="">اختر مجموعة</option></select></div>
   <div class="field"><label for="adminCourierZoneName">اسم النطاق الجديد</label><input id="adminCourierZoneName" maxlength="100" placeholder="مثال: مدينة نصر — المنطقة الأولى"></div>
-  <div class="field"><label>أدوات الرسم</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-light" id="adminCourierZoneDrawStart">ابدأ رسم نطاق</button><button type="button" class="btn-light" id="adminCourierZoneUndo" disabled>تراجع عن آخر نقطة</button><button type="button" id="adminCourierZoneSave" disabled>حفظ النطاق</button></div></div>
+  <div class="field full"><label>طريقة تحديد النطاق</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-light" id="adminCourierZonePickCenter">اختيار مركز النطاق من الخريطة</button><button type="button" class="btn-light" id="adminCourierZoneDrawStart">رسم حدود يدوي</button><button type="button" class="btn-light" id="adminCourierZoneUndo" disabled>مسح التحديد</button><button type="button" id="adminCourierZoneSave" disabled>حفظ النطاق</button></div></div>
+  <div class="field"><label for="adminCourierZoneRadius">نصف قطر النطاق بالمتر</label><input id="adminCourierZoneRadius" type="number" min="100" max="50000" step="50" value="1500"></div>
+  <div class="field"><label>إحداثيات المركز (اختياري)</label><div style="display:flex;gap:6px"><input id="adminCourierZoneLat" type="number" step="any" placeholder="خط العرض" aria-label="خط العرض"><input id="adminCourierZoneLng" type="number" step="any" placeholder="خط الطول" aria-label="خط الطول"></div></div>
+  <div class="field full"><button type="button" class="btn-light" id="adminCourierZoneBuildCircle">إنشاء نطاق من المركز ونصف القطر</button><span id="adminCourierZoneDrawStatus" class="muted" aria-live="polite">اختر مركزًا من الخريطة أو أدخل الإحداثيات، ثم أنشئ النطاق.</span></div>
  </div>
- <p class="muted">اضغط على الخريطة لتحديد زوايا المنطقة بالترتيب، ثم اضغط «حفظ النطاق». ارسم حدود الشوارع أو الحي بدقة؛ تحتاج 3 نقاط على الأقل لإغلاق المنطقة.</p>
+ <p class="muted">الطريقة الأسهل: اضغط «اختيار مركز النطاق من الخريطة»، ثم اضغط مرة واحدة في منتصف منطقة العمل. سيُنشأ نطاق دائري تلقائيًا بنصف القطر المحدد. ويمكنك أيضًا رسم الحدود يدويًا.</p>
 <form id="adminCourierZoneWeeklyForm" class="formgrid" style="margin:14px 0;padding:14px;background:#f6faf7;border:1px solid var(--line);border-radius:12px">
  <div class="field"><label for="adminCourierZoneWeeklyTime">بداية الوردية للمجموعة</label><input id="adminCourierZoneWeeklyTime" type="time" value="09:00" required></div>
  <div class="field"><label for="adminCourierZoneWeeklyLabel">اسم منطقة بداية العمل</label><input id="adminCourierZoneWeeklyLabel" maxlength="120" placeholder="مثال: نطاق تشغيل شرق القاهرة" required></div>
@@ -2025,6 +2028,20 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
    return '<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><strong>'+escHtml(g.group_name)+'</strong><p class="muted">'+(g.courier_source==='company'?'شركة: '+escHtml(g.organization_name||''):'مندوبو معارف الأحرار')+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).length+' نطاق</p><p class="muted">الأعضاء: '+(g.members||[]).map(m=>escHtml(m.display_name)).join('، ')+'</p><p class="muted">تغطية المجموعة الآن: '+inside.length+'/'+Number(g.member_count||0)+' داخل المناطق · '+available+' متاح · '+busy+' عليه مهام</p></div><button type="button" class="btn-light" data-zone-group-open="'+escHtml(g.group_id)+'">فتح المجموعة على الخريطة</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">'+(g.zones||[]).map(z=>'<span class="pill">'+escHtml(z.name)+' · '+(z.is_active?'نشط':'متوقف')+' <button type="button" class="btn-light" style="padding:2px 7px;font-size:10px" data-zone-toggle="'+escHtml(z.id)+'" data-active="'+String(z.is_active)+'">'+(z.is_active?'إيقاف':'تفعيل')+'</button></span>').join('')+'</div></article>';
   }).join('')||'<div class="empty">أنشئ أول مجموعة مناديب لبدء رسم المناطق.</div>';
  }
+ let zonePickCenter=false,zoneCircleCenter=null;
+ function buildZoneCircle(center,radiusMeters){
+  const points=[],earth=6371008.8,lat1=center[0]*Math.PI/180,lng1=center[1]*Math.PI/180,angular=radiusMeters/earth;
+  for(let i=0;i<48;i++){
+   const bearing=2*Math.PI*i/48;
+   const lat2=Math.asin(Math.sin(lat1)*Math.cos(angular)+Math.cos(lat1)*Math.sin(angular)*Math.cos(bearing));
+   const lng2=lng1+Math.atan2(Math.sin(bearing)*Math.sin(angular)*Math.cos(lat1),Math.cos(angular)-Math.sin(lat1)*Math.sin(lat2));
+   points.push([lat2*180/Math.PI,lng2*180/Math.PI]);
+  }
+  return points;
+ }
+ function updateZoneDrawStatus(message){
+  const el=byId('adminCourierZoneDrawStatus');if(el)el.textContent=message;
+ }
  function addGroupLiveCourierMarkers(group){
   if(!group||!zoneMapLayer)return;
   const ids=new Set((group.members||[]).map(m=>m.user_id));
@@ -2042,20 +2059,40 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
   const g=zoneGroups.find(x=>x.group_id===byId('adminCourierZoneGroupSelect')?.value);
   (g?.zones||[]).filter(z=>z.is_active).forEach(z=>{const pts=(z.coordinates||[]).map(p=>[Number(p[1]),Number(p[0])]);if(pts.length>=3)L.polygon(pts,{color:z.color||'#2563eb',weight:3,fillOpacity:.13}).bindTooltip(z.name).addTo(zoneMapLayer);});
   addGroupLiveCourierMarkers(g);
-  zoneDraftPoints.forEach(p=>L.circleMarker(p,{radius:5,color:'#dc2626',fillColor:'#fff',fillOpacity:1}).addTo(zoneMapLayer));
-  if(zoneDraftPoints.length>=3)L.polygon(zoneDraftPoints,{color:'#dc2626',dashArray:'6 5',fillOpacity:.12}).addTo(zoneMapLayer);
-  else if(zoneDraftPoints.length>=2)L.polyline(zoneDraftPoints,{color:'#dc2626',dashArray:'6 5'}).addTo(zoneMapLayer);
-  byId('adminCourierZoneUndo').disabled=!zoneDraftPoints.length;
+  zoneDraftPoints.forEach(p=>L.circleMarker(p,{radius:5,color:'#dc2626',fillColor:'#fff',fillOpacity:1,weight:2}).addTo(zoneMapLayer));
+  if(zoneDraftPoints.length>=3)L.polygon(zoneDraftPoints,{color:'#dc2626',weight:3,dashArray:'6 5',fillColor:'#2563eb',fillOpacity:.18}).addTo(zoneMapLayer);
+  else if(zoneDraftPoints.length>=2)L.polyline(zoneDraftPoints,{color:'#dc2626',dashArray:'6 5',weight:3}).addTo(zoneMapLayer);
+  if(zoneCircleCenter)L.circle(zoneCircleCenter,{radius:Number(byId('adminCourierZoneRadius')?.value)||1500,color:'#2563eb',weight:2,fillColor:'#3b82f6',fillOpacity:.14}).addTo(zoneMapLayer);
+  byId('adminCourierZoneUndo').disabled=!zoneDraftPoints.length&&!zoneCircleCenter;
   byId('adminCourierZoneSave').disabled=zoneDraftPoints.length<3;
  }
  async function ensureCourierZoneMap(){
   await ensureLeaflet();if(!window.L)throw new Error('مكتبة الخريطة غير متاحة');
   const host=byId('adminCourierZoneMap');
-  if(!zoneMap){host.innerHTML='';zoneMap=L.map(host,{scrollWheelZoom:true}).setView([30.0444,31.2357],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(zoneMap);zoneMapLayer=L.layerGroup().addTo(zoneMap);zoneMap.on('click',e=>{if(zoneDrawing){zoneDraftPoints.push([e.latlng.lat,e.latlng.lng]);redrawCourierZoneDraft();}});}
+  if(!zoneMap){
+   host.innerHTML='';
+   zoneMap=L.map(host,{scrollWheelZoom:true,tap:true,preferCanvas:false}).setView([30.0444,31.2357],10);
+   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(zoneMap);
+   zoneMapLayer=L.layerGroup().addTo(zoneMap);
+   zoneMap.on('click',e=>{
+    if(zonePickCenter){
+     zoneCircleCenter=[e.latlng.lat,e.latlng.lng];zoneDraftPoints=buildZoneCircle(zoneCircleCenter,Number(byId('adminCourierZoneRadius')?.value)||1500);
+     zonePickCenter=false;zoneDrawing=false;
+     byId('adminCourierZoneLat').value=zoneCircleCenter[0].toFixed(6);byId('adminCourierZoneLng').value=zoneCircleCenter[1].toFixed(6);
+     updateZoneDrawStatus('تم تحديد المركز. النطاق الدائري جاهز للمعاينة والحفظ.');
+     redrawCourierZoneDraft();zoneMap.setView(zoneCircleCenter,Math.max(zoneMap.getZoom(),13));
+    }else if(zoneDrawing){
+     zoneCircleCenter=null;zoneDraftPoints.push([e.latlng.lat,e.latlng.lng]);
+     updateZoneDrawStatus('تم تحديد '+zoneDraftPoints.length+' نقطة. تحتاج 3 نقاط على الأقل.');
+     redrawCourierZoneDraft();
+    }
+   });
+  }
   setTimeout(()=>zoneMap&&zoneMap.invalidateSize(),180);
+  setTimeout(()=>zoneMap&&zoneMap.invalidateSize(),650);
  }
  function renderSelectedCourierZoneGroup(){
-  if(!zoneMap)return;zoneDraftPoints=[];zoneDrawing=false;redrawCourierZoneDraft();
+  if(!zoneMap)return;zoneDraftPoints=[];zoneCircleCenter=null;zoneDrawing=false;zonePickCenter=false;updateZoneDrawStatus('اختر مركزًا أو ابدأ الرسم اليدوي.');redrawCourierZoneDraft();
   const g=zoneGroups.find(x=>x.group_id===byId('adminCourierZoneGroupSelect')?.value),bounds=[];
   (g?.zones||[]).filter(z=>z.is_active).forEach(z=>(z.coordinates||[]).forEach(p=>bounds.push([Number(p[1]),Number(p[0])])));
   if(bounds.length)zoneMap.fitBounds(bounds,{padding:[30,30],maxZoom:14});
@@ -2141,14 +2178,37 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
   if(toggle){try{const {error}=await adminDb.rpc('admin_toggle_courier_zone',{p_zone_id:toggle.dataset.zoneToggle,p_is_active:toggle.dataset.active!=='true'});if(error)throw error;await loadCourierZoneGroups();}catch(err){alert('تعذر تحديث حالة النطاق: '+err.message);}return;}
   const b=e.target.closest('[data-zone-group-open]');if(!b)return;byId('adminCourierZoneGroupSelect').value=b.dataset.zoneGroupOpen;try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}
  });
- byId('adminCourierZoneDrawStart')?.addEventListener('click',async()=>{if(!byId('adminCourierZoneGroupSelect').value){alert('اختر مجموعة أولًا.');return;}try{await ensureCourierZoneMap();zoneDraftPoints=[];zoneDrawing=true;redrawCourierZoneDraft();}catch(err){alert('تعذر فتح الخريطة: '+err.message);}});
- byId('adminCourierZoneUndo')?.addEventListener('click',()=>{zoneDraftPoints.pop();redrawCourierZoneDraft();});
+ byId('adminCourierZonePickCenter')?.addEventListener('click',async()=>{
+  if(!byId('adminCourierZoneGroupSelect').value){alert('اختر مجموعة أولًا.');return;}
+  try{await ensureCourierZoneMap();zoneDraftPoints=[];zoneCircleCenter=null;zoneDrawing=false;zonePickCenter=true;updateZoneDrawStatus('وضع اختيار المركز نشط: اضغط مرة واحدة على الخريطة في منتصف منطقة العمل.');redrawCourierZoneDraft();byId('adminCourierZoneMap').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>zoneMap&&zoneMap.invalidateSize(),350);}
+  catch(err){updateZoneDrawStatus('تعذر تجهيز الخريطة: '+err.message);}
+ });
+ byId('adminCourierZoneBuildCircle')?.addEventListener('click',async()=>{
+  const lat=Number(byId('adminCourierZoneLat').value),lng=Number(byId('adminCourierZoneLng').value),radius=Number(byId('adminCourierZoneRadius').value);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180){alert('أدخل خط عرض وخط طول صحيحين، أو اختر المركز من الخريطة.');return;}
+  if(!Number.isFinite(radius)||radius<100||radius>50000){alert('نصف القطر يجب أن يكون بين 100 و50000 متر.');return;}
+  try{await ensureCourierZoneMap();zoneCircleCenter=[lat,lng];zoneDraftPoints=buildZoneCircle(zoneCircleCenter,radius);zoneDrawing=false;zonePickCenter=false;zoneMap.setView(zoneCircleCenter,Math.max(zoneMap.getZoom(),13));redrawCourierZoneDraft();updateZoneDrawStatus('تم إنشاء نطاق دائري بنصف قطر '+radius.toLocaleString('ar-EG')+' متر. راجع المعاينة ثم احفظ.');}
+  catch(err){updateZoneDrawStatus('تعذر إنشاء النطاق: '+err.message);}
+ });
+ byId('adminCourierZoneRadius')?.addEventListener('change',()=>{
+  if(!zoneCircleCenter)return;const radius=Number(byId('adminCourierZoneRadius').value);
+  if(!Number.isFinite(radius)||radius<100||radius>50000){updateZoneDrawStatus('نصف القطر يجب أن يكون بين 100 و50000 متر.');return;}
+  zoneDraftPoints=buildZoneCircle(zoneCircleCenter,radius);redrawCourierZoneDraft();updateZoneDrawStatus('تم تحديث نصف قطر النطاق إلى '+radius.toLocaleString('ar-EG')+' متر.');
+ });
+ byId('adminCourierZoneDrawStart')?.addEventListener('click',async()=>{
+  if(!byId('adminCourierZoneGroupSelect').value){alert('اختر مجموعة أولًا.');return;}
+  try{await ensureCourierZoneMap();zoneDraftPoints=[];zoneCircleCenter=null;zonePickCenter=false;zoneDrawing=true;updateZoneDrawStatus('الرسم اليدوي نشط: اضغط على الخريطة لتحديد زوايا المنطقة، 3 نقاط على الأقل.');redrawCourierZoneDraft();byId('adminCourierZoneMap').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>zoneMap&&zoneMap.invalidateSize(),350);}
+  catch(err){alert('تعذر فتح الخريطة: '+err.message);}
+ });
+ byId('adminCourierZoneUndo')?.addEventListener('click',()=>{
+  zoneDraftPoints=[];zoneCircleCenter=null;zoneDrawing=false;zonePickCenter=false;updateZoneDrawStatus('تم مسح التحديد. اختر مركزًا أو ابدأ الرسم اليدوي.');redrawCourierZoneDraft();
+ });
  byId('adminCourierZoneSave')?.addEventListener('click',async()=>{
-  const group=byId('adminCourierZoneGroupSelect').value,name=byId('adminCourierZoneName').value.trim();if(!group||!name||zoneDraftPoints.length<3){alert('اختر المجموعة واكتب اسم النطاق وحدد 3 نقاط على الأقل.');return;}
+  const group=byId('adminCourierZoneGroupSelect').value,name=byId('adminCourierZoneName').value.trim();if(!group||!name||zoneDraftPoints.length<3){alert('اختر المجموعة واكتب اسم النطاق وحدد المركز ونصف القطر أو 3 نقاط يدويًا.');return;}
   const coords=zoneDraftPoints.map(p=>[p[1],p[0]]);const first=coords[0],last=coords[coords.length-1];if(first[0]!==last[0]||first[1]!==last[1])coords.push(first);
   const b=byId('adminCourierZoneSave');b.disabled=true;
   try{const {error}=await adminDb.rpc('admin_save_courier_operating_zone',{p_group_id:group,p_name:name,p_polygon_coordinates:coords,p_color:'#2563eb'});if(error)throw error;
-   byId('adminCourierZoneName').value='';zoneDraftPoints=[];zoneDrawing=false;await loadCourierZoneGroups();renderSelectedCourierZoneGroup();const msg=byId('adminCourierZoneMessage');msg.classList.remove('hidden');msg.textContent='تم حفظ النطاق. يمكنك رسم نطاق إضافي للمجموعة نفسها.';
+   byId('adminCourierZoneName').value='';zoneDraftPoints=[];zoneCircleCenter=null;zoneDrawing=false;zonePickCenter=false;await loadCourierZoneGroups();renderSelectedCourierZoneGroup();const msg=byId('adminCourierZoneMessage');msg.classList.remove('hidden');msg.textContent='تم حفظ النطاق بنجاح. يمكنك إضافة نطاق آخر للمجموعة نفسها.';
   }catch(err){alert('تعذر حفظ النطاق: '+(err?.message||String(err)));}finally{b.disabled=zoneDraftPoints.length<3;}
  });
 
