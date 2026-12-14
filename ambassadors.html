@@ -104,7 +104,7 @@ function render(){
   const rate=Number(a.commission_rate||0)+(a.commission_type==='percent'?'%':' ج');
   const next=a.status==='active'?'suspended':a.status==='suspended'?'active':'active';
   const action=a.status==='active'?'إيقاف':a.status==='suspended'?'تفعيل':'اعتماد وتفعيل';
-  return '<tr><td><strong>'+esc(a.full_name)+'</strong><div class="muted">'+esc(a.phone||a.email||'')+'</div></td><td><code>'+esc(a.referral_code)+'</code> <button class="light smallbtn" data-copy="'+esc(a.referral_code)+'">نسخ</button></td><td>'+pill(a.status)+'</td><td>'+esc(rate)+'</td><td>'+count+'</td><td><button class="light smallbtn" data-status="'+esc(a.id)+'" data-next="'+next+'">'+action+'</button></td></tr>';
+  return '<tr><td><strong>'+esc(a.full_name)+'</strong><div class="muted">'+esc(a.phone||a.email||'')+'</div></td><td><code>'+esc(a.referral_code)+'</code> <button class="light smallbtn" data-copy="'+esc(a.referral_code)+'">نسخ الكود</button> <button class="light smallbtn" data-link-customer="'+esc(a.referral_code)+'">رابط عميل</button> <button class="light smallbtn" data-link-provider="'+esc(a.referral_code)+'">رابط مقدم خدمة</button></td><td>'+pill(a.status)+'</td><td>'+esc(rate)+'</td><td>'+count+'</td><td><button class="light smallbtn" data-status="'+esc(a.id)+'" data-next="'+next+'">'+action+'</button></td></tr>';
  }).join(''):'<tr><td colspan="6" class="empty">لا يوجد سفراء بعد. أضف أول سفير من النموذج.</td></tr>';
  const opts='<option value="">اختر السفير</option>'+ambassadors.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.full_name)+' · '+esc(a.referral_code)+'</option>').join('');
  $('refAmbassador').innerHTML=opts;$('commissionAmbassador').innerHTML=opts;
@@ -144,7 +144,7 @@ $('commissionForm').addEventListener('submit',async e=>{
  $('commissionAmount').value='';$('commissionNote').value='';say('تم تسجيل العمولة كمستحق معلق.');await load();
 });
 document.addEventListener('click',async e=>{
- const cp=e.target.closest('[data-copy]');if(cp){await navigator.clipboard.writeText(cp.dataset.copy);say('تم نسخ كود السفير.');return;}
+ const cp=e.target.closest('[data-copy]');if(cp){await navigator.clipboard.writeText(cp.dataset.copy);say('تم نسخ كود السفير.');return;}const linkBtn=e.target.closest('[data-link-customer],[data-link-provider]');if(linkBtn){const code=linkBtn.dataset.linkCustomer||linkBtn.dataset.linkProvider;const target=linkBtn.hasAttribute('data-link-customer')?'customer.html':'provider.html';const url=new URL(target,location.href);url.searchParams.set('ref',code);await navigator.clipboard.writeText(url.href);say('تم نسخ رابط الدعوة. التسجيل من هذا الرابط سيُسجل إحالة للسفير بعد تسجيل الدخول.');return;}
  const st=e.target.closest('[data-status]');if(st){const a=ambassadors.find(x=>x.id===st.dataset.status);if(!a)return;const update={status:st.dataset.next};if(update.status==='active'&&!a.approved_at)update.approved_at=new Date().toISOString();const {error}=await db.from('maaref_ambassadors').update(update).eq('id',a.id);if(error){say('تعذر تحديث حالة السفير: '+error.message,true);return;}await load();return;}
  const paid=e.target.closest('[data-paid]');if(paid){if(!confirm('تأكيد صرف هذه العمولة؟'))return;const {error}=await db.from('maaref_ambassador_commissions').update({status:'paid',paid_at:new Date().toISOString(),approved_at:new Date().toISOString()}).eq('id',paid.dataset.paid);if(error){say('تعذر تسجيل الصرف: '+error.message,true);return;}await load();}
 });
