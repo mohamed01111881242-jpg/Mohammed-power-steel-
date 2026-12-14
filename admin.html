@@ -375,7 +375,8 @@ input,select,textarea{max-width:100%}
  <div id="adminCourierZoneMessage" class="notice hidden" aria-live="polite"></div>
 </div>
 <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
-</div>\n<div class="exec-metrics" id="adminCourierMetrics"></div>
+</div>\n<div class="exec-panel" id="adminFoodOrderPanel" style="margin:14px 0"><div class="section-head"><div><h3>طلبات المطاعم والتوصيل</h3><p class="muted">متابعة طلب الطعام من تسجيله حتى إنشاء مهمة المندوب وتعيين السائق.</p></div><button type="button" class="btn-light" id="adminFoodOrderRefresh">تحديث الطلبات</button></div><div id="adminFoodOrderList" class="list"><div class="empty">جارٍ تحميل طلبات المطاعم...</div></div></div>
+<div class="exec-metrics" id="adminCourierMetrics"></div>
 <div class="exec-panel" id="adminCourierLiveMapPanel" style="margin:14px 0">
  <div class="section-head"><div><h3>الخريطة الحية للمندوبين</h3><p class="muted">آخر موقع أرسله كل مندوب، مع حالة التوفر والمهام النشطة.</p></div><button type="button" class="btn-light" id="adminCourierLiveMapRefresh">تحديث الخريطة</button></div>
  <div id="adminCourierLiveMap" style="height:360px;min-height:260px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#edf3ef;direction:ltr;display:grid;place-items:center"><span class="muted">جارٍ تحميل الخريطة...</span></div>
@@ -2187,8 +2188,11 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
    adminDb.rpc('admin_list_courier_zone_groups'),
    adminDb.rpc('admin_list_courier_monitoring_events')
   ]);
-  if(cr.error){byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';return;}
+  if(cr.error){const errHtml='<div class="notice">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';byId('adminCourierStartAssignments').innerHTML=errHtml;if(byId('adminCourierRoster'))byId('adminCourierRoster').innerHTML=errHtml;if(byId('adminCompanyCourierRoster'))byId('adminCompanyCourierRoster').innerHTML=errHtml;return;}
   couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];zoneGroups=zg?.data||[];monitoringEvents=me?.data||[];
+  const rosterHtml=c=>'<article class="item"><div><strong>'+escHtml(c.display_name||c.email||'مندوب')+'</strong><p class="muted">'+escHtml(c.email||'')+' · '+escHtml(c.phone||'بدون هاتف')+'</p><p class="muted">'+escHtml(c.organization_name||(c.courier_type==='free'?'مندوب معارف مستقل':'شركة توصيل'))+' · '+escHtml(c.current_city||'مدينة غير محددة')+'</p><p class="muted">الحالة: '+(c.courier_type==='free'?escHtml(c.approval_status||'غير محدد'):escHtml(c.company_status||'عضو فريق'))+' · '+(c.is_available?'متاح':'غير متاح')+' · مهام نشطة: '+Number(c.active_tasks||0)+' · آخر ظهور: '+(c.last_seen_at?new Date(c.last_seen_at).toLocaleString('ar-EG'):'لا يوجد تحديث')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+(c.courier_type==='free'?'free':'company')+'" data-user="'+escHtml(c.user_id)+'" data-org="'+escHtml(c.organization_id||'')+'">فتح ملف المندوب</button></article>';
+  if(byId('adminCompanyCourierRoster'))byId('adminCompanyCourierRoster').innerHTML=couriers.filter(c=>c.courier_type==='company').map(rosterHtml).join('')||'<div class="empty">لا يوجد مندوبو شركات مسجلون حتى الآن.</div>';
+  if(byId('adminCourierRoster'))byId('adminCourierRoster').innerHTML=couriers.filter(c=>c.courier_type==='free').map(rosterHtml).join('')||'<div class="empty">لا يوجد مندوبو معارف مستقلون مسجلون حتى الآن.</div>';
   byId('adminCourierStartUser').innerHTML='<option value="">اختر المندوب</option>'+couriers.map(c=>'<option value="'+escHtml([c.user_id,c.courier_type,c.organization_id||''].join('|'))+'">'+escHtml(c.display_name||c.email)+' · '+(c.courier_type==='company'?'مندوب شركة':'مندوب حر')+(c.organization_name?' · '+escHtml(c.organization_name):'')+'</option>').join('');
   byId('adminCourierInviteCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');
   byId('adminCourierZoneCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');fillCourierZoneMembers();renderZoneGroupList();
@@ -2515,6 +2519,29 @@ $('adminNotificationForm').addEventListener('submit',async e=>{
  }catch(err){result.textContent='لم يتم الإرسال: '+(err?.message||String(err));}
  finally{b.disabled=false;b.textContent='إرسال الإشعار';}
 });
+})();
+</script>
+<script>
+(()=>{'use strict';
+ const db=window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB;
+ const host=document.getElementById('adminFoodOrderList');
+ const button=document.getElementById('adminFoodOrderRefresh');
+ if(!db||!host)return;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const stage={confirmed:'استلم المطعم الطلب',preparing:'قيد التحضير',ready:'جاهز للاستلام'};
+ const refresh=async()=>{
+  host.innerHTML='<div class="empty">جارٍ تحميل طلبات المطاعم...</div>';if(button)button.disabled=true;
+  try{
+   const {data,error}=await db.rpc('admin_list_food_order_operations');if(error)throw error;
+   const rows=data||[];
+   host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.request_title||'طلب مطعم')+'</strong><p class="muted">'+esc(x.restaurant_name||'مطعم غير محدد')+' · '+esc(x.restaurant_city||'')+' · '+(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</p><p>حالة المطعم: <b>'+esc(stage[x.restaurant_stage]||x.restaurant_stage||'بانتظار الاستلام')+'</b> · حالة الطلب: '+esc(x.request_status||'')+' · إجمالي الطعام: '+Number(x.food_total||0).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+(x.delivery_request_id?'مهمة التوصيل: '+esc(x.delivery_request_id)+' · الحالة: '+esc(x.delivery_status||'غير محددة'):'لم تنشأ مهمة توصيل لهذا الطلب بعد')+'</p><p class="muted">'+(x.courier_name?'المندوب: '+esc(x.courier_name)+' · '+esc(x.courier_status||''):'لم يتم تعيين مندوب بعد')+'</p><small class="muted">رقم الطلب: '+esc(x.request_id)+'</small></div></article>').join('')||'<div class="empty">لا توجد طلبات مطاعم مسجلة حتى الآن.</div>';
+  }catch(e){host.innerHTML='<div class="notice">تعذر تحميل طلبات المطاعم: '+esc(e.message||String(e))+'</div>';}
+  finally{if(button)button.disabled=false;}
+ };
+ button?.addEventListener('click',refresh);
+ db.auth.getSession().then(({data})=>{if(data?.session?.user)refresh();else host.innerHTML='<div class="empty">سجّل الدخول بحساب إدارة المنصة لعرض طلبات المطاعم.</div>';});
+ db.auth.onAuthStateChange((event,session)=>{if(session?.user)refresh();});
+ setInterval(()=>{if(document.visibilityState==='visible')refresh();},45000);
 })();
 </script>
 </body></html>
