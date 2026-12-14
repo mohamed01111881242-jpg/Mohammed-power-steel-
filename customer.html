@@ -412,6 +412,31 @@ body.customer-section-mode .footer,body.customer-section-mode .market-bottom-nav
 .restaurant-cart-controls button{min-width:30px;min-height:30px;padding:2px 8px;border-radius:9px;background:#fff;color:#a51f1f;font-weight:900}
 .restaurant-cart-controls .restaurant-cart-remove{font-size:11px;min-width:0;padding:4px 8px;background:#7d1b20;color:#fff}
 @media(max-width:480px){.restaurant-cart-line{align-items:flex-start}.restaurant-cart-controls{gap:4px}.restaurant-cart-controls button{min-width:28px;min-height:28px;padding:1px 6px}}
+</style><style id="platform-mobile-accessibility-polish">
+:root{scroll-padding-top:82px}
+button,a,input,select,textarea{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #176b4a55;outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+img{max-width:100%}
+@media(max-width:760px){
+ .customer-content{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ .customer-section-shell{scroll-margin-top:72px}
+ .customer-session-tools button,.customer-session-tools a{min-height:40px}
+ .customer-sidebar.open{max-height:65vh;overflow:auto}
+}
+@media(max-width:480px){
+ .restaurant-directory-card{min-width:0}
+ .restaurant-directory-info h3{font-size:13px;line-height:1.45}
+ .restaurant-directory-info p{font-size:11px}
+ #restaurantCatalog .menu-item-buy input{min-height:40px;width:72px}
+ #restaurantCatalog .menu-item-buy button{min-height:42px;flex:1}
+ #restaurantCatalog .menu-choice-label select{min-height:40px;width:100%}
+ #restaurantCatalog .menu-addons label{display:flex;align-items:center;gap:6px;padding:6px 0}
+ #restaurantCatalog .menu-addons input{width:18px;height:18px;flex:0 0 18px}
+ #restaurantCatalog .restaurant-cart-bar{padding:12px}
+ #restaurantCatalog .restaurant-cart-lines{width:100%;display:grid;grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style><style>
 /* Maaref sector identities: restaurant / industry / mobility */
 #restaurantCatalog{--sector-primary:#d92f2f;--sector-accent:#f5c400;--sector-ink:#4b1717}
