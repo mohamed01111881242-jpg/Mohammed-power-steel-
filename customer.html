@@ -835,11 +835,28 @@ async function loadCustomerRequests(){
   const acceptedResult=await db.from('offers').select('request_id').in('request_id',ids).eq('status','accepted');
   if(acceptedResult.error)throw acceptedResult.error;
   const acceptedIds=new Set((acceptedResult.data||[]).map(x=>x.request_id));
+  const foodIds=requests.filter(x=>x.request_type==='food_order').map(x=>x.id);
+  let foodProgressById=new Map();
+  if(foodIds.length){
+   const progressResult=await db.rpc('list_customer_food_order_progress',{p_request_ids:foodIds.slice(0,100)});
+   if(!progressResult.error)foodProgressById=new Map((progressResult.data||[]).map(x=>[x.request_id,x]));
+  }
   host.innerHTML=requests.map(r=>{
    const canManage=r.status==='open'&&!acceptedIds.has(r.id);
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
    const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
-   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+controls+'</article>';
+   let foodProgressHtml='';
+   if(r.request_type==='food_order'&&r.status!=='cancelled'){
+    const progress=foodProgressById.get(r.id);
+    if(progress){
+     const stages=['confirmed','preparing','ready'],idx=stages.indexOf(progress.restaurant_status);
+     const labels=['تم قبول الطلب','قيد التحضير','جاهز للاستلام'];
+     foodProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#fff8e7;border:1px solid #efdfb1"><strong style="color:#9b252a">🍽️ متابعة طلب المطعم · '+esc(progress.restaurant_name)+'</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin:9px 0">'+labels.map((label,i)=>'<span style="padding:5px 9px;border-radius:20px;font-size:11px;background:'+(i<=idx?'#dff2e5':'#f1eee7')+';color:'+(i<=idx?'#176b4a':'#777')+';font-weight:700">'+(i<idx?'✓ ':'')+label+'</span>').join('')+'</div><p class="muted" style="margin:0">الوقت المتوقع للتجهيز: '+Number(progress.prep_minutes||20)+' دقيقة. '+(progress.kitchen_updated_at?'آخر تحديث: '+esc(new Date(progress.kitchen_updated_at).toLocaleString('ar-EG')):'')+'</p></div>';
+    }else{
+     foodProgressHtml='<div class="notice">🍽️ طلبك وصل إلى المطعم، وفي انتظار قبول المطعم للطلب.</div>';
+    }
+   }
+   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+controls+'</article>';
   }).join('');
   if(note)note.textContent='تم تحميل '+requests.length.toLocaleString('ar-EG')+' طلبات.';
  }catch(error){
@@ -1305,7 +1322,8 @@ $('#restaurantCartBar').addEventListener('click',e=>{
 });
 
 loadMarketplaceProducts();
-if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user)loadCustomerOffers();}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerReport();loadCustomerRequests();}}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();}).subscribe();}
+if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user){loadCustomerOffers();loadCustomerRequests();}}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerReport();loadCustomerRequests();}}).on('postgres_changes',{event:'*',schema:'public',table:'restaurant_order_operations'},()=>{if(user)loadCustomerRequests();}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();}).subscribe();}
+setInterval(()=>{if(user&&document.visibilityState==='visible')loadCustomerRequests();},45000);
 
 const maarefAiHistory=[];
 const maarefAiPanel=document.getElementById('maarefAiPanel');
