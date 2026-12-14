@@ -1214,7 +1214,7 @@ async function setFreeCourierAvailability(on){
  let pos={lat:null,lng:null};if(on){try{pos=await getLocation();}catch(e){alert('لا يمكن تفعيل التوفر دون السماح للموقع: '+e.message);return;}}
  const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null,p_location_permission:on?'granted':'disabled'});
  if(error){alert('تعذر تحديث التوفر: '+error.message);return;}
- if(on){const nativeResult=await startNativeCourierTracking('free','');if(nativeResult!=='web_only'&&nativeResult!=='started'){await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'disabled'});alert(nativeResult==='background_permission_required'?'يجب اختيار السماح بالموقع طوال الوقت من إعدادات التطبيق، ثم إعادة تفعيل التوفر.':'لم يبدأ تتبع الخلفية؛ تحقق من صلاحيات الموقع والإشعارات.');return;}}
+ if(on){const {error:dispatchError}=await db.rpc('dispatch_waiting_restaurant_food_orders');if(dispatchError)console.warn('Restaurant food-order dispatch check:',dispatchError.message);const nativeResult=await startNativeCourierTracking('free','');if(nativeResult!=='web_only'&&nativeResult!=='started'){await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'disabled'});alert(nativeResult==='background_permission_required'?'يجب اختيار السماح بالموقع طوال الوقت من إعدادات التطبيق، ثم إعادة تفعيل التوفر.':'لم يبدأ تتبع الخلفية؛ تحقق من صلاحيات الموقع والإشعارات.');return;}}
  else if(window.MaarefCourierNative)window.MaarefCourierNative.stopTracking();
  await loadFreeCourierWorkspace();
 }
@@ -1228,7 +1228,7 @@ document.addEventListener('click',async e=>{
 });
 async function platformCourierHeartbeat(){
  if(!user||!freeCourierProfile||freeCourierProfile.approval_status!=='approved'||!freeCourierProfile.is_available)return;
- try{const pos=await getLocation();const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null,p_location_permission:'granted'});if(error)throw error;}
+ try{const pos=await getLocation();const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null,p_location_permission:'granted'});if(error)throw error;const {error:dispatchError}=await db.rpc('dispatch_waiting_restaurant_food_orders');if(dispatchError)console.warn('Restaurant food-order dispatch check:',dispatchError.message);}
  catch(e){console.warn('Platform courier GPS heartbeat unavailable',e);const host=$('#freeCourierStatus');if(host)host.textContent='تنبيه: تعذر تحديث GPS مؤقتًا. حالة التوفر محفوظة، وسيظهر للمراقبة أن آخر موقع قديم حتى يعود التحديث.';}
 }
 
