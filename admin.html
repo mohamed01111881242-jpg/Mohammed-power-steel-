@@ -2542,10 +2542,7 @@ const $=id=>document.getElementById(id);
 const target=$('adminNotificationTarget'),sectorWrap=$('adminNotificationSectorWrap'),userWrap=$('adminNotificationUserWrap');
 if(!target||target.dataset.ready)return;target.dataset.ready='1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function updateTarget(){
- sectorWrap.style.display=target.value==='sector'?'flex':'none';
- userWrap.style.display=target.value==='user'?'flex':'none';
-}
+function updateTarget(){sectorWrap.style.display=target.value==='sector'?'flex':'none';userWrap.style.display=target.value==='user'?'flex':'none';}
 target.addEventListener('change',updateTarget);updateTarget();
 const sectorNames={customer:'العملاء',provider:'مقدمو الخدمات',restaurant:'المطاعم',courier:'المندوبون',delivery_company:'شركات التوصيل'};
 const targetNames={all:'كل المستخدمين',sector:'قطاع محدد',user:'مستخدم واحد'};
@@ -2555,7 +2552,56 @@ async function loadHistory(){
  const {data,error}=await db.rpc('admin_list_notification_batches');
  if(error){host.innerHTML='<div class="empty">تعذر تحميل السجل: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
- host.innerHTML=rows.map(x=>{const active=['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(String(x.courier_status||'').toLowerCase());const retry=x.restaurant_stage==='ready'&&x.delivery_request_id&&!active&&!['delivered','completed'].includes(String(x.delivery_status||'').toLowerCase());return '<article class="item"><div><strong>'+esc(x.request_title||'طلب مطعم')+'</strong><p class="muted">'+esc(x.restaurant_name||'مطعم غير محدد')+' · '+esc(x.restaurant_city||'')+' · '+(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</p><p>حالة المطعم: <b>'+esc(stage[x.restaurant_stage]||x.restaurant_stage||'بانتظار الاستلام')+'</b> · حالة الطلب: '+esc(x.request_status||'')+' · إجمالي الطعام: '+Number(x.food_total||0).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+(x.delivery_request_id?'مهمة التوصيل: '+esc(x.delivery_request_id)+' · الحالة: '+esc(x.delivery_status||'غير محددة'):'لم تنشأ مهمة توصيل لهذا الطلب بعد')+'</p><p class="muted">'+(x.courier_name?'المندوب: '+esc(x.courier_name)+' · '+esc(x.courier_status||''):'لم يتم تعيين مندوب بعد')+'</p><small class="muted">رقم الطلب: '+esc(x.request_id)+'</small><div class="mrf-order-controls">'+(retry?'<button type="button" data-admin-food-dispatch="'+esc(x.request_id)+'">إعادة البحث عن مندوب</button>':'')+'</div></div></article>';}).join()||'<div class="empty">لا توجد طلبات مطاعم مسجلة حتى الآن.</div>';
+ host.innerHTML=rows.map(x=>{const total=Number(x.recipient_count||0),read=Number(x.read_count||0),rate=total?Math.round(read*100/total):0;const audience=targetNames[x.target_type]||x.target_type;const sector=x.target_type==='sector'?' · '+(sectorNames[x.sector]||x.sector):'';return '<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+esc(x.title)+'</strong><span class="pill">'+esc(audience+sector)+'</span></div><p>'+esc(x.body)+'</p><p class="muted">'+new Date(x.created_at).toLocaleString('ar-EG')+' · '+total+' مستلم · قرأه '+read+' ('+rate+'%)</p><p class="muted">الهاتف: '+Number(x.push_sent||0)+' تم · '+Number(x.push_pending||0)+' قيد الإرسال · واتساب: '+Number(x.whatsapp_sent||0)+' تم · '+Number(x.whatsapp_pending||0)+' قيد الإرسال · '+Number(x.whatsapp_failed||0)+' فشل</p></article>';}).join('')||'<div class="empty">لا توجد إشعارات إدارية مرسلة حتى الآن.</div>';
+}
+$('adminNotificationHistoryRefresh').addEventListener('click',loadHistory);
+const page=$('notifications');
+if(page&&window.MutationObserver){new MutationObserver(()=>{if(page.classList.contains('active'))loadHistory();}).observe(page,{attributes:true,attributeFilter:['class']});}
+setInterval(()=>{if(page?.classList.contains('active')&&document.visibilityState==='visible')loadHistory();},30000);
+async function searchRecipients(){
+ const q=$('adminNotificationSearch').value.trim(),status=$('adminNotificationSearchStatus'),select=$('adminNotificationUser');
+ if(q.length<2){status.textContent='اكتب حرفين على الأقل.';return;}
+ status.textContent='جارٍ البحث...';select.innerHTML='<option value="">جارٍ البحث...</option>';
+ const {data,error}=await db.rpc('admin_search_notification_recipients',{p_query:q});
+ if(error){status.textContent='تعذر البحث: '+error.message;select.innerHTML='<option value="">تعذر تحميل النتائج</option>';return;}
+ const rows=data||[];
+ select.innerHTML='<option value="">اختر الحساب المطلوب</option>'+rows.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name)+' · '+esc(x.email||x.phone||'')+' · '+({customer:'عميل',provider:'مقدم خدمة',restaurant:'مطعم',courier:'مندوب',delivery_company:'شركة توصيل'}[x.account_type]||'مستخدم')+'</option>').join('');
+ status.textContent=rows.length?'تم العثور على '+rows.length+' حسابًا.':'لا توجد نتائج مطابقة.';
+}
+$('adminNotificationSearchBtn').addEventListener('click',searchRecipients);
+$('adminNotificationSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchRecipients();}});
+$('adminNotificationForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const b=$('adminNotificationSend'),result=$('adminNotificationResult');
+ const type=target.value,userId=$('adminNotificationUser').value;
+ if(type==='user'&&!userId){result.textContent='اختر الحساب الذي تريد إرسال الإشعار إليه.';return;}
+ const channels=['in_app'];if($('adminNotificationPush').checked)channels.push('push');if($('adminNotificationWhatsApp').checked)channels.push('whatsapp');
+ b.disabled=true;b.textContent='جارٍ تجهيز الإرسال...';result.textContent='جارٍ التحقق من الصلاحية وتجهيز قائمة المستلمين...';
+ try{
+  const {data,error}=await db.rpc('admin_send_platform_notification',{p_target_type:type,p_user_id:type==='user'?userId:null,p_sector:type==='sector'?$ ('adminNotificationSector').value:null,p_title:$('adminNotificationTitle').value.trim(),p_body:$('adminNotificationBody').value.trim(),p_target_path:$('adminNotificationPath').value.trim()||'/',p_channels:channels});
+  if(error)throw error;
+  const d=Array.isArray(data)?data[0]:data;
+  result.textContent='تم إنشاء '+Number(d?.notification_count||0)+' إشعار داخل حسابات '+Number(d?.recipient_count||0)+' مستلم. مهام إشعار الهاتف: '+Number(d?.push_jobs||0)+'، مهام واتساب الموافق عليه: '+Number(d?.whatsapp_jobs||0)+'.';
+  $('adminNotificationForm').reset();$('adminNotificationPath').value='/';updateTarget();loadHistory();
+ }catch(err){result.textContent='لم يتم الإرسال: '+(err?.message||String(err));}
+ finally{b.disabled=false;b.textContent='إرسال الإشعار';}
+});
+})();
+</script>
+<script id="adminFoodOrderControlScript">
+(()=>{'use strict';
+ const db=window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB;
+ const host=document.getElementById('adminFoodOrderList');
+ const button=document.getElementById('adminFoodOrderRefresh');
+ if(!db||!host)return;
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const stage={confirmed:'استلم المطعم الطلب',preparing:'قيد التحضير',ready:'جاهز للاستلام'};
+ const refresh=async()=>{
+  host.innerHTML='<div class="empty">جارٍ تحميل طلبات المطاعم...</div>';if(button)button.disabled=true;
+  try{
+   const {data,error}=await db.rpc('admin_list_food_order_operations');if(error)throw error;
+   const rows=data||[];
+   host.innerHTML=rows.map(x=>{const active=['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(String(x.courier_status||'').toLowerCase());const retry=x.restaurant_stage==='ready'&&x.delivery_request_id&&!active&&!['delivered','completed'].includes(String(x.delivery_status||'').toLowerCase());return '<article class="item"><div><strong>'+esc(x.request_title||'طلب مطعم')+'</strong><p class="muted">'+esc(x.restaurant_name||'مطعم غير محدد')+' · '+esc(x.restaurant_city||'')+' · '+(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</p><p>حالة المطعم: <b>'+esc(stage[x.restaurant_stage]||x.restaurant_stage||'بانتظار الاستلام')+'</b> · حالة الطلب: '+esc(x.request_status||'')+' · إجمالي الطعام: '+Number(x.food_total||0).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+(x.delivery_request_id?'مهمة التوصيل: '+esc(x.delivery_request_id)+' · الحالة: '+esc(x.delivery_status||'غير محددة'):'لم تنشأ مهمة توصيل لهذا الطلب بعد')+'</p><p class="muted">'+(x.courier_name?'المندوب: '+esc(x.courier_name)+' · '+esc(x.courier_status||''):'لم يتم تعيين مندوب بعد')+'</p><small class="muted">رقم الطلب: '+esc(x.request_id)+'</small><div class="mrf-order-controls">'+(retry?'<button type="button" data-admin-food-dispatch="'+esc(x.request_id)+'">إعادة البحث عن مندوب</button>':'')+'</div></div></article>';}).join('')||'<div class="empty">لا توجد طلبات مطاعم مسجلة حتى الآن.</div>';
   }catch(e){host.innerHTML='<div class="notice">تعذر تحميل طلبات المطاعم: '+esc(e.message||String(e))+'</div>';}
   finally{if(button)button.disabled=false;}
  };
