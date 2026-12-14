@@ -8,11 +8,27 @@
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#302522;background:#fffaf0;line-height:1.7}
 *{box-sizing:border-box}body{margin:0}.top{background:#3b2020;color:#fff;padding:18px 16px}.top a{color:#ffe28a;text-decoration:none;font-weight:700}.top h1{margin:8px 0 0;font-size:24px}.wrap{width:min(760px,calc(100% - 24px));margin:20px auto 50px}.card{background:#fff;border:1px solid #efdfb1;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 22px #563b1010}.muted{color:#77695d;font-size:14px}.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f3ead4}.line:last-child{border:0}.total{font-size:20px;font-weight:900;color:#b52229}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}input,textarea{width:100%;border:1px solid #e5d7b3;border-radius:11px;padding:12px;font:inherit;background:#fff}textarea{min-height:70px}button{border:0;border-radius:12px;padding:12px 16px;background:#c9252b;color:white;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#fff1bd;color:#614300;border:1px solid #ead99f}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{padding:12px;border-radius:12px;background:#fff8e6;color:#624a18;margin-top:12px;white-space:pre-wrap}.success{background:#eaf7ed;color:#17633c}.error{background:#fff0ed;color:#9b2929}.auth{display:grid;gap:12px}.auth .grid{grid-template-columns:1fr}.hint{background:#fff8e6;border:1px solid #f0dfad;padding:12px;border-radius:12px}#deliveryMap{height:330px;border:1px solid #e5d7b3;border-radius:14px;overflow:hidden;z-index:1}.map-actions{display:flex;gap:9px;flex-wrap:wrap}.map-actions button{flex:1}.map-link{display:inline-block;color:#9b2525;font-weight:700;margin-top:8px}.hidden{display:none!important}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin-top:12px}.card{padding:14px}}
+
+/* Checkout polish: clear hierarchy, thumb-friendly controls and resilient map sizing */
+.progress-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 18px}
+.progress-step{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #efdfb1;border-radius:12px;background:#fff;font-size:12px;color:#77695d}
+.progress-step b{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:#fff1bd;color:#7a5100}
+.progress-step.active{border-color:#d9ad36;background:#fffaf0;color:#4b3210;font-weight:800}
+.progress-step.active b{background:#c9252b;color:#fff}
+#cartLines .line{align-items:flex-start}
+#cartLines .line strong:last-child{white-space:nowrap;color:#a91f25}
+#deliveryMap{height:310px;border:1px solid #ead9a7;border-radius:14px;overflow:hidden;background:#f6f1e4;z-index:1}
+.field input:focus,.field textarea:focus{outline:2px solid #d7ad56;border-color:#c9252b}
+#confirmOrder{min-height:54px;font-size:16px;box-shadow:0 8px 18px #b5222925}
+#orderStatus:empty{display:none}
+@media(max-width:560px){.wrap{width:min(100% - 18px,760px);margin-top:12px}.card{padding:14px;border-radius:15px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.progress-steps{gap:5px}.progress-step{padding:8px 5px;gap:5px;font-size:10px;justify-content:center}.progress-step b{width:22px;height:22px;flex-basis:22px}.map-actions button{flex:1;min-width:0;padding:10px 8px;font-size:12px}#deliveryMap{height:260px}.top h1{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap" style="margin:0 auto"><a href="./customer.html?section=restaurant">← العودة للمطاعم</a><h1>إتمام طلب الوجبة</h1><div class="muted" style="color:#f1dfc9">راجع اختياراتك ثم أدخل بيانات الاستلام والتوصيل.</div></div></header>
 <main class="wrap">
+<nav class="progress-steps" aria-label="خطوات إتمام الطلب"><div class="progress-step active"><b>1</b><span>مراجعة السلة</span></div><div class="progress-step active"><b>2</b><span>عنوان التوصيل</span></div><div class="progress-step"><b>3</b><span>تأكيد الطلب</span></div></nav>
 <section class="card"><h2 id="restaurantTitle">طلبك من المطعم</h2><div id="cartLines"><p class="muted">جارٍ تحميل سلة الطعام...</p></div><div class="line total"><span>إجمالي الأصناف والإضافات</span><span id="cartTotal">—</span></div><p class="muted">رسوم التوصيل تُحدد منفصلة حسب خط السير، ولا تدخل في إجمالي الطعام.</p></section>
 <section class="card" id="authCard"><h2>حساب العميل</h2><p class="muted">سجّل الدخول لإتمام الطلب. لن تُحفظ بيانات الطلب أو بيانات التوصيل إلا عند الضغط على تأكيد الطلب.</p><div class="auth"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" minlength="8" autocomplete="current-password" required></div><div class="actions"><button id="signIn" type="button">دخول</button><button id="signUp" type="button" class="secondary">إنشاء حساب</button></div></div><div id="authStatus" class="status">أدخل بيانات حسابك للمتابعة.</div></section>
 <form class="card hidden" id="checkoutForm">
@@ -42,7 +58,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cartState=null,activeUser=null,submitting=false;
+let cartState=null,activeUser=null,submitting=false,orderCreatedId=null,orderFinalized=false;
 try{cartState=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');}catch(_){}
 function money(n){return Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';}
 function cartTotal(){return(cartState?.items||[]).reduce((n,x)=>n+Number(x.lineTotal||0),0);}
@@ -125,17 +141,19 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const details='المطعم: '+(cartState.restaurantName||'')+'\n'+itemDetails+'\nإجمالي الطعام والإضافات: '+total.toFixed(2)+' جنيه\nملاحظات العميل: '+$('orderNote').value.trim();
   const {data:created,error:insertError}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:'food_order',targeted_provider_organization_id:cartState.restaurantId,title:'طلب وجبة من '+(cartState.restaurantName||'مطعم'),details,city:cartState.restaurantCity||$('dropoffCity').value.trim(),budget_max:total,status:'open',is_public:true}).select('id').single();
   if(insertError)throw insertError;
+  orderCreatedId=created.id;orderFinalized=false;
   const lines=cartState.items.map(x=>({request_id:created.id,restaurant_organization_id:cartState.restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
   const {error:itemsError}=await db.from('restaurant_order_items').insert(lines);
   if(itemsError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ الأصناف: '+itemsError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
   const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_contact_name:$('contactName').value.trim(),p_contact_phone:phone,p_dropoff_address:fullDropoffAddress,p_dropoff_latitude:lat,p_dropoff_longitude:lng,p_dropoff_city:$('dropoffCity').value.trim()});
   if(handoffError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' وحفظ الأصناف، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
+  orderFinalized=true;
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
   $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+created.id+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
   setStatus($('orderStatus'),'تم تأكيد الطلب بنجاح.','success');
  }catch(err){setStatus($('orderStatus'),'لم يتم تأكيد الطلب: '+(err?.message||String(err))+' — بيانات السلة ما زالت محفوظة.','error');}
- finally{submitting=false;$('confirmOrder').disabled=false;$('confirmOrder').textContent='تأكيد الطلب وإرساله للمطعم';}
+ finally{submitting=false;if(orderCreatedId&&!orderFinalized){$('confirmOrder').disabled=true;$('confirmOrder').textContent='الطلب '+orderCreatedId+' مسجل ويحتاج مراجعة الدعم';setStatus($('orderStatus'),'تم تسجيل الطلب رقم '+orderCreatedId+' لكن لم تكتمل كل تفاصيله. أوقفنا إعادة الإرسال حتى لا يتكرر الطلب؛ تواصل مع الدعم واذكر رقم الطلب.','error');}else{$('confirmOrder').disabled=false;$('confirmOrder').textContent='تأكيد الطلب وإرساله للمطعم';}}
 });
 renderCart();refreshSession();
 </script>
