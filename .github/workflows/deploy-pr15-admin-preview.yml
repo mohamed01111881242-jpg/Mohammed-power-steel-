@@ -46,11 +46,11 @@ jobs:
           s = p.read_text(encoding="utf-8")
           if "<head>" not in s:
               raise SystemExit("admin.html has no head tag; refusing to publish")
-          s = s.replace("<head>", '<head>\\n<base href="../">', 1)
+          s = s.replace("<head>", '<head>\n<base href="../">', 1)
           p.write_text(s, encoding="utf-8")
           PY
-          printf '%s\\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/customer.html">' > _site/customer-preview.html
-          printf '%s\\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/bus.html">' > _site/bus-preview.html
+          printf '%s\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/customer.html">' > _site/customer-preview.html
+          printf '%s\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/bus.html">' > _site/bus-preview.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
