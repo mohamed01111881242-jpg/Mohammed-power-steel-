@@ -841,6 +841,12 @@ async function loadCustomerRequests(){
    const progressResult=await db.rpc('list_customer_food_order_progress',{p_request_ids:foodIds.slice(0,100)});
    if(!progressResult.error)foodProgressById=new Map((progressResult.data||[]).map(x=>[x.request_id,x]));
   }
+  let restaurantReviewsByRequest=new Map();
+  const completedFoodIds=requests.filter(x=>x.request_type==='food_order'&&x.status==='completed').map(x=>x.id);
+  if(completedFoodIds.length){
+   const reviewsResult=await db.from('provider_reviews').select('request_id,rating,review_text,moderation_status').in('request_id',completedFoodIds.slice(0,100)).eq('reviewer_user_id',user.id);
+   if(!reviewsResult.error)restaurantReviewsByRequest=new Map((reviewsResult.data||[]).map(x=>[x.request_id,x]));
+  }
   host.innerHTML=requests.map(r=>{
    const canManage=r.status==='open'&&!acceptedIds.has(r.id);
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
@@ -856,7 +862,16 @@ async function loadCustomerRequests(){
      foodProgressHtml='<div class="notice">🍽️ طلبك وصل إلى المطعم، وفي انتظار قبول المطعم للطلب.</div>';
     }
    }
-   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+controls+'</article>';
+   let restaurantReviewHtml='';
+   if(r.request_type==='food_order'&&r.status==='completed'){
+    const progress=foodProgressById.get(r.id),review=restaurantReviewsByRequest.get(r.id);
+    if(review){
+     restaurantReviewHtml='<div class="notice">⭐ تم إرسال تقييمك للمطعم: '+Number(review.rating)+'/5 · '+(review.moderation_status==='approved'?'تم اعتماده':'قيد المراجعة قبل النشر')+'</div>';
+    }else if(progress){
+     restaurantReviewHtml='<form data-restaurant-review-form="'+esc(r.id)+'" data-restaurant-org="'+esc(progress.restaurant_organization_id)+'" style="margin-top:12px;padding:13px;border:1px solid #ead9a5;border-radius:12px;background:#fffaf0"><strong>⭐ قيّم تجربتك مع '+esc(progress.restaurant_name)+'</strong><div class="grid" style="margin-top:9px"><label class="field">تقييمك<select name="rating" required><option value="">اختار التقييم</option><option value="5">5 - ممتاز</option><option value="4">4 - جيد جدًا</option><option value="3">3 - جيد</option><option value="2">2 - مقبول</option><option value="1">1 - سيئ</option></select></label><label class="field">تعليقك<textarea name="review_text" maxlength="1200" placeholder="شاركنا رأيك في جودة الطعام والتجربة"></textarea></label></div><button type="submit">إرسال التقييم</button></form>';
+    }
+   }
+   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+restaurantReviewHtml+controls+'</article>';
   }).join('');
   if(note)note.textContent='تم تحميل '+requests.length.toLocaleString('ar-EG')+' طلبات.';
  }catch(error){
@@ -864,6 +879,17 @@ async function loadCustomerRequests(){
   if(note)note.textContent='';
  }
 }
+$('#customerRequestList').addEventListener('submit',async function(event){
+ const form=event.target.closest('[data-restaurant-review-form]');if(!form)return;event.preventDefault();
+ if(!user){alert('سجّل الدخول لإرسال تقييمك.');return;}
+ const button=form.querySelector('button[type="submit"]'),data=new FormData(form),rating=Number(data.get('rating')),reviewText=String(data.get('review_text')||'').trim();
+ if(!Number.isInteger(rating)||rating<1||rating>5){alert('اختار تقييمًا من نجمة إلى خمس نجوم.');return;}
+ button.disabled=true;button.textContent='جارٍ إرسال التقييم...';
+ const {error}=await db.from('provider_reviews').insert({request_id:form.dataset.restaurantReviewForm,provider_organization_id:form.dataset.restaurantOrg,reviewer_user_id:user.id,rating,review_text:reviewText,is_approved:false,moderation_status:'pending'});
+ if(error){alert('تعذر إرسال التقييم: '+error.message);button.disabled=false;button.textContent='إرسال التقييم';return;}
+ alert('شكرًا لك. تم إرسال تقييمك وهو الآن قيد مراجعة معارف قبل نشره.');
+ await loadCustomerRequests();
+});
 $('#customerRequestList').addEventListener('click',async function(event){
  const cancel=event.target.closest('[data-customer-request-cancel]');
  const edit=event.target.closest('[data-customer-request-edit]');
