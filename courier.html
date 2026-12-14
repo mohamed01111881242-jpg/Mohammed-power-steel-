@@ -273,6 +273,130 @@ button{background:#1769aa}
 .courier-sidebar a:hover,.courier-sidebar a:focus-visible{background:#236ca9}
 .courier-nav-group[open] summary{color:#c9e4ff}
 </style>
+
+<style id="courier-premium-ops-ui">
+/* Premium live dispatch surface — presentation only */
+:root{
+ --ops-ink:#14271f;--ops-muted:#718078;--ops-line:#dce7e0;
+ --ops-green:#176b4a;--ops-deep:#102f24;--ops-gold:#d8b66b;
+ --ops-shadow:0 18px 46px rgba(13,39,28,.10)
+}
+#courierOperations{gap:16px!important}
+#courierOperations>.courier-command{
+ border:1px solid rgba(255,255,255,.13);
+ border-radius:22px!important;
+ background:
+  radial-gradient(circle at 8% 8%,rgba(216,182,107,.22),transparent 26%),
+  linear-gradient(118deg,#0b2119 0%,#123d2b 55%,#1d6545 100%)!important;
+ box-shadow:0 20px 48px rgba(12,42,28,.19)!important;
+ padding:20px 22px!important
+}
+.courier-command-top span{font-size:10px!important;letter-spacing:2px!important;color:#e4c987!important}
+.courier-command-top h2{font-size:clamp(21px,2.4vw,28px)!important;letter-spacing:-.5px}
+.courier-command-state{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.23)!important;padding:8px 13px!important}
+.courier-command-grid{gap:10px!important;margin-top:15px!important}
+.courier-command-grid article{background:rgba(255,255,255,.09)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:14px!important;padding:13px!important;backdrop-filter:blur(8px)}
+.courier-command-grid article small{color:#c5d9cd!important;font-size:11px!important}
+.courier-command-grid article strong{font-size:clamp(13px,1.5vw,17px)!important;font-weight:800}
+.courier-command-actions button{border-radius:11px!important;min-height:42px}
+#courierMapPanel.courier-map-first{
+ background:linear-gradient(150deg,#fff 0%,#fbfdfb 100%)!important;
+ border:1px solid var(--ops-line)!important;border-radius:22px!important;
+ padding:13px!important;box-shadow:var(--ops-shadow)!important
+}
+.courier-map-head{padding:5px 5px 13px!important;align-items:center!important}
+.courier-map-head h3{font-size:18px!important;font-weight:900!important;color:var(--ops-ink)}
+.courier-map-head small{display:block;max-width:620px;line-height:1.7;margin-top:3px;color:var(--ops-muted)!important}
+.courier-map-head .actions{margin:0!important;gap:8px!important}
+.courier-map-head button{border-radius:11px!important;min-height:40px!important}
+#courierPrimaryMap{
+ height:clamp(390px,61vh,720px)!important;min-height:360px!important;
+ border:1px solid #d4e0d8!important;border-radius:17px!important;
+ overflow:hidden;background:#e8eee9!important;
+ box-shadow:inset 0 1px 4px rgba(10,35,23,.08)
+}
+#courierPrimaryMap .leaflet-control-zoom{
+ border:1px solid #d8e3dc!important;border-radius:11px!important;overflow:hidden;
+ box-shadow:0 5px 18px rgba(18,48,33,.13)!important
+}
+#courierPrimaryMap .leaflet-control-zoom a{
+ color:#173d2c!important;background:rgba(255,255,255,.96)!important;
+ border:0!important;width:34px!important;height:34px!important;line-height:34px!important
+}
+#courierPrimaryMap .leaflet-control-attribution{
+ background:rgba(255,255,255,.86)!important;border-radius:7px 0 0 0;
+ font-size:9px!important
+}
+.courier-route-summary{
+ display:flex!important;gap:8px!important;flex-wrap:wrap!important;
+ padding:13px 3px 5px!important
+}
+.courier-route-summary span,.courier-route-summary a{
+ display:inline-flex!important;align-items:center!important;gap:7px!important;
+ min-height:38px;padding:8px 13px!important;border:1px solid #e0e9e3!important;
+ border-radius:11px!important;background:#f7faf8!important;
+ color:#244a37!important;font-size:12px!important;font-weight:800!important;
+ text-decoration:none!important
+}
+.courier-route-summary a{
+ background:#176b4a!important;color:#fff!important;border-color:#176b4a!important;
+ box-shadow:0 5px 13px rgba(23,107,74,.17)
+}
+.courier-route-summary a:hover{background:#105438!important}
+#courierRouteSteps{
+ margin-top:10px!important;padding:14px 16px!important;
+ border:1px solid #e0e9e3!important;border-radius:15px!important;
+ background:linear-gradient(135deg,#f8fbf9,#fff)!important;color:var(--ops-ink)
+}
+#courierRouteSteps>strong{display:block;font-size:14px;margin-bottom:7px}
+#courierRouteSteps ol{padding-inline-start:24px!important;margin:7px 0 0!important}
+#courierRouteSteps li{padding:7px 3px!important;border-bottom:1px solid #edf2ee;font-size:13px}
+#courierRouteSteps li:last-child{border:0}
+#courierOfflineQueueStatus,#courierGeoMonitorNotice{
+ border-radius:12px!important;padding:11px 14px!important;margin:10px 0 0!important
+}
+#courierOperations .courier-sidebar{
+ border:1px solid rgba(255,255,255,.09)!important;border-radius:18px!important;
+ background:linear-gradient(180deg,#102f24,#0b241b)!important;
+ box-shadow:0 16px 38px rgba(12,39,27,.16)!important;padding:14px!important
+}
+#courierOperations .courier-sidebar>strong{
+ font-size:14px!important;letter-spacing:.2px;padding:9px 10px 13px!important
+}
+#courierOperations .courier-nav-group{
+ border:1px solid rgba(255,255,255,.10)!important;border-radius:12px!important;
+ background:rgba(255,255,255,.045)!important
+}
+#courierOperations .courier-nav-group summary{font-size:12px!important;padding:11px 9px!important}
+#courierOperations .courier-nav-group a{border-radius:8px!important;margin:2px 0!important}
+#courierOperations .courier-nav-group a:hover{background:rgba(255,255,255,.12)!important}
+#courierOperations .courier-sections>section.card{
+ border:1px solid var(--ops-line)!important;border-radius:17px!important;
+ box-shadow:0 10px 28px rgba(13,39,28,.055)!important
+}
+#courierOperations .courier-sections>section.card>h3{font-size:18px!important;font-weight:900;color:var(--ops-ink)}
+#courierLiveConnectionBar{
+ border-radius:15px!important;border:1px solid #dce7e0!important;
+ box-shadow:0 12px 32px rgba(13,39,28,.16)!important
+}
+@media(max-width:760px){
+ #courierOperations>.courier-command{padding:15px!important;border-radius:17px!important}
+ .courier-command-grid{gap:7px!important}
+ .courier-command-grid article{padding:10px!important}
+ #courierMapPanel.courier-map-first{padding:8px!important;border-radius:17px!important}
+ .courier-map-head{align-items:flex-start!important;flex-direction:column!important}
+ .courier-map-head .actions{width:100%;display:grid!important;grid-template-columns:1fr 1fr}
+ .courier-map-head .actions button{width:100%}
+ #courierPrimaryMap{height:54vh!important;min-height:330px!important;border-radius:13px!important}
+ .courier-route-summary span,.courier-route-summary a{flex:1 1 calc(50% - 8px);justify-content:center;font-size:11px!important}
+ #courierRouteSteps{padding:11px!important}
+ #courierOperations .courier-sidebar{border-radius:0 0 0 18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #courierOperations *{scroll-behavior:auto!important;transition:none!important}
+}
+</style>
+
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
