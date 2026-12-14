@@ -805,9 +805,10 @@ async function loadLiveOperationsMonitor(){
    const deliveryDone=['delivered','completed'].includes(String(o.delivery_status||'').toLowerCase());
    const deliveryStart=o.delivery_started_at;
    const readyAt=o.restaurant_ready_at;
-   const noDispatchProblem=prepDone&&!o.delivery_request_id&&readyAt&&elapsed(readyAt)>3*60000;
+   const dispatchFailed=['declined','no_response','expired','failed'].includes(String(o.courier_status||'').toLowerCase());
+   const noDispatchProblem=prepDone&&((!o.delivery_request_id&&readyAt&&elapsed(readyAt)>3*60000)||dispatchFailed);
    const deliveryStartLabel=deliveryStart|| (noDispatchProblem?readyAt:null);
-   const deliveryLabel=noDispatchProblem?'بدء التوصيل — لم تُنشأ مهمة للمندوب':'رحلة التوصيل حتى العميل';
+   const deliveryLabel=dispatchFailed?'التوصيل متعطل — عرض المندوب رُفض أو انتهت مهلته':noDispatchProblem?'بدء التوصيل — لم تُنشأ مهمة للمندوب':'رحلة التوصيل حتى العميل';
    const prep=bar('تجهيز المطعم',o.restaurant_stage_started_at,prepLimit,prepDone,prepProblem);
    const delivery=bar(deliveryLabel,deliveryStartLabel,deliveryLimit,deliveryDone,noDispatchProblem);
    const currentStage=prepDone?'المطعم جهّز الطلب':(o.restaurant_stage||'بانتظار تأكيد المطعم');
