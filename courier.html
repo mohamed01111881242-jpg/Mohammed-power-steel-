@@ -368,6 +368,7 @@ button{background:#1769aa}
  <div id="courierPrimaryMap" aria-label="خريطة المندوب والطلبات"></div>
  <div class="courier-route-summary" id="courierPrimaryRouteInfo"><span>📍 جارٍ تحديد موقعك...</span></div>
  <div id="courierOfflineQueueStatus" class="notice" aria-live="polite" hidden></div>
+ <div id="courierGeoMonitorNotice" class="notice hidden" role="status" aria-live="polite"></div>
  <div id="courierRouteSteps" class="courier-route-steps" aria-live="polite"></div>
 </section>
 <button type="button" class="courier-sidebar-toggle" id="courierMenuToggle" aria-label="فتح القائمة">☰ القائمة</button><aside class="courier-sidebar" id="courierSidebar" aria-label="قائمة المندوب">
@@ -1092,7 +1093,7 @@ document.addEventListener('click',async e=>{
 async function platformCourierHeartbeat(){
  if(!user||!freeCourierProfile||freeCourierProfile.approval_status!=='approved'||!freeCourierProfile.is_available)return;
  try{const pos=await getLocation();const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null,p_location_permission:'granted'});if(error)throw error;}
- catch(e){await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'denied'});$('#freeCourierStatus').textContent='تنبيه: تعذر تحديث الموقع؛ تم إيقاف استقبال المهام الجديدة. افتح إعدادات الموقع واسمح بالوصول.';await loadFreeCourierWorkspace();}
+ catch(e){console.warn('Platform courier GPS heartbeat unavailable',e);const host=$('#freeCourierStatus');if(host)host.textContent='تنبيه: تعذر تحديث GPS مؤقتًا. حالة التوفر محفوظة، وسيظهر للمراقبة أن آخر موقع قديم حتى يعود التحديث.';}
 }
 
 async function requestCourierPasswordReset(){
@@ -1155,8 +1156,23 @@ async function courierHeartbeat(){
   if(companyOpen.error||shiftOpen.error||leaveResult.error||!companyOpen.data||!shiftOpen.data||onLeave){await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;$('#availabilityText').textContent='غير متاح';updateCourierCommandHub();return;}
   const pos=await getLocation();
   await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
- }catch(e){console.warn('Courier location heartbeat unavailable',e);await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;locationStatus='تعذر تحديث موقعك؛ أعد السماح للموقع ثم فعّل التوفر';$('#availabilityText').textContent='غير متاح';updateCourierCommandHub();}
+ }catch(e){console.warn('Courier location heartbeat unavailable',e);locationStatus='تعذر تحديث GPS مؤقتًا؛ التوفر محفوظ وآخر موقع سيظهر للإدارة باعتباره قديمًا حتى يعود الاتصال.';const state=$('#availabilityText');if(state)state.textContent='الموقع متوقف مؤقتًا — التوفر محفوظ';updateCourierCommandHub();}
 }
+async function refreshCourierGeoMonitorNotice(){
+ const host=$('#courierGeoMonitorNotice');if(!host)return;
+ if(!user){host.classList.add('hidden');return;}
+ if(!navigator.onLine){host.classList.remove('hidden');host.style.background='#fff8e8';host.style.borderColor='#f0d28a';host.textContent='الاتصال بالإنترنت منقطع — آخر موقع محفوظ، وسيُستأنف التحديث عند عودة الاتصال.';return;}
+ try{
+  const {data,error}=await db.rpc('get_my_courier_geo_status');if(error)throw error;
+  const events=Array.isArray(data)?data:[];
+  if(!events.length){host.classList.add('hidden');return;}
+  const urgent=events.some(x=>x.event_type==='zone_exit'||x.severity==='critical');
+  host.classList.remove('hidden');host.style.background=urgent?'#fff0ee':'#fff8e8';host.style.borderColor=urgent?'#efb2aa':'#f0d28a';
+  host.textContent=events.map(x=>x.event_type==='zone_exit'?'تحذير نطاق التشغيل: '+(x.details||'أنت خارج نطاق العمل المحدد.'):('تنبيه اتصال GPS: '+(x.details||'آخر تحديث للموقع قديم.'))).join(' • ');
+ }catch(e){console.warn('Courier monitoring status unavailable',e);}
+}
+window.addEventListener('online',refreshCourierGeoMonitorNotice);
+window.addEventListener('offline',refreshCourierGeoMonitorNotice);
 function statusAction(a){
  if(a==='accepted')return ['heading_to_pickup','توجه إلى نقطة الاستلام'];
  if(a==='heading_to_pickup')return ['picked_up','تأكيد استلام الطرد'];
@@ -1469,7 +1485,9 @@ setInterval(()=>{if(user&&!orgs.length&&!$('#workspace').classList.contains('hid
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
 setInterval(()=>{if(user&&!$('#workspace').classList.contains('hidden'))updateCourierPrimaryMap();},20000);
 setInterval(courierHeartbeat,60000);
+ setInterval(()=>{if(user)refreshCourierGeoMonitorNotice();},30000);
  setInterval(platformCourierHeartbeat,45000);
+ setTimeout(refreshCourierGeoMonitorNotice,2500);
  setInterval(()=>{if(user&&!$('#freeCourierControls').classList.contains('hidden'))loadFreeCourierTasks();},10000);
 </script><script>
 (()=>{'use strict';
