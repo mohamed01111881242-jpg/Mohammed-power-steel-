@@ -1945,7 +1945,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
  const byId=id=>document.getElementById(id);
  const panel=byId('adminCourierWorkspace');
  const adminDb=window.MAAREF_ADMIN_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
- let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],zoneGroups=[],liveMap=null,liveMapLayer=null,leafletPromise=null,zoneMap=null,zoneMapLayer=null,zoneDraftPoints=[],zoneDrawing=false;
+ let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],zoneGroups=[],monitoringEvents=[],liveMap=null,liveMapLayer=null,leafletPromise=null,zoneMap=null,zoneMapLayer=null,zoneDraftPoints=[],zoneDrawing=false;
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function parseCourier(v){const [user_id,courier_type,organization_id]=String(v||'').split('|');return {user_id,courier_type,source:courier_type==='free'?'platform':courier_type,organization_id:organization_id||null};}
 
@@ -1978,7 +1978,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
    const bounds=[];
    livePoints.forEach(p=>{
     const lat=Number(p.latitude),lng=Number(p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
-    const color=Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
+    const watch=monitoringEvents.find(e=>e.user_id===p.user_id&&!e.resolved_at);const color=watch?.event_type==='zone_exit'||watch?.severity==='critical'?'#dc2626':watch?.severity==='warning'?'#d97706':Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
     const marker=L.circleMarker([lat,lng],{radius:9,color,fillColor:color,fillOpacity:.88,weight:2});
     marker.bindPopup('<strong>'+escHtml(p.display_name||p.email)+'</strong><br>'+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0)+'<br>'+escHtml(p.current_city||'')+'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+lat+','+lng+'">فتح الموقع في خرائط Google</a>');
     marker.addTo(liveMapLayer);bounds.push([lat,lng]);
@@ -1996,6 +1996,25 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
    if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi||1e-12)+xi))inside=!inside;
   }return inside;
  }
+ function renderCourierGeoMonitoring(){
+  const watchHost=byId('adminCourierWatchAlerts');if(!watchHost)return;
+  let host=byId('adminCourierGeoAlerts');
+  if(!host){host=document.createElement('div');host.id='adminCourierGeoAlerts';host.className='exec-panel';host.style.marginTop='12px';host.innerHTML='<div class="section-head"><h4>تنبيهات الموقع والنطاق</h4><span class="muted">تحديث كل 30 ثانية</span></div><div id="adminCourierGeoAlertList" class="list"></div>';watchHost.insertAdjacentElement('afterend',host);}
+  const list=byId('adminCourierGeoAlertList'),active=monitoringEvents.filter(e=>!e.resolved_at);
+  list.innerHTML=active.map(e=>{
+   const c=couriers.find(x=>x.user_id===e.user_id&&(e.courier_source==='platform'?x.courier_type==='free':x.courier_type==='company'&&(!e.organization_id||x.organization_id===e.organization_id)));
+   const name=c?.display_name||c?.email||'مندوب',zone=e.event_type==='zone_exit',critical=e.severity==='critical';
+   const color=critical?'#dc2626':'#d97706',when=e.last_seen_at?new Date(e.last_seen_at).toLocaleString('ar-EG'):'غير معروف';
+   const map=Number.isFinite(Number(e.last_latitude))&&Number.isFinite(Number(e.last_longitude))?'<a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+Number(e.last_latitude)+','+Number(e.last_longitude)+'">عرض آخر موقع</a>':'';
+   return '<article class="item" style="border-right:4px solid '+color+'"><div><strong>'+escHtml(name)+'</strong><p class="muted">'+(zone?'خروج من نطاق التشغيل':'فقد/تأخر اتصال الموقع')+' · '+(critical?'حرج':'تحذير')+'</p><p>'+escHtml(e.details||'')+'</p><p class="muted">آخر تحديث: '+escHtml(when)+' · بدأ: '+escHtml(new Date(e.started_at).toLocaleString('ar-EG'))+'</p>'+map+'</div><button type="button" class="btn-light" data-courier-detail="'+(e.courier_source==='platform'?'free':'company')+'" data-user="'+escHtml(e.user_id)+'" data-org="'+escHtml(e.organization_id||'')+'">ملف المندوب</button></article>';
+  }).join('')||'<div class="empty">لا توجد تنبيهات موقع أو خروج من النطاق مفتوحة الآن.</div>';
+  let history=byId('adminCourierGeoHistory');
+  if(!history){history=document.createElement('div');history.id='adminCourierGeoHistory';history.className='exec-panel';history.style.marginTop='12px';history.innerHTML='<div class="section-head"><h4>سجل أحداث الرقابة</h4><span class="muted">آخر 24 ساعة</span></div><div id="adminCourierGeoHistoryList" class="list"></div>';host.insertAdjacentElement('afterend',history);}
+  byId('adminCourierGeoHistoryList').innerHTML=monitoringEvents.slice(0,60).map(e=>{
+   const c=couriers.find(x=>x.user_id===e.user_id&&(e.courier_source==='platform'?x.courier_type==='free':x.courier_type==='company'&&(!e.organization_id||x.organization_id===e.organization_id)));
+   return '<article class="item"><div><strong>'+escHtml(c?.display_name||c?.email||'مندوب')+'</strong><p class="muted">'+(e.event_type==='zone_exit'?'خروج من النطاق':'انقطاع/تأخر الموقع')+' · '+(e.resolved_at?'تم الإغلاق':'مفتوح')+' · '+escHtml(new Date(e.started_at).toLocaleString('ar-EG'))+'</p><p class="muted">'+escHtml(e.details||'')+'</p></div></article>';
+  }).join('')||'<div class="empty">لا توجد أحداث مسجلة بعد.</div>';
+ }
  function renderZoneGroupList(){
   const sel=byId('adminCourierZoneGroupSelect'),list=byId('adminCourierZoneList'),old=sel?.value;
   if(sel){sel.innerHTML='<option value="">اختر مجموعة</option>'+zoneGroups.map(g=>'<option value="'+escHtml(g.group_id)+'">'+escHtml(g.group_name)+' · '+Number(g.member_count||0)+' مندوب · '+(g.zones||[]).filter(z=>z.is_active).length+' نطاق نشط</option>').join('');if(zoneGroups.some(g=>g.group_id===old))sel.value=old;}
@@ -2011,7 +2030,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
   const ids=new Set((group.members||[]).map(m=>m.user_id));
   livePoints.filter(p=>ids.has(p.user_id)).forEach(p=>{
    const lat=Number(p.latitude),lng=Number(p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
-   const color=Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
+   const watch=monitoringEvents.find(e=>e.user_id===p.user_id&&!e.resolved_at);const color=watch?.event_type==='zone_exit'||watch?.severity==='critical'?'#dc2626':watch?.severity==='warning'?'#d97706':Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
    L.circleMarker([lat,lng],{radius:7,color,fillColor:color,fillOpacity:.95,weight:2})
     .bindPopup('<strong>'+escHtml(p.display_name||p.email)+'</strong><br>'+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0))
     .addTo(zoneMapLayer);
@@ -2050,16 +2069,17 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
 
  async function loadAdminCourierStartTools(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
-  const [cr,co,as,mp,ra,zg]=await Promise.all([
+  const [cr,co,as,mp,ra,zg,me]=await Promise.all([
    adminDb.rpc('admin_list_all_couriers'),
    adminDb.rpc('admin_list_delivery_companies_for_courier_setup'),
    adminDb.rpc('admin_list_courier_start_assignments'),
    adminDb.rpc('admin_list_courier_live_map_points'),
    adminDb.rpc('admin_list_courier_reliability_alerts'),
-   adminDb.rpc('admin_list_courier_zone_groups')
+   adminDb.rpc('admin_list_courier_zone_groups'),
+   adminDb.rpc('admin_list_courier_monitoring_events')
   ]);
   if(cr.error){byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';return;}
-  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];zoneGroups=zg?.data||[];
+  couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];zoneGroups=zg?.data||[];monitoringEvents=me?.data||[];
   byId('adminCourierStartUser').innerHTML='<option value="">اختر المندوب</option>'+couriers.map(c=>'<option value="'+escHtml([c.user_id,c.courier_type,c.organization_id||''].join('|'))+'">'+escHtml(c.display_name||c.email)+' · '+(c.courier_type==='company'?'مندوب شركة':'مندوب حر')+(c.organization_name?' · '+escHtml(c.organization_name):'')+'</option>').join('');
   byId('adminCourierInviteCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');
   byId('adminCourierZoneCompany').innerHTML='<option value="">اختر الشركة</option>'+companies.map(c=>'<option value="'+escHtml(c.organization_id)+'">'+escHtml(c.organization_name)+'</option>').join('');fillCourierZoneMembers();renderZoneGroupList();
@@ -2101,7 +2121,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
   });
   byId('adminCourierWatchAlerts').innerHTML=alerts.map(x=>'<article class="item"><div><strong>'+escHtml(x.name)+'</strong><p class="muted">'+escHtml(x.reason)+(x.time?' · بداية الوردية '+escHtml(String(x.time).slice(0,5)):'')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+escHtml(x.type)+'" data-user="'+escHtml(x.user)+'" data-org="'+escHtml(x.org||'')+'">فتح ملف المندوب</button></article>').join('')||'<div class="empty">لا توجد حالات تحتاج تدخلًا الآن.</div>';
   byId('adminCourierStartAssignments').innerHTML=assignments.map(a=>'<article class="item"><div><strong>'+escHtml(a.courier_name||a.courier_email)+'</strong><p class="muted">'+escHtml(a.place_label)+' · '+(a.courier_source==='company'?'شركة: '+escHtml(a.organization_name||''):'معارف حر')+'</p><p class="muted">الموعد '+String(a.start_time||'').slice(0,5)+' · النطاق '+a.radius_m+' متر · من '+a.active_from+' إلى '+a.active_until+'</p><p class="muted">'+(a.today_checked_in?'✅ تم تسجيل الحضور اليوم'+(a.last_checkin_at?' · '+new Date(a.last_checkin_at).toLocaleTimeString('ar-EG'):''):'⏳ لم يسجل الحضور اليوم')+' · '+(a.is_active?'تكليف نشط':'تكليف متوقف')+'</p></div><button type="button" class="btn-light" data-courier-start-renew="'+escHtml(a.user_id)+'">تجديد / تعديل الأسبوع</button></article>').join('')||'<div class="empty">لا توجد تكليفات أسبوعية حتى الآن.</div>';
-  renderCourierLiveMap();
+  renderCourierLiveMap();renderCourierGeoMonitoring();
   if(as.error)byId('adminCourierStartAssignments').innerHTML='<div class="empty">تعذر تحميل التكليفات: '+escHtml(as.error.message)+'</div>';
  }
 
@@ -2192,8 +2212,9 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
  });
  async function refreshCourierLiveMapOnly(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
-  const {data,error}=await adminDb.rpc('admin_list_courier_live_map_points');
-  if(!error){livePoints=data||[];renderCourierLiveMap();renderZoneGroupList();redrawCourierZoneDraft();}
+  const [{data,error},{data:events,error:monitorError}]=await Promise.all([adminDb.rpc('admin_list_courier_live_map_points'),adminDb.rpc('admin_list_courier_monitoring_events')]);
+  if(!error)livePoints=data||[];if(!monitorError)monitoringEvents=events||[];
+  if(!error||!monitorError){renderCourierLiveMap();renderZoneGroupList();redrawCourierZoneDraft();renderCourierGeoMonitoring();}
  }
  setInterval(refreshCourierLiveMapOnly,30000);
  byId('adminCourierStartRefresh')?.addEventListener('click',loadAdminCourierStartTools);
