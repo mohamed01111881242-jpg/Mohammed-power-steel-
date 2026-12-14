@@ -1375,6 +1375,7 @@ async function updateCourierPrimaryMap(force){
   }catch(mapError){console.warn('Courier base map unavailable',mapError);}
   host.innerHTML=here?'<span>📍 موقعك محدد</span><span>تعذر تحميل بيانات المهمة: '+esc(e.message)+'</span>':'<span>🗺️ الخريطة جاهزة — القاهرة الكبرى</span><span>فعّل إذن الموقع من زر «موقعي الآن» لتحديد مكانك والمسارات.</span>';
   document.getElementById('courierPrimaryMapCaption').textContent=here?'تعذر تحميل مسار المهمة؛ نعرض موقعك الحالي دون بيانات قديمة.':'الخريطة لا تحتاج إذن الموقع لعرضها. اسمح بالموقع لتظهر نقطة مندوبك والمسار.';
+  startCourierMapWatch();
  }
 }
 // Menu toggle is registered once in the navigation controller below.
