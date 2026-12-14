@@ -112,8 +112,8 @@ $('checkoutForm').addEventListener('submit',async e=>{
  e.preventDefault();if(submitting)return;
  if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length){setStatus($('orderStatus'),'سلة الطعام غير مكتملة. ارجع لقائمة المطاعم وأعد اختيار الأصناف.','error');return;}
  if(!e.currentTarget.reportValidity())return;
- const phone=$('contactPhone').value.trim(),lat=Number($('latitude').value),lng=Number($('longitude').value);
- if(phone.replace(/\D/g,'').length<7||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){setStatus($('orderStatus'),'حدد موقع التسليم على الخريطة أو استخدم موقعي الحالي أولًا.','error');return;}
+ const phone=$('contactPhone').value.trim(),latText=$('latitude').value.trim(),lngText=$('longitude').value.trim(),lat=Number(latText),lng=Number(lngText);
+ if(phone.replace(/\D/g,'').length<7||!latText||!lngText||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){setStatus($('orderStatus'),'حدد موقع التسليم على الخريطة أو استخدم موقعي الحالي أولًا.','error');return;}
  if(!$('dropoffCity').value.trim()||!$('buildingNumber').value.trim()||!$('dropoffAddress').value.trim()){setStatus($('orderStatus'),'أكمل المنطقة والشارع ورقم العمارة قبل تأكيد الطلب.','error');return;}
  const fullDropoffAddress='رقم العمارة: '+$('buildingNumber').value.trim()+' · '+$('dropoffAddress').value.trim()+($('floorNumber').value.trim()?' · '+$('floorNumber').value.trim():'');
  submitting=true;$('confirmOrder').disabled=true;$('confirmOrder').textContent='جارٍ إرسال الطلب...';
