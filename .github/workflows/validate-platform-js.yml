@@ -6,6 +6,7 @@ on:
     paths:
       - "index.html"
       - "customer.html"
+      - "restaurant-checkout.html"
       - "provider.html"
       - "courier.html"
       - "business-tools.html"
@@ -47,7 +48,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
+          files = ["customer.html", "restaurant-checkout.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
