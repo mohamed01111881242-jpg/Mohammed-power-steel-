@@ -477,7 +477,13 @@ async function loadMaarefExchange(){
  if(error||!data){metrics.innerHTML='<div class="notice">تعذر تحميل البورصة: '+esc(error?.message||'تعذر قراءة البيانات')+'</div>';progress.textContent='المؤشرات غير متاحة حاليًا.';return;}
  const n=v=>Number.isFinite(Number(v))?Number(v):0;
  const cards=[['إجمالي العروض',n(data.offers_sent)],['العروض المقبولة',n(data.offers_accepted)],['طلبات مكتملة',n(data.completed_work)],['تقييمات معتمدة',n(data.rating_count)],['متوسط التقييم',data.rating_avg==null?'—':n(data.rating_avg).toLocaleString('ar-EG')+' / 5']];
- metrics.innerHTML=cards.map(([label,value])=>'<article class="card"><span class="muted">'+label+'</span><div class="stat">'+value+'</div></article>').join('');
+ const activeOrg=orgs.find(o=>o.id===orgId)||orgs[0],ratingCount=n(data.rating_count),ratingAvg=n(data.rating_avg);
+ const adjustedRating=(ratingAvg*ratingCount+4.2*4)/(ratingCount+4);
+ const recommendationScore=Math.round((((adjustedRating/5)*70)+(activeOrg?.is_verified?15:0)+Math.min(15,Math.log2(ratingCount+1)*4))*10)/10;
+ const featuredEligible=!!activeOrg?.is_verified&&ratingCount>=3&&ratingAvg>=4.5;
+ const nextStep=!activeOrg?.is_verified?'استكمل توثيق نشاطك من ملف النشاط.':ratingCount<3?'اجمع 3 تقييمات معتمدة على الأقل من عملاء أتموا الخدمة فعلًا.':ratingAvg<4.5?'ركز على معالجة ملاحظات العملاء وتحسين ثبات جودة الخدمة.':'حافظ على جودة التنفيذ والالتزام؛ نشاطك مستوفٍ حاليًا لشروط الترشيح المميز.';
+ const recommendationCard='<article class="card" style="grid-column:1/-1;border-color:#e7d7ad;background:linear-gradient(135deg,#fffdf7,#fff)"><div class="head"><strong>⭐ مؤشر الترشيح في بحث معارف</strong><span class="pill">'+(featuredEligible?'مؤهل للترشيح المميز':'قيد بناء السمعة')+'</span></div><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><strong style="font-size:30px;color:#176b4a">'+recommendationScore.toLocaleString('ar-EG')+'</strong><span class="muted">من 100 — مؤشر تقديري</span></div><p class="muted">يعتمد ترتيب البحث على متوسط التقييمات المعتمدة بعد موازنة عددها، وتوثيق النشاط. لا يمكن شراء الترتيب، ولا يُعد هذا المؤشر وعدًا بمركز ثابت؛ فالنتائج تتغير حسب القسم والبحث.</p><p><strong>خطوتك التالية:</strong> '+nextStep+'</p></article>';
+ metrics.innerHTML=cards.map(([label,value])=>'<article class="card"><span class="muted">'+label+'</span><div class="stat">'+value+'</div></article>').join('')+recommendationCard;
  const goal=data.goal;
  if(goal){
   const pct=Math.max(0,Math.min(100,n(goal.progress_percent)));
