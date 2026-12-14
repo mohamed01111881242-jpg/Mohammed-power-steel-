@@ -1741,10 +1741,10 @@ form.onsubmit=async e=>{e.preventDefault();const message=input.value.trim();if(!
 const client=typeof db!=='undefined'?db:null;
 if(!client||!document.body)return;
 const css=`
-#mn-root{position:relative;z-index:10020;top:auto;left:auto;margin-inline-start:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
+#mn-root{position:fixed;z-index:10020;top:68px;right:12px;left:auto;margin:0;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
 #mn-bell{border:0;border-radius:999px;background:#145c42;color:#fff;padding:9px 13px;box-shadow:0 3px 12px #0002;cursor:pointer;font-weight:700;white-space:nowrap}
 #mn-count{display:inline-block;background:#c43b32;color:#fff;border-radius:20px;padding:0 6px;margin-right:5px;font-size:11px}
-#mn-panel{display:none;position:absolute;top:48px;left:0;width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #dce8e0;border-radius:15px;box-shadow:0 12px 35px #0003}
+#mn-panel{display:none;position:absolute;top:48px;right:0;left:auto;width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #dce8e0;border-radius:15px;box-shadow:0 12px 35px #0003}
 #mn-panel.open{display:block}
 #mn-head{background:#145c42;color:#fff;padding:12px;display:flex;align-items:center;justify-content:space-between}
 #mn-head button{background:transparent;color:#fff;border:0;font-size:20px;cursor:pointer}
@@ -1763,7 +1763,7 @@ const css=`
 #mn-status{font-size:11px;color:#68786e;min-height:18px}
 #mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(360px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial}
 #mn-toast.show{display:block}
-@media(max-width:480px){#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:44px;left:0}#mn-toast{top:58px;left:8px}}
+@media(max-width:480px){#mn-root{top:66px;right:8px}#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:44px;right:0;left:auto}#mn-toast{top:118px;left:8px}}
 `;
 const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
 document.body.insertAdjacentHTML('beforeend',`
@@ -1786,7 +1786,7 @@ document.body.insertAdjacentHTML('beforeend',`
  </section>
 </div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
-const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
+/* Notification control is fixed above the courier workspace; no missing header selector dependency. */
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:true,whatsapp_enabled:false,whatsapp_phone:null},swReg=null;
 function showToast(title,body){
  if(prefs.in_app_enabled===false)return;
@@ -1847,8 +1847,9 @@ async function savePrefs(){
  $('mn-status').textContent='تم حفظ إعداداتك. واتساب يظل معطلاً فعليًا حتى اكتمال ربط Meta واعتماد قالب الرسالة.';
 }
 async function markRead(id){
- await client.rpc('mark_maaref_notification_read',{p_notification_id:id});
- const row=rows.find(x=>x.id===id);if(row&&!row.read_at)row.read_at=new Date().toISOString();render();
+ const {error}=await client.rpc('mark_maaref_notification_read',{p_notification_id:id});
+ if(error){console.warn('Could not mark notification as read:',error.message);return false;}
+ const row=rows.find(x=>x.id===id);if(row&&!row.read_at)row.read_at=new Date().toISOString();render();return true;
 }
 function subscribe(){
  if(channel)client.removeChannel(channel);
@@ -1861,10 +1862,12 @@ async function start(user){
  if(!uid){if(channel)client.removeChannel(channel);channel=null;rows=[];$('mn-root').style.display='none';return;}
  $('mn-root').style.display='block';await Promise.all([loadPrefs(),loadRows()]);subscribe();
 }
-$('mn-bell').addEventListener('click',()=>{$('mn-panel').classList.toggle('open');if($('mn-panel').classList.contains('open')){loadRows();loadPrefs();}});
+$('mn-bell').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const open=$('mn-panel').classList.toggle('open');if(open){loadRows();loadPrefs();}});
+$('mn-panel').addEventListener('click',e=>e.stopPropagation());
+document.addEventListener('click',e=>{if(!$('mn-root').contains(e.target))$('mn-panel').classList.remove('open');});
 $('mn-close').addEventListener('click',()=>$('mn-panel').classList.remove('open'));
 $('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-save').addEventListener('click',savePrefs);
-$('mn-list').addEventListener('click',e=>{const item=e.target.closest('[data-notification]');if(!item)return;const id=item.dataset.notification,row=rows.find(x=>x.id===id);markRead(id);if(row?.target_path)location.href=row.target_path;});
+$('mn-list').addEventListener('click',async e=>{const item=e.target.closest('[data-notification]');if(!item)return;e.preventDefault();e.stopPropagation();const id=item.dataset.notification,row=rows.find(x=>x.id===id);await markRead(id);if(row?.target_path){try{const target=new URL(row.target_path,location.href);if(target.origin===location.origin)location.assign(target.href);else console.warn('Blocked external notification target:',target.href);}catch(err){console.warn('Invalid notification target:',err);}}$('mn-panel').classList.remove('open');});
 client.auth.getSession().then(({data})=>start(data.session?.user)).catch(()=>{});
 client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>start(session?.user),0);});
 })();
