@@ -2478,7 +2478,7 @@ $('adminNotificationForm').addEventListener('submit',async e=>{
  try{
   const {data,error}=await db.rpc('admin_send_platform_notification',{
    p_target_type:type,p_user_id:type==='user'?userId:null,
-   p_sector:type==='sector'?$ ('adminNotificationSector').value:null,
+   p_sector:type==='sector'?$('adminNotificationSector').value:null,
    p_title:$('adminNotificationTitle').value.trim(),
    p_body:$('adminNotificationBody').value.trim(),
    p_target_path:$('adminNotificationPath').value.trim()||'/',
