@@ -29,7 +29,7 @@
 <strong>طلبات الطعام المقبولة من معارف</strong>
 <p class="muted">اختار طلبًا مقبولًا لتعبئة بيانات العميل والعنوان تلقائيًا وبشكل آمن. لن يظهر هنا إلا الطلب الذي وافق مطعمك على تنفيذه. أو اترك الاختيار فارغًا لطلب مندوب لطلب خارجي.</p>
 <div class="row"><select id="sourceFoodOrder" style="flex:1;min-width:180px"><option value="">طلب خارجي / إدخال يدوي</option></select><button class="btn light" type="button" id="refreshFoodOrders">تحديث الطلبات</button></div>
-<p id="foodOrderLoadStatus" class="muted">جارٍ تحميل الطلبات المقبولة...</p>
+<p id="foodOrderLoadStatus" class="muted">جارٍ تحميل طلبات الطعام الجاهزة التي تنتظر مندوبًا...</p>
 </div>
 <div class="grid">
 <label class="field">اسم/رقم الطلب<input id="externalTitle" maxlength="150" required placeholder="مثال: طلب واتساب 125"></label>
@@ -134,7 +134,7 @@ async function loadRestaurantFoodOrders(){
   const total=(x.order_items||[]).reduce((n,line)=>n+Number(line.line_total_egp||0),0);
   return '<option value="'+esc(x.request_id)+'">'+esc(x.request_title)+' — '+(total?total.toFixed(2)+' جنيه':'')+' — '+esc(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</option>';
  }).join('');
- status.textContent=restaurantFoodOrders.length?'متاح '+restaurantFoodOrders.length+' طلب مقبول لم يطلب المطعم له مندوبًا بعد.':'لا توجد طلبات مقبولة تنتظر طلب مندوب حاليًا.';
+ status.textContent=restaurantFoodOrders.length?'متاح '+restaurantFoodOrders.length+' طلب جاهز لم يُنشأ له طلب مندوب بعد.':'لا توجد طلبات طعام جاهزة تنتظر مندوبًا حاليًا.';
 }
 $('#refreshFoodOrders')?.addEventListener('click',loadRestaurantFoodOrders);
 $('#sourceFoodOrder')?.addEventListener('change',()=>{
