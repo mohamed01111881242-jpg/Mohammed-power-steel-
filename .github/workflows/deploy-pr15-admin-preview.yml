@@ -13,11 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy-preview:
+  build-preview:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout production site source
         uses: actions/checkout@v4
@@ -49,23 +46,33 @@ jobs:
           s = p.read_text(encoding="utf-8")
           if "<head>" not in s:
               raise SystemExit("admin.html has no head tag; refusing to publish")
-          s = s.replace("<head>", '<head>\n<base href="../">', 1)
+          s = s.replace("<head>", '<head>\\n<base href="../">', 1)
           p.write_text(s, encoding="utf-8")
           PY
-          printf '%s\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/customer.html">' > _site/customer-preview.html
-          printf '%s\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/bus.html">' > _site/bus-preview.html
+          printf '%s\\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/customer.html">' > _site/customer-preview.html
+          printf '%s\\n' '<!doctype html><meta http-equiv="refresh" content="0;url=./preview/bus.html">' > _site/bus-preview.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload Pages artifact
+      - name: Upload uniquely named Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: _site
 
+  deploy-preview:
+    needs: build-preview
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy preview while preserving main site
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
       - name: Print preview URL
         run: |
