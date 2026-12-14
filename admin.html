@@ -1948,7 +1948,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
  const byId=id=>document.getElementById(id);
  const panel=byId('adminCourierWorkspace');
  const adminDb=window.MAAREF_ADMIN_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
- let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],zoneGroups=[],monitoringEvents=[],liveMap=null,liveMapLayer=null,leafletPromise=null,zoneMap=null,zoneMapLayer=null,zoneDraftPoints=[],zoneDrawing=false;
+ let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],zoneGroups=[],monitoringEvents=[],liveMap=null,liveMapLayer=null,leafletPromise=null,zoneMap=null,zoneMapLayer=null,zoneDraftPoints=[],zoneDrawing=false,courierMapFilter='all',courierMapQuery='',courierMapSort='priority';
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function parseCourier(v){const [user_id,courier_type,organization_id]=String(v||'').split('|');return {user_id,courier_type,source:courier_type==='free'?'platform':courier_type,organization_id:organization_id||null};}
 
@@ -1966,7 +1966,38 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
  async function renderCourierLiveMap(){
   const mapHost=byId('adminCourierLiveMap'),listHost=byId('adminCourierLiveMapList');
   if(!mapHost||!listHost)return;
-  listHost.innerHTML=livePoints.map(p=>'<article class="item"><div><strong>'+escHtml(p.display_name||p.email)+'</strong><p class="muted">'+(p.courier_type==='company'?'مندوب شركة':'مندوب معارف حر')+(p.organization_name?' · '+escHtml(p.organization_name):'')+' · '+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0)+'</p><p class="muted">'+escHtml(p.current_city||'مدينة غير محددة')+' · آخر ظهور '+(p.last_seen_at?new Date(p.last_seen_at).toLocaleString('ar-EG'):'غير معروف')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+escHtml(p.courier_type)+'" data-user="'+escHtml(p.user_id)+'" data-org="'+escHtml(p.organization_id||'')+'">فتح ملف المندوب</button></article>').join('')||'<div class="empty">لا توجد مواقع حديثة للمندوبين حتى الآن. ستظهر المواقع بعد تشغيل GPS وإرسال أول تحديث.</div>';
+  let filterHost=byId('adminCourierLiveFilters');
+  if(!filterHost){
+   filterHost=document.createElement('div');filterHost.id='adminCourierLiveFilters';filterHost.className='formgrid';filterHost.style.cssText='margin:12px 0;padding:12px;background:#f7faf8;border:1px solid var(--line);border-radius:13px;align-items:end';
+   filterHost.innerHTML='<div class="field"><label for="adminCourierLiveSearch">بحث عن مندوب أو منطقة</label><input id="adminCourierLiveSearch" type="search" placeholder="الاسم، الشركة، المدينة..."></div><div class="field"><label for="adminCourierLiveFilter">تصفية الحالة</label><select id="adminCourierLiveFilter"><option value="all">كل المندوبين</option><option value="alerts">تنبيهات مفتوحة</option><option value="stale">موقع قديم أو مفقود</option><option value="available">متاح</option><option value="busy">ينفذ مهمة</option><option value="inactive">غير متاح</option></select></div><div class="field"><label for="adminCourierLiveSort">ترتيب العرض</label><select id="adminCourierLiveSort"><option value="priority">الأولوية أولًا</option><option value="recent">الأحدث ظهورًا</option><option value="name">الاسم أبجديًا</option></select></div><div class="field full"><span id="adminCourierLiveFilterSummary" class="muted" aria-live="polite"></span></div>';
+   listHost.parentElement.insertBefore(filterHost,listHost);
+   byId('adminCourierLiveSearch').addEventListener('input',e=>{courierMapQuery=e.target.value.trim().toLocaleLowerCase();renderCourierLiveMap();});
+   byId('adminCourierLiveFilter').addEventListener('change',e=>{courierMapFilter=e.target.value;renderCourierLiveMap();});
+   byId('adminCourierLiveSort').addEventListener('change',e=>{courierMapSort=e.target.value;renderCourierLiveMap();});
+  }
+  const now=Date.now(),statusOf=p=>{
+   const alert=monitoringEvents.some(e=>e.user_id===p.user_id&&!e.resolved_at);
+   const seen=p.last_seen_at?new Date(p.last_seen_at).getTime():0,stale=!seen||now-seen>180000;
+   return alert?'alerts':stale?'stale':Number(p.active_tasks||0)>0?'busy':p.is_available?'available':'inactive';
+  };
+  const priority={alerts:0,stale:1,busy:2,available:3,inactive:4};
+  let visible=livePoints.filter(p=>{
+   const status=statusOf(p),hay=[p.display_name,p.email,p.organization_name,p.current_city].join(' ').toLocaleLowerCase();
+   return (courierMapFilter==='all'||status===courierMapFilter)&&(!courierMapQuery||hay.includes(courierMapQuery));
+  });
+  visible.sort((a,b)=>{
+   if(courierMapSort==='name')return String(a.display_name||a.email||'').localeCompare(String(b.display_name||b.email||''),'ar');
+   if(courierMapSort==='recent')return new Date(b.last_seen_at||0)-new Date(a.last_seen_at||0);
+   return priority[statusOf(a)]-priority[statusOf(b)]||new Date(b.last_seen_at||0)-new Date(a.last_seen_at||0);
+  });
+  const counts={alerts:0,stale:0,busy:0,available:0,inactive:0};livePoints.forEach(p=>counts[statusOf(p)]++);
+  const summary=byId('adminCourierLiveFilterSummary');if(summary)summary.textContent='إجمالي '+livePoints.length+' · تنبيهات '+counts.alerts+' · مواقع قديمة '+counts.stale+' · متاح '+counts.available+' · ينفذ مهمة '+counts.busy+' · غير متاح '+counts.inactive+' — المعروض '+visible.length;
+  listHost.innerHTML=visible.map(p=>{
+   const status=statusOf(p),seen=p.last_seen_at?new Date(p.last_seen_at):null,age=seen?Math.max(0,Math.floor((now-seen.getTime())/60000)):null;
+   const label=status==='alerts'?'يحتاج تدخل الإدارة':status==='stale'?'الموقع قديم / مفقود':status==='busy'?'ينفذ مهمة':status==='available'?'متاح':'غير متاح';
+   const tone=status==='alerts'?'#b91c1c':status==='stale'?'#b45309':status==='busy'?'#1d4ed8':status==='available'?'#15803d':'#64748b';
+   return '<article class="item" style="border-right:4px solid '+tone+'"><div><strong>'+escHtml(p.display_name||p.email)+'</strong><p class="muted">'+(p.courier_type==='company'?'مندوب شركة':'مندوب معارف حر')+(p.organization_name?' · '+escHtml(p.organization_name):'')+' · '+label+' · مهام نشطة '+Number(p.active_tasks||0)+'</p><p class="muted">'+escHtml(p.current_city||'مدينة غير محددة')+' · آخر تحديث '+(seen?seen.toLocaleString('ar-EG'):'غير معروف')+(age!==null?' · منذ '+age+' دقيقة':'')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+escHtml(p.courier_type)+'" data-user="'+escHtml(p.user_id)+'" data-org="'+escHtml(p.organization_id||'')+'">فتح ملف المندوب</button></article>';
+  }).join('')||'<div class="empty">لا توجد نتائج مطابقة للتصفية الحالية.</div>';
   if(!livePoints.length){if(liveMap){liveMap.remove();liveMap=null;liveMapLayer=null;}mapHost.innerHTML='<span class="muted">لا توجد إحداثيات متاحة حاليًا.</span>';return;}
   try{
    await ensureLeaflet();
@@ -1981,7 +2012,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
    const bounds=[];
    livePoints.forEach(p=>{
     const lat=Number(p.latitude),lng=Number(p.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
-    const watch=monitoringEvents.find(e=>e.user_id===p.user_id&&!e.resolved_at);const color=watch?.event_type==='zone_exit'||watch?.severity==='critical'?'#dc2626':watch?.severity==='warning'?'#d97706':Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
+    const watch=monitoringEvents.find(e=>e.user_id===p.user_id&&!e.resolved_at),seenAt=p.last_seen_at?new Date(p.last_seen_at).getTime():0,isStale=!seenAt||Date.now()-seenAt>180000;const color=watch?.event_type==='zone_exit'||watch?.severity==='critical'?'#dc2626':watch?.severity==='warning'?'#d97706':isStale?'#9ca3af':Number(p.active_tasks||0)>0?'#2563eb':p.is_available?'#16a34a':'#6b7280';
     const marker=L.circleMarker([lat,lng],{radius:9,color,fillColor:color,fillOpacity:.88,weight:2});
     marker.bindPopup('<strong>'+escHtml(p.display_name||p.email)+'</strong><br>'+(p.is_available?'متاح':'غير متاح')+' · مهام نشطة '+Number(p.active_tasks||0)+'<br>'+escHtml(p.current_city||'')+'<br><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+lat+','+lng+'">فتح الموقع في خرائط Google</a>');
     marker.addTo(liveMapLayer);bounds.push([lat,lng]);
