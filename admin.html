@@ -82,6 +82,7 @@ button:active:not(:disabled){transform:translateY(0)}
 .mrf-live-order-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .mrf-sla-track{height:12px;background:#edf1ee;border-radius:99px;overflow:hidden;margin:11px 0 7px}
 .mrf-sla-fill{height:100%;border-radius:99px;transition:width .5s ease}
+.mrf-stage{margin-top:12px;padding:10px;border-radius:12px;background:#fafcfb}.mrf-stage.is-green{border-inline-start:4px solid #16a34a}.mrf-stage.is-yellow{border-inline-start:4px solid #eab308;background:#fffdf2}.mrf-stage.is-red{border:2px solid #dc2626;background:#fff1f1;animation:mrfRedAlarm 1.1s ease-in-out infinite}.mrf-stage.is-green .mrf-sla-fill{background:#16a34a}.mrf-stage.is-yellow .mrf-sla-fill{background:#eab308}.mrf-stage.is-red .mrf-sla-fill{background:#dc2626}
 .is-green .mrf-sla-fill{background:#16a34a}
 .is-yellow .mrf-sla-fill{background:#eab308}
 .is-red .mrf-sla-fill{background:#dc2626}
@@ -758,7 +759,7 @@ async function loadLiveOperationsMonitor(){
   ['organizations',()=>cloud.from('organizations').select('id,name,account_type,city').limit(400)],
   ['profiles',()=>cloud.from('profiles').select('id,full_name').limit(400)]
  ];
- const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))(),(async()=>({key:'freeCourierPayouts',...(await cloud.rpc('admin_list_platform_courier_payouts'))}))(),(async()=>({key:'freeDeliveryTasks',...(await cloud.rpc('admin_list_platform_delivery_assignments'))}))(),(async()=>({key:'foodOrders',...(await cloud.rpc('admin_list_food_order_operations'))}))()]);
+ const results=await Promise.all([...specs.map(async([key,query])=>({key,...await query()})),(async()=>({key:'freeCouriers',...(await cloud.rpc('admin_list_platform_couriers'))}))(),(async()=>({key:'freeCourierLeaves',...(await cloud.rpc('admin_list_platform_courier_leaves'))}))(),(async()=>({key:'freeCourierPayouts',...(await cloud.rpc('admin_list_platform_courier_payouts'))}))(),(async()=>({key:'freeDeliveryTasks',...(await cloud.rpc('admin_list_platform_delivery_assignments'))}))(),(async()=>({key:'foodOrders',...(await cloud.rpc('admin_list_food_order_sla_monitor'))}))()]);
  const data={},errors=[];
  results.forEach(x=>{data[x.key]=x.data||[];if(x.error)errors.push(x.key+': '+x.error.message);});
  const requests=data.requests||[],tasks=data.assignments||[],presence=data.presence||[],orgs=data.organizations||[],profiles=data.profiles||[],freeCouriers=data.freeCouriers||[],freeCourierLeaves=data.freeCourierLeaves||[],freeCourierPayouts=data.freeCourierPayouts||[],freeDeliveryTasks=data.freeDeliveryTasks||[];
@@ -787,17 +788,45 @@ async function loadLiveOperationsMonitor(){
  if(foodHost){
   const terminal=new Set(['delivered','cancelled','canceled','completed','rejected']);
   const activeFood=foodOrders.filter(o=>!terminal.has(String(o.request_status||'').toLowerCase())&&!terminal.has(String(o.delivery_status||'').toLowerCase()));
-  const SLA=30*60*1000,warningAt=20*60*1000;
   foodCount.textContent=fmt(activeFood.length)+' طلب نشط';
+  const elapsed=(stamp)=>stamp?Math.max(0,Date.now()-new Date(stamp).getTime()):0;
+  const fmtTime=(ms)=>{const m=Math.floor(ms/60000),sec=Math.floor((ms%60000)/1000);return m+' د '+sec+' ث';};
+  const bar=(label,start,limit,closed,problem)=>{
+   if(closed)return '<div class="mrf-stage is-green"><div class="mrf-sla-meta"><strong>'+label+'</strong><b>🟢 اكتملت المرحلة</b></div><div class="mrf-sla-track"><div class="mrf-sla-fill" style="width:100%"></div></div></div>';
+   if(!start)return '<div class="mrf-stage is-yellow"><div class="mrf-sla-meta"><strong>'+label+'</strong><b>بانتظار بدء المرحلة</b></div><div class="mrf-sla-track"><div class="mrf-sla-fill" style="width:0%"></div></div></div>';
+   const ms=elapsed(start),ratio=Math.min(100,ms/limit*100),level=problem||ms>=limit?'red':ms>=limit*.8?'yellow':'green';
+   return '<div class="mrf-stage is-'+level+'" data-sla-start="'+new Date(start).getTime()+'" data-sla-limit="'+limit+'" data-sla-label="'+label+'"><div class="mrf-sla-meta"><strong>'+label+'</strong><b class="mrf-sla-state">'+(level==='red'?'🔴 إنذار أحمر — تجاوز المهلة':level==='yellow'?'🟡 اقترب موعد التأخير':'🟢 داخل الوقت')+'</b></div><div class="mrf-sla-track"><div class="mrf-sla-fill" style="width:'+ratio.toFixed(1)+'%"></div></div><div class="mrf-sla-meta"><span class="mrf-sla-clock">'+fmtTime(ms)+'</span><span>المهلة: '+Math.round(limit/60000)+' دقيقة</span></div></div>';
+  };
   foodHost.innerHTML=activeFood.map(o=>{
-   const started=o.created_at?new Date(o.created_at).getTime():now;
-   const elapsed=Math.max(0,now-started),ratio=Math.min(100,elapsed/SLA*100);
-   const level=elapsed>=SLA?'red':elapsed>=warningAt?'yellow':'green';
-   const mins=Math.floor(elapsed/60000),secs=Math.floor((elapsed%60000)/1000);
-   const statusText=level==='red'?'متأخر — تدخل فوري مطلوب':level==='yellow'?'اقترب من التأخير':'يسير داخل الوقت';
-   const stageText={confirmed:'تم تأكيد الطلب',preparing:'المطعم يجهز الطلب',ready:'الطلب جاهز للاستلام'}[o.restaurant_stage]||o.restaurant_stage||'قيد المتابعة';
-   return '<article class="mrf-live-order is-'+level+'"><div class="mrf-live-order-top"><strong>'+esc(o.request_title||'طلب مطعم')+' · '+esc(o.restaurant_name||'مطعم غير محدد')+'</strong><b class="'+(level==='red'?'mrf-red-label':'')+'">'+(level==='red'?'🔴 إنذار أحمر مستمر':level==='yellow'?'🟡 تنبيه اقتراب التأخير':'🟢 داخل الوقت')+'</b></div><div class="mrf-sla-track"><div class="mrf-sla-fill" style="width:'+ratio.toFixed(1)+'%"></div></div><div class="mrf-sla-meta"><span>'+esc(statusText)+' · '+mins+' د '+secs+' ث</span><span>المرحلة: '+esc(stageText)+'</span></div><p class="muted" style="margin:7px 0 0">'+(o.delivery_request_id?'مهمة التوصيل: '+esc(o.delivery_status||'قيد المتابعة'):'لم تنشأ مهمة توصيل بعد')+' · '+(o.courier_name?'المندوب: '+esc(o.courier_name)+' · '+esc(o.courier_status||''):'لم يتم تعيين مندوب')+' · '+esc(o.restaurant_city||'')+'</p></article>';
+   const prepLimit=Math.max(5,Number(o.prep_minutes)||20)*60000;
+   const prepDone=String(o.restaurant_stage||'').toLowerCase()==='ready';
+   const prepProblem=['declined','rejected'].includes(String(o.restaurant_stage||'').toLowerCase());
+   const deliveryLimit=(String(o.delivery_priority||'standard')==='urgent'?20:String(o.delivery_priority||'standard')==='low'?45:30)*60000;
+   const deliveryDone=['delivered','completed'].includes(String(o.delivery_status||'').toLowerCase());
+   const deliveryStart=o.delivery_started_at;
+   const readyAt=o.restaurant_ready_at;
+   const noDispatchProblem=prepDone&&!o.delivery_request_id&&readyAt&&elapsed(readyAt)>3*60000;
+   const deliveryStartLabel=deliveryStart|| (noDispatchProblem?readyAt:null);
+   const deliveryLabel=noDispatchProblem?'بدء التوصيل — لم تُنشأ مهمة للمندوب':'رحلة التوصيل حتى العميل';
+   const prep=bar('تجهيز المطعم',o.restaurant_stage_started_at,prepLimit,prepDone,prepProblem);
+   const delivery=bar(deliveryLabel,deliveryStartLabel,deliveryLimit,deliveryDone,noDispatchProblem);
+   const currentStage=prepDone?'المطعم جهّز الطلب':(o.restaurant_stage||'بانتظار تأكيد المطعم');
+   const courierLine=o.courier_name?'المندوب: '+esc(o.courier_name)+' · '+esc(o.courier_status||''):'لم يتم قبول الطلب من مندوب بعد';
+   return '<article class="mrf-live-order"><div class="mrf-live-order-top"><strong>'+esc(o.request_title||'طلب مطعم')+' · '+esc(o.restaurant_name||'مطعم غير محدد')+'</strong><b>'+esc(o.restaurant_city||'')+'</b></div><div class="mrf-sla-meta"><span>حالة المطعم: '+esc(currentStage)+'</span><span>'+courierLine+'</span></div>'+prep+delivery+'<p class="muted" style="margin:7px 0 0">حالة التوصيل: '+esc(o.delivery_status||'لم تُنشأ مهمة توصيل')+' · أولوية: '+esc(o.delivery_priority||'عادي')+'</p></article>';
   }).join('')||'<div class="empty">لا توجد طلبات مطاعم نشطة حاليًا.</div>';
+  if(!window.__mrfSlaTicker){
+   window.__mrfSlaTicker=setInterval(()=>{
+    document.querySelectorAll('#liveFoodOrdersBoard .mrf-stage[data-sla-start]').forEach(stage=>{
+     const ms=Math.max(0,Date.now()-Number(stage.dataset.slaStart)),limit=Number(stage.dataset.slaLimit)||1,ratio=Math.min(100,ms/limit*100);
+     const level=ms>=limit?'red':ms>=limit*.8?'yellow':'green';
+     stage.classList.remove('is-green','is-yellow','is-red');stage.classList.add('is-'+level);
+     const fill=stage.querySelector('.mrf-sla-fill'),clock=stage.querySelector('.mrf-sla-clock'),state=stage.querySelector('.mrf-sla-state');
+     if(fill)fill.style.width=ratio.toFixed(1)+'%';
+     if(clock)clock.textContent=fmtTime(ms);
+     if(state)state.textContent=level==='red'?'🔴 إنذار أحمر — تجاوز المهلة':level==='yellow'?'🟡 اقترب موعد التأخير':'🟢 داخل الوقت';
+    });
+   },1000);
+  }
  }
  const orgName=id=>orgs.find(o=>o.id===id)?.name||'شركة توصيل';
  const courierName=id=>profiles.find(p=>p.id===id)?.full_name||'مندوب';
