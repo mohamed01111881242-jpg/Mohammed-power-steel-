@@ -456,6 +456,7 @@ button{background:#1769aa}
    <div class="task"><span class="muted">حالة التوفر</span><h3 id="freeCourierAvailability">غير متاح</h3></div>
    <div class="task"><span class="muted">آخر تحديث للموقع</span><h3 id="freeCourierLastSeen">غير متاح</h3></div>
    <div class="task"><span class="muted">المهام النشطة</span><h3 id="freeCourierActiveCount">0 / 2</h3></div>
+   <div class="task"><span class="muted">مؤشر سرعة الاستجابة</span><h3 id="freeCourierResponseScore">100 / 100</h3><small class="muted" id="freeCourierResponseScoreNote">ينخفض عند انتهاء مهلة العرض دون رد.</small></div>
   </div>
   <div class="actions"><button type="button" id="freeCourierGoOnline">تفعيل التوفر ومشاركة موقعي</button><button type="button" class="light" id="freeCourierGoOffline">إيقاف التوفر</button><button type="button" class="light" id="freeCourierRefresh">تحديث المهام</button></div>
   <p class="muted">يُستخدم الموقع أثناء تفعيل التوفر أو تنفيذ المهمة فقط. في تطبيق أندرويد اختر «السماح طوال الوقت» واسمح بالإشعارات حتى تعمل المتابعة والتنبيهات في الخلفية.</p><button type="button" class="light" id="freeCourierBackgroundPermission">ضبط صلاحية الموقع بالخلفية</button>
@@ -1092,20 +1093,36 @@ function requestNativeBackgroundLocation(){
 }
 
 // MAAREF FREE COURIER — independent platform fleet workflow
-let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null;
+let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null,freeCourierDispatchAdvanceBusy=false;
 function stopFreeCourierAlert(){if(freeCourierAudioTimer){clearInterval(freeCourierAudioTimer);freeCourierAudioTimer=null;}}
 function startFreeCourierAlert(){
  if(freeCourierAudioTimer)return;
  const beep=()=>{try{if(!freeCourierAudioContext)freeCourierAudioContext=new (window.AudioContext||window.webkitAudioContext)();if(freeCourierAudioContext.state==='suspended')freeCourierAudioContext.resume();const osc=freeCourierAudioContext.createOscillator(),gain=freeCourierAudioContext.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.value=.08;osc.connect(gain);gain.connect(freeCourierAudioContext.destination);osc.start();osc.stop(freeCourierAudioContext.currentTime+.22);}catch(e){}};
- beep();freeCourierAudioTimer=setInterval(beep,3500);
+ beep();freeCourierAudioTimer=setInterval(beep,1800);
 }
 async function loadFreeCourierTasks(){
  const host=$('#freeCourierTasks');if(!host||!user)return;
  const {data,error}=await db.rpc('list_my_platform_delivery_tasks');
  if(error){host.innerHTML='<div class="notice">تعذر تحميل مهام المندوب الحر: '+esc(error.message)+'</div>';return;}
  freeCourierTasks=data||[];
+ // If an offer has timed out, immediately advance the restaurant dispatch queue.
+ const expiredOffer=freeCourierTasks.some(t=>t.assignment_status==='offered'&&t.attempt_expires_at&&new Date(t.attempt_expires_at).getTime()<=Date.now());
+ if(expiredOffer&&!freeCourierDispatchAdvanceBusy){
+  freeCourierDispatchAdvanceBusy=true;
+  try{
+   const advanced=await db.rpc('dispatch_waiting_restaurant_food_orders');
+   if(advanced.error)console.warn('Could not advance expired restaurant offer:',advanced.error.message);
+   else{const refreshed=await db.rpc('list_my_platform_delivery_tasks');if(!refreshed.error)freeCourierTasks=refreshed.data||[];}
+  }catch(e){console.warn('Expired restaurant offer advance failed:',e);}
+  finally{freeCourierDispatchAdvanceBusy=false;}
+ }
  // Refresh the shared map immediately so independent-courier offers appear too.
  updateCourierPrimaryMap(true);
+ const scoreResult=await db.rpc('get_platform_courier_response_score');
+ if(!scoreResult.error&&scoreResult.data){
+  $('#freeCourierResponseScore').textContent=Number(scoreResult.data.response_score??100).toFixed(1)+' / 100';
+  $('#freeCourierResponseScoreNote').textContent='عروض لم يتم الرد عليها: '+(scoreResult.data.missed_offers||0)+' · إجمالي الثواني: '+(scoreResult.data.late_seconds_total||0);
+ }
  const active=freeCourierTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#freeCourierActiveCount').textContent=active+' / 2';
  const offered=freeCourierTasks.some(t=>t.assignment_status==='offered'&&t.attempt_expires_at&&new Date(t.attempt_expires_at).getTime()>Date.now());
