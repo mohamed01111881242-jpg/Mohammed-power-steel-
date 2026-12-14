@@ -1550,19 +1550,32 @@ function queueCourierOfflineAction(source,assignmentId,status){
  writeCourierOfflineQueue(rows);
  alert('انقطع الإنترنت. حفظنا تحديث الحالة على هذا الجهاز وسنحاول إرساله عند عودة الاتصال. لا تعتبر المهمة محدثة على الخادم حتى تظهر رسالة المزامنة.');
 }
+let courierOfflineFlushBusy=false;
 async function flushCourierOfflineQueue(){
- if(!user||!navigator.onLine)return;
- let rows=readCourierOfflineQueue();if(!rows.length){updateCourierOfflineQueueStatus();return;}
- let remaining=[];
- for(let i=0;i<rows.length;i++){
-  const item=rows[i],rpc=item.source==='company'?'update_delivery_assignment_status':'update_platform_delivery_status';
-  const args=item.source==='company'?{p_assignment_id:item.assignmentId,p_new_status:item.status}:{p_assignment_id:item.assignmentId,p_next_status:item.status};
-  const {error}=await db.rpc(rpc,args);
-  if(error){remaining=rows.slice(i);break;}
- }
- writeCourierOfflineQueue(remaining);
- if(remaining.length)alert('تعذر مزامنة بعض التحديثات. احتفظنا بها على الجهاز؛ افتح قائمة المهام وراجع الحالة قبل المحاولة مرة أخرى.');
- else{alert('تمت مزامنة تحديثات المهام المحفوظة بعد عودة الإنترنت.');await Promise.all([loadTasks(),loadFreeCourierTasks()]);}
+ if(!user||!navigator.onLine||courierOfflineFlushBusy)return;
+ courierOfflineFlushBusy=true;
+ try{
+  let rows=readCourierOfflineQueue();if(!rows.length){updateCourierOfflineQueueStatus();return;}
+  let remaining=[];
+  for(let i=0;i<rows.length;i++){
+   const item=rows[i];
+   const companyStatuses=['heading_to_pickup','heading_to_customer'];
+   const platformStatuses=['heading_to_pickup','heading_to_customer'];
+   const valid=item&&typeof item.assignmentId==='string'&&item.assignmentId.length>0&&
+    ((item.source==='company'&&companyStatuses.includes(item.status))||(item.source==='platform'&&platformStatuses.includes(item.status)));
+   if(!valid){remaining=rows.slice(i);break;}
+   const rpc=item.source==='company'?'update_delivery_assignment_status':'update_platform_delivery_status';
+   const args=item.source==='company'?{p_assignment_id:item.assignmentId,p_new_status:item.status}:{p_assignment_id:item.assignmentId,p_next_status:item.status};
+   const {error}=await db.rpc(rpc,args);
+   if(error){remaining=rows.slice(i);break;}
+  }
+  writeCourierOfflineQueue(remaining);
+  if(remaining.length)alert('تعذر مزامنة بعض التحديثات أو وُجد تحديث غير صالح. احتفظنا بالباقي على الجهاز؛ افتح قائمة المهام وراجع الحالة قبل المحاولة مرة أخرى.');
+  else{alert('تمت مزامنة تحديثات المهام المحفوظة بعد عودة الإنترنت.');await Promise.all([loadTasks(),loadFreeCourierTasks()]);}
+ }catch(err){
+  console.warn('Offline courier queue sync interrupted:',err);
+  updateCourierOfflineQueueStatus();
+ }finally{courierOfflineFlushBusy=false;}
 }
 window.addEventListener('online',flushCourierOfflineQueue);
 updateCourierOfflineQueueStatus();
