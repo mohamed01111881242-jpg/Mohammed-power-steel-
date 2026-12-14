@@ -397,6 +397,7 @@ button{background:#1769aa}
 }
 </style>
 
+<style>.courier-vehicle-marker{background:transparent!important;border:0!important}.courier-vehicle-shell{display:grid;place-items:center;width:46px;height:46px;filter:drop-shadow(0 3px 5px #102f2455)}.courier-vehicle-shell svg{width:46px;height:46px;transform-origin:50% 50%;transition:transform .35s ease}.leaflet-marker-icon.courier-vehicle-marker{transition:transform 1.1s linear!important}</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
@@ -582,6 +583,7 @@ button{background:#1769aa}
  const OSRM_BASE='https://router.project-osrm.org';
  let leafletPromise=null;
  const maps=new Map();
+ const mapResults=new Map();
  const routeCache=new Map();
  const ROUTE_CACHE_MS=10*60*1000;
  function loadLeaflet(){
@@ -635,7 +637,12 @@ button{background:#1769aa}
   const addMarker=(key,p,label,draggable)=>{
    if(!valid(p))return;
    if(result.markers[key])map.removeLayer(result.markers[key]);
-   const marker=L.marker(point(p),{draggable:!!draggable}).addTo(map).bindPopup(label||'الموقع');
+   let marker;
+   if(key==='current'){
+    const icon=L.divIcon({className:'courier-vehicle-marker',html:'<span class="courier-vehicle-shell"><svg viewBox="0 0 48 48" role="img" aria-label="اتجاه حركة المندوب"><path d="M15 5h18l5 10 3 5v19a4 4 0 0 1-4 4h-2v-4H13v4h-2a4 4 0 0 1-4-4V20l3-5 5-10Z" fill="#123b2c" stroke="#fff" stroke-width="2.2"/><path d="M16 9h16l3.5 9h-23L16 9Z" fill="#d9e8df"/><path d="M12 24h24v10H12z" fill="#2d8b61"/><circle cx="14" cy="37" r="3" fill="#e4bd69"/><circle cx="34" cy="37" r="3" fill="#e4bd69"/><path d="M24 1 18 10h12L24 1Z" fill="#e4bd69"/></svg></span>',iconSize:[46,46],iconAnchor:[23,23]});
+    marker=L.marker(point(p),{icon,zIndexOffset:1000}).addTo(map);
+   }else marker=L.marker(point(p),{draggable:!!draggable}).addTo(map);
+   marker.bindPopup(label||'الموقع');
    if(draggable&&typeof opts.onPointChange==='function')marker.on('dragend',()=>{const q=marker.getLatLng();opts.onPointChange({lat:q.lat,lng:q.lng});});
    result.markers[key]=marker;return marker;
   };
@@ -657,15 +664,20 @@ button{background:#1769aa}
    if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
    else if(points.length===1)map.setView(points[0],15);
   }
-  maps.set(containerId,map);setTimeout(()=>map.invalidateSize(),100);
+  maps.set(containerId,map);mapResults.set(containerId,result);setTimeout(()=>map.invalidateSize(),100);
   return result;
+ }
+ function updateCurrentMarker(containerId,position,bearing,accuracy){
+  const result=mapResults.get(containerId);if(!result||!valid(position))return false;
+  const marker=result.markers.current;if(!marker)return false;
+  marker.setLatLng(point(position));const svg=marker.getElement()?.querySelector('svg');if(svg&&Number.isFinite(Number(bearing)))svg.style.transform='rotate('+Number(bearing)+'deg)';return true;
  }
  function navigationUrl(destination,origin){
   if(!valid(destination))return '';
   const base='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(Number(destination.lat)+','+Number(destination.lng));
   return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
  }
- window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,navigationUrl,isValidPoint:valid};
+ window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,updateCurrentMarker,navigationUrl,isValidPoint:valid};
 })();
 </script>
 <script>
@@ -1306,6 +1318,10 @@ function statusAction(a){
 }
 
 let courierPrimaryMapReady=false,lastCourierPrimaryMapAt=0;
+let courierMapWatchId=null,courierLastHeadingPoint=null,courierLastHeadingAt=0,courierLastBearing=0;
+function courierBearing(from,to){const rad=Math.PI/180,lat1=Number(from.lat)*rad,lat2=Number(to.lat)*rad,dlon=(Number(to.lng)-Number(from.lng))*rad;const y=Math.sin(dlon)*Math.cos(lat2),x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dlon);return (Math.atan2(y,x)/rad+360)%360;}
+function courierGpsStatus(message,offline){const host=document.getElementById('courierPrimaryRouteInfo');if(!host)return;let state=document.getElementById('courierGpsLiveState');if(!state){state=document.createElement('span');state.id='courierGpsLiveState';state.className='courier-gps-live-state';host.appendChild(state);}state.textContent=message;state.style.color=offline?'#b42318':'#176b4a';}
+function startCourierMapWatch(){if(courierMapWatchId!==null||!navigator.geolocation)return;courierGpsStatus('جارٍ انتظار تحديث GPS مباشر…',false);courierMapWatchId=navigator.geolocation.watchPosition(pos=>{const now=Date.now(),point={lat:pos.coords.latitude,lng:pos.coords.longitude};if(!MaarefRouting?.isValidPoint(point))return;if(courierLastHeadingPoint){const moved=Math.hypot((point.lat-courierLastHeadingPoint.lat)*111000,(point.lng-courierLastHeadingPoint.lng)*111000*Math.cos(point.lat*Math.PI/180));if(moved>=3&&now-courierLastHeadingAt>=1200){courierLastBearing=courierBearing(courierLastHeadingPoint,point);courierLastHeadingPoint=point;courierLastHeadingAt=now;}}else{courierLastHeadingPoint=point;courierLastHeadingAt=now;}MaarefRouting.updateCurrentMarker('courierPrimaryMap',point,courierLastBearing,pos.coords.accuracy);courierGpsStatus('GPS مباشر · دقة '+Math.round(pos.coords.accuracy||0)+' م · آخر تحديث الآن',false);},err=>{const messages={1:'إذن الموقع مرفوض — فعّل صلاحية الموقع',2:'إشارة GPS غير متاحة حاليًا',3:'تأخر تحديث GPS'};courierGpsStatus(messages[err.code]||'تعذر تحديث GPS',true);},{enableHighAccuracy:true,maximumAge:2500,timeout:18000});}
 async function updateCourierPrimaryMap(force){
  if(!force&&Date.now()-lastCourierPrimaryMapAt<20000)return;
  lastCourierPrimaryMapAt=Date.now();
@@ -1323,7 +1339,7 @@ async function updateCourierPrimaryMap(force){
    host.innerHTML='<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>';
    const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
    document.getElementById('courierPrimaryMapCaption').textContent='الخريطة تعرض مكانك الحالي مباشرة.';
-   courierPrimaryMapReady=true;return;
+   courierPrimaryMapReady=true;startCourierMapWatch();return;
   }
   const routeRequestId=active.delivery_request_id||active.request_id;
   if(!routeRequestId)throw new Error('رقم طلب التوصيل غير متاح لهذه المهمة');
