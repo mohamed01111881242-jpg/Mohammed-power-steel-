@@ -1159,7 +1159,7 @@ let restaurantCart=[];
 let restaurantCartRestaurantId='';
 try{const savedRestaurantCart=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');if(savedRestaurantCart&&Array.isArray(savedRestaurantCart.items)){restaurantCart=savedRestaurantCart.items;restaurantCartRestaurantId=String(savedRestaurantCart.restaurantId||'');}}catch(_){}
 loadProviders();
-function persistRestaurantCart(){try{if(restaurantCart.length){const r=providers.find(x=>x.id===restaurantCartRestaurantId);sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:restaurantCartRestaurantId,restaurantName:r?.name||'',restaurantCity:r?.city||'',items:restaurantCart}));}else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){}}
+function persistRestaurantCart(){try{if(restaurantCart.length){const r=providers.find(x=>x.id===restaurantCartRestaurantId);let prior={};try{prior=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'{}')||{};}catch(_){}sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:restaurantCartRestaurantId,restaurantName:r?.name||prior.restaurantName||'',restaurantCity:r?.city||prior.restaurantCity||'',items:restaurantCart}));}else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){}}
 function refreshRestaurantCart(){
  persistRestaurantCart();
  const count=restaurantCart.reduce((n,x)=>n+x.quantity,0),total=restaurantCart.reduce((n,x)=>n+x.lineTotal,0);
@@ -1170,6 +1170,7 @@ function refreshRestaurantCart(){
  if(!lines){lines=document.createElement('div');lines.id='restaurantCartLines';lines.className='restaurant-cart-lines';document.getElementById('restaurantCartBar').appendChild(lines);}
  lines.innerHTML=restaurantCart.map((x,i)=>'<span class="restaurant-cart-line">'+esc(x.name)+' × '+x.quantity+' <button type="button" class="restaurant-cart-remove" data-cart-remove="'+i+'" aria-label="حذف الصنف">×</button></span>').join('');
 }
+refreshRestaurantCart();
 function drawCuisineFilters(){
  const types=[...new Set(providers.filter(p=>p.account_type==='restaurant').flatMap(p=>(p.specialties||[]).map(x=>String(x).trim()).filter(Boolean)))].sort();
  const all=[{value:'all',label:'كل المطاعم'},{value:'grills',label:'مشويات'},{value:'eastern',label:'مأكولات شرقية'},{value:'pizza',label:'بيتزا'},{value:'fast_food',label:'وجبات سريعة'},{value:'seafood',label:'مأكولات بحرية'},{value:'desserts',label:'حلويات ومخبوزات'}];
