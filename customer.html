@@ -491,6 +491,7 @@ body.customer-section-mode #customerMenuToggle{display:none!important}
 body.customer-section-mode #customerSectionContent #request{display:block!important}
 body.customer-section-mode #customerSectionContent #request .formbox{border-color:#e5eae6}
 body.customer-section-mode #customerSectionContent #request .notice{max-width:100%}
+body.customer-section-mode.restaurant-section-mode #request{display:none!important;visibility:hidden!important}
 </style></head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -1343,6 +1344,7 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  const names={all:['كل الخدمات','تصفح جميع مقدمي الخدمات والأنشطة المسجلين على منصة معارف.'],professional:['الصنايعية والمهنيون','اعثر على أصحاب المهن وخدمات التنفيذ والصيانة.'],workshop:['الورش','تصفح الورش وخدمات التصنيع والتجهيز.'],company:['الشركات','اكتشف الشركات والمشروعات وخدمات التوريد.'],restaurant:['المطاعم والوجبات','تصفح المطاعم وقوائم الطعام المتاحة للطلب.'],delivery_company:['شركات التوصيل','اعثر على شركات التوصيل وخدمات الطرود.'],supplier:['موردو الخامات','تصفح الموردين والخامات والمستلزمات.'],factory:['المصانع','اكتشف المصانع وخدمات الإنتاج بالجملة.'],contractor:['المقاولون','تصفح المقاولين وخدمات تنفيذ المشروعات.']};
  const meta=names[param]||names.all;
  document.body.classList.add('customer-section-mode');
+  if(param==='restaurant')document.body.classList.add('restaurant-section-mode');
  shell.hidden=false;
  document.getElementById('customerSectionTitle').textContent=meta[0];
  document.getElementById('customerSectionDescription').textContent=meta[1];
