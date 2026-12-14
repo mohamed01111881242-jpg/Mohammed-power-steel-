@@ -97,7 +97,7 @@ button:active:not(:disabled){transform:translateY(0)}
 .mrf-ops-list{min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px}
 .mrf-ops-list h4{margin:0 0 10px}
 .mrf-ops-alert{border:1px solid #f0d9aa!important;background:#fffaf0!important}
-.mrf-ops-alert.critical{border-color:#efc4c0!important;background:#fff5f4!important}
+.mrf-ops-alert.critical{border-color:#efc4c0!important;background:#fff5f4!important}.mrf-order-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mrf-order-controls button{min-height:40px}.mrf-live-order .btn-light{background:#edf5ef;color:#174b35;border:1px solid #d5e5da}@media(max-width:600px){.mrf-order-controls button{flex:1 1 100%}}
 .mrf-ops-ok{border:1px solid #cce4d4!important;background:#f6fbf7!important}
 .mrf-ops-metric{min-width:0}
 .mrf-ops-metric .metric-value{font-variant-numeric:tabular-nums}
@@ -218,7 +218,6 @@ input,select,textarea{max-width:100%}
 </section>
 <section class="page active" id="home"><div class="welcome"><h1>أهلاً بك في منصة المعارف</h1><p>مكان واحد للشركات والمقاولين والورش والمصانع والمهنيين والموردين والمطاعم وشركات التوصيل والعملاء.</p></div>
 <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · OWNER COMMAND CENTER</div><div class="exec-title">مركز قيادة منصة المعارف</div><p class="exec-sub">نظرة شاملة على نبض المنصة: المستخدمون، الأنشطة، الطلبات، الصفقات، الاشتراكات، الإيرادات، وثقة المجتمع.</p><div class="exec-actions"><button type="button" id="dashboardRefreshBtn">↻ تحديث المؤشرات</button><span class="exec-kicker" id="dashboardUpdatedAt">بانتظار تحميل بيانات الإدارة</span></div></div>
-<div id="executiveDashboard"><div class="exec-lock">تم تفعيل مالك المنصة مسبقًا. سجّل الدخول بالحساب المعتمد لفتح المؤشرات والإدارة المالية.</div></div>
 <div class="exec-panel mrf-ops-panel" style="margin:16px 0">
  <div class="section-head"><div><h3>مركز المراقبة المباشرة</h3><p class="muted">حالة الطلبات والتوصيل وتوفر المندوبين — بيانات فعلية من قاعدة البيانات</p></div><button type="button" class="btn-light" id="refreshLiveOperations">↻ تحديث مباشر</button></div>
  <div id="liveOperationsUpdated" class="muted" aria-live="polite">بانتظار تحميل بيانات التشغيل</div>
@@ -232,6 +231,7 @@ input,select,textarea{max-width:100%}
  <div class="mrf-live-orders-head"><div><h3 style="margin:0">🚨 الطلبات الحية ومؤشر الالتزام بالوقت</h3><p class="muted" style="margin:5px 0 0">متابعة الطلبات المفتوحة من الشاشة الرئيسية؛ الإنذار الأحمر يظل ظاهرًا حتى إغلاق الطلب.</p></div><span class="pill" id="liveFoodOrdersCount">جارٍ التحديث</span></div>
  <div id="liveFoodOrdersBoard"><div class="empty">سجّل الدخول لعرض الطلبات الحية.</div></div>
 </section>
+<div id="executiveDashboard"><div class="exec-lock">تم تفعيل مالك المنصة مسبقًا. سجّل الدخول بالحساب المعتمد لفتح المؤشرات والإدارة المالية.</div></div>
 <div class="exec-panel" style="margin:14px 0"><div class="section-head"><h3>✦ تقرير ذكاء معارف التشغيلي</h3><button type="button" class="btn-light" id="refreshMaarefReport">تحديث التقرير</button></div><p class="muted">مؤشرات القطاعات والطلبات والعروض والتوصيل، مع تنبيهات تشغيلية مبنية على بيانات فعلية.</p><div id="maarefAiReport"><div class="empty">سجّل الدخول لعرض التقرير.</div></div></div>
 <div class="grid">
 <div class="card"><span class="muted">الأنشطة المسجلة</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات الشغل</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروض الأسعار</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">طلبات مفتوحة</span><div class="stat" id="statOpen">0</div></div>
@@ -813,7 +813,7 @@ async function loadLiveOperationsMonitor(){
    const delivery=bar(deliveryLabel,deliveryStartLabel,deliveryLimit,deliveryDone,noDispatchProblem);
    const currentStage=prepDone?'المطعم جهّز الطلب':(o.restaurant_stage||'بانتظار تأكيد المطعم');
    const courierLine=o.courier_name?'المندوب: '+esc(o.courier_name)+' · '+esc(o.courier_status||''):'لم يتم قبول الطلب من مندوب بعد';
-   return '<article class="mrf-live-order"><div class="mrf-live-order-top"><strong>'+esc(o.request_title||'طلب مطعم')+' · '+esc(o.restaurant_name||'مطعم غير محدد')+'</strong><b>'+esc(o.restaurant_city||'')+'</b></div><div class="mrf-sla-meta"><span>حالة المطعم: '+esc(currentStage)+'</span><span>'+courierLine+'</span></div>'+prep+delivery+'<p class="muted" style="margin:7px 0 0">حالة التوصيل: '+esc(o.delivery_status||'لم تُنشأ مهمة توصيل')+' · أولوية: '+esc(o.delivery_priority||'عادي')+'</p></article>';
+   const activeCourier=['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(String(o.courier_status||'').toLowerCase());const canRetry=prepDone&&o.delivery_request_id&&!activeCourier&&!deliveryDone;const controls='<div class="mrf-order-controls"><button type="button" class="btn-light" data-open-food-orders>فتح مركز الطلبات</button>'+(canRetry?'<button type="button" data-admin-food-dispatch="'+esc(o.request_id)+'">إعادة البحث عن مندوب</button>':'')+'</div>';return '<article class="mrf-live-order"><div class="mrf-live-order-top"><strong>'+esc(o.request_title||'طلب مطعم')+' · '+esc(o.restaurant_name||'مطعم غير محدد')+'</strong><b>'+esc(o.restaurant_city||'')+'</b></div><div class="mrf-sla-meta"><span>حالة المطعم: '+esc(currentStage)+'</span><span>'+courierLine+'</span></div>'+prep+delivery+'<p class="muted" style="margin:7px 0 0">حالة التوصيل: '+esc(o.delivery_status||'لم تُنشأ مهمة توصيل')+' · أولوية: '+esc(o.delivery_priority||'عادي')+'</p>'+controls+'</article>';
   }).join('')||'<div class="empty">لا توجد طلبات مطاعم نشطة حاليًا.</div>';
   if(!window.__mrfSlaTicker){
    window.__mrfSlaTicker=setInterval(()=>{
@@ -872,6 +872,13 @@ async function loadLiveOperationsMonitor(){
  updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+(tasks.length+freeDeliveryTasks.length)+' مهمة و'+freeCouriers.length+' مندوب حر'+(errors.length?' · توجد استعلامات لم تكتمل':'');
 }
 $('#refreshLiveOperations')?.addEventListener('click',loadLiveOperationsMonitor);
+ $('#liveFoodOrdersBoard')?.addEventListener('click',async e=>{
+  const open=e.target.closest('[data-open-food-orders]');if(open){go('foodOrders');return;}
+  const b=e.target.closest('[data-admin-food-dispatch]');if(!b)return;
+  if(!confirm('إعادة محاولة إسناد هذا الطلب إلى مندوب معارف متاح؟ سيتم إرسال عرض فعلي للمندوب إذا توفر.'))return;
+  b.disabled=true;const old=b.textContent;b.textContent='جارٍ البحث عن مندوب...';
+  try{const {data,error}=await cloud.rpc('admin_dispatch_restaurant_food_courier',{p_food_order_request_id:b.dataset.adminFoodDispatch});if(error)throw error;const state=data?.state||'unknown';const labels={offered:'تم إرسال عرض لمندوب، وفي انتظار رده.',waiting:'هناك عرض قائم بالفعل لمندوب.',no_available_courier:'لا يوجد مندوب معتمد متاح حاليًا في منطقة الطلب.',route_missing:'بيانات مسار الاستلام أو التسليم ناقصة؛ لا يمكن الإسناد.',company_assignment_active:'يوجد إسناد قائم لدى شركة توصيل.',platform_assignment_active:'المندوب لديه مهمة مقبولة أو جارية بالفعل.',company_partner_lane:'شركة التوصيل الشريكة قبلت المهمة.',food_order_not_ready:'المطعم لم يؤكد جاهزية الطلب بعد.',not_eligible:'الطلب غير مؤهل لإعادة الإسناد.',delivery_task_missing:'مهمة التوصيل غير موجودة؛ راجع نقطة الاستلام من بوابة المطعم.'};alert(labels[state]||('نتيجة الإسناد: '+state));await loadLiveOperationsMonitor();}catch(err){alert('تعذر إعادة الإسناد: '+err.message);}finally{b.disabled=false;b.textContent=old;}
+ });
 $('#platformFreeCourierAdminList')?.addEventListener('click',async e=>{
  const credit=e.target.closest('[data-free-wallet-credit]');
  if(credit){
@@ -2548,73 +2555,12 @@ async function loadHistory(){
  const {data,error}=await db.rpc('admin_list_notification_batches');
  if(error){host.innerHTML='<div class="empty">تعذر تحميل السجل: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
- host.innerHTML=rows.map(x=>{
-  const total=Number(x.recipient_count||0),read=Number(x.read_count||0),rate=total?Math.round(read*100/total):0;
-  const audience=targetNames[x.target_type]||x.target_type;
-  const sector=x.target_type==='sector'?' · '+(sectorNames[x.sector]||x.sector):'';
-  return '<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+esc(x.title)+'</strong><span class="pill">'+esc(audience+sector)+'</span></div><p>'+esc(x.body)+'</p><p class="muted">'+new Date(x.created_at).toLocaleString('ar-EG')+' · '+total+' مستلم · قرأه '+read+' ('+rate+'%)</p><p class="muted">الهاتف: '+Number(x.push_sent||0)+' تم · '+Number(x.push_pending||0)+' قيد الإرسال · واتساب: '+Number(x.whatsapp_sent||0)+' تم · '+Number(x.whatsapp_pending||0)+' قيد الإرسال · '+Number(x.whatsapp_failed||0)+' فشل</p></article>';
- }).join('')||'<div class="empty">لا توجد إشعارات إدارية مرسلة حتى الآن.</div>';
-}
-$('adminNotificationHistoryRefresh').addEventListener('click',loadHistory);
-const page=$('notifications');
-if(page&&window.MutationObserver){new MutationObserver(()=>{if(page.classList.contains('active'))loadHistory();}).observe(page,{attributes:true,attributeFilter:['class']});}
-setInterval(()=>{if(page?.classList.contains('active')&&document.visibilityState==='visible')loadHistory();},30000);
-async function searchRecipients(){
- const q=$('adminNotificationSearch').value.trim(),status=$('adminNotificationSearchStatus'),select=$('adminNotificationUser');
- if(q.length<2){status.textContent='اكتب حرفين على الأقل.';return;}
- status.textContent='جارٍ البحث...';select.innerHTML='<option value="">جارٍ البحث...</option>';
- const {data,error}=await db.rpc('admin_search_notification_recipients',{p_query:q});
- if(error){status.textContent='تعذر البحث: '+error.message;select.innerHTML='<option value="">تعذر تحميل النتائج</option>';return;}
- const rows=data||[];
- select.innerHTML='<option value="">اختر الحساب المطلوب</option>'+rows.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name)+' · '+esc(x.email||x.phone||'')+' · '+({customer:'عميل',provider:'مقدم خدمة',restaurant:'مطعم',courier:'مندوب',delivery_company:'شركة توصيل'}[x.account_type]||'مستخدم')+'</option>').join('');
- status.textContent=rows.length?'تم العثور على '+rows.length+' حسابًا.':'لا توجد نتائج مطابقة.';
-}
-$('adminNotificationSearchBtn').addEventListener('click',searchRecipients);
-$('adminNotificationSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchRecipients();}});
-$('adminNotificationForm').addEventListener('submit',async e=>{
- e.preventDefault();
- const b=$('adminNotificationSend'),result=$('adminNotificationResult');
- const type=target.value,userId=$('adminNotificationUser').value;
- if(type==='user'&&!userId){result.textContent='اختر الحساب الذي تريد إرسال الإشعار إليه.';return;}
- const channels=['in_app'];if($('adminNotificationPush').checked)channels.push('push');if($('adminNotificationWhatsApp').checked)channels.push('whatsapp');
- b.disabled=true;b.textContent='جارٍ تجهيز الإرسال...';result.textContent='جارٍ التحقق من الصلاحية وتجهيز قائمة المستلمين...';
- try{
-  const {data,error}=await db.rpc('admin_send_platform_notification',{
-   p_target_type:type,p_user_id:type==='user'?userId:null,
-   p_sector:type==='sector'?$('adminNotificationSector').value:null,
-   p_title:$('adminNotificationTitle').value.trim(),
-   p_body:$('adminNotificationBody').value.trim(),
-   p_target_path:$('adminNotificationPath').value.trim()||'/',
-   p_channels:channels
-  });
-  if(error)throw error;
-  const d=Array.isArray(data)?data[0]:data;
-  result.textContent='تم إنشاء '+Number(d?.notification_count||0)+' إشعار داخل حسابات '+Number(d?.recipient_count||0)+' مستلم. مهام إشعار الهاتف: '+Number(d?.push_jobs||0)+'، مهام واتساب الموافق عليه: '+Number(d?.whatsapp_jobs||0)+'.';
-  $('adminNotificationForm').reset();$('adminNotificationPath').value='/';updateTarget();
-  loadHistory();
- }catch(err){result.textContent='لم يتم الإرسال: '+(err?.message||String(err));}
- finally{b.disabled=false;b.textContent='إرسال الإشعار';}
-});
-})();
-</script>
-<script>
-(()=>{'use strict';
- const db=window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB;
- const host=document.getElementById('adminFoodOrderList');
- const button=document.getElementById('adminFoodOrderRefresh');
- if(!db||!host)return;
- const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const stage={confirmed:'استلم المطعم الطلب',preparing:'قيد التحضير',ready:'جاهز للاستلام'};
- const refresh=async()=>{
-  host.innerHTML='<div class="empty">جارٍ تحميل طلبات المطاعم...</div>';if(button)button.disabled=true;
-  try{
-   const {data,error}=await db.rpc('admin_list_food_order_operations');if(error)throw error;
-   const rows=data||[];
-   host.innerHTML=rows.map(x=>'<article class="item"><div><strong>'+esc(x.request_title||'طلب مطعم')+'</strong><p class="muted">'+esc(x.restaurant_name||'مطعم غير محدد')+' · '+esc(x.restaurant_city||'')+' · '+(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</p><p>حالة المطعم: <b>'+esc(stage[x.restaurant_stage]||x.restaurant_stage||'بانتظار الاستلام')+'</b> · حالة الطلب: '+esc(x.request_status||'')+' · إجمالي الطعام: '+Number(x.food_total||0).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+(x.delivery_request_id?'مهمة التوصيل: '+esc(x.delivery_request_id)+' · الحالة: '+esc(x.delivery_status||'غير محددة'):'لم تنشأ مهمة توصيل لهذا الطلب بعد')+'</p><p class="muted">'+(x.courier_name?'المندوب: '+esc(x.courier_name)+' · '+esc(x.courier_status||''):'لم يتم تعيين مندوب بعد')+'</p><small class="muted">رقم الطلب: '+esc(x.request_id)+'</small></div></article>').join('')||'<div class="empty">لا توجد طلبات مطاعم مسجلة حتى الآن.</div>';
+ host.innerHTML=rows.map(x=>{const active=['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(String(x.courier_status||'').toLowerCase());const retry=x.restaurant_stage==='ready'&&x.delivery_request_id&&!active&&!['delivered','completed'].includes(String(x.delivery_status||'').toLowerCase());return '<article class="item"><div><strong>'+esc(x.request_title||'طلب مطعم')+'</strong><p class="muted">'+esc(x.restaurant_name||'مطعم غير محدد')+' · '+esc(x.restaurant_city||'')+' · '+(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</p><p>حالة المطعم: <b>'+esc(stage[x.restaurant_stage]||x.restaurant_stage||'بانتظار الاستلام')+'</b> · حالة الطلب: '+esc(x.request_status||'')+' · إجمالي الطعام: '+Number(x.food_total||0).toLocaleString('ar-EG')+' جنيه</p><p class="muted">'+(x.delivery_request_id?'مهمة التوصيل: '+esc(x.delivery_request_id)+' · الحالة: '+esc(x.delivery_status||'غير محددة'):'لم تنشأ مهمة توصيل لهذا الطلب بعد')+'</p><p class="muted">'+(x.courier_name?'المندوب: '+esc(x.courier_name)+' · '+esc(x.courier_status||''):'لم يتم تعيين مندوب بعد')+'</p><small class="muted">رقم الطلب: '+esc(x.request_id)+'</small><div class="mrf-order-controls">'+(retry?'<button type="button" data-admin-food-dispatch="'+esc(x.request_id)+'">إعادة البحث عن مندوب</button>':'')+'</div></div></article>';}).join()||'<div class="empty">لا توجد طلبات مطاعم مسجلة حتى الآن.</div>';
   }catch(e){host.innerHTML='<div class="notice">تعذر تحميل طلبات المطاعم: '+esc(e.message||String(e))+'</div>';}
   finally{if(button)button.disabled=false;}
  };
  button?.addEventListener('click',refresh);
+ host?.addEventListener('click',async e=>{const b=e.target.closest('[data-admin-food-dispatch]');if(!b)return;if(!confirm('إعادة محاولة إسناد الطلب إلى مندوب معارف متاح؟'))return;b.disabled=true;const old=b.textContent;b.textContent='جارٍ الإسناد...';try{const {data,error}=await db.rpc('admin_dispatch_restaurant_food_courier',{p_food_order_request_id:b.dataset.adminFoodDispatch});if(error)throw error;alert(({offered:'تم إرسال عرض للمندوب.',no_available_courier:'لا يوجد مندوب متاح حاليًا.',waiting:'يوجد عرض قائم بالفعل.',route_missing:'بيانات المسار ناقصة.',company_assignment_active:'يوجد إسناد قائم لدى شركة.',delivery_task_missing:'مهمة التوصيل غير موجودة؛ راجع بوابة المطعم.'})[data?.state]||('نتيجة الإسناد: '+(data?.state||'غير معروفة')));await refresh();}catch(err){alert('تعذر الإسناد: '+err.message);}finally{b.disabled=false;b.textContent=old;}});
  db.auth.getSession().then(({data})=>{if(data?.session?.user)refresh();else host.innerHTML='<div class="empty">سجّل الدخول بحساب إدارة المنصة لعرض طلبات المطاعم.</div>';});
  db.auth.onAuthStateChange((event,session)=>{if(session?.user)refresh();});
  setInterval(()=>{if(document.visibilityState==='visible')refresh();},45000);
