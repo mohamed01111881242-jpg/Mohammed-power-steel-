@@ -173,7 +173,7 @@ input,select,textarea{max-width:100%}
 <div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
 <div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="sectorTools">المطاعم والتوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
 <div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">الإعلانات ومستوياتها</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
-<div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
+<div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="notifications">مركز الإشعارات</button><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
 </div>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
@@ -546,6 +546,43 @@ input,select,textarea{max-width:100%}
 </div></div><div class="field"><label><input type="checkbox" id="platformStaffActive" checked> حساب المشرف نشط</label></div><div class="field"><button type="button" id="savePlatformStaff">حفظ صلاحيات المشرف</button></div></div><div id="platformStaffStatus" class="muted" style="margin-top:10px"></div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h3>المشرفون الحاليون</h3><div id="platformStaffList" class="list"><div class="empty">جارٍ تحميل المشرفين...</div></div></div><div class="card"><h3>إدارة ظهور الأنشطة والتوثيق</h3><p class="muted">يمكنك إظهار أو إخفاء أي نشاط من دليل السوق، واعتماد أو إلغاء توثيقه. كل تغيير يسجل باسم مدير المنصة وتوقيته.</p><p class="notice">التوثيق لا يُمنح تلقائيًا بمجرد التسجيل؛ راجع بيانات النشاط قبل اعتماده. إخفاء النشاط لا يحذف بياناته.</p><div id="adminModerationHelp" class="muted">استخدم قسم «الشركات والورش» أو «المهنيون» لإدارة كل نشاط.</div></div><div class="card" style="margin-top:14px"><div class="section-head"><h3>سجل قرارات الإدارة</h3><span class="pill">سجل تدقيق</span></div><div id="adminAuditLog" class="list"><div class="empty">جارٍ تحميل سجل الإدارة...</div></div></div><div class="card" style="margin-top:14px"><h3>حالة الاتصال والتكاملات</h3><p><span class="pill">اتصال Supabase مضاف</span></p><p class="muted">تسجيل الحسابات والأنشطة والطلبات والعروض والاشتراكات متصل بقاعدة البيانات المشتركة.</p><h3>قنوات التواصل</h3><p class="muted">لم يتم توصيل WhatsApp Business Cloud API أو تشغيل رسائل آلية في هذه النسخة.</p><h3>حماية البيانات</h3><p class="muted">صلاحيات الوصول تُفرض من قاعدة البيانات. مراجعة الأمان والاختبارات التشغيلية الشاملة ما زالت مطلوبة.</p></div></section>
 <div class="notice">تنبيه: تسجيل الدخول وملفات الأنشطة والاشتراكات متصلة بـ Supabase. تظل بعض التكاملات الخارجية والاختبارات التشغيلية قيد الاستكمال. لم يتم توصيل WhatsApp Business API أو بوابة الدفع بعد.</div>
 
+<section class="page" id="notifications">
+ <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · COMMUNICATION CENTER</div><div class="exec-title">مركز إشعارات المنصة</div><p class="exec-sub">أرسل تنبيهًا لكل المنصة أو لقطاع محدد أو لحساب واحد. الإشعار الداخلي متاح دائمًا، وإشعارات الهاتف وواتساب تُرسل فقط للأشخاص الذين فعّلوا القناة ووافقوا عليها.</p></div>
+ <div class="exec-panels">
+  <div class="exec-panel">
+   <div class="section-head"><h3>إنشاء إشعار جديد</h3><span class="pill">إرسال إداري</span></div>
+   <form id="adminNotificationForm" class="formgrid">
+    <div class="field"><label for="adminNotificationTarget">المستلمون</label><select id="adminNotificationTarget"><option value="all">كل مستخدمي المنصة</option><option value="sector">قطاع محدد</option><option value="user">شخص واحد</option></select></div>
+    <div class="field" id="adminNotificationSectorWrap" style="display:none"><label for="adminNotificationSector">اختيار القطاع</label><select id="adminNotificationSector"><option value="customer">العملاء</option><option value="provider">مقدمو الخدمات والورش والشركات</option><option value="restaurant">المطاعم</option><option value="courier">المندوبون</option><option value="delivery_company">شركات التوصيل</option></select></div>
+    <div class="field full" id="adminNotificationUserWrap" style="display:none">
+     <label for="adminNotificationSearch">ابحث عن الشخص بالاسم أو البريد أو الهاتف</label>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="adminNotificationSearch" type="search" minlength="2" placeholder="اكتب حرفين على الأقل"><button type="button" class="btn-light" id="adminNotificationSearchBtn">بحث</button></div>
+     <select id="adminNotificationUser" style="margin-top:8px"><option value="">ابحث ثم اختر المستلم</option></select>
+     <small id="adminNotificationSearchStatus" class="muted" aria-live="polite"></small>
+    </div>
+    <div class="field full"><label for="adminNotificationTitle">عنوان الإشعار</label><input id="adminNotificationTitle" maxlength="140" required placeholder="مثال: تحديث مهم في خدمات معارف"></div>
+    <div class="field full"><label for="adminNotificationBody">نص الرسالة</label><textarea id="adminNotificationBody" maxlength="1200" required placeholder="اكتب الرسالة التي ستظهر للمستلم..."></textarea></div>
+    <div class="field full"><label for="adminNotificationPath">الرابط الداخلي عند الضغط (اختياري)</label><input id="adminNotificationPath" maxlength="300" value="/" placeholder="/ أو /orders.html"></div>
+    <div class="field full"><strong>قنوات الإرسال</strong>
+     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" checked disabled> إشعار داخل حساب معارف (إجباري)</label>
+     <label style="display:flex;gap:8px;align-items:center"><input id="adminNotificationPush" type="checkbox"> إشعار هاتف — للأجهزة التي فعّلت الإشعارات</label>
+     <label style="display:flex;gap:8px;align-items:center"><input id="adminNotificationWhatsApp" type="checkbox"> واتساب — لمن وافق وربط رقمه، وبعد تجهيز Meta</label>
+    </div>
+    <div class="field full"><button type="submit" id="adminNotificationSend">إرسال الإشعار</button></div>
+   </form>
+   <div id="adminNotificationResult" class="notice" role="status" aria-live="polite">اختر الجمهور واكتب الرسالة، ثم أرسل. لن يتم إرسال واتساب لمن لم يمنح موافقته.</div>
+  </div>
+  <div class="exec-panel">
+   <div class="section-head"><h3>قواعد الإرسال</h3></div>
+   <div class="list">
+    <article class="item"><div><strong>كل مستخدمي المنصة</strong><p class="muted">العملاء ومقدمو الخدمات والمطاعم والمندوبون وشركات التوصيل.</p></div></article>
+    <article class="item"><div><strong>قطاعات منفصلة</strong><p class="muted">العملاء، مقدمو الخدمات، المطاعم، المندوبون، وشركات التوصيل.</p></div></article>
+    <article class="item"><div><strong>مستخدم واحد</strong><p class="muted">ابحث بالاسم أو البريد أو الهاتف واختر الحساب المقصود.</p></div></article>
+    <article class="item"><div><strong>خصوصية القنوات</strong><p class="muted">الإشعار الداخلي أساسي. الهاتف وواتساب يحترمان تفضيلات وموافقة كل مستخدم.</p></div></article>
+   </div>
+  </div>
+ </div>
+</section>
 <section class="page" id="support">
  <div class="section-head"><div><h2>مركز الدعم الموحد</h2><p class="muted">كل أقسام معارف في طابور واحد، مع استلام حصري وتحويل موثق وسجل محادثة مستمر.</p></div><button type="button" class="btn-light" id="unifiedSupportRefresh">تحديث التذاكر</button></div>
  <div class="grid" id="unifiedSupportStats">
@@ -1254,12 +1291,12 @@ function go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
- const groups={home:'overview',advancedAnalytics:'overview',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',sectorTools:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',subscriptions:'platform',finance:'platform',support:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
+ const groups={home:'overview',advancedAnalytics:'overview',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',sectorTools:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',notifications:'platform',subscriptions:'platform',finance:'platform',support:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
  const group=groups[id]||'overview';
  document.querySelectorAll('[data-admin-group]').forEach(b=>b.classList.toggle('active',b.dataset.adminGroup===group));
  document.querySelectorAll('[data-admin-subgroup]').forEach(el=>el.classList.toggle('active',el.dataset.adminSubgroup===group));
  document.querySelectorAll('#adminSubnav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
- const subtitles={support:'إدارة تذاكر العملاء وجميع قطاعات المنصة، مع توزيع واستلام وتحويل حصري',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
+ const subtitles={notifications:'إرسال إشعارات جماعية أو لفئة محددة أو لمستخدم بعينه ومتابعة نتيجة الإرسال',support:'إدارة تذاكر العملاء وجميع قطاعات المنصة، مع توزيع واستلام وتحويل حصري',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',sectorTools:'إدارة قوائم المطاعم ومناطق التوصيل',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
@@ -2404,6 +2441,56 @@ document.querySelectorAll('#adminSubnav [data-page="support"],[data-admin-group=
 $('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
 if(poll)clearInterval(poll);poll=setInterval(()=>{if(isOnPage()&&document.visibilityState==='visible')loadQueue();},20000);
 db.auth.onAuthStateChange((_event,session)=>{window.MAAREF_ADMIN_USER_ID=session?.user?.id||null;if(isOnPage())loadQueue();});
+})();
+</script>
+<script id="adminNotificationCenterScript">
+(()=>{'use strict';
+const db=window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB;
+if(!db)return;
+const $=id=>document.getElementById(id);
+const target=$('adminNotificationTarget'),sectorWrap=$('adminNotificationSectorWrap'),userWrap=$('adminNotificationUserWrap');
+if(!target||target.dataset.ready)return;target.dataset.ready='1';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function updateTarget(){
+ sectorWrap.style.display=target.value==='sector'?'flex':'none';
+ userWrap.style.display=target.value==='user'?'flex':'none';
+}
+target.addEventListener('change',updateTarget);updateTarget();
+async function searchRecipients(){
+ const q=$('adminNotificationSearch').value.trim(),status=$('adminNotificationSearchStatus'),select=$('adminNotificationUser');
+ if(q.length<2){status.textContent='اكتب حرفين على الأقل.';return;}
+ status.textContent='جارٍ البحث...';select.innerHTML='<option value="">جارٍ البحث...</option>';
+ const {data,error}=await db.rpc('admin_search_notification_recipients',{p_query:q});
+ if(error){status.textContent='تعذر البحث: '+error.message;select.innerHTML='<option value="">تعذر تحميل النتائج</option>';return;}
+ const rows=data||[];
+ select.innerHTML='<option value="">اختر الحساب المطلوب</option>'+rows.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name)+' · '+esc(x.email||x.phone||'')+' · '+({customer:'عميل',provider:'مقدم خدمة',restaurant:'مطعم',courier:'مندوب',delivery_company:'شركة توصيل'}[x.account_type]||'مستخدم')+'</option>').join('');
+ status.textContent=rows.length?'تم العثور على '+rows.length+' حسابًا.':'لا توجد نتائج مطابقة.';
+}
+$('adminNotificationSearchBtn').addEventListener('click',searchRecipients);
+$('adminNotificationSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchRecipients();}});
+$('adminNotificationForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const b=$('adminNotificationSend'),result=$('adminNotificationResult');
+ const type=target.value,userId=$('adminNotificationUser').value;
+ if(type==='user'&&!userId){result.textContent='اختر الحساب الذي تريد إرسال الإشعار إليه.';return;}
+ const channels=['in_app'];if($('adminNotificationPush').checked)channels.push('push');if($('adminNotificationWhatsApp').checked)channels.push('whatsapp');
+ b.disabled=true;b.textContent='جارٍ تجهيز الإرسال...';result.textContent='جارٍ التحقق من الصلاحية وتجهيز قائمة المستلمين...';
+ try{
+  const {data,error}=await db.rpc('admin_send_platform_notification',{
+   p_target_type:type,p_user_id:type==='user'?userId:null,
+   p_sector:type==='sector'?$ ('adminNotificationSector').value:null,
+   p_title:$('adminNotificationTitle').value.trim(),
+   p_body:$('adminNotificationBody').value.trim(),
+   p_target_path:$('adminNotificationPath').value.trim()||'/',
+   p_channels:channels
+  });
+  if(error)throw error;
+  const d=Array.isArray(data)?data[0]:data;
+  result.textContent='تم إنشاء '+Number(d?.notification_count||0)+' إشعار داخل حسابات '+Number(d?.recipient_count||0)+' مستلم. مهام إشعار الهاتف: '+Number(d?.push_jobs||0)+'، مهام واتساب الموافق عليه: '+Number(d?.whatsapp_jobs||0)+'.';
+  $('adminNotificationForm').reset();$('adminNotificationPath').value='/';updateTarget();
+ }catch(err){result.textContent='لم يتم الإرسال: '+(err?.message||String(err));}
+ finally{b.disabled=false;b.textContent='إرسال الإشعار';}
+});
 })();
 </script>
 </body></html>
