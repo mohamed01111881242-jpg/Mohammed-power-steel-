@@ -1355,6 +1355,7 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  if(ad&&providers)providers.insertBefore(ad,providers.firstChild);
  const request=document.getElementById('request');
  if(request&&param!=='restaurant')host.appendChild(request);
+ else if(request&&param==='restaurant'){request.hidden=true;request.setAttribute('aria-hidden','true');}
  const kind=document.getElementById('requestKind');
  const requestKinds={
   professional:['worker','execution'],workshop:['manufacturing','execution'],company:['contracting','execution'],
