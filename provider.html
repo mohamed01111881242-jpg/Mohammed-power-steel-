@@ -329,7 +329,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 </div>
 <div class="head"><h3>عروض نشاطك</h3></div><div id="myPromotions" class="list"><div class="empty">سجّل الدخول لعرض إعلاناتك.</div></div>
 </section>
-<section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div class="card hidden" id="businessToolsCard"><h3>إدارة المطعم أو شركة التوصيل</h3><p class="muted">المطعم: إدارة المنيو وطلب مندوب عند جاهزية الطلب. شركة التوصيل: إدارة مناطق التغطية والتعريفة وفريق المندوبين.</p><a href="./business-tools.html" style="display:inline-block;text-decoration:none;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:bold">فتح إدارة المطعم والتوصيل</a></div><div id="profileList" class="list"></div></section>
+<section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div class="card hidden" id="businessToolsCard"><h3>إدارة المطعم أو شركة التوصيل</h3><p class="muted">المطعم: إدارة المنيو وطلب مندوب عند جاهزية الطلب. شركة التوصيل: إدارة مناطق التغطية والتعريفة وفريق المندوبين.</p><a href="./business-tools.html" style="display:inline-block;text-decoration:none;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:bold">فتح إدارة المطعم والتوصيل</a><a id="restaurantWorkspaceLink" class="hidden" href="./restaurant.html" style="display:inline-block;text-decoration:none;border-radius:11px;padding:10px 15px;background:#b4232a;color:#fff;font-weight:bold;margin-inline-start:7px">فتح لوحة المطعم</a></div><div id="profileList" class="list"></div></section>
 </div></div></main></div>
 <div id="maarefAiWidget" class="maaref-ai-widget">
   <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف"><span class="maaref-ai-avatar" aria-hidden="true"><i></i><i></i></span> مساعد معارف</button>
@@ -393,7 +393,7 @@ async function loadAll(){
  const activeSector=providerTypes.includes(requestedSector)&&membershipOrgs.some(o=>o.account_type===requestedSector)?requestedSector:membershipOrgs[0]?.account_type;
  orgs=membershipOrgs.filter(o=>o.account_type===activeSector);
  const canManage=canManageBusiness();
- $('#businessToolsCard')?.classList.toggle('hidden',!orgs.some(o=>['restaurant','delivery_company'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role)));
+ $('#businessToolsCard')?.classList.toggle('hidden',!orgs.some(o=>['restaurant','delivery_company'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role)));$('#restaurantWorkspaceLink')?.classList.toggle('hidden',!orgs.some(o=>o.account_type==='restaurant'&&['owner','admin','manager'].includes(o.role)));
  document.querySelectorAll('#providerSubnav [data-page="marketPromotions"]').forEach(el=>el.classList.toggle('hidden',!canManage));
  $('#marketPromotions')?.classList.toggle('hidden',!canManage);
  let roleNote=$('#providerRoleNotice');
