@@ -131,6 +131,30 @@ footer{color:#819087}
 @keyframes mrfPageIn{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{position:relative;height:auto;box-shadow:none}.top{padding:11px 15px}.wrap{padding:15px}}
 
+</style>
+<style id="admin-ux-polish">
+:focus-visible{outline:3px solid #176b4a55;outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+input,select,textarea{max-width:100%}
+@media(max-width:800px){
+ .side{padding-top:8px;padding-bottom:8px}
+ .nav{overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+ .nav-group{scroll-snap-align:start}
+ .nav button{min-height:42px}
+ .top{position:sticky;top:0;z-index:55}
+ .wrap{padding:12px}
+ .section-head{align-items:flex-start}
+ .item{align-items:flex-start;flex-wrap:wrap}
+ .item>div:last-child{display:flex;flex-wrap:wrap;gap:7px}
+}
+@media(max-width:480px){
+ .top{flex-wrap:wrap}
+ .top>div{min-width:0}
+ .section-head h2{font-size:18px}
+ .card{padding:13px}
+ .owner-admin-sidebar{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style><link rel="manifest" href="./maaref.webmanifest">
 </head>
 <body>
