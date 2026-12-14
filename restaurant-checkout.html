@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#b8242b">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <title>إتمام طلب المطعم | معارف</title>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#302522;background:#fffaf0;line-height:1.7}
-*{box-sizing:border-box}body{margin:0}.top{background:#3b2020;color:#fff;padding:18px 16px}.top a{color:#ffe28a;text-decoration:none;font-weight:700}.top h1{margin:8px 0 0;font-size:24px}.wrap{width:min(760px,calc(100% - 24px));margin:20px auto 50px}.card{background:#fff;border:1px solid #efdfb1;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 22px #563b1010}.muted{color:#77695d;font-size:14px}.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f3ead4}.line:last-child{border:0}.total{font-size:20px;font-weight:900;color:#b52229}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}input,textarea{width:100%;border:1px solid #e5d7b3;border-radius:11px;padding:12px;font:inherit;background:#fff}textarea{min-height:70px}button{border:0;border-radius:12px;padding:12px 16px;background:#c9252b;color:white;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#fff1bd;color:#614300;border:1px solid #ead99f}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{padding:12px;border-radius:12px;background:#fff8e6;color:#624a18;margin-top:12px;white-space:pre-wrap}.success{background:#eaf7ed;color:#17633c}.error{background:#fff0ed;color:#9b2929}.auth{display:grid;gap:12px}.auth .grid{grid-template-columns:1fr}.hint{background:#fff8e6;border:1px solid #f0dfad;padding:12px;border-radius:12px}.hidden{display:none!important}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin-top:12px}.card{padding:14px}}
+*{box-sizing:border-box}body{margin:0}.top{background:#3b2020;color:#fff;padding:18px 16px}.top a{color:#ffe28a;text-decoration:none;font-weight:700}.top h1{margin:8px 0 0;font-size:24px}.wrap{width:min(760px,calc(100% - 24px));margin:20px auto 50px}.card{background:#fff;border:1px solid #efdfb1;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 8px 22px #563b1010}.muted{color:#77695d;font-size:14px}.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #f3ead4}.line:last-child{border:0}.total{font-size:20px;font-weight:900;color:#b52229}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px}input,textarea{width:100%;border:1px solid #e5d7b3;border-radius:11px;padding:12px;font:inherit;background:#fff}textarea{min-height:70px}button{border:0;border-radius:12px;padding:12px 16px;background:#c9252b;color:white;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}.secondary{background:#fff1bd;color:#614300;border:1px solid #ead99f}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{padding:12px;border-radius:12px;background:#fff8e6;color:#624a18;margin-top:12px;white-space:pre-wrap}.success{background:#eaf7ed;color:#17633c}.error{background:#fff0ed;color:#9b2929}.auth{display:grid;gap:12px}.auth .grid{grid-template-columns:1fr}.hint{background:#fff8e6;border:1px solid #f0dfad;padding:12px;border-radius:12px}#deliveryMap{height:330px;border:1px solid #e5d7b3;border-radius:14px;overflow:hidden;z-index:1}.map-actions{display:flex;gap:9px;flex-wrap:wrap}.map-actions button{flex:1}.map-link{display:inline-block;color:#9b2525;font-weight:700;margin-top:8px}.hidden{display:none!important}@media(max-width:560px){.grid{grid-template-columns:1fr}.wrap{margin-top:12px}.card{padding:14px}}
 </style>
 </head>
 <body>
@@ -20,10 +21,11 @@
 <div class="field"><label for="contactName">اسم المستلم</label><input id="contactName" maxlength="120" autocomplete="name" required></div>
 <div class="field"><label for="contactPhone">رقم هاتف المستلم</label><input id="contactPhone" type="tel" maxlength="18" autocomplete="tel" required></div>
 <div class="field"><label for="dropoffCity">مدينة / منطقة التسليم</label><input id="dropoffCity" maxlength="120" placeholder="مثال: العبور أو مدينة نصر" required></div>
-<div class="field full"><label for="dropoffAddress">عنوان التوصيل بالتفصيل</label><textarea id="dropoffAddress" maxlength="500" placeholder="اسم الشارع ورقم العقار والدور وعلامة مميزة" required></textarea></div>
-<div class="field full"><button type="button" id="useLocation" class="secondary">حدد موقعي الحالي تلقائيًا</button><p id="locationStatus" class="muted">يمكنك استخدام GPS أو إدخال الإحداثيات يدويًا.</p></div>
-<div class="field"><label for="latitude">خط العرض</label><input id="latitude" type="number" step="any" min="-90" max="90" required></div>
-<div class="field"><label for="longitude">خط الطول</label><input id="longitude" type="number" step="any" min="-180" max="180" required></div>
+<div class="field full"><label>حدد مكان التسليم على الخريطة</label><div class="map-actions"><button type="button" id="useLocation" class="secondary">📍 استخدم موقعي الحالي</button><button type="button" id="locateOnMap" class="secondary">🗺️ تحديد / تحريك العلامة</button></div><p id="locationStatus" class="muted">اسمح باستخدام الموقع أو اضغط على الخريطة لتحديد مكان العمارة بدقة.</p><div id="deliveryMap" role="application" aria-label="خريطة تحديد موقع التسليم"></div><a id="openNavigationMap" class="map-link hidden" target="_blank" rel="noopener noreferrer">فتح الموقع في خرائط Google للملاحة ←</a></div>
+<div class="field"><label for="buildingNumber">رقم العمارة / العقار</label><input id="buildingNumber" maxlength="40" placeholder="رقم العمارة أو العقار" required></div>
+<div class="field"><label for="floorNumber">الدور والشقة (اختياري)</label><input id="floorNumber" maxlength="60" placeholder="مثال: الدور الثالث، شقة 8"></div>
+<div class="field full"><label for="dropoffAddress">الشارع والعلامة المميزة</label><textarea id="dropoffAddress" maxlength="500" placeholder="سيحاول النظام قراءة اسم الشارع والمنطقة من الخريطة؛ راجع البيانات وأضف علامة مميزة." required></textarea></div>
+<input id="latitude" type="hidden"><input id="longitude" type="hidden">
 <div class="field full"><label for="orderNote">ملاحظات للمطعم أو المندوب (اختياري)</label><textarea id="orderNote" maxlength="1000" placeholder="أي تعليمات إضافية..."></textarea></div>
 </div>
 <div class="hint" style="margin:14px 0">راجع الأصناف والعنوان قبل التأكيد. لا يوجد دفع إلكتروني داخل معارف؛ يتم الاتفاق والدفع مباشرة حسب آلية المطعم.</div>
@@ -32,6 +34,7 @@
 </form>
 <section class="card hidden" id="doneCard"><h2>تم استلام طلبك</h2><p id="doneText"></p><a href="./customer.html#customerInsights">متابعة طلباتي وعروضي ←</a></section>
 </main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
@@ -50,11 +53,53 @@ function renderCart(){
  $('cartTotal').textContent=money(cartTotal());
 }
 function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status'+(kind?' '+kind:'');}
-function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';}}
+function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
 async function refreshSession(){if(!db){setStatus($('authStatus'),'تعذر الاتصال بالخدمة حاليًا.','error');return;}const {data,error}=await db.auth.getSession();if(error){setStatus($('authStatus'),error.message,'error');return;}showCheckout(data.session?.user||null);}
 $('signIn').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||!password){setStatus($('authStatus'),'أدخل البريد الإلكتروني وكلمة المرور.','error');return;}const {data,error}=await db.auth.signInWithPassword({email,password});if(error){setStatus($('authStatus'),'تعذر تسجيل الدخول: '+error.message,'error');return;}showCheckout(data.user);});
 $('signUp').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){setStatus($('authStatus'),'أدخل بريدًا صحيحًا وكلمة مرور من 8 أحرف على الأقل.','error');return;}const {data,error}=await db.auth.signUp({email,password});if(error){setStatus($('authStatus'),'تعذر إنشاء الحساب: '+error.message,'error');return;}if(data.session)showCheckout(data.user);else setStatus($('authStatus'),'تم إنشاء الحساب. افتح رسالة تأكيد البريد إن وصلتك، ثم سجّل الدخول لإكمال الطلب.','success');});
-$('useLocation').addEventListener('click',()=>{if(!navigator.geolocation){setStatus($('locationStatus'),'المتصفح لا يدعم تحديد الموقع. أدخل الإحداثيات يدويًا.','error');return;}setStatus($('locationStatus'),'جارٍ تحديد موقعك...');navigator.geolocation.getCurrentPosition(pos=>{if(!Number.isFinite(pos.coords.latitude)||!Number.isFinite(pos.coords.longitude)){setStatus($('locationStatus'),'تعذر قراءة الإحداثيات.','error');return;}$('latitude').value=pos.coords.latitude.toFixed(6);$('longitude').value=pos.coords.longitude.toFixed(6);setStatus($('locationStatus'),'تم تحديد موقعك. راجع العنوان واكمل الطلب.','success');},err=>setStatus($('locationStatus'),'تعذر تحديد الموقع. اسمح للمتصفح بالموقع أو أدخل الإحداثيات يدويًا.','error'),{enableHighAccuracy:true,timeout:12000,maximumAge:0});});
+let deliveryMap=null,deliveryMarker=null,mapReady=false,reverseLookupBusy=false,lastAutoAddress='';
+function updateNavigationLink(lat,lng){const a=$('openNavigationMap');a.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(lat+','+lng);a.classList.remove('hidden');}
+async function reverseGeocode(lat,lng){
+ if(reverseLookupBusy)return;reverseLookupBusy=true;
+ setStatus($('locationStatus'),'تم تحديد النقطة. جارٍ قراءة الشارع والمنطقة ورقم العقار من الخريطة...');
+ try{
+  const url='https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng);
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('تعذر قراءة تفاصيل العنوان من الخريطة.');
+  const data=await response.json(),a=data.address||{};
+  const city=a.city||a.town||a.village||a.municipality||a.county||'';
+  const area=a.suburb||a.neighbourhood||a.quarter||a.city_district||'';
+  const road=a.road||a.pedestrian||a.residential||a.footway||'';
+  const building=a.house_number||'';
+  if(city&&!$('dropoffCity').value.trim())$('dropoffCity').value=[city,area].filter(Boolean).join(' - ');
+  else if(area&&$('dropoffCity').value.trim()&&!$('dropoffCity').value.includes(area))$('dropoffCity').value+=' - '+area;
+  if(road){if(!$('dropoffAddress').value.trim()||$('dropoffAddress').value===lastAutoAddress)$('dropoffAddress').value=[road,area].filter(Boolean).join('، ');lastAutoAddress=$('dropoffAddress').value;}
+  if(building&&!$('buildingNumber').value.trim())$('buildingNumber').value=building;
+  const parts=[data.name,road,area,city].filter((v,i,arr)=>v&&arr.indexOf(v)===i);
+  setStatus($('locationStatus'),(parts.length?'العنوان من الخريطة: '+parts.join('، '):'تم تحديد الموقع على الخريطة.')+(building?' · رقم العقار المسجل: '+building:' · لم يظهر رقم عمارة مسجل لهذه النقطة؛ اكتبه في خانة رقم العمارة.'),'success');
+ }catch(err){setStatus($('locationStatus'),'تم تثبيت الموقع، لكن تفاصيل العنوان غير متاحة تلقائيًا. اكتب اسم الشارع ورقم العمارة يدويًا.','error');}
+ finally{reverseLookupBusy=false;}
+}
+function setDeliveryPin(lat,lng,zoom=18){
+ if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+ $('latitude').value=lat.toFixed(7);$('longitude').value=lng.toFixed(7);
+ if(deliveryMap){deliveryMap.setView([lat,lng],zoom);if(!deliveryMarker){deliveryMarker=L.marker([lat,lng],{draggable:true}).addTo(deliveryMap);deliveryMarker.on('dragend',()=>{const p=deliveryMarker.getLatLng();setDeliveryPin(p.lat,p.lng,18);});}else deliveryMarker.setLatLng([lat,lng]);}
+ updateNavigationLink(lat,lng);reverseGeocode(lat,lng);
+}
+function initDeliveryMap(){
+ if(mapReady||!window.L)return;
+ deliveryMap=L.map('deliveryMap').setView([30.0444,31.2357],11);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(deliveryMap);
+ deliveryMap.on('click',e=>setDeliveryPin(e.latlng.lat,e.latlng.lng));
+ mapReady=true;setTimeout(()=>deliveryMap.invalidateSize(),200);
+}
+function requestCurrentLocation(){
+ if(!navigator.geolocation){setStatus($('locationStatus'),'المتصفح لا يدعم تحديد الموقع. اختر مكانك بالضغط على الخريطة.','error');return;}
+ setStatus($('locationStatus'),'جارٍ تحديد موقعك الحالي...');
+ navigator.geolocation.getCurrentPosition(pos=>{initDeliveryMap();setDeliveryPin(pos.coords.latitude,pos.coords.longitude,18);},err=>setStatus($('locationStatus'),'لم نتمكن من تحديد موقعك. اسمح للمتصفح بالوصول للموقع أو اختر النقطة يدويًا على الخريطة.','error'),{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+$('useLocation').addEventListener('click',requestCurrentLocation);
+$('locateOnMap').addEventListener('click',()=>{initDeliveryMap();deliveryMap?.invalidateSize();setStatus($('locationStatus'),'اضغط على الخريطة عند مدخل العمارة أو حرّك العلامة الحمراء إلى المكان الصحيح.');$('deliveryMap').scrollIntoView({behavior:'smooth',block:'center'});});
 async function ensureCustomerOrg(user){
  const {data:members,error:memberError}=await db.from('memberships').select('organization_id,organizations!inner(account_type)').eq('user_id',user.id).eq('organizations.account_type','customer').limit(1);
  if(memberError)throw new Error('تعذر تجهيز ملف العميل: '+memberError.message);
@@ -68,7 +113,9 @@ $('checkoutForm').addEventListener('submit',async e=>{
  if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length){setStatus($('orderStatus'),'سلة الطعام غير مكتملة. ارجع لقائمة المطاعم وأعد اختيار الأصناف.','error');return;}
  if(!e.currentTarget.reportValidity())return;
  const phone=$('contactPhone').value.trim(),lat=Number($('latitude').value),lng=Number($('longitude').value);
- if(phone.replace(/\D/g,'').length<7||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){setStatus($('orderStatus'),'راجع رقم الهاتف وإحداثيات موقع التسليم.','error');return;}
+ if(phone.replace(/\D/g,'').length<7||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){setStatus($('orderStatus'),'حدد موقع التسليم على الخريطة أو استخدم موقعي الحالي أولًا.','error');return;}
+ if(!$('dropoffCity').value.trim()||!$('buildingNumber').value.trim()||!$('dropoffAddress').value.trim()){setStatus($('orderStatus'),'أكمل المنطقة والشارع ورقم العمارة قبل تأكيد الطلب.','error');return;}
+ const fullDropoffAddress='رقم العمارة: '+$('buildingNumber').value.trim()+' · '+$('dropoffAddress').value.trim()+($('floorNumber').value.trim()?' · '+$('floorNumber').value.trim():'');
  submitting=true;$('confirmOrder').disabled=true;$('confirmOrder').textContent='جارٍ إرسال الطلب...';
  try{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
@@ -81,7 +128,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const lines=cartState.items.map(x=>({request_id:created.id,restaurant_organization_id:cartState.restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
   const {error:itemsError}=await db.from('restaurant_order_items').insert(lines);
   if(itemsError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ الأصناف: '+itemsError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
-  const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_contact_name:$('contactName').value.trim(),p_contact_phone:phone,p_dropoff_address:$('dropoffAddress').value.trim(),p_dropoff_latitude:lat,p_dropoff_longitude:lng,p_dropoff_city:$('dropoffCity').value.trim()});
+  const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_contact_name:$('contactName').value.trim(),p_contact_phone:phone,p_dropoff_address:fullDropoffAddress,p_dropoff_latitude:lat,p_dropoff_longitude:lng,p_dropoff_city:$('dropoffCity').value.trim()});
   if(handoffError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' وحفظ الأصناف، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
