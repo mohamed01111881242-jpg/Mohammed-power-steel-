@@ -1242,8 +1242,42 @@ $('#freeCourierGoOnline')?.addEventListener('click',()=>setFreeCourierAvailabili
 $('#freeCourierGoOffline')?.addEventListener('click',()=>setFreeCourierAvailability(false));
 $('#freeCourierRefresh')?.addEventListener('click',loadFreeCourierTasks);
 document.addEventListener('click',async e=>{
- const d=e.target.closest('[data-free-decision]');if(d){d.disabled=true;const {error}=await db.rpc('respond_to_platform_delivery_offer',{p_assignment_id:d.dataset.id,p_decision:d.dataset.freeDecision});if(error)alert('تعذر تسجيل الرد: '+error.message);await loadFreeCourierTasks();return;}
- const n=e.target.closest('[data-free-next]');if(n){n.disabled=true;if(n.dataset.freeNext==='delivered'){await completeDeliveryWithProof(n.dataset.id,'platform');await loadFreeCourierTasks();return;}if(n.dataset.freeNext==='picked_up'){if(!navigator.onLine){alert('تأكيد الاستلام يحتاج اتصالًا مباشرًا وفحص GPS عند نقطة الالتقاط.');n.disabled=false;return;}try{const pos=await getLocation();if(!Number.isFinite(pos.accuracy)||pos.accuracy>100)throw new Error('دقة GPS الحالية ضعيفة؛ انتظر حتى تصبح 100 متر أو أفضل.');const {error}=await db.rpc('confirm_platform_delivery_pickup_location',{p_assignment_id:n.dataset.id,p_latitude:pos.lat,p_longitude:pos.lng,p_accuracy_m:pos.accuracy});if(error)throw error;alert('تم التحقق من موقعك وتأكيد استلام الطرد.');}catch(err){alert('لم يتم تأكيد الاستلام: '+(err?.message||'تعذر تحديد الموقع'));}await loadFreeCourierTasks();return;}if(!navigator.onLine){queueCourierOfflineAction('platform',n.dataset.id,n.dataset.freeNext);n.disabled=false;return;}const {error}=await db.rpc('update_platform_delivery_status',{p_assignment_id:n.dataset.id,p_next_status:n.dataset.freeNext});if(error)alert('تعذر تحديث حالة المهمة: '+error.message);await loadFreeCourierTasks();}
+ const d=e.target.closest('[data-free-decision]');
+ const n=e.target.closest('[data-free-next]');
+ const action=d||n;if(!action)return;
+ if(action.disabled)return;
+ action.disabled=true;
+ try{
+  if(!navigator.onLine){
+   if(d)throw new Error('لا يمكن قبول العرض أو الاعتذار دون اتصال. انتظر عودة الإنترنت ثم حدّث قائمة المهام.');
+   if(n.dataset.freeNext==='picked_up'||n.dataset.freeNext==='delivered')throw new Error('تأكيد الاستلام أو التسليم يحتاج اتصالًا مباشرًا والتحقق من الموقع أو إثبات التسليم.');
+   queueCourierOfflineAction('platform',n.dataset.id,n.dataset.freeNext);
+   return;
+  }
+  if(d){
+   const decision=d.dataset.freeDecision;
+   if(!['accepted','declined'].includes(decision))throw new Error('قرار العرض غير صالح.');
+   const {error}=await db.rpc('respond_to_platform_delivery_offer',{p_assignment_id:d.dataset.id,p_decision:decision});
+   if(error)throw error;
+  }else if(n.dataset.freeNext==='delivered'){
+   await completeDeliveryWithProof(n.dataset.id,'platform');
+  }else if(n.dataset.freeNext==='picked_up'){
+   const pos=await getLocation();
+   if(!Number.isFinite(pos.accuracy)||pos.accuracy>100)throw new Error('دقة GPS الحالية ضعيفة؛ انتظر حتى تصبح 100 متر أو أفضل.');
+   const {error}=await db.rpc('confirm_platform_delivery_pickup_location',{p_assignment_id:n.dataset.id,p_latitude:pos.lat,p_longitude:pos.lng,p_accuracy_m:pos.accuracy});
+   if(error)throw error;
+   alert('تم التحقق من موقعك وتأكيد استلام الطرد.');
+  }else{
+   const allowed=['heading_to_pickup','heading_to_customer','failed'];
+   if(!allowed.includes(n.dataset.freeNext))throw new Error('حالة المهمة المطلوبة غير مسموح بها.');
+   const {error}=await db.rpc('update_platform_delivery_status',{p_assignment_id:n.dataset.id,p_next_status:n.dataset.freeNext});
+   if(error)throw error;
+  }
+ }catch(err){alert('لم يتم تحديث المهمة: '+(err?.message||'حدث خطأ غير متوقع'));}
+ finally{
+  try{await loadFreeCourierTasks();}catch(refreshError){console.warn('Could not refresh courier tasks after action:',refreshError);}
+  if(action.isConnected)action.disabled=false;
+ }
 });
 async function platformCourierHeartbeat(){
  if(!user||!freeCourierProfile||freeCourierProfile.approval_status!=='approved'||!freeCourierProfile.is_available)return;
