@@ -2060,7 +2060,8 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
   ids.forEach(id=>{const control=document.getElementById(id);if(control&&!control.disabled){control.click();triggered++;}});
   textNode.textContent=triggered?'بدأ تحديث المهام والدعم والتقارير المتاحة':'سجّل الدخول أولًا لتحديث بياناتك';
  });
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')paint();});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){paint();if(user){loadFreeCourierTasks();loadTasks();updateCourierPrimaryMap(true);flushCourierOfflineQueue();}}});
+ window.addEventListener('online',()=>{if(user){loadFreeCourierTasks();loadTasks();updateCourierPrimaryMap(true);}});
 })();
 </script>
 
