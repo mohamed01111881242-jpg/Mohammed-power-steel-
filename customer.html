@@ -544,7 +544,7 @@ body.customer-section-mode #customerSectionContent #request .notice{max-width:10
 </details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div><h2 style="margin-top:22px">📋 طلباتي بالتفاصيل</h2><p class="muted">تابع حالة كل طلب، وعدّل أو ألغِ الطلب ما دام بانتظار العروض ولم تقبل عرضًا.</p><div id="customerRequestList"><div class="empty">سجّل الدخول لعرض طلباتك.</div></div><p id="customerRequestListStatus" class="muted" aria-live="polite"></p></section>
 </details><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
 <div id="platformAdRequestList" class="cards" aria-label="إعلانات الطلبات"></div><form id="requestForm" class="formgrid" novalidate>
-<div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="food_order">طلب وجبة من مطعم</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
+<div class="field"><label>نوع الطلب</label><select id="requestKind" required><option value="">اختار الخدمة</option><option value="execution">تنفيذ شغل / صيانة</option><option value="manufacturing">تصنيع منتج</option><option value="contracting">مقاولة</option><option value="materials">توريد خامات</option><option value="worker">طلب صنايعي</option><option value="delivery">طلب توصيل</option><option value="product">شراء منتج</option></select></div>
 <div class="field"><label>المنطقة / المدينة</label><input id="requestCity" required placeholder="مثال: حدائق أكتوبر"></div>
 <div class="field"><label>الحي / المنطقة الفرعية (مهم للتوصيل) — اختياري</label><input id="requestDistrict" maxlength="120" placeholder="مثال: الحي السابع أو شارع..."></div>
 <div id="deliveryHandoffPanel" class="field full hidden">
@@ -1157,6 +1157,7 @@ $('#requestForm').addEventListener('submit',handleCustomerRequestSubmit);
 let restaurantMenuCache=[];
 let restaurantCart=[];
 let restaurantCartRestaurantId='';
+try{const savedRestaurantCart=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');if(savedRestaurantCart&&Array.isArray(savedRestaurantCart.items)){restaurantCart=savedRestaurantCart.items;restaurantCartRestaurantId=String(savedRestaurantCart.restaurantId||'');}}catch(_){}
 loadProviders();
 function refreshRestaurantCart(){
  const count=restaurantCart.reduce((n,x)=>n+x.quantity,0),total=restaurantCart.reduce((n,x)=>n+x.lineTotal,0);
