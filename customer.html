@@ -1159,7 +1159,9 @@ let restaurantCart=[];
 let restaurantCartRestaurantId='';
 try{const savedRestaurantCart=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');if(savedRestaurantCart&&Array.isArray(savedRestaurantCart.items)){restaurantCart=savedRestaurantCart.items;restaurantCartRestaurantId=String(savedRestaurantCart.restaurantId||'');}}catch(_){}
 loadProviders();
+function persistRestaurantCart(){try{if(restaurantCart.length){const r=providers.find(x=>x.id===restaurantCartRestaurantId);sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:restaurantCartRestaurantId,restaurantName:r?.name||'',restaurantCity:r?.city||'',items:restaurantCart}));}else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){}}
 function refreshRestaurantCart(){
+ persistRestaurantCart();
  const count=restaurantCart.reduce((n,x)=>n+x.quantity,0),total=restaurantCart.reduce((n,x)=>n+x.lineTotal,0);
  $('#restaurantCartStatus').textContent=restaurantCart.length?'🛒 '+count+' قطعة · '+total.toFixed(2)+' جنيه':'سلة الطعام فارغة.';
  $('#restaurantCartHint').textContent=restaurantCart.length?'الأسعار تشمل الأصناف والإضافات فقط؛ التوصيل يُحدد منفصلًا.':'اختار أصنافك من المطعم ثم راجع السلة هنا.';
@@ -1252,8 +1254,6 @@ $('#restaurantMenuList').addEventListener('click',e=>{
  const existing=restaurantCart.find(x=>x.cartKey===cartKey);
  if(existing){existing.quantity=Math.min(50,existing.quantity+quantity);existing.lineTotal=(existing.price+existing.extrasTotal)*existing.quantity;}
  else restaurantCart.push({cartKey,name:item.name,itemId:item.id,variantName:variant?.name||'السعر الأساسي',price:unitPrice,quantity,addons:chosen,extrasTotal,lineTotal});
- $('#requestKind').value='food_order';$('#requestCity').value=restaurant.city||'';
- $('#requestDetails').value='المطعم: '+restaurant.name+'\\n'+restaurantCart.map((x,i)=>(i+1)+') '+x.name+' — '+x.variantName+' — الكمية: '+x.quantity+' — سعر الوجبة: '+x.price.toFixed(2)+' جنيه — الإضافات: '+(x.addons.map(a=>a.name+' ('+a.price.toFixed(2)+' جنيه)').join('، ')||'بدون إضافات')+' — إجمالي الصنف: '+x.lineTotal.toFixed(2)+' جنيه').join('\\n')+'\\nإجمالي الطعام والإضافات: '+restaurantCart.reduce((n,x)=>n+x.lineTotal,0).toFixed(2)+' جنيه\\nرسوم التوصيل تُحدد منفصلة حسب خط السير قبل التأكيد النهائي.';
  refreshRestaurantCart();
 });
 $('#restaurantCartBar').addEventListener('click',e=>{
@@ -1262,10 +1262,9 @@ $('#restaurantCartBar').addEventListener('click',e=>{
  if(e.target.closest('#restaurantCheckoutButton')){
   if(!restaurantCart.length)return;
   const restaurant=providers.find(x=>x.id===restaurantCartRestaurantId);
-  $('#requestKind').value='food_order';$('#requestCity').value=restaurant?.city||'';
-  $('#requestDetails').value='المطعم: '+(restaurant?.name||'')+'\\n'+restaurantCart.map((x,i)=>(i+1)+') '+x.name+' — '+x.variantName+' — الكمية: '+x.quantity+' — سعر الوجبة: '+x.price.toFixed(2)+' جنيه — الإضافات: '+(x.addons.map(a=>a.name+' ('+a.price.toFixed(2)+' جنيه)').join('، ')||'بدون إضافات')+' — إجمالي الصنف: '+x.lineTotal.toFixed(2)+' جنيه').join('\\n')+'\\nإجمالي الطعام والإضافات: '+restaurantCart.reduce((n,x)=>n+x.lineTotal,0).toFixed(2)+' جنيه';
-  $('#request').scrollIntoView({behavior:'smooth'});refreshDeliveryFields();
-  $('#requestStatus').textContent='راجع طلبك ثم أكمل عنوان التسليم وبيانات التواصل لتأكيده. لا يتم طلب المندوب إلا بعد تجهيز المطعم للطلب.';
+  if(!restaurant){alert('تعذر تحديد المطعم. ارجع للقائمة واختر الأصناف من جديد.');return;}
+  try{sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:restaurant.id,restaurantName:restaurant.name||'',restaurantCity:restaurant.city||'',items:restaurantCart}));}catch(_){alert('تعذر حفظ سلة الطعام على هذا الجهاز. حاول مرة أخرى.');return;}
+  location.href='./restaurant-checkout.html';
  }
 });
 
@@ -1354,18 +1353,18 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  const ad=document.getElementById('platformAdSectorList');
  if(ad&&providers)providers.insertBefore(ad,providers.firstChild);
  const request=document.getElementById('request');
- if(request)host.appendChild(request);
+ if(request&&param!=='restaurant')host.appendChild(request);
  const kind=document.getElementById('requestKind');
  const requestKinds={
   professional:['worker','execution'],workshop:['manufacturing','execution'],company:['contracting','execution'],
-  restaurant:['food_order'],delivery_company:['delivery'],supplier:['materials'],factory:['manufacturing'],contractor:['contracting']
+  delivery_company:['delivery'],supplier:['materials'],factory:['manufacturing'],contractor:['contracting']
  };
  const allowed=requestKinds[param];
  if(kind&&allowed){
   [...kind.options].forEach(option=>{if(option.value)option.hidden=!allowed.includes(option.value);});
   kind.value=allowed[0];
   const kindField=kind.closest('.field');if(kindField&&allowed.length===1)kindField.hidden=true;
-  const titles={professional:'اطلب صنايعي أو خدمة مهنية',workshop:'اطلب تصنيعًا أو خدمة من ورشة',company:'اطلب خدمة من شركة',restaurant:'أكمل طلب وجبتك',delivery_company:'اطلب خدمة توصيل',supplier:'اطلب توريد خامات',factory:'اطلب منتجًا أو تصنيعًا من مصنع',contractor:'اطلب تنفيذ مشروع أو مقاولة'};
+  const titles={professional:'اطلب صنايعي أو خدمة مهنية',workshop:'اطلب تصنيعًا أو خدمة من ورشة',company:'اطلب خدمة من شركة',delivery_company:'اطلب خدمة توصيل',supplier:'اطلب توريد خامات',factory:'اطلب منتجًا أو تصنيعًا من مصنع',contractor:'اطلب تنفيذ مشروع أو مقاولة'};
   const heading=request.querySelector('h2');if(heading)heading.textContent=titles[param]||'أكمل طلبك';
   const intro=request.querySelector('.formbox>p');if(intro)intro.textContent=param==='restaurant'?'راجع سلة الطعام وأدخل عنوان التسليم وبيانات التواصل لإرسال الطلب للمطعم.':'اكتب احتياجك الخاص بهذا القسم، وسيصل إلى مقدمي الخدمة المناسبين فقط.';
  }
