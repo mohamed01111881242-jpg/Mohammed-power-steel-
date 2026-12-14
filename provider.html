@@ -470,9 +470,10 @@ async function loadMaarefExchange(){
  const orgId=$('#homeOrg')?.value||orgs[0]?.id,metrics=$('#exchangeMetrics'),progress=$('#exchangeGoalProgress'),form=$('#exchangeGoalForm');
  if(!orgId||!metrics||!progress)return;
  metrics.innerHTML='<div class="empty">جارٍ تحميل المؤشرات...</div>';progress.textContent='جارٍ تحميل الهدف...';
- const [{data,error},goalRows]=await Promise.all([
+ const [{data,error},goalRows,walletResult]=await Promise.all([
   db.rpc('get_maaref_exchange_snapshot',{p_organization_id:orgId}),
-  db.from('organization_growth_goals').select('id,target_value,period_start,period_end,is_active').eq('organization_id',orgId).eq('is_active',true).order('created_at',{ascending:false}).limit(1)
+  db.from('organization_growth_goals').select('id,target_value,period_start,period_end,is_active').eq('organization_id',orgId).eq('is_active',true).order('created_at',{ascending:false}).limit(1),
+  db.rpc('get_provider_reward_wallet',{p_organization_id:orgId})
  ]);
  if(error||!data){metrics.innerHTML='<div class="notice">تعذر تحميل البورصة: '+esc(error?.message||'تعذر قراءة البيانات')+'</div>';progress.textContent='المؤشرات غير متاحة حاليًا.';return;}
  const n=v=>Number.isFinite(Number(v))?Number(v):0;
@@ -483,7 +484,11 @@ async function loadMaarefExchange(){
  const featuredEligible=!!activeOrg?.is_verified&&ratingCount>=3&&ratingAvg>=4.5;
  const nextStep=!activeOrg?.is_verified?'استكمل توثيق نشاطك من ملف النشاط.':ratingCount<3?'اجمع 3 تقييمات معتمدة على الأقل من عملاء أتموا الخدمة فعلًا.':ratingAvg<4.5?'ركز على معالجة ملاحظات العملاء وتحسين ثبات جودة الخدمة.':'حافظ على جودة التنفيذ والالتزام؛ نشاطك مستوفٍ حاليًا لشروط الترشيح المميز.';
  const recommendationCard='<article class="card" style="grid-column:1/-1;border-color:#e7d7ad;background:linear-gradient(135deg,#fffdf7,#fff)"><div class="head"><strong>⭐ مؤشر الترشيح في بحث معارف</strong><span class="pill">'+(featuredEligible?'مؤهل للترشيح المميز':'قيد بناء السمعة')+'</span></div><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><strong style="font-size:30px;color:#176b4a">'+recommendationScore.toLocaleString('ar-EG')+'</strong><span class="muted">من 100 — مؤشر تقديري</span></div><p class="muted">يعتمد ترتيب البحث على متوسط التقييمات المعتمدة بعد موازنة عددها، وتوثيق النشاط. لا يمكن شراء الترتيب، ولا يُعد هذا المؤشر وعدًا بمركز ثابت؛ فالنتائج تتغير حسب القسم والبحث.</p><p><strong>خطوتك التالية:</strong> '+nextStep+'</p></article>';
- metrics.innerHTML=cards.map(([label,value])=>'<article class="card"><span class="muted">'+label+'</span><div class="stat">'+value+'</div></article>').join('')+recommendationCard;
+ const wallet=walletResult?.data||{balance_points:0,earned_points:0,spent_points:0,points_per_completed_work:0,recent_entries:[]};
+ const pointsBalance=n(wallet.balance_points),recentPoints=Array.isArray(wallet.recent_entries)?wallet.recent_entries:[];
+ const pointEntries=recentPoints.slice(0,3).map(entry=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #edf1ee"><span>'+esc(entry.description||'حركة نقاط')+'</span><strong style="white-space:nowrap;color:'+(Number(entry.points)>=0?'#176b4a':'#a33')+'">'+(Number(entry.points)>0?'+':'')+Number(entry.points).toLocaleString('ar-EG')+' نقطة</strong></div>').join('');
+ const walletCard='<article class="card" style="grid-column:1/-1;border-color:#cfe3d5;background:linear-gradient(135deg,#f5fbf7,#fff)"><div class="head"><strong>🪙 رصيد معارف</strong><span class="pill">نقاط غير نقدية</span></div><div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><strong style="font-size:32px;color:#176b4a">'+pointsBalance.toLocaleString('ar-EG')+'</strong><span class="muted">نقطة متاحة</span></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><span class="muted">إجمالي المكتسب</span><div class="stat">'+n(wallet.earned_points).toLocaleString('ar-EG')+'</div></div><div><span class="muted">إجمالي المستخدم</span><div class="stat">'+n(wallet.spent_points).toLocaleString('ar-EG')+'</div></div></div><p class="muted">تُضاف '+n(wallet.points_per_completed_work).toLocaleString('ar-EG')+' نقاط عن كل طلب خدمة مكتمل وفق قواعد معارف. النقاط ليست أموالًا ولا تُسحب نقدًا ولا تخصم من مستحقاتك. متجر استبدال النقاط بمزايا المنصة سيُفعّل في مرحلة لاحقة.</p>'+(pointEntries?'<div style="margin-top:8px"><strong>آخر الحركات</strong>'+pointEntries+'</div>':'<p class="muted">لم تُسجل نقاط بعد. تبدأ المكافآت عند إتمام طلبات مؤهلة.</p>')+(walletResult?.error?'<p class="muted">تعذر تحميل سجل النقاط حاليًا؛ باقي مؤشرات البورصة متاحة.</p>':'')+'</article>';
+ metrics.innerHTML=cards.map(([label,value])=>'<article class="card"><span class="muted">'+label+'</span><div class="stat">'+value+'</div></article>').join('')+recommendationCard+walletCard;
  const goal=data.goal;
  if(goal){
   const pct=Math.max(0,Math.min(100,n(goal.progress_percent)));
