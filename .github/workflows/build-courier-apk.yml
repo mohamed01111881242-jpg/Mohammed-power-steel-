@@ -199,8 +199,11 @@ jobs:
                 NotificationChannel c=new NotificationChannel("maaref_tracking","متابعة موقع مندوب معارف",NotificationManager.IMPORTANCE_LOW);
                 c.setDescription("إشعار دائم أثناء مشاركة الموقع للمهمات");
                 ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);
-                NotificationChannel a=new NotificationChannel("maaref_task_alerts","مهام توصيل معارف",NotificationManager.IMPORTANCE_HIGH);
+                NotificationChannel a=new NotificationChannel("maaref_task_alerts_v2","مهام توصيل معارف",NotificationManager.IMPORTANCE_HIGH);
                 a.setDescription("تنبيهات متكررة لمهام التوصيل الجديدة");
+                a.enableVibration(true);
+                a.setVibrationPattern(new long[]{0,500,250,500});
+                a.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
                 ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(a);
               }
             }
@@ -237,7 +240,7 @@ jobs:
                 locationWarning=true;
                 try{Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);locationRingtone=RingtoneManager.getRingtone(getApplicationContext(),sound);if(locationRingtone!=null){if(Build.VERSION.SDK_INT>=28)locationRingtone.setLooping(true);locationRingtone.play();}}catch(Exception ignored){}
               }
-              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts")
+              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts_v2")
                .setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle("تنبيه مهم: موقعك مغلق")
                .setContentText("فعّل GPS واسمح لمعـارف بالوصول للموقع فورًا لاستقبال المهام ومتابعة المهمة الحالية.")
                .setOngoing(true).setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -274,7 +277,7 @@ jobs:
                 if(!locationPermission||!gpsEnabled||System.currentTimeMillis()-lastGpsFixAt>120000L){showLocationWarning();markUnavailable();}
                 String rpc="company".equals(mode)?"list_my_delivery_tasks":"list_my_platform_delivery_tasks";
                 String raw=requestRpc(rpc,"{}");
-                JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false,activeTask=false,resolvedOffer=false;
+                JSONArray rows=new JSONArray(raw);long now=System.currentTimeMillis();boolean pending=false,activeTask=false,resolvedOffer=false;JSONObject currentOffer=null;
                 for(int i=0;i<rows.length();i++){
                   JSONObject row=rows.optJSONObject(i);if(row==null)continue;
                   String status=row.optString("assignment_status");
@@ -284,9 +287,9 @@ jobs:
                   long expiry;
                   if(row.has("attempt_expires_at")&&!row.isNull("attempt_expires_at"))expiry=iso(row.optString("attempt_expires_at"));
                   else expiry=iso(row.optString("offered_at"))+45000L;
-                  if(expiry>now){pending=true;alertUntil=Math.max(alertUntil,expiry);}
+                  if(expiry>now){pending=true;if(currentOffer==null)currentOffer=row;alertUntil=Math.max(alertUntil,expiry);}
                 }
-                if(pending)startAlert();else if(resolvedOffer||now>=alertUntil)stopAlert();
+                if(pending)startAlert(currentOffer);else if(resolvedOffer||now>=alertUntil)stopAlert();
                 if(!activeTask&&!isOnShift()){sendPresence(false);stopTracking();}
               }catch(Exception e){if(System.currentTimeMillis()>=alertUntil)stopAlert();}
             }
@@ -305,7 +308,7 @@ jobs:
               for(String pattern:patterns)try{SimpleDateFormat f=new SimpleDateFormat(pattern,Locale.US);f.setLenient(false);return f.parse(value).getTime();}catch(Exception ignored){}
               return 0L;
             }
-            private void startAlert(){
+            private void startAlert(JSONObject offer){
               if(!alerting){
                 alerting=true;
                 try{
@@ -314,7 +317,7 @@ jobs:
                   if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}
                 }catch(Exception ignored){}
               }
-              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts")
+              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts_v2")
                .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("مهمة جديدة من معارف")
                .setContentText("لديك 45 ثانية لقبول المهمة أو الاعتذار").setOngoing(true)
                .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
