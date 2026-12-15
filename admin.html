@@ -850,7 +850,7 @@ async function loadLiveOperationsMonitor(){
  assignmentsHost.innerHTML=latest.map(t=>{
   const label={offered:'بانتظار رد المندوب',accepted:'قبل المهمة',heading_to_pickup:'في الطريق للاستلام',picked_up:'استلم الطلب',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',declined:'اعتذر',failed:'تعذر التنفيذ',cancelled:'ملغاة'}[t.status]||t.status;
   const age=t.offered_at?Math.max(0,Math.floor((now-new Date(t.offered_at).getTime())/1000)):null;
-  return '<div class="item"><div><strong>'+esc(requestTitle(t.delivery_request_id))+'</strong><p>'+esc(t.display_provider)+' · '+esc(t.display_courier)+(t.lane==='platform'?' · <span class="pill">مندوب معارف حر</span>':'')+'</p><p class="muted">'+esc(label)+(age!==null?' · منذ '+fmt(age)+' ثانية':'')+'</p></div><span class="pill">'+esc(label)+'</span></div>';
+  return '<div class="item"><div><strong>'+esc(requestTitle(t.delivery_request_id))+'</strong><p>'+esc(t.display_provider)+' · '+esc(t.display_courier)+(t.lane==='platform'?' · <span class="pill">مندوب معارف حر</span>':'')+'</p><p class="muted">'+esc(label)+(age!==null?' · منذ '+fmt(age)+' ثانية':'')+'</p>'+(t.status==='offered'&&t.offered_at?'<p class="muted" data-admin-offer-clock data-offered-at="'+esc(t.offered_at)+'">متبقي '+Math.max(0,45-age)+' ثانية من مهلة الرد</p>':'')+'</div><span class="pill">'+esc(label)+'</span></div>';
  }).join('')||empty('لا توجد مهام توصيل مسجلة حاليًا.');
 
  if(freeCouriersHost){
@@ -872,6 +872,7 @@ async function loadLiveOperationsMonitor(){
  }
  updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG')+' · '+requests.length+' طلبًا و'+(tasks.length+freeDeliveryTasks.length)+' مهمة و'+freeCouriers.length+' مندوب حر'+(errors.length?' · توجد استعلامات لم تكتمل':'');
 }
+if(!window.__mrfAdminOfferTicker){window.__mrfAdminOfferTicker=setInterval(()=>{document.querySelectorAll('[data-admin-offer-clock]').forEach(el=>{const age=Math.max(0,Math.floor((Date.now()-new Date(el.dataset.offeredAt).getTime())/1000));const left=Math.max(0,45-age);el.textContent=left>0?'متبقي '+left+' ثانية من مهلة الرد':'انتهت مهلة 45 ثانية — تحقق من إعادة الإسناد';el.style.color=left===0?'#b42318':left<=10?'#b45309':'';});},1000);}
 $('#refreshLiveOperations')?.addEventListener('click',loadLiveOperationsMonitor);
  $('#refreshLiveFoodOrders')?.addEventListener('click',loadLiveOperationsMonitor);
  $('#openLiveFoodOrdersCenter')?.addEventListener('click',()=>go('foodOrders'));
