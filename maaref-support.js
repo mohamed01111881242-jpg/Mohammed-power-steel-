@@ -12,7 +12,7 @@ const sectors=[['customer','العملاء'],['restaurant','المطاعم'],['c
 const labels={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار رد الدعم',waiting_internal:'قيد المتابعة',resolved:'تم الحل',closed:'مغلقة'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=document.createElement('style');css.textContent=`
-#maarefSupportFab{position:fixed;z-index:10020;right:16px;bottom:18px;border:0;border-radius:30px;background:#145c45;color:#fff;padding:12px 17px;font:700 14px Tahoma;box-shadow:0 7px 24px #0003;cursor:pointer}
+#maarefSupportFab{position:fixed;z-index:10020;right:16px;bottom:18px;border:0;border-radius:30px;background:#145c45;color:#fff;padding:11px 15px;font:700 13px Tahoma;box-shadow:0 6px 20px #123b2c35;cursor:pointer}
 #maarefSupportShade{position:fixed;z-index:10021;inset:0;background:#071d14a6;display:none;align-items:center;justify-content:center;padding:12px;font-family:Tahoma,Arial,sans-serif}
 #maarefSupportShade.open{display:flex}
 #maarefSupportPanel{width:min(560px,100%);max-height:min(88vh,820px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 20px 60px #0004;color:#173126;direction:rtl}
@@ -33,7 +33,7 @@ const css=document.createElement('style');css.textContent=`
 #maarefSupportPanel .msg{background:#f4f8f5;border-radius:11px;padding:9px 11px;margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 #maarefSupportPanel .msg.mine{background:#e4f4e9}
 #maarefSupportPanel .hidden{display:none!important}
-@media(max-width:480px){#maarefSupportFab{bottom:82px;right:10px;padding:11px 14px}}
+@media(max-width:760px){#maarefSupportFab{bottom:calc(78px + env(safe-area-inset-bottom));right:12px;padding:10px 13px;font-size:12px;max-width:calc(100vw - 24px)}}
 `;document.head.appendChild(css);
 const fab=document.createElement('button');fab.id='maarefSupportFab';fab.type='button';fab.textContent='💬 الدعم والمساعدة';
 if(path.includes('courier'))fab.style.bottom='92px';
