@@ -698,6 +698,39 @@ body{background:#f4f7f5}
  .discovery-grid .sector{min-height:78px}
 }
 </style>
+
+<style id="maaref-customer-premium-polish">
+/* Customer UI refinement: clearer hierarchy, calmer surfaces, stronger touch targets */
+:root{--ui-green:#176b4a;--ui-ink:#182b22;--ui-line:#e3ebe5;--ui-shadow:0 10px 28px rgba(18,59,44,.07)}
+body{color:var(--ui-ink);-webkit-font-smoothing:antialiased}
+.customer-content{min-width:0}
+.customer-content .section,.customer-content .formbox,.customer-content .customer-order-journey{box-shadow:var(--ui-shadow)}
+.customer-content .section-heading{gap:12px;flex-wrap:wrap}
+.customer-content .section-heading h2{letter-spacing:-.25px}
+.customer-content button,.customer-content a,.customer-sidebar a{transition:background-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.customer-content button:focus-visible,.customer-content a:focus-visible,.customer-sidebar a:focus-visible{outline:3px solid #d7ad56;outline-offset:3px}
+.customer-content button:active{transform:scale(.985)}
+.customer-content input,.customer-content select,.customer-content textarea{min-height:44px;border-radius:12px;border-color:#dce7df;background:#fff}
+.customer-content input:focus,.customer-content select:focus,.customer-content textarea:focus{outline:0;border-color:#36865f;box-shadow:0 0 0 3px rgba(23,107,74,.11)}
+.discovery-grid .sector{border:1px solid #e5ece7;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.discovery-grid .sector:active{transform:scale(.98)}
+.customer-fold>summary{display:flex;align-items:center;gap:10px}
+.customer-fold[open]>summary{color:#176b4a}
+#requestForm button[type=submit],#requestForm button.primary{min-height:48px;box-shadow:0 6px 15px rgba(23,107,74,.16)}
+.customer-order-journey{border:1px solid #dfe9e2;border-radius:18px;background:linear-gradient(145deg,#fff,#f7fbf8)}
+.market-bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:760px){
+ .customer-content .section{border-radius:17px}
+ .customer-content .section-heading{align-items:flex-start}
+ .customer-content .section-heading h2{font-size:18px}
+ .customer-content .formgrid{grid-template-columns:minmax(0,1fr)}
+ .customer-content .actions{gap:8px}
+ .customer-content .actions button{min-height:42px}
+ .customer-sidebar{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .customer-order-journey{border-radius:15px}
+}
+@media(prefers-reduced-motion:reduce){.customer-content button,.customer-content a,.discovery-grid .sector{transition:none}}
+</style>
 </head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
