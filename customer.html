@@ -1260,7 +1260,7 @@ function refreshDeliveryFields(){
  $('#deliveryDropoffCity').required=kind==='food_order';
  $('#parcelPickupFields').classList.toggle('hidden',kind!=='delivery');
  $('#deliveryPickupAddress').required=kind==='delivery';
- if(active)updateDeliveryMap();
+ if(active)updateDeliveryMap();updateCustomerOrderJourney();
 }
 $('#requestKind').addEventListener('change',refreshDeliveryFields);
 $('#deliverySelectPickupPoint').addEventListener('click',()=>{deliveryMapTarget='pickup';updateDeliveryMap();});
@@ -1272,7 +1272,7 @@ function fillCurrentLocation(latId,lngId){
  msg.textContent='جارٍ تحديد موقعك بدقة...';
  MaarefRouting.getCurrentPosition({maximumAge:0}).then(pos=>{
   if(!Number.isFinite(pos.accuracy)||pos.accuracy>100){msg.textContent='دقة GPS الحالية ضعيفة. فعّل الموقع الدقيق أو اختر النقطة على الخريطة.';return;}
-  $('#'+latId).value=pos.lat.toFixed(6);$('#'+lngId).value=pos.lng.toFixed(6);
+  $('#'+latId).value=pos.lat.toFixed(6);$('#'+lngId).value=pos.lng.toFixed(6);updateCustomerOrderJourney();
   if(isPickup&&!$('#deliveryPickupAddress').value.trim())$('#deliveryPickupAddress').value='موقعي الحالي';
   msg.textContent='تم تحديد الموقع تلقائيًا بدقة '+Math.round(pos.accuracy)+' متر.';
   updateDeliveryMap();
