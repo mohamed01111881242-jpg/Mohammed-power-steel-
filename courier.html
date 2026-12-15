@@ -468,7 +468,7 @@ button{background:#1769aa}
    <label class="field">إلى<input id="freeCourierLeaveEnd" type="datetime-local" required></label>
    <div class="actions"><button type="submit">إرسال طلب الإجازة / الإيقاف</button></div>
   </form><div id="freeCourierLeaveHistory" class="list"></div>
-  <h4>مهام معارف المسندة إليك</h4><div id="freeCourierTasks" class="grid"><div class="empty">لا توجد مهام حاليًا.</div></div>
+  <div class="top"><h4>مهام معارف المسندة إليك</h4><div class="actions"><button type="button" class="light" id="freeCourierSoundEnable">تفعيل صوت التنبيه وتجربته</button><span id="freeCourierSoundStatus" class="muted">الصوت يحتاج تفعيلًا مرة واحدة بعد فتح التطبيق.</span></div></div><div id="freeCourierTasks" class="grid"><div class="empty">لا توجد مهام حاليًا.</div></div>
   <section class="task" id="freeCourierWallet"><h4>محفظة مندوب معارف</h4><div id="freeCourierWalletSummary" class="grid"><div class="empty">جارٍ تحميل المحفظة...</div></div><div id="freeCourierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div>
    <form id="freeCourierPayoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="freeCourierPayoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="freeCourierPayoutNote" maxlength="300"></label><div class="actions"><button type="submit">طلب سحب المستحقات</button></div></form>
    <div id="freeCourierPayoutHistory" class="list"></div><div id="freeCourierWalletEntries" class="list"></div>
@@ -1115,10 +1115,23 @@ function requestNativeBackgroundLocation(){
 }
 
 // MAAREF FREE COURIER — independent platform fleet workflow
-let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null,freeCourierDispatchAdvanceBusy=false;
+let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null,freeCourierAudioUnlocked=false,freeCourierDispatchAdvanceBusy=false;
 function stopFreeCourierAlert(){if(freeCourierAudioTimer){clearInterval(freeCourierAudioTimer);freeCourierAudioTimer=null;}}
+async function enableFreeCourierSound(){
+ const status=$('#freeCourierSoundStatus');
+ try{
+  if(!('AudioContext'in window||'webkitAudioContext'in window))throw new Error('المتصفح لا يدعم تشغيل التنبيه الصوتي.');
+  if(!freeCourierAudioContext)freeCourierAudioContext=new (window.AudioContext||window.webkitAudioContext)();
+  await freeCourierAudioContext.resume();
+  const osc=freeCourierAudioContext.createOscillator(),gain=freeCourierAudioContext.createGain();
+  osc.type='sine';osc.frequency.value=880;gain.gain.value=.12;osc.connect(gain);gain.connect(freeCourierAudioContext.destination);osc.start();osc.stop(freeCourierAudioContext.currentTime+.28);
+  freeCourierAudioUnlocked=true;if(status)status.textContent='الصوت مفعّل على هذا الجهاز. اترك التطبيق مفتوحًا لاستمرار التنبيه داخل الصفحة.';
+  if(freeCourierTasks.some(t=>t.assignment_status==='offered'))startFreeCourierAlert();
+ }catch(e){if(status)status.textContent='تعذر تفعيل الصوت: '+(e?.message||String(e));}
+}
+$('#freeCourierSoundEnable')?.addEventListener('click',enableFreeCourierSound);
 function startFreeCourierAlert(){
- if(freeCourierAudioTimer)return;
+ if(!freeCourierAudioUnlocked||freeCourierAudioTimer)return;
  const beep=()=>{try{if(!freeCourierAudioContext)freeCourierAudioContext=new (window.AudioContext||window.webkitAudioContext)();if(freeCourierAudioContext.state==='suspended')freeCourierAudioContext.resume();const osc=freeCourierAudioContext.createOscillator(),gain=freeCourierAudioContext.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.value=.08;osc.connect(gain);gain.connect(freeCourierAudioContext.destination);osc.start();osc.stop(freeCourierAudioContext.currentTime+.22);}catch(e){}};
  beep();freeCourierAudioTimer=setInterval(beep,1800);
 }
@@ -1152,7 +1165,7 @@ async function loadFreeCourierTasks(){
  host.innerHTML=freeCourierTasks.length?freeCourierTasks.map(t=>{
   const st=t.assignment_status,remaining=Math.max(0,Math.ceil((new Date(t.attempt_expires_at||t.offered_at).getTime()-Date.now())/1000));
   const next=st==='accepted'?['heading_to_pickup','التوجه للاستلام']:st==='heading_to_pickup'?['picked_up','تأكيد استلام الطرد']:st==='picked_up'?['heading_to_customer','بدء التوجه للمستلم']:st==='heading_to_customer'?['delivered','تأكيد التسليم']:null;
-  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'طلب توصيل')+'</strong><span class="pill">'+esc(({offered:'مطلوب ردك الآن',accepted:'قبلت المهمة',declined:'اعتذار',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للمستلم',delivered:'تم التسليم',failed:'تعذر التنفيذ'}[st]||st))+'</span></div><p><b>المنطقة:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+(st==='offered'?'<div class="notice">⏱ متبقي '+remaining+' ثانية للقبول أو الاعتذار. سيصدر تنبيه متكرر أثناء المهلة ما دامت الصفحة تعمل.</div><div class="actions"><button data-free-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-free-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+(next?'<div class="actions"><button data-free-next="'+next[0]+'" data-id="'+esc(t.assignment_id)+'">'+(st==='heading_to_customer'?'تأكيد التسليم برمز العميل':next[1])+'</button>'+(st==='heading_to_customer'?'<button class="light" data-request-code="platform" data-id="'+esc(t.assignment_id)+'">إرسال رمز للعميل</button>':'')+'<button class="light" data-free-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button></div>':'')+(st==='delivered'?'<button type="button" class="light" data-rate-customer="platform" data-id="'+esc(t.assignment_id)+'">تقييم العميل</button>':'')+'</article>';
+  return '<article class="task"><div class="top"><strong>'+esc(t.request_title||'طلب توصيل')+'</strong><span class="pill">'+esc(({offered:'مطلوب ردك الآن',accepted:'قبلت المهمة',declined:'اعتذار',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للمستلم',delivered:'تم التسليم',failed:'تعذر التنفيذ'}[st]||st))+'</span></div><p><b>المنطقة:</b> '+esc(t.request_city||'غير محددة')+'</p><p>'+esc(t.request_details||'')+'</p>'+(st==='offered'?'<div class="notice">⏱ متبقي <span data-offer-countdown data-expires="'+esc(t.attempt_expires_at||t.offered_at||'')+'">'+remaining+'</span> ثانية للقبول أو الاعتذار. '+(freeCourierAudioUnlocked?'التنبيه الصوتي مفعّل.':'فعّل الصوت من زر تفعيل التنبيه أعلى قائمة المهام.')</div><div class="actions"><button data-free-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-free-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار</button></div>':'')+(next?'<div class="actions"><button data-free-next="'+next[0]+'" data-id="'+esc(t.assignment_id)+'">'+(st==='heading_to_customer'?'تأكيد التسليم برمز العميل':next[1])+'</button>'+(st==='heading_to_customer'?'<button class="light" data-request-code="platform" data-id="'+esc(t.assignment_id)+'">إرسال رمز للعميل</button>':'')+'<button class="light" data-free-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button></div>':'')+(st==='delivered'?'<button type="button" class="light" data-rate-customer="platform" data-id="'+esc(t.assignment_id)+'">تقييم العميل</button>':'')+'</article>';
  }).join(''):'<div class="empty">لا توجد مهام مسندة إليك حاليًا. حافظ على تفعيل الموقع والتوفر لاستقبال الطلبات.</div>';
  for(const task of freeCourierTasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status))){
   const info=document.getElementById('free-courier-route-info-'+task.delivery_request_id);if(!info)continue;
@@ -1728,6 +1741,7 @@ setInterval(courierHeartbeat,60000);
  setInterval(platformCourierHeartbeat,45000);
  setTimeout(refreshCourierGeoMonitorNotice,2500);
  setInterval(()=>{if(user&&!$('#freeCourierControls').classList.contains('hidden'))loadFreeCourierTasks();},10000);
+setInterval(()=>{document.querySelectorAll('[data-offer-countdown]').forEach(el=>{const expiry=new Date(el.dataset.expires||'').getTime();if(Number.isFinite(expiry))el.textContent=Math.max(0,Math.ceil((expiry-Date.now())/1000));});},1000);
 </script><script>
 (()=>{'use strict';
 const css=`
