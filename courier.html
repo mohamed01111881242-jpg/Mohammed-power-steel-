@@ -634,6 +634,16 @@ button{background:#1769aa}
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
   map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  if(valid(opts.pickup)||valid(opts.dropoff)){
+   const legend=L.control({position:'topright'});
+   legend.onAdd=function(){
+    const box=L.DomUtil.create('div','courier-map-legend');
+    box.style.cssText='background:rgba(255,255,255,.96);padding:10px 12px;border:1px solid #dce5df;border-radius:12px;box-shadow:0 3px 14px #173c2a22;font:700 12px/1.9 system-ui;color:#20352b;min-width:128px';
+    box.innerHTML='<div style="font-weight:900;margin-bottom:3px">دليل الخريطة</div><div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#16834b;margin-left:6px"></span>نقطة الاستلام</div><div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#d28a18;margin-left:6px"></span>نقطة التسليم</div><div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#3568c8;margin-left:6px"></span>موقع المندوب</div><div style="color:#16834b">━━ مسار الاستلام</div><div style="color:#d28a18">┄┄ مسار التسليم</div>';
+    L.DomEvent.disableClickPropagation(box);return box;
+   };
+   legend.addTo(map);
+  }
   const result={map,markers:{},routeLayer:null};
   const addMarker=(key,p,label,draggable)=>{
    if(!valid(p))return;
