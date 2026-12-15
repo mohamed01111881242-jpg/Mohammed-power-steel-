@@ -93,6 +93,11 @@ jobs:
               super.onCreate(savedInstanceState);
               getBridge().getWebView().addJavascriptInterface(new CourierBridge(), "MaarefCourierNative");
             }
+            @Override protected void onNewIntent(Intent intent) {
+              super.onNewIntent(intent);setIntent(intent);
+              if(intent!=null&&intent.getBooleanExtra("maaref_open_courier_tasks",false))
+                getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript("document.getElementById('courierLiveOffersPanel')?.scrollIntoView({behavior:'smooth',block:'start'})",null));
+            }
             private class CourierBridge {
               @JavascriptInterface public String startTracking(String accessToken,String refreshToken,String mode,String orgId,String city,String userId) {
                 if (accessToken == null || accessToken.isEmpty()) return "auth_required";
@@ -120,6 +125,7 @@ jobs:
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
                 return "started";
               }
+              @JavascriptInterface public String getNotificationTarget() { return getIntent()!=null&&getIntent().getBooleanExtra("maaref_open_courier_tasks",false)?"courier-tasks":""; }
               @JavascriptInterface public void stopTracking() {
                 Intent intent = new Intent(MainActivity.this,CourierLocationService.class);
                 intent.setAction(CourierLocationService.ACTION_STOP);
@@ -317,11 +323,20 @@ jobs:
                   if(ringtone!=null){if(Build.VERSION.SDK_INT>=28)ringtone.setLooping(true);ringtone.play();}
                 }catch(Exception ignored){}
               }
+              String title=offer==null?"مهمة جديدة من معارف":offer.optString("request_title","طلب توصيل جديد");
+              String city=offer==null?"":offer.optString("request_city","");
+              String details=offer==null?"":offer.optString("request_details","");
+              String summary=("".equals(city)?"":city+" · ")+("".equals(details)?"لديك 45 ثانية لقبول المهمة أو الاعتذار":details);
+              Intent open=new Intent(this,MainActivity.class);
+              open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+              open.putExtra("maaref_open_courier_tasks",true);
+              PendingIntent content=PendingIntent.getActivity(this,ALERT_ID,open,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
               Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts_v2")
-               .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("مهمة جديدة من معارف")
-               .setContentText("لديك 45 ثانية لقبول المهمة أو الاعتذار").setOngoing(true)
+               .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
+               .setContentText(summary).setStyle(new NotificationCompat.BigTextStyle().bigText(summary+" — افتح التطبيق لعرض بيانات الطلب كاملة والرد خلال 45 ثانية."))
+               .setContentIntent(content).setAutoCancel(false).setOngoing(true)
                .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX)
-               .setVibrate(new long[]{0,500,300,500}).build();
+               .setDefaults(NotificationCompat.DEFAULT_ALL).setVibrate(new long[]{0,500,300,500}).build();
               ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(ALERT_ID,n);
             }
             private void stopAlert(){
