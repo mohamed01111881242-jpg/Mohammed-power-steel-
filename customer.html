@@ -818,7 +818,7 @@ body{color:var(--ui-ink);-webkit-font-smoothing:antialiased}
 
 <div class="field full"><label>اشرح المطلوب بالتفصيل</label><textarea id="requestDetails" required placeholder="مثال: محتاج باب شقة حديد بالمقاس..."></textarea></div>
 <div class="field full"><button type="submit">انشر طلبي</button></div>
-</form><div class="notice">بعد تسجيل الدخول يمكنك نشر طلبك مجانًا. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted"></div>
+</form><div class="notice">بعد تسجيل الدخول يمكنك نشر طلبك مجانًا. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></div>
 </div></section>
 <details class="customer-fold"><summary>👤 حسابي وتسجيل الدخول<span aria-hidden="true">＋</span></summary><section class="section" id="account"><h2>حساب العميل</h2><div class="formbox"><p class="muted">أنشئ حسابك أو ادخل بالبريد الإلكتروني وكلمة المرور. لا نطلب رقم هاتف ولا رمز OTP.</p><div class="formgrid"><div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@gmail.com" required></div><div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div><div class="field"><button type="button" id="signUpEmailPassword">إنشاء حساب جديد</button></div><div class="field"><button type="button" class="light" id="signInEmailPassword">دخول للحساب</button></div></div><div id="authStatus" class="notice">أدخل بريدك وكلمة المرور، ثم اختر إنشاء حساب أو دخول.</div></div></section>
 </details><details class="customer-fold"><summary>🛡️ الثقة والأمان<span aria-hidden="true">＋</span></summary><section class="section" id="trust"><h2>الثقة والأمان</h2><div class="cards"><div class="card"><h3>هوية النشاط</h3><p class="muted">شارة «موثّق» تظهر فقط للأنشطة التي اعتمدتها إدارة المنصة.</p></div><div class="card"><h3>اختيار واعي</h3><p class="muted">راجع بيانات النشاط وتخصصه ومنطقته قبل الاتفاق.</p></div><div class="card"><h3>التقييمات</h3><p class="muted">لن نعرض نجومًا أو آراء غير حقيقية. التقييمات المعتمدة المرتبطة بطلبات مكتملة فقط هي التي تظهر للعملاء.</p></div></div></section>
@@ -1488,9 +1488,10 @@ async function handleCustomerRequestSubmit(e){
 }
 function updateCustomerOrderJourney(){
  const kind=$('#requestKind')?.value||'',city=$('#requestCity')?.value.trim()||'',district=$('#requestDistrict')?.value.trim()||'',details=$('#requestDetails')?.value.trim()||'';
- const delivery=kind==='delivery',food=kind==='food_order',pickup=!!($('#deliveryPickupLatitude')?.value&&$('#deliveryPickupLongitude')?.value),drop=!!($('#deliveryLatitude')?.value&&$('#deliveryLongitude')?.value);
- const pickupAddress=$('#deliveryPickupAddress')?.value.trim()||'',dropAddress=$('#deliveryDropoffAddress')?.value.trim()||'';
- const step1=!!kind&&!!city,step2=step1&&!!details&&(!delivery||!!pickup&&!!drop&&!!pickupAddress&&!!dropAddress)&&(!food||!!drop&&!!dropAddress),step=step2?3:step1?2:kind?1:0;
+ const delivery=kind==='delivery',food=kind==='food_order',handoff=delivery||food,pickup=!!($('#deliveryPickupLatitude')?.value&&$('#deliveryPickupLongitude')?.value),drop=!!($('#deliveryLatitude')?.value&&$('#deliveryLongitude')?.value);
+ const pickupAddress=$('#deliveryPickupAddress')?.value.trim()||'',dropAddress=$('#deliveryDropoffAddress')?.value.trim()||'',contactName=$('#deliveryContactName')?.value.trim()||'',contactPhone=$('#deliveryContactPhone')?.value.trim()||'',dropCity=$('#deliveryDropoffCity')?.value.trim()||'';
+ const handoffReady=!handoff||(contactName.length>=2&&contactPhone.length>=7&&!!drop&&!!dropAddress&&(!food||!!dropCity)&&(!delivery||!!pickup&&!!pickupAddress));
+ const step1=!!kind&&!!city,step2=step1&&!!details&&handoffReady,step=step2?3:step1?2:kind?1:0;
  const title=$('#customerJourneyTitle');if(!title)return;
  title.textContent=step===3?'طلبك جاهز للمراجعة والنشر':step===2?'ممتاز، كمّل التفاصيل المطلوبة':'ابدأ باختيار الخدمة والمنطقة';
  $('#customerJourneyCount').textContent=step+' / 3';$('#customerJourneyFill').style.width=(step/3*100)+'%';
