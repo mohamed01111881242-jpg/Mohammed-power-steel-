@@ -2493,3 +2493,180 @@ document.addEventListener('click',function(event){
 </script>
 <script src="./maaref-support.js?v=20261213-4"></script>
 </body></html>
+
+<style id="maaref-courier-map-only-v4">
+/* V4: full-screen map home, secondary workflows live in the drawer */
+#workspace:not(.hidden)~.muted{display:none!important}
+#workspace:not(.hidden)~p{display:none!important}
+body:has(#workspace:not(.hidden)){overflow-x:hidden;background:#eaf0f5}
+body:has(#workspace:not(.hidden))>.wrap{max-width:none!important;width:100%;padding:0!important;margin:0!important}
+body:has(#workspace:not(.hidden)) header.top{display:none!important}
+#courierOperations.courier-layout{display:block!important;margin:0!important;padding:0!important}
+#courierOperations>.courier-command{display:none!important}
+#courierOperations>#courierMapPanel{
+ position:fixed!important;inset:0!important;z-index:10!important;display:block!important;
+ width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;
+ padding:0!important;border:0!important;border-radius:0!important;background:#dce7ee!important;
+ box-shadow:none!important;overflow:hidden!important
+}
+#courierMapPanel>.courier-map-head{display:none!important}
+#courierPrimaryMap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100%!important;max-height:none!important;border:0!important;border-radius:0!important}
+#courierMapPanel>#courierPrimaryRouteInfo,
+#courierMapPanel>#courierOfflineQueueStatus,
+#courierMapPanel>#courierGeoMonitorNotice,
+#courierMapPanel>#courierRouteSteps{display:none!important}
+#courierOperations>#courierMenuToggle{
+ display:flex!important;align-items:center;justify-content:center;position:fixed!important;
+ top:calc(12px + env(safe-area-inset-top))!important;right:12px!important;z-index:12050!important;
+ min-height:46px!important;padding:0 15px!important;border-radius:14px!important;
+ background:#123b62!important;color:#fff!important;box-shadow:0 5px 18px #102f2450!important
+}
+#courierOperations>#courierSidebar{
+ display:none!important;position:fixed!important;top:0!important;right:0!important;bottom:0!important;
+ z-index:12060!important;width:min(86vw,340px)!important;max-height:none!important;min-height:0!important;
+ overflow:auto!important;border-radius:0!important;padding:calc(72px + env(safe-area-inset-top)) 14px 24px!important;
+ background:linear-gradient(180deg,#103b68,#092947)!important;box-shadow:-12px 0 38px #071d3380!important
+}
+#courierOperations>#courierSidebar.open{display:flex!important}
+#courierOperations>.courier-sections{display:none!important}
+#courierOperations #courier-tasks{
+ display:none;position:fixed!important;z-index:12000!important;left:12px!important;right:12px!important;
+ bottom:calc(16px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:min(36dvh,300px)!important;
+ overflow:auto!important;margin:0!important;padding:10px!important;border:1px solid #d9e4ec!important;
+ border-radius:18px!important;background:rgba(255,255,255,.97)!important;
+ box-shadow:0 12px 35px #102f2450!important;backdrop-filter:blur(14px)!important
+}
+#courierOperations #courier-tasks.map-task-visible{display:block!important}
+#courierOperations #courier-tasks>.top{position:static!important;display:flex!important;align-items:center!important;
+ justify-content:space-between!important;margin:0 0 7px!important;padding:0!important;background:transparent!important}
+#courierOperations #courier-tasks>.top h3{font-size:14px!important;margin:0!important}
+#courierOperations #activeCount{font-size:10px!important;padding:4px 8px!important}
+#courierOperations #tasks{display:grid!important;grid-template-columns:1fr!important;gap:7px!important}
+#courierOperations #tasks>.task{padding:10px!important;border-radius:13px!important;box-shadow:none!important}
+#courierOperations #tasks .courier-task-progress{margin:8px 0!important}
+#courierOperations #tasks .courier-task-description{display:none!important}
+#courierOperations #tasks .courier-task-facts{margin:7px 0!important}
+#courierOperations #tasks .courier-task-heading strong{font-size:14px!important}
+#courierOperations #tasks .courier-task-progress small{font-size:8px!important}
+#courierOperations #tasks .courier-task-progress b{width:21px!important;height:21px!important}
+#courierOperations #tasks .courier-offer-alert{margin:7px 0!important;padding:9px!important}
+#courierOperations #tasks .courier-offer-alert p{margin:3px 0 7px!important}
+#courierOperations #tasks .courier-next-action{margin-top:7px!important;padding:8px!important}
+#courierOperations #tasks .courier-next-action .actions{margin-top:6px!important}
+#courierOperations #tasks button{min-height:42px!important}
+#courierOperations .courier-sidebar>strong{font-size:16px!important;color:#fff!important}
+#courierOperations .courier-nav-group{background:#ffffff0b!important;border-color:#ffffff20!important}
+#courierOperations .courier-nav-group summary{font-size:13px!important}
+#courierOperations .courier-sidebar a{display:flex!important;align-items:center;min-height:44px!important;padding:10px 12px!important;border-radius:10px!important;font-size:13px!important}
+#courierOperations .courier-sidebar button{min-height:44px!important}
+#courierOperations .courier-sidebar-backdrop{display:none;position:fixed;inset:0;z-index:12055;background:#061b2dcc}
+#courierOperations .courier-sidebar-backdrop.open{display:block}
+#courierOperations .courier-page-view{display:none!important}
+#courierOperations .courier-page-view.courier-page-active{display:block!important;position:relative!important;z-index:20!important;
+ margin:12px!important;padding:16px!important;border-radius:18px!important;background:#fff!important;
+ max-height:calc(100dvh - 24px)!important;overflow:auto!important;box-shadow:0 12px 34px #102f2420!important}
+#workspace.courier-secondary-open #courierOperations>#courierMapPanel{display:none!important}
+#workspace.courier-secondary-open #courierOperations>#courier-tasks{display:none!important}
+#workspace.courier-secondary-open #courierOperations>.courier-sections{display:block!important;position:fixed!important;inset:0!important;
+ z-index:30!important;overflow:auto!important;padding:12px!important;background:#f2f6fa!important}
+#workspace.courier-secondary-open #courierOperations .courier-sections>section.courier-section-active{display:block!important}
+#workspace.courier-secondary-open #courierOperations .courier-sections>details.courier-fold.courier-section-active{display:block!important}
+#workspace.courier-secondary-open #courierOperations .courier-sections>details.courier-fold.courier-section-active>section{display:block!important}
+#workspace.courier-secondary-open #freeCourierWorkspace.courier-page-active{display:block!important;position:fixed!important;inset:0!important;z-index:30!important;
+ margin:0!important;padding:18px!important;overflow:auto!important;background:#f2f6fa!important;border:0!important;border-radius:0!important}
+#workspace.courier-secondary-open #jobOrganizationsPanel.courier-page-active,
+#workspace.courier-secondary-open #joinCompaniesPanel.courier-page-active{display:block!important;position:fixed!important;inset:0!important;z-index:30!important;
+ margin:0!important;padding:18px!important;overflow:auto!important;background:#f2f6fa!important;border:0!important;border-radius:0!important}
+#workspace.courier-secondary-open .courier-secondary-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;
+ position:sticky;top:-18px;z-index:4;padding:10px 0;background:#f2f6fa;border-bottom:1px solid #dce6ed;margin-bottom:12px}
+#maarefChatLauncher{display:none!important}
+#maarefAiWidget{display:none!important}
+#mn-root{top:12px!important;right:70px!important}
+#courierLiveConnectionBar{display:none!important}
+@media(min-width:761px){
+ #courierOperations>#courierMenuToggle{right:18px!important;top:18px!important}
+ #courierOperations>#courierSidebar{width:350px!important}
+ #courierOperations #courier-tasks{left:clamp(18px,20vw,320px)!important;right:18px!important;bottom:18px!important;max-height:290px!important}
+}
+@media(max-width:600px){
+ #courierOperations #courier-tasks{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;max-height:38dvh!important}
+ #courierOperations #tasks>.task{padding:8px!important}
+ #courierOperations #tasks .courier-task-facts{gap:5px!important}
+ #courierOperations #tasks .courier-task-facts>div{padding:7px!important}
+}
+</style>
+<script id="maaref-courier-map-only-controller-v4">
+(()=>{'use strict';
+const $=s=>document.querySelector(s),workspace=$('#workspace'),ops=$('#courierOperations'),mapPanel=$('#courierMapPanel'),sidebar=$('#courierSidebar'),toggle=$('#courierMenuToggle'),sections=$('.courier-sections'),tasksCard=$('#courier-tasks'),free=$('#freeCourierWorkspace');
+if(!workspace||!ops||!mapPanel||!sidebar||!toggle||!sections||!tasksCard)return;
+const backdrop=document.createElement('div');backdrop.className='courier-sidebar-backdrop';ops.appendChild(backdrop);
+const drawerOpen=()=>{sidebar.classList.add('open');backdrop.classList.add('open');toggle.setAttribute('aria-expanded','true');};
+const drawerClose=()=>{sidebar.classList.remove('open');backdrop.classList.remove('open');toggle.setAttribute('aria-expanded','false');};
+toggle.textContent='☰ القائمة';toggle.setAttribute('aria-expanded','false');toggle.addEventListener('click',()=>sidebar.classList.contains('open')?drawerClose():drawerOpen());
+backdrop.addEventListener('click',drawerClose);
+const mapHome=()=>{workspace.classList.remove('courier-secondary-open');drawerClose();sections.querySelectorAll('.courier-section-active').forEach(x=>x.classList.remove('courier-section-active'));if(free)free.classList.remove('courier-page-active');$('#jobOrganizationsPanel')?.classList.remove('courier-page-active');$('#joinCompaniesPanel')?.classList.remove('courier-page-active');mapPanel.style.display='block';};
+const pageHead=(host,title)=>{if(!host)return;let h=host.querySelector(':scope > .courier-secondary-heading');if(!h){h=document.createElement('div');h.className='courier-secondary-heading';host.prepend(h);}h.innerHTML='<strong>'+title+'</strong><button type="button" class="light" data-courier-map-home>العودة للخريطة</button>';};
+const showPage=(target,title)=>{
+ drawerClose();workspace.classList.add('courier-secondary-open');mapPanel.style.display='none';
+ if(free)free.classList.remove('courier-page-active');$('#jobOrganizationsPanel')?.classList.remove('courier-page-active');$('#joinCompaniesPanel')?.classList.remove('courier-page-active');
+ sections.querySelectorAll('.courier-section-active').forEach(x=>x.classList.remove('courier-section-active'));
+ if(target==='#courier-free-courier'){if(free){free.classList.add('courier-page-active');pageHead(free,'المندوب الحر');}return;}
+ if(target==='#courier-jobs'){const el=$('#jobOrganizationsPanel');if(el){el.classList.add('courier-page-active');pageHead(el,'فرص العمل');}return;}
+ if(target==='#courier-companies'){const el=$('#joinCompaniesPanel');if(el){el.classList.add('courier-page-active');pageHead(el,'شركات التوصيل');}return;}
+ const link=sidebar.querySelector('a[href="'+target+'"]');let el=$(target);
+ if(!el)return;
+ const details=el.closest('details');if(details){details.open=true;details.classList.add('courier-section-active');}
+ else el.classList.add('courier-section-active');
+ el.classList.add('courier-section-active');
+ const card=details||el;pageHead(card,title||el.querySelector('h3')?.textContent||'مساحة المندوب');
+ sections.style.display='block';
+};
+const addLink=(href,label,groupLabel)=>{
+ let group=[...sidebar.querySelectorAll('details')].find(d=>d.querySelector('summary')?.textContent.includes(groupLabel));
+ if(!group){group=document.createElement('details');group.className='courier-nav-group';group.innerHTML='<summary>'+groupLabel+'</summary>';sidebar.insertBefore(group,sidebar.querySelector('button'));}
+ if(!group.querySelector('a[href="'+href+'"]')){const a=document.createElement('a');a.href=href;a.textContent=label;group.appendChild(a);}
+};
+addLink('#courier-free-courier','⭐ المندوب الحر','💼 حسابي وفرص العمل');
+addLink('#courier-jobs','فرص العمل','💼 حسابي وفرص العمل');
+addLink('#courier-companies','شركات التوصيل','💼 حسابي وفرص العمل');
+addLink('#courier-conversations','المحادثات','💬 التواصل');
+addLink('#courier-support','الدعم والمساعدة','💬 التواصل');
+const navTitles={'#courier-status':'حالة العمل والموقع','#courier-tasks':'مهامي والطلبات','#courier-report':'تقرير الأداء','#courier-demand':'مؤشر الطلب الذكي','#courier-reliability':'الالتزام والتنبيهات','#courier-hours':'ساعات العمل','#courier-shifts':'الورديات والتبديل','#courier-wallet':'المحفظة والمستحقات','#courier-campaigns':'الأهداف والحوافز','#courier-leave':'الإجازات والإيقاف','#temp-bookings':'فرص العمل والحجوزات المؤقتة','#courier-membership-code':'كود العضوية','#courier-support':'الدعم والمساعدة'};
+sidebar.addEventListener('click',e=>{
+ const a=e.target.closest('a');if(!a)return;
+ const href=a.getAttribute('href')||'';
+ if(href==='#courier-conversations'){
+  e.preventDefault();drawerClose();workspace.classList.add('courier-secondary-open');mapPanel.style.display='none';
+  const launcher=$('#maarefChatLauncher');if(launcher){launcher.style.display='block';launcher.click();}
+  return;
+ }
+ if(href.startsWith('#')){
+  e.preventDefault();
+  if(href==='#courier-tasks'){mapHome();tasksCard.classList.add('map-task-visible');return;}
+  showPage(href,navTitles[href]||a.textContent.trim());
+ }
+});
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-courier-map-home]'))mapHome();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')drawerClose();});
+/* Put the live assignment card on top of the map, not above or below it. */
+mapPanel.appendChild(tasksCard);
+const updateTaskOverlay=()=>{
+ const hasTask=!!tasksCard.querySelector('.courier-task-card');
+ tasksCard.classList.toggle('map-task-visible',hasTask&&!workspace.classList.contains('courier-secondary-open'));
+};
+new MutationObserver(updateTaskOverlay).observe($('#tasks'),{childList:true,subtree:true});
+updateTaskOverlay();
+const originalSetAuth=window.setCourierAuthenticated;
+if(typeof originalSetAuth==='function'&&!originalSetAuth.__mapOnlyWrapped){
+ const wrapped=function(...args){const result=originalSetAuth.apply(this,args);setTimeout(()=>{if(!workspace.classList.contains('hidden'))mapHome();},80);return result;};
+ wrapped.__mapOnlyWrapped=true;window.setCourierAuthenticated=wrapped;
+}
+const chatLauncher=$('#maarefChatLauncher');if(chatLauncher){chatLauncher.style.display='none';}
+const originalChatInit=setInterval(()=>{const launcher=$('#maarefChatLauncher');if(launcher){launcher.style.display='none';clearInterval(originalChatInit);}},500);
+if(!workspace.classList.contains('hidden'))mapHome();
+const authObserver=new MutationObserver(()=>{if(!workspace.classList.contains('hidden'))mapHome();});
+authObserver.observe(workspace,{attributes:true,attributeFilter:['class']});
+})();
+</script>
