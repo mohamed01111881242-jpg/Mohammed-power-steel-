@@ -498,7 +498,67 @@ header.top button{background:#fff;color:#145d42}
 .courier-task-route-info{font-size:12px;line-height:1.8;background:#f3f8f4;border-radius:10px;padding:8px 11px}.courier-handoff-card{border:1px solid #cfe3d6;background:#f2faf4;padding:13px}
 .courier-next-action{margin-top:14px;padding:13px;border:1px solid #d5e8dc;background:#f4faf6;border-radius:14px}.courier-next-action .actions{margin-top:8px}.courier-next-action .actions button:first-child{flex:1;min-height:50px;border-radius:13px;font-weight:900}
 @media(max-width:600px){.courier-task-card{padding:13px!important}.courier-task-heading strong{font-size:16px}.courier-task-progress{gap:2px}.courier-task-progress small{font-size:8px}.courier-task-progress b{width:23px;height:23px}.courier-task-map-title{align-items:flex-start;flex-direction:column}.courier-task-facts{gap:6px}.courier-task-facts>div{padding:8px}.courier-offer-alert .actions{display:grid;grid-template-columns:1fr 1fr}}
-</style></head>
+</style><style id="maaref-courier-clean-redesign">
+/* Courier workspace: map and active job take priority over secondary tools */
+body{background:#f3f7f4}
+.wrap{max-width:1180px}
+header.top{position:sticky;top:0;z-index:150;margin:0 0 12px;border-radius:0 0 18px 18px;padding:13px 18px}
+.courier-command{padding:16px;border-radius:18px;background:#fff;border:1px solid #e2ebe5;box-shadow:0 6px 22px #102f250a;margin-bottom:12px}
+.courier-command-top h2{margin:3px 0;font-size:21px}
+.courier-command-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.courier-command-grid article{padding:10px 12px;background:#f5f9f6;border:1px solid #e6eee8;border-radius:12px;min-width:0}
+.courier-command-grid article strong{font-size:14px;overflow-wrap:anywhere}
+.courier-map-first{background:#fff;border:1px solid #dfe9e2;border-radius:18px;padding:13px;margin:12px 0;box-shadow:0 8px 25px #102f250b}
+.courier-map-head{align-items:center;gap:10px}
+#courierPrimaryMap{height:clamp(280px,42vh,440px)!important;border-radius:14px;overflow:hidden}
+.courier-layout{grid-template-columns:190px minmax(0,1fr);gap:12px}
+.courier-sidebar{top:78px}
+.courier-sections>.card#courier-tasks{border:2px solid #b8d9c3;box-shadow:0 8px 24px #176b4a12}
+.courier-task-card{padding:15px}
+.courier-fold{margin:9px 0;border:1px solid #e3ebe5;border-radius:14px;background:#fff;overflow:hidden}
+.courier-fold>summary{padding:13px 15px;font-weight:800;color:#234331;cursor:pointer;list-style:none}
+.courier-fold>summary::-webkit-details-marker{display:none}
+.courier-fold[open]>summary{background:#f4f9f5;border-bottom:1px solid #e4ece6}
+.courier-fold>section{margin:0;border:0;box-shadow:none}
+@media(max-width:760px){
+ .wrap{padding:9px}
+ header.top{position:relative;padding:13px;border-radius:0 0 15px 15px;margin:0 -9px 10px}
+ header.top h2{font-size:19px;margin:3px 0}
+ .courier-command{padding:12px;border-radius:15px;margin-bottom:9px}
+ .courier-command-top{gap:8px}
+ .courier-command-top>div:first-child>span{font-size:9px;letter-spacing:.7px}
+ .courier-command-top p{font-size:11px;margin:3px 0}
+ .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+ .courier-command-grid article{padding:8px 10px}
+ .courier-command-grid article small{font-size:10px}
+ .courier-command-grid article strong{font-size:12px}
+ .courier-command-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .courier-command-actions button{font-size:12px;padding:9px}
+ .courier-map-first{padding:10px;border-radius:15px;margin:9px 0}
+ .courier-map-head{display:flex;flex-wrap:wrap}
+ .courier-map-head h3{font-size:16px;margin:0}
+ .courier-map-head .actions{margin:0;gap:6px}
+ .courier-map-head .actions button{font-size:11px;padding:8px 10px;min-height:36px}
+ #courierPrimaryMap{height:300px!important}
+ .courier-layout{display:flex;flex-direction:column;gap:8px}
+ .courier-sidebar-toggle{display:block;width:100%;min-height:42px;border-radius:12px}
+ .courier-sidebar{position:static;display:flex;flex-direction:row;gap:7px;overflow-x:auto;max-height:none;padding:8px;border-radius:12px;white-space:nowrap;scrollbar-width:thin}
+ .courier-sidebar>strong,.courier-sidebar>details,.courier-sidebar>button{display:none!important}
+ .courier-sections{width:100%}
+ .courier-sections>.card,.courier-fold{margin:8px 0;border-radius:14px}
+ .courier-sections>.card{padding:12px}
+ .courier-sections>.card#courier-tasks{order:-1}
+ .courier-fold>summary{padding:12px;font-size:13px}
+ .courier-fold>section{padding:10px}
+ .courier-sections .grid{grid-template-columns:1fr}
+ .courier-task-card{padding:12px}
+}
+@media(max-width:380px){
+ #courierPrimaryMap{height:260px!important}
+ .courier-command-state{font-size:10px}
+}
+</style>
+</head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
 <section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">لإنشاء حساب جديد أدخل كود الدعوة ورقم الهاتف والبريد الإلكتروني وكلمة المرور فقط. بعد التسجيل ستفتح لك واجهة المندوب.</p><div class="grid"><div class="field"><label>كود التسجيل من الإدارة أو الشركة</label><input id="courierInviteCode" type="text" inputmode="text" autocomplete="off" maxlength="32" placeholder="MRF-A1B2C3D4E5F607182930"></div><div class="field"><label>رقم الهاتف</label><input id="courierAccountPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" required></div><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button><button id="forgotCourierPassword" class="light" type="button">نسيت كلمة المرور؟</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
