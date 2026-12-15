@@ -9,7 +9,7 @@ window.MAAREF_SUPPORT_DB=db;
 const path=location.pathname.toLowerCase();
 const fixedSector=path.includes('courier')?'courier':path.includes('bus')?'bus':null;
 const sectors=[['customer','العملاء'],['restaurant','المطاعم'],['courier','المندوبون'],['bus','الباصات'],['professional','المهنيون'],['workshop','الورش'],['company','الشركات'],['factory','المصانع'],['supplier','الموردون'],['contractor','المقاولون'],['delivery_company','شركات التوصيل'],['platform','المنصة']];
-const labels={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار رد الدعم',waiting_internal:'قيد المتابعة',resolved:'تم الحل',closed:'مغلقة'};
+const labels={open:'جديدة',assigned:'تم الاستلام',in_progress:'قيد المعالجة',waiting_requester:'بانتظار ردك',waiting_internal:'قيد المتابعة',resolved:'تم الحل',closed:'مغلقة'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const css=document.createElement('style');css.textContent=`
 #maarefSupportFab{position:fixed;z-index:10020;right:16px;bottom:18px;border:0;border-radius:30px;background:#145c45;color:#fff;padding:11px 15px;font:700 13px Tahoma;box-shadow:0 6px 20px #123b2c35;cursor:pointer}
@@ -58,10 +58,19 @@ document.body.append(fab,shade);
 const $=id=>document.getElementById(id);
 const currentSector=async()=>{
  if(fixedSector)return fixedSector;
- if(path.includes('provider')){
-  const {data}=await db.from('memberships').select('organizations(account_type)').order('created_at',{ascending:false}).limit(1);
-  const t=data?.[0]?.organizations?.account_type;
-  return ({restaurant:'restaurant',professional:'professional',workshop:'workshop',company:'company',factory:'factory',supplier:'supplier',contractor:'contractor',delivery_company:'delivery_company'})[t]||'professional';
+ const routeSector=[
+  [/restaurant/,'restaurant'],[/delivery-company|delivery_company/,'delivery_company'],
+  [/professional|provider/,'professional'],[/workshop/,'workshop'],[/company/,'company'],
+  [/factory/,'factory'],[/supplier/,'supplier'],[/contractor/,'contractor']
+ ].find(([re])=>re.test(path));
+ if(routeSector)return routeSector[1];
+ const {data:userData}=await db.auth.getUser();
+ const uid=userData?.user?.id;
+ if(uid){
+  const {data}=await db.from('memberships').select('organizations(account_type)').eq('user_id',uid).order('created_at',{ascending:false}).limit(10);
+  const types=(data||[]).map(x=>x.organizations?.account_type).filter(Boolean);
+  const mapped=types.map(t=>({restaurant:'restaurant',professional:'professional',workshop:'workshop',company:'company',factory:'factory',supplier:'supplier',contractor:'contractor',delivery_company:'delivery_company'})[t]).find(Boolean);
+  if(mapped)return mapped;
  }
  return 'customer';
 };
@@ -114,7 +123,7 @@ async function loadCases(){
  const host=$('maarefSupportCases');host.textContent='جارٍ تحميل طلباتك...';
  const {data,error}=await db.rpc('list_my_support_cases');
  if(error){host.textContent='تعذر تحميل طلباتك: '+error.message;return;}
- host.innerHTML=(data||[]).map(c=>'<article class="case" data-case="'+esc(c.case_id)+'"><strong>'+esc(c.subject)+'</strong><div class="muted">'+esc(sectors.find(x=>x[0]===c.sector)?.[1]||c.sector)+' · '+esc(labels[c.status]||c.status)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</div><div class="muted">'+esc(c.last_message||'')+'</div></article>').join('')||'<p class="muted">لا توجد طلبات دعم سابقة.</p>';
+ host.innerHTML=(data||[]).map(c=>'<article class="case" data-case="'+esc(c.case_id)+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><strong>'+esc(c.subject)+'</strong><span class="muted">'+(c.priority==='urgent'?'عاجل جدًا':c.priority==='high'?'أولوية عالية':c.priority==='low'?'أولوية منخفضة':'عادي')+'</span></div><div class="muted">'+esc(sectors.find(x=>x[0]===c.sector)?.[1]||c.sector)+' · '+esc(labels[c.status]||c.status)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</div><div class="muted">'+(c.assigned_to?'تم إسنادها لموظف الدعم':'بانتظار استلام فريق الدعم')+'</div><div class="muted">'+esc(c.last_message||'')+'</div></article>').join('')||'<p class="muted">لا توجد طلبات دعم سابقة.</p>';
 }
 async function openCase(id){
  activeCase=id;$('maarefSupportMine').classList.add('hidden');$('maarefSupportThread').classList.remove('hidden');
@@ -134,7 +143,7 @@ $('maarefSupportCreate').addEventListener('click',async()=>{
  b.disabled=true;$('maarefSupportNotice').textContent='جارٍ إرسال التذكرة...';
  try{
   const selected=$('maarefSupportRelated').value.split(':');const relatedType=selected.length===2?selected[0]:null;const relatedId=selected.length===2?selected[1]:null;
-  const {data,error}=await db.rpc('create_support_case',{p_sector:$('maarefSupportSector').value,p_category:$('maarefSupportCategory').value,p_subject:subject,p_message:message,p_related_entity_type:relatedType,p_related_entity_id:relatedId,p_priority:$('maarefSupportUrgent').checked?'high':'normal'});
+  const {data,error}=await db.rpc('create_support_case',{p_sector:$('maarefSupportSector').value,p_category:$('maarefSupportCategory').value,p_subject:subject,p_message:message,p_related_entity_type:relatedType,p_related_entity_id:relatedId,p_priority:$('maarefSupportUrgent').checked?'urgent':'normal'});
   if(error)throw error;
   $('maarefSupportSubject').value='';$('maarefSupportMessage').value='';$('maarefSupportRelated').value='';$('maarefSupportUrgent').checked=false;
   $('maarefSupportNotice').textContent='تم إرسال طلب الدعم بنجاح. رقم التذكرة: '+data;
