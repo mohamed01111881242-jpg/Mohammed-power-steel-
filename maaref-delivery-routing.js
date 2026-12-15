@@ -57,7 +57,21 @@
   if(map){map.remove();maps.delete(containerId);}
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
   map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  // Use OSM first, then automatically fall back to CARTO if map tiles are blocked/unavailable.
+  const tileOptions={maxZoom:19,attribution:'© OpenStreetMap contributors'};
+  let tileErrors=0,tileFallbackUsed=false;
+  let activeTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',tileOptions).addTo(map);
+  activeTiles.on('tileerror',()=>{
+   tileErrors++;
+   if(tileErrors>=3&&!tileFallbackUsed){
+    tileFallbackUsed=true;
+    map.removeLayer(activeTiles);
+    activeTiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
+     maxZoom:20,subdomains:'abcd',
+     attribution:'© OpenStreetMap contributors © CARTO'
+    }).addTo(map);
+   }
+  });
   const result={map,markers:{},routeLayer:null};
   const addMarker=(key,p,label,draggable)=>{
    if(!valid(p))return;
