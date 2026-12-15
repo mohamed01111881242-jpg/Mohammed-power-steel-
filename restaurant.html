@@ -111,6 +111,8 @@ $('#signIn').addEventListener('click',signIn);$('#password').addEventListener('k
 $('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('#refreshOrders').addEventListener('click',loadOrders);$('#refreshDashboard').addEventListener('click',()=>{loadOrders();loadMetrics();});$('#refreshMetrics').addEventListener('click',loadMetrics);$('#reloadHours').addEventListener('click',loadHours);$('#saveHours').addEventListener('click',saveHours);
 db.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)boot();});db.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)boot();else{$('#app').classList.add('hidden');$('#authView').classList.remove('hidden');}});
-setInterval(()=>{if(user&&current)loadOrders();},30000);
+setInterval(()=>{if(user&&current&&document.visibilityState==='visible'&&navigator.onLine)loadOrders();},10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user&&current)loadOrders();});
+window.addEventListener('online',()=>{if(user&&current)loadOrders();});
 </script>
 </body></html>
