@@ -1064,7 +1064,8 @@ async function refreshCloudSession(){
  await Promise.all([loadExecutiveDashboard(),loadFinanceDashboard(),loadPlatformSubscriptionDashboard(),loadPlatformDeliveryPricing(),loadLiveOperationsMonitor()]);
 }
 $('#adminSignInBtn').addEventListener('click',async()=>{if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}const email=adminEmailValue(),password=$('#adminPassword').value;if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');if(email.toLowerCase()!=='mohamed01111881242@gmail.com'){authStatus('هذا الحساب غير معتمد لدخول لوحة المالك.',true);return;}const {data,error}=await cloud.auth.signInWithPassword({email,password});if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}cloudUser=data.user;await refreshCloudSession();
-setInterval(()=>{if(cloudUser&&document.visibilityState==='visible'&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations refresh:',error));},20000);
+setInterval(()=>{if(cloudUser&&document.visibilityState==='visible'&&navigator.onLine&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations refresh:',error));},10000);
+window.addEventListener('online',()=>{if(cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations reconnect:',error));});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations resume refresh:',error));});});
 
 $('#createCloudOrgBtn').addEventListener('click',async()=>{
