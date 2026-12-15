@@ -2132,6 +2132,16 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
  const support=document.getElementById('courier-support'),command=root.querySelector('.courier-command'),status=document.getElementById('courier-status');
  if(support&&mapPanel&&support.parentElement!==mapPanel)mapPanel.appendChild(support);
  if(command&&status&&command.parentElement!==status)status.insertBefore(command,status.firstChild);
+ // Show free-courier offers on the initial screen instead of hiding them inside account settings.
+ const freeTaskHost=document.getElementById('freeCourierTasks');
+ if(freeTaskHost&&mapPanel){
+  const liveTasks=document.createElement('section');
+  liveTasks.id='courierLiveOffersPanel';liveTasks.className='card';
+  liveTasks.innerHTML='<div class="top"><h3>الطلبات والعروض الواردة</h3><span class="pill">تحديث تلقائي</span></div><p class="muted">تفاصيل الطلب تظهر هنا فور وصول العرض، ويمكنك القبول أو الاعتذار مباشرة.</p>';
+  liveTasks.appendChild(freeTaskHost);mapPanel.appendChild(liveTasks);
+ }
+ const nativeTarget=window.MaarefCourierNative?.getNotificationTarget?.();
+ if(nativeTarget==='courier-tasks')setTimeout(()=>document.getElementById('courierLiveOffersPanel')?.scrollIntoView({behavior:'smooth',block:'start'}),900);
  const pages=[...pageHost.querySelectorAll(':scope > section')];
  const titles=new Map(pages.map(p=>[p.id,p.querySelector('h3')?.textContent?.trim()||'صفحة المندوب']));
  function closeMenu(){sidebar?.classList.remove('open');toggle?.setAttribute('aria-expanded','false');}
