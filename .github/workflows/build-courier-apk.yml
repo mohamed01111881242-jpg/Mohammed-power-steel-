@@ -165,6 +165,7 @@ jobs:
           import java.text.SimpleDateFormat;
           import java.util.*;
           import java.util.concurrent.*;
+          import java.util.concurrent.atomic.AtomicBoolean;
           import org.json.*;
 
           public class CourierLocationService extends Service implements LocationListener {
@@ -175,6 +176,7 @@ jobs:
             private static final String KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
             private final Handler handler=new Handler(Looper.getMainLooper());
             private final ExecutorService io=Executors.newSingleThreadExecutor();
+            private final AtomicBoolean pollRunning=new AtomicBoolean(false);
             private LocationManager locationManager;
             private Ringtone ringtone,locationRingtone;
             private boolean alerting=false; private volatile boolean locationWarning=false,locationUnavailable=false;
@@ -205,7 +207,7 @@ jobs:
                 NotificationChannel c=new NotificationChannel("maaref_tracking","متابعة موقع مندوب معارف",NotificationManager.IMPORTANCE_LOW);
                 c.setDescription("إشعار دائم أثناء مشاركة الموقع للمهمات");
                 ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);
-                NotificationChannel a=new NotificationChannel("maaref_task_alerts_v2","مهام توصيل معارف",NotificationManager.IMPORTANCE_HIGH);
+                NotificationChannel a=new NotificationChannel("maaref_task_alerts_v3","مهام توصيل معارف",NotificationManager.IMPORTANCE_HIGH);
                 a.setDescription("تنبيهات متكررة لمهام التوصيل الجديدة");
                 a.enableVibration(true);
                 a.setVibrationPattern(new long[]{0,500,250,500});
@@ -246,7 +248,7 @@ jobs:
                 locationWarning=true;
                 try{Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);locationRingtone=RingtoneManager.getRingtone(getApplicationContext(),sound);if(locationRingtone!=null){if(Build.VERSION.SDK_INT>=28)locationRingtone.setLooping(true);locationRingtone.play();}}catch(Exception ignored){}
               }
-              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts_v2")
+              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts_v3")
                .setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle("تنبيه مهم: موقعك مغلق")
                .setContentText("فعّل GPS واسمح لمعـارف بالوصول للموقع فورًا لاستقبال المهام ومتابعة المهمة الحالية.")
                .setOngoing(true).setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -270,7 +272,7 @@ jobs:
             private void beginPolling(){
               if(poller!=null)handler.removeCallbacks(poller);
               poller=new Runnable(){public void run(){
-                io.execute(()->pollTasks());
+                if(pollRunning.compareAndSet(false,true))io.execute(()->{try{pollTasks();}finally{pollRunning.set(false);}});
                 handler.postDelayed(this,5000L);
               }};
               handler.post(poller);
@@ -332,7 +334,7 @@ jobs:
               open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
               open.putExtra("maaref_open_courier_tasks",true);
               PendingIntent content=PendingIntent.getActivity(this,ALERT_ID,open,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?PendingIntent.FLAG_IMMUTABLE:0));
-              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts_v2")
+              Notification n=new NotificationCompat.Builder(this,"maaref_task_alerts_v3")
                .setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
                .setContentText(summary).setStyle(new NotificationCompat.BigTextStyle().bigText(summary+" — افتح التطبيق لعرض بيانات الطلب كاملة والرد خلال 45 ثانية."))
                .setContentIntent(content).setAutoCancel(false).setOngoing(true)
