@@ -2898,3 +2898,92 @@ const observer=new MutationObserver(()=>{if(!workspace.classList.contains('couri
 observer.observe(workspace,{attributes:true,attributeFilter:['class']});
 })();
 </script>
+
+
+
+<style id="maaref-courier-experience-v6">
+/* V6: map-first hierarchy, readable dispatch cards, and calmer mobile navigation */
+:root{
+ --cx-ink:#142b21;--cx-muted:#6d8075;--cx-line:#e1ebe4;
+ --cx-green:#16734d;--cx-deep:#103b2a;--cx-soft:#eef7f1;
+ --cx-shadow:0 12px 32px rgba(15,48,33,.10)
+}
+#courierOperations{gap:12px!important;align-items:stretch!important}
+#courierOperations>.courier-command{order:2;border-radius:20px!important}
+#courierMapPanel{order:1;min-width:0;overflow:hidden;border-radius:22px!important;padding:10px!important;box-shadow:var(--cx-shadow)!important}
+#courierPrimaryMap{height:clamp(440px,70vh,760px)!important;min-height:440px!important;border-radius:17px!important;background:#e8f0ed}
+#courierMapPanel .leaflet-control-zoom{border:0!important;box-shadow:0 3px 14px #102f2430!important}
+#courierMapPanel .leaflet-control-zoom a{color:#174a34!important}
+#courierPrimaryRouteInfo{gap:7px!important}
+#courierPrimaryRouteInfo span{border:1px solid #dcebe1;background:#f2f8f4!important;color:#234d37;border-radius:12px!important;padding:8px 11px!important;font-size:12px!important}
+#courierOperations #courier-tasks{border:1px solid var(--cx-line)!important;border-radius:20px!important;padding:16px!important;box-shadow:var(--cx-shadow)!important}
+#courierOperations #courier-tasks>.top{align-items:center;margin-bottom:12px}
+#courierOperations #courier-tasks h3{font-size:18px!important;color:var(--cx-ink)}
+#courierOperations #activeCount{padding:6px 11px;font-weight:900}
+#courierOperations #tasks{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))!important;gap:11px!important}
+#courierOperations #tasks>.task,
+#courierOperations #tasks .task{
+ border:1px solid #dce9e0!important;border-radius:17px!important;
+ background:linear-gradient(160deg,#fff 0%,#f8fcf9 100%)!important;
+ padding:15px!important;box-shadow:0 7px 22px #123d2810!important;
+}
+#courierOperations #tasks .task .top{align-items:center;gap:8px}
+#courierOperations #tasks .task p{line-height:1.65}
+#courierOperations #tasks .task .actions{gap:8px}
+#courierOperations #tasks .task .actions button{min-height:44px;border-radius:12px!important;font-weight:900}
+#courierOperations .courier-sections>section.card,
+#courierOperations .courier-sections details.courier-fold>section.card{
+ border:1px solid var(--cx-line)!important;border-radius:18px!important;
+ box-shadow:0 7px 24px rgba(15,48,33,.055)!important;padding:16px!important
+}
+#courierOperations .courier-sections h3{color:var(--cx-ink);letter-spacing:-.2px}
+#courierOperations .courier-fold{border:1px solid var(--cx-line)!important;border-radius:16px!important;background:#fff!important;overflow:hidden;margin:10px 0!important}
+#courierOperations .courier-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px!important;font-weight:900;color:#244b36!important;cursor:pointer;list-style:none}
+#courierOperations .courier-fold>summary::-webkit-details-marker{display:none}
+#courierOperations .courier-fold[open]>summary{background:#f2f8f4;border-bottom:1px solid var(--cx-line)}
+#courierOperations .courier-fold>section.card{margin:0!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#courierOperations input,#courierOperations select,#courierOperations textarea{border-radius:12px!important;min-height:44px;border-color:#d9e5dd!important}
+#courierOperations textarea{min-height:90px}
+#courierOperations button{border-radius:12px;transition:transform .16s ease,filter .16s ease}
+#courierOperations button:active{transform:scale(.98)}
+#courierSidebar{background:linear-gradient(180deg,#103b2a,#0b2d20)!important;border:1px solid #ffffff18}
+#courierSidebar .courier-nav-group{border-color:#ffffff20;border-radius:13px}
+#courierSidebar a{border-radius:10px;transition:background .15s ease}
+#courierSidebar a:focus-visible,#courierSidebar button:focus-visible,
+#courierMobileNav button:focus-visible{outline:3px solid #e5bd69;outline-offset:2px}
+@media(max-width:760px){
+ #courierOperations{gap:9px!important;padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+ #courierOperations>#courierMapPanel{order:0;width:100%;padding:7px!important}
+ #courierOperations>.courier-command{order:1;width:100%;padding:13px!important}
+ #courierPrimaryMap{height:62dvh!important;min-height:410px!important;max-height:620px}
+ #courierOperations .courier-command-top{align-items:flex-start;gap:8px}
+ #courierOperations .courier-command-top h2{font-size:19px!important;margin:3px 0}
+ #courierOperations .courier-command-state{font-size:10px!important;white-space:nowrap;padding:7px 9px!important}
+ #courierOperations .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin-top:10px!important}
+ #courierOperations .courier-command-grid article{padding:10px!important;border-radius:12px!important}
+ #courierOperations .courier-command-grid article small{font-size:10px!important}
+ #courierOperations .courier-command-grid article strong{font-size:13px!important}
+ #courierOperations .courier-command-actions{display:grid;grid-template-columns:1fr 1fr}
+ #courierOperations .courier-command-actions button{min-height:43px!important}
+ #courierOperations #courier-tasks{padding:12px!important}
+ #courierOperations #tasks{grid-template-columns:1fr!important}
+ #courierOperations .courier-sections>section.card,
+ #courierOperations .courier-sections details.courier-fold>section.card{padding:13px!important}
+ #courierOperations .courier-fold>summary{padding:14px!important}
+ #courierSidebar{padding-top:calc(64px + env(safe-area-inset-top))!important}
+ #courierMenuToggle{top:calc(9px + env(safe-area-inset-top))!important;right:9px!important}
+ #courierMobileNav{padding-top:7px!important}
+ #courierMobileNav button{font-size:10px!important}
+ #courierMobileNav button b{font-size:19px!important}
+}
+@media(min-width:761px){
+ #courierOperations{grid-template-columns:minmax(0,1fr) 245px!important}
+ #courierOperations>#courierMapPanel{grid-column:2;grid-row:2}
+ #courierOperations>.courier-command{grid-column:2;grid-row:1}
+ #courierOperations>#courierSidebar{grid-column:1;grid-row:1 / span 5}
+ #courierOperations>.courier-sections{grid-column:2}
+}
+@media(prefers-reduced-motion:reduce){
+ #courierOperations button,#courierSidebar a{transition:none!important}
+}
+</style>
