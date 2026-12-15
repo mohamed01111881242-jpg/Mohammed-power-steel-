@@ -524,7 +524,117 @@ body.customer-section-mode #customerSectionContent #request{display:block!import
 body.customer-section-mode #customerSectionContent #request .formbox{border-color:#e5eae6}
 body.customer-section-mode #customerSectionContent #request .notice{max-width:100%}
 body.customer-section-mode.restaurant-section-mode #request{display:none!important;visibility:hidden!important}
-</style></head>
+</style>
+<style id="maaref-customer-experience-v2">
+/* Customer experience v2: clearer discovery, faster ordering, mobile-first polish */
+:root{--cx-ink:#14291f;--cx-green:#176b4a;--cx-deep:#0d3023;--cx-gold:#d7ad59;--cx-line:#e3ece6;--cx-muted:#687a70;--cx-shadow:0 14px 38px rgba(15,48,34,.08)}
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+body{background:linear-gradient(180deg,#f7faf8 0%,#f0f5f2 100%);color:var(--cx-ink)}
+.header{background:rgba(13,48,35,.96);backdrop-filter:blur(16px);border-bottom:1px solid #ffffff20;box-shadow:0 8px 24px #09271924}
+.header .wrap{max-width:1280px}
+.brand{letter-spacing:-.35px}
+.customer-session-tools{display:flex;align-items:center;gap:10px;font-size:12px}
+.customer-session-tools button{min-height:40px}
+.customer-layout{max-width:1280px;grid-template-columns:236px minmax(0,1fr);gap:24px}
+.customer-sidebar{top:88px;border:1px solid #e2ebe5;box-shadow:var(--cx-shadow);padding:13px;border-radius:20px}
+.customer-nav-group{background:#fbfdfb;border-color:#e7eee9}
+.customer-nav-group summary{font-weight:800}
+.customer-content{min-width:0}
+.maaref-hero{min-height:310px;padding:clamp(24px,4vw,46px);border:1px solid #ffffff24;box-shadow:0 22px 48px #0d302329}
+.maaref-hero .hero-copy{max-width:680px}
+.maaref-hero h1{font-size:clamp(30px,4.2vw,48px);letter-spacing:-1px}
+.maaref-hero p{max-width:610px;line-height:1.9}
+.maaref-hero .search{min-height:58px;border-radius:16px;padding:7px;gap:9px}
+.maaref-hero .search input{font-size:15px;padding-inline:13px}
+.maaref-hero .search button{min-width:116px;border-radius:12px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+.hero-actions a{border:1px solid #ffffff48;border-radius:12px;padding:9px 14px;color:#fff;text-decoration:none;font-size:13px;font-weight:800;background:#ffffff12}
+.hero-actions a:first-child{background:#e6c577;color:#183c2b;border-color:#e6c577}
+.section{margin:32px 0}
+.section-heading{margin-bottom:15px}
+.section-heading h2{font-size:clamp(20px,2.4vw,26px)}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;color:#9a762b;font-size:11px;font-weight:900;letter-spacing:.4px}
+.discovery-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.discovery-grid .sector{min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:right;gap:5px;padding:16px 18px;border-radius:18px;border:1px solid #e2ebe5;box-shadow:0 8px 22px #123b2c0a;text-decoration:none;color:var(--cx-ink);background:linear-gradient(145deg,#fff,#f9fcfa)}
+.discovery-grid .sector span{font-size:25px}
+.discovery-grid .sector strong{font-size:15px}
+.discovery-grid .sector small{font-size:11px}
+.discovery-grid .sector.active,.discovery-grid .sector:hover{border-color:#79ad8e;background:linear-gradient(145deg,#f1faf4,#fff);box-shadow:0 12px 28px #176b4a18}
+.market-promo-strip a{border-radius:17px;min-height:78px;box-shadow:0 6px 18px #123b2c08}
+.market-filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 16px}
+.market-filter-row button{border:1px solid #dce8e0;background:#fff;color:#496054;border-radius:24px;padding:8px 14px;min-height:38px;font-size:12px}
+.market-filter-row button.active{background:#176b4a;color:#fff;border-color:#176b4a}
+.cards{gap:16px}
+.card,.formbox{border-radius:19px;border-color:#e2ebe5;box-shadow:0 9px 25px #123b2c0a}
+.card{padding:19px}
+.card h3{font-size:17px}
+.customer-fold{border:1px solid #e4ece6;border-radius:18px;background:#fff;margin:18px 0;box-shadow:0 7px 22px #123b2c07;overflow:hidden}
+.customer-fold>summary{padding:16px 19px;font-weight:900;color:#173b2b;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.customer-fold>summary::-webkit-details-marker{display:none}
+.customer-fold[open]>summary{border-bottom:1px solid #e8eee9;background:#f8fbf9}
+.customer-fold>section{padding:15px 18px}
+.formbox{padding:clamp(17px,2.5vw,25px)}
+.formgrid{gap:15px}
+.field{gap:7px}
+.field label{font-size:13px;color:#344b3e}
+.field input,.field select,.field textarea{min-height:47px;border:1px solid #dce7df;border-radius:12px;padding:12px 13px;background:#fcfefd}
+.field textarea{min-height:120px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#4c9870;box-shadow:0 0 0 4px #176b4a14}
+#requestForm> .field.full:last-child button{width:100%;min-height:54px;border-radius:14px;font-size:15px;background:linear-gradient(120deg,#176b4a,#23845c);box-shadow:0 10px 22px #176b4a25}
+#deliveryMapPreview{min-height:300px;border-radius:17px!important;box-shadow:inset 0 0 0 1px #fff,0 8px 20px #123b2c12}
+#deliveryMapStatus{padding:9px 12px;border-radius:10px;background:#f4f8f5}
+#customerRequestList .card,#customerOffersList .card{border-radius:16px}
+#restaurantCartBar{border-radius:17px;box-shadow:0 10px 30px #123b2c18}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d7ad5988;outline-offset:3px}
+@media(max-width:900px){.customer-layout{grid-template-columns:200px minmax(0,1fr);gap:15px}.discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ html{scroll-padding-top:78px}
+ .header{padding:8px 0}
+ .headrow{min-height:48px}
+ .brand{font-size:18px}
+ .brand small{font-size:10px}
+ .customer-session-tools{font-size:10px;gap:5px}
+ .customer-session-tools button{padding:7px 9px;min-height:36px}
+ .customer-layout{display:block;width:min(100% - 22px,680px)}
+ .customer-sidebar{top:65px;z-index:90;margin:8px 0 12px;border-radius:16px}
+ .maaref-hero{min-height:0;margin:14px 0 18px;padding:22px 18px;border-radius:20px}
+ .maaref-hero h1{font-size:30px}
+ .maaref-hero p{font-size:13px}
+ .maaref-hero .search{display:flex;flex-direction:row;min-height:54px}
+ .maaref-hero .search button{width:auto;min-width:88px}
+ .hero-actions a{flex:1;text-align:center}
+ .section{margin:24px 0}
+ .discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .discovery-grid .sector{min-height:102px;padding:12px;border-radius:15px}
+ .market-promo-strip a{min-width:165px}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{padding:14px}
+ .customer-fold{margin:13px 0;border-radius:15px}
+ .customer-fold>summary{padding:14px}
+ .customer-fold>section{padding:12px}
+ .formbox{padding:15px}
+ #deliveryMapPreview{height:310px!important}
+ .market-bottom-nav{padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(16px)}
+ .market-bottom-nav a{min-height:43px;font-size:10px}
+ .market-bottom-nav a b{font-size:20px}
+ .maaref-ai-widget{bottom:calc(74px + env(safe-area-inset-bottom));left:10px}
+}
+@media(max-width:480px){
+ .customer-layout{width:calc(100% - 18px)}
+ .cards{grid-template-columns:1fr}
+ .discovery-grid .sector{min-height:94px}
+ .maaref-hero .search{flex-direction:column}
+ .maaref-hero .search button{width:100%;min-height:44px}
+ .formgrid{grid-template-columns:1fr}
+ .field.full{grid-column:1}
+ #deliveryMapPreview{height:285px!important}
+ .market-filter-row{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}
+ .market-filter-row button{white-space:nowrap;flex:0 0 auto}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
 <main class="wrap customer-layout">
