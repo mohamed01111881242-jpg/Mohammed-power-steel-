@@ -2670,3 +2670,15 @@ const authObserver=new MutationObserver(()=>{if(!workspace.classList.contains('h
 authObserver.observe(workspace,{attributes:true,attributeFilter:['class']});
 })();
 </script>
+
+<style id="maaref-courier-map-only-visibility-fix">
+#workspace:not(.courier-secondary-open)>#jobOrganizationsPanel,
+#workspace:not(.courier-secondary-open)>#joinCompaniesPanel,
+#workspace:not(.courier-secondary-open)>#freeCourierWorkspace{display:none!important}
+#workspace.courier-secondary-open>#jobOrganizationsPanel.courier-page-active,
+#workspace.courier-secondary-open>#joinCompaniesPanel.courier-page-active,
+#workspace.courier-secondary-open>#freeCourierWorkspace.courier-page-active{display:block!important}
+</style>
+<script id="maaref-courier-map-home-link">
+(()=>{const side=document.getElementById('courierSidebar');if(!side||side.querySelector('[data-courier-home-link]'))return;const a=document.createElement('a');a.href='#courier-map-home';a.dataset.courierHomeLink='1';a.textContent='🗺️ الخريطة الرئيسية';a.style.cssText='background:#ffffff18;border:1px solid #ffffff25;font-weight:800;margin-bottom:6px';side.insertBefore(a,side.children[1]||null);a.addEventListener('click',e=>{e.preventDefault();document.querySelector('[data-courier-map-home]')?.click();if(!document.querySelector('[data-courier-map-home]')){document.getElementById('workspace')?.classList.remove('courier-secondary-open');side.classList.remove('open');document.querySelector('.courier-sidebar-backdrop')?.classList.remove('open');}});})();
+</script>
