@@ -581,8 +581,8 @@ body{background:linear-gradient(180deg,#f7faf8 0%,#f0f5f2 100%);color:var(--cx-i
 .field textarea{min-height:120px}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:#4c9870;box-shadow:0 0 0 4px #176b4a14}
 #requestForm> .field.full:last-child button{width:100%;min-height:54px;border-radius:14px;font-size:15px;background:linear-gradient(120deg,#176b4a,#23845c);box-shadow:0 10px 22px #176b4a25}
-#deliveryMapPreview{min-height:300px;border-radius:17px!important;box-shadow:inset 0 0 0 1px #fff,0 8px 20px #123b2c12}
-#deliveryMapStatus{padding:9px 12px;border-radius:10px;background:#f4f8f5}
+#deliveryMapPreview{min-height:300px;border-radius:17px!important;box-shadow:inset 0 0 0 1px #fff,0 8px 20px #123b2c12;background:#e8f0eb;isolation:isolate}
+#deliveryMapStatus{padding:9px 12px;border-radius:10px;background:#f4f8f5;color:#315342;font-size:12px;line-height:1.7;margin:8px 0 0}
 #customerRequestList .card,#customerOffersList .card{border-radius:16px}
 #restaurantCartBar{border-radius:17px;box-shadow:0 10px 30px #123b2c18}
 button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
@@ -725,8 +725,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div><p id="deliveryMapStatus" class="muted" aria-live="polite">حدد نقطة التسليم من الخريطة أو استخدم موقعك الحالي. في طلب التوصيل حدد نقطتي الاستلام والتسليم.</p></div>
 <div class="field full"><div id="deliveryMapPreview" role="application" aria-label="اختر موقع الاستلام أو التسليم بالنقر على الخريطة" style="width:100%;height:280px;border:1px solid #dce7df;border-radius:12px;overflow:hidden"></div></div>
 </div></div>
-<div class="field"><label>ميزانيتك من (جنيه) — اختياري</label><input id="budgetMin" type="number" min="0"></div>
-<div class="field"><label>ميزانيتك إلى (جنيه) — اختياري</label><input id="budgetMax" type="number" min="0" placeholder="مثال: 7000"></div>
+
 <div class="field full"><label>اشرح المطلوب بالتفصيل</label><textarea id="requestDetails" required placeholder="مثال: محتاج باب شقة حديد بالمقاس..."></textarea></div>
 <div class="field full"><button type="submit">انشر طلبي</button></div>
 </form><div class="notice">بعد تسجيل الدخول يمكنك نشر طلبك مجانًا. لا يوجد دفع إلكتروني داخل المنصة؛ الاتفاق والدفع يكونان مباشرة مع مقدم الخدمة.</div><div id="requestStatus" class="muted"></div>
@@ -1356,7 +1355,7 @@ async function handleCustomerRequestSubmit(e){
   if(!orgId)throw new Error('لم يتم إنشاء ملف العميل أو العثور عليه. لم يُرسل الطلب.');
   console.info('[Maaref customer request] customer organization ready');
   status.textContent='تم تجهيز الحساب. جارٍ حفظ طلبك...';
-  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:kind==='food_order'&&restaurantCart.length?restaurantCartRestaurantId:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:$('#budgetMin').value?Number($('#budgetMin').value):null,budget_max:$('#budgetMax').value?Number($('#budgetMax').value):null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
+  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:kind==='food_order'&&restaurantCart.length?restaurantCartRestaurantId:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:null,budget_max:null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
   console.info('[Maaref customer request] request saved',created?.id);
   if(kind==='food_order'){
