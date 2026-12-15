@@ -788,8 +788,8 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
  */
 (function(){
  'use strict';
- const LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
- const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+ const LEAFLET_CSS=['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'];
+ const LEAFLET_JS=['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
  const OSRM_BASE='https://router.project-osrm.org';
  let leafletPromise=null;
  const maps=new Map();
@@ -800,14 +800,16 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   if(window.L)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
   leafletPromise=new Promise((resolve,reject)=>{
-   if(!document.querySelector('link[data-maaref-leaflet]')){
-    const link=document.createElement('link');link.rel='stylesheet';link.href=LEAFLET_CSS;link.dataset.maarefLeaflet='1';document.head.appendChild(link);
-   }
-   let script=document.querySelector('script[data-maaref-leaflet]');
-   if(script){script.addEventListener('load',()=>resolve(window.L),{once:true});script.addEventListener('error',reject,{once:true});return;}
-   script=document.createElement('script');script.src=LEAFLET_JS;script.async=true;script.dataset.maarefLeaflet='1';
-   script.onload=()=>window.L?resolve(window.L):reject(new Error('تعذر تحميل مكتبة الخرائط'));
-   script.onerror=()=>reject(new Error('تعذر تحميل مكتبة الخرائط'));document.head.appendChild(script);
+   let css=document.querySelector('link[data-maaref-leaflet]');
+   if(!css){css=document.createElement('link');css.rel='stylesheet';css.href=LEAFLET_CSS[0];css.dataset.maarefLeaflet='1';css.onerror=()=>{css.href=LEAFLET_CSS[1];};document.head.appendChild(css);}
+   const existing=document.querySelector('script[data-maaref-leaflet]');
+   if(existing&&window.L){resolve(window.L);return;}
+   let index=0,script=existing||document.createElement('script');
+   const tryNext=()=>{if(index>=LEAFLET_JS.length){leafletPromise=null;reject(new Error('تعذر تحميل مكتبة الخرائط؛ تحقق من اتصال الإنترنت'));return;}script.src=LEAFLET_JS[index++];script.async=true;script.dataset.maarefLeaflet='1';};
+   script.onload=()=>{if(window.L){script.dataset.maarefLoaded='1';resolve(window.L);}else tryNext();};
+   script.onerror=tryNext;
+   if(!existing)document.head.appendChild(script);
+   tryNext();
   });
   return leafletPromise;
  }
@@ -842,7 +844,10 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   if(map){map.remove();maps.delete(containerId);}
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
   map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  // Primary OSM tiles with automatic CARTO fallback if the tile host is unreachable.
+  let tileErrors=0,tileFallbackUsed=false;
+  let activeTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+  activeTiles.on('tileerror',()=>{tileErrors++;if(tileErrors>=3&&!tileFallbackUsed){tileFallbackUsed=true;map.removeLayer(activeTiles);activeTiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);}});
   if(valid(opts.pickup)||valid(opts.dropoff)){
    const legend=L.control({position:'topright'});
    legend.onAdd=function(){
