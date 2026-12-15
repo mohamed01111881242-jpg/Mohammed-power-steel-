@@ -2392,7 +2392,7 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
  const free=moveToPage('courier-free-workspace-page','حساب المندوب الحر',document.getElementById('freeCourierWorkspace'));
  const support=document.getElementById('courier-support'),command=root.querySelector('.courier-command'),status=document.getElementById('courier-status');
  if(support&&mapPanel&&support.parentElement!==mapPanel)mapPanel.appendChild(support);
- if(command&&status&&command.parentElement!==status)status.insertBefore(command,status.firstChild);
+ if(command&&mapPanel&&command.parentElement!==root)root.insertBefore(command,mapPanel);
  // Show free-courier offers on the initial screen instead of hiding them inside account settings.
  const freeTaskHost=document.getElementById('freeCourierTasks');
  if(freeTaskHost&&mapPanel){
