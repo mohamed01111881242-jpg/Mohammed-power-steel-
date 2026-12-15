@@ -2794,3 +2794,52 @@ const updateDock=()=>{dock.style.display=workspace.classList.contains('courier-s
 new MutationObserver(updateDock).observe(workspace,{attributes:true,attributeFilter:['class']});updateDock();syncFreeTask();
 })();
 </script>
+
+<style id="maaref-courier-mobile-bottom-navigation-v1">
+#courierMobileNav{display:none}
+@media(max-width:760px){
+ #courierMobileNav{position:fixed;z-index:2300;right:0;left:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:6px 7px calc(7px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(16px);border-top:1px solid #dce7e0;box-shadow:0 -8px 26px #102f2518}
+ #courierMobileNav button{display:flex;min-width:0;min-height:49px;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 2px;border-radius:12px;background:transparent;color:#53675c;font-size:10px;box-shadow:none}
+ #courierMobileNav button b{font-size:18px;line-height:1.25}
+ #courierMobileNav button[aria-current="page"]{background:#eaf4ed;color:#176b4a}
+ #courierMobileNav button[data-primary="true"]{background:#176b4a;color:#fff;box-shadow:0 4px 12px #176b4a35}
+ #courierMobileNav button:active{transform:scale(.97)}
+ #courierOperations #courier-tasks.map-task-visible,#courierFreeTaskOverlay.visible{bottom:calc(76px + env(safe-area-inset-bottom))!important;max-height:34dvh!important}
+ #courierOperations #courierPrimaryMap{height:calc(68dvh - 20px)!important;min-height:390px!important}
+ #courierOperations>.courier-command{padding:12px!important;margin:0 0 8px!important;border-radius:15px!important}
+ #courierOperations .courier-command-grid{gap:6px!important}
+ #courierOperations .courier-command-grid article{padding:8px!important;min-width:0}
+ #courierOperations .courier-command-grid article strong{font-size:12px!important;overflow-wrap:anywhere}
+ #courierOperations .courier-command-actions{gap:7px!important}
+ #courierOperations .courier-command-actions button{min-height:38px!important;padding:7px 10px!important;font-size:11px!important}
+ #courierOperations #courierMenuToggle{top:10px!important;right:10px!important}
+ #workspace.courier-secondary-open{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+</style>
+<script id="maaref-courier-mobile-navigation-controller-v1">
+(()=>{'use strict';
+const workspace=document.getElementById('workspace'),sidebar=document.getElementById('courierSidebar');if(!workspace||!sidebar||document.getElementById('courierMobileNav'))return;
+const nav=document.createElement('nav');nav.id='courierMobileNav';nav.setAttribute('aria-label','التنقل السريع للمندوب');
+nav.innerHTML='<button type="button" data-go="map" aria-current="page"><b>⌖</b><span>الخريطة</span></button><button type="button" data-go="tasks" data-primary="true"><b>▣</b><span>المهام</span></button><button type="button" data-go="wallet"><b>▤</b><span>المحفظة</span></button><button type="button" data-go="support"><b>؟</b><span>الدعم</span></button>';
+workspace.appendChild(nav);
+const buttons=[...nav.querySelectorAll('button')];
+const activate=key=>buttons.forEach(b=>{if(b.dataset.go===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+nav.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-go]');if(!b)return;
+ const key=b.dataset.go;
+ if(key==='map'){sidebar.querySelector('[data-courier-home-link]')?.click();workspace.classList.remove('courier-secondary-open');activate('map');return;}
+ const href=key==='tasks'?'#courier-tasks':key==='wallet'?'#courier-wallet':'#courier-support';
+ const link=sidebar.querySelector('a[href="'+href+'"]');if(link){link.click();activate(key);}
+});
+sidebar.addEventListener('click',e=>{
+ const a=e.target.closest('a[href]');if(!a)return;
+ const h=a.getAttribute('href');
+ if(h==='#courier-tasks')activate('tasks');
+ else if(h==='#courier-wallet')activate('wallet');
+ else if(h==='#courier-support')activate('support');
+ else if(h==='#courier-map-home')activate('map');
+});
+const observer=new MutationObserver(()=>{if(!workspace.classList.contains('courier-secondary-open'))activate('map');});
+observer.observe(workspace,{attributes:true,attributeFilter:['class']});
+})();
+</script>
