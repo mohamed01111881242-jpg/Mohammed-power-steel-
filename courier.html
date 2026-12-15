@@ -587,6 +587,26 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
 }
 @media(prefers-reduced-motion:reduce){.courier-sidebar a,.courier-sidebar button,.courier-sections button{transition:none}}
 </style>
+
+<style id="maaref-courier-home-command-restore">
+/* Keep the shift command summary visible on the courier home screen. */
+#courierOperations>.courier-command{display:block!important;grid-column:1/-1!important;grid-row:1!important;order:0!important}
+#courierOperations>#courierMapPanel{grid-column:2!important;grid-row:2!important;order:1!important}
+#courierOperations>#courierSidebar{grid-column:1!important;grid-row:2/span 2!important}
+#courierOperations>.courier-sections{grid-column:2!important;grid-row:3!important;order:2!important}
+#courierOperations>.courier-command .courier-command-top p{display:block!important}
+#courierOperations>.courier-command .courier-command-actions{display:flex!important}
+#courierOperations>.courier-command .courier-command-grid{display:grid!important}
+@media(max-width:760px){
+ #courierOperations.courier-layout{display:flex!important;flex-direction:column!important}
+ #courierOperations>.courier-command{display:block!important;order:0!important;width:100%!important}
+ #courierOperations>#courierMapPanel{order:1!important;width:100%!important}
+ #courierOperations>.courier-sections{order:2!important;width:100%!important}
+ #courierOperations>.courier-command .courier-command-top{display:flex!important;flex-direction:row!important;align-items:center!important}
+ #courierOperations>.courier-command .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #courierOperations>.courier-command .courier-command-actions button{flex:1;min-height:43px}
+}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
