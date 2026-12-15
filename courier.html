@@ -558,6 +558,35 @@ header.top{position:sticky;top:0;z-index:150;margin:0 0 12px;border-radius:0 0 1
  .courier-command-state{font-size:10px}
 }
 </style>
+
+<style id="maaref-courier-premium-polish">
+/* Courier UI refinement: glanceable operations and reliable touch controls */
+:root{--courier-green:#176b4a;--courier-line:#e1eae4;--courier-shadow:0 10px 28px rgba(18,59,44,.07)}
+body{color:#192b22;-webkit-font-smoothing:antialiased}
+.courier-command,.courier-map-first,.courier-sections>.card,.courier-fold{box-shadow:var(--courier-shadow)}
+.courier-command-grid article{display:flex;flex-direction:column;gap:3px}
+.courier-command-grid article small{color:#68796f}
+.courier-command-actions button,.courier-sos-button,.courier-task-card button{min-height:44px}
+.courier-task-card{border-radius:16px;border-color:#dce8df}
+.courier-task-heading{gap:10px;align-items:flex-start}
+.courier-task-facts{display:flex;flex-wrap:wrap;gap:7px}
+.courier-task-facts>*{border-radius:10px}
+.courier-route-steps{scroll-margin-top:14px}
+.courier-sidebar a,.courier-sidebar button,.courier-sections button{transition:background-color .18s ease,transform .18s ease}
+.courier-sidebar a:focus-visible,.courier-sidebar button:focus-visible,.courier-sections button:focus-visible{outline:3px solid #d7ad56;outline-offset:2px}
+.courier-sections input,.courier-sections select,.courier-sections textarea{min-height:43px;border-radius:11px}
+#courierPrimaryMap{isolation:isolate}
+@media(max-width:760px){
+ .courier-command-grid article{min-height:66px;justify-content:center}
+ .courier-command-actions button{min-height:44px}
+ .courier-map-first{box-shadow:0 7px 20px rgba(18,59,44,.08)}
+ .courier-task-card{padding:13px}
+ .courier-task-facts{gap:6px}
+ .courier-sidebar{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ .courier-sections button{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){.courier-sidebar a,.courier-sidebar button,.courier-sections button{transition:none}}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
