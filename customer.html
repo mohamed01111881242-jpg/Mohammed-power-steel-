@@ -1384,7 +1384,9 @@ $('#restaurantCartBar').addEventListener('click',e=>{
 
 loadMarketplaceProducts();
 if(db){db.channel('customer-live-market').on('postgres_changes',{event:'*',schema:'public',table:'offers'},()=>{if(user){loadCustomerOffers();loadCustomerRequests();}}).on('postgres_changes',{event:'*',schema:'public',table:'service_requests'},()=>{if(user){loadCustomerOffers();loadCustomerReport();loadCustomerRequests();}}).on('postgres_changes',{event:'*',schema:'public',table:'restaurant_order_operations'},()=>{if(user)loadCustomerRequests();}).on('postgres_changes',{event:'*',schema:'public',table:'deal_agreements'},()=>{if(user)loadCustomerOffers();}).subscribe();}
-setInterval(()=>{if(user&&document.visibilityState==='visible')loadCustomerRequests();},45000);
+setInterval(()=>{if(user&&document.visibilityState==='visible'&&navigator.onLine)loadCustomerRequests();},15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&user)loadCustomerRequests();});
+window.addEventListener('online',()=>{if(user)loadCustomerRequests();});
 
 const maarefAiHistory=[];
 const maarefAiPanel=document.getElementById('maarefAiPanel');
