@@ -794,6 +794,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
  let leafletPromise=null;
  const maps=new Map();
  const mapResults=new Map();
+ const mapVersions=new Map();
  const routeCache=new Map();
  const ROUTE_CACHE_MS=10*60*1000;
  function loadLeaflet(){
@@ -853,10 +854,12 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
  async function mountMap(containerId,options){
   const el=document.getElementById(containerId);if(!el)return null;
   const opts=options||{},L=await loadLeaflet();
+  const version=(mapVersions.get(containerId)||0)+1;mapVersions.set(containerId,version);
   let map=maps.get(containerId);
-  if(map){map._maarefResizeObserver?.disconnect();map.remove();maps.delete(containerId);}
+  if(map){map._maarefResizeObserver?.disconnect();map.remove();maps.delete(containerId);mapResults.delete(containerId);}
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
   map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
+  maps.set(containerId,map);
   // Primary OSM tiles with automatic CARTO fallback if the tile host is unreachable.
   let tileErrors=0,tileFallbackUsed=false;
   let activeTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
@@ -871,7 +874,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
    };
    legend.addTo(map);
   }
-  const result={map,markers:{},routeLayer:null};
+  const result={map,markers:{},routeLayer:null};mapResults.set(containerId,result);
   const addMarker=(key,p,label,draggable)=>{
    if(!valid(p))return;
    if(result.markers[key])map.removeLayer(result.markers[key]);
@@ -902,6 +905,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
     const spec=routeSpecs[i];if(!valid(spec.from)||!valid(spec.to))continue;
     try{
      const route=await getRoadRoute(spec.from,spec.to,opts.profile||'driving');
+     if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map)return result;
      result.routes.push(route);if(!result.route)result.route=route;
      const layer=L.geoJSON(route.geometry,{style:{color:spec.color||(i===0?'#176b4a':'#d28a18'),weight:6,opacity:.88,dashArray:i===1?'9 7':null}}).addTo(map);
      result.routeLayers.push(layer);if(!result.routeLayer)result.routeLayer=layer;
@@ -914,7 +918,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
    if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
    else if(points.length===1)map.setView(points[0],15);
   }
-  maps.set(containerId,map);mapResults.set(containerId,result);
+  if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map)return result;
   if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});observer.observe(el);map._maarefResizeObserver=observer;}
   const refreshMapSize=()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});};
   requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,250);setTimeout(refreshMapSize,800);
