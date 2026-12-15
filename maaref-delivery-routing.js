@@ -18,21 +18,25 @@
    let css=document.querySelector('link[data-maaref-leaflet]');
    if(!css){
     css=document.createElement('link');css.rel='stylesheet';css.href=LEAFLET_CSS[0];css.dataset.maarefLeaflet='1';
-    css.onerror=()=>{css.href=LEAFLET_CSS[1];};document.head.appendChild(css);
+    css.onerror=()=>{if(css.href!==LEAFLET_CSS[1])css.href=LEAFLET_CSS[1];};
+    document.head.appendChild(css);
    }
-   const existing=document.querySelector('script[data-maaref-leaflet]');
-   if(existing){
-    if(window.L){resolve(window.L);return;}
-    if(existing.dataset.maarefLoaded==='1'){reject(new Error('مكتبة الخرائط لم تكتمل'));return;}
-   }
-   let index=0,script=existing||document.createElement('script');
+   // Discard stale/failed script tags. Reusing a failed tag can leave the loader
+   // waiting forever on mobile browsers and cached service-worker responses.
+   document.querySelectorAll('script[data-maaref-leaflet]').forEach(node=>node.remove());
+   let index=0,settled=false;
+   const fail=()=>{if(settled)return;settled=true;leafletPromise=null;reject(new Error('تعذر تحميل مكتبة الخرائط؛ تحقق من اتصال الإنترنت ثم أعد المحاولة'))};
    const tryNext=()=>{
-    if(index>=LEAFLET_JS.length){leafletPromise=null;reject(new Error('تعذر تحميل مكتبة الخرائط؛ تحقق من اتصال الإنترنت'));return;}
+    if(settled)return;
+    if(window.L){settled=true;resolve(window.L);return;}
+    if(index>=LEAFLET_JS.length){fail();return;}
+    const script=document.createElement('script');
     script.src=LEAFLET_JS[index++];script.async=true;script.dataset.maarefLeaflet='1';
+    const timeout=setTimeout(()=>{script.remove();tryNext();},12000);
+    script.onload=()=>{clearTimeout(timeout);if(window.L){settled=true;script.dataset.maarefLoaded='1';resolve(window.L);}else{script.remove();tryNext();}};
+    script.onerror=()=>{clearTimeout(timeout);script.remove();tryNext();};
+    document.head.appendChild(script);
    };
-   script.onload=()=>{if(window.L){script.dataset.maarefLoaded='1';resolve(window.L);}else tryNext();};
-   script.onerror=tryNext;
-   if(!existing)document.head.appendChild(script);
    tryNext();
   });
   return leafletPromise;
