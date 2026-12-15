@@ -2136,12 +2136,12 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
  const freeTaskHost=document.getElementById('freeCourierTasks');
  if(freeTaskHost&&mapPanel){
   const liveTasks=document.createElement('section');
-  liveTasks.id='courierLiveOffersPanel';liveTasks.className='card';
+  liveTasks.id='courier-tasks';liveTasks.className='card';
   liveTasks.innerHTML='<div class="top"><h3>الطلبات والعروض الواردة</h3><span class="pill">تحديث تلقائي</span></div><p class="muted">تفاصيل الطلب تظهر هنا فور وصول العرض، ويمكنك القبول أو الاعتذار مباشرة.</p>';
   liveTasks.appendChild(freeTaskHost);mapPanel.appendChild(liveTasks);
  }
  const nativeTarget=window.MaarefCourierNative?.getNotificationTarget?.();
- if(nativeTarget==='courier-tasks')setTimeout(()=>document.getElementById('courierLiveOffersPanel')?.scrollIntoView({behavior:'smooth',block:'start'}),900);
+ if(nativeTarget==='courier-tasks'||location.hash==='#courier-tasks')setTimeout(()=>document.getElementById('courier-tasks')?.scrollIntoView({behavior:'smooth',block:'start'}),1200);
  const pages=[...pageHost.querySelectorAll(':scope > section')];
  const titles=new Map(pages.map(p=>[p.id,p.querySelector('h3')?.textContent?.trim()||'صفحة المندوب']));
  function closeMenu(){sidebar?.classList.remove('open');toggle?.setAttribute('aria-expanded','false');}
