@@ -1790,6 +1790,28 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  .maaref-hero .search input{font-size:11px!important}
 }
 </style>
+
+/* Customer mobile shopping flow v4: compact app header and clearer purchase surfaces */
+<style id="maaref-customer-shopping-flow-v4">
+@media(max-width:760px){
+ .customer-content>.section,.customer-content>details,.customer-content>.customer-fold{background:#fff;border:1px solid #e4ebe6;border-radius:17px;padding:13px 12px;margin:13px 0!important;box-shadow:0 5px 17px #173d2c08}
+ .customer-content>.section>h2,.customer-content details>summary{font-size:16px!important;font-weight:900!important}
+ .customer-content details>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 1px}
+ .customer-content .market-filter-row{display:flex!important;gap:7px!important;overflow-x:auto!important;white-space:nowrap!important;padding:4px 0 8px!important}
+ .customer-content .market-filter-row>*{flex:0 0 auto!important}
+ .customer-content input,.customer-content select,.customer-content textarea{max-width:100%!important;font-size:14px!important}
+ .customer-content button,.customer-content .button{min-height:40px!important;border-radius:11px!important}
+ #restaurantCartBar{position:sticky!important;bottom:72px!important;z-index:90!important;background:#103b2b!important;color:#fff!important;border-radius:14px!important;padding:11px!important;box-shadow:0 8px 24px #102f2440!important}
+ #restaurantCartBar small{color:#e0eee6!important}
+ #restaurantCartBar button{background:#e4bd69!important;color:#173b2b!important;font-weight:900!important}
+ #customerOffersList,#customerNegotiationsList,#marketplaceProductList,#restaurantMenuList{min-width:0!important}
+ #customerOffersList .card,#customerNegotiationsList .card{border-radius:14px!important}
+ #request{scroll-margin-top:72px!important}
+ .customer-content .formbox{padding:13px!important;border-radius:15px!important}
+ .customer-content .formbox .grid{grid-template-columns:1fr!important}
+ .customer-content .hero-actions a{border-radius:11px!important;padding:8px 10px!important;background:#ffffff18!important}
+}
+</style>
 </body></html>
 <style id="maaref-customer-mobile-navigation-v2">
 @media(max-width:760px){
