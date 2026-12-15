@@ -2682,3 +2682,107 @@ authObserver.observe(workspace,{attributes:true,attributeFilter:['class']});
 <script id="maaref-courier-map-home-link">
 (()=>{const side=document.getElementById('courierSidebar');if(!side||side.querySelector('[data-courier-home-link]'))return;const a=document.createElement('a');a.href='#courier-map-home';a.dataset.courierHomeLink='1';a.textContent='🗺️ الخريطة الرئيسية';a.style.cssText='background:#ffffff18;border:1px solid #ffffff25;font-weight:800;margin-bottom:6px';side.insertBefore(a,side.children[1]||null);a.addEventListener('click',e=>{e.preventDefault();document.querySelector('[data-courier-map-home]')?.click();if(!document.querySelector('[data-courier-map-home]')){document.getElementById('workspace')?.classList.remove('courier-secondary-open');side.classList.remove('open');document.querySelector('.courier-sidebar-backdrop')?.classList.remove('open');}});})();
 </script>
+
+
+<style id="maaref-courier-map-premium-v5">
+#courierMapPanel{isolation:isolate}
+#courierMapPanel:after{content:"";position:absolute;inset:0 0 auto;height:112px;pointer-events:none;z-index:400;background:linear-gradient(180deg,#08243f6b,transparent)}
+#courierMapPanel .courier-map-head{display:none!important}
+#courierMapPanel #courierPrimaryRouteInfo{display:none!important}
+#courierMapPanel #courierRouteSteps{display:none!important}
+#courierMapFloatingControls{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:76px;z-index:700;display:flex;align-items:center;gap:8px;pointer-events:none}
+#courierMapFloatingControls>*{pointer-events:auto}
+#courierMapMenuHint{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 12px;border-radius:13px;background:#fff;color:#153b5a;font-size:12px;font-weight:900;box-shadow:0 5px 18px #061e3650;white-space:nowrap}
+#courierMapMenuHint i{width:8px;height:8px;border-radius:50%;background:#20a66a;box-shadow:0 0 0 4px #20a66a22}
+#courierMapGpsChip{margin-right:auto;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 12px;border-radius:13px;background:#102f4be8;color:#fff;font-size:11px;font-weight:800;box-shadow:0 5px 18px #061e3650}
+#courierMapActionDock{position:absolute;z-index:710;left:12px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px}
+#courierMapActionDock button{width:48px;height:48px;border:0;border-radius:16px;background:#fff;color:#174260;font-size:19px;font-weight:900;box-shadow:0 5px 18px #061e3650}
+#courierMapActionDock #courierSOS{background:#c43e35;color:#fff;font-size:12px}
+#courierMapActionDock #courierLocateMe{background:#fff}
+#courierFreeTaskOverlay{display:none;position:fixed;z-index:12010;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));max-height:min(37dvh,310px);overflow:auto;padding:10px;border:1px solid #d7e5ef;border-radius:20px;background:#fffffffa;box-shadow:0 14px 42px #071f3970;backdrop-filter:blur(16px);direction:rtl}
+#courierFreeTaskOverlay.visible{display:block}
+#courierFreeTaskOverlay .task{margin:0;padding:10px;border:0!important;box-shadow:none!important;background:transparent!important}
+#courierFreeTaskOverlay .task>.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#courierFreeTaskOverlay .task p{margin:5px 0;font-size:12px;line-height:1.5}
+#courierFreeTaskOverlay .task .notice{margin:7px 0;padding:8px;font-size:11px}
+#courierFreeTaskOverlay .task .actions{display:flex;gap:8px;margin-top:8px}
+#courierFreeTaskOverlay .task .actions button{flex:1;min-height:46px;border-radius:13px;font-weight:900}
+#courierFreeTaskOverlay [data-free-decision=accepted]{background:#168653!important}
+#courierFreeTaskOverlay [data-free-decision=declined]{background:#f2f5f7!important;color:#44566a!important}
+#courierFreeTaskOverlay .map-overlay-label{font-size:10px;font-weight:900;color:#62788b}
+#courierOperations #courier-tasks.map-task-visible{left:12px!important;right:12px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;max-height:min(37dvh,310px)!important}
+#courierOperations #courier-tasks.map-task-visible .courier-task-card{padding:10px!important}
+#courierOperations #courier-tasks.map-task-visible .courier-task-progress{margin:6px 0!important}
+#courierOperations #courier-tasks.map-task-visible .courier-task-facts{display:none!important}
+#courierOperations #courier-tasks.map-task-visible .courier-task-heading{padding-bottom:7px!important}
+#courierOperations #courier-tasks.map-task-visible .courier-task-heading strong{font-size:14px!important}
+#courierOperations #courier-tasks.map-task-visible .courier-offer-alert{padding:8px!important;margin:7px 0!important}
+#courierOperations #courier-tasks.map-task-visible .courier-offer-alert p{display:none!important}
+#courierOperations #courier-tasks.map-task-visible .courier-next-action{margin-top:6px!important;padding:8px!important}
+#courierOperations #courier-tasks.map-task-visible .courier-next-action .actions{margin-top:5px!important}
+#courierOperations #courier-tasks.map-task-visible .courier-next-action button{min-height:43px!important}
+#courierOperations #courier-tasks.map-task-visible .courier-task-progress small{font-size:8px!important;line-height:1.2!important}
+#courierOperations #courier-tasks.map-task-visible .courier-task-map-title,
+#courierOperations #courier-tasks.map-task-visible .courier-task-route-info,
+#courierOperations #courier-tasks.map-task-visible [id^=courier-map-]{display:none!important}
+@media(min-width:761px){
+ #courierMapFloatingControls{top:18px;left:18px;right:84px}
+ #courierMapActionDock{left:18px;bottom:24px}
+ #courierFreeTaskOverlay,#courierOperations #courier-tasks.map-task-visible{left:clamp(18px,20vw,320px)!important;right:18px!important;max-width:760px}
+}
+@media(max-width:600px){
+ #courierMapFloatingControls{left:8px;right:68px;top:calc(8px + env(safe-area-inset-top));gap:6px}
+ #courierMapMenuHint{min-height:40px;padding:0 10px;font-size:11px}
+ #courierMapGpsChip{max-width:42vw;padding:9px 10px;font-size:10px}
+ #courierMapActionDock{left:8px;bottom:calc(10px + env(safe-area-inset-bottom));gap:7px}
+ #courierMapActionDock button{width:44px;height:44px;border-radius:14px}
+ #courierFreeTaskOverlay,#courierOperations #courier-tasks.map-task-visible{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;max-height:38dvh!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ #courierMapActionDock button{transition:transform .16s ease,box-shadow .16s ease}
+ #courierMapActionDock button:active{transform:scale(.94)}
+}
+</style>
+<script id="maaref-courier-map-premium-controller-v5">
+(()=>{'use strict';
+const map=document.getElementById('courierMapPanel'),ops=document.getElementById('courierOperations'),workspace=document.getElementById('workspace');
+if(!map||!ops||!workspace||map.dataset.premiumV5)return;map.dataset.premiumV5='1';
+const head=document.createElement('div');head.id='courierMapFloatingControls';
+head.innerHTML='<div id="courierMapMenuHint"><i></i><span>الخريطة المباشرة</span></div><div id="courierMapGpsChip" aria-live="polite">جارٍ تحديد موقعك…</div>';
+map.appendChild(head);
+const dock=document.createElement('div');dock.id='courierMapActionDock';
+const locate=document.getElementById('courierLocateMe'),sos=document.getElementById('courierSOS');
+if(locate){locate.textContent='◎';locate.title='تحديد موقعي الآن';locate.setAttribute('aria-label','تحديد موقعي الآن');dock.appendChild(locate);}
+if(sos){sos.textContent='SOS';sos.title='طلب مساعدة طارئة';dock.appendChild(sos);}
+map.appendChild(dock);
+const gps=document.getElementById('courierMapGpsChip'),routeInfo=document.getElementById('courierPrimaryRouteInfo');
+const syncGps=()=>{if(!routeInfo)return;const txt=(routeInfo.innerText||'').replace(/\s+/g,' ').trim();gps.textContent=txt?txt.slice(0,92):'الخريطة المباشرة · موقعك قيد التحديث';};
+if(routeInfo){new MutationObserver(syncGps).observe(routeInfo,{childList:true,subtree:true,characterData:true});syncGps();}
+const freeHost=document.getElementById('freeCourierTasks'),freeOverlay=document.createElement('section');freeOverlay.id='courierFreeTaskOverlay';freeOverlay.setAttribute('aria-live','polite');map.appendChild(freeOverlay);
+const companyTasks=document.getElementById('tasks'),taskOverlay=document.getElementById('courier-tasks');
+const syncFreeTask=()=>{
+ const companyActive=!!companyTasks?.querySelector('.courier-task-card');
+ if(companyActive||workspace.classList.contains('courier-secondary-open')){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
+ const active=freeHost?.querySelector('.task [data-free-decision],.task [data-free-next]')?.closest('.task');
+ if(!active){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
+ const clone=active.cloneNode(true);
+ clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+ freeOverlay.replaceChildren(clone);freeOverlay.classList.add('visible');
+};
+if(freeHost)new MutationObserver(syncFreeTask).observe(freeHost,{childList:true,subtree:true});
+if(companyTasks)new MutationObserver(syncFreeTask).observe(companyTasks,{childList:true,subtree:true});
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('#courierFreeTaskOverlay [data-free-decision],#courierFreeTaskOverlay [data-free-next]');
+ if(!btn)return;
+ btn.disabled=true;
+ setTimeout(syncFreeTask,900);
+});
+document.addEventListener('click',e=>{if(e.target.closest('#courierFreeTaskOverlay [data-request-code]'))setTimeout(syncFreeTask,900);});
+const baseMapHome=document.querySelector('[data-courier-map-home]');
+const updateVisibility=()=>{if(workspace.classList.contains('courier-secondary-open'))freeOverlay.classList.remove('visible');else syncFreeTask();};
+new MutationObserver(updateVisibility).observe(workspace,{attributes:true,attributeFilter:['class']});
+/* Keep map action controls reachable while the task card is present. */
+const updateDock=()=>{dock.style.display=workspace.classList.contains('courier-secondary-open')?'none':'flex';};
+new MutationObserver(updateDock).observe(workspace,{attributes:true,attributeFilter:['class']});updateDock();syncFreeTask();
+})();
+</script>
