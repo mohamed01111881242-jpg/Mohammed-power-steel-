@@ -71,7 +71,8 @@ self.addEventListener('notificationclick',event=>{
  let target;
  try{
   target=new URL(event.notification.data?.url||'./customer.html',self.registration.scope);
-  if(target.origin!==self.location.origin)target=new URL('./customer.html',self.registration.scope);
+  if(target.origin!==self.location.origin)throw new Error('invalid target');
+  if(/courier(?:\.html)?$/i.test(target.pathname))target=new URL('./courier.html#courier-tasks',self.registration.scope);
  }catch(_){target=new URL('./customer.html',self.registration.scope);}
  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
   for(const client of list){
