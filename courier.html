@@ -178,6 +178,22 @@ footer{color:#819087}
 #courierOperations .courier-sections>section{margin:10px 0}
 #courierOperations .courier-sections>section[hidden]{display:none!important}
 #courierOperations .courier-sections>section:not(#courier-status):not(#courier-tasks){display:none}
+@media(max-width:760px){
+ #courierOperations.courier-layout{display:flex!important;flex-direction:column!important;gap:10px!important;padding:0 10px 92px!important}
+ #courierOperations>.courier-command{order:0!important;width:100%!important}
+ #courierOperations>#courierMapPanel{order:1!important;display:block!important;position:relative!important;width:100%!important;min-width:0!important;grid-column:auto!important;grid-row:auto!important}
+ #courierOperations>#courierSidebar{display:none!important;position:fixed!important;z-index:1400!important;right:0!important;top:0!important;bottom:0!important;width:min(84vw,320px)!important;max-height:none!important;min-height:0!important;grid-column:auto!important;grid-row:auto!important;border-radius:0 0 0 18px!important;padding:72px 14px 24px!important;overflow:auto!important}
+ #courierOperations>#courierSidebar.open{display:flex!important}
+ #courierOperations>#courierMenuToggle{display:block!important;position:fixed!important;z-index:1450!important;right:12px!important;top:10px!important}
+ #courierOperations>.courier-sections{order:2!important;width:100%!important;grid-column:auto!important;grid-row:auto!important}
+ #courierPrimaryMap{height:58vh!important;min-height:370px!important;width:100%!important;display:block!important}
+ #courierOperations .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #courierOperations .courier-command-actions{display:flex!important;gap:8px!important;flex-wrap:wrap!important}
+ #courierOperations .courier-command-actions button{flex:1 1 130px!important}
+ #courierOperations .courier-map-head{align-items:flex-start!important;flex-wrap:wrap!important}
+ #courierOperations .courier-map-head .actions{width:100%!important;display:flex!important}
+ #courierOperations .courier-map-head .actions button{flex:1!important}
+}
 #courierOperations .courier-sections>section.courier-section-active{display:block!important}
 #courierOperations .courier-sidebar a[aria-current="page"]{background:#2a7652;border-right:3px solid #e2bd6c}
 @media(max-width:760px){
@@ -861,9 +877,23 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
   maps.set(containerId,map);
   // Primary OSM tiles with automatic CARTO fallback if the tile host is unreachable.
-  let tileErrors=0,tileFallbackUsed=false;
-  let activeTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
-  activeTiles.on('tileerror',()=>{tileErrors++;if(tileErrors>=3&&!tileFallbackUsed){tileFallbackUsed=true;map.removeLayer(activeTiles);activeTiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);}});
+  const tileSources=[
+   {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',options:{maxZoom:19,attribution:'© OpenStreetMap contributors'}},
+   {url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',options:{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}},
+   {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',options:{maxZoom:19,attribution:'Tiles © Esri'}}
+  ];
+  let tileSourceIndex=0,tileErrors=0,activeTiles=null;
+  const attachTileSource=()=>{
+   const source=tileSources[tileSourceIndex];if(!source)return;
+   activeTiles=L.tileLayer(source.url,source.options).addTo(map);tileErrors=0;
+   activeTiles.on('tileerror',()=>{
+    tileErrors++;
+    if(tileErrors>=4&&tileSourceIndex<tileSources.length-1){
+     map.removeLayer(activeTiles);tileSourceIndex++;attachTileSource();
+    }
+   });
+  };
+  attachTileSource();
   if(valid(opts.pickup)||valid(opts.dropoff)){
    const legend=L.control({position:'topright'});
    legend.onAdd=function(){
@@ -935,6 +965,14 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
  }
  window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,updateCurrentMarker,navigationUrl,isValidPoint:valid};
+ // Render a base map immediately, even before sign-in or GPS permission.
+ // Authenticated task refresh replaces it with the live assignment map later.
+ const bootCourierMap=()=>mountMap('courierPrimaryMap',{center:{lat:30.0444,lng:31.2357},zoom:11,height:'64vh'}).catch(error=>{
+  const panel=document.getElementById('courierPrimaryMap');
+  if(panel)panel.innerHTML='<div style="padding:18px;color:#8b2b20;font-weight:700">تعذر تشغيل الخريطة. تحقق من اتصال الإنترنت ثم اضغط «إعادة تحميل الخريطة».</div>';
+  console.warn('Courier base map initialization failed',error);
+ });
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootCourierMap,{once:true});else bootCourierMap();
 })();
 </script>
 <script>
