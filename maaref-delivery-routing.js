@@ -4,8 +4,8 @@
  */
 (function(){
  'use strict';
- const LEAFLET_CSS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
- const LEAFLET_JS='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+ const LEAFLET_CSS=['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css','https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'];
+ const LEAFLET_JS=['https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js','https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
  const OSRM_BASE='https://router.project-osrm.org';
  let leafletPromise=null;
  const maps=new Map();
@@ -15,14 +15,25 @@
   if(window.L)return Promise.resolve(window.L);
   if(leafletPromise)return leafletPromise;
   leafletPromise=new Promise((resolve,reject)=>{
-   if(!document.querySelector('link[data-maaref-leaflet]')){
-    const link=document.createElement('link');link.rel='stylesheet';link.href=LEAFLET_CSS;link.dataset.maarefLeaflet='1';document.head.appendChild(link);
+   let css=document.querySelector('link[data-maaref-leaflet]');
+   if(!css){
+    css=document.createElement('link');css.rel='stylesheet';css.href=LEAFLET_CSS[0];css.dataset.maarefLeaflet='1';
+    css.onerror=()=>{css.href=LEAFLET_CSS[1];};document.head.appendChild(css);
    }
-   let script=document.querySelector('script[data-maaref-leaflet]');
-   if(script){script.addEventListener('load',()=>resolve(window.L),{once:true});script.addEventListener('error',reject,{once:true});return;}
-   script=document.createElement('script');script.src=LEAFLET_JS;script.async=true;script.dataset.maarefLeaflet='1';
-   script.onload=()=>window.L?resolve(window.L):reject(new Error('تعذر تحميل مكتبة الخرائط'));
-   script.onerror=()=>reject(new Error('تعذر تحميل مكتبة الخرائط'));document.head.appendChild(script);
+   const existing=document.querySelector('script[data-maaref-leaflet]');
+   if(existing){
+    if(window.L){resolve(window.L);return;}
+    if(existing.dataset.maarefLoaded==='1'){reject(new Error('مكتبة الخرائط لم تكتمل'));return;}
+   }
+   let index=0,script=existing||document.createElement('script');
+   const tryNext=()=>{
+    if(index>=LEAFLET_JS.length){leafletPromise=null;reject(new Error('تعذر تحميل مكتبة الخرائط؛ تحقق من اتصال الإنترنت'));return;}
+    script.src=LEAFLET_JS[index++];script.async=true;script.dataset.maarefLeaflet='1';
+   };
+   script.onload=()=>{if(window.L){script.dataset.maarefLoaded='1';resolve(window.L);}else tryNext();};
+   script.onerror=tryNext;
+   if(!existing)document.head.appendChild(script);
+   tryNext();
   });
   return leafletPromise;
  }
