@@ -65,7 +65,7 @@
   const el=document.getElementById(containerId);if(!el)return null;
   const opts=options||{},L=await loadLeaflet();
   let map=maps.get(containerId);
-  if(map){map.remove();maps.delete(containerId);}
+  if(map){map._maarefResizeObserver?.disconnect();map.remove();maps.delete(containerId);}
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
   map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
   // Use OSM first, then automatically fall back to CARTO if map tiles are blocked/unavailable.
@@ -109,7 +109,10 @@
    if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
    else if(points.length===1)map.setView(points[0],15);
   }
-  maps.set(containerId,map);setTimeout(()=>map.invalidateSize(),100);
+  maps.set(containerId,map);
+  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});observer.observe(el);map._maarefResizeObserver=observer;}
+  const refreshMapSize=()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});};
+  requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,250);setTimeout(refreshMapSize,800);
   return result;
  }
  function navigationUrl(destination,origin){
