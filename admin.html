@@ -2745,6 +2745,30 @@ button,a,input,select,textarea{outline-offset:3px}
 @media(max-width:760px){.main table{display:block;overflow-x:auto;white-space:nowrap}.main td,.main th{padding:10px}.main .section-head{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.main .card,.main button{transition:none!important}}
 </style>
+
+<script id="MAAREF_OWNER_STARTUP_ROUTE_FIX">
+(()=> {
+  const boot = () => {
+    const home = document.getElementById('home');
+    if (!home || !home.classList.contains('page')) return;
+    document.querySelectorAll('.page').forEach(page => page.classList.toggle('active', page === home));
+    document.getElementById('orgForm')?.classList.add('hidden');
+    document.querySelectorAll('[data-admin-subgroup]').forEach(group => group.classList.toggle('active', group.dataset.adminSubgroup === 'overview'));
+    document.querySelectorAll('[data-admin-group]').forEach(button => button.classList.toggle('active', button.dataset.adminGroup === 'overview'));
+    document.querySelectorAll('#adminSubnav button[data-page]').forEach(button => {
+      const active = button.dataset.page === 'home';
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+    const subtitle = document.getElementById('pageSubtitle');
+    if (subtitle) subtitle.textContent = 'مركز قيادة المنصة ومؤشرات الأداء';
+    window.scrollTo({top:0,behavior:'instant'});
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once:true});
+  else boot();
+})();
+</script>
+
 </body></html>
 <!-- Trigger GitHub Pages branch deployment -->
 
