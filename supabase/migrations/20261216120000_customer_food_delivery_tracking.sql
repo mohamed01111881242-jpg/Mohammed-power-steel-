@@ -1,6 +1,6 @@
 -- Customer-safe delivery progress for food orders.
 -- Exposes only status and courier display name for requests owned by auth.uid().
-create or replace function public.list_customer_food_order_delivery_progress(p_request_ids uuid[])
+create or replace function private.list_customer_food_order_delivery_progress_impl(p_request_ids uuid[])
 returns table(
   request_id uuid,
   restaurant_organization_id uuid,
@@ -82,6 +82,16 @@ as $function$
       a0.updated_at desc limit 1
   ) ca on true;
 $function$;
+
+revoke execute on function private.list_customer_food_order_delivery_progress_impl(uuid[]) from public, anon;
+grant execute on function private.list_customer_food_order_delivery_progress_impl(uuid[]) to authenticated;
+
+create or replace function public.list_customer_food_order_delivery_progress(p_request_ids uuid[])
+returns table(request_id uuid, restaurant_organization_id uuid, restaurant_name text, restaurant_status text, prep_minutes integer, kitchen_updated_at timestamptz, delivery_state text, courier_name text, delivery_updated_at timestamptz)
+language sql stable security invoker set search_path = ''
+as $wrapper$
+  select * from private.list_customer_food_order_delivery_progress_impl(p_request_ids);
+$wrapper$;
 
 revoke execute on function public.list_customer_food_order_delivery_progress(uuid[]) from public, anon;
 grant execute on function public.list_customer_food_order_delivery_progress(uuid[]) to authenticated;
