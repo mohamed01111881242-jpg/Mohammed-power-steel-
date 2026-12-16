@@ -834,7 +834,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
     if(index>=LEAFLET_JS.length){fail();return;}
     const script=document.createElement('script');
     script.src=LEAFLET_JS[index++];script.async=true;script.dataset.maarefLeaflet='1';
-    const timeout=setTimeout(()=>{script.remove();tryNext();},5000);
+    const timeout=setTimeout(()=>{script.remove();tryNext();},3000);
     script.onload=()=>{clearTimeout(timeout);if(window.L){settled=true;script.dataset.maarefLoaded='1';resolve(window.L);}else{script.remove();tryNext();}};
     script.onerror=()=>{clearTimeout(timeout);script.remove();tryNext();};
     document.head.appendChild(script);
@@ -898,7 +898,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
    };
    attachTileSource();
   }
-  if(valid(opts.pickup)||valid(opts.dropoff)){
+  if((valid(opts.pickup)||valid(opts.dropoff))&&!map._maarefLegend){
    const legend=L.control({position:'topright'});
    legend.onAdd=function(){
     const box=L.DomUtil.create('div','courier-map-legend');
@@ -906,7 +906,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
     box.innerHTML='<div style="font-weight:900;margin-bottom:3px">دليل الخريطة</div><div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#16834b;margin-left:6px"></span>نقطة الاستلام</div><div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#d28a18;margin-left:6px"></span>نقطة التسليم</div><div><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#3568c8;margin-left:6px"></span>موقع المندوب</div><div style="color:#16834b">━━ مسار الاستلام</div><div style="color:#d28a18">┄┄ مسار التسليم</div>';
     L.DomEvent.disableClickPropagation(box);return box;
    };
-   legend.addTo(map);
+   legend.addTo(map);map._maarefLegend=true;
   }
   const result={map,markers:{},routeLayer:null};mapResults.set(containerId,result);
   const addMarker=(key,p,label,draggable)=>{
