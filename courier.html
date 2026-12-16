@@ -47,7 +47,9 @@ button:active:not(:disabled){transform:translateY(0)}
 .courier-sections section{scroll-margin-top:14px}
 @media(max-width:760px){.courier-layout{grid-template-columns:1fr}.courier-sidebar{position:static;max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.courier-sidebar strong,.courier-sidebar button{grid-column:1/-1}.courier-sidebar a{padding:8px;background:#173d30}.courier-sections{min-width:0}}
 
-/* Courier self-service company applications */
+/* Company courier onboarding is paused for initial launch. */
+#joinCompaniesPanel{display:none!important}
+/* Legacy company-courier UI styles retained for later reactivation. */
 #availableDeliveryCompanies .card{margin:0;border:1px solid var(--line)}
 #courierJoinForm{border:1px solid #cfe3d6;background:#fafffb}
 #courierJoinForm .field input,#courierJoinForm .field select,#courierJoinForm textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
@@ -1309,6 +1311,8 @@ $('#jobApplicationForm')?.addEventListener('submit',async e=>{
 });
 
 async function loadCourierJoinData(){
+ // Company-courier onboarding is paused for the first launch; keep legacy data and APIs intact.
+ return;
  const companiesHost=$('#availableDeliveryCompanies'),historyHost=$('#myCourierApplications');
  const [companies,history]=await Promise.all([
   db.rpc('list_available_delivery_companies'),
@@ -1377,7 +1381,7 @@ async function loadOrgs(){
  await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);await flushCourierOfflineQueue();
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
-  authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر مع معارف أو إرسال طلب انضمام إلى شركة توصيل.');
+  authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر أو استقبال حجز توصيل مؤقت من خلال معارف.');
   return;
  }
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
