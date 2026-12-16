@@ -129,7 +129,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
  if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length){setStatus($('orderStatus'),'سلة الطعام غير مكتملة. ارجع لقائمة المطاعم وأعد اختيار الأصناف.','error');return;}
  if(!e.currentTarget.reportValidity())return;
  const phone=$('contactPhone').value.trim(),latText=$('latitude').value.trim(),lngText=$('longitude').value.trim(),lat=Number(latText),lng=Number(lngText);
- if(phone.replace(/\D/g,'').length<7||!latText||!lngText||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){setStatus($('orderStatus'),'حدد موقع التسليم على الخريطة أو استخدم موقعي الحالي أولًا.','error');return;}
+ if(phone.replace(/\D/g,'').length<8||!latText||!lngText||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){setStatus($('orderStatus'),'حدد موقع التسليم على الخريطة أو استخدم موقعي الحالي أولًا.','error');return;}
  if(!$('dropoffCity').value.trim()||!$('buildingNumber').value.trim()||!$('dropoffAddress').value.trim()){setStatus($('orderStatus'),'أكمل المنطقة والشارع ورقم العمارة قبل تأكيد الطلب.','error');return;}
  const fullDropoffAddress='رقم العمارة: '+$('buildingNumber').value.trim()+' · '+$('dropoffAddress').value.trim()+($('floorNumber').value.trim()?' · '+$('floorNumber').value.trim():'');
  submitting=true;$('confirmOrder').disabled=true;$('confirmOrder').textContent='جارٍ إرسال الطلب...';
@@ -145,7 +145,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const lines=cartState.items.map(x=>({request_id:created.id,restaurant_organization_id:cartState.restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
   const {error:itemsError}=await db.from('restaurant_order_items').insert(lines);
   if(itemsError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ الأصناف: '+itemsError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
-  const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_contact_name:$('contactName').value.trim(),p_contact_phone:phone,p_dropoff_address:fullDropoffAddress,p_dropoff_latitude:lat,p_dropoff_longitude:lng,p_dropoff_city:$('dropoffCity').value.trim()});
+  const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_restaurant_organization_id:cartState.restaurantId,p_contact_name:$('contactName').value.trim(),p_contact_phone:phone,p_dropoff_address:fullDropoffAddress,p_dropoff_latitude:lat,p_dropoff_longitude:lng,p_dropoff_city:$('dropoffCity').value.trim()});
   if(handoffError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' وحفظ الأصناف، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
   orderFinalized=true;
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
