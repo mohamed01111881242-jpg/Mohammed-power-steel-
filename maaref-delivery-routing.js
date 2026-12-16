@@ -101,19 +101,21 @@
   if(opts.editable==='pickup'||opts.editable==='dropoff'){
    map.on('click',e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);});
   }
-  if(valid(opts.from)&&valid(opts.to)){
-   try{
-    const route=await getRoadRoute(opts.from,opts.to,opts.profile||'driving');
-    result.route=route;
-    result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:6,opacity:.85}}).addTo(map);
-    map.fitBounds(result.routeLayer.getBounds().pad(.15));
-   }catch(error){result.routeError=error;}
-  }else{
-   const points=Object.values(result.markers).map(m=>m.getLatLng());
-   if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
-   else if(points.length===1)map.setView(points[0],15);
-  }
+  // Paint the base map and markers immediately; fetch the road route in the background.
+  // A slow routing server must never hold the map's first render.
+  const points=Object.values(result.markers).map(m=>m.getLatLng());
+  if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
+  else if(points.length===1)map.setView(points[0],opts.zoom||15);
   maps.set(containerId,map);
+  if(valid(opts.from)&&valid(opts.to)){
+   getRoadRoute(opts.from,opts.to,opts.profile||'driving').then(route=>{
+    if(maps.get(containerId)!==map||!el.isConnected)return;
+    result.route=route;
+    result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:5,opacity:.82}}).addTo(map);
+    if(!points.length)map.fitBounds(result.routeLayer.getBounds().pad(.15));
+    if(typeof opts.onRoute==='function')opts.onRoute(route,result);
+   }).catch(error=>{result.routeError=error;if(typeof opts.onRouteError==='function')opts.onRouteError(error);});
+  }
   if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});observer.observe(el);map._maarefResizeObserver=observer;}
   const refreshMapSize=()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});};
   requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,250);setTimeout(refreshMapSize,800);
