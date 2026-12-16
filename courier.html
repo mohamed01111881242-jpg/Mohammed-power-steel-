@@ -1737,7 +1737,14 @@ let courierMapWatchId=null,courierLastHeadingPoint=null,courierLastHeadingAt=0,c
 function courierBearing(from,to){const rad=Math.PI/180,lat1=Number(from.lat)*rad,lat2=Number(to.lat)*rad,dlon=(Number(to.lng)-Number(from.lng))*rad;const y=Math.sin(dlon)*Math.cos(lat2),x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dlon);return (Math.atan2(y,x)/rad+360)%360;}
 function courierGpsStatus(message,offline){const host=document.getElementById('courierPrimaryRouteInfo');if(!host)return;let state=document.getElementById('courierGpsLiveState');if(!state){state=document.createElement('span');state.id='courierGpsLiveState';state.className='courier-gps-live-state';host.appendChild(state);}state.textContent=message;state.style.color=offline?'#b42318':'#176b4a';}
 function startCourierMapWatch(){if(courierMapWatchId!==null||!navigator.geolocation)return;courierGpsStatus('جارٍ انتظار تحديث GPS مباشر…',false);courierMapWatchId=navigator.geolocation.watchPosition(pos=>{const now=Date.now(),point={lat:pos.coords.latitude,lng:pos.coords.longitude};if(!MaarefRouting?.isValidPoint(point))return;if(courierLastHeadingPoint){const moved=Math.hypot((point.lat-courierLastHeadingPoint.lat)*111000,(point.lng-courierLastHeadingPoint.lng)*111000*Math.cos(point.lat*Math.PI/180));if(moved>=3&&now-courierLastHeadingAt>=1200){courierLastBearing=courierBearing(courierLastHeadingPoint,point);courierLastHeadingPoint=point;courierLastHeadingAt=now;}}else{courierLastHeadingPoint=point;courierLastHeadingAt=now;}MaarefRouting.updateCurrentMarker('courierPrimaryMap',point,courierLastBearing,pos.coords.accuracy);courierGpsStatus('GPS مباشر · دقة '+Math.round(pos.coords.accuracy||0)+' م · آخر تحديث الآن',false);},err=>{const messages={1:'إذن الموقع مرفوض — فعّل صلاحية الموقع',2:'إشارة GPS غير متاحة حاليًا',3:'تأخر تحديث GPS'};courierGpsStatus(messages[err.code]||'تعذر تحديث GPS',true);},{enableHighAccuracy:true,maximumAge:2500,timeout:18000});}
+let courierPrimaryMapUpdatePromise=null;
 async function updateCourierPrimaryMap(force){
+ if(courierPrimaryMapUpdatePromise)return courierPrimaryMapUpdatePromise;
+ courierPrimaryMapUpdatePromise=updateCourierPrimaryMapInternal(force);
+ try{return await courierPrimaryMapUpdatePromise;}
+ finally{courierPrimaryMapUpdatePromise=null;}
+}
+async function updateCourierPrimaryMapInternal(force){
  if(!force&&Date.now()-lastCourierPrimaryMapAt<20000)return;
  lastCourierPrimaryMapAt=Date.now();
  const host=document.getElementById('courierPrimaryRouteInfo');if(!host||!window.MaarefRouting)return;
