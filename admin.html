@@ -380,6 +380,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 <div class="card" style="margin-top:14px"><div class="section-head"><h3>قائمة السفراء</h3><span class="muted" id="ambassadorCount">لم يتم التحميل</span></div><div id="ambassadorList" class="list"><div class="empty">اضغط تحديث البيانات لعرض السفراء.</div></div></div>
 <div class="card" style="margin-top:14px"><div class="section-head"><h3>الإحالات المسجلة</h3><span class="muted" id="ambassadorReferralCount"></span></div><div id="ambassadorReferralList" class="list"><div class="empty">لا توجد بيانات محملة.</div></div></div>
+<div class="card" style="margin-top:14px"><h3>تسجيل عمولة مستحقة</h3><p class="muted">سجّل العمولة بعد التحقق من التحويل/الاستحقاق. اختر إحالة مؤهلة أو محوّلة فقط، وأدخل قيمة العمولة المعتمدة.</p><form id="ambassadorCommissionForm" class="formgrid"><div class="field full"><label>الإحالة المؤهلة</label><select name="referral_id" id="ambassadorCommissionReferral" required><option value="">حمّل الإحالات أولًا</option></select></div><div class="field"><label>قيمة العمولة بالجنيه</label><input name="amount_egp" type="number" min="0.01" step="0.01" required></div><div class="field"><label>تاريخ الاستحقاق</label><input name="earned_at" type="date"></div><div class="field full"><label>ملاحظات</label><textarea name="notes" maxlength="1000"></textarea></div><div class="field full"><button type="submit" id="ambassadorCommissionCreateBtn">تسجيل العمولة كمعلقة للمراجعة</button></div></form></div>
 <div class="card" style="margin-top:14px"><div class="section-head"><h3>العمولات والصرف</h3><span class="muted" id="ambassadorCommissionCount"></span></div><div id="ambassadorCommissionList" class="list"><div class="empty">لا توجد بيانات محملة.</div></div></div>
 </section>
 <section class="page" id="users">
@@ -1510,6 +1511,7 @@ function go(id){
  if(id==='marketPromotions'){run(loadPromotionModeration);run(loadMarketplaceProductModeration);}
  if(id==='platformAds')run(loadPlatformAdCampaigns);
  if(id==='finance')run(loadFinanceDashboard);
+ if(id==='ambassadors'&&cloudUser)run(loadMaarefAmbassadorsAdmin);
  if(id==='aiOperations')run(loadAIOperationsDashboard);
  if(id==='advancedAnalytics')run(loadAdvancedAnalytics);
  if(id==='subscriptions'&&cloudUser)run(loadSubscriptionWorkspace);
@@ -2849,6 +2851,7 @@ const money=v=>Number(v||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' 
 const date=v=>v?new Date(v).toLocaleString('ar-EG'):'—';
 const statusLabel={pending:'قيد المراجعة',active:'نشط',suspended:'موقوف',rejected:'مرفوض',clicked:'زيارة',registered:'مسجل',qualified:'مؤهل',converted:'محوّل',invalid:'غير صالح',approved:'معتمد',paid:'تم الصرف',reversed:'معكوس'};
 let ambassadors=[],referrals=[],commissions=[],busy=false;
+window.loadMaarefAmbassadorsAdmin=load;
 function say(msg,bad=false){const el=$('ambassadorStatus');if(el){el.textContent=msg;el.style.background=bad?'#fff0ed':'#fff7e6';}}
 function linkFor(code,source){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('ref',code);u.searchParams.set('source',source);return u.toString();}
 async function load(){
@@ -2867,6 +2870,7 @@ async function load(){
  finally{busy=false;}
 }
 function render(){
+ const eligible=referrals.filter(r=>['qualified','converted'].includes(r.status));const sel=$('ambassadorCommissionReferral');if(sel){const prev=sel.value;sel.innerHTML='<option value="">اختر الإحالة</option>'+eligible.map(r=>{const a=ambassadors.find(x=>x.id===r.ambassador_id);return '<option value="'+r.id+'">'+esc(a?.full_name||'سفير')+' · '+esc(r.referral_code)+' · '+esc(statusLabel[r.status]||r.status)+'</option>';}).join('');if(eligible.some(r=>r.id===prev))sel.value=prev;}
  $('ambassadorCount').textContent='عدد السفراء: '+ambassadors.length;
  $('ambassadorReferralCount').textContent='عدد الإحالات: '+referrals.length;
  $('ambassadorCommissionCount').textContent='عدد العمولات: '+commissions.length;
@@ -2874,6 +2878,7 @@ function render(){
  $('ambassadorReferralList').innerHTML=referrals.length?referrals.map(r=>{const a=ambassadors.find(x=>x.id===r.ambassador_id);return '<div class="item"><div><strong>'+esc(a?.full_name||'سفير غير معروف')+'</strong><div class="muted">الكود '+esc(r.referral_code)+' · المصدر '+esc(r.source||'—')+' · '+date(r.registered_at||r.created_at)+'</div><div class="muted">المستخدم: '+esc(r.referred_user_id||'—')+' · المنشأة: '+esc(r.referred_organization_id||'—')+'</div></div><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div>';}).join(''):'<div class="empty">لا توجد إحالات حتى الآن.</div>';
  $('ambassadorCommissionList').innerHTML=commissions.length?commissions.map(m=>{const a=ambassadors.find(x=>x.id===m.ambassador_id);return '<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>'+esc(a?.full_name||'سفير غير معروف')+'</strong><div class="muted">'+money(m.amount_egp)+' · إحالة '+esc(m.referral_id)+' · '+date(m.earned_at||m.created_at)+'</div><div class="muted">مرجع الصرف: '+esc(m.payout_reference||'—')+'</div></div><span class="pill">'+esc(statusLabel[m.status]||m.status)+'</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(m.status==='pending'?'<button type="button" data-amb-approve="'+m.id+'">اعتماد العمولة</button>':'')+(m.status==='approved'?'<input aria-label="مرجع الصرف" placeholder="مرجع التحويل/الصرف" data-amb-payout-ref="'+m.id+'" style="max-width:220px"><button type="button" data-amb-paid="'+m.id+'">تسجيل الصرف</button>':'')+'</div></div>';}).join(''):'<div class="empty">لا توجد عمولات مسجلة.</div>';
 }
+$('ambassadorCommissionForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,btn=$('ambassadorCommissionCreateBtn');if(btn.disabled)return;const d=Object.fromEntries(new FormData(form));const amount=Number(d.amount_egp);const referral=referrals.find(r=>r.id===d.referral_id);if(!referral||!['qualified','converted'].includes(referral.status)){say('لا يمكن تسجيل عمولة إلا لإحالة مؤهلة أو محوّلة.',true);return;}if(!Number.isFinite(amount)||amount<=0){say('أدخل قيمة عمولة صحيحة أكبر من صفر.',true);return;}btn.disabled=true;try{const {error}=await db.from('maaref_ambassador_commissions').insert({ambassador_id:referral.ambassador_id,referral_id:referral.id,amount_egp:amount,status:'pending',earned_at:d.earned_at||new Date().toISOString(),notes:d.notes.trim()||null,created_by:window.MAAREF_ADMIN_USER_ID||null});if(error)throw error;form.reset();say('تم تسجيل العمولة كمعلقة للمراجعة.');await load();}catch(err){say('تعذر تسجيل العمولة: '+(err.message||String(err)),true);}finally{btn.disabled=false;}});
 $('ambassadorCreateForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const form=e.currentTarget,btn=$('ambassadorCreateBtn');if(btn.disabled)return;
  const d=Object.fromEntries(new FormData(form));const rate=Number(d.commission_rate);
