@@ -90,7 +90,11 @@ begin
     on a.id = ap.allocation_id
    and a.occurrence_id = ap.occurrence_id
   where ap.occurrence_id = v_allocation.occurrence_id
-    and a.status = 'accepted';
+    and a.driver_id = v_uid
+    and (
+      a.status = 'accepted'
+      or (a.status = 'offered' and a.expires_at > now() and a.id <> v_allocation.id)
+    );
 
   if v_assigned_seats + v_requested_seats > v_driver.vehicle_seats then
     raise exception 'عدد الركاب يتجاوز سعة المركبة؛ المتاح حالياً % مقعداً',
