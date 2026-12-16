@@ -200,6 +200,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:800px){.side{box-shadow:0 8px 24px rgba(12,38,27,.18)}.workspace-subnav{top:0}.wrap{padding:13px}.top{position:relative}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 </style>
+
+<style id="maaref-admin-command-center-v4">
+/* Admin command-center refinement: clearer hierarchy, faster scanning, mobile-first navigation */
+:root{--admin-radius:18px;--admin-shadow:0 10px 30px rgba(16,37,31,.065)}
+.app{grid-template-columns:252px minmax(0,1fr)}
+.side{z-index:30;box-shadow:8px 0 30px rgba(8,25,18,.10)}
+.admin-primary-nav{gap:6px}
+.admin-primary-nav button{display:flex;align-items:center;gap:10px;min-height:46px;border:1px solid transparent;transition:background .18s,border-color .18s,transform .18s}
+.admin-primary-nav button:hover{transform:translateX(-2px);border-color:rgba(255,255,255,.12)}
+.workspace-subnav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(247,250,248,.92);box-shadow:0 5px 18px rgba(16,37,31,.035)}
+.page{min-width:0;animation:adminPageIn .22s ease both}
+@keyframes adminPageIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+.page .card,.page .mrf-live-orders,.page .mrf-ops-list{border-radius:var(--admin-radius);box-shadow:var(--admin-shadow)}
+.page h1,.page h2{letter-spacing:-.35px;line-height:1.35}
+.page h3{line-height:1.45}
+.page input,.page select,.page textarea{min-height:44px;border-radius:12px;border:1px solid #dce7e0;background:#fff;transition:border-color .16s,box-shadow .16s}
+.page input:focus,.page select:focus,.page textarea:focus{outline:none;border-color:#25835d;box-shadow:0 0 0 3px rgba(37,131,93,.13)}
+.page button{transition:filter .16s,transform .16s,box-shadow .16s}
+.page button:hover{filter:brightness(1.04);box-shadow:0 5px 14px rgba(16,37,31,.10)}
+.mrf-live-orders{border-color:#ead9b5!important;box-shadow:0 12px 30px rgba(143,99,20,.07)!important}
+.mrf-live-order{box-shadow:0 5px 16px rgba(16,37,31,.045);transition:transform .16s,box-shadow .16s}
+.mrf-live-order:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(16,37,31,.08)}
+@media(max-width:850px){.app{display:block}.side{position:relative;top:auto;height:auto;padding:12px 14px}.brand{margin:2px 5px 12px}.admin-primary-nav{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding:2px 0 7px;gap:7px}.admin-primary-nav button{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start;min-height:42px}.workspace-subnav{top:0;padding:9px 12px;overflow-x:auto;flex-wrap:nowrap}.subnav-group{flex:0 0 auto;flex-wrap:nowrap}.subnav-group button,.subnav-group a{white-space:nowrap}.page{padding-inline:12px}}
+@media(max-width:520px){.mrf-live-orders{padding:12px!important}.mrf-live-orders-head{align-items:stretch}.mrf-order-controls{display:flex;flex-wrap:wrap}.mrf-order-controls button{flex:1 1 100%}.page h1{font-size:clamp(21px,6vw,29px)}.page h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.page,.admin-primary-nav button,.mrf-live-order{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <div class="app">
