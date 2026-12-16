@@ -158,7 +158,7 @@ begin
     'system',
     v_title,
     v_body,
-    'ambassadors.html',
+    'customer.html',
     jsonb_build_object('referral_id',new.id,'status',new.status,'source',new.source)
   );
   return new;
@@ -213,7 +213,7 @@ begin
     'system',
     v_title,
     v_body,
-    'ambassadors.html',
+    'customer.html',
     jsonb_build_object('commission_id',new.id,'status',new.status,'amount_egp',new.amount_egp)
   );
   return new;
