@@ -23,7 +23,7 @@ const css=`
 #mn-settings button{border:0;border-radius:9px;padding:9px 12px;background:#176b4a;color:#fff;cursor:pointer}
 #mn-status{font-size:11px;color:#68786e;min-height:18px}
 #mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(360px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial}
-#mn-toast.show{display:block}
+#mn-toast.show{display:block}#mn-toast.critical{background:#8d1d18;border:2px solid #ffd3a3;box-shadow:0 8px 28px #8d1d1855}
 @media(max-width:480px){#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:44px;left:0}#mn-toast{top:58px;left:8px}}
 `;
 const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
@@ -40,7 +40,7 @@ document.body.insertAdjacentHTML('beforeend',`
    <label><input id="mn-push" type="checkbox"> السماح بإشعارات الهاتف</label>
    <label><input id="mn-wa" type="checkbox"> أوافق على استقبال إشعارات معارف عبر واتساب</label>
    <input id="mn-phone" type="tel" inputmode="tel" placeholder="رقم واتساب بصيغة دولية مثل +2010xxxxxxxx">
-   <label><input id="mn-sound" type="checkbox"> صوت اختياري عند وصول إشعار جديد (على الجهاز)</label>
+   <label><input id="mn-sound" type="checkbox"> صوت التنبيه عند وصول إشعار جديد</label>
    <button type="button" id="mn-save">حفظ الإعدادات</button>
    <div id="mn-status">واتساب لا يعمل إلا بعد ربط Meta واعتماد قالب الرسالة وموافقتك الصريحة.</div>
   </div>
@@ -49,12 +49,38 @@ document.body.insertAdjacentHTML('beforeend',`
 const $=id=>document.getElementById(id);
 const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:false,whatsapp_enabled:false,whatsapp_phone:null},swReg=null,pushSubscriptionAvailable=false;
+const criticalPattern=/(عاجل|تحذير|خطر|تأخير|متأخر|انتهت المهلة|لم يتم الاستلام|مشكلة|طارئ|فشل|إلغاء اضطراري)/i;
+let alertAudio=null,alertAudioUnlocked=false;
+function unlockAlertAudio(){
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ try{if(!alertAudio)alertAudio=new C();if(alertAudio.state==='suspended')alertAudio.resume();alertAudioUnlocked=true;}catch(_){}
+}
+['pointerdown','touchstart','keydown'].forEach(type=>document.addEventListener(type,unlockAlertAudio,{once:true,passive:true,capture:true}));
+function playAlertSound(critical){
+ if(!$('mn-sound').checked)return;
+ const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+ try{
+  if(!alertAudio)alertAudio=new C();
+  if(alertAudio.state==='suspended')alertAudio.resume();
+  if(!alertAudioUnlocked&&alertAudio.state!=='running')return;
+  const now=alertAudio.currentTime,tones=critical?[1046,784,1046]:[880];
+  tones.forEach((hz,i)=>{
+   const o=alertAudio.createOscillator(),g=alertAudio.createGain(),start=now+i*.22;
+   o.type=critical?'triangle':'sine';o.frequency.value=hz;o.connect(g);g.connect(alertAudio.destination);
+   g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(critical ? .13 : .075,start+.025);
+   g.gain.exponentialRampToValueAtTime(.0001,start+.16);o.start(start);o.stop(start+.18);
+  });
+  if(critical&&navigator.vibrate)navigator.vibrate([250,120,250,120,400]);
+ }catch(_){}
+}
 function showToast(title,body){
- if(prefs.in_app_enabled===false)return;
- const el=$('mn-toast');el.textContent=(title||'إشعار جديد')+(body?' — '+body:'');el.classList.add('show');
- clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),6500);
- if($('mn-sound').checked||localStorage.getItem('maaref_notification_sound')==='1'){
-  try{const C=window.AudioContext||window.webkitAudioContext;if(C){const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.07,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.18);o.start();o.stop(c.currentTime+.2);}}catch(_){}
+ const critical=criticalPattern.test(String(title||'')+' '+String(body||''));
+ playAlertSound(critical);
+ const el=$('mn-toast');
+ if(prefs.in_app_enabled!==false){
+  el.textContent=(critical?'⚠️ تنبيه مهم: ':'')+(title||'إشعار جديد')+(body?' — '+body:'');
+  el.classList.toggle('critical',critical);el.classList.add('show');
+  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),critical?12000:6500);
  }
 }
 function render(){
@@ -84,7 +110,7 @@ async function loadPrefs(){
    $('mn-status').textContent=pushError?'تعذر التحقق من اشتراك إشعارات الهاتف. حاول تحديث الإعدادات.':'تفضيل الإشعارات محفوظ، لكن لا يوجد جهاز مسجل لاستقبالها. اضغط «تفعيل إشعارات الهاتف» على هذا الجهاز.';
   }
  }
- $('mn-sound').checked=localStorage.getItem('maaref_notification_sound')==='1';
+ $('mn-sound').checked=localStorage.getItem('maaref_notification_sound')!=='0';
 }
 function base64ToBytes(base64){const padding='='.repeat((4-base64.length%4)%4);const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
 async function enablePush(){

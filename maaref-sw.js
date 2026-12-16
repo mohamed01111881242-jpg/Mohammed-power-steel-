@@ -1,4 +1,4 @@
-const CACHE_NAME='maaref-shell-v5';
+const CACHE_NAME='maaref-shell-v6';
 const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./qafla.html','./maaref.webmanifest','./maaref-icon.svg'];
 
 self.addEventListener('install',event=>{
@@ -58,10 +58,13 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
  let data={title:'معارف',body:'لديك إشعار جديد',url:'./customer.html'};
  try{if(event.data)data={...data,...event.data.json()};}catch(_){if(event.data)data.body=event.data.text();}
+ const critical=data.priority==='critical'||/(عاجل|تحذير|خطر|تأخير|متأخر|انتهت المهلة|طارئ|فشل)/i.test(String(data.title||'')+' '+String(data.body||''));
  event.waitUntil(self.registration.showNotification(data.title||'معارف',{
-  body:data.body||'لديك إشعار جديد',
+  body:(critical?'⚠️ تنبيه مهم — ':'')+(data.body||'لديك إشعار جديد'),
   tag:data.tag||'maaref-'+(data.notification_id||Date.now()),
-  data:{url:data.url||'./customer.html'},
+  renotify:critical,silent:false,requireInteraction:critical,
+  vibrate:critical?[250,120,250,120,450]:[120,70,120],
+  data:{url:data.url||'./customer.html',priority:critical?'critical':'normal'},
   dir:'rtl',lang:'ar',icon:'./maaref-icon.svg',badge:'./maaref-icon.svg'
  }));
 });
