@@ -1099,13 +1099,16 @@ async function loadCustomerRequests(){
   if(acceptedResult.error)throw acceptedResult.error;
   const acceptedIds=new Set((acceptedResult.data||[]).map(x=>x.request_id));
   const foodIds=requests.filter(x=>x.request_type==='food_order').map(x=>x.id);
-  let foodProgressById=new Map();
+  let foodProgressById=new Map(),deliveryProgressById=new Map();
   if(foodIds.length){
    const progressResult=await db.rpc('list_customer_food_order_progress',{p_request_ids:foodIds.slice(0,100)});
    if(!progressResult.error)foodProgressById=new Map((progressResult.data||[]).map(x=>[x.request_id,x]));
+   const deliveryResult=await db.rpc('list_customer_food_order_delivery_progress',{p_request_ids:foodIds.slice(0,100)});
+   if(!deliveryResult.error)deliveryProgressById=new Map((deliveryResult.data||[]).map(x=>[x.request_id,x]));
+   else console.warn('Customer food delivery progress is not available yet. Apply the matching database migration:',deliveryResult.error.message);
   }
   let restaurantReviewsByRequest=new Map();
-  const completedFoodIds=requests.filter(x=>x.request_type==='food_order'&&x.status==='completed').map(x=>x.id);
+  const completedFoodIds=requests.filter(x=>x.request_type==='food_order'&&(x.status==='completed'||deliveryProgressById.get(x.id)?.delivery_state==='delivered')).map(x=>x.id);
   if(completedFoodIds.length){
    const reviewsResult=await db.from('provider_reviews').select('request_id,rating,review_text,moderation_status').in('request_id',completedFoodIds.slice(0,100)).eq('reviewer_user_id',user.id);
    if(!reviewsResult.error)restaurantReviewsByRequest=new Map((reviewsResult.data||[]).map(x=>[x.request_id,x]));
@@ -1114,9 +1117,9 @@ async function loadCustomerRequests(){
    const canManage=r.status==='open'&&!acceptedIds.has(r.id);
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
    const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
-   let foodProgressHtml='';
+   let foodProgressHtml='',deliveryProgressHtml='';
+   const progress=foodProgressById.get(r.id),delivery=deliveryProgressById.get(r.id);
    if(r.request_type==='food_order'&&r.status!=='cancelled'){
-    const progress=foodProgressById.get(r.id);
     if(progress){
      const stages=['confirmed','preparing','ready'],idx=stages.indexOf(progress.restaurant_status);
      const labels=['تم قبول الطلب','قيد التحضير','جاهز للاستلام'];
@@ -1124,9 +1127,18 @@ async function loadCustomerRequests(){
     }else{
      foodProgressHtml='<div class="notice">🍽️ طلبك وصل إلى المطعم، وفي انتظار قبول المطعم للطلب.</div>';
     }
+    const deliveryLabels={not_created:'لم تُنشأ مهمة التوصيل بعد',waiting_for_courier:'جارٍ البحث عن مندوب متاح',waiting_company_partner:'بانتظار رد شركة التوصيل',company_partner_accepted:'شركة التوصيل قبلت المهمة',offered:'تم إرسال المهمة لمندوب — بانتظار رده',accepted:'المندوب قبل المهمة',heading_to_pickup:'المندوب في طريقه إلى المطعم',picked_up:'المندوب استلم الطلب',heading_to_customer:'المندوب في طريقه إليك',delivered:'تم تسليم الطلب بنجاح',cancelled:'تم إلغاء مهمة التوصيل',declined:'تم رفض العرض — جارٍ البحث عن بديل',failed:'تعذر تنفيذ التوصيل'};
+    if(delivery&&delivery.delivery_state!=='not_created'){
+     const deliverySteps=['accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'],deliveryIndex=deliverySteps.indexOf(delivery.delivery_state);
+     const stepLabels=['قبول المندوب','في الطريق للمطعم','استلام الوجبة','في الطريق إليك','تم التسليم'];
+     const stepHtml=deliveryIndex>=0?'<div style="display:flex;gap:5px;flex-wrap:wrap;margin:9px 0">'+stepLabels.map((label,i)=>'<span style="padding:5px 8px;border-radius:18px;font-size:11px;background:'+(i<=deliveryIndex?'#dff2e5':'#f1eee7')+';color:'+(i<=deliveryIndex?'#176b4a':'#777')+';font-weight:700">'+(i<deliveryIndex?'✓ ':'')+label+'</span>').join('')+'</div>':'';
+     deliveryProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#f1f7ff;border:1px solid #cbdcf2"><strong>🛵 متابعة المندوب</strong><p style="margin:8px 0;font-weight:800">'+esc(deliveryLabels[delivery.delivery_state]||'حالة التوصيل: '+delivery.delivery_state)+'</p>'+stepHtml+(delivery.courier_name?'<p class="muted" style="margin:4px 0">اسم المندوب: '+esc(delivery.courier_name)+'</p>':'')+(delivery.delivery_updated_at?'<p class="muted" style="margin:4px 0">آخر تحديث: '+esc(new Date(delivery.delivery_updated_at).toLocaleString('ar-EG'))+'</p>':'')+'</div>';
+    }else if(progress?.restaurant_status==='ready'){
+     deliveryProgressHtml='<div class="notice">الوجبة جاهزة، وجارٍ إنشاء مهمة التوصيل أو إسنادها إلى مندوب.</div>';
+    }
    }
    let restaurantReviewHtml='';
-   if(r.request_type==='food_order'&&r.status==='completed'){
+   if(r.request_type==='food_order'&&(r.status==='completed'||delivery?.delivery_state==='delivered')){
     const progress=foodProgressById.get(r.id),review=restaurantReviewsByRequest.get(r.id);
     if(review){
      restaurantReviewHtml='<div class="notice">⭐ تم إرسال تقييمك للمطعم: '+Number(review.rating)+'/5 · '+(review.moderation_status==='approved'?'تم اعتماده':'قيد المراجعة قبل النشر')+'</div>';
@@ -1134,7 +1146,7 @@ async function loadCustomerRequests(){
      restaurantReviewHtml='<form data-restaurant-review-form="'+esc(r.id)+'" data-restaurant-org="'+esc(progress.restaurant_organization_id)+'" style="margin-top:12px;padding:13px;border:1px solid #ead9a5;border-radius:12px;background:#fffaf0"><strong>⭐ قيّم تجربتك مع '+esc(progress.restaurant_name)+'</strong><div class="grid" style="margin-top:9px"><label class="field">تقييمك<select name="rating" required><option value="">اختار التقييم</option><option value="5">5 - ممتاز</option><option value="4">4 - جيد جدًا</option><option value="3">3 - جيد</option><option value="2">2 - مقبول</option><option value="1">1 - سيئ</option></select></label><label class="field">تعليقك<textarea name="review_text" maxlength="1200" placeholder="شاركنا رأيك في جودة الطعام والتجربة"></textarea></label></div><button type="submit">إرسال التقييم</button></form>';
     }
    }
-   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+restaurantReviewHtml+controls+'</article>';
+   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+deliveryProgressHtml+restaurantReviewHtml+controls+'</article>';
   }).join('');
   if(note)note.textContent='تم تحميل '+requests.length.toLocaleString('ar-EG')+' طلبات.';
  }catch(error){
