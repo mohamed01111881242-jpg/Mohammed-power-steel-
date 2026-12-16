@@ -1,5 +1,6 @@
 name: Deploy Arabic platform to GitHub Pages
 # maaref-map-first-refresh-20261216
+# maaref-task-map-speed-refresh-20261216
 
 on:
   workflow_dispatch:
