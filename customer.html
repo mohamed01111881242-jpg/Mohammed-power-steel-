@@ -1476,7 +1476,19 @@ async function handleCustomerRequestSubmit(e){
    $('#account').scrollIntoView({behavior:'smooth'});return;
   }
   if(!user||user.id!==activeUser.id)renderCustomerAuthState(activeUser);
-  const kind=$('#requestKind').value;let deliverySuccessMessage='';refreshDeliveryFields();
+  const kind=$('#requestKind').value;let deliverySuccessMessage='';
+  if(kind==='food_order'){
+   if(!restaurantCartRestaurantId||!Array.isArray(restaurantCart)||!restaurantCart.length){
+    status.textContent='لا يمكن نشر طلب المطعم قبل اختيار مطعم وإضافة صنف واحد على الأقل إلى السلة. لم يتم إنشاء أي طلب.';
+    return;
+   }
+   const invalidCartItem=restaurantCart.find(x=>!String(x.name||'').trim()||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<1||!Number.isFinite(Number(x.price))||Number(x.price)<0||!Number.isFinite(Number(x.lineTotal))||Number(x.lineTotal)<0);
+   if(invalidCartItem){
+    status.textContent='توجد بيانات صنف غير مكتملة أو غير صحيحة في السلة. راجع الأصناف والكميات والأسعار قبل النشر. لم يتم إنشاء أي طلب.';
+    return;
+   }
+  }
+  refreshDeliveryFields();
  if(kind==='food_order'||kind==='delivery'){
   const contactName=$('#deliveryContactName').value.trim(),contactPhone=$('#deliveryContactPhone').value.trim();
   const dropoffAddress=$('#deliveryDropoffAddress').value.trim(),dropoffCity=$('#deliveryDropoffCity').value.trim();
