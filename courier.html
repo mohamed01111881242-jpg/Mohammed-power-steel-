@@ -3151,6 +3151,35 @@ body>main.wrap>.top{position:sticky;top:0;z-index:80;margin:0 calc(clamp(10px,2v
 }
 @media(prefers-reduced-motion:reduce){#courierOperations *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
+
+/* DELIVERY-APP WORKFLOW REFRESH — layout and visual hierarchy */
+:root{--courier-accent:#176b4a;--courier-deep:#102f24;--courier-surface:#fff;--courier-line:#e5ece7}
+body{background:#f3f6f4}
+.wrap{max-width:1180px}
+.courier-layout{grid-template-columns:205px minmax(0,1fr);gap:16px}
+.courier-sidebar{border-radius:18px;padding:12px;background:linear-gradient(180deg,#102f24,#174b36);box-shadow:0 12px 28px #102f2418}
+.courier-sidebar a{min-height:42px;display:flex;align-items:center;gap:8px;border-radius:11px}
+.courier-sidebar a:hover,.courier-sidebar a:focus-visible{background:#ffffff18;transform:translateX(-2px)}
+.courier-sections{display:grid;gap:14px}
+.courier-sections .card{margin:0;padding:clamp(14px,2vw,20px);border-radius:18px;background:#fff}
+.courier-sections h2,.courier-sections h3{letter-spacing:-.25px}
+#tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.task{padding:16px;border:1px solid #e1eae4;border-radius:17px;background:#fff;box-shadow:0 5px 18px #102f2409}
+.task .actions button{min-height:44px}
+#maarefDeliveryMap{min-height:280px;border-radius:17px;overflow:hidden;background:#e8efea}
+.courier-command{border-radius:20px}
+.courier-command-grid article{backdrop-filter:blur(5px)}
+.courier-route-steps{background:#f6faf7}
+@media(max-width:760px){
+ .courier-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+ .courier-sidebar{position:sticky;top:0;z-index:40;max-height:none;display:flex;flex-direction:row;overflow-x:auto;white-space:nowrap;border-radius:0 0 15px 15px;margin:0 -13px;padding:8px 12px;scrollbar-width:none}
+ .courier-sidebar strong{display:none}
+ .courier-sidebar a{flex:0 0 auto;min-height:39px;padding:8px 12px;background:#ffffff12}
+ .courier-sidebar button{flex:0 0 auto;margin:0}
+ .courier-sections{gap:11px}
+ #maarefDeliveryMap{min-height:240px}
+}
+
 </style>
 
 
