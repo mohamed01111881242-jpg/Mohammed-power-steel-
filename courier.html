@@ -2614,6 +2614,23 @@ html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 80% 0%,#e
 @media(max-width:850px){.courier-layout{grid-template-columns:1fr;padding:0 12px;margin-top:12px}.courier-command,.courier-map-first,.courier-sidebar,.courier-sections{grid-column:1;grid-row:auto}.courier-sidebar{position:relative;top:auto;max-height:none}.courier-sidebar-toggle{display:inline-flex;margin:0 12px 8px;border-radius:12px}.courier-map-first{padding:9px;border-radius:17px}}
 @media(max-width:480px){.courier-command{padding:16px!important;border-radius:17px!important}.courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.courier-map-head{gap:8px}.courier-route-summary{gap:7px}}
 </style>
+<style id="maaref-courier-modern-v3">
+:root{--courier-brand:#176b4a;--courier-line:#e2ebe5}
+body{-webkit-font-smoothing:antialiased}
+button,a,input,select,textarea{outline-offset:3px}
+:focus-visible{outline:3px solid #63b58a!important;outline-offset:2px}
+#courierOperations .courier-command{background:linear-gradient(145deg,#fff,#f5faf6);border:1px solid #dce9e0;box-shadow:0 14px 32px #123b2c10}
+#courierOperations .courier-command-grid article{border:1px solid #e2ebe5;background:#fff;border-radius:14px}
+#courierMapPanel{border-radius:19px}
+#courierPrimaryMap{border-radius:15px;contain:layout paint}
+#courierOperations .courier-sections>section.card,#courierOperations .courier-sections details.courier-fold>section.card{box-shadow:0 10px 26px #123b2c0b}
+#courierOperations .task{transition:transform .18s,border-color .18s,box-shadow .18s}
+#courierOperations .task:hover{transform:translateY(-2px);border-color:#b9d5c4;box-shadow:0 12px 26px #123b2c12}
+#courierOperations button:active{transform:scale(.98)}
+#courierOperations input:focus,#courierOperations select:focus{border-color:#58a77b!important;box-shadow:0 0 0 3px #176b4a18!important;outline:0}
+@media(max-width:760px){#courierOperations .courier-command{padding:13px!important}#courierMapPanel{border-radius:15px}#courierPrimaryMap{contain:layout paint}}
+@media(prefers-reduced-motion:reduce){#courierOperations .task,#courierOperations button{transition:none!important}}
+</style>
 </body></html>
 
 <style id="maaref-courier-map-only-v4">
