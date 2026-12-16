@@ -2618,5 +2618,32 @@ $('adminNotificationForm').addEventListener('submit',async e=>{
  setInterval(()=>{if(document.visibilityState==='visible')refresh();},45000);
 })();
 </script>
+<style id="maaref-modern-admin">
+:root{--brand:#176b4a;--brand-deep:#103d2c;--page:#f1f5f2;--surface:#fff;--ink:#17251f;--muted:#718078;--stroke:#e1e9e3;--shadow:0 10px 28px rgba(19,52,37,.07)}
+html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 80% 0%,#e3f0e7 0,transparent 32%),var(--page);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
+.app{grid-template-columns:264px minmax(0,1fr);gap:0;max-width:1800px;margin:0 auto}
+.side{background:linear-gradient(180deg,#0c2e22,#123f2d 70%,#164b35);padding:25px 17px;box-shadow:8px 0 30px #123b2c12;border-left:1px solid #ffffff14}
+.side .brand{font-size:22px;line-height:1.5;margin:5px 9px 30px}.side .brand small{color:#c6dfd0}
+.admin-primary-nav{gap:8px}
+.admin-primary-nav button{min-height:47px;border-radius:13px;padding:11px 14px;font-weight:700;transition:background .18s,transform .18s}
+.admin-primary-nav button.active,.admin-primary-nav button:hover{background:#ffffff18;color:#fff;transform:translateX(-2px)}
+.side-note{margin:24px 8px 0;padding:13px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0c;color:#c7dacf;font-size:11px;line-height:1.8}
+.main{min-width:0}
+.top{position:sticky;top:0;z-index:60;min-height:76px;padding:14px 26px;background:#ffffffeb;backdrop-filter:blur(14px);border-bottom:1px solid var(--stroke);box-shadow:0 5px 18px #173d2908}
+.top strong{font-size:18px;color:var(--brand-deep)}
+.workspace-subnav{position:sticky;top:76px;z-index:50;background:#f8faf8ed;backdrop-filter:blur(12px);padding:11px 25px;border-bottom:1px solid var(--stroke);gap:8px}
+.subnav-group button,.subnav-group a{border-radius:999px!important;border:1px solid #dce8e0!important;background:#fff!important;color:#42554a!important;padding:8px 14px!important;font-weight:700!important}
+.subnav-group button.active,.subnav-group button:hover{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important}
+.main>.wrap{max-width:1500px;padding:22px 25px 55px}
+.main .card,.main section.card{border:1px solid var(--stroke);border-radius:19px;background:#fff;box-shadow:var(--shadow);padding:clamp(15px,2vw,23px)}
+.main h2,.main h3{letter-spacing:-.3px;line-height:1.4}
+.main button{border-radius:12px;min-height:41px;transition:transform .16s,box-shadow .16s}
+.main button:hover{transform:translateY(-1px);box-shadow:0 6px 15px #176b4a20}
+.main input,.main select,.main textarea{border:1px solid #dce7df!important;border-radius:11px!important;padding:10px 12px!important;min-height:43px}
+.main .pill{border-radius:999px;padding:6px 12px}
+.main .item,.main .section-head{gap:12px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:relative;top:auto;height:auto;padding:12px 14px;z-index:65}.side .brand{margin:2px 6px 10px;font-size:19px}.admin-primary-nav{display:flex;overflow-x:auto;padding:4px 0 8px;gap:7px}.admin-primary-nav button{flex:0 0 auto;white-space:nowrap}.side-note{display:none}.top{top:0;padding:12px 15px;flex-wrap:wrap}.workspace-subnav{top:0;padding:9px 12px;overflow-x:auto;flex-wrap:nowrap}.subnav-group{flex-wrap:nowrap;white-space:nowrap}.main>.wrap{padding:14px 12px 40px}}
+@media(max-width:480px){.top strong{font-size:16px}.main .card,.main section.card{border-radius:15px;padding:13px}.main>.wrap{padding-left:10px;padding-right:10px}}
+</style>
 </body></html>
 <!-- Trigger GitHub Pages branch deployment -->
