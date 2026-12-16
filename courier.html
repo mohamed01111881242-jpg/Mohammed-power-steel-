@@ -974,7 +974,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   const base='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(Number(destination.lat)+','+Number(destination.lng));
   return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
  }
- window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,updateCurrentMarker,navigationUrl,isValidPoint:valid};
+ window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,hasMap:containerId=>maps.has(containerId),updateCurrentMarker,navigationUrl,isValidPoint:valid};
  // Render a base map immediately, even before sign-in or GPS permission.
  // Authenticated task refresh replaces it with the live assignment map later.
  const bootCourierMap=()=>mountMap('courierPrimaryMap',{center:{lat:30.0444,lng:31.2357},zoom:11,height:'64vh'}).catch(error=>{
