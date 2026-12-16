@@ -955,9 +955,14 @@ async function loadFreeCourierTasks(){
    if(routeError||!route?.length||route[0].pickup_latitude==null){info.textContent='موقع الاستلام غير متاح لهذه المهمة حاليًا.';continue;}
    const row=route[0],pickup={lat:Number(row.pickup_latitude),lng:Number(row.pickup_longitude)};
    const drop=row.destination_visible&&row.dropoff_latitude!=null?{lat:Number(row.dropoff_latitude),lng:Number(row.dropoff_longitude)}:null;
-   const here=await MaarefRouting.getCurrentPosition(),target=drop||pickup;
-   const mounted=await MaarefRouting.mountMap('free-courier-map-'+task.delivery_request_id,{current:here,pickup,dropoff:drop,from:here,to:target,zoom:13,height:'220px'});
-   info.textContent=mounted?.route?'المسافة التقديرية: '+mounted.route.distanceKm.toFixed(1)+' كم · '+Math.ceil(mounted.route.durationMinutes)+' دقيقة تقريبًا.':'تم تحديد موقع المهمة؛ تعذر حساب الطريق الآن.';
+   const target=drop||pickup,mapId='free-courier-map-'+task.delivery_request_id;
+   const mounted=await MaarefRouting.mountMap(mapId,{pickup,dropoff:drop,center:target,zoom:13,height:'220px'});
+   info.textContent='الخريطة جاهزة؛ جارٍ تحديد موقعك وحساب المسار…';
+   MaarefRouting.getCurrentPosition({enableHighAccuracy:false,timeout:8000,maximumAge:60000}).then(async here=>{
+    MaarefRouting.updateMarker(mapId,'current',here,'موقعك الحالي');
+    const road=await MaarefRouting.updateRoute(mapId,here,target);
+    if(info.isConnected)info.textContent=road?'المسافة التقديرية: '+road.distanceKm.toFixed(1)+' كم · '+Math.ceil(road.durationMinutes)+' دقيقة تقريبًا.':'تم تحديد الموقع؛ تعذر حساب الطريق الآن.';
+   }).catch(()=>{if(info.isConnected)info.textContent='الخريطة جاهزة؛ اسمح بتحديد الموقع لحساب المسار.';});
   }catch(err){info.textContent='تعذر تحميل الخريطة: '+err.message;}
  }
 }
@@ -1220,21 +1225,23 @@ async function loadTasks(){
   const info=document.getElementById(infoId);if(!info)continue;
   try{
    const {data:routeRows,error:routeError}=await db.rpc('get_courier_delivery_route',{p_delivery_request_id:task.delivery_request_id});
-   if(routeError||!routeRows?.length){info.textContent='خريطة المسار ستظهر بعد تفعيل تحديث بيانات المواقع على قاعدة البيانات.';continue;}
-   const route=routeRows[0],target=route.destination_visible&&route.dropoff_latitude!=null
-    ?{lat:Number(route.dropoff_latitude),lng:Number(route.dropoff_longitude)}
-    :{lat:Number(route.pickup_latitude),lng:Number(route.pickup_longitude)};
-   if(!MaarefRouting.isValidPoint(target)){info.textContent='إحداثيات نقطة الاستلام غير متاحة لهذه المهمة.';continue;}
-   const here=await MaarefRouting.getCurrentPosition();
-   const mapResult=await MaarefRouting.mountMap(mapId,{
-    current:here,pickup:{lat:Number(route.pickup_latitude),lng:Number(route.pickup_longitude)},
-    dropoff:route.destination_visible?target:null,from:here,to:target,zoom:13,height:'250px'
-   });
+   if(routeError||!routeRows?.length){info.textContent='بيانات موقع المهمة غير متاحة حاليًا.';continue;}
+   const route=routeRows[0],pickup={lat:Number(route.pickup_latitude),lng:Number(route.pickup_longitude)};
+   const target=route.destination_visible&&route.dropoff_latitude!=null
+    ?{lat:Number(route.dropoff_latitude),lng:Number(route.dropoff_longitude)}:pickup;
+   if(!MaarefRouting.isValidPoint(pickup)||!MaarefRouting.isValidPoint(target)){info.textContent='إحداثيات المهمة غير مكتملة.';continue;}
    const stage=route.destination_visible?'طريق التسليم إلى العميل':'طريق الوصول إلى نقطة الاستلام';
-   if(mapResult?.route){
-    const nav=MaarefRouting.navigationUrl(target,here);
-    info.innerHTML=stage+' · '+mapResult.route.distanceKm.toFixed(1)+' كم · '+Math.ceil(mapResult.route.durationMinutes)+' دقيقة تقريبًا · <a target="_blank" rel="noopener" href="'+esc(nav)+'">ابدأ الملاحة</a>';
-   }else info.textContent='تم تحديد النقطة، لكن تعذر حساب الطريق الآن. افتح تطبيق الخرائط للملاحة.';
+   await MaarefRouting.mountMap(mapId,{pickup,dropoff:route.destination_visible?target:null,center:target,zoom:13,height:'250px'});
+   info.textContent=stage+' — الخريطة جاهزة؛ جارٍ تحديد موقعك وحساب المسار…';
+   MaarefRouting.getCurrentPosition({enableHighAccuracy:false,timeout:8000,maximumAge:60000}).then(async here=>{
+    MaarefRouting.updateMarker(mapId,'current',here,'موقعك الحالي');
+    const road=await MaarefRouting.updateRoute(mapId,here,target);
+    if(!info.isConnected)return;
+    if(road){
+     const nav=MaarefRouting.navigationUrl(target,here);
+     info.innerHTML=stage+' · '+road.distanceKm.toFixed(1)+' كم · '+Math.ceil(road.durationMinutes)+' دقيقة تقريبًا · <a target="_blank" rel="noopener" href="'+esc(nav)+'">ابدأ الملاحة</a>';
+    }else info.textContent='تم تحديد النقطة، لكن تعذر حساب الطريق الآن. افتح تطبيق الخرائط للملاحة.';
+   }).catch(()=>{if(info.isConnected)info.textContent='الخريطة جاهزة؛ اسمح بتحديد الموقع لحساب المسار.';});
   }catch(routeError){info.textContent='تعذر تجهيز الخريطة: '+routeError.message;}
  }
  for(const box of document.querySelectorAll('[data-handoff]')){
