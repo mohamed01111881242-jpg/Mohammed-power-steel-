@@ -3364,3 +3364,30 @@ const taskList=document.getElementById('tasks');if(taskList)taskObserver.observe
 if(!workspace.classList.contains('hidden'))show('map');
 })();
 </script>
+
+
+<style id="maaref-courier-three-view-fix-v2">
+/* One navigation system only; reserve a stable map viewport above the dock. */
+#workspace.courier-view-map #courierMobileNav,
+#workspace.courier-view-orders #courierMobileNav,
+#workspace.courier-view-hybrid #courierMobileNav{display:none!important}
+#workspace.courier-view-map #courierOperations>#courierMapPanel,
+#workspace.courier-view-hybrid #courierOperations>#courierMapPanel{
+ top:0!important;bottom:calc(68px + env(safe-area-inset-bottom))!important;
+ height:auto!important;min-height:0!important
+}
+#workspace.courier-view-map #courierPrimaryMap,
+#workspace.courier-view-hybrid #courierPrimaryMap{height:100%!important;min-height:100%!important;max-height:none!important}
+#workspace.courier-view-orders #courierOperations>.courier-sections>#courier-tasks .top{
+ position:sticky!important;top:0!important;z-index:3;background:#fff!important;padding:4px 0 12px!important
+}
+#workspace.courier-view-orders #courierOperations>.courier-sections>#courier-tasks #tasks>.task{min-width:0}
+#workspace.courier-view-orders #courierOperations>.courier-sections>#courier-tasks #tasks .actions{display:flex;flex-wrap:wrap;gap:8px}
+#workspace.courier-view-orders #courierOperations>.courier-sections>#courier-tasks #tasks .actions button{flex:1 1 120px}
+@media(min-width:761px){
+ #workspace.courier-view-map #courierOperations>#courierMapPanel,
+ #workspace.courier-view-hybrid #courierOperations>#courierMapPanel{
+  bottom:84px!important;height:auto!important
+ }
+}
+</style>
