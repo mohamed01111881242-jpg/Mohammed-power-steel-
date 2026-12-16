@@ -485,7 +485,8 @@ body{background:radial-gradient(ellipse at 85% 0%,#e8f3ec 0,transparent 35%),#f4
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
   map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
-  const result={map,markers:{},routeLayer:null};
+  const result={map,markers:{},routeLayer:null,routeUpdateVersion:0};
+  maps.set(containerId,map);mapResults.set(containerId,result);
   const addMarker=(key,p,label,draggable)=>{
    if(!valid(p))return;
    if(result.markers[key])map.removeLayer(result.markers[key]);
@@ -525,9 +526,10 @@ body{background:radial-gradient(ellipse at 85% 0%,#e8f3ec 0,transparent 35%),#f4
  }
  async function updateRoute(containerId,from,to){
   const map=maps.get(containerId),result=mapResults.get(containerId);if(!map||!result)return null;
+  const version=++result.routeUpdateVersion;
   if(result.routeLayer){map.removeLayer(result.routeLayer);result.routeLayer=null;}
   if(!valid(from)||!valid(to)){const pts=Object.values(result.markers).map(m=>m.getLatLng());if(pts.length>1)map.fitBounds(L.latLngBounds(pts).pad(.2));return null;}
-  try{const route=await getRoadRoute(from,to,'driving');if(maps.get(containerId)!==map||mapResults.get(containerId)!==result)return null;result.route=route;result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:6,opacity:.85}}).addTo(map);map.fitBounds(result.routeLayer.getBounds().pad(.15));return route;}catch(error){result.routeError=error;return null;}
+  try{const route=await getRoadRoute(from,to,'driving');if(maps.get(containerId)!==map||mapResults.get(containerId)!==result||result.routeUpdateVersion!==version)return null;result.route=route;result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:6,opacity:.85}}).addTo(map);map.fitBounds(result.routeLayer.getBounds().pad(.15));return route;}catch(error){if(result.routeUpdateVersion===version)result.routeError=error;return null;}
  }
 
  function navigationUrl(destination,origin){
