@@ -734,17 +734,24 @@ async function updateDeliveryMap(){
  const hasPickup=isParcel&&(window.MaarefRouting?.isValidPoint(pickup)||false);
  const hasDropoff=window.MaarefRouting?.isValidPoint(dropoff)||false;
  if(!hasPickup&&!hasDropoff)return;
- $('#deliveryMapStatus').textContent='جارٍ تحميل الخريطة وحساب الطريق...';
+ const status=$('#deliveryMapStatus');status.textContent='جارٍ تحديث نقاط الخريطة وحساب الطريق...';
  try{
-  const result=await MaarefRouting.mountMap('deliveryMapPreview',{
-   center:hasPickup?pickup:dropoff,pickup:hasPickup?pickup:null,dropoff:hasDropoff?dropoff:null,
-   from:hasPickup&&hasDropoff?pickup:null,to:hasPickup&&hasDropoff?dropoff:null,
-   editable:'dropoff',zoom:13,
-   onPointChange:p=>{$('#deliveryLatitude').value=p.lat.toFixed(6);$('#deliveryLongitude').value=p.lng.toFixed(6);updateDeliveryMap();}
-  });
-  if(result?.route)$('#deliveryMapStatus').textContent='المسافة على الطريق: '+result.route.distanceKm.toFixed(1)+' كم · الوقت المتوقع: '+Math.ceil(result.route.durationMinutes)+' دقيقة. السعر النهائي يظهر بعد حساب تعريفة الشركة.';
-  else $('#deliveryMapStatus').textContent=hasPickup?(hasDropoff?'تم تحديد النقطتين، لكن تعذر حساب الطريق الآن.':'تم تحديد نقطة الاستلام. اضغط على الخريطة لتحديد نقطة التسليم.'):'تم تحديد نقطة التسليم. حدّد نقطة الاستلام لعرض المسار والمسافة.';
- }catch(e){$('#deliveryMapStatus').textContent='تعذر تحميل الخريطة أو حساب الطريق: '+e.message+' — يمكنك إدخال الإحداثيات والمحاولة مرة أخرى.';}
+  let result=null;
+  if(MaarefRouting.hasMap?.('deliveryMapPreview')){
+   if(hasPickup)MaarefRouting.updateMarker('deliveryMapPreview','pickup',pickup,'نقطة الاستلام');
+   if(hasDropoff)MaarefRouting.updateMarker('deliveryMapPreview','dropoff',dropoff,'نقطة التسليم');
+   result=await MaarefRouting.updateRoute('deliveryMapPreview',hasPickup?pickup:null,hasDropoff?dropoff:null);
+  }else{
+   result=await MaarefRouting.mountMap('deliveryMapPreview',{
+    center:hasPickup?pickup:dropoff,pickup:hasPickup?pickup:null,dropoff:hasDropoff?dropoff:null,
+    from:hasPickup&&hasDropoff?pickup:null,to:hasPickup&&hasDropoff?dropoff:null,
+    editable:'dropoff',zoom:13,
+    onPointChange:p=>{$('#deliveryLatitude').value=p.lat.toFixed(6);$('#deliveryLongitude').value=p.lng.toFixed(6);updateDeliveryMap();}
+   });
+  }
+  if(result?.route)status.textContent='المسافة على الطريق: '+result.route.distanceKm.toFixed(1)+' كم · الوقت المتوقع: '+Math.ceil(result.route.durationMinutes)+' دقيقة.';
+  else status.textContent=hasPickup?(hasDropoff?'تم تحديد النقطتين. تعذر حساب الطريق الآن.':'تم تحديد نقطة الاستلام. حدّد نقطة التسليم.'):'تم تحديد نقطة التسليم. حدّد نقطة الاستلام لعرض المسار.';
+ }catch(e){status.textContent='تعذر تحديث الخريطة: '+e.message+' — جرّب مرة أخرى.';}
 }
 function refreshDeliveryFields(){
  const active=['food_order','delivery'].includes($('#requestKind').value);
@@ -909,3 +916,4 @@ document.getElementById('maarefAiForm').addEventListener('submit',async e=>{
 <script>window.MAAREF_TEMP_DB=db;</script>
 <script src="./maaref-temp-courier.js?v=20261204-10"></script>
 </body></html>
+<style id="maaref-map-live-update-v1">#deliveryMapPreview{height:clamp(300px,45vh,450px)!important;min-height:300px;background:#eaf1ed}#deliveryMapPreview .leaflet-control-zoom a{width:44px;height:44px;line-height:42px;font-size:22px}#deliveryMapStatus{min-height:40px;padding:9px 12px;border-radius:12px;background:#f2f7f3;line-height:1.7}@media(max-width:760px){#deliveryMapPreview{height:42vh!important;min-height:290px;max-height:420px}}</style>
