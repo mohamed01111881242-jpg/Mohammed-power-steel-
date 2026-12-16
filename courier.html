@@ -2986,3 +2986,32 @@ observer.observe(workspace,{attributes:true,attributeFilter:['class']});
  #courierOperations button,#courierSidebar a{transition:none!important}
 }
 </style>
+
+
+<style id="maaref-courier-map-polish-v7">
+/* Focused mobile map and dispatch controls */
+#courierPrimaryMap{height:min(68vh,760px)!important;min-height:360px!important;touch-action:pan-x pan-y}
+#courierMapPanel{min-width:0;overflow:hidden}
+#courierMapPanel .courier-map-head{position:relative;z-index:2;flex-wrap:wrap}
+#courierPrimaryMap .leaflet-control-zoom a{width:42px;height:42px;line-height:40px;font-size:22px}
+#courierPrimaryMap .leaflet-control-attribution{font-size:9px}
+#courierPrimaryMap .leaflet-popup-content-wrapper{border-radius:13px}
+#courierPrimaryMap .leaflet-popup-content{font:600 13px/1.7 system-ui;direction:rtl;text-align:right}
+.courier-route-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.courier-route-summary span{min-width:0;line-height:1.6}
+#courierOperations .courier-command{border-radius:18px}
+#courierOperations .courier-command button{min-height:42px}
+#courierOperations .courier-sections .task{border:1px solid #e2ebe5;border-radius:15px;box-shadow:0 5px 16px #123b2c08}
+@media(max-width:760px){
+ #courierPrimaryMap{height:62vh!important;min-height:350px!important;max-height:620px}
+ #courierOperations>.courier-command{position:relative;z-index:3}
+ #courierOperations>#courierMapPanel{width:100%;margin:0}
+ #courierMapPanel .courier-map-head{padding:5px 7px 9px}
+ #courierMapPanel .courier-map-head small{font-size:11px}
+ #courierPrimaryMap .leaflet-control-zoom{margin:10px}
+ #courierPrimaryMap .leaflet-control-zoom a{width:44px;height:44px;line-height:42px}
+ .courier-route-summary{grid-template-columns:1fr 1fr;font-size:12px}
+ #courierOperations .courier-sections{width:100%;min-width:0}
+}
+@media(max-width:360px){.courier-route-summary{grid-template-columns:1fr}}
+</style>
