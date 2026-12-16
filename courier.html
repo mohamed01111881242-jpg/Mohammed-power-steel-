@@ -459,7 +459,7 @@ body{background:radial-gradient(ellipse at 85% 0%,#e8f3ec 0,transparent 35%),#f4
   return new Promise((resolve,reject)=>{
    if(!navigator.geolocation)return reject(new Error('تحديد الموقع غير مدعوم على هذا الجهاز'));
    navigator.geolocation.getCurrentPosition(x=>resolve({lat:x.coords.latitude,lng:x.coords.longitude,accuracy:x.coords.accuracy}),reject,
-    Object.assign({enableHighAccuracy:true,timeout:15000,maximumAge:30000},options||{}));
+    Object.assign({enableHighAccuracy:true,timeout:15000,maximumAge:60000},options||{}));
   });
  }
  async function getRoadRoute(from,to,profile){
@@ -501,16 +501,19 @@ body{background:radial-gradient(ellipse at 85% 0%,#e8f3ec 0,transparent 35%),#f4
    map.on('click',e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);});
   }
   if(valid(opts.from)&&valid(opts.to)){
-   try{
-    const route=await getRoadRoute(opts.from,opts.to,opts.profile||'driving');
+   const routeFrom=opts.from,routeTo=opts.to,routeVersion=++result.routeUpdateVersion;
+   result.routePromise=getRoadRoute(routeFrom,routeTo,opts.profile||'driving').then(route=>{
+    if(maps.get(containerId)!==map||mapResults.get(containerId)!==result||result.routeUpdateVersion!==routeVersion)return null;
     result.route=route;
     result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:6,opacity:.85}}).addTo(map);
     map.fitBounds(result.routeLayer.getBounds().pad(.15));
-   }catch(error){result.routeError=error;}
+    return route;
+   }).catch(error=>{if(result.routeUpdateVersion===routeVersion)result.routeError=error;return null;});
   }else{
    const points=Object.values(result.markers).map(m=>m.getLatLng());
    if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
    else if(points.length===1)map.setView(points[0],15);
+   result.routePromise=Promise.resolve(null);
   }
   maps.set(containerId,map);mapResults.set(containerId,result);setTimeout(()=>{if(map&&el.isConnected&&el.offsetWidth)map.invalidateSize({pan:false});},100);
   return result;
@@ -1139,55 +1142,58 @@ async function updateCourierPrimaryMap(force){
  if(!force&&Date.now()-lastCourierPrimaryMapAt<20000)return;
  lastCourierPrimaryMapAt=Date.now();
  const host=document.getElementById('courierPrimaryRouteInfo');if(!host||!window.MaarefRouting)return;
- let here=null;
+ const mapId='courierPrimaryMap';
  try{
-  here=await MaarefRouting.getCurrentPosition();
+  // Paint the base map first; GPS, database lookups and road routing must never block first render.
+  if(!MaarefRouting.hasMap(mapId)){
+   await MaarefRouting.mountMap(mapId,{center:{lat:30.0444,lng:31.2357},zoom:11,height:'60vh'});
+  }
+  host.innerHTML='<span>🗺️ الخريطة جاهزة</span><span>جارٍ تحديد موقعك وتجهيز بيانات المهمة…</span>';
+  document.getElementById('courierPrimaryMapCaption').textContent='يتم تحميل موقعك والمسار في الخلفية دون تأخير ظهور الخريطة.';
+  const [hereResult]=await Promise.allSettled([MaarefRouting.getCurrentPosition({enableHighAccuracy:false,timeout:9000,maximumAge:60000})]);
+  const here=hereResult.status==='fulfilled'?hereResult.value:null;
+  if(here)MaarefRouting.updateMarker(mapId,'current',here,'موقعك الحالي');
   // Unified dispatch: company couriers and independent couriers share one live map.
   const activeCompany=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const activeFree=freeCourierTasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const active=activeCompany||activeFree;
   const activeSource=activeCompany?'مندوب شركة':'مندوب حر';
   if(!active){
-   await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:15,height:'60vh'});
-   host.innerHTML='<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>';
+   host.innerHTML=here?'<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>':'<span>🗺️ الخريطة جاهزة</span><span>اسمح بتحديد الموقع لعرض مكانك الحالي.</span>';
    const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
-   document.getElementById('courierPrimaryMapCaption').textContent='الخريطة تعرض مكانك الحالي مباشرة.';
+   document.getElementById('courierPrimaryMapCaption').textContent='الخريطة تعرض موقعك الحالي عند السماح بتحديد الموقع.';
    courierPrimaryMapReady=true;return;
   }
   const routeRequestId=active.delivery_request_id||active.request_id;
   if(!routeRequestId)throw new Error('رقم طلب التوصيل غير متاح لهذه المهمة');
-  // Company and independent assignments use separate permission-checked route RPCs.
   const routeRpc=activeCompany?'get_courier_delivery_route':'get_platform_courier_route';
   const {data,error}=await db.rpc(routeRpc,{p_delivery_request_id:routeRequestId});
   if(error||!data?.length)throw new Error(error?.message||'بيانات موقع الطلب لم تصل بعد');
-  const r=data[0];
-  if(r.pickup_latitude==null||r.pickup_longitude==null)throw new Error('إحداثيات نقطة الاستلام غير مكتملة');
-  const customerVisible=!!r.destination_visible&&r.dropoff_latitude!=null&&r.dropoff_longitude!=null;
-  const target=customerVisible?{lat:Number(r.dropoff_latitude),lng:Number(r.dropoff_longitude)}:{lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
-  const pickup={lat:Number(r.pickup_latitude),lng:Number(r.pickup_longitude)};
-  const result=await MaarefRouting.mountMap('courierPrimaryMap',{
-   current:here,pickup,dropoff:customerVisible?target:null,from:here,to:target,zoom:14,height:'60vh'
-  });
-  const distance=result?.route?result.route.distanceKm.toFixed(1)+' كم':'غير متاح';
-  const eta=result?.route?Math.max(1,Math.ceil(result.route.durationMinutes))+' دقيقة':'غير متاح';
+  const row=data[0];
+  if(row.pickup_latitude==null||row.pickup_longitude==null)throw new Error('إحداثيات نقطة الاستلام غير مكتملة');
+  const customerVisible=!!row.destination_visible&&row.dropoff_latitude!=null&&row.dropoff_longitude!=null;
+  const target=customerVisible?{lat:Number(row.dropoff_latitude),lng:Number(row.dropoff_longitude)}:{lat:Number(row.pickup_latitude),lng:Number(row.pickup_longitude)};
+  const pickup={lat:Number(row.pickup_latitude),lng:Number(row.pickup_longitude)};
+  MaarefRouting.updateMarker(mapId,'pickup',pickup,'نقطة الاستلام');
+  if(customerVisible)MaarefRouting.updateMarker(mapId,'dropoff',target,'نقطة التسليم');
+  const route=here?await MaarefRouting.updateRoute(mapId,here,target):null;
+  const distance=route?route.distanceKm.toFixed(1)+' كم':'غير متاح';
+  const eta=route?Math.max(1,Math.ceil(route.durationMinutes))+' دقيقة':'غير متاح';
   const stage=customerVisible?'العميل':'نقطة الاستلام';
-  host.innerHTML='<span>📍 موقعك محدد</span><span>🎯 '+stage+'</span><span>🚴 '+activeSource+'</span><span>↔ '+distance+'</span><span>⏱ '+eta+'</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(target,here))+'">ابدأ الملاحة</a>';
+  host.innerHTML='<span>📍 '+(here?'موقعك محدد':'في انتظار إذن الموقع')+'</span><span>🎯 '+stage+'</span><span>🚴 '+activeSource+'</span><span>↔ '+distance+'</span><span>⏱ '+eta+'</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(target,here))+'">ابدأ الملاحة</a>';
   const stepsHost=document.getElementById('courierRouteSteps');
   if(stepsHost){
-   const steps=(result?.route?.steps||[]).filter(x=>x?.name||x?.maneuver?.type).slice(0,6);
-   const maneuverLabels={depart:'ابدأ',arrive:'وصلت',turn:'انعطف',new:'واصل',merge:'اندماج',roundabout:'دوار',fork:'تفرع','end of road':'نهاية الطريق'};
-   stepsHost.innerHTML=steps.length?'<strong>تعليمات الطريق</strong><ol>'+steps.map(x=>'<li>'+esc(maneuverLabels[x.maneuver?.type]||x.maneuver?.type||'واصل')+(x.maneuver?.modifier?' '+esc(x.maneuver.modifier):'')+(x.name?' — '+esc(x.name):'')+' <small>('+Math.round(Number(x.distance||0))+' م)</small></li>').join('')+'</ol>':'<span class="muted">افتح الملاحة للحصول على تعليمات الطريق التفصيلية.</span>';
+   const steps=(route?.steps||[]).filter(x=>x?.name||x?.maneuver?.type).slice(0,6);
+   const labels={depart:'ابدأ',arrive:'وصلت',turn:'انعطف',new:'واصل',merge:'اندماج',roundabout:'دوار',fork:'تفرع','end of road':'نهاية الطريق'};
+   stepsHost.innerHTML=steps.length?'<strong>تعليمات الطريق</strong><ol>'+steps.map(x=>'<li>'+esc(labels[x.maneuver?.type]||x.maneuver?.type||'واصل')+(x.maneuver?.modifier?' '+esc(x.maneuver.modifier):'')+(x.name?' — '+esc(x.name):'')+' <small>('+Math.round(Number(x.distance||0))+' م)</small></li>').join('')+'</ol>':'<span class="muted">افتح الملاحة للحصول على تعليمات الطريق التفصيلية.</span>';
   }
   document.getElementById('courierPrimaryMapCaption').textContent=activeSource+' — '+(customerVisible?'موقعك وموقع العميل والمسار على الخريطة.':'موقعك ونقطة الاستلام؛ يظهر موقع العميل بعد استلام الطلب.');
   courierPrimaryMapReady=true;
  }catch(e){
   const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
-  // Always render a real map even when the user has not granted GPS permission yet.
-  try{
-   await MaarefRouting.mountMap('courierPrimaryMap',{current:here||null,center:here||{lat:30.0444,lng:31.2357},zoom:here?15:11,height:'60vh'});
-  }catch(mapError){console.warn('Courier base map unavailable',mapError);}
-  host.innerHTML=here?'<span>📍 موقعك محدد</span><span>تعذر تحميل بيانات المهمة: '+esc(e.message)+'</span>':'<span>🗺️ الخريطة جاهزة — القاهرة الكبرى</span><span>فعّل إذن الموقع من زر «موقعي الآن» لتحديد مكانك والمسارات.</span>';
-  document.getElementById('courierPrimaryMapCaption').textContent=here?'تعذر تحميل مسار المهمة؛ نعرض موقعك الحالي دون بيانات قديمة.':'الخريطة لا تحتاج إذن الموقع لعرضها. اسمح بالموقع لتظهر نقطة مندوبك والمسار.';
+  host.innerHTML='<span>🗺️ الخريطة ظاهرة</span><span>تعذر تحديث بيانات المهمة: '+esc(e.message)+'</span>';
+  document.getElementById('courierPrimaryMapCaption').textContent='تعذر تحديث المسار؛ الخريطة الأساسية تظل ظاهرة ويمكن إعادة المحاولة.';
+  console.warn('Courier primary map update failed',e);
  }
 }
 // Menu toggle is registered once in the navigation controller below.
