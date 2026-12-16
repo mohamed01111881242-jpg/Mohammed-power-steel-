@@ -1849,3 +1849,21 @@ links.forEach(a=>{
 window.addEventListener('hashchange',setActive);setActive();
 })();
 </script>
+
+
+<style id="maaref-customer-map-polish-v7">
+/* Delivery map: clear touch targets, readable route and responsive height */
+#deliveryMapPreview{height:clamp(300px,48vh,470px)!important;min-height:300px;touch-action:pan-x pan-y}
+#deliveryMapPreview .leaflet-control-zoom a{width:42px;height:42px;line-height:40px;font-size:22px}
+#deliveryMapPreview .leaflet-control-attribution{font-size:9px}
+#deliveryMapPreview .leaflet-popup-content-wrapper{border-radius:13px}
+#deliveryMapPreview .leaflet-popup-content{font:600 13px/1.7 system-ui;direction:rtl;text-align:right}
+#deliverySelectPickupPoint,#deliverySelectDropoffPoint,#deliveryUseLocation{min-height:46px;border-radius:12px;padding:10px 13px;font-weight:800}
+#deliveryMapStatus{min-height:42px;display:flex;align-items:center}
+@media(max-width:760px){
+ #deliveryMapPreview{height:42vh!important;min-height:290px;max-height:430px}
+ #deliverySelectPickupPoint,#deliverySelectDropoffPoint,#deliveryUseLocation{flex:1 1 145px}
+ #deliveryMapPreview .leaflet-control-zoom{margin:9px}
+ #deliveryMapPreview .leaflet-control-zoom a{width:44px;height:44px;line-height:42px}
+}
+</style>
