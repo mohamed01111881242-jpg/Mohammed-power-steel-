@@ -7,10 +7,6 @@ on:
       - architecture/courier-admin-organization
     paths:
       - .github/workflows/deploy-pr19-courier-preview.yml
-  pull_request:
-    types: [opened, synchronize, reopened]
-    branches:
-      - main
 
 permissions:
   contents: read
@@ -61,8 +57,6 @@ jobs:
       - name: Deploy preview while preserving production root
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-
       - name: Publish preview link
         run: |
           echo "### PR19 courier preview" >> "$GITHUB_STEP_SUMMARY"
