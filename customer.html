@@ -734,7 +734,7 @@ async function updateDeliveryMap(){
  const hasPickup=isParcel&&(window.MaarefRouting?.isValidPoint(pickup)||false);
  const hasDropoff=window.MaarefRouting?.isValidPoint(dropoff)||false;
  if(!hasPickup&&!hasDropoff)return;
- const status=$('#deliveryMapStatus');status.textContent='جارٍ تحديث نقاط الخريطة وحساب الطريق...';
+ const status=$('#deliveryMapStatus');status.textContent='تم تحديث نقاط الخريطة؛ جارٍ حساب الطريق في الخلفية...';
  try{
   let result=null;
   if(MaarefRouting.hasMap?.('deliveryMapPreview')){
