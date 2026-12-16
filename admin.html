@@ -2744,6 +2744,45 @@ button,a,input,select,textarea{outline-offset:3px}
 .main input:focus,.main select:focus,.main textarea:focus{border-color:#58a77b!important;box-shadow:0 0 0 3px #176b4a18!important}
 @media(max-width:760px){.main table{display:block;overflow-x:auto;white-space:nowrap}.main td,.main th{padding:10px}.main .section-head{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.main .card,.main button{transition:none!important}}
+
+/* MAAREF TALABAT-STYLE ADMIN SHELL v1 — presentation layer; preserve page IDs and actions */
+:root{--admin-radius:18px;--admin-shadow:0 8px 28px rgba(16,47,36,.07)}
+body{background:#f3f6f4}
+.app{grid-template-columns:252px minmax(0,1fr)}
+.side{z-index:60;box-shadow:8px 0 32px rgba(16,37,31,.11);border-left:1px solid rgba(255,255,255,.07)}
+.brand{font-size:21px;letter-spacing:-.3px}
+.admin-primary-nav{gap:8px}
+.admin-primary-nav button{min-height:46px;border-radius:13px;font-size:13px}
+.main{min-width:0}
+.top{position:sticky;top:0;z-index:55;min-height:66px;padding:12px clamp(16px,2vw,30px);backdrop-filter:blur(14px);background:rgba(255,255,255,.94);box-shadow:0 5px 18px rgba(16,47,36,.045)}
+.workspace-subnav{position:sticky;top:66px;z-index:50;background:rgba(247,250,248,.96);backdrop-filter:blur(12px);box-shadow:0 4px 14px rgba(16,47,36,.035)}
+.wrap{max-width:1600px;padding:clamp(14px,2vw,28px)}
+.page.active{animation:adminPageEnter .2s ease-out}
+@keyframes adminPageEnter{from{opacity:.7;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page .card,.page .stat,.page .item,.page .metric{border-radius:var(--admin-radius);box-shadow:var(--admin-shadow)}
+.page .welcome,.page .exec-hero{border-radius:22px}
+.page button,.page input,.page select,.page textarea{min-height:42px;border-radius:11px}
+.page .section-head{gap:10px}
+#cloudAuthCard{max-width:720px;margin:clamp(18px,6vh,56px) auto;padding:clamp(18px,3vw,28px);border-radius:22px;box-shadow:0 16px 44px rgba(16,47,36,.08)}
+#homeLiveRestaurantDeliveryControl{border-width:1px!important;border-radius:20px!important;box-shadow:var(--admin-shadow)!important}
+@media(max-width:850px){
+ .app{display:block;min-height:100vh;padding-bottom:78px}
+ .side{position:fixed;top:auto;right:0;bottom:0;left:0;height:auto;min-height:0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(16,37,31,.16);border:1px solid rgba(255,255,255,.08);border-bottom:0}
+ .brand,.side-note{display:none}
+ .admin-primary-nav{display:flex!important;gap:5px;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+ .admin-primary-nav::-webkit-scrollbar{display:none}
+ .admin-primary-nav button{flex:1 0 0;min-width:0;min-height:54px;padding:6px 3px;text-align:center!important;font-size:10px;line-height:1.35;border-radius:11px;white-space:normal}
+ .top{top:0;min-height:58px;padding:10px 13px}
+ .workspace-subnav{top:58px;padding:9px 10px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ .workspace-subnav::-webkit-scrollbar{display:none}
+ .subnav-group{flex:0 0 auto;flex-wrap:nowrap}
+ .subnav-group button,.subnav-group a{white-space:nowrap;min-height:38px}
+ .wrap{padding:12px 10px 22px}
+ #cloudAuthCard{margin:18px 4px;padding:18px}
+ .page .welcome,.page .exec-hero{padding:18px;border-radius:17px}
+}
+@media(prefers-reduced-motion:reduce){.page.active{animation:none}.app *{scroll-behavior:auto!important;transition:none!important}}
+
 </style>
 
 <script id="MAAREF_OWNER_STARTUP_ROUTE_FIX">
