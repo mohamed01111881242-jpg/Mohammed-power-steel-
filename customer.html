@@ -748,6 +748,8 @@ async function updateDeliveryMap(){
     editable:'dropoff',zoom:13,
     onPointChange:p=>{$('#deliveryLatitude').value=p.lat.toFixed(6);$('#deliveryLongitude').value=p.lng.toFixed(6);updateDeliveryMap();}
    });
+   // Keep the map visible while the road service calculates in the background.
+   if(result?.routePromise)await result.routePromise;
   }
   if(result?.route)status.textContent='المسافة على الطريق: '+result.route.distanceKm.toFixed(1)+' كم · الوقت المتوقع: '+Math.ceil(result.route.durationMinutes)+' دقيقة.';
   else status.textContent=hasPickup?(hasDropoff?'تم تحديد النقطتين. تعذر حساب الطريق الآن.':'تم تحديد نقطة الاستلام. حدّد نقطة التسليم.'):'تم تحديد نقطة التسليم. حدّد نقطة الاستلام لعرض المسار.';
