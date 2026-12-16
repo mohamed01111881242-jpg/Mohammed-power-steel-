@@ -1812,6 +1812,33 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  .customer-content .hero-actions a{border-radius:11px!important;padding:8px 10px!important;background:#ffffff18!important}
 }
 </style>
+<style id="maaref-modern-customer">
+:root{--brand:#176b4a;--brand-deep:#103d2c;--brand-soft:#e8f4ed;--accent:#d6a84f;--page:#f3f6f4;--surface:#fff;--ink:#17251f;--muted:#718078;--stroke:#e4ebe6;--shadow:0 12px 34px rgba(19,52,37,.08)}
+html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 85% 0%,#e4f2e9 0,transparent 34%),var(--page);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink);line-height:1.65}
+.header{background:linear-gradient(115deg,#0d3023,#176b4a 72%,#23845c);padding:13px 0;box-shadow:0 8px 24px #123b2c20;position:relative;z-index:30}
+.header .brand{font-size:clamp(20px,2vw,25px);letter-spacing:-.5px}.header .brand small{font-size:12px;color:#d8eee1}
+.customer-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start;padding-top:24px;padding-bottom:50px;max-width:1440px}
+.customer-sidebar{position:sticky;top:16px;background:#fff;border:1px solid var(--stroke);border-radius:22px;padding:16px;box-shadow:var(--shadow)}
+.customer-sidebar>strong{display:block;font-size:15px;padding:4px 8px 13px;color:var(--brand-deep)}
+.customer-nav-group{border:1px solid #edf1ee;border-radius:14px;margin:8px 0;padding:9px 11px;background:#fbfcfb}
+.customer-nav-group summary{font-weight:800;cursor:pointer;color:#26382e}
+.customer-nav-group a{display:block;text-decoration:none;color:#5d6d63;padding:8px 10px;border-radius:10px;font-size:13px}
+.customer-nav-group a:hover{background:var(--brand-soft);color:var(--brand)}
+.customer-content{min-width:0}
+.customer-content section,.customer-content .section,.customer-content .card,.customer-fold{border-radius:20px}
+.customer-content .card,.customer-content .section{background:#fff;border:1px solid var(--stroke);box-shadow:0 7px 22px #163b2808;padding:clamp(15px,2vw,22px)}
+.customer-content h1,.customer-content h2,.customer-content h3{letter-spacing:-.35px;line-height:1.35}
+.customer-content h2{font-size:clamp(20px,2vw,27px)}
+.customer-content button,.customer-session-tools button{border-radius:13px;min-height:44px;box-shadow:0 5px 13px #176b4a20;transition:transform .18s,box-shadow .18s}
+.customer-content button:hover,.customer-session-tools button:hover{transform:translateY(-1px);box-shadow:0 8px 18px #176b4a2b}
+.customer-content input,.customer-content select,.customer-content textarea{border:1px solid #dce7df!important;border-radius:13px!important;min-height:45px;padding:10px 13px!important;background:#fff}
+.customer-content .cards,.customer-content .grid,.customer-content .discovery-grid{gap:14px}
+.customer-content .card:hover{border-color:#c8dfd0;box-shadow:0 12px 28px #163b2810}
+.customer-content a{transition:color .18s,background .18s}
+.customer-menu-toggle{border-radius:12px;background:#ffffff1b;border:1px solid #ffffff38}
+@media(max-width:900px){.customer-layout{grid-template-columns:1fr;gap:14px;padding-top:14px}.customer-sidebar{position:relative;top:auto;z-index:20}.customer-content{min-width:0}}
+@media(max-width:600px){.wrap{width:min(100% - 22px,1440px)}.header{padding:10px 0}.customer-content .card,.customer-content .section{border-radius:16px}.customer-sidebar{border-radius:17px;padding:12px}}
+</style>
 </body></html>
 <style id="maaref-customer-mobile-navigation-v2">
 @media(max-width:760px){
