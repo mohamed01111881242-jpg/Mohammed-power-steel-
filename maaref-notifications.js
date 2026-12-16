@@ -132,8 +132,10 @@ async function enablePush(){
   const json=sub.toJSON();
   const {error:saveError}=await client.from('maaref_push_subscriptions').upsert({user_id:uid,endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth_secret:json.keys?.auth,user_agent:navigator.userAgent},{onConflict:'user_id,endpoint'});
   if(saveError)throw saveError;
+  const {error:preferenceError}=await client.from('maaref_notification_preferences').upsert({user_id:uid,push_enabled:true,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(preferenceError)throw preferenceError;
   pushSubscriptionAvailable=true;prefs={...prefs,push_enabled:true};
-  $('mn-push').checked=true;$('mn-status').textContent='تم تفعيل اشتراك هذا الجهاز في إشعارات الهاتف.';
+  $('mn-push').checked=true;$('mn-status').textContent='تم تفعيل إشعارات الهاتف لهذا الحساب والجهاز. ستصل التنبيهات المدعومة عند ورود أحداث جديدة.';
  }catch(e){
   $('mn-push').checked=previousPushEnabled;
   $('mn-status').textContent='تعذر التفعيل: '+(e?.message||String(e));
@@ -156,11 +158,11 @@ async function savePrefs(){
  if(error){$('mn-status').textContent='تعذر حفظ الإعدادات: '+error.message;return;}
  prefs={...prefs,...next};localStorage.setItem('maaref_notification_sound',$('mn-sound').checked?'1':'0');
  if(!next.push_enabled){
-  const {data:subs}=await client.from('maaref_push_subscriptions').select('endpoint').eq('user_id',uid);
-  for(const x of subs||[]){try{const reg=await navigator.serviceWorker.getRegistration('./');const sub=await reg?.pushManager.getSubscription();if(sub?.endpoint===x.endpoint)await sub.unsubscribe();}catch(_){}}
-  await client.from('maaref_push_subscriptions').delete().eq('user_id',uid);
+  // Keep device registrations so the account can re-enable push without subscribing again.
+  // The server-side preference disables delivery for all devices until the user turns it back on.
+  prefs={...prefs,push_enabled:false};
  }
- $('mn-status').textContent='تم حفظ إعداداتك. واتساب يظل معطلاً فعليًا حتى اكتمال ربط Meta واعتماد قالب الرسالة.';
+ $('mn-status').textContent='تم حفظ إعداداتك. إعداد إشعارات الهاتف يطبق على الحساب، ويمكن إعادة تفعيله من أي جهاز مسجل. واتساب يظل معطلاً فعليًا حتى اكتمال ربط Meta واعتماد قالب الرسالة.';
 }
 async function markRead(id){
  await client.rpc('mark_maaref_notification_read',{p_notification_id:id});
