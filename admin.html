@@ -1133,7 +1133,7 @@ async function refreshCloudSession(){
  const {data:adminAccess,error:adminError}=await cloud.rpc('get_platform_subscription_dashboard');
  if(adminError||!adminAccess){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('تم تسجيل الدخول، لكن هذا الحساب غير معتمد كمالك للمنصة. استخدم حساب مالك المنصة المعتمد.',true);return;}
  gate?.classList.add('hidden');$('#adminPassword').value='';
- $('#cloudOrgBox').classList.remove('hidden');authStatus('تم التحقق من صلاحية مالك المنصة بنجاح.');
+ $('#cloudOrgBox').classList.add('hidden');authStatus('تم التحقق من صلاحية مالك المنصة بنجاح.');
  await loadSubscriptionWorkspace();await loadWorkspaceData();await loadOwnerOrganizationControls();
  await Promise.all([loadExecutiveDashboard(),loadFinanceDashboard(),loadPlatformSubscriptionDashboard(),loadPlatformDeliveryPricing(),loadLiveOperationsMonitor(),loadPlatformFeatureControls().catch(error=>console.warn('Feature controls load:',error))]);
 }
