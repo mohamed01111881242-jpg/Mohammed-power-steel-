@@ -133,17 +133,17 @@ begin
       l.id as line_id,
       l.driver_id,
       s.route_id,
-      d::date as service_date,
-      (d::date + s.departure_time) at time zone 'Africa/Cairo' as departure_at
+      dates.service_day::date as service_date,
+      (dates.service_day::date + s.departure_time) at time zone 'Africa/Cairo' as departure_at
     from public.bus_commute_direction_schedules s
     join public.bus_commute_lines l on l.id = s.commute_line_id
-    cross join generate_series(p_from_date, p_from_date + p_days_ahead - 1, interval '1 day') d
+    cross join generate_series(p_from_date, p_from_date + p_days_ahead - 1, interval '1 day') as dates(service_day)
     where l.driver_id = v_uid
       and l.status = 'active'
       and s.is_enabled
-      and extract(dow from d)::smallint = any(l.weekdays)
-      and d::date >= l.starts_on
-      and (l.ends_on is null or d::date <= l.ends_on)
+      and extract(dow from dates.service_day)::smallint = any(l.weekdays)
+      and dates.service_day::date >= l.starts_on
+      and (l.ends_on is null or dates.service_day::date <= l.ends_on)
       and exists (
         select 1 from public.bus_driver_profiles p
         where p.user_id = l.driver_id
