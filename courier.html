@@ -834,7 +834,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
     if(index>=LEAFLET_JS.length){fail();return;}
     const script=document.createElement('script');
     script.src=LEAFLET_JS[index++];script.async=true;script.dataset.maarefLeaflet='1';
-    const timeout=setTimeout(()=>{script.remove();tryNext();},12000);
+    const timeout=setTimeout(()=>{script.remove();tryNext();},5000);
     script.onload=()=>{clearTimeout(timeout);if(window.L){settled=true;script.dataset.maarefLoaded='1';resolve(window.L);}else{script.remove();tryNext();}};
     script.onerror=()=>{clearTimeout(timeout);script.remove();tryNext();};
     document.head.appendChild(script);
@@ -885,7 +885,7 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   let tileSourceIndex=0,tileErrors=0,activeTiles=null;
   const attachTileSource=()=>{
    const source=tileSources[tileSourceIndex];if(!source)return;
-   activeTiles=L.tileLayer(source.url,source.options).addTo(map);tileErrors=0;
+   activeTiles=L.tileLayer(source.url,Object.assign({updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1},source.options)).addTo(map);tileErrors=0;
    activeTiles.on('tileerror',()=>{
     tileErrors++;
     if(tileErrors>=4&&tileSourceIndex<tileSources.length-1){
@@ -928,14 +928,30 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   if(opts.editable==='pickup'||opts.editable==='dropoff'){
    map.on('click',e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);});
   }
+  // Show map and stops immediately; route requests run in the background.
   const routeSpecs=Array.isArray(opts.routes)&&opts.routes.length?opts.routes:(valid(opts.from)&&valid(opts.to)?[{from:opts.from,to:opts.to,color:'#176b4a'}]:[]);
+  result.routes=[];result.routeLayers=[];
   if(routeSpecs.length){
-   result.routes=[];result.routeLayers=[];
-   for(let i=0;i<routeSpecs.length;i++){
-    const spec=routeSpecs[i];if(!valid(spec.from)||!valid(spec.to))continue;
+   Promise.all(routeSpecs.filter(spec=>valid(spec.from)&&valid(spec.to)).map(async(spec,i)=>{
     try{
      const route=await getRoadRoute(spec.from,spec.to,opts.profile||'driving');
-     if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map)return result;
+     if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map||!el.isConnected)return null;
+     const layer=L.geoJSON(route.geometry,{style:{color:spec.color||(i===0?'#176b4a':'#d28a18'),weight:5,opacity:.84,dashArray:i===1?'9 7':null}}).addTo(map);
+     result.routes[i]=route;result.routeLayers[i]=layer;result.route=result.route||route;result.routeLayer=result.routeLayer||layer;
+     if(typeof opts.onRoute==='function')opts.onRoute(route,result,i);
+     return route;
+    }catch(error){result.routeError=error;if(typeof opts.onRouteError==='function')opts.onRouteError(error,result,i);return null;}
+   })).then(()=>{
+    if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map)return;
+    const layers=[...result.routeLayers.filter(Boolean),...Object.values(result.markers)];
+    if(layers.length>1)map.fitBounds(L.featureGroup(layers).getBounds().pad(.16));
+   });
+  }else{
+   const points=Object.values(result.markers).map(m=>m.getLatLng());
+   if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
+   else if(points.length===1)map.setView(points[0],opts.zoom||15);
+  }
+  if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map)return result;
      result.routes.push(route);if(!result.route)result.route=route;
      const layer=L.geoJSON(route.geometry,{style:{color:spec.color||(i===0?'#176b4a':'#d28a18'),weight:6,opacity:.88,dashArray:i===1?'9 7':null}}).addTo(map);
      result.routeLayers.push(layer);if(!result.routeLayer)result.routeLayer=layer;
@@ -1714,27 +1730,23 @@ async function updateCourierPrimaryMap(force){
   const dropoff=customerVisible?{lat:Number(r.dropoff_latitude),lng:Number(r.dropoff_longitude)}:null;
   const pickedUp=['picked_up','heading_to_customer'].includes(active.assignment_status);
   const destination=pickedUp&&dropoff?dropoff:pickup;
-  const routeLegs=[];
-  if(pickedUp&&dropoff)routeLegs.push({from:here,to:dropoff,color:'#d28a18'});
-  else{
-   routeLegs.push({from:here,to:pickup,color:'#16834b'});
-   if(dropoff)routeLegs.push({from:pickup,to:dropoff,color:'#d28a18'});
-  }
-  const result=await MaarefRouting.mountMap('courierPrimaryMap',{
-   current:here,pickup,dropoff,routes:routeLegs,zoom:14,height:'60vh'
-  });
-  const pickupDistance=result?.routes?.[0]&&!pickedUp?result.routes[0].distanceKm.toFixed(1)+' كم':'—';
-  const dropRoute=!pickedUp?result?.routes?.[1]:result?.routes?.[0];
-  const dropDistance=dropRoute?dropRoute.distanceKm.toFixed(1)+' كم':'غير متاح';
-  const dropEta=dropRoute?Math.max(1,Math.ceil(dropRoute.durationMinutes))+' دقيقة':'غير متاح';
+  // Calculate only the next stop now; the following leg is recalculated after pickup.
   const stage=pickedUp?'في طريق التسليم':'في طريق الاستلام';
-  host.innerHTML='<span>🚴 موقع المندوب الحالي</span><span>🟢 الاستلام: محدد على الخريطة</span>'+(dropoff?'<span>🟠 التسليم: محدد على الخريطة</span>':'<span>🔒 عنوان العميل يظهر بعد تأكيد الاستلام</span>')+'<span>📍 '+stage+'</span><span>🚴 '+activeSource+'</span>'+(pickedUp?'<span>↔ '+dropDistance+'</span><span>⏱ '+dropEta+'</span>':'<span>↔ للاستلام '+pickupDistance+'</span><span>↔ للتسليم '+dropDistance+'</span><span>⏱ '+dropEta+'</span>')+'<a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(destination,here))+'">ابدأ الملاحة إلى '+(pickedUp?'العميل':'نقطة الاستلام')+'</a>';
-  const stepsHost=document.getElementById('courierRouteSteps');
-  if(stepsHost){
-   const steps=(result?.route?.steps||[]).filter(x=>x?.name||x?.maneuver?.type).slice(0,6);
-   const maneuverLabels={depart:'ابدأ',arrive:'وصلت',turn:'انعطف',new:'واصل',merge:'اندماج',roundabout:'دوار',fork:'تفرع','end of road':'نهاية الطريق'};
-   stepsHost.innerHTML=steps.length?'<strong>تعليمات الطريق</strong><ol>'+steps.map(x=>'<li>'+esc(maneuverLabels[x.maneuver?.type]||x.maneuver?.type||'واصل')+(x.maneuver?.modifier?' '+esc(x.maneuver.modifier):'')+(x.name?' — '+esc(x.name):'')+' <small>('+Math.round(Number(x.distance||0))+' م)</small></li>').join('')+'</ol>':'<span class="muted">افتح الملاحة للحصول على تعليمات الطريق التفصيلية.</span>';
-  }
+  host.innerHTML='<span>🚴 موقع المندوب الحالي</span><span>🟢 الاستلام: محدد على الخريطة</span>'+(dropoff?'<span>🟠 التسليم: محدد على الخريطة</span>':'<span>🔒 عنوان العميل يظهر بعد تأكيد الاستلام</span>')+'<span>📍 '+stage+'</span><span>🚴 '+activeSource+'</span><span>⏳ جارٍ حساب المسافة والوقت في الخلفية...</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(destination,here))+'">ابدأ الملاحة إلى '+(pickedUp?'العميل':'نقطة الاستلام')+'</a>';
+  const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
+  await MaarefRouting.mountMap('courierPrimaryMap',{
+   current:here,pickup,dropoff,from:here,to:destination,zoom:14,height:'60vh',
+   onRoute:(route)=>{
+    if(!host.isConnected)return;
+    host.innerHTML='<span>🚴 موقع المندوب الحالي</span><span>🟢 الاستلام: محدد على الخريطة</span>'+(dropoff?'<span>🟠 التسليم: محدد على الخريطة</span>':'<span>🔒 عنوان العميل يظهر بعد تأكيد الاستلام</span>')+'<span>📍 '+stage+'</span><span>🚴 '+activeSource+'</span><span>↔ '+route.distanceKm.toFixed(1)+' كم</span><span>⏱ '+Math.max(1,Math.ceil(route.durationMinutes))+' دقيقة</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(destination,here))+'">ابدأ الملاحة إلى '+(pickedUp?'العميل':'نقطة الاستلام')+'</a>';
+    if(stepsHost){
+     const steps=(route.steps||[]).filter(x=>x?.name||x?.maneuver?.type).slice(0,6);
+     const labels={depart:'ابدأ',arrive:'وصلت',turn:'انعطف',new:'واصل',merge:'اندماج',roundabout:'دوار',fork:'تفرع','end of road':'نهاية الطريق'};
+     stepsHost.innerHTML=steps.length?'<strong>تعليمات الطريق</strong><ol>'+steps.map(x=>'<li>'+esc(labels[x.maneuver?.type]||x.maneuver?.type||'واصل')+(x.maneuver?.modifier?' '+esc(x.maneuver.modifier):'')+(x.name?' — '+esc(x.name):'')+' <small>('+Math.round(Number(x.distance||0))+' م)</small></li>').join('')+'</ol>':'<span class="muted">افتح الملاحة للحصول على تعليمات الطريق التفصيلية.</span>';
+    }
+   },
+   onRouteError:()=>{if(host.isConnected)host.innerHTML+='<span>تعذر حساب المسافة الآن؛ استخدم الملاحة الخارجية.</span>';}
+  });
   document.getElementById('courierPrimaryMapCaption').textContent='خريطة المهمة المباشرة: علامة المندوب المتحركة + نقطة الاستلام الخضراء + نقطة التسليم الذهبية. '+(pickedUp?'المسار الحالي من موقعك إلى العميل.':customerVisible?'المساران من موقعك للاستلام ثم إلى التسليم.':'يظهر عنوان العميل بعد تأكيد الاستلام.')+' · '+activeSource;
   courierPrimaryMapReady=true;
  }catch(e){
