@@ -450,8 +450,8 @@ img{max-width:100%}
 #sectorButtons [data-sector="company"],#sectorButtons [data-sector="workshop"],#sectorButtons [data-sector="professional"],#sectorButtons [data-sector="supplier"],#sectorButtons [data-sector="factory"],#sectorButtons [data-sector="contractor"]{background:#fff;color:#171717;border:1px solid #222;box-shadow:inset 0 0 0 1px #f0f0f0}
 #sectorButtons [data-sector="company"] strong,#sectorButtons [data-sector="workshop"] strong,#sectorButtons [data-sector="professional"] strong,#sectorButtons [data-sector="supplier"] strong,#sectorButtons [data-sector="factory"] strong,#sectorButtons [data-sector="contractor"] strong{color:#111}
 #sectorButtons [data-sector="company"]>span,#sectorButtons [data-sector="workshop"]>span,#sectorButtons [data-sector="professional"]>span,#sectorButtons [data-sector="supplier"]>span,#sectorButtons [data-sector="factory"]>span,#sectorButtons [data-sector="contractor"]>span{filter:grayscale(1)}
-#sectorButtons [data-sector="delivery_company"]{background:#eff6ff;color:#174a82;border:1px solid #9dc4ef}
-#sectorButtons [data-sector="delivery_company"] strong{color:#174a82}
+#sectorButtons [data-sector="delivery_company"],#sectorButtons [data-sector="delivery"]{background:#eff6ff;color:#174a82;border:1px solid #9dc4ef}
+#sectorButtons [data-sector="delivery_company"] strong,#sectorButtons [data-sector="delivery"] strong{color:#174a82}
 #sectorButtons [data-sector="restaurant"]{background:#fff5d6;color:#a51f1f;border:1px solid #efc94b}
 #sectorButtons [data-sector="restaurant"] strong{color:#b51e1e}
 </style>
@@ -812,7 +812,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">معارف • خدمات التشغيل اليومية</span><h1>أكلك ومشاويرك،<br><em>في مكان واحد.</em></h1><p>اطلب من المطاعم، تابع مندوبك لحظة بلحظة، أو احجز مقعدك في الباص بسهولة.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز رحلة باص <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section>
 <section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid" id="sectorButtons" aria-label="الخدمات المتاحة حاليًا">
 <a class="sector" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>المطاعم والوجبات</strong><small class="muted">اختار مطعمك واطلب وجبتك</small></a>
-<a class="sector" href="./customer.html?section=delivery_company" data-sector="delivery_company"><span>🚚</span><strong>مندوب معارف</strong><small class="muted">مندوب حر أو توصيل مؤقت حسب احتياجك</small></a>
+<a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🚚</span><strong>مندوب معارف</strong><small class="muted">مندوب حر أو توصيل مؤقت حسب احتياجك</small></a>
 <a class="sector" href="./bus.html"><span>🚌</span><strong>الباص وحجز المقاعد</strong><small class="muted">الرحلات والمحطات والمقاعد المتاحة</small></a>
 </div></section>
 <div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="./bus.html">🚌 حجز الباص<span>اختار خطك ومقعدك</span></a><a href="./customer.html?section=delivery_company">🚚 التوصيل<span>تابع طلبك مع المندوب</span></a></div><div id="platformAdHomeList" class="cards" aria-label="إعلانات معارف"></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="platformAdMarketplaceList" class="cards" aria-label="إعلانات السوق"></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
@@ -980,14 +980,16 @@ const customerSectionParam=new URLSearchParams(location.search).get('section');l
 // This keeps one source of truth for the data and avoids duplicate IDs or duplicate queries.
 (function initCustomerSectorPage(){
  const key=customerSectionParam;
- if(!key || !['all','professional','workshop','company','restaurant','delivery_company','supplier','factory','contractor'].includes(key))return;
+ if(!key || !['all','professional','workshop','company','restaurant','delivery','delivery_company','supplier','factory','contractor'].includes(key))return;
  const config={
   all:['كل الخدمات','استكشف الأنشطة والخدمات المتاحة على منصة معارف.'],
   professional:['الصنايعية والمهنيون','اعثر على المهني المناسب واطلب عرض سعر مباشر.'],
   workshop:['الورش','تصفح الورش المسجلة وخدماتها في منطقتك.'],
   company:['الشركات','اكتشف الشركات المسجلة وتواصل معها أو اطلب عرضًا.'],
   restaurant:['المطاعم والوجبات','تصفح المطاعم والأصناف المتاحة، واختر وجبتك قبل إرسال الطلب.'],
+  delivery:['مندوب معارف','اطلب مندوبًا حرًا لتوصيل طردك، وحدد الاستلام والتسليم من نفس الصفحة.'],
   delivery_company:['شركات التوصيل','اعثر على شركات التوصيل المتاحة وتغطية خدماتها.'],
+
   supplier:['موردو الخامات','تصفح الموردين المسجلين واطلب احتياجاتك.'],
   factory:['المصانع','اكتشف المصانع المسجلة ومنتجاتها وخدماتها.'],
   contractor:['المقاولون','اعثر على المقاول المناسب لمشروعك واطلب عرضًا.']
@@ -998,7 +1000,13 @@ const customerSectionParam=new URLSearchParams(location.search).get('section');l
  $('#customerSectionTitle').textContent=title;
  $('#customerSectionDescription').textContent=description;
  const providersSection=$('#providers'),restaurantSection=$('#restaurantCatalog');
- if(key==='restaurant'){
+ if(key==='delivery'){
+  if(providersSection)providersSection.hidden=true;
+  const requestSection=$('#request');
+  if(requestSection){host.appendChild(requestSection);requestSection.hidden=false;}
+  const requestKind=$('#requestKind');
+  if(requestKind){requestKind.value='delivery';requestKind.dispatchEvent(new Event('change',{bubbles:true}));}
+ }else if(key==='restaurant'){
   if(restaurantSection)host.appendChild(restaurantSection);
   if(providersSection)host.appendChild(providersSection);
  }else{
@@ -1763,7 +1771,8 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  const param=new URLSearchParams(location.search).get('section');
  const shell=document.getElementById('customerSectionShell');
  if(!param||!shell)return;
- const names={all:['كل الخدمات','تصفح جميع مقدمي الخدمات والأنشطة المسجلين على منصة معارف.'],professional:['الصنايعية والمهنيون','اعثر على أصحاب المهن وخدمات التنفيذ والصيانة.'],workshop:['الورش','تصفح الورش وخدمات التصنيع والتجهيز.'],company:['الشركات','اكتشف الشركات والمشروعات وخدمات التوريد.'],restaurant:['المطاعم والوجبات','تصفح المطاعم وقوائم الطعام المتاحة للطلب.'],delivery_company:['شركات التوصيل','اعثر على شركات التوصيل وخدمات الطرود.'],supplier:['موردو الخامات','تصفح الموردين والخامات والمستلزمات.'],factory:['المصانع','اكتشف المصانع وخدمات الإنتاج بالجملة.'],contractor:['المقاولون','تصفح المقاولين وخدمات تنفيذ المشروعات.']};
+ const names={all:['كل الخدمات','تصفح جميع مقدمي الخدمات والأنشطة المسجلين على منصة معارف.'],professional:['الصنايعية والمهنيون','اعثر على أصحاب المهن وخدمات التنفيذ والصيانة.'],workshop:['الورش','تصفح الورش وخدمات التصنيع والتجهيز.'],company:['الشركات','اكتشف الشركات والمشروعات وخدمات التوريد.'],restaurant:['المطاعم والوجبات','تصفح المطاعم وقوائم الطعام المتاحة للطلب.'],delivery:['مندوب معارف','اطلب مندوبًا حرًا لتوصيل طردك وحدد عنوان الاستلام والتسليم.'],delivery_company:['شركات التوصيل','اعثر على شركات التوصيل وخدمات الطرود.'],
+supplier:['موردو الخامات','تصفح الموردين والخامات والمستلزمات.'],factory:['المصانع','اكتشف المصانع وخدمات الإنتاج بالجملة.'],contractor:['المقاولون','تصفح المقاولين وخدمات تنفيذ المشروعات.']};
  const meta=names[param]||names.all;
  document.body.classList.add('customer-section-mode');
   if(param==='restaurant')document.body.classList.add('restaurant-section-mode');
@@ -1783,14 +1792,14 @@ document.querySelectorAll('.customer-sidebar a[href^="#"]').forEach(link=>link.a
  const kind=document.getElementById('requestKind');
  const requestKinds={
   professional:['worker','execution'],workshop:['manufacturing','execution'],company:['contracting','execution'],
-  delivery_company:['delivery'],supplier:['materials'],factory:['manufacturing'],contractor:['contracting']
+  delivery:['delivery'],delivery_company:['delivery'], supplier:['materials'],factory:['manufacturing'],contractor:['contracting']
  };
  const allowed=requestKinds[param];
  if(kind&&allowed){
   [...kind.options].forEach(option=>{if(option.value)option.hidden=!allowed.includes(option.value);});
   kind.value=allowed[0];
   const kindField=kind.closest('.field');if(kindField&&allowed.length===1)kindField.hidden=true;
-  const titles={professional:'اطلب صنايعي أو خدمة مهنية',workshop:'اطلب تصنيعًا أو خدمة من ورشة',company:'اطلب خدمة من شركة',delivery_company:'اطلب خدمة توصيل',supplier:'اطلب توريد خامات',factory:'اطلب منتجًا أو تصنيعًا من مصنع',contractor:'اطلب تنفيذ مشروع أو مقاولة'};
+  const titles={professional:'اطلب صنايعي أو خدمة مهنية',workshop:'اطلب تصنيعًا أو خدمة من ورشة',company:'اطلب خدمة من شركة',delivery:'اطلب مندوب معارف لتوصيل طرد',delivery_company:'اطلب خدمة توصيل من شركة',supplier:'اطلب توريد خامات',factory:'اطلب منتجًا أو تصنيعًا من مصنع',contractor:'اطلب تنفيذ مشروع أو مقاولة'};
   const heading=request.querySelector('h2');if(heading)heading.textContent=titles[param]||'أكمل طلبك';
   const intro=request.querySelector('.formbox>p');if(intro)intro.textContent=param==='restaurant'?'راجع سلة الطعام وأدخل عنوان التسليم وبيانات التواصل لإرسال الطلب للمطعم.':'اكتب احتياجك الخاص بهذا القسم، وسيصل إلى مقدمي الخدمة المناسبين فقط.';
  }
