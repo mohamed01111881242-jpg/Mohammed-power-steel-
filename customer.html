@@ -762,6 +762,20 @@ input:focus,select:focus,textarea:focus{outline:3px solid #087a5520!important;bo
 @media(max-width:760px){.customer-content{padding-inline:12px!important}.maaref-hero,.hero{margin-top:12px!important;padding:22px 17px!important;border-radius:21px!important}.maaref-hero h1,.hero h1{font-size:clamp(27px,7vw,36px)!important}.section{margin-block:16px!important}.customer-content>.section,.customer-content>details,.customer-content>.customer-fold{border-radius:17px!important}.cards{gap:10px!important}.card{padding:13px!important}.market-bottom-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
+<style id="maaref-modern-v3-customer">
+:root{--mrf-accent:#16865b;--mrf-ink:#14251d;--mrf-muted:#718078;--mrf-glass:rgba(255,255,255,.88)}
+body{letter-spacing:0;background-image:radial-gradient(ellipse at 8% 12%,rgba(22,134,91,.07),transparent 28%),linear-gradient(180deg,#f9fcfa,#f0f5f2)}
+.header{position:sticky;top:0;z-index:100;background:rgba(16,47,36,.94);backdrop-filter:blur(16px);box-shadow:0 8px 28px rgba(13,42,30,.16)}
+.hero,.maaref-hero{border:1px solid rgba(255,255,255,.12);box-shadow:0 22px 55px rgba(18,59,44,.17)}
+.search{box-shadow:0 8px 24px rgba(12,45,31,.10);border:1px solid #e5eee8}
+.search:focus-within{box-shadow:0 0 0 4px rgba(22,134,91,.12),0 10px 28px rgba(12,45,31,.10)}
+.sector,.market-promo-card,.restaurant-store-card,.product-card,.provider-card{border:1px solid #e4ece7!important;border-radius:18px!important;box-shadow:0 9px 25px rgba(16,47,36,.055);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.sector:hover,.market-promo-card:hover,.restaurant-store-card:hover,.product-card:hover,.provider-card:hover{transform:translateY(-3px);border-color:#c6ddce!important;box-shadow:0 17px 34px rgba(16,47,36,.11)}
+button,.links a{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(215,173,89,.65);outline-offset:3px}
+@media(max-width:760px){.header{padding:10px 0}.hero,.maaref-hero{box-shadow:0 13px 30px rgba(18,59,44,.13)}.wrap{width:min(100% - 24px,1120px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
