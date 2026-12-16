@@ -429,7 +429,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <section class="page" id="professionals"><div class="section-head"><h2>المهنيون ومقدمو الخدمات</h2><button class="btn-light" onclick="go('organizations')">إضافة مهني</button></div><p class="muted">هذا القسم يعرض الحسابات المسجلة بنوع «مهني / صنايعي» أو «ورشة» أو «مصنع» لتسهيل الوصول لمقدم الخدمة.</p><div id="professionalList" class="list"></div></section>
 <section class="page" id="admin"><div class="section-head"><h2>الإدارة والتقارير</h2><button class="btn-light" onclick="exportData()">تصدير البيانات الظاهرة</button></div><div class="grid"><div class="card"><span class="muted">كل الأنشطة</span><div class="stat" id="adminOrgs">0</div></div><div class="card"><span class="muted">كل الطلبات</span><div class="stat" id="adminRequests">0</div></div><div class="card"><span class="muted">العروض المقبولة</span><div class="stat" id="adminAccepted">0</div></div></div><div class="card"><h3>إجراءات الإدارة</h3><p class="muted">اعتماد العروض والاتفاقات والالتزامات المالية يجب أن يتم بموافقة صاحب الصلاحية، وليس تلقائيًا.</p><button class="btn-light" onclick="exportData()">تنزيل البيانات الظاهرة JSON</button> <span class="muted">البيانات الأساسية محفوظة سحابيًا ولا تُمسح من هذه الشاشة.</span></div></section>
 <section class="page" id="couriers">
-<div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · COURIER CONTROL</div><div class="exec-title">مركز إدارة المناديب</div><p class="exec-sub">مراجعة واعتماد وإيقاف مناديب معارف الحر، ومتابعة حجوزات المندوب المؤقت والاعتراضات.</p><div class="exec-actions"><button type="button" id="adminCourierRefresh">↻ تحديث بيانات المناديب</button><span class="exec-kicker" id="adminCourierUpdated">بانتظار التحميل</span></div></div>
+<div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · COURIER CONTROL</div><div class="exec-title">مركز إدارة المناديب</div><p class="exec-sub">مراجعة واعتماد وإيقاف مناديب معارف الحر، ومتابعة حجوزات التوصيل المؤقت والاعتراضات.</p><div class="exec-actions"><button type="button" id="adminCourierRefresh">↻ تحديث بيانات المناديب</button><span class="exec-kicker" id="adminCourierUpdated">بانتظار التحميل</span></div></div>
 <div id="adminCourierAccess" class="exec-lock">سجّل الدخول بحساب مالك المنصة لعرض أدوات التحكم.</div>
 <div id="adminCourierWorkspace" class="hidden">
 <div class="exec-panel" id="adminCourierStartSetupPanel" style="margin:16px 0">
@@ -437,8 +437,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div class="exec-panels">
   <div class="exec-panel"><h4>إنشاء كود تسجيل جديد</h4>
    <form id="adminCourierInviteForm" class="formgrid">
-    <div class="field"><label for="adminCourierInviteSource">نوع المندوب</label><select id="adminCourierInviteSource"><option value="platform">مندوب معارف حر</option><option value="company">مندوب شركة توصيل</option></select></div>
-    <div class="field" id="adminCourierInviteCompanyWrap" style="display:none"><label for="adminCourierInviteCompany">شركة التوصيل</label><select id="adminCourierInviteCompany"><option value="">اختر الشركة</option></select></div>
+    <div class="field"><label for="adminCourierInviteSource">نوع المندوب</label><select id="adminCourierInviteSource"><option value="platform">مندوب معارف حر</option></select></div>
+    <div class="field" id="adminCourierInviteCompanyWrap" style="display:none" aria-hidden="true"></div>
     <div class="field"><button type="submit">إنشاء كود دعوة</button></div>
    </form>
    <div id="adminCourierInviteResult" class="notice hidden" aria-live="polite"></div>
