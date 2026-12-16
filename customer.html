@@ -1781,14 +1781,19 @@ supplier:['موردو الخامات','تصفح الموردين والخاما�
  document.getElementById('customerSectionDescription').textContent=meta[1];
  const host=document.getElementById('customerSectionContent');
  const providers=document.getElementById('providers');
- if(providers)host.appendChild(providers);
  const restaurant=document.getElementById('restaurantCatalog');
- if(param==='restaurant'&&restaurant)host.appendChild(restaurant);
- const ad=document.getElementById('platformAdSectorList');
- if(ad&&providers)providers.insertBefore(ad,providers.firstChild);
  const request=document.getElementById('request');
- if(request&&param!=='restaurant')host.appendChild(request);
- else if(request&&param==='restaurant'){request.hidden=true;request.setAttribute('aria-hidden','true');}
+ if(param==='delivery'){
+  if(providers)providers.hidden=true;
+  if(request){host.appendChild(request);request.hidden=false;request.removeAttribute('aria-hidden');}
+ }else{
+  if(providers){host.appendChild(providers);providers.hidden=false;}
+  if(param==='restaurant'&&restaurant)host.appendChild(restaurant);
+  if(request&&param!=='restaurant'){host.appendChild(request);request.hidden=false;request.removeAttribute('aria-hidden');}
+  else if(request&&param==='restaurant'){request.hidden=true;request.setAttribute('aria-hidden','true');}
+ }
+ const ad=document.getElementById('platformAdSectorList');
+ if(ad&&providers&&param!=='delivery')providers.insertBefore(ad,providers.firstChild);
  const kind=document.getElementById('requestKind');
  const requestKinds={
   professional:['worker','execution'],workshop:['manufacturing','execution'],company:['contracting','execution'],
