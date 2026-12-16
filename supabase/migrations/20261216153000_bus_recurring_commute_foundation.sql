@@ -99,14 +99,19 @@ create table if not exists public.bus_commute_allocations (
   expires_at timestamptz not null default (now() + interval '15 minutes'),
   responded_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (id, occurrence_id)
 );
 
 create table if not exists public.bus_commute_allocation_passengers (
-  allocation_id uuid not null references public.bus_commute_allocations(id) on delete cascade,
+  allocation_id uuid not null,
+  occurrence_id uuid not null references public.bus_commute_occurrences(id) on delete restrict,
   passenger_id uuid not null references public.bus_commute_passengers(id) on delete restrict,
   created_at timestamptz not null default now(),
-  primary key (allocation_id, passenger_id)
+  primary key (allocation_id, passenger_id),
+  unique (passenger_id, occurrence_id),
+  foreign key (allocation_id, occurrence_id)
+    references public.bus_commute_allocations(id, occurrence_id) on delete cascade
 );
 
 create index if not exists bus_commute_lines_driver_status_idx
