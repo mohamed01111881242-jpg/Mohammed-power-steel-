@@ -2928,7 +2928,7 @@ const freeHost=document.getElementById('freeCourierTasks'),freeOverlay=document.
 const companyTasks=document.getElementById('tasks'),taskOverlay=document.getElementById('courier-tasks');
 const syncFreeTask=()=>{
  const companyActive=!!companyTasks?.querySelector('.courier-task-card');
- if(companyActive||workspace.classList.contains('courier-secondary-open')){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
+ if(companyActive||workspace.classList.contains('courier-secondary-open')||workspace.classList.contains('courier-view-orders')){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
  const active=freeHost?.querySelector('.task [data-free-decision],.task [data-free-next]')?.closest('.task');
  if(!active){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
  const clone=active.cloneNode(true);
@@ -2945,10 +2945,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{if(e.target.closest('#courierFreeTaskOverlay [data-request-code]'))setTimeout(syncFreeTask,900);});
 const baseMapHome=document.querySelector('[data-courier-map-home]');
-const updateVisibility=()=>{if(workspace.classList.contains('courier-secondary-open'))freeOverlay.classList.remove('visible');else syncFreeTask();};
+const updateVisibility=()=>{if(workspace.classList.contains('courier-secondary-open')||workspace.classList.contains('courier-view-orders'))freeOverlay.classList.remove('visible');else syncFreeTask();};
 new MutationObserver(updateVisibility).observe(workspace,{attributes:true,attributeFilter:['class']});
 /* Keep map action controls reachable while the task card is present. */
-const updateDock=()=>{dock.style.display=workspace.classList.contains('courier-secondary-open')?'none':'flex';};
+const updateDock=()=>{dock.style.display=(workspace.classList.contains('courier-secondary-open')||workspace.classList.contains('courier-view-orders'))?'none':'flex';};
 new MutationObserver(updateDock).observe(workspace,{attributes:true,attributeFilter:['class']});updateDock();syncFreeTask();
 })();
 </script>
