@@ -2853,7 +2853,7 @@ const statusLabel={pending:'قيد المراجعة',active:'نشط',suspended:'
 let ambassadors=[],referrals=[],commissions=[],busy=false;
 window.loadMaarefAmbassadorsAdmin=load;
 function say(msg,bad=false){const el=$('ambassadorStatus');if(el){el.textContent=msg;el.style.background=bad?'#fff0ed':'#fff7e6';}}
-function linkFor(code,source){const u=new URL('./',location.href);u.searchParams.set('ref',code);u.searchParams.set('source',source);return u.toString();}
+function linkFor(code,source){const target=source==='customer'?'customer.html':'provider.html';const u=new URL(target,location.href);u.search='';u.hash='';u.searchParams.set('ref',code);return u.toString();}
 async function load(){
  if(busy)return;busy=true;
  ['ambassadorList','ambassadorReferralList','ambassadorCommissionList'].forEach(id=>$(id).innerHTML='<div class="empty">جارٍ تحميل البيانات...</div>');
