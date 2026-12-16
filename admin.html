@@ -260,7 +260,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="workspace-subnav" id="adminSubnav" aria-label="صفحات القسم">
 <div class="subnav-group active" data-admin-subgroup="overview"><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات</button></div>
 <div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
-<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="foodOrders">طلبات المطاعم</button><button type="button" data-page="restaurants">إدارة المطاعم</button><button type="button" data-page="deliveryCompanies">شركات التوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
+<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="ambassadors">سفراء معارف</button><button type="button" data-page="foodOrders">طلبات المطاعم</button><button type="button" data-page="restaurants">إدارة المطاعم</button><button type="button" data-page="deliveryCompanies">شركات التوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
 <div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">الإعلانات ومستوياتها</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
 <div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="users">حسابات المستخدمين</button><button type="button" data-page="notifications">مركز الإشعارات</button><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
 </div>
@@ -364,6 +364,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 <div class="section-head" style="margin-top:18px"><h3>دليل الأنشطة المسجل</h3></div>
 <div id="orgList" class="list"></div></section>
+<section class="page" id="ambassadors">
+<div class="section-head"><div><h2>برنامج سفراء معارف</h2><p class="muted">مراجعة السفراء والإحالات والعمولات — صلاحيات الإدارة فقط.</p></div><button class="btn-light" type="button" id="ambassadorRefresh">↻ تحديث البيانات</button></div>
+<div class="notice">السفير الجديد يبدأ «قيد المراجعة». لا يعمل كود الإحالة إلا بعد اعتماد السفير. النسبة الافتراضية 5% ويمكن تعديلها لكل سفير.</div>
+<div class="card">
+<h3>إضافة سفير جديد</h3>
+<form id="ambassadorCreateForm" class="formgrid">
+<div class="field"><label>اسم السفير</label><input name="full_name" required minlength="2" maxlength="120"></div>
+<div class="field"><label>رقم الهاتف</label><input name="phone" inputmode="tel" maxlength="30" required></div>
+<div class="field"><label>البريد الإلكتروني (اختياري)</label><input name="email" type="email" maxlength="254"></div>
+<div class="field"><label>نسبة العمولة %</label><input name="commission_rate" type="number" min="0" max="100" step="0.01" value="5" required></div>
+<div class="field full"><label>ملاحظات داخلية</label><textarea name="notes" maxlength="1000"></textarea></div>
+<div class="field full"><button type="submit" id="ambassadorCreateBtn">تسجيل السفير للمراجعة</button></div>
+</form><div id="ambassadorStatus" class="notice" aria-live="polite">جاهز لإدارة السفراء.</div>
+</div>
+<div class="card" style="margin-top:14px"><div class="section-head"><h3>قائمة السفراء</h3><span class="muted" id="ambassadorCount">لم يتم التحميل</span></div><div id="ambassadorList" class="list"><div class="empty">اضغط تحديث البيانات لعرض السفراء.</div></div></div>
+<div class="card" style="margin-top:14px"><div class="section-head"><h3>الإحالات المسجلة</h3><span class="muted" id="ambassadorReferralCount"></span></div><div id="ambassadorReferralList" class="list"><div class="empty">لا توجد بيانات محملة.</div></div></div>
+<div class="card" style="margin-top:14px"><div class="section-head"><h3>العمولات والصرف</h3><span class="muted" id="ambassadorCommissionCount"></span></div><div id="ambassadorCommissionList" class="list"><div class="empty">لا توجد بيانات محملة.</div></div></div>
+</section>
 <section class="page" id="users">
 <div class="section-head"><h2>إدارة حسابات المستخدمين</h2><button class="btn-light" type="button" id="refreshAdminUsers">↻ تحديث الحسابات</button></div>
 <div class="notice">عرض مركزي لحسابات المنصة وبياناتها الأساسية. هذه الشاشة لا تحذف الحسابات ولا توقفها؛ أي إجراء يؤثر على دخول المستخدم يحتاج مسارًا آمنًا مستقلًا.</div>
@@ -2816,6 +2834,72 @@ body{background:#f3f6f4}
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, {once:true});
   else boot();
+})();
+</script>
+
+
+<script id="maarefAmbassadorsAdminScript">
+(()=>{'use strict';
+const db=window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB;
+if(!db||document.getElementById('maarefAmbassadorsAdminScriptReady'))return;
+const ready=document.createElement('meta');ready.id='maarefAmbassadorsAdminScriptReady';document.head.appendChild(ready);
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const money=v=>Number(v||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
+const date=v=>v?new Date(v).toLocaleString('ar-EG'):'—';
+const statusLabel={pending:'قيد المراجعة',active:'نشط',suspended:'موقوف',rejected:'مرفوض',clicked:'زيارة',registered:'مسجل',qualified:'مؤهل',converted:'محوّل',invalid:'غير صالح',approved:'معتمد',paid:'تم الصرف',reversed:'معكوس'};
+let ambassadors=[],referrals=[],commissions=[],busy=false;
+function say(msg,bad=false){const el=$('ambassadorStatus');if(el){el.textContent=msg;el.style.background=bad?'#fff0ed':'#fff7e6';}}
+function linkFor(code,source){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('ref',code);u.searchParams.set('source',source);return u.toString();}
+async function load(){
+ if(busy)return;busy=true;
+ ['ambassadorList','ambassadorReferralList','ambassadorCommissionList'].forEach(id=>$(id).innerHTML='<div class="empty">جارٍ تحميل البيانات...</div>');
+ try{
+  const [a,r,m]=await Promise.all([
+   db.from('maaref_ambassadors').select('id,full_name,phone,email,referral_code,status,commission_rate,commission_type,notes,created_at,approved_at').order('created_at',{ascending:false}),
+   db.from('maaref_ambassador_referrals').select('id,ambassador_id,referral_code,referred_user_id,referred_organization_id,source,status,reward_base_egp,created_at,registered_at,converted_at').order('created_at',{ascending:false}).limit(500),
+   db.from('maaref_ambassador_commissions').select('id,ambassador_id,referral_id,amount_egp,status,earned_at,approved_at,paid_at,payout_reference,notes,created_at').order('created_at',{ascending:false}).limit(500)
+  ]);
+  if(a.error)throw a.error;if(r.error)throw r.error;if(m.error)throw m.error;
+  ambassadors=a.data||[];referrals=r.data||[];commissions=m.data||[];
+  render();say('تم تحديث قوائم السفراء والإحالات والعمولات.');
+ }catch(e){say('تعذر تحميل بيانات برنامج السفراء: '+(e.message||String(e)),true);}
+ finally{busy=false;}
+}
+function render(){
+ $('ambassadorCount').textContent='عدد السفراء: '+ambassadors.length;
+ $('ambassadorReferralCount').textContent='عدد الإحالات: '+referrals.length;
+ $('ambassadorCommissionCount').textContent='عدد العمولات: '+commissions.length;
+ $('ambassadorList').innerHTML=ambassadors.length?ambassadors.map(a=>'<article class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>'+esc(a.full_name)+'</strong> <span class="pill">'+esc(statusLabel[a.status]||a.status)+'</span><div class="muted">'+esc(a.phone)+' · '+esc(a.email||'بدون بريد')+' · كود: <b>'+esc(a.referral_code)+'</b></div><div class="muted">العمولة: '+esc(a.commission_rate)+'% · تاريخ التسجيل: '+date(a.created_at)+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn-light" data-amb-copy="'+esc(a.referral_code)+'">نسخ رابط العميل</button><button type="button" class="btn-light" data-amb-copy-provider="'+esc(a.referral_code)+'">نسخ رابط مقدم الخدمة</button></div></div><div class="formgrid" style="margin-top:10px"><div class="field"><label>نسبة العمولة %</label><input type="number" min="0" max="100" step="0.01" value="'+esc(a.commission_rate)+'" data-amb-rate="'+a.id+'"></div><div class="field"><label>حالة السفير</label><select data-amb-status="'+a.id+'">'+['pending','active','suspended','rejected'].map(s=>'<option value="'+s+'" '+(a.status===s?'selected':'')+'>'+statusLabel[s]+'</option>').join('')+'</select></div><div class="field full"><button type="button" data-amb-save="'+a.id+'">حفظ النسبة والحالة</button></div></div></article>').join(''):'<div class="empty">لا يوجد سفراء مسجلون بعد.</div>';
+ $('ambassadorReferralList').innerHTML=referrals.length?referrals.map(r=>{const a=ambassadors.find(x=>x.id===r.ambassador_id);return '<div class="item"><div><strong>'+esc(a?.full_name||'سفير غير معروف')+'</strong><div class="muted">الكود '+esc(r.referral_code)+' · المصدر '+esc(r.source||'—')+' · '+date(r.registered_at||r.created_at)+'</div><div class="muted">المستخدم: '+esc(r.referred_user_id||'—')+' · المنشأة: '+esc(r.referred_organization_id||'—')+'</div></div><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div>';}).join(''):'<div class="empty">لا توجد إحالات حتى الآن.</div>';
+ $('ambassadorCommissionList').innerHTML=commissions.length?commissions.map(m=>{const a=ambassadors.find(x=>x.id===m.ambassador_id);return '<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong>'+esc(a?.full_name||'سفير غير معروف')+'</strong><div class="muted">'+money(m.amount_egp)+' · إحالة '+esc(m.referral_id)+' · '+date(m.earned_at||m.created_at)+'</div><div class="muted">مرجع الصرف: '+esc(m.payout_reference||'—')+'</div></div><span class="pill">'+esc(statusLabel[m.status]||m.status)+'</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+(m.status==='pending'?'<button type="button" data-amb-approve="'+m.id+'">اعتماد العمولة</button>':'')+(m.status==='approved'?'<input aria-label="مرجع الصرف" placeholder="مرجع التحويل/الصرف" data-amb-payout-ref="'+m.id+'" style="max-width:220px"><button type="button" data-amb-paid="'+m.id+'">تسجيل الصرف</button>':'')+'</div></div>';}).join(''):'<div class="empty">لا توجد عمولات مسجلة.</div>';
+}
+$('ambassadorCreateForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,btn=$('ambassadorCreateBtn');if(btn.disabled)return;
+ const d=Object.fromEntries(new FormData(form));const rate=Number(d.commission_rate);
+ if(!Number.isFinite(rate)||rate<0||rate>100){say('نسبة العمولة يجب أن تكون بين 0 و100.',true);return;}
+ btn.disabled=true;
+ try{
+  const bytes=new Uint8Array(9);crypto.getRandomValues(bytes);const code=Array.from(bytes,b=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[b%36]).join('');
+  const {error}=await db.from('maaref_ambassadors').insert({full_name:d.full_name.trim(),phone:d.phone.trim(),email:d.email.trim()||null,commission_rate:rate,commission_type:'percent',referral_code:code,status:'pending',notes:d.notes.trim()||null,created_by:window.MAAREF_ADMIN_USER_ID||null});
+  if(error)throw error;form.reset();form.elements.commission_rate.value='5';say('تم تسجيل السفير بحالة قيد المراجعة. لن يعمل رابط الإحالة قبل الاعتماد.');await load();
+ }catch(err){say('لم يتم تسجيل السفير: '+(err.message||String(err)),true);}finally{btn.disabled=false;}
+});
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ try{
+  if(b.dataset.ambRefresh!==undefined){await load();return;}
+  if(b.dataset.ambCopy||b.dataset.ambCopyProvider){const code=b.dataset.ambCopy||b.dataset.ambCopyProvider;const url=linkFor(code,b.dataset.ambCopy?'customer':'provider');await navigator.clipboard.writeText(url);say('تم نسخ رابط الإحالة.');return;}
+  if(b.dataset.ambSave){const id=b.dataset.ambSave,rate=Number(document.querySelector('[data-amb-rate="'+id+'"]')?.value),status=document.querySelector('[data-amb-status="'+id+'"]')?.value;if(!Number.isFinite(rate)||rate<0||rate>100)throw new Error('النسبة يجب أن تكون بين 0 و100.');b.disabled=true;const {error}=await db.from('maaref_ambassadors').update({commission_rate:rate,status,approved_at:status==='active'?(ambassadors.find(x=>x.id===id)?.approved_at||new Date().toISOString()):null}).eq('id',id);if(error)throw error;say('تم حفظ حالة السفير ونسبة العمولة.');await load();return;}
+  if(b.dataset.ambApprove){b.disabled=true;const {error}=await db.from('maaref_ambassador_commissions').update({status:'approved',approved_at:new Date().toISOString()}).eq('id',b.dataset.ambApprove).eq('status','pending');if(error)throw error;say('تم اعتماد العمولة.');await load();return;}
+  if(b.dataset.ambPaid){const id=b.dataset.ambPaid,ref=document.querySelector('[data-amb-payout-ref="'+id+'"]')?.value.trim();if(!ref)throw new Error('أدخل مرجع الصرف أو التحويل قبل تسجيله.');b.disabled=true;const {error}=await db.from('maaref_ambassador_commissions').update({status:'paid',paid_at:new Date().toISOString(),payout_reference:ref}).eq('id',id).eq('status','approved');if(error)throw error;say('تم تسجيل صرف العمولة مع مرجع العملية.');await load();return;}
+ }catch(err){say('لم يكتمل الإجراء: '+(err.message||String(err)),true);if(b)b.disabled=false;}
+});
+$('ambassadorRefresh')?.addEventListener('click',load);
+document.addEventListener('click',e=>{const b=e.target.closest('#ambassadorRefresh');if(b)load();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-amb-save],[data-amb-approve],[data-amb-paid],[data-amb-copy],[data-amb-copy-provider]');if(b&&b.disabled)return;});
+const nav=document.querySelector('#adminSubnav [data-page="ambassadors"]');
+if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||document.getElementById('cloudOrgBox')?.classList.contains('hidden')===false)load();});}
 })();
 </script>
 
