@@ -230,6 +230,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <style id="maaref-owner-service-command-v5">
 .owner-command-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.owner-command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.owner-command-card{display:flex;gap:12px;align-items:flex-start;min-width:0;padding:16px;border:1px solid #e0eae3;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf9);box-shadow:0 7px 22px rgba(16,37,31,.045)}.owner-command-primary{border-color:#c7dfd0;background:linear-gradient(145deg,#f0f8f3,#fff)}.owner-command-icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:13px;background:#e8f3ec;font-size:22px}.owner-command-card strong{display:block;font-size:15px}.owner-command-card p{margin:4px 0 10px;color:#6b7a72;font-size:12px;line-height:1.6}.owner-command-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}.owner-command-actions button,.owner-command-link{min-height:37px;padding:8px 12px;border-radius:10px;font-size:12px}.owner-command-link{display:inline-flex;align-items:center;text-decoration:none;background:#e8f1eb;color:#176b4a;font-weight:800}.owner-command-footer{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f1f6f2;color:#51645a;font-size:12px;line-height:1.7}@media(max-width:680px){.owner-command-grid{grid-template-columns:1fr}.owner-command-card{padding:13px}.owner-command-head{align-items:stretch}.owner-command-head>button{width:100%}}
 </style>
+
+<style id="maaref-admin-quick-actions-v6">
+.admin-quick-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:18px 0;padding:14px;border:1px solid #dfe9e2;border-radius:16px;background:linear-gradient(110deg,#f3f8f4,#fff)}.admin-quick-actions>div{display:flex;flex-direction:column;gap:3px;min-width:180px;margin-inline-end:auto}.admin-quick-actions>div strong{font-size:14px;color:#193c2b}.admin-quick-actions>div span{font-size:11px;color:#738178}.admin-quick-actions button{min-height:40px;padding:8px 12px;border-radius:11px;font-size:12px}@media(max-width:680px){.admin-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.admin-quick-actions>div{grid-column:1/-1;margin:0}.admin-quick-actions button{width:100%}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -294,7 +298,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="grid">
 <div class="card"><span class="muted">الأنشطة المسجلة</span><div class="stat" id="statOrgs">0</div></div><div class="card"><span class="muted">طلبات الشغل</span><div class="stat" id="statRequests">0</div></div><div class="card"><span class="muted">عروض الأسعار</span><div class="stat" id="statOffers">0</div></div><div class="card"><span class="muted">طلبات مفتوحة</span><div class="stat" id="statOpen">0</div></div>
 </div>
-<div class="grid"><div class="card"><h3>ابدأ باستخدام المنصة</h3><p class="muted">عرّف نشاطك حتى يظهر في دليل مقدمي الخدمات.</p><button onclick="go('organizations')">إضافة نشاط</button></div><div class="card"><h3>لديك شغل مطلوب تنفيذه؟</h3><p class="muted">أضف طلبك بالتفاصيل والموقع والميزانية إن وجدت.</p><button onclick="go('requests')">إضافة طلب شغل</button></div><div class="card"><h3>إدارة العروض</h3><p class="muted">سجل عروض الأسعار وتابع حالة كل عرض.</p><button class="btn-light" onclick="go('offers')">فتح العروض</button></div></div>
+<div class="admin-quick-actions" aria-label="إجراءات الإدارة السريعة">
+<div><strong>تشغيل المنصة</strong><span>اختصارات للمتابعة والتحكم اليومي</span></div>
+<button type="button" onclick="go('requests')">📦 الطلبات</button>
+<button type="button" onclick="go('foodOrders')">🍽️ طلبات المطاعم</button>
+<button type="button" onclick="go('couriers')">🛵 المندوبون</button>
+<button type="button" onclick="go('organizations')">🏢 الأنشطة والخدمات</button>
+<button type="button" onclick="go('offers')">🤝 العروض</button>
+<button type="button" class="btn-light" onclick="go('controlCenter')">⚙️ تحكم المنصة</button>
+</div>
 <div class="section-head"><h2>أحدث طلبات الشغل</h2><button class="btn-light" onclick="go('requests')">عرض الكل</button></div><div id="recentRequests" class="list"></div>
 </section>
 <section class="page" id="advancedAnalytics">
