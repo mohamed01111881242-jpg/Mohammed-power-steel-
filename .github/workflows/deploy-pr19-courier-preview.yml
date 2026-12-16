@@ -7,6 +7,10 @@ on:
       - architecture/courier-admin-organization
     paths:
       - .github/workflows/deploy-pr19-courier-preview.yml
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
 
 permissions:
   contents: read
