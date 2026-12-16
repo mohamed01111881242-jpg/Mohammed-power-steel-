@@ -722,7 +722,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
    <label class="field">إلى<input id="freeCourierLeaveEnd" type="datetime-local" required></label>
    <div class="actions"><button type="submit">إرسال طلب الإجازة / الإيقاف</button></div>
   </form><div id="freeCourierLeaveHistory" class="list"></div>
-  <div class="top"><h4>مهام معارف المسندة إليك</h4><div class="actions"><button type="button" class="light" id="freeCourierSoundEnable">تفعيل صوت التنبيه وتجربته</button><span id="freeCourierSoundStatus" class="muted">الصوت يحتاج تفعيلًا مرة واحدة بعد فتح التطبيق.</span></div></div><div id="freeCourierTasks" class="grid"><div class="empty">لا توجد مهام حاليًا.</div></div>
+  <div class="top"><h4>مهام معارف المسندة إليك</h4><div class="actions"><button type="button" class="light" id="freeCourierSoundEnable">تفعيل صوت التنبيه وتجربته</button><button type="button" class="light" id="freeCourierNotificationEnable">تفعيل إشعارات الجهاز</button><span id="freeCourierSoundStatus" class="muted">الصوت يحتاج تفعيلًا مرة واحدة بعد فتح التطبيق.</span></div></div><div id="freeCourierTasks" class="grid"><div class="empty">لا توجد مهام حاليًا.</div></div>
   <section class="task" id="freeCourierWallet"><h4>محفظة مندوب معارف</h4><div id="freeCourierWalletSummary" class="grid"><div class="empty">جارٍ تحميل المحفظة...</div></div><div id="freeCourierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div>
    <form id="freeCourierPayoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="freeCourierPayoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="freeCourierPayoutNote" maxlength="300"></label><div class="actions"><button type="submit">طلب سحب المستحقات</button></div></form>
    <div id="freeCourierPayoutHistory" class="list"></div><div id="freeCourierWalletEntries" class="list"></div>
@@ -1441,7 +1441,7 @@ function requestNativeBackgroundLocation(){
 }
 
 // MAAREF FREE COURIER — independent platform fleet workflow
-let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null,freeCourierAudioUnlocked=false,freeCourierDispatchAdvanceBusy=false;
+let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null,freeCourierAudioUnlocked=false,freeCourierDispatchAdvanceBusy=false,freeCourierOffersBaselineLoaded=false,freeCourierKnownOffers=new Set();
 function stopFreeCourierAlert(){if(freeCourierAudioTimer){clearInterval(freeCourierAudioTimer);freeCourierAudioTimer=null;}}
 async function enableFreeCourierSound(){
  const status=$('#freeCourierSoundStatus');
@@ -1456,6 +1456,7 @@ async function enableFreeCourierSound(){
  }catch(e){if(status)status.textContent='تعذر تفعيل الصوت: '+(e?.message||String(e));}
 }
 $('#freeCourierSoundEnable')?.addEventListener('click',enableFreeCourierSound);
+ $('#freeCourierNotificationEnable')?.addEventListener('click',async()=>{if(!('Notification' in window)){alert('المتصفح لا يدعم إشعارات الجهاز.');return;}if(Notification.permission==='denied'){alert('إشعارات الموقع محظورة. اسمح بها من إعدادات المتصفح ثم أعد المحاولة.');return;}const permission=await Notification.requestPermission();$('#freeCourierNotificationEnable').textContent=permission==='granted'?'إشعارات الجهاز مفعلة':'تفعيل إشعارات الجهاز';if(permission==='granted')new Notification('معارف | تطبيق المندوب',{body:'سيصلك تنبيه عند ورود عرض توصيل جديد أثناء عمل الصفحة.'});});
 function startFreeCourierAlert(){
  if(!freeCourierAudioUnlocked||freeCourierAudioTimer)return;
  const beep=()=>{try{if(!freeCourierAudioContext)freeCourierAudioContext=new (window.AudioContext||window.webkitAudioContext)();if(freeCourierAudioContext.state==='suspended')freeCourierAudioContext.resume();const osc=freeCourierAudioContext.createOscillator(),gain=freeCourierAudioContext.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.value=.08;osc.connect(gain);gain.connect(freeCourierAudioContext.destination);osc.start();osc.stop(freeCourierAudioContext.currentTime+.22);}catch(e){}};
@@ -1465,7 +1466,7 @@ async function loadFreeCourierTasks(){
  const host=$('#freeCourierTasks');if(!host||!user)return;
  const {data,error}=await db.rpc('list_my_platform_delivery_tasks');
  if(error){host.innerHTML='<div class="notice">تعذر تحميل مهام المندوب الحر: '+esc(error.message)+'</div>';return;}
- freeCourierTasks=data||[];
+ const incomingTasks=data||[];const incomingOffers=incomingTasks.filter(t=>t.assignment_status==='offered'&&t.assignment_id);if(freeCourierOffersBaselineLoaded){incomingOffers.filter(t=>!freeCourierKnownOffers.has(t.assignment_id)).forEach(t=>{if('Notification' in window&&Notification.permission==='granted'){try{const n=new Notification('عرض توصيل جديد — معارف',{body:(t.request_title||'مهمة توصيل')+' · '+(t.request_city||'منطقتك')+' · مطلوب ردك الآن',tag:'maaref-free-offer-'+t.assignment_id,renotify:false});n.onclick=()=>{window.focus();document.getElementById('freeCourierTasks')?.scrollIntoView({behavior:'smooth',block:'center'});n.close();};}catch(_){}}});}freeCourierKnownOffers=new Set(incomingOffers.map(t=>t.assignment_id));freeCourierOffersBaselineLoaded=true;freeCourierTasks=incomingTasks;
  // If an offer has timed out, immediately advance the restaurant dispatch queue.
  const expiredOffer=freeCourierTasks.some(t=>t.assignment_status==='offered'&&t.attempt_expires_at&&new Date(t.attempt_expires_at).getTime()<=Date.now());
  if(expiredOffer&&!freeCourierDispatchAdvanceBusy){
