@@ -52,6 +52,15 @@ begin
     raise exception 'تم الرد على هذا التخصيص من قبل';
   end if;
 
+  if not exists (
+    select 1 from public.bus_commute_occurrences o
+    where o.id = v_allocation.occurrence_id
+      and o.driver_id = v_uid
+      and o.status not in ('cancelled', 'driver_absent', 'completed')
+  ) then
+    raise exception 'الرحلة لم تعد متاحة لهذا السائق';
+  end if;
+
   if v_allocation.expires_at <= now() then
     update public.bus_commute_allocations
     set status = 'expired', responded_at = now(), updated_at = now()
