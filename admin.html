@@ -226,6 +226,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:520px){.mrf-live-orders{padding:12px!important}.mrf-live-orders-head{align-items:stretch}.mrf-order-controls{display:flex;flex-wrap:wrap}.mrf-order-controls button{flex:1 1 100%}.page h1{font-size:clamp(21px,6vw,29px)}.page h2{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.page,.admin-primary-nav button,.mrf-live-order{animation:none!important;transition:none!important}}
 </style>
+
+<style id="maaref-owner-service-command-v5">
+.owner-command-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.owner-command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.owner-command-card{display:flex;gap:12px;align-items:flex-start;min-width:0;padding:16px;border:1px solid #e0eae3;border-radius:16px;background:linear-gradient(145deg,#fff,#f8fbf9);box-shadow:0 7px 22px rgba(16,37,31,.045)}.owner-command-primary{border-color:#c7dfd0;background:linear-gradient(145deg,#f0f8f3,#fff)}.owner-command-icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:13px;background:#e8f3ec;font-size:22px}.owner-command-card strong{display:block;font-size:15px}.owner-command-card p{margin:4px 0 10px;color:#6b7a72;font-size:12px;line-height:1.6}.owner-command-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}.owner-command-actions button,.owner-command-link{min-height:37px;padding:8px 12px;border-radius:10px;font-size:12px}.owner-command-link{display:inline-flex;align-items:center;text-decoration:none;background:#e8f1eb;color:#176b4a;font-weight:800}.owner-command-footer{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f1f6f2;color:#51645a;font-size:12px;line-height:1.7}@media(max-width:680px){.owner-command-grid{grid-template-columns:1fr}.owner-command-card{padding:13px}.owner-command-head{align-items:stretch}.owner-command-head>button{width:100%}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -256,16 +260,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div id="cloudAuthStatus" class="notice">جارٍ تجهيز الاتصال...</div>
 </section>
 <section class="card hidden" id="cloudOrgBox" style="margin-bottom:18px">
-<hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
-<h3>إنشاء ملف نشاط سحابي</h3>
-<div class="formgrid">
-<div class="field"><label>نوع الحساب</label><select id="cloudOrgType"><option value="company">شركة</option><option value="contractor">مقاول</option><option value="workshop">ورشة</option><option value="factory">مصنع</option><option value="professional">مهني / صنايعي</option><option value="supplier">مورد</option><option value="restaurant">مطعم</option><option value="delivery_company">شركة توصيل</option><option value="customer">عميل</option></select></div>
-<div class="field"><label>اسم النشاط</label><input id="cloudOrgName" placeholder="اسم الشركة أو الورشة"></div>
-<div class="field"><label>المدينة / المنطقة</label><input id="cloudOrgCity" placeholder="مثال: العبور - القليوبية"></div>
-<div class="field"><label>التخصص</label><input id="cloudOrgDesc" placeholder="مجال العمل والخدمات"></div>
-<div class="field full"><button type="button" id="createCloudOrgBtn">حفظ النشاط في قاعدة البيانات</button></div>
+<div class="owner-command-head"><div><span class="pill">لوحة تحكم المالك</span><h2 style="margin:8px 0 3px">الطلبات والخدمات الفعّالة</h2><p class="muted" style="margin:0">من هنا تفتح كل خدمة وتراجع حالتها وتحدّث بياناتها. التحكم متاح من لوحة الإدارة دون الحاجة لتعديل برمجي.</p></div><button type="button" class="btn-light" id="ownerQuickRefresh" onclick="document.getElementById('controlRefreshAll')?.click();document.getElementById('dashboardRefreshBtn')?.click()">↻ فحص وتحديث عام</button></div>
+<div class="owner-command-grid">
+<article class="owner-command-card owner-command-primary"><div class="owner-command-icon">📦</div><div><strong>طلبات الشغل والتوريد</strong><p>مراجعة الطلبات الجديدة والحالية ومتابعة عروض الأسعار.</p></div><div class="owner-command-actions"><button type="button" onclick="go('requests')">فتح الطلبات</button><button type="button" class="btn-light" onclick="go('requests');document.getElementById('requestList')?.scrollIntoView({behavior:'smooth',block:'start'})">مراجعة القائمة</button></div></article>
+<article class="owner-command-card"><div class="owner-command-icon">🍽️</div><div><strong>طلبات المطاعم</strong><p>متابعة الطلبات النشطة والتجهيز والتسليم.</p></div><div class="owner-command-actions"><button type="button" onclick="go('foodOrders')">فتح الطلبات</button><button type="button" class="btn-light" onclick="go('foodOrders');document.getElementById('adminFoodOrderRefresh')?.click()">فحص الطلبات</button></div></article>
+<article class="owner-command-card"><div class="owner-command-icon">🛵</div><div><strong>خدمة التوصيل</strong><p>مراجعة الشركات والمندوبين ومتابعة التشغيل.</p></div><div class="owner-command-actions"><button type="button" onclick="go('couriers')">إدارة المندوبين</button><button type="button" class="btn-light" onclick="go('couriers');document.getElementById('adminCourierRefresh')?.click()">فحص المندوبين</button></div></article>
+<article class="owner-command-card"><div class="owner-command-icon">🧰</div><div><strong>الشركات والورش والموردون</strong><p>مراجعة الأنشطة المسجلة ومقدمي الخدمات.</p></div><div class="owner-command-actions"><button type="button" onclick="go('organizations')">فتح الأنشطة</button><button type="button" class="btn-light" onclick="go('organizations');document.getElementById('ownerOrgRefresh')?.click()">فحص الأنشطة</button></div></article>
+<article class="owner-command-card"><div class="owner-command-icon">🧑‍🔧</div><div><strong>المهنيون والصنايعية</strong><p>متابعة ملفات المهنيين والخدمات المقدمة.</p></div><div class="owner-command-actions"><button type="button" onclick="go('professionals')">فتح المهنيين</button><button type="button" class="btn-light" onclick="go('professionals')">مراجعة الخدمة</button></div></article>
+<article class="owner-command-card"><div class="owner-command-icon">🚌</div><div><strong>خدمة الباصات</strong><p>فتح لوحة تشغيل الباصات ومراجعة الرحلات.</p></div><div class="owner-command-actions"><a class="owner-command-link" href="./bus-admin.html">فتح وفحص الخدمة ←</a></div></article>
+<article class="owner-command-card"><div class="owner-command-icon">💬</div><div><strong>العروض والاتفاقات</strong><p>متابعة عروض الأسعار والتفاوض وحالة الاتفاق.</p></div><div class="owner-command-actions"><button type="button" onclick="go('offers')">فتح العروض</button><button type="button" class="btn-light" onclick="go('offers');document.getElementById('refreshNegotiationsBtn')?.click()">فحص الاتفاقات</button></div></article>
+<article class="owner-command-card"><div class="owner-command-icon">📊</div><div><strong>مركز المراقبة والتحليلات</strong><p>مراجعة مؤشرات المنصة والتنبيهات التشغيلية.</p></div><div class="owner-command-actions"><button type="button" onclick="go('home')">مركز القيادة</button><button type="button" class="btn-light" onclick="go('advancedAnalytics')">التحليلات</button></div></article>
 </div>
-<div id="cloudOrgStatus" class="muted"></div>
+<div class="owner-command-footer"><strong>قرار التشغيل بيدك:</strong> هذه الأزرار تفتح صفحات الإدارة الحالية وتستدعي أدوات التحديث الموجودة. لا يتم تغيير قواعد الطلبات أو التوصيل تلقائيًا من هذه اللوحة.</div>
 </section>
 <section class="page active" id="home"><section class="mrf-live-orders" id="homeLiveRestaurantDeliveryControl" aria-live="polite" style="margin:0 0 22px;padding:18px;border:2px solid #d97706;border-radius:18px;background:linear-gradient(135deg,#fffaf0,#ffffff);box-shadow:0 10px 28px rgba(15,23,42,.08)">
  <div class="mrf-live-orders-head"><div><h3 style="margin:0">🚨 أولاً: الطلبات الجارية والتحكم في التوصيل</h3><p class="muted" style="margin:5px 0 0">كل طلب مطعم يظهر هنا مباشرة: حالة التجهيز، مهمة التوصيل، المندوب، زمن التأخير، وأزرار المتابعة وإعادة الإسناد.</p></div><div class="mrf-order-controls"><span class="pill" id="liveFoodOrdersCount">جارٍ التحديث</span><button type="button" class="btn-light" id="refreshLiveFoodOrders">↻ تحديث الطلبات</button><button type="button" id="openLiveFoodOrdersCenter">فتح سجل الطلبات الكامل</button></div></div>
@@ -1120,7 +1126,7 @@ setInterval(()=>{if(cloudUser&&document.visibilityState==='visible'&&navigator.o
 window.addEventListener('online',()=>{if(cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations reconnect:',error));});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations resume refresh:',error));});});
 
-$('#createCloudOrgBtn').addEventListener('click',async()=>{
+$('#createCloudOrgBtn')?.addEventListener('click',async()=>{
   const button=$('#createCloudOrgBtn'),status=$('#cloudOrgStatus');
   if(!cloud){status.textContent='الاتصال السحابي غير جاهز.';return;}
   if(!cloudUser){authStatus('سجّل الدخول أولًا.',true);return;}
