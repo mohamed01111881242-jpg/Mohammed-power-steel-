@@ -857,8 +857,9 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   const key=[profile||'driving',Number(from.lat).toFixed(3),Number(from.lng).toFixed(3),Number(to.lat).toFixed(3),Number(to.lng).toFixed(3)].join(':');
   const cached=routeCache.get(key);
   if(cached&&Date.now()-cached.savedAt<ROUTE_CACHE_MS)return cached.value;
-  const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=full&geometries=geojson&steps=true';
-  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=simplified&geometries=geojson&steps=true';
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+  let response;try{response=await fetch(url,{headers:{'Accept':'application/json'},signal:controller.signal});}finally{clearTimeout(timeout);}
   if(!response.ok)throw new Error('خدمة حساب الطريق غير متاحة الآن');
   const data=await response.json(),route=data.routes&&data.routes[0];
   if(data.code!=='Ok'||!route)throw new Error('لم يتم العثور على طريق صالح بين الموقعين');
@@ -871,29 +872,32 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
   const el=document.getElementById(containerId);if(!el)return null;
   const opts=options||{},L=await loadLeaflet();
   const version=(mapVersions.get(containerId)||0)+1;mapVersions.set(containerId,version);
-  let map=maps.get(containerId);
-  if(map){map._maarefResizeObserver?.disconnect();map.remove();maps.delete(containerId);mapResults.delete(containerId);}
+  let map=maps.get(containerId),isNewMap=!map;
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
-  map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
-  maps.set(containerId,map);
-  // Primary OSM tiles with automatic CARTO fallback if the tile host is unreachable.
-  const tileSources=[
-   {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',options:{maxZoom:19,attribution:'© OpenStreetMap contributors'}},
-   {url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',options:{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}},
-   {url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',options:{maxZoom:19,attribution:'Tiles © Esri'}}
-  ];
-  let tileSourceIndex=0,tileErrors=0,activeTiles=null;
-  const attachTileSource=()=>{
-   const source=tileSources[tileSourceIndex];if(!source)return;
-   activeTiles=L.tileLayer(source.url,Object.assign({updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1},source.options)).addTo(map);tileErrors=0;
-   activeTiles.on('tileerror',()=>{
-    tileErrors++;
-    if(tileErrors>=4&&tileSourceIndex<tileSources.length-1){
-     map.removeLayer(activeTiles);tileSourceIndex++;attachTileSource();
-    }
-   });
-  };
-  attachTileSource();
+  if(map){
+   const previous=mapResults.get(containerId);
+   previous?.routeLayers?.forEach(layer=>{try{map.removeLayer(layer);}catch(_){}});
+   Object.values(previous?.markers||{}).forEach(marker=>{try{map.removeLayer(marker);}catch(_){}});
+   if(valid(opts.center))map.setView(point(opts.center),opts.zoom||map.getZoom(),{animate:false});
+  }else{
+   map=L.map(el,{scrollWheelZoom:false,preferCanvas:true,fadeAnimation:false,markerZoomAnimation:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
+   maps.set(containerId,map);
+   // One tile source at a time; keep the existing layer when refreshing markers/routes.
+   const tileSources=[
+    {url:'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',options:{maxZoom:19,attribution:'© OpenStreetMap contributors'}},
+    {url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',options:{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}}
+   ];
+   let tileSourceIndex=0,tileErrors=0,activeTiles=null;
+   const attachTileSource=()=>{
+    const source=tileSources[tileSourceIndex];if(!source)return;
+    activeTiles=L.tileLayer(source.url,Object.assign({updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,detectRetina:false,crossOrigin:true},source.options)).addTo(map);tileErrors=0;
+    activeTiles.on('tileerror',()=>{
+     tileErrors++;
+     if(tileErrors>=3&&tileSourceIndex<tileSources.length-1){map.removeLayer(activeTiles);tileSourceIndex++;attachTileSource();}
+    });
+   };
+   attachTileSource();
+  }
   if(valid(opts.pickup)||valid(opts.dropoff)){
    const legend=L.control({position:'topright'});
    legend.onAdd=function(){
@@ -952,9 +956,9 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
    else if(points.length===1)map.setView(points[0],opts.zoom||15);
   }
   if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map)return result;
-  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});observer.observe(el);map._maarefResizeObserver=observer;}
+  if(typeof ResizeObserver!=='undefined'&&!map._maarefResizeObserver){const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});observer.observe(el);map._maarefResizeObserver=observer;}
   const refreshMapSize=()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});};
-  requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,250);setTimeout(refreshMapSize,800);
+  requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,180);
   return result;
  }
  function updateCurrentMarker(containerId,position,bearing,accuracy){
@@ -1692,6 +1696,9 @@ async function updateCourierPrimaryMap(force){
  if(!force&&Date.now()-lastCourierPrimaryMapAt<20000)return;
  lastCourierPrimaryMapAt=Date.now();
  const host=document.getElementById('courierPrimaryRouteInfo');if(!host||!window.MaarefRouting)return;
+ // Paint the base map immediately; GPS and road routing must never block first display.
+ try{if(!MaarefRouting.hasMap('courierPrimaryMap'))await MaarefRouting.mountMap('courierPrimaryMap',{center:{lat:30.0444,lng:31.2357},zoom:12,height:'60vh'});}catch(mapBootError){console.warn('Courier map boot delayed',mapBootError);}
+ startCourierMapWatch();
  let here=null;
  try{
   here=await MaarefRouting.getCurrentPosition();
