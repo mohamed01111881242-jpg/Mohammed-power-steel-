@@ -960,7 +960,10 @@ body{color:#192b22;-webkit-font-smoothing:antialiased}
  function updateCurrentMarker(containerId,position,bearing,accuracy){
   const result=mapResults.get(containerId);if(!result||!valid(position))return false;
   const marker=result.markers.current;if(!marker)return false;
-  marker.setLatLng(point(position));const svg=marker.getElement()?.querySelector('svg');if(svg&&Number.isFinite(Number(bearing)))svg.style.transform='rotate('+Number(bearing)+'deg)';return true;
+  marker.setLatLng(point(position));const svg=marker.getElement()?.querySelector('svg');if(svg&&Number.isFinite(Number(bearing)))svg.style.transform='rotate('+Number(bearing)+'deg)';
+  const map=maps.get(containerId);if(map){if(map.getZoom()<18)map.setZoom(18,{animate:false});map.panTo(point(position),{animate:false});}
+  if(accuracy!=null)marker.setPopupContent('📍 موقعك الحالي · دقة GPS '+Math.round(Number(accuracy)||0)+' متر');
+  return true;
  }
  function navigationUrl(destination,origin){
   if(!valid(destination))return '';
@@ -1698,7 +1701,7 @@ async function updateCourierPrimaryMap(force){
   const active=activeCompany||activeFree;
   const activeSource=activeCompany?'مندوب شركة':'مندوب حر';
   if(!active){
-   await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:15,height:'60vh'});
+   await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:18,height:'60vh'});
    host.innerHTML='<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>';
    const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
    document.getElementById('courierPrimaryMapCaption').textContent='الخريطة تعرض مكانك الحالي مباشرة.';
@@ -1722,7 +1725,7 @@ async function updateCourierPrimaryMap(force){
   host.innerHTML='<span>🚴 موقع المندوب الحالي</span><span>🟢 الاستلام: محدد على الخريطة</span>'+(dropoff?'<span>🟠 التسليم: محدد على الخريطة</span>':'<span>🔒 عنوان العميل يظهر بعد تأكيد الاستلام</span>')+'<span>📍 '+stage+'</span><span>🚴 '+activeSource+'</span><span>⏳ جارٍ حساب المسافة والوقت في الخلفية...</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(destination,here))+'">ابدأ الملاحة إلى '+(pickedUp?'العميل':'نقطة الاستلام')+'</a>';
   const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
   await MaarefRouting.mountMap('courierPrimaryMap',{
-   current:here,pickup,dropoff,from:here,to:destination,zoom:14,height:'60vh',
+   current:here,pickup,dropoff,from:here,to:destination,zoom:18,height:'60vh',
    onRoute:(route)=>{
     if(!host.isConnected)return;
     host.innerHTML='<span>🚴 موقع المندوب الحالي</span><span>🟢 الاستلام: محدد على الخريطة</span>'+(dropoff?'<span>🟠 التسليم: محدد على الخريطة</span>':'<span>🔒 عنوان العميل يظهر بعد تأكيد الاستلام</span>')+'<span>📍 '+stage+'</span><span>🚴 '+activeSource+'</span><span>↔ '+route.distanceKm.toFixed(1)+' كم</span><span>⏱ '+Math.max(1,Math.ceil(route.durationMinutes))+' دقيقة</span><a target="_blank" rel="noopener" href="'+esc(MaarefRouting.navigationUrl(destination,here))+'">ابدأ الملاحة إلى '+(pickedUp?'العميل':'نقطة الاستلام')+'</a>';
@@ -1740,7 +1743,7 @@ async function updateCourierPrimaryMap(force){
   const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
   // Always render a real map even when the user has not granted GPS permission yet.
   try{
-   await MaarefRouting.mountMap('courierPrimaryMap',{current:here||null,center:here||{lat:30.0444,lng:31.2357},zoom:here?15:11,height:'60vh'});
+   await MaarefRouting.mountMap('courierPrimaryMap',{current:here||null,center:here||{lat:30.0444,lng:31.2357},zoom:here?18:11,height:'60vh'});
   }catch(mapError){console.warn('Courier base map unavailable',mapError);}
   host.innerHTML=here?'<span>📍 موقعك محدد</span><span>تعذر تحميل بيانات المهمة: '+esc(e.message)+'</span>':'<span>🗺️ الخريطة جاهزة — القاهرة الكبرى</span><span>فعّل إذن الموقع من زر «موقعي الآن» لتحديد مكانك والمسارات.</span>';
   document.getElementById('courierPrimaryMapCaption').textContent=here?'تعذر تحميل مسار المهمة؛ نعرض موقعك الحالي دون بيانات قديمة.':'الخريطة لا تحتاج إذن الموقع لعرضها. اسمح بالموقع لتظهر نقطة مندوبك والمسار.';
