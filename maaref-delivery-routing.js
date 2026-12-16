@@ -9,6 +9,7 @@
  const OSRM_BASE='https://router.project-osrm.org';
  let leafletPromise=null;
  const maps=new Map();
+ const mapResults=new Map();
  const routeCache=new Map();
  const ROUTE_CACHE_MS=10*60*1000;
  function loadLeaflet(){
@@ -32,7 +33,7 @@
     if(index>=LEAFLET_JS.length){fail();return;}
     const script=document.createElement('script');
     script.src=LEAFLET_JS[index++];script.async=true;script.dataset.maarefLeaflet='1';
-    const timeout=setTimeout(()=>{script.remove();tryNext();},12000);
+    const timeout=setTimeout(()=>{script.remove();tryNext();},3000);
     script.onload=()=>{clearTimeout(timeout);if(window.L){settled=true;script.dataset.maarefLoaded='1';resolve(window.L);}else{script.remove();tryNext();}};
     script.onerror=()=>{clearTimeout(timeout);script.remove();tryNext();};
     document.head.appendChild(script);
@@ -55,8 +56,9 @@
   const key=[profile||'driving',Number(from.lat).toFixed(3),Number(from.lng).toFixed(3),Number(to.lat).toFixed(3),Number(to.lng).toFixed(3)].join(':');
   const cached=routeCache.get(key);
   if(cached&&Date.now()-cached.savedAt<ROUTE_CACHE_MS)return cached.value;
-  const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=full&geometries=geojson&steps=true';
-  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  const url=OSRM_BASE+'/route/v1/'+(profile||'driving')+'/'+Number(from.lng)+','+Number(from.lat)+';'+Number(to.lng)+','+Number(to.lat)+'?overview=simplified&geometries=geojson&steps=true';
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
+  let response;try{response=await fetch(url,{headers:{'Accept':'application/json'},signal:controller.signal});}finally{clearTimeout(timeout);}
   if(!response.ok)throw new Error('خدمة حساب الطريق غير متاحة الآن');
   const data=await response.json(),route=data.routes&&data.routes[0];
   if(data.code!=='Ok'||!route)throw new Error('لم يتم العثور على طريق صالح بين الموقعين');
@@ -68,29 +70,30 @@
  async function mountMap(containerId,options){
   const el=document.getElementById(containerId);if(!el)return null;
   const opts=options||{},L=await loadLeaflet();
-  let map=maps.get(containerId);
-  if(map){map._maarefResizeObserver?.disconnect();map.remove();maps.delete(containerId);}
+  let map=maps.get(containerId),result=mapResults.get(containerId);
   el.style.minHeight=opts.height||'280px';el.style.width='100%';el.style.borderRadius='12px';
-  map=L.map(el,{scrollWheelZoom:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
-  // Use OSM first, then automatically fall back to CARTO if map tiles are blocked/unavailable.
-  const tileOptions={maxZoom:19,attribution:'© OpenStreetMap contributors'};
-  let tileErrors=0,tileFallbackUsed=false;
-  let activeTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',tileOptions).addTo(map);
-  activeTiles.on('tileerror',()=>{
-   tileErrors++;
-   if(tileErrors>=3&&!tileFallbackUsed){
-    tileFallbackUsed=true;
-    map.removeLayer(activeTiles);
-    activeTiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{
-     maxZoom:20,subdomains:'abcd',
-     attribution:'© OpenStreetMap contributors © CARTO'
-    }).addTo(map);
-   }
-  });
-  const result={map,markers:{},routeLayer:null};
+  if(map){
+   result?.routeLayer&&map.removeLayer(result.routeLayer);
+   Object.values(result?.markers||{}).forEach(marker=>{try{map.removeLayer(marker);}catch(_){}});
+   if(map._maarefClickHandler)map.off('click',map._maarefClickHandler);
+   if(valid(opts.center))map.setView(point(opts.center),opts.zoom||map.getZoom(),{animate:false});
+  }else{
+   map=L.map(el,{scrollWheelZoom:false,preferCanvas:true,fadeAnimation:false,markerZoomAnimation:false}).setView(valid(opts.center)?point(opts.center):[30.0444,31.2357],opts.zoom||12);
+   maps.set(containerId,map);
+   let tileErrors=0,activeTiles=null,tileFallbackUsed=false;
+   const attachTiles=(fallback=false)=>{
+    const url=fallback?'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png':'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    activeTiles=L.tileLayer(url,{maxZoom:19,subdomains:fallback?'abcd':undefined,attribution:fallback?'© OpenStreetMap contributors © CARTO':'© OpenStreetMap contributors',updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1,detectRetina:false}).addTo(map);
+    activeTiles.on('tileerror',()=>{
+     tileErrors++;
+     if(tileErrors>=3&&!tileFallbackUsed){tileFallbackUsed=true;map.removeLayer(activeTiles);attachTiles(true);}
+    });
+   };
+   attachTiles();
+  }
+  result={map,markers:{},routeLayer:null};mapResults.set(containerId,result);
   const addMarker=(key,p,label,draggable)=>{
-   if(!valid(p))return;
-   if(result.markers[key])map.removeLayer(result.markers[key]);
+   if(!valid(p))return null;
    const marker=L.marker(point(p),{draggable:!!draggable}).addTo(map).bindPopup(label||'الموقع');
    if(draggable&&typeof opts.onPointChange==='function')marker.on('dragend',()=>{const q=marker.getLatLng();opts.onPointChange({lat:q.lat,lng:q.lng});});
    result.markers[key]=marker;return marker;
@@ -99,26 +102,26 @@
   if(valid(opts.pickup))addMarker('pickup',opts.pickup,'نقطة الاستلام',opts.editable==='pickup');
   if(valid(opts.dropoff))addMarker('dropoff',opts.dropoff,'نقطة التسليم',opts.editable==='dropoff');
   if(opts.editable==='pickup'||opts.editable==='dropoff'){
-   map.on('click',e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);});
+   map._maarefClickHandler=e=>{const p={lat:e.latlng.lat,lng:e.latlng.lng};addMarker(opts.editable,p,opts.editable==='pickup'?'نقطة الاستلام':'نقطة التسليم',true);opts.onPointChange?.(p);};
+   map.on('click',map._maarefClickHandler);
   }
-  // Paint the base map and markers immediately; fetch the road route in the background.
-  // A slow routing server must never hold the map's first render.
   const points=Object.values(result.markers).map(m=>m.getLatLng());
   if(points.length>1)map.fitBounds(L.latLngBounds(points).pad(.2));
-  else if(points.length===1)map.setView(points[0],opts.zoom||15);
-  maps.set(containerId,map);
+  else if(points.length===1)map.setView(points[0],opts.zoom||15,{animate:false});
   if(valid(opts.from)&&valid(opts.to)){
    getRoadRoute(opts.from,opts.to,opts.profile||'driving').then(route=>{
-    if(maps.get(containerId)!==map||!el.isConnected)return;
-    result.route=route;
-    result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:5,opacity:.82}}).addTo(map);
+    if(maps.get(containerId)!==map||mapResults.get(containerId)!==result||!el.isConnected)return;
+    result.route=route;result.routeLayer=L.geoJSON(route.geometry,{style:{color:'#176b4a',weight:5,opacity:.82}}).addTo(map);
     if(!points.length)map.fitBounds(result.routeLayer.getBounds().pad(.15));
     if(typeof opts.onRoute==='function')opts.onRoute(route,result);
    }).catch(error=>{result.routeError=error;if(typeof opts.onRouteError==='function')opts.onRouteError(error);});
   }
-  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});observer.observe(el);map._maarefResizeObserver=observer;}
+  if(typeof ResizeObserver!=='undefined'&&!map._maarefResizeObserver){
+   const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});
+   observer.observe(el);map._maarefResizeObserver=observer;
+  }
   const refreshMapSize=()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});};
-  requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,250);setTimeout(refreshMapSize,800);
+  requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,180);
   return result;
  }
  function navigationUrl(destination,origin){
