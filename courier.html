@@ -2815,7 +2815,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')drawerClose();});
 mapPanel.appendChild(tasksCard);
 const updateTaskOverlay=()=>{
  const hasTask=!!tasksCard.querySelector('.courier-task-card');
- tasksCard.classList.toggle('map-task-visible',hasTask&&!workspace.classList.contains('courier-secondary-open'));
+ tasksCard.classList.toggle('map-task-visible',hasTask&&!workspace.classList.contains('courier-secondary-open')&&!workspace.classList.contains('courier-view-orders'));
 };
 new MutationObserver(updateTaskOverlay).observe($('#tasks'),{childList:true,subtree:true});
 updateTaskOverlay();
@@ -2827,7 +2827,12 @@ if(typeof originalSetAuth==='function'&&!originalSetAuth.__mapOnlyWrapped){
 const chatLauncher=$('#maarefChatLauncher');if(chatLauncher){chatLauncher.style.display='none';}
 const originalChatInit=setInterval(()=>{const launcher=$('#maarefChatLauncher');if(launcher){launcher.style.display='none';clearInterval(originalChatInit);}},500);
 if(!workspace.classList.contains('hidden'))mapHome();
-const authObserver=new MutationObserver(()=>{if(!workspace.classList.contains('hidden'))mapHome();});
+let authWasHidden=workspace.classList.contains('hidden');
+const authObserver=new MutationObserver(()=>{
+ const authIsHidden=workspace.classList.contains('hidden');
+ if(authWasHidden&&!authIsHidden)mapHome();
+ authWasHidden=authIsHidden;
+});
 authObserver.observe(workspace,{attributes:true,attributeFilter:['class']});
 })();
 </script>
