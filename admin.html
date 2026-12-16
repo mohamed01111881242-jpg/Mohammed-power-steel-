@@ -1494,7 +1494,7 @@ function go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
- const groups={home:'overview',advancedAnalytics:'overview',ambassadors:'operations',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',restaurants:'operations',deliveryCompanies:'operations',foodOrders:'operations',couriers:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',notifications:'platform',subscriptions:'platform',finance:'platform',support:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
+ const groups={home:'overview',advancedAnalytics:'overview',ambassadors:'operations',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',restaurants:'operations',deliveryCompanies:'operations',foodOrders:'operations',couriers:'operations',ambassadors:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',notifications:'platform',subscriptions:'platform',finance:'platform',support:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
  const group=groups[id]||'overview';
  document.querySelectorAll('[data-admin-group]').forEach(b=>b.classList.toggle('active',b.dataset.adminGroup===group));
  document.querySelectorAll('[data-admin-subgroup]').forEach(el=>el.classList.toggle('active',el.dataset.adminSubgroup===group));
