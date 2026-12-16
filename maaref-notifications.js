@@ -22,8 +22,9 @@ const css=`
 #mn-settings input[type=tel]{width:100%;padding:9px;border:1px solid #d7e3db;border-radius:8px}
 #mn-settings button{border:0;border-radius:9px;padding:9px 12px;background:#176b4a;color:#fff;cursor:pointer}
 #mn-status{font-size:11px;color:#68786e;min-height:18px}
-#mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(360px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial}
-#mn-toast.show{display:block}#mn-toast.critical{background:#8d1d18;border:2px solid #ffd3a3;box-shadow:0 8px 28px #8d1d1855}
+#mn-toast{position:fixed;z-index:10030;top:66px;left:14px;max-width:min(420px,calc(100vw - 28px));background:#123b2c;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 5px 22px #0003;display:none;direction:rtl;font:13px Tahoma,Arial;align-items:center;justify-content:space-between;gap:10px}
+#mn-toast.show{display:flex}#mn-toast.critical{background:#8d1d18;border:2px solid #ffd3a3;box-shadow:0 8px 28px #8d1d1855}
+#mn-toast button{flex:0 0 auto;border:1px solid #fff9;border-radius:8px;padding:6px 9px;background:#fff;color:#8d1d18;font-weight:700;cursor:pointer;font:12px Tahoma,Arial}
 @media(max-width:480px){#mn-bell{padding:8px 11px;font-size:13px}#mn-panel{top:44px;left:0}#mn-toast{top:58px;left:8px}}
 `;
 const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
@@ -49,8 +50,12 @@ document.body.insertAdjacentHTML('beforeend',`
 const $=id=>document.getElementById(id);
 const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:false,whatsapp_enabled:false,whatsapp_phone:null},swReg=null,pushSubscriptionAvailable=false;
-const criticalPattern=/(عاجل|تحذير|خطر|تأخير|متأخر|انتهت المهلة|لم يتم الاستلام|مشكلة|طارئ|فشل|إلغاء اضطراري)/i;
-let alertAudio=null,alertAudioUnlocked=false;
+const criticalPattern=/(عاجل|تحذير|خطر|تأخير|متأخر|انتهت المهلة|لم يتم الاستلام|مشكلة|طارئ|فشل|إلغاء اضطراري|مطلوب تأكيدك|طلب ركاب جديد|مهمة توصيل جديدة|طلب طعام جديد|وصل طلب دعم جديد)/i;
+let alertAudio=null,alertAudioUnlocked=false,criticalAlertInterval=null,criticalAlertTimeout=null;
+function stopCriticalAlert(){
+ if(criticalAlertInterval){clearInterval(criticalAlertInterval);criticalAlertInterval=null;}
+ if(criticalAlertTimeout){clearTimeout(criticalAlertTimeout);criticalAlertTimeout=null;}
+}
 function unlockAlertAudio(){
  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
  try{if(!alertAudio)alertAudio=new C();if(alertAudio.state==='suspended')alertAudio.resume();alertAudioUnlocked=true;}catch(_){}
@@ -75,12 +80,23 @@ function playAlertSound(critical){
 }
 function showToast(title,body){
  const critical=criticalPattern.test(String(title||'')+' '+String(body||''));
+ stopCriticalAlert();
  playAlertSound(critical);
  const el=$('mn-toast');
  if(prefs.in_app_enabled!==false){
-  el.textContent=(critical?'⚠️ تنبيه مهم: ':'')+(title||'إشعار جديد')+(body?' — '+body:'');
+  el.replaceChildren();
+  const message=document.createElement('span');
+  message.textContent=(critical?'⚠️ تنبيه مهم: ':'')+(title||'إشعار جديد')+(body?' — '+body:'');
+  el.appendChild(message);
+  if(critical){
+   const silence=document.createElement('button');silence.type='button';silence.textContent='إسكات التنبيه';
+   silence.addEventListener('click',event=>{event.stopPropagation();stopCriticalAlert();el.classList.remove('show');});
+   el.appendChild(silence);
+   criticalAlertInterval=setInterval(()=>{if(!document.hidden)playAlertSound(true);},3500);
+   criticalAlertTimeout=setTimeout(stopCriticalAlert,30000);
+  }
   el.classList.toggle('critical',critical);el.classList.add('show');
-  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>el.classList.remove('show'),critical?12000:6500);
+  clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>{el.classList.remove('show');stopCriticalAlert();},critical?30000:6500);
  }
 }
 function render(){
@@ -165,6 +181,7 @@ async function savePrefs(){
  $('mn-status').textContent='تم حفظ إعداداتك. إعداد إشعارات الهاتف يطبق على الحساب، ويمكن إعادة تفعيله من أي جهاز مسجل. واتساب يظل معطلاً فعليًا حتى اكتمال ربط Meta واعتماد قالب الرسالة.';
 }
 async function markRead(id){
+ stopCriticalAlert();
  await client.rpc('mark_maaref_notification_read',{p_notification_id:id});
  const row=rows.find(x=>x.id===id);if(row&&!row.read_at)row.read_at=new Date().toISOString();render();
 }
