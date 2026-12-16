@@ -1738,7 +1738,7 @@ async function updateCourierPrimaryMap(force){
    onRouteError:()=>{if(host.isConnected)host.innerHTML+='<span>تعذر حساب المسافة الآن؛ استخدم الملاحة الخارجية.</span>';}
   });
   document.getElementById('courierPrimaryMapCaption').textContent='خريطة المهمة المباشرة: علامة المندوب المتحركة + نقطة الاستلام الخضراء + نقطة التسليم الذهبية. '+(pickedUp?'المسار الحالي من موقعك إلى العميل.':customerVisible?'المساران من موقعك للاستلام ثم إلى التسليم.':'يظهر عنوان العميل بعد تأكيد الاستلام.')+' · '+activeSource;
-  courierPrimaryMapReady=true;
+  courierPrimaryMapReady=true;startCourierMapWatch();
  }catch(e){
   const stepsHost=document.getElementById('courierRouteSteps');if(stepsHost)stepsHost.innerHTML='';
   // Always render a real map even when the user has not granted GPS permission yet.
