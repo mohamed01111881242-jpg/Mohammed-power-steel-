@@ -2,6 +2,11 @@ name: Deploy PR19 courier preview
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - architecture/courier-admin-organization
+    paths:
+      - .github/workflows/deploy-pr19-courier-preview.yml
 
 permissions:
   contents: read
