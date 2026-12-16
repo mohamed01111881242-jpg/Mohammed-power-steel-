@@ -630,6 +630,22 @@ body{background:radial-gradient(ellipse at 88% 0%,#e5f1e9 0,transparent 32%),var
 @media(max-width:760px){#courierOperations{padding:9px!important;gap:10px!important}#courierMapPanel{padding:8px!important;border-radius:18px!important}#courierPrimaryMap{border-radius:14px!important}#courierOperations>.courier-command{border-radius:18px!important}#courierOperations #courier-tasks{padding:12px!important;border-radius:18px!important}#courierOperations #tasks .task{padding:13px!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
+<style id="maaref-modern-v3-courier">
+:root{--courier-accent:#16865b}
+body{background:radial-gradient(ellipse at 5% 0%,rgba(22,134,91,.08),transparent 30%),linear-gradient(180deg,#f8fbf9,#edf4ef)}
+header.top{position:sticky;top:8px;z-index:80;backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16)}
+.courier-command{box-shadow:0 20px 48px rgba(16,47,36,.19);border:1px solid rgba(255,255,255,.16)}
+.courier-map-first,#courierMapPanel{border:1px solid #dce9e0;box-shadow:0 14px 36px rgba(16,47,36,.09)}
+#courierPrimaryMap{contain:layout paint;isolation:isolate;border-radius:15px!important}
+.courier-sidebar{border:1px solid rgba(255,255,255,.09);box-shadow:0 14px 34px rgba(16,47,36,.15)}
+.courier-sidebar a{border:1px solid transparent;transition:background .16s ease,border-color .16s ease}
+.courier-sidebar a:hover,.courier-sidebar a:focus-visible{border-color:#ffffff25}
+.task,.card,.stat{border:1px solid #e3ece6;box-shadow:0 9px 24px rgba(16,47,36,.055)}
+.task:hover,.card:hover{border-color:#c5ddce;box-shadow:0 15px 32px rgba(16,47,36,.10)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(215,173,89,.65);outline-offset:3px}
+@media(max-width:760px){header.top{top:0;margin-top:0;border-radius:0 0 17px 17px}.courier-map-first,#courierMapPanel{border-radius:15px;padding:7px}#courierPrimaryMap{border-radius:12px!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
