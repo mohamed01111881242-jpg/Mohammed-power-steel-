@@ -540,7 +540,12 @@ body{background:radial-gradient(ellipse at 85% 0%,#e8f3ec 0,transparent 35%),#f4
   const base='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(Number(destination.lat)+','+Number(destination.lng));
   return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
  }
- window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,hasMap,updateMarker,updateRoute,navigationUrl,isValidPoint:valid};
+ function followCurrent(containerId,p,zoom){
+  const map=maps.get(containerId);if(!map||!valid(p))return false;
+  map.setView(point(p),Math.max(Number(zoom)||17,map.getZoom()),{animate:false});
+  return true;
+ }
+ window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,hasMap,updateMarker,updateRoute,followCurrent,navigationUrl,isValidPoint:valid};
 })();
 </script>
 <script>
@@ -1142,7 +1147,26 @@ function statusAction(a){
  return null;
 }
 
-let courierPrimaryMapReady=false,lastCourierPrimaryMapAt=0;
+let courierPrimaryMapReady=false,lastCourierPrimaryMapAt=0,courierLiveGpsWatch=null,lastCourierLiveGpsAt=0;
+function startCourierLiveGps(){
+ if(!navigator.geolocation||courierLiveGpsWatch!==null)return;
+ courierLiveGpsWatch=navigator.geolocation.watchPosition(pos=>{
+  const now=Date.now();if(now-lastCourierLiveGpsAt<2500)return;lastCourierLiveGpsAt=now;
+  const p={lat:pos.coords.latitude,lng:pos.coords.longitude,accuracy:pos.coords.accuracy};
+  if(window.MaarefRouting?.hasMap('courierPrimaryMap')){
+   MaarefRouting.updateMarker('courierPrimaryMap','current',p,'📍 موقعك الحالي — دقة '+Math.round(p.accuracy||0)+' متر');
+   MaarefRouting.followCurrent('courierPrimaryMap',p,17);
+  }
+  const caption=document.getElementById('courierPrimaryMapCaption');
+  if(caption&&!caption.textContent.includes('موقعك مباشر'))caption.textContent='موقعك مباشر على الخريطة — أسماء الشوارع تظهر حسب بيانات الخريطة المتاحة.';
+  const info=document.getElementById('courierPrimaryRouteInfo');
+  if(info&&!info.textContent.includes('موقعك مباشر'))info.insertAdjacentHTML('afterbegin','<span>📍 موقعك مباشر</span>');
+ },err=>{
+  console.warn('Courier live GPS unavailable',err);
+  const info=document.getElementById('courierPrimaryRouteInfo');
+  if(info)info.insertAdjacentHTML('beforeend','<span>فعّل إذن الموقع لعرض تحركك المباشر.</span>');
+ },{enableHighAccuracy:true,maximumAge:3000,timeout:15000});
+}
 async function updateCourierPrimaryMap(force){
  if(!force&&Date.now()-lastCourierPrimaryMapAt<20000)return;
  lastCourierPrimaryMapAt=Date.now();
@@ -1151,13 +1175,13 @@ async function updateCourierPrimaryMap(force){
  try{
   // Paint the base map first; GPS, database lookups and road routing must never block first render.
   if(!MaarefRouting.hasMap(mapId)){
-   await MaarefRouting.mountMap(mapId,{center:{lat:30.0444,lng:31.2357},zoom:11,height:'60vh'});
+   await MaarefRouting.mountMap(mapId,{center:{lat:30.0444,lng:31.2357},zoom:17,height:'60vh'});
   }
   host.innerHTML='<span>🗺️ الخريطة جاهزة</span><span>جارٍ تحديد موقعك وتجهيز بيانات المهمة…</span>';
   document.getElementById('courierPrimaryMapCaption').textContent='يتم تحميل موقعك والمسار في الخلفية دون تأخير ظهور الخريطة.';
   const [hereResult]=await Promise.allSettled([MaarefRouting.getCurrentPosition({enableHighAccuracy:false,timeout:9000,maximumAge:60000})]);
   const here=hereResult.status==='fulfilled'?hereResult.value:null;
-  if(here)MaarefRouting.updateMarker(mapId,'current',here,'موقعك الحالي');
+  if(here){MaarefRouting.updateMarker(mapId,'current',here,'📍 موقعك الحالي');MaarefRouting.followCurrent(mapId,here,17);startCourierLiveGps();}
   // Unified dispatch: company couriers and independent couriers share one live map.
   const activeCompany=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const activeFree=freeCourierTasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
@@ -1203,7 +1227,7 @@ async function updateCourierPrimaryMap(force){
 }
 // Menu toggle is registered once in the navigation controller below.
 document.getElementById('courierSidebar')?.addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.classList.remove('open');});
-document.getElementById('courierLocateMe')?.addEventListener('click',()=>updateCourierPrimaryMap(true));
+document.getElementById('courierLocateMe')?.addEventListener('click',()=>{startCourierLiveGps();updateCourierPrimaryMap(true);});
 async function loadTasks(){
  const {data,error}=await db.rpc('list_my_delivery_tasks');
  if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
