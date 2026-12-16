@@ -3184,3 +3184,63 @@ body{background:#f3f6f4}
 </style>
 
 
+
+
+<!-- MAAREF COURIER HYBRID EXPERIENCE V1 -->
+<style id="maaref-courier-hybrid-v1">
+/* Hybrid home: live map + compact shift card + actionable task dock */
+body:has(#workspace:not(.hidden)){background:#eaf1ed!important;overflow:hidden!important}
+#courierOperations>.courier-command{
+ display:block!important;position:fixed!important;z-index:12030!important;
+ top:calc(66px + env(safe-area-inset-top))!important;left:50%!important;right:auto!important;
+ transform:translateX(-50%)!important;width:min(620px,calc(100vw - 28px))!important;
+ margin:0!important;padding:12px 14px!important;border:1px solid #ffffff45!important;
+ border-radius:18px!important;background:linear-gradient(125deg,rgba(16,55,39,.96),rgba(28,105,72,.94))!important;
+ box-shadow:0 12px 34px rgba(10,43,29,.28)!important;backdrop-filter:blur(14px)!important
+}
+#courierOperations .courier-command-top{align-items:center!important;gap:8px!important}
+#courierOperations .courier-command-top h2{font-size:17px!important;margin:0!important}
+#courierOperations .courier-command-top p{display:block!important;font-size:10px!important;margin-top:2px!important}
+#courierOperations .courier-command-top>div:first-child>span{font-size:8px!important;letter-spacing:1px!important}
+#courierOperations .courier-command-state{font-size:10px!important;padding:6px 9px!important}
+#courierOperations .courier-command-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;margin-top:9px!important}
+#courierOperations .courier-command-grid article{padding:7px 8px!important;border-radius:11px!important;min-width:0!important}
+#courierOperations .courier-command-grid article small{font-size:9px!important}
+#courierOperations .courier-command-grid article strong{font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#courierOperations .courier-command-actions{margin-top:8px!important;gap:7px!important}
+#courierOperations .courier-command-actions button{min-height:34px!important;padding:5px 10px!important;font-size:10px!important}
+#courierOperations>#courierMapPanel{z-index:10!important}
+#courierOperations>#courierMenuToggle{z-index:12050!important}
+#courierOperations>#courierSidebar{z-index:12060!important}
+#courierOperations #courier-tasks{
+ z-index:12040!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;
+ max-height:min(31dvh,270px)!important;border:1px solid #d6e5da!important;
+ box-shadow:0 14px 38px rgba(12,48,32,.28)!important
+}
+#courierOperations #courier-tasks.map-task-visible{display:block!important}
+#courierOperations #courier-tasks .task{border-color:#dce9e0!important}
+#courierMobileNav{z-index:12100!important}
+#courierMobileNav button[data-primary=true]{background:#176b4a!important;color:#fff!important}
+#courierOperations .courier-sidebar-backdrop.open{z-index:12055!important}
+@media(min-width:761px){
+ #courierOperations>.courier-command{top:18px!important;left:50%!important;width:min(620px,calc(100vw - 420px))!important}
+ #courierOperations #courier-tasks{left:clamp(18px,20vw,320px)!important;right:18px!important;bottom:18px!important;max-height:260px!important}
+ #courierMobileNav{display:none!important}
+}
+@media(max-width:760px){
+ #courierOperations>.courier-command{top:calc(66px + env(safe-area-inset-top))!important;width:calc(100vw - 20px)!important;padding:10px!important;border-radius:15px!important}
+ #courierOperations .courier-command-top h2{font-size:15px!important}
+ #courierOperations .courier-command-top p{display:none!important}
+ #courierOperations .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;margin-top:7px!important}
+ #courierOperations .courier-command-grid article{padding:6px 8px!important}
+ #courierOperations .courier-command-grid article strong{font-size:11px!important}
+ #courierOperations .courier-command-actions{display:grid!important;grid-template-columns:1fr 1fr!important;margin-top:7px!important}
+ #courierOperations .courier-command-actions button{min-height:33px!important}
+ #courierOperations #courier-tasks{left:8px!important;right:8px!important;bottom:calc(72px + env(safe-area-inset-bottom))!important;max-height:30dvh!important}
+ #courierOperations #courier-tasks>.top h3{font-size:13px!important}
+ #courierOperations #tasks>.task{padding:8px!important}
+ #courierOperations #courierMenuToggle{top:calc(10px + env(safe-area-inset-top))!important;right:10px!important;left:auto!important}
+}
+@media(prefers-reduced-motion:reduce){#courierOperations>.courier-command{backdrop-filter:none!important}}
+</style>
+
