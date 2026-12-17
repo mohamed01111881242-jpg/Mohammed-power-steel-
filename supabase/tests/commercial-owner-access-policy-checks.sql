@@ -2,7 +2,7 @@
 do $$
 declare v_def text;
 begin
- if (select column_default from information_schema.columns where table_schema='commercial' and table_name='owner_access_policies' and column_name='is_allowed') not like '%false%' then
+ if coalesce((select column_default from information_schema.columns where table_schema='commercial' and table_name='owner_access_policies' and column_name='is_allowed'),'') not like '%false%' then
    raise exception 'owner access policy must default to deny';
  end if;
  select pg_get_functiondef('private.commercial_scope_access_allowed(text,uuid,text)'::regprocedure) into v_def;
