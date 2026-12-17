@@ -37,8 +37,8 @@ async function runChecks(){
    {role:'reseller',name:'موزع',rpc:'commercial_reseller_dashboard',id:'reseller'},
    {role:'tenant',name:'عضو شركة',rpc:'commercial_tenant_my_companies',id:'tenant'}
   ];
-  let selected=null,probeData=null;
-  for(const p of probes){const {data,error}=await db.rpc(p.rpc);if(!error){selected=p;probeData=data;break;}}
+  let selected=null;
+  for(const p of probes){const {data,error}=await db.rpc(p.rpc);if(!error){selected=p;break;}}
   if(!selected){role='مستخدم مسجل — لم يتم العثور على دور تجاري';$('role').textContent='نوع الحساب: '+role;for(const c of checks)if(c.id!=='session')result(c.id,'غير منطبق','الحساب لا يملك أحد أدوار الإدارة التجارية المعروفة.');return;}
   role=selected.name;$('role').textContent='نوع الحساب المكتشف: '+role;
   const map=selected.role==='owner'?[['owner','commercial_owner_dashboard'],['finance','commercial_owner_financial_dashboard'],['targets','commercial_owner_access_targets']]:
