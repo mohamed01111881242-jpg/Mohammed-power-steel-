@@ -123,3 +123,13 @@ The Maaref owner dashboard sidebar is reorganized into these workspaces:
 The dashboard uses `commercial_owner_admin_directory()`, an owner-only SECURITY DEFINER RPC, to separate direct tenants (`source_type='direct'` and no reseller) from reseller tenants (`source_type='reseller'` with a reseller attribution). It returns license/product status and reseller attribution for the owner dashboard. The new dashboard views are read-only directories; license changes, invoice actions, reseller grants and product lifecycle changes remain in the commercial administration portal. This is not a claim that all management actions are now embedded in the main dashboard.
 
 The migration is `supabase/migrations/20261217280000_commercial_owner_admin_directory.sql`; structural checks are in `supabase/tests/commercial-owner-admin-directory-checks.sql`. Neither has been executed against PostgreSQL.
+
+
+## Owner company management portal
+
+- `commercial-companies.html` is the owner-facing company operations page linked from the direct-company and reseller-company sections in `admin.html`.
+- Direct company creation resolves an already-registered Maaref account by normalized email; it creates a pending commercial tenant and an active owner membership. It does not issue a product license or invoice.
+- `commercial_owner_set_tenant_status` is owner-only and locks the tenant row before changing status. Suspended tenants have pending/trialing/active/grace licenses suspended; closed tenants have those licenses plus suspended licenses cancelled. Re-activating a suspended tenant does not reactivate licenses automatically.
+- Closing a tenant is terminal in this RPC. Reopening requires a separate controlled process rather than silently restoring prior access.
+- The portal reads company and license information through `commercial_owner_admin_directory`; it does not query commercial tables directly.
+- Browser and database runtime tests are still pending. The SQL migration and structural checks remain feature-branch artifacts and have not been applied to production.
