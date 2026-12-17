@@ -22,4 +22,6 @@ function draw(){const rows=all.filter(x=>!filter||x.status===filter);$('requests
 window.saveStatus=async id=>{const {error}=await db.rpc('city_admin_set_request_status',{p_request_id:id,p_status:$('s-'+id).value,p_admin_note:$('n-'+id).value||null});if(error){alert(error.message);return;}await refresh();};
 window.matchProvider=async id=>{const organizationId=$('p-'+id)?.value;if(!organizationId){alert('اختر مقدم خدمة أولاً.');return;}const {error}=await db.rpc('city_admin_match_provider',{p_request_id:id,p_organization_id:organizationId,p_admin_note:$('n-'+id)?.value||null});if(error){alert(error.message);return;}await refresh();};
 $('refresh').onclick=refresh;$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.status;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));draw();});db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();});boot();
-</script></body></html>
+</script><script src="./maaref-notifications.js?v=20261217-staff-bell-1"></script>
+<script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
+</body></html>

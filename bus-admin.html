@@ -208,4 +208,6 @@ $('fareForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabl
 window.updateBusCase=async(id,status)=>{const note=prompt('ملاحظة للعميل (اختياري):')||null;const {error}=await db.rpc('bus_admin_update_case',{p_case_id:id,p_status:status,p_note:note});if(error)alert(error.message);await refresh();};
 window.setDriver=async(id,status)=>{if(!confirm('تأكيد تغيير حالة السائق إلى '+status+'؟'))return;const {error}=await db.rpc('bus_admin_set_driver_status',{p_user_id:id,p_status:status});if(error)alert(error.message);await refresh();};
 $('refresh').onclick=refresh;db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();});boot();
-</script></body></html>
+</script><script src="./maaref-notifications.js?v=20261217-staff-bell-1"></script>
+<script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
+</body></html>
