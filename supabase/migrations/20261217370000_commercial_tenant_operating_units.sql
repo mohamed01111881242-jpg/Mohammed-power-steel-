@@ -126,8 +126,12 @@ begin
                   then (le.entitlement_value #>> '{}')::integer else 0 end)
   into v_limit
   from commercial.tenant_licenses l
+  join commercial.products p on p.id=l.product_id
   join commercial.license_entitlements le on le.license_id=l.id
   where l.tenant_id=p_tenant_id and le.entitlement_key=v_entitlement
+    and p.lifecycle_status in ('pilot','available')
+    and ((p_unit_type='restaurant' and p.code in ('maaref_core','digital_menu'))
+      or (p_unit_type='delivery_company' and p.code='private_delivery_ops'))
     and l.status in ('trialing','active','grace')
     and (l.starts_at is null or l.starts_at<=now())
     and (l.ends_at is null or l.ends_at>now() or (l.status='grace' and l.grace_ends_at>now()))
