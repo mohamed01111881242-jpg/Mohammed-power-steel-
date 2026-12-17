@@ -35,6 +35,6 @@ document.addEventListener('keydown',e=>{if((e.key==='/'||((e.ctrlKey||e.metaKey)
 reload.addEventListener('click',e=>{if(changed().length&&!confirm('سيتم تجاهل التعديلات غير المحفوظة وإعادة تحميل الإعدادات من قاعدة البيانات. متابعة؟')){e.preventDefault();e.stopImmediatePropagation();}},true);
 window.addEventListener('beforeunload',e=>{if(changed().length){e.preventDefault();e.returnValue='';}});
 if(status&&'MutationObserver'in window)new MutationObserver(()=>{if(/تم تحميل .*إعدادات تشغيل/.test(status.textContent||''))snapshot();}).observe(status,{childList:true,characterData:true,subtree:true});
-save.addEventListener('click',()=>{if(changed().length){dirtyLabel.textContent='جارٍ حفظ التعديلات…';dirtyLabel.style.color='#946200';}});
+save.addEventListener('click',()=>{if(status&&/جارٍ حفظ وتطبيق إعدادات التشغيل/.test(status.textContent||'')){dirtyLabel.textContent='جارٍ حفظ التعديلات…';dirtyLabel.style.color='#946200';}});
 snapshot();
 })();
