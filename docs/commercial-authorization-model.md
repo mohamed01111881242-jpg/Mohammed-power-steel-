@@ -101,6 +101,6 @@ The finance layer is a database/RPC foundation, not a deployed accounting system
 - In reseller collection, the reseller can report customer collection, but the report is not verified until the owner reviews it. The reseller separately reports remittance to Maaref; that remittance remains pending until owner confirmation.
 - Owner and reseller finance dashboard RPCs return different scopes. The reseller dashboard filters invoices, reports, settlements and ledger rows by the reseller resolved from `auth.uid()`.
 - Financial terms changes are copied to append-only `commercial.reseller_financial_terms_history`.
-- Structural checks are in `supabase/tests/commercial-finance-structural-checks.sql`; they are authored but have not been run against PostgreSQL.
+- Structural checks are in `supabase/tests/commercial-finance-structural-checks.sql`; they are authored but have not been run against PostgreSQL. The repository JavaScript validation workflow completed successfully on the feature branch; this validates JS syntax only, not database behavior.
 
 Not yet implemented: bank/payment gateway integrations, downloadable invoice/receipt documents, accounting exports, invoice void/reversal workflow, periodic billing automation, and runtime concurrency/RLS tests. No fees, commission rates, or payment methods are assumed by this foundation.
