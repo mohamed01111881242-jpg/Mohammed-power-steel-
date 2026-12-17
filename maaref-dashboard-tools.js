@@ -28,7 +28,7 @@ else if(role==='supervisor')mount=document.querySelector('#appPanel');
 else if(role==='admin')mount=document.querySelector('#cloudOrgBox');
 if(!mount)return;
 if(role==='restaurant'||role==='support'||role==='supervisor'){const hero=mount.querySelector('.hero');if(hero)hero.insertAdjacentElement('afterend',bar);else mount.prepend(bar);}
-else mount.insertAdjacentElement('afterend',bar);
+else mount.insertAdjacentElement('afterend',bar);\nif(role==='admin')bar.hidden=mount.classList.contains('hidden');
 const selectors={
  restaurant:['#ordersList > .order','#recentOrders > .order','#menuList > .menu-item'],
  support:['#cases > .case','#teamAgents > .case','#qualityMetrics > .case'],
