@@ -49,14 +49,13 @@ begin
         'plans', coalesce((
           select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
             'id', pp.id, 'code', pp.code, 'name', pp.name, 'price', pp.price,
-            'currency', pp.currency, 'billing_period', pp.billing_period
+            'currency', pp.currency, 'billing_period', pp.billing_period, 'is_active', pp.is_active
           ) order by pp.price)
           from commercial.product_plans pp
           where pp.product_id = p.id and pp.is_active = true
         ), '[]'::jsonb)
       ) order by p.name)
       from commercial.products p
-      where p.lifecycle_status <> 'retired'
     ), '[]'::jsonb)
   ) into v_result;
 
