@@ -137,7 +137,7 @@ $$;
 -- tenant-linked delivery organizations, enforce the commercial delegation and license too.
 create or replace function commercial.guard_tenant_delivery_area_mutation()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_org_id uuid; v_tenant_id uuid;
 begin
  v_org_id:=case when tg_op='DELETE' then old.organization_id else new.organization_id end;
@@ -171,7 +171,7 @@ begin
  if tg_op='DELETE' then return old; end if;
  return new;
 end;
-$;
+$$;
 revoke all on function commercial.guard_tenant_delivery_area_mutation() from public,anon,authenticated;
 drop trigger if exists commercial_guard_tenant_delivery_area on public.delivery_service_areas;
 create trigger commercial_guard_tenant_delivery_area
