@@ -86,7 +86,7 @@ if(role==='support'){
  quick.addEventListener('click',e=>{const b=e.target.closest('[data-status]');if(!b)return;const f=document.querySelector('#filterStatus');if(f){f.value=b.dataset.status;f.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#refresh')?.click();}});
 }
 const observer=new MutationObserver(()=>{if(search.value)applySearch();});
-observer.observe(mount,{childList:true,subtree:true});
+observer.observe(document.body,{childList:true,subtree:true});
 applySearch();
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!e.altKey){e.preventDefault();search.focus();}});
 })();
