@@ -101,6 +101,7 @@ declare
   v_reseller_id uuid;
   v_collection_mode text;
   v_grant_id uuid;
+  v_grant_revoked_at timestamptz;
   v_max_tenants integer;
   v_max_discount numeric;
   v_may_set_price boolean;
@@ -149,12 +150,11 @@ begin
     pg_catalog.hashtextextended(v_reseller_id::text || ':' || p_product_id::text, 0)
   );
 
-  select g.id, g.max_business_tenants, g.max_discount_percent, g.may_set_customer_price
-    into v_grant_id, v_max_tenants, v_max_discount, v_may_set_price
+  select g.id, g.revoked_at, g.max_business_tenants, g.max_discount_percent, g.may_set_customer_price
+    into v_grant_id, v_grant_revoked_at, v_max_tenants, v_max_discount, v_may_set_price
   from commercial.reseller_product_grants g
   where g.reseller_id = v_reseller_id
     and g.product_id = p_product_id
-    and g.revoked_at is null
     and g.valid_from <= now()
     and (g.valid_until is null or g.valid_until > now())
   order by g.valid_from desc
@@ -162,6 +162,9 @@ begin
 
   if not found then
     raise exception 'no effective product grant' using errcode = '42501';
+  end if;
+  if v_grant_revoked_at is not null then
+    raise exception 'latest product grant was revoked by the platform owner' using errcode = '42501';
   end if;
 
   select pp.price, pp.currency
