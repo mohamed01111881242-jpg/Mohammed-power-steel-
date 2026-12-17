@@ -12,6 +12,9 @@ declare
   'public.commercial_support_pending_assist()',
   'public.commercial_support_case_thread(uuid)',
   'public.commercial_support_list_staff(uuid)',
+  'public.commercial_support_my_notifications()',
+  'public.commercial_support_mark_notification_read(uuid)',
+  'public.commercial_support_my_targets()',
   'public.commercial_support_reply_case(uuid,text,boolean)',
   'public.commercial_support_assign_case(uuid,uuid,text)',
   'public.commercial_support_set_case_status(uuid,text,text)',
@@ -33,7 +36,7 @@ begin
    raise exception 'PUBLIC execute not revoked: %',v_name;
   end if;
  end loop;
- foreach v_name in array array['support_staff','support_cases','support_case_messages','support_case_audit','support_assist_sessions'] loop
+ foreach v_name in array array['support_staff','support_cases','support_case_messages','support_case_audit','support_assist_sessions','support_notifications'] loop
   if not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='commercial' and c.relname=v_name and c.relrowsecurity) then
    raise exception 'RLS missing for commercial.%',v_name;
   end if;
@@ -44,6 +47,9 @@ begin
  v_oid:=to_regprocedure('public.commercial_support_reply_case(uuid,text,boolean)');
  v_def:=pg_get_functiondef(v_oid);
  if position('internal_note' in v_def)=0 or position('support_level>=2' in v_def)=0 then raise exception 'internal notes must be restricted to level 2/3'; end if;
+ v_oid:=to_regprocedure('public.commercial_support_set_case_status(uuid,text,text)');
+ v_def:=pg_get_functiondef(v_oid);
+ if position('change_status' in v_def)=0 then raise exception 'status changes must require explicit capability'; end if;
  v_oid:=to_regprocedure('public.commercial_support_decide_assist(uuid,boolean)');
  v_def:=pg_get_functiondef(v_oid);
  if position('member_role in (''owner'',''admin'')' in v_def)=0 then raise exception 'assisted access must require company owner/admin consent'; end if;
