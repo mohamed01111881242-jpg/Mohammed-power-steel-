@@ -53,3 +53,22 @@ Important limitation: this is still branch-only code. Products seeded as `planne
 The portals use the public Supabase client only for authentication and reviewed RPC calls. They do not query commercial tables directly. The reseller onboarding flow requires the customer's email to already belong to a Maaref account; invitation delivery is currently manual via a copyable link. No automatic email/SMS delivery is implemented.
 
 The UI and RPC migrations are committed to the feature branch only. They are not deployed, and the commercial schema is not present in production. Do not use the pages against production until the full migration chain and runtime authorization tests pass on an isolated PostgreSQL environment.
+
+
+## Catalog and reseller grant controls
+
+Migration `20261217250000_commercial_owner_catalog_controls.sql` adds:
+- Owner-only product lifecycle changes (`planned`, `in_development`, `pilot`, `available`, `retired`). Only `pilot` and `available` products may receive new licenses.
+- Owner-only product plan creation with price, currency, billing period and active flag.
+- Owner-only grant revocation through a timestamp. Revocation blocks new reseller license issuance but does not cancel or rewrite existing customer licenses.
+- `revoked_at` is checked by the atomic reseller onboarding RPC and exposed in both dashboards.
+
+The owner dashboard now exposes product lifecycle and plan management, reseller creation, activation/suspension/termination, collection mode, grant creation and grant revocation. The reseller dashboard displays quota usage, its own companies/licenses, and copyable owner-invitation links.
+
+## Operational gaps still open
+
+- Automatic email invitation delivery is not implemented; the reseller must send the generated invitation URL manually.
+- Customer account creation, password recovery and full tenant-member management remain in the existing account experience, not this commercial portal.
+- No payment collection ledger, invoice issue/void, receipt verification, commission calculation or settlement workflow is implemented yet.
+- No automated license renewal, grace-period transition job, or customer self-service upgrade/cancellation workflow is implemented.
+- No runtime tests have been executed against PostgreSQL; the structural test files are authored only.
