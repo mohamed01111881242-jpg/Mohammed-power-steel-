@@ -190,19 +190,28 @@ begin
   select * into v_license from commercial.tenant_licenses where id = p_license_id for update;
   if not found then raise exception 'license not found' using errcode = '22023'; end if;
   select * into v_tenant from commercial.business_tenants where id = v_license.tenant_id;
+  if v_tenant.source_type <> case when v_license.reseller_id is null then 'direct' else 'reseller' end
+     or v_tenant.reseller_id is distinct from v_license.reseller_id then
+    raise exception 'tenant and license reseller attribution do not match' using errcode = '22023';
+  end if;
   v_amount := round(coalesce(p_amount, v_license.purchased_price),2);
   if v_amount is null or v_amount <= 0 then raise exception 'invoice amount must be positive' using errcode = '22023'; end if;
   v_currency := v_license.currency;
   v_mode := case when v_license.reseller_id is null then 'direct' else v_license.collection_mode_snapshot end;
 
   if v_license.reseller_id is not null then
-    select t.commission_type, t.commission_value
-      into v_commission_type, v_commission_value
+    select t.commission_type, t.commission_value, t.currency
+      into v_commission_type, v_commission_value, v_currency
     from commercial.reseller_financial_terms t
     where t.reseller_id = v_license.reseller_id
-      and t.currency = v_currency
       and t.effective_from <= now();
-    if not found then v_commission_type := 'none'; v_commission_value := 0; end if;
+    if found then
+      if v_currency <> (select l.currency from commercial.tenant_licenses l where l.id = p_license_id) then
+        raise exception 'reseller commission currency does not match license currency' using errcode = '22023';
+      end if;
+    else
+      v_commission_type := 'none'; v_commission_value := 0;
+    end if;
     if v_commission_type = 'percent' then
       v_commission := round(v_amount * v_commission_value / 100, 2);
     elsif v_commission_type = 'fixed' then
