@@ -3,6 +3,10 @@
 
 begin;
 
+create unique index if not exists commercial_resellers_one_active_owner_idx
+  on commercial.resellers(owner_user_id)
+  where status = 'active';
+
 create or replace function public.commercial_owner_set_reseller_status(
   p_reseller_id uuid,
   p_status text
@@ -116,6 +120,7 @@ begin
      or p_customer_price is null or p_customer_price < 0 then
     raise exception 'valid tenant, owner, product, plan and customer price are required' using errcode = '22023';
   end if;
+  p_customer_price := round(p_customer_price, 2);
   if p_license_status not in ('pending','trialing','active') then
     raise exception 'invalid initial license status' using errcode = '22023';
   end if;
@@ -198,22 +203,7 @@ begin
     raise exception 'reseller product tenant quota reached' using errcode = '42501';
   end if;
 
-  if exists (
-    select 1
-    from commercial.tenant_licenses l
-    where l.tenant_id in (
-      select t.id from commercial.business_tenants t
-      where t.created_by = auth.uid() and t.reseller_id = v_reseller_id
-    )
-      and l.product_id = p_product_id
-      and l.status in ('pending','trialing','active','grace','suspended')
-      and l.tenant_id in (
-        select t.id from commercial.business_tenants t
-        where t.display_name = btrim(p_display_name) and t.reseller_id = v_reseller_id
-      )
-  ) then
-    raise exception 'tenant already has an effective license for this product' using errcode = '23505';
-  end if;
+
 
   insert into commercial.business_tenants(
     display_name, source_type, reseller_id, created_by, status,
@@ -231,7 +221,7 @@ begin
     tenant_id, user_id, member_role, membership_status, invited_by, activated_at
   )
   values (
-    v_tenant_id, p_tenant_owner_user_id, 'owner', 'active', auth.uid(), now()
+    v_tenant_id, p_tenant_owner_user_id, 'owner', 'invited', auth.uid(), null
   );
 
   insert into commercial.tenant_licenses(
