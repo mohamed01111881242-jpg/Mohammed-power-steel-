@@ -20,7 +20,7 @@ async function load(){
 }
 function renderStaff(){
  if(!isOwner){$('staffList').textContent='';return;}
- $('staffList').innerHTML=staff.length?staff.map(s=>'<div class="case"><div><strong>'+esc(s.user_id)+'</strong><div class="muted">المستوى '+s.support_level+' · '+(s.is_active?'نشط':'موقوف')+' · '+esc(s.scope_type)+'</div></div></div>').join(''):'لم تتم إضافة موظفي دعم بعد.';
+ $('staffList').innerHTML=staff.length?staff.map(s=>'<div class="case"><div><strong>'+esc(s.user_id)+'</strong><div class="muted">المستوى '+s.support_level+' · '+(s.is_active?'نشط':'موقوف')+' · '+esc(s.scope_type)+'</div></div><button class="'+(s.is_active?'danger':'soft')+'" data-toggle-staff="'+esc(s.user_id)+'" data-active="'+(!s.is_active)+'">'+(s.is_active?'إيقاف الموظف':'إعادة التفعيل')+'</button></div>').join(''):'لم تتم إضافة موظفي دعم بعد.';
  $('assignee').innerHTML='<option value="">اختر الموظف</option>'+staff.filter(s=>s.is_active).map(s=>'<option value="'+esc(s.user_id)+'">المستوى '+s.support_level+' · '+esc(s.user_id)+'</option>').join('');
 }
 function renderCases(){
@@ -43,8 +43,10 @@ async function openCase(id){
  $('thread').scrollIntoView({behavior:'smooth',block:'start'});
  if(isOwner){$('assignee').innerHTML='<option value="">اختر الموظف</option>'+staff.filter(s=>s.is_active).map(s=>'<option value="'+esc(s.user_id)+'">'+esc(s.user_id)+' · المستوى '+s.support_level+'</option>').join('');}
  else{
-  const {data:agents}=await db.rpc('commercial_support_list_staff',{p_case_id:id});
+  const {data:agents,error:agentsError}=await db.rpc('commercial_support_list_staff',{p_case_id:id});
   $('assignee').innerHTML='<option value="">اختر الموظف</option>'+((agents||[]).map(s=>'<option value="'+esc(s.user_id)+'">'+esc(s.user_id)+' · المستوى '+s.support_level+'</option>').join(''));
+  $('assignButton').disabled=!!agentsError;$('assignee').disabled=!!agentsError;
+  $('assignButton').title=agentsError?'توزيع التذاكر متاح للمستوى الثاني والثالث مع صلاحية assign':'';
  }
 }
 async function refresh(){await load();if(activeCase)await openCase(activeCase);}
@@ -58,6 +60,7 @@ $('replyForm').addEventListener('submit',async e=>{e.preventDefault();if(!active
 $('assignButton').addEventListener('click',async()=>{if(!activeCase)return;const id=$('assignee').value;if(!id){alert('اختر الموظف أولًا');return;}const {error}=await db.rpc('commercial_support_assign_case',{p_case_id:activeCase,p_assignee:id,p_reason:$('assignReason').value.trim()});if(error){alert(error.message);return;}await refresh();});
 $('statusButton').addEventListener('click',async()=>{if(!activeCase)return;const {error}=await db.rpc('commercial_support_set_case_status',{p_case_id:activeCase,p_status:$('nextStatus').value,p_reason:$('statusReason').value.trim()});if(error){alert(error.message);return;}await refresh();});
 $('assistButton').addEventListener('click',async()=>{if(!activeCase)return;const scope=$('assistScope').value.trim();if(!scope){alert('اكتب نطاق المساعدة المطلوب');return;}const {error,data}=await db.rpc('commercial_support_request_assist',{p_case_id:activeCase,p_scope_label:scope});if(error){alert(error.message);return;}alert('تم إرسال طلب الموافقة إلى مسؤول الشركة. لن تبدأ جلسة المساعدة قبل الموافقة.');$('assistScope').value='';await refresh();});
+$('staffList').addEventListener('click',async e=>{const b=e.target.closest('[data-toggle-staff]');if(!b)return;b.disabled=true;const s=staff.find(x=>x.user_id===b.dataset.toggleStaff);if(!s)return;const {error}=await db.rpc('commercial_owner_set_support_staff',{p_user_id:s.user_id,p_support_level:s.support_level,p_is_active:b.dataset.active==='true',p_scope_type:s.scope_type,p_scope_id:s.scope_id||null,p_capabilities:s.capabilities||['view','reply']});if(error){alert(error.message);b.disabled=false;return;}await refresh();});
 $('saveStaff').addEventListener('click',async()=>{const id=$('staffUserId').value.trim(),level=Number($('staffLevel').value),scope=$('staffScope').value,scopeId=$('staffScopeId').value.trim()||null,caps=[...document.querySelectorAll('.checkrow input:checked')].map(x=>x.value);if(!id){alert('أدخل UUID لحساب الموظف');return;}if(scope!=='all'&&!scopeId){alert('أدخل UUID للشركة أو الموزع');return;}const {error}=await db.rpc('commercial_owner_set_support_staff',{p_user_id:id,p_support_level:level,p_is_active:true,p_scope_type:scope,p_scope_id:scopeId,p_capabilities:caps});if(error){alert(error.message);return;}alert('تم حفظ صلاحيات موظف الدعم.');$('staffUserId').value='';await refresh();});
 (async()=>{try{const {data}=await db.auth.getUser();user=data?.user;if(user){await load();showLogin(false);}else showLogin(true);}catch(e){showLogin(true);note('loginMessage',e.message);}})();
 })();
