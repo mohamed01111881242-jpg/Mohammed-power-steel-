@@ -897,7 +897,7 @@ async function loadLiveOperationsMonitor(){
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{const ctx=window.__mrfSlaAudio||new C();window.__mrfSlaAudio=ctx;if(ctx.state==='suspended')ctx.resume();if(ctx.state!=='running')return;
    const now=ctx.currentTime,tones=critical?[1046,784,1046]:[880];
-   tones.forEach((hz,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain(),start=now+i*.2;osc.type=critical?'triangle':'sine';osc.frequency.value=hz;osc.connect(gain);gain.connect(ctx.destination);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(critical?.13:.07,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.16);osc.start(start);osc.stop(start+.18);});
+   tones.forEach((hz,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain(),start=now+i*.2;osc.type=critical?'triangle':'sine';osc.frequency.value=hz;osc.connect(gain);gain.connect(ctx.destination);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(critical ? 0.13 : 0.07,start+.025);gain.gain.exponentialRampToValueAtTime(.0001,start+.16);osc.start(start);osc.stop(start+.18);});
    if(critical&&navigator.vibrate)navigator.vibrate([220,100,220]);
   }catch(_){}
  };
