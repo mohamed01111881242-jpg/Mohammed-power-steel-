@@ -114,10 +114,15 @@ begin
      where mi.organization_id=o.id and mi.is_available=true
     ),'[]'::jsonb)
    ) order by o.name)
-   from commercial.tenant_organization_links x
-   join public.organizations o on o.id=x.organization_id
-   where x.tenant_id=t.id and x.unit_type='restaurant'
-    and x.status='active' and o.account_type='restaurant' and o.is_listed=true
+   from (
+    select x.organization_id from commercial.tenant_organization_links x
+    where x.tenant_id=t.id and x.unit_type='restaurant' and x.status='active'
+    union
+    select br.branch_organization_id from commercial.tenant_branches br
+    where br.tenant_id=t.id and br.branch_status='active'
+   ) visible_restaurants
+   join public.organizations o on o.id=visible_restaurants.organization_id
+   where o.account_type='restaurant' and o.is_listed=true
     and exists(select 1 from public.restaurant_menu_items mi
       where mi.organization_id=o.id and mi.is_available=true)
   ),'[]'::jsonb)
