@@ -107,7 +107,8 @@ begin
     'menu',coalesce((
      select jsonb_agg(jsonb_build_object(
       'id',mi.id,'name',mi.name,'description',mi.description,
-      'category',mi.category,'price_egp',mi.price_egp
+      'category',mi.category,'price_egp',mi.price_egp,
+      'image_url',mi.image_url,'price_options',mi.price_options,'addons',mi.addons
      ) order by mi.display_order,mi.name)
      from public.restaurant_menu_items mi
      where mi.organization_id=o.id and mi.is_available=true
