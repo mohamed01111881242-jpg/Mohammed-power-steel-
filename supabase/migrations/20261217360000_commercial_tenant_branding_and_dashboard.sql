@@ -16,7 +16,7 @@ create table if not exists commercial.tenant_branding (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (logo_url is null or (logo_url like 'https://%' and char_length(logo_url) <= 2048)),
-  check (public_slug is null or public_slug ~ '^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])?$'),
+  check (public_slug is null or public_slug ~ '^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$'),
   check (custom_domain is null or (
     custom_domain = lower(custom_domain)
     and custom_domain ~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
@@ -167,7 +167,7 @@ begin
   if v_primary !~ '^#[0-9A-Fa-f]{6}$' or v_accent !~ '^#[0-9A-Fa-f]{6}$' then
     raise exception 'brand colors must be six-digit hex colors' using errcode='22023';
   end if;
-  if v_slug is not null and v_slug !~ '^[a-z0-9]([a-z0-9-]{1,58}[a-z0-9])?$' then
+  if v_slug is not null and v_slug !~ '^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$' then
     raise exception 'public slug must use 3 to 60 lowercase letters, numbers or hyphens' using errcode='22023';
   end if;
   if v_domain is not null and v_domain !~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$' then
