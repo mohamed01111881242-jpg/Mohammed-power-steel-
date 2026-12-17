@@ -7,7 +7,7 @@ begin
   raise exception 'team dashboard must enforce tenant-scoped membership and owner delegation';
  end if;
  select pg_get_functiondef('public.commercial_tenant_invite_member(uuid,text,text)'::regprocedure) into v_def;
- if v_def not like '%tenant.manage_members%' or v_def not like '%auth.users%' or v_def not like '%commercial.audit_log%' then
+ if v_def not like '%tenant.manage_members%' or v_def not like '%auth.users%' or v_def not like '%commercial.audit_log%' or v_def not like '%company admins cannot modify existing admin memberships%' then
   raise exception 'member invitation must enforce delegated owner/admin permissions and audit';
  end if;
  select pg_get_functiondef('public.commercial_tenant_update_member(uuid,uuid,text,text)'::regprocedure) into v_def;
