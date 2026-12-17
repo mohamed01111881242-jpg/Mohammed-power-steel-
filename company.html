@@ -31,7 +31,7 @@
     <label class="field">رابط العرض المقترح<input id="publicSlug" maxlength="60" placeholder="your-company"></label>
     <label class="field">الدومين الخاص<input id="customDomain" placeholder="www.yourcompany.com"></label>
     <div><button id="saveBrandingButton">حفظ الهوية وطلب الدومين</button></div>
-   </form><div id="brandingStatus" class="status hidden"></div><p class="muted" id="domainState">لم يتم طلب ربط دومين بعد.</p>
+   </form><div id="brandingStatus" class="status hidden"></div><p class="muted" id="domainState">لم يتم طلب ربط دومين بعد.</p><div class="row" style="margin-top:12px"><button id="publicationButton" type="button" disabled>نشر الصفحة العامة</button><a id="publicPreviewLink" class="muted hidden" target="_blank" rel="noopener">معاينة الصفحة العامة</a></div><p class="muted">النشر متوقف تلقائيًا حتى يكتمل الترخيص، وتُدرج وحدة مطعم، ويُضاف صنف متاح للعرض.</p>
   </section>
   <section class="panel" id="licenses"><h2>التراخيص والإضافات</h2><p class="muted">الميزات المعروضة هنا مستخرجة من تراخيص الشركة الفعلية، ولا يتم فتح ميزة لمجرد ظهور رابطها.</p><div id="licenseList"></div></section>
   <section class="panel" id="operations"><h2>تشغيل النشاط</h2><p class="muted">أضف وحدات تشغيلية مستقلة تحت الشركة. إنشاء المطعم أو شركة التوصيل لا ينشرها تلقائيًا في السوق.</p><form id="unitForm" class="grid"><label class="field">نوع الوحدة<select id="unitType"><option value="restaurant">مطعم</option><option value="delivery_company">شركة توصيل</option></select></label><label class="field">اسم الوحدة<input id="unitName" minlength="2" maxlength="180" required></label><label class="field">المدينة<input id="unitCity" maxlength="120"></label><label class="field">رقم الهاتف<input id="unitPhone" maxlength="40"></label><label class="field">واتساب<input id="unitWhatsapp" maxlength="40"></label><label class="field">وصف النشاط<input id="unitDescription" maxlength="500"></label><div><button id="createUnitButton">إضافة الوحدة</button></div></form><div id="unitStatus" class="status hidden"></div><div id="unitList"></div><div class="module-grid">
@@ -43,5 +43,5 @@
   <div class="muted">ملاحظة: بيانات التشغيل الحالية في نظام المطاعم والتوصيل ما زالت ضمن نطاق organizations التشغيلي. لن نربطها بالشركة التجارية تلقائيًا قبل تنفيذ ربط آمن واختباره.</div>
  </div></main>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./company.js?v=20261217-2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./company.js?v=20261217-3"></script>
 </body></html>
