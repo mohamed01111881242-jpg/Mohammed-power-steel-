@@ -42,3 +42,10 @@ Before enabling access, implement and test:
 ## Not included yet
 
 This is a data-model foundation only. It does not yet provide provisioning RPCs, owner/reseller portals, invoicing, collection reconciliation, settlements, product storefront, or digital-menu runtime. No Supabase migration has been applied, and no production data or settings have been changed.
+
+
+## Initial catalog entries (2026-12-17)
+
+A separate seed migration adds owner-controlled catalog candidates for Maaref Core, Digital Menu, Maaref Ambassador, Qafla Integration, and Private Delivery Operations. None is seeded as `available`: Maaref Core and Digital Menu are marked `in_development`; the other optional entries are `planned`. Existing product rows are not overwritten by the seed migration.
+
+Read-only validation queries are provided in `supabase/tests/commercial-foundation-readonly-checks.sql`. They should be run only after applying the migrations to an isolated development database. They verify RLS state, absence of direct API table grants, lifecycle states, tenant-origin constraints, plan/product consistency, and the audit guard trigger. They have not yet been executed against a database.
