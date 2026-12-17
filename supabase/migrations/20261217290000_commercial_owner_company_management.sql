@@ -104,7 +104,7 @@ begin
       and status in ('pending','trialing','active','grace','suspended');
   end if;
 end;
-$;
+$$;
 
 revoke all on function public.commercial_owner_create_direct_tenant_for_email(text,text,text) from public, anon, authenticated;
 revoke all on function public.commercial_owner_set_tenant_status(uuid,text) from public, anon, authenticated;
