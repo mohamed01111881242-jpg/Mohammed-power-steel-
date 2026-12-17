@@ -9,6 +9,7 @@ declare
   'public.commercial_support_create_case(text,uuid,text,text,text,text)',
   'public.commercial_support_dashboard()',
   'public.commercial_support_case_thread(uuid)',
+  'public.commercial_support_list_staff(uuid)',
   'public.commercial_support_reply_case(uuid,text,boolean)',
   'public.commercial_support_assign_case(uuid,uuid,text)',
   'public.commercial_support_set_case_status(uuid,text,text)',
