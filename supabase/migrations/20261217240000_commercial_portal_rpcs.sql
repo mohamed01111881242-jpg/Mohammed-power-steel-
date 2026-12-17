@@ -104,7 +104,7 @@ begin
         'max_business_tenants', g.max_business_tenants,
         'max_discount_percent', g.max_discount_percent,
         'may_set_customer_price', g.may_set_customer_price,
-        'valid_from', g.valid_from, 'valid_until', g.valid_until,
+        'valid_from', g.valid_from, 'valid_until', g.valid_until, 'revoked_at', g.revoked_at,
         'plans', coalesce((
           select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
             'id', pp.id, 'code', pp.code, 'name', pp.name,
