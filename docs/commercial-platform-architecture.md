@@ -302,3 +302,20 @@ The following first-slice files are committed on `feature/maaref-commercial-plat
 - JavaScript syntax was checked successfully. Browser end-to-end behavior, actual role-based RLS behavior, quote/decision flows, and SQL migration execution remain unverified.
 - Before release, apply the migration only to an isolated Supabase development branch or disposable test project, run the QA matrix, inspect Supabase security/performance issues, and complete cross-tenant and non-admin denial tests.
 - File attachments, reseller-originated requests, formal contract/signature capture, payment collection, and deployment automation are intentionally not part of this first slice.
+
+
+## Commercial catalog/licensing schema scaffold (2026-12-17)
+
+A first isolated database scaffold now exists at `supabase/migrations/20261217180000_commercial_catalog_licensing_foundation.sql` on the feature branch only. It creates the `commercial` schema and initial product, plan, entitlement, reseller, reseller-grant, business-tenant, license, and audit tables. It does not repurpose the live organization model; an optional mapping reference is explicit and nullable.
+
+Security is intentionally fail-closed: RLS is enabled on every new table, no permissive policies or API grants are included, and the schema is not yet an operational API. Audit triggers record changes to catalog, reseller, tenant, license, and entitlement records; direct audit-log update/delete is rejected. This is a foundation, not a complete commercial workflow.
+
+Still required before any use:
+- dedicated platform-owner, reseller, and tenant authorization RPCs/policies;
+- server-side quota and product-grant enforcement;
+- immutable license and historical collection snapshots;
+- invoice, collection-event, commission and settlement ledgers;
+- automated SQL/RLS tests and isolated database validation;
+- explicit review of the optional operational-organization mapping.
+
+The migration has not been applied to Supabase, and no deployment or merge to `main` has occurred.
