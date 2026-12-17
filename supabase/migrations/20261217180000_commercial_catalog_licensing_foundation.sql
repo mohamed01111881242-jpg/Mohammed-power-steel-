@@ -239,11 +239,11 @@ create or replace function commercial.prevent_audit_log_mutation()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $$
 begin
   raise exception 'commercial.audit_log is append-only';
 end;
-$;
+$$;
 revoke all on function commercial.prevent_audit_log_mutation() from public, anon, authenticated;
 
 drop trigger if exists commercial_audit_log_no_update_delete on commercial.audit_log;
