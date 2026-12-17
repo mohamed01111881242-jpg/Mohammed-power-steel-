@@ -5,9 +5,9 @@ let targets=[],cases=[],active=null;
 function show(yes){$('login').style.display=yes?'block':'none';$('app').style.display=yes?'none':'block';}
 async function init(){
  const {data}=await db.auth.getUser();if(!data.user){show(true);return;}show(false);
- const [companies,reseller]=await Promise.all([db.rpc('commercial_tenant_my_companies'),db.rpc('commercial_reseller_access')]);
- targets=(companies.data||[]).filter(x=>['owner','admin'].includes(x.member_role)).map(x=>({type:'tenant',id:x.tenant_id,name:x.display_name+' · شركة'}));
- if(!reseller.error&&reseller.data?.reseller_id)targets.push({type:'reseller',id:reseller.data.reseller_id,name:'حساب الموزع'});
+ const {data:directory,error:directoryError}=await db.rpc('commercial_support_my_targets');
+ if(directoryError)throw directoryError;
+ targets=[...(directory?.companies||[]),...(directory?.resellers||[])].map(x=>({type:x.type,id:x.id,name:x.name+(x.type==='tenant'?' · شركة':' · موزع')}));
  $('target').innerHTML=targets.map(x=>'<option value="'+x.type+':'+x.id+'">'+esc(x.name)+'</option>').join('')||'<option value="">لا يوجد حساب مخوّل لفتح تذكرة</option>';
  await refresh();
 }
