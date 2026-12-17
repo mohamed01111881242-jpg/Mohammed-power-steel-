@@ -116,7 +116,7 @@ const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
 const SUPABASE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,orgs=[],current=null,orders=[],menuRows=[],filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=false,restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[];
+let user=null,orgs=[],current=null,orders=[],menuRows=[],filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=localStorage.getItem('maaref_restaurant_sound')==='1',restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[];
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function statusName(s){return ({confirmed:'بانتظار بدء التجهيز',preparing:'قيد التحضير',ready:'جاهز للاستلام'})[s]||s||'—';}
 function statusClass(s){return s==='ready'?'green':s==='preparing'?'red':'';}
@@ -152,7 +152,8 @@ async function loadHours(){if(!current)return;$('#hoursStatus').textContent='ج�
 async function saveHours(){if(!current||!['owner','admin','manager'].includes(current.member_role))return;const hours=days.map((_,i)=>({weekday:i,opens_at:document.querySelector('[data-open="'+i+'"]').value,closes_at:document.querySelector('[data-close="'+i+'"]').value,is_closed:document.querySelector('[data-closed="'+i+'"]').checked,timezone:'Africa/Cairo'}));$('#saveHours').disabled=true;const {data,error}=await db.rpc('save_restaurant_weekly_hours',{p_restaurant_organization_id:current.organization_id,p_hours:hours});$('#saveHours').disabled=false;$('#hoursStatus').textContent=error?'تعذر حفظ المواعيد: '+error.message:'تم حفظ مواعيد العمل ('+data+' أيام).';}
 function notifyNewRestaurantOrders(rows){if(!('Notification' in window)||Notification.permission!=='granted')return;rows.slice(0,3).forEach(x=>{try{const n=new Notification('طلب جديد على معارف',{body:(x.request_title||'طلب مطعم')+' · '+Number(x.food_total||0).toFixed(2)+' جنيه',tag:'maaref-restaurant-'+x.request_id,renotify:false});n.onclick=()=>{window.focus();showPage('orders');n.close();};}catch(_){}});}
  function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(c.currentTime+.18);setTimeout(()=>c.close(),350);}catch(_){}}
-$('#soundToggle').addEventListener('click',()=>{soundEnabled=!soundEnabled;$('#soundToggle').textContent=soundEnabled?'الصوت مفعل':'تفعيل الصوت';if(soundEnabled)beep();});
+$('#soundToggle').textContent=soundEnabled?'الصوت مفعل':'تفعيل الصوت';
+$('#soundToggle').addEventListener('click',()=>{soundEnabled=!soundEnabled;localStorage.setItem('maaref_restaurant_sound',soundEnabled?'1':'0');$('#soundToggle').textContent=soundEnabled?'الصوت مفعل':'تفعيل الصوت';if(soundEnabled)beep();});
  $('#notificationToggle')?.addEventListener('click',async()=>{if(!('Notification' in window)){alert('هذا المتصفح لا يدعم إشعارات الجهاز.');return;}if(Notification.permission==='granted'){alert('إشعارات الطلبات مفعلة بالفعل.');return;}if(Notification.permission==='denied'){alert('إشعارات الموقع محظورة من إعدادات المتصفح. اسمح بها من إعدادات المتصفح.');return;}const permission=await Notification.requestPermission();$('#notificationToggle').textContent=permission==='granted'?'الإشعارات مفعلة':'إشعارات الجهاز';if(permission==='granted')new Notification('معارف | لوحة المطعم',{body:'سيتم تنبيهك عند وصول طلب جديد أثناء عمل الصفحة.'});else alert('لم يتم منح إذن الإشعارات.');});
 $('#signIn').addEventListener('click',signIn);$('#password').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});
 $('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
@@ -163,6 +164,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('online',()=>{if(user&&current)loadOrders();});
 </script>
 
-<script src="./maaref-notifications.js?v=20261217-visible-bell-1"></script>
+<script src="./maaref-notifications.js?v=20261217-sound-test-2"></script>
 <script src="./maaref-pwa.js?v=20261217-alerts-1"></script>
+<script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
 </body></html>

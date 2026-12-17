@@ -1017,7 +1017,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
    const el=document.getElementById('courierPrimaryMap');if(el){el.removeAttribute('aria-busy');el.dataset.mapReady='1';}
   }).catch(error=>{
    const el=document.getElementById('courierPrimaryMap');
-   if(el){el.removeAttribute('aria-busy');el.innerHTML='<div style="padding:18px;color:#8b2b20;font-weight:700">تعذر تشغيل الخريطة. تحقق من الإنترنت ثم اضغط «إعادة تحميل الخريطة».</div>';}
+   if(el){el.removeAttribute('aria-busy');el.innerHTML='<div style="padding:18px;color:#8b2b20;font-weight:700;display:grid;gap:10px;justify-items:center;text-align:center"><span>تعذر تشغيل الخريطة. تحقق من الإنترنت ثم حاول مرة أخرى.</span><button type="button" id="courierMapRetry" style="background:#176b4a;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer">إعادة تحميل الخريطة</button></div>';el.querySelector('#courierMapRetry')?.addEventListener('click',()=>location.reload());}
    console.warn('Courier base map initialization failed',error);
   });
   // Paint the courier screen first; start map libraries and tiles only after the first frame.
@@ -2611,7 +2611,7 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
  setInterval(()=>{updateReminder();},30000);
 })();
 </script>
-<script src="./maaref-notifications.js?v=20261217-visible-bell-1"></script>
+<script src="./maaref-notifications.js?v=20261217-sound-test-2"></script>
 <script src="./maaref-pwa.js?v=20261212-2"></script>
 
 <script>
@@ -2667,6 +2667,7 @@ button,a,input,select,textarea{outline-offset:3px}
 @media(max-width:760px){#courierOperations .courier-command{padding:13px!important}#courierMapPanel{border-radius:15px}#courierPrimaryMap{contain:layout paint}}
 @media(prefers-reduced-motion:reduce){#courierOperations .task,#courierOperations button{transition:none!important}}
 </style>
+<script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
 </body></html>
 
 <style id="maaref-courier-map-only-v4">

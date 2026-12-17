@@ -143,8 +143,9 @@ $('commissionForm').addEventListener('submit',async e=>{
  if(error){say('تعذر إضافة العمولة: '+error.message,true);return;}
  $('commissionAmount').value='';$('commissionNote').value='';say('تم تسجيل العمولة كمستحق معلق.');await load();
 });
+async function copyAmbassadorText(value){if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(value);return true;}catch(_){}}const field=document.createElement('textarea');field.value=value;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}field.remove();return ok;}
 document.addEventListener('click',async e=>{
- const cp=e.target.closest('[data-copy]');if(cp){await navigator.clipboard.writeText(cp.dataset.copy);say('تم نسخ كود السفير.');return;}const linkBtn=e.target.closest('[data-link-customer],[data-link-provider]');if(linkBtn){const code=linkBtn.dataset.linkCustomer||linkBtn.dataset.linkProvider;const target=linkBtn.hasAttribute('data-link-customer')?'customer.html':'provider.html';const url=new URL(target,location.href);url.searchParams.set('ref',code);await navigator.clipboard.writeText(url.href);say('تم نسخ رابط الدعوة. التسجيل من هذا الرابط سيُسجل إحالة للسفير بعد تسجيل الدخول.');return;}
+ const cp=e.target.closest('[data-copy]');if(cp){const ok=await copyAmbassadorText(cp.dataset.copy);say(ok?'تم نسخ كود السفير.':'تعذر النسخ تلقائيًا؛ انسخ الكود يدويًا.',!ok);return;}const linkBtn=e.target.closest('[data-link-customer],[data-link-provider]');if(linkBtn){const code=linkBtn.dataset.linkCustomer||linkBtn.dataset.linkProvider;const target=linkBtn.hasAttribute('data-link-customer')?'customer.html':'provider.html';const url=new URL(target,location.href);url.searchParams.set('ref',code);const ok=await copyAmbassadorText(url.href);say(ok?'تم نسخ رابط الدعوة. التسجيل من هذا الرابط سيُسجل إحالة للسفير بعد تسجيل الدخول.':'تعذر نسخ الرابط تلقائيًا؛ افتح الرابط يدويًا: '+url.href,!ok);return;}
  const st=e.target.closest('[data-status]');if(st){const a=ambassadors.find(x=>x.id===st.dataset.status);if(!a)return;const update={status:st.dataset.next};if(update.status==='active'&&!a.approved_at)update.approved_at=new Date().toISOString();const {error}=await db.from('maaref_ambassadors').update(update).eq('id',a.id);if(error){say('تعذر تحديث حالة السفير: '+error.message,true);return;}await load();return;}
  const paid=e.target.closest('[data-paid]');if(paid){if(!confirm('تأكيد صرف هذه العمولة؟'))return;const {error}=await db.from('maaref_ambassador_commissions').update({status:'paid',paid_at:new Date().toISOString(),approved_at:new Date().toISOString()}).eq('id',paid.dataset.paid);if(error){say('تعذر تسجيل الصرف: '+error.message,true);return;}await load();}
 });
@@ -153,4 +154,5 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 boot();
 })();
 </script>
+<script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
 </body></html>
