@@ -26,7 +26,7 @@ const accessCatalog={
  tenant:[
   ['tenant.view_dashboard','عرض لوحة الشركة',false],
   ['tenant.manage_profile','تعديل بيانات الشركة',false],
-  ['tenant.manage_members','إدارة المديرين والموظفين',false],
+  ['tenant.manage_members','إدارة المديرين والموظفين',true],
   ['tenant.manage_branches','إدارة الفروع',false],
   ['tenant.manage_catalog','إدارة المنتجات/القائمة',false],
   ['tenant.manage_orders','إدارة الطلبات',false],
