@@ -52,6 +52,7 @@ begin
     'reseller_id',v_reseller_id,
     'create_companies',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.create_companies'),
     'view_companies',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_companies'),
+    'view_grants',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_grants'),
     'view_finance',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_finance'),
     'report_collections',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.report_collections'),
     'manage_customer_pricing',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.manage_customer_pricing')
@@ -99,7 +100,7 @@ begin
   if not v_exists then raise exception 'policy target not found' using errcode='22023'; end if;
 
   if (p_scope_type='reseller' and p_capability_key not in (
-    'reseller.view_companies','reseller.create_companies','reseller.view_finance',
+    'reseller.view_companies','reseller.view_grants','reseller.create_companies','reseller.view_finance',
     'reseller.report_collections','reseller.manage_customer_pricing'
   )) or (p_scope_type='tenant' and p_capability_key not in (
     'tenant.view_dashboard','tenant.manage_profile','tenant.manage_members',
@@ -138,6 +139,91 @@ drop trigger if exists commercial_reseller_company_creation_policy on commercial
 create trigger commercial_reseller_company_creation_policy
 before insert on commercial.business_tenants
 for each row execute function commercial.enforce_reseller_company_creation_policy();
+
+-- Wrap existing reseller read APIs so owner policy is enforced before data reaches the browser.
+alter function public.commercial_reseller_dashboard() rename to commercial_reseller_dashboard_unfiltered;
+alter function public.commercial_reseller_financial_dashboard() rename to commercial_reseller_financial_dashboard_unfiltered;
+revoke all on function public.commercial_reseller_dashboard_unfiltered() from public,anon,authenticated;
+revoke all on function public.commercial_reseller_financial_dashboard_unfiltered() from public,anon,authenticated;
+
+create or replace function public.commercial_reseller_dashboard()
+returns jsonb language plpgsql security definer set search_path = ''
+as $
+declare v_reseller_id uuid; v_result jsonb;
+begin
+  select r.id into v_reseller_id from commercial.resellers r
+  where r.owner_user_id=auth.uid()
+  order by case r.status when 'active' then 0 when 'pending' then 1 when 'suspended' then 2 else 3 end,r.created_at desc limit 1;
+  if v_reseller_id is null then raise exception 'reseller account not found' using errcode='42501'; end if;
+  v_result:=public.commercial_reseller_dashboard_unfiltered();
+  if not private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_companies') then
+    v_result:=jsonb_set(v_result,'{tenants}','[]'::jsonb,true);
+  end if;
+  if not private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_grants') then
+    v_result:=jsonb_set(v_result,'{grants}','[]'::jsonb,true);
+  end if;
+  return v_result;
+end;
+$;
+
+create or replace function public.commercial_reseller_financial_dashboard()
+returns jsonb language plpgsql security definer set search_path = ''
+as $
+declare v_reseller_id uuid; v_result jsonb;
+begin
+  select r.id into v_reseller_id from commercial.resellers r
+  where r.owner_user_id=auth.uid()
+  order by case r.status when 'active' then 0 when 'pending' then 1 when 'suspended' then 2 else 3 end,r.created_at desc limit 1;
+  if v_reseller_id is null then raise exception 'reseller account not found' using errcode='42501'; end if;
+  v_result:=public.commercial_reseller_financial_dashboard_unfiltered();
+  if not private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_finance') then
+    v_result:=jsonb_build_object('invoices','[]'::jsonb,'collection_reports','[]'::jsonb,'settlements','[]'::jsonb,'ledger','[]'::jsonb);
+  end if;
+  return v_result;
+end;
+$;
+
+create or replace function commercial.enforce_reseller_finance_submission_policy()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if exists(select 1 from commercial.resellers r where r.id=new.reseller_id and r.owner_user_id=auth.uid())
+     and not private.commercial_scope_access_allowed('reseller',new.reseller_id,'reseller.report_collections') then
+    raise exception 'platform owner has not authorized reseller finance submissions' using errcode='42501';
+  end if;
+  return new;
+end;
+$;
+revoke all on function commercial.enforce_reseller_finance_submission_policy() from public,anon,authenticated;
+drop trigger if exists commercial_reseller_collection_report_policy on commercial.collection_reports;
+create trigger commercial_reseller_collection_report_policy before insert on commercial.collection_reports
+for each row execute function commercial.enforce_reseller_finance_submission_policy();
+drop trigger if exists commercial_reseller_settlement_report_policy on commercial.settlement_records;
+create trigger commercial_reseller_settlement_report_policy before insert on commercial.settlement_records
+for each row execute function commercial.enforce_reseller_finance_submission_policy();
+
+create or replace function commercial.enforce_reseller_custom_pricing_policy()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if new.reseller_id is not null
+     and exists(select 1 from commercial.resellers r where r.id=new.reseller_id and r.owner_user_id=auth.uid())
+     and coalesce((new.contract_snapshot->>'discount_percent')::numeric,0)>0
+     and not private.commercial_scope_access_allowed('reseller',new.reseller_id,'reseller.manage_customer_pricing') then
+    raise exception 'platform owner has not authorized reseller customer pricing' using errcode='42501';
+  end if;
+  return new;
+end;
+$;
+revoke all on function commercial.enforce_reseller_custom_pricing_policy() from public,anon,authenticated;
+drop trigger if exists commercial_reseller_custom_pricing_policy on commercial.tenant_licenses;
+create trigger commercial_reseller_custom_pricing_policy before insert on commercial.tenant_licenses
+for each row execute function commercial.enforce_reseller_custom_pricing_policy();
+
+revoke all on function public.commercial_reseller_dashboard() from public,anon,authenticated;
+revoke all on function public.commercial_reseller_financial_dashboard() from public,anon,authenticated;
+grant execute on function public.commercial_reseller_dashboard() to authenticated;
+grant execute on function public.commercial_reseller_financial_dashboard() to authenticated;
 
 revoke all on function public.commercial_reseller_access() from public,anon,authenticated;
 revoke all on function public.commercial_owner_access_targets() from public,anon,authenticated;
