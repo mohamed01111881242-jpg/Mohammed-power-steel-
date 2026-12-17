@@ -148,7 +148,7 @@ revoke all on function public.commercial_reseller_financial_dashboard_unfiltered
 
 create or replace function public.commercial_reseller_dashboard()
 returns jsonb language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_reseller_id uuid; v_result jsonb;
 begin
   select r.id into v_reseller_id from commercial.resellers r
@@ -164,11 +164,11 @@ begin
   end if;
   return v_result;
 end;
-$;
+$$;
 
 create or replace function public.commercial_reseller_financial_dashboard()
 returns jsonb language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_reseller_id uuid; v_result jsonb;
 begin
   select r.id into v_reseller_id from commercial.resellers r
@@ -181,11 +181,11 @@ begin
   end if;
   return v_result;
 end;
-$;
+$$;
 
 create or replace function commercial.enforce_reseller_finance_submission_policy()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if exists(select 1 from commercial.resellers r where r.id=new.reseller_id and r.owner_user_id=auth.uid())
      and not private.commercial_scope_access_allowed('reseller',new.reseller_id,'reseller.report_collections') then
@@ -193,7 +193,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function commercial.enforce_reseller_finance_submission_policy() from public,anon,authenticated;
 drop trigger if exists commercial_reseller_collection_report_policy on commercial.collection_reports;
 create trigger commercial_reseller_collection_report_policy before insert on commercial.collection_reports
@@ -204,7 +204,7 @@ for each row execute function commercial.enforce_reseller_finance_submission_pol
 
 create or replace function commercial.enforce_reseller_custom_pricing_policy()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 begin
   if new.reseller_id is not null
      and exists(select 1 from commercial.resellers r where r.id=new.reseller_id and r.owner_user_id=auth.uid())
@@ -214,7 +214,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function commercial.enforce_reseller_custom_pricing_policy() from public,anon,authenticated;
 drop trigger if exists commercial_reseller_custom_pricing_policy on commercial.tenant_licenses;
 create trigger commercial_reseller_custom_pricing_policy before insert on commercial.tenant_licenses
