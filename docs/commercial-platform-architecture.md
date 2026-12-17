@@ -346,3 +346,16 @@ Verification status:
 - GitHub branch writes were committed and JavaScript syntax was checked for the new company portal and affected existing scripts.
 - Structural SQL checks were added but have not been executed against an isolated database.
 - No Supabase migration has been applied; no production database writes, merge to `main`, or deployment were performed.
+
+
+### Operating-unit bridge and plan entitlements
+
+A second feature-branch slice adds:
+
+- `commercial.tenant_organization_links`, a many-unit bridge from one commercial tenant to multiple existing Maaref operating organizations. A tenant can own separate restaurant and delivery-company organizations; the old single `mapped_organization_id` remains legacy metadata and is not treated as the complete relationship.
+- `commercial_tenant_create_operating_unit(...)`, which creates a private, unlisted `public.organizations` record plus an owner/admin membership, links it to the commercial tenant, and records an audit event. The RPC checks active tenant membership, owner-granted capability, active license entitlement, and the plan's per-type unit quota. Tenant-row locking serializes creation to prevent concurrent quota overruns.
+- New owner capability keys: `tenant.manage_restaurants` and `tenant.manage_delivery`.
+- `commercial_owner_set_plan_entitlement` and `commercial_owner_plan_entitlements`, with an owner-only UI to define immutable plan entitlements such as `restaurants.max` and `delivery_companies.max`.
+- The company portal can request creation and list linked restaurant/delivery operating units. Restaurant units link to the existing restaurant workspace; delivery-company operating UI remains a follow-up stage.
+
+A plan entitlement is copied to a license when the license is issued. Editing a plan later does not silently change an existing license; the owner must handle the change through a new/renewed license workflow.
