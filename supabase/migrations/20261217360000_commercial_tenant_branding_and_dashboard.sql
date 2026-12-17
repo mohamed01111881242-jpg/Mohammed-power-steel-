@@ -33,7 +33,7 @@ create unique index if not exists commercial_tenant_branding_domain_uq
 alter table commercial.tenant_branding enable row level security;
 revoke all on commercial.tenant_branding from public, anon, authenticated;
 
-create or replace function public.commercial_tenant_dashboard()
+create or replace function public.commercial_tenant_dashboard(p_tenant_id uuid)
 returns jsonb
 language plpgsql
 security definer
@@ -53,10 +53,10 @@ begin
   from commercial.tenant_memberships m
   join commercial.business_tenants t on t.id=m.tenant_id
   where m.user_id=auth.uid()
+    and m.tenant_id=p_tenant_id
     and m.membership_status='active'
     and t.status='active'
     and m.member_role in ('owner','admin')
-  order by case m.member_role when 'owner' then 0 else 1 end, m.created_at desc
   limit 1;
 
   if v_tenant_id is null then
@@ -117,6 +117,7 @@ end;
 $$;
 
 create or replace function public.commercial_tenant_update_branding(
+  p_tenant_id uuid,
   p_brand_name text,
   p_logo_url text,
   p_primary_color text,
@@ -145,9 +146,9 @@ begin
   select m.tenant_id,m.member_role into v_tenant_id,v_role
   from commercial.tenant_memberships m
   join commercial.business_tenants t on t.id=m.tenant_id
-  where m.user_id=auth.uid() and m.membership_status='active' and t.status='active'
+  where m.user_id=auth.uid() and m.tenant_id=p_tenant_id
+    and m.membership_status='active' and t.status='active'
     and m.member_role in ('owner','admin')
-  order by case m.member_role when 'owner' then 0 else 1 end,m.created_at desc
   limit 1 for update of m;
 
   if v_tenant_id is null then raise exception 'active company owner or administrator membership required' using errcode='42501'; end if;
@@ -218,9 +219,9 @@ begin
 end;
 $$;
 
-revoke all on function public.commercial_tenant_dashboard() from public,anon,authenticated;
-revoke all on function public.commercial_tenant_update_branding(text,text,text,text,text,text) from public,anon,authenticated;
-grant execute on function public.commercial_tenant_dashboard() to authenticated;
-grant execute on function public.commercial_tenant_update_branding(text,text,text,text,text,text) to authenticated;
+revoke all on function public.commercial_tenant_dashboard(uuid) from public,anon,authenticated;
+revoke all on function public.commercial_tenant_update_branding(uuid,text,text,text,text,text,text) from public,anon,authenticated;
+grant execute on function public.commercial_tenant_dashboard(uuid) to authenticated;
+grant execute on function public.commercial_tenant_update_branding(uuid,text,text,text,text,text,text) to authenticated;
 
 commit;
