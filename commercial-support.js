@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const URL='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
-const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);window.MAAREF_ADMIN_DB=db;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusLabels={new:'جديدة',assigned:'مسندة',in_progress:'قيد المعالجة',waiting_company:'بانتظار الشركة',waiting_internal:'تصعيد داخلي',resolved:'تم الحل',closed:'مغلقة'};
 const priorityLabels={low:'منخفضة',normal:'عادية',high:'عالية',critical:'حرجة'};
