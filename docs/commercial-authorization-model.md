@@ -41,3 +41,15 @@ Important limitation: this is still branch-only code. Products seeded as `planne
 - No commercial migration has been applied to Supabase production.
 - No runtime RPC or RLS identity tests have run. Structural SQL checks are authored but not executed.
 - No reseller UI or settlement ledger is live.
+
+
+## Commercial portal interfaces (feature branch)
+
+- `commercial-admin.html` + `commercial-owner.js`: owner dashboard for reseller creation by registered account email, reseller activation/suspension/termination, collection-mode changes, and product grant limits.
+- `reseller.html` + `commercial-reseller.js`: reseller-scoped dashboard for its own grants, product quota usage, tenants and licenses; creates a tenant and pending license through the server RPC only.
+- `tenant-invite.html` + `tenant-invite.js`: the invited tenant owner signs in and accepts their invitation. The invitation is bound to the exact user selected by email at onboarding; unrelated accounts cannot accept it.
+- Owner dashboard is linked from the existing `admin.html` owner header. The reseller portal is a standalone route to share with approved reseller operators.
+
+The portals use the public Supabase client only for authentication and reviewed RPC calls. They do not query commercial tables directly. The reseller onboarding flow requires the customer's email to already belong to a Maaref account; invitation delivery is currently manual via a copyable link. No automatic email/SMS delivery is implemented.
+
+The UI and RPC migrations are committed to the feature branch only. They are not deployed, and the commercial schema is not present in production. Do not use the pages against production until the full migration chain and runtime authorization tests pass on an isolated PostgreSQL environment.
