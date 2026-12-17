@@ -18,4 +18,25 @@ begin
   if has_function_privilege('anon','public.commercial_owner_set_tenant_status(uuid,text)','EXECUTE') then
     raise exception 'anon must not execute tenant status changes';
   end if;
-end $$;
+
+  if not has_function_privilege('authenticated','public.commercial_owner_create_direct_tenant_for_email(text,text,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.commercial_owner_set_tenant_status(uuid,text)','EXECUTE') then
+    raise exception 'authenticated owner RPC execute grants are missing';
+  end if;
+  if exists(
+    select 1 from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+    where p.oid in (
+      'public.commercial_owner_create_direct_tenant_for_email(text,text,text)'::regprocedure,
+      'public.commercial_owner_set_tenant_status(uuid,text)'::regprocedure
+    ) and a.grantee=0 and a.privilege_type='EXECUTE'
+  ) then
+    raise exception 'PUBLIC execute is forbidden for company management RPCs';
+  end if;
+  select pg_get_functiondef('public.commercial_owner_set_tenant_status(uuid,text)'::regprocedure) into v_def;
+  if v_def not like '%set status = ''suspended''%'
+     or v_def not like '%set status = ''cancelled''%'
+     or v_def not like '%closed company cannot be reactivated%' then
+    raise exception 'tenant suspension and closure must revoke commercial licenses safely';
+  end if;
+end $;
