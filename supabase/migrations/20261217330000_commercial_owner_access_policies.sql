@@ -139,9 +139,11 @@ create trigger commercial_reseller_company_creation_policy
 before insert on commercial.business_tenants
 for each row execute function commercial.enforce_reseller_company_creation_policy();
 
-revoke all on function public.commercial_reseller_access() from public,anon,authenticated;\nrevoke all on function public.commercial_owner_access_targets() from public,anon,authenticated;
+revoke all on function public.commercial_reseller_access() from public,anon,authenticated;
+revoke all on function public.commercial_owner_access_targets() from public,anon,authenticated;
 revoke all on function public.commercial_owner_set_access_policy(text,uuid,text,boolean) from public,anon,authenticated;
-grant execute on function public.commercial_reseller_access() to authenticated;\ngrant execute on function public.commercial_owner_access_targets() to authenticated;
+grant execute on function public.commercial_reseller_access() to authenticated;
+grant execute on function public.commercial_owner_access_targets() to authenticated;
 grant execute on function public.commercial_owner_set_access_policy(text,uuid,text,boolean) to authenticated;
 
 commit;
