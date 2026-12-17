@@ -24,6 +24,11 @@ async function run(){
    const row=node('div','item'),info=node('div',''),price=node('div','price',Number(item.price_egp).toLocaleString('ar-EG',{style:'currency',currency:'EGP'}));
    info.append(node('strong','',item.name));if(item.description)info.append(node('div','muted',item.description));info.append(node('small','muted',item.category||''));
    row.append(info,price);menu.append(row);
+   if(item.image_url&&/^https:\/\//i.test(item.image_url)){const img=node('img','');img.src=item.image_url;img.alt=item.name;img.loading='lazy';img.style='width:100%;max-height:170px;object-fit:cover;border-radius:10px;margin-top:8px';info.append(img);}
+   const options=(item.price_options||[]).filter(x=>x&&x.name).map(x=>x.name+' — '+Number(x.price||0).toLocaleString('ar-EG')+' ج');
+   const addons=(item.addons||[]).filter(x=>x&&x.name).map(x=>x.name+' + '+Number(x.price||0).toLocaleString('ar-EG')+' ج');
+   if(options.length)info.append(node('div','muted','الاختيارات: '+options.join(' · ')));
+   if(addons.length)info.append(node('div','muted','الإضافات: '+addons.join(' · ')));
   }
   card.append(menu);root.append(card);
  }
