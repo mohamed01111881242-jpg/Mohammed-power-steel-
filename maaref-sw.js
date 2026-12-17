@@ -1,4 +1,4 @@
-const CACHE_NAME='maaref-shell-v6';
+const CACHE_NAME='maaref-shell-v7';
 const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./qafla.html','./maaref.webmanifest','./maaref-icon.svg'];
 
 self.addEventListener('install',event=>{
