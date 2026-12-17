@@ -36,6 +36,30 @@ as $$
 $$;
 revoke all on function private.commercial_scope_access_allowed(text,uuid,text) from public, anon, authenticated;
 
+create or replace function public.commercial_reseller_access()
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $
+declare v_reseller_id uuid; v_result jsonb;
+begin
+  if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
+  select r.id into v_reseller_id from commercial.resellers r
+  where r.owner_user_id=auth.uid()
+  order by case r.status when 'active' then 0 when 'pending' then 1 when 'suspended' then 2 else 3 end, r.created_at desc
+  limit 1;
+  if v_reseller_id is null then raise exception 'reseller account not found' using errcode='42501'; end if;
+  select jsonb_build_object(
+    'reseller_id',v_reseller_id,
+    'create_companies',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.create_companies'),
+    'view_companies',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_companies'),
+    'view_finance',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.view_finance'),
+    'report_collections',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.report_collections'),
+    'manage_customer_pricing',private.commercial_scope_access_allowed('reseller',v_reseller_id,'reseller.manage_customer_pricing')
+  ) into v_result;
+  return v_result;
+end;
+$;
+
 create or replace function public.commercial_owner_access_targets()
 returns jsonb
 language plpgsql security definer set search_path = ''
@@ -115,9 +139,9 @@ create trigger commercial_reseller_company_creation_policy
 before insert on commercial.business_tenants
 for each row execute function commercial.enforce_reseller_company_creation_policy();
 
-revoke all on function public.commercial_owner_access_targets() from public,anon,authenticated;
+revoke all on function public.commercial_reseller_access() from public,anon,authenticated;\nrevoke all on function public.commercial_owner_access_targets() from public,anon,authenticated;
 revoke all on function public.commercial_owner_set_access_policy(text,uuid,text,boolean) from public,anon,authenticated;
-grant execute on function public.commercial_owner_access_targets() to authenticated;
+grant execute on function public.commercial_reseller_access() to authenticated;\ngrant execute on function public.commercial_owner_access_targets() to authenticated;
 grant execute on function public.commercial_owner_set_access_policy(text,uuid,text,boolean) to authenticated;
 
 commit;
