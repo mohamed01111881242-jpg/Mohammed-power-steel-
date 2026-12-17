@@ -57,3 +57,25 @@ Status: design and schema foundation only. This document does not claim that com
 - The membership table migration has not been applied to Supabase.
 - No commercial authorization RPCs or client access policies have been enabled.
 - No RLS integration tests have run. The production helper review above was read-only.
+
+
+## Owner-only RPC foundation (feature branch)
+
+The following narrowly scoped public RPCs have been added in migration
+`20261217210000_commercial_owner_control_rpcs.sql`. Each is SECURITY DEFINER
+with an empty search_path, checks `private.is_platform_admin()` inside the
+function, revokes EXECUTE from PUBLIC/anon/authenticated, then grants EXECUTE
+only to authenticated. The database tables remain inaccessible directly.
+
+- `commercial_owner_create_reseller`: creates a pending reseller with owner identity, legal name, contract dates and collection mode.
+- `commercial_owner_grant_reseller_product`: records the product, tenant-count ceiling, discount ceiling, customer-price permission and validity window granted by the platform owner.
+- `commercial_owner_create_tenant`: creates a direct or reseller-attributed tenant and establishes its active owner membership.
+- `commercial_owner_issue_license`: issues a pending/trialing/active license only for an active plan on a pilot/available product; snapshots the reseller's collection mode and copies plan entitlements into the license.
+
+Important limits of this first RPC slice:
+
+- Reseller onboarding creates the reseller in `pending`; activation remains a separate owner-controlled decision and is not yet exposed as an RPC.
+- Product grant creation is owner-only. Reseller self-service tenant creation and its transactional quota enforcement are not implemented yet.
+- License issuance for reseller tenants requires an active reseller, an effective product grant and snapshots the current collection mode. The current version does not yet expose reseller-facing issuance or collection/settlement operations.
+- Product seeds are currently in `in_development` or `planned`; therefore the license RPC intentionally refuses to issue a license until a product reaches `pilot` or `available` and has an active plan.
+- These functions are not deployed. No production schema or permissions were changed, and no runtime RPC or RLS identity tests have run.
