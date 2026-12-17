@@ -62,6 +62,17 @@ bar.querySelector('#mrfDashboardExport').addEventListener('click',()=>{
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-'+role+'-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status.textContent='تم تجهيز ملف CSV للعناصر الظاهرة';
 });
 bar.querySelector('#mrfDashboardTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+if(role==='restaurant'){
+ const quick=document.createElement('div');quick.className='maaref-dash-tools';quick.style.marginTop='0';quick.innerHTML='<strong style="font-size:12px;color:#66766d">انتقال سريع:</strong><button type="button" data-page-go="orders">📦 الطلبات والتجهيز</button><button type="button" data-page-go="menu">🍽️ المنيو والإضافات</button><button type="button" data-page-go="hours">🕒 مواعيد العمل</button>';
+ bar.insertAdjacentElement('afterend',quick);
+ quick.addEventListener('click',e=>{const b=e.target.closest('[data-page-go]');if(!b)return;document.querySelector('[data-page="'+b.dataset.pageGo+'"]')?.click();window.scrollTo({top:0,behavior:'smooth'});});
+}
+if(role==='supervisor'){
+ const quick=document.createElement('div');quick.className='maaref-dash-tools';quick.style.marginTop='0';quick.innerHTML='<strong style="font-size:12px;color:#66766d">مساندة:</strong><button type="button" id="mrfOpenSupport">💬 فتح مركز الدعم</button><button type="button" id="mrfFocusModules">🧩 أقسام عملي</button>';
+ bar.insertAdjacentElement('afterend',quick);
+ quick.querySelector('#mrfOpenSupport').addEventListener('click',()=>location.href='./support.html');
+ quick.querySelector('#mrfFocusModules').addEventListener('click',()=>document.querySelector('#moduleCards')?.scrollIntoView({behavior:'smooth',block:'start'}));
+}
 if(role==='admin'){
  const quick=document.createElement('div');quick.className='maaref-dash-tools';quick.style.marginTop='0';quick.innerHTML='<strong style="font-size:12px;color:#66766d">وصول سريع:</strong><button type="button" data-go="foodOrders">🍽️ طلبات المطاعم</button><button type="button" data-go="support">💬 الدعم</button><button type="button" data-go="notifications">🔔 الإشعارات</button><button type="button" data-go="couriers">🛵 المندوبون</button>';
  bar.insertAdjacentElement('afterend',quick);
