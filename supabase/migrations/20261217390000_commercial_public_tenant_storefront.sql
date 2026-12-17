@@ -12,6 +12,9 @@ begin
  if auth.uid() is null then
   raise exception 'authentication required' using errcode='42501';
  end if;
+ if p_enabled is null then
+  raise exception 'publication state is required' using errcode='22023';
+ end if;
  select m.member_role into v_role
  from commercial.tenant_memberships m
  join commercial.business_tenants t on t.id=m.tenant_id
