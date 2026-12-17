@@ -209,6 +209,8 @@ begin
      from commercial.tenant_organization_links x
      join public.organizations o on o.id=x.organization_id
      where x.tenant_id=t.id
+       and ((x.unit_type='restaurant' and private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_restaurants'))
+         or (x.unit_type='delivery_company' and private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_delivery')))
    ),'[]'::jsonb),
    'licenses',coalesce((
      select jsonb_agg(jsonb_build_object(
