@@ -225,4 +225,30 @@ drop trigger if exists commercial_licenses_audit on commercial.tenant_licenses;
 create trigger commercial_licenses_audit after insert or update or delete on commercial.tenant_licenses
 for each row execute function commercial.capture_audit_event();
 
+drop trigger if exists commercial_plan_entitlements_audit on commercial.plan_entitlements;
+create trigger commercial_plan_entitlements_audit after insert or update or delete on commercial.plan_entitlements
+for each row execute function commercial.capture_audit_event();
+drop trigger if exists commercial_tenant_licenses_audit on commercial.tenant_licenses;
+create trigger commercial_tenant_licenses_audit after insert or update or delete on commercial.tenant_licenses
+for each row execute function commercial.capture_audit_event();
+drop trigger if exists commercial_license_entitlements_audit on commercial.license_entitlements;
+create trigger commercial_license_entitlements_audit after insert or update or delete on commercial.license_entitlements
+for each row execute function commercial.capture_audit_event();
+
+create or replace function commercial.prevent_audit_log_mutation()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $
+begin
+  raise exception 'commercial.audit_log is append-only';
+end;
+$;
+revoke all on function commercial.prevent_audit_log_mutation() from public, anon, authenticated;
+
+drop trigger if exists commercial_audit_log_no_update_delete on commercial.audit_log;
+create trigger commercial_audit_log_no_update_delete
+before update or delete on commercial.audit_log
+for each row execute function commercial.prevent_audit_log_mutation();
+
 commit;
