@@ -132,4 +132,5 @@ The migration is `supabase/migrations/20261217280000_commercial_owner_admin_dire
 - `commercial_owner_set_tenant_status` is owner-only and locks the tenant row before changing status. Suspended tenants have pending/trialing/active/grace licenses suspended; closed tenants have those licenses plus suspended licenses cancelled. Re-activating a suspended tenant does not reactivate licenses automatically.
 - Closing a tenant is terminal in this RPC. Reopening requires a separate controlled process rather than silently restoring prior access.
 - The portal reads company and license information through `commercial_owner_admin_directory`; it does not query commercial tables directly.
+- Owner license issuance is wired to `commercial_owner_issue_license`. The UI offers only products in `pilot` or `available` lifecycle with active plans; the RPC independently enforces product/plan eligibility and reseller grant rules.
 - Browser and database runtime tests are still pending. The SQL migration and structural checks remain feature-branch artifacts and have not been applied to production.
