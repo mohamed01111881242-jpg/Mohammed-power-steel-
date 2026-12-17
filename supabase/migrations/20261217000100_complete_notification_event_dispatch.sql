@@ -129,7 +129,8 @@ begin
 
   select a.user_id into v_user_id
   from public.maaref_ambassadors a
-  where a.id = new.ambassador_id;
+  where a.id = new.ambassador_id
+    and a.status = 'active';
 
   if v_user_id is null then
     return new;
@@ -192,7 +193,8 @@ begin
 
   select a.user_id into v_user_id
   from public.maaref_ambassadors a
-  where a.id = new.ambassador_id;
+  where a.id = new.ambassador_id
+    and a.status = 'active';
 
   if v_user_id is null then
     return new;
