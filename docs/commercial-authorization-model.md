@@ -104,3 +104,22 @@ The finance layer is a database/RPC foundation, not a deployed accounting system
 - Structural checks are in `supabase/tests/commercial-finance-structural-checks.sql`; they are authored but have not been run against PostgreSQL. The repository JavaScript validation workflow completed successfully on the feature branch; this validates JS syntax only, not database behavior.
 
 Not yet implemented: bank/payment gateway integrations, downloadable invoice/receipt documents, accounting exports, invoice void/reversal workflow, periodic billing automation, and runtime concurrency/RLS tests. No fees, commission rates, or payment methods are assumed by this foundation.
+
+
+## Owner master sidebar and company directory
+
+The Maaref owner dashboard sidebar is reorganized into these workspaces:
+
+1. Maaref management and executive overview.
+2. Technology: control center, security/settings, AI operations and system reports.
+3. Companies and intermediaries: reseller directory, reseller company directory, reseller grants and custom development portal.
+4. Direct companies: direct-tenant directory, kept separate from reseller tenants.
+5. Maaref commercial products: catalog lifecycle and active-license counts.
+6. Platform operations: restaurants, orders, couriers, buses/city and ambassador operations.
+7. Finance and collections: platform finance/subscriptions plus commercial invoicing and reseller settlements.
+8. Support and notifications.
+9. Growth and marketing: market listings, requests/offers and campaigns.
+
+The dashboard uses `commercial_owner_admin_directory()`, an owner-only SECURITY DEFINER RPC, to separate direct tenants (`source_type='direct'` and no reseller) from reseller tenants (`source_type='reseller'` with a reseller attribution). It returns license/product status and reseller attribution for the owner dashboard. The new dashboard views are read-only directories; license changes, invoice actions, reseller grants and product lifecycle changes remain in the commercial administration portal. This is not a claim that all management actions are now embedded in the main dashboard.
+
+The migration is `supabase/migrations/20261217280000_commercial_owner_admin_directory.sql`; structural checks are in `supabase/tests/commercial-owner-admin-directory-checks.sql`. Neither has been executed against PostgreSQL.
