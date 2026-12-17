@@ -106,6 +106,9 @@ begin
     raise exception 'active company owner or administrator membership required' using errcode='42501';
   end if;
 
+  -- Serialize unit creation per tenant so concurrent requests cannot exceed licensed limits.
+  perform 1 from commercial.business_tenants t where t.id=p_tenant_id for update;
+
   if p_unit_type='restaurant' then
     v_capability:='tenant.manage_restaurants';
     v_entitlement:='restaurants.max';
