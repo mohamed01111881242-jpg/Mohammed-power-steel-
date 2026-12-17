@@ -88,7 +88,7 @@ declare
   v_name text:=btrim(coalesce(p_name,''));
 begin
   if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
-  if p_unit_type not in ('restaurant','delivery_company') then
+  if p_unit_type is null or p_unit_type not in ('restaurant','delivery_company') then
     raise exception 'unsupported operating unit type' using errcode='22023';
   end if;
   if char_length(v_name) not between 2 and 180 then
