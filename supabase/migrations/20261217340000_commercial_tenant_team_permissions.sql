@@ -77,13 +77,13 @@ begin
  end if;
  select u.id into v_user_id from auth.users u where lower(u.email)=v_email order by u.created_at desc limit 1;
  if v_user_id is null then raise exception 'this email must register a Maaref account before invitation' using errcode='22023'; end if;
- insert into commercial.tenant_memberships(tenant_id,user_id,member_role,membership_status,invited_by,activated_at)
+ insert into commercial.tenant_memberships as existing_membership(tenant_id,user_id,member_role,membership_status,invited_by,activated_at)
  values(p_tenant_id,v_user_id,p_member_role,'invited',auth.uid(),null)
  on conflict(tenant_id,user_id) do update set
    member_role=excluded.member_role,membership_status='invited',
    invited_by=auth.uid(),activated_at=null,updated_at=now()
- where commercial.tenant_memberships.membership_status in ('revoked','suspended','invited')
-   and commercial.tenant_memberships.member_role<>'owner'
+ where existing_membership.membership_status in ('revoked','suspended','invited')
+   and existing_membership.member_role<>'owner'
  returning id into v_member_id;
  if v_member_id is null then raise exception 'this user already has an active company membership' using errcode='22023'; end if;
  insert into commercial.audit_log(actor_user_id,action,entity_table,entity_id,metadata)
