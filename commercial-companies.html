@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إدارة الشركات — معارف</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#183126;background:#f3f7f4}*{box-sizing:border-box}body{margin:0;padding:18px}.wrap{max-width:1100px;margin:auto}.top,.panel,.company{background:#fff;border:1px solid #dce8df;border-radius:16px;padding:16px;margin-bottom:14px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}h1,h2,h3,p{margin-top:0}.muted{color:#687970;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.field{display:grid;gap:6px;margin:10px 0}input,select,button{font:inherit;padding:11px;border:1px solid #ccd9d0;border-radius:10px;width:100%}button{background:#176b4a;color:white;border:0;font-weight:bold;cursor:pointer}.secondary{background:#eaf3ed;color:#176b4a}.danger{background:#a72c2c}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions>*{flex:1;min-width:120px}.status{font-weight:bold}.hidden{display:none!important}.notice{padding:10px;border-radius:10px;background:#f3f7f4;margin:10px 0}.error{background:#fff0ed;color:#9d2d22}.company{margin:0}.company h3{margin-bottom:6px}.section{margin:20px 0}.back{color:#176b4a;text-decoration:none;font-weight:bold}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><h1>إدارة الشركات التجارية</h1><p class="muted">إدارة الشركات المباشرة وشركات الموزعين من صلاحيات مالك معارف فقط.</p></div><a class="back" href="./admin.html">العودة إلى لوحة معارف</a></header>
+<section id="loginPanel" class="panel"><h2>دخول مالك المنصة</h2><form id="loginForm"><div class="grid"><label class="field">البريد الإلكتروني<input id="email" type="email" required autocomplete="username"></label><label class="field">كلمة المرور<input id="password" type="password" required autocomplete="current-password"></label></div><button id="loginButton">دخول</button></form><div id="loginStatus" class="notice"></div></section>
+<section id="appPanel" class="hidden">
+<div class="top"><div><strong>لوحة إدارة الشركات</strong><div id="accountInfo" class="muted"></div></div><div class="actions"><button id="refreshButton" class="secondary">تحديث البيانات</button><button id="logoutButton" class="danger">تسجيل الخروج</button></div></div>
+<section class="panel"><h2>إضافة شركة مباشرة</h2><p class="muted">يشترط أن يكون مالك الشركة قد أنشأ حساب معارف بنفس البريد الإلكتروني. إنشاء الشركة لا يصدر ترخيصًا أو فاتورة تلقائيًا.</p>
+<form id="createForm"><div class="grid"><label class="field">اسم الشركة<input id="companyName" required minlength="2" maxlength="180"></label><label class="field">بريد مالك الشركة المسجل<input id="ownerEmail" type="email" required></label><label class="field">رقم الهاتف (اختياري)<input id="phone" type="tel"></label></div><button id="createButton">إنشاء سجل الشركة</button></form><div id="createStatus" class="notice"></div></section>
+<div class="section"><h2>الشركات المباشرة</h2><div id="directList" class="grid"><div class="notice">جارٍ التحميل...</div></div></div>
+<div class="section"><h2>شركات الموزعين</h2><div id="resellerList" class="grid"><div class="notice">جارٍ التحميل...</div></div></div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{'use strict';
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={pending:'بانتظار التفعيل',active:'نشطة',suspended:'موقوفة',closed:'مغلقة'};
+function notice(id,msg,error=false){$(id).textContent=msg;$(id).classList.toggle('error',error);}
+function show(yes){$('loginPanel').classList.toggle('hidden',yes);$('appPanel').classList.toggle('hidden',!yes);}
+function companyCard(t,isReseller){const licenses=(t.licenses||[]).map(l=>'<div class="notice"><b>'+esc(l.product_name)+'</b> — '+esc(l.plan_name)+' · '+esc(l.license_status)+' · '+Number(l.purchased_price).toLocaleString('ar-EG')+' '+esc(l.currency)+'<div class="muted">نهاية الترخيص: '+(l.ends_at?new Date(l.ends_at).toLocaleDateString('ar-EG'):'غير محددة')+' · التحصيل عند الإصدار: '+esc(l.collection_mode_snapshot)+'</div></div>').join('')||'<p class="muted">لا توجد تراخيص مسجلة لهذه الشركة.</p>';
+const status=t.status;const actions=status==='closed'?'':[['active','تفعيل'],['suspended','إيقاف مؤقت'],['closed','إغلاق']].filter(x=>x[0]!==status).map(x=>'<button class="'+(x[0]==='closed'?'danger':'secondary')+'" data-status="'+x[0]+'" data-id="'+t.tenant_id+'">'+x[1]+'</button>').join('');
+return '<article class="company"><h3>'+esc(t.display_name)+'</h3><div class="muted">معرّف: '+esc(t.tenant_id)+'</div><p class="status">الحالة: '+esc(labels[status]||status)+'</p><p class="muted">البريد: '+esc(t.contact_email||'—')+' · الهاتف: '+esc(t.contact_phone||'—')+'</p>'+(isReseller?'<p class="muted">الموزع: '+esc(t.reseller_name)+' · حالة الموزع: '+esc(labels[t.reseller_status]||t.reseller_status)+'</p>':'<p class="muted">عميل مباشر</p>')+'<div>'+licenses+'</div><div class="actions">'+actions+'</div></article>';
+}
+async function load(){const {data,error}=await db.rpc('commercial_owner_admin_directory');if(error)throw error;const d=data||{};$('directList').innerHTML=(d.direct_companies||[]).map(t=>companyCard(t,false)).join('')||'<div class="notice">لا توجد شركات مباشرة.</div>';$('resellerList').innerHTML=(d.reseller_companies||[]).map(t=>companyCard(t,true)).join('')||'<div class="notice">لا توجد شركات تابعة للموزعين.</div>';}
+async function boot(){const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){$('accountInfo').textContent=data.session.user.email||'';show(true);await load();}else show(false);}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await boot();}catch(e){notice('loginStatus',e.message,true);}finally{$('loginButton').disabled=false;}});
+$('createForm').addEventListener('submit',async e=>{e.preventDefault();$('createButton').disabled=true;try{const {data,error}=await db.rpc('commercial_owner_create_direct_tenant_for_email',{p_display_name:$('companyName').value.trim(),p_owner_email:$('ownerEmail').value.trim(),p_contact_phone:$('phone').value.trim()||null});if(error)throw error;notice('createStatus','تم إنشاء سجل الشركة بحالة انتظار التفعيل. المعرّف: '+data);$('createForm').reset();await load();}catch(e){notice('createStatus',e.message,true);}finally{$('createButton').disabled=false;}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-status]');if(!b)return;if(b.dataset.status==='closed'&&!confirm('إغلاق الشركة نهائيًا؟ لا يمكن إعادة تفعيل السجل المغلق.'))return;b.disabled=true;try{const {error}=await db.rpc('commercial_owner_set_tenant_status',{p_tenant_id:b.dataset.id,p_status:b.dataset.status});if(error)throw error;await load();}catch(e){alert(e.message||String(e));}finally{b.disabled=false;}});
+$('refreshButton').addEventListener('click',()=>load().catch(e=>alert(e.message||String(e))));$('logoutButton').addEventListener('click',async()=>{await db.auth.signOut();show(false);});boot().catch(e=>{show(false);notice('loginStatus',e.message||String(e),true);});
+})();
+</script></body></html>
