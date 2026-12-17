@@ -180,11 +180,36 @@ begin
    from commercial.support_cases c left join commercial.business_tenants t on t.id=c.tenant_id left join commercial.resellers r on r.id=c.reseller_id
    where private.commercial_support_can_access_case(c.id)),'[]'::jsonb),
   'staff',coalesce((select jsonb_agg(jsonb_build_object('user_id',s.user_id,'support_level',s.support_level,'is_active',s.is_active,'scope_type',s.scope_type,'scope_id',s.scope_id,'capabilities',s.capabilities) order by s.support_level,s.created_at)
-   from commercial.support_staff s where s.is_active),'[]'::jsonb)
+   from commercial.support_staff s where s.is_active and exists(select 1 from commercial.support_staff me where me.user_id=auth.uid() and me.is_active and me.support_level=3 and 'manage_team'=any(me.capabilities))
+    and exists(select 1 from commercial.support_staff me where me.user_id=auth.uid() and me.is_active and (me.scope_type='all' or (me.scope_type=s.scope_type and me.scope_id=s.scope_id)))),'[]'::jsonb)
  ) into v_result;
  return v_result;
 end;
 $$;
+
+
+create or replace function public.commercial_support_list_staff(p_case_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $
+declare v_case commercial.support_cases%rowtype;v_result jsonb;
+begin
+ if not private.commercial_support_can_access_case(p_case_id) and not private.is_platform_admin() then
+  raise exception 'support case access denied' using errcode='42501';
+ end if;
+ select * into v_case from commercial.support_cases where id=p_case_id;
+ if not private.is_platform_admin() and not exists(select 1 from commercial.support_staff s where s.user_id=auth.uid() and s.is_active and s.support_level>=2 and 'assign'=any(s.capabilities)) then
+  raise exception 'assignment permission required' using errcode='42501';
+ end if;
+ select coalesce(jsonb_agg(jsonb_build_object('user_id',s.user_id,'support_level',s.support_level,'scope_type',s.scope_type,'scope_id',s.scope_id) order by s.support_level,s.created_at),'[]'::jsonb)
+ into v_result from commercial.support_staff s
+ where s.is_active and (s.scope_type='all'
+  or (s.scope_type='tenant' and v_case.target_type='tenant' and s.scope_id=v_case.tenant_id)
+  or (s.scope_type='reseller' and v_case.target_type='reseller' and s.scope_id=v_case.reseller_id));
+ return v_result;
+end;
+$;
+revoke all on function public.commercial_support_list_staff(uuid) from public,anon,authenticated;
+grant execute on function public.commercial_support_list_staff(uuid) to authenticated;
 
 create or replace function public.commercial_support_case_thread(p_case_id uuid)
 returns jsonb language plpgsql security definer set search_path=''
@@ -350,7 +375,7 @@ begin
  if p_user_id is null or p_support_level not between 1 and 3 or p_is_active is null
   or p_scope_type not in ('all','tenant','reseller')
   or ((p_scope_type='all')<>(p_scope_id is null))
-  or coalesce(p_capabilities,array[]::text[]) <@ array['view','reply','assign','internal_note','change_status','request_assist','manage_team']::text[] is false
+  or not (coalesce(p_capabilities,array[]::text[]) <@ array['view','reply','assign','internal_note','change_status','request_assist','manage_team']::text[])
  then raise exception 'invalid support staff configuration' using errcode='22023'; end if;
  if p_scope_type='tenant' and not exists(select 1 from commercial.business_tenants where id=p_scope_id) then raise exception 'tenant scope not found' using errcode='22023'; end if;
  if p_scope_type='reseller' and not exists(select 1 from commercial.resellers where id=p_scope_id) then raise exception 'reseller scope not found' using errcode='22023'; end if;
