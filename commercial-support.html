@@ -37,6 +37,7 @@ input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);border
 <div class="checkrow" style="margin:12px 0"><label><input type="checkbox" value="view" checked> عرض التذاكر</label><label><input type="checkbox" value="reply" checked> الرد</label><label><input type="checkbox" value="assign"> توزيع وتحويل</label><label><input type="checkbox" value="internal_note"> ملاحظات داخلية</label><label><input type="checkbox" value="change_status"> تغيير الحالة</label><label><input type="checkbox" value="request_assist"> طلب جلسة مساعدة</label><label><input type="checkbox" value="manage_team"> إدارة الفريق</label></div>
 <button id="saveStaff">حفظ صلاحيات الموظف</button><div id="staffList" class="muted" style="margin-top:10px"></div>
 </section>
+<section class="panel"><h3 style="margin-top:0">إشعارات الدعم التجاري · غير المقروء: <span id="supportUnreadCount">0</span></h3><div id="commercialSupportNotifications"><div class="empty">جارٍ تحميل الإشعارات...</div></div></section>
 <section class="panel"><div class="grid" style="align-items:end"><div class="field"><label>تصفية الحالة</label><select id="filterStatus"><option value="">كل الحالات</option><option value="new">جديدة</option><option value="assigned">مسندة</option><option value="in_progress">قيد المعالجة</option><option value="waiting_company">بانتظار الشركة</option><option value="waiting_internal">تصعيد داخلي</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select></div><div class="field"><label>نوع الجهة</label><select id="filterTarget"><option value="">الكل</option><option value="tenant">الشركات</option><option value="reseller">الموزعون</option></select></div></div>
 <div id="caseList" style="margin-top:12px"><div class="empty">جارٍ تحميل التذاكر...</div></div></section>
 <section id="thread" class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h2 id="threadTitle" style="margin:0">تفاصيل التذكرة</h2><div id="threadMeta" class="muted"></div></div><button class="soft" id="closeThread">إغلاق</button></div>
@@ -49,5 +50,5 @@ input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);border
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./commercial-support.js"></script><script src="./maaref-notifications.js"></script>
+<script src="./commercial-support.js"></script><script src="./commercial-support-notifications.js"></script><script src="./maaref-notifications.js"></script>
 </body></html>
