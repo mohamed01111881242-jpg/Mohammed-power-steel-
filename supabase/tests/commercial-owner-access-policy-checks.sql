@@ -18,6 +18,18 @@ begin
  if v_def not like '%commercial_scope_access_allowed%' or v_def not like '%reseller.create_companies%' then
    raise exception 'reseller company creation must enforce owner authorization server-side';
  end if;
+ select pg_get_functiondef('public.commercial_reseller_dashboard()'::regprocedure) into v_def;
+ if v_def not like '%commercial_scope_access_allowed%' or v_def not like '%commercial_reseller_dashboard_unfiltered%' then
+   raise exception 'reseller dashboard must filter companies and grants by owner policies';
+ end if;
+ select pg_get_functiondef('public.commercial_reseller_financial_dashboard()'::regprocedure) into v_def;
+ if v_def not like '%commercial_scope_access_allowed%' or v_def not like '%commercial_reseller_financial_dashboard_unfiltered%' then
+   raise exception 'reseller finance dashboard must filter financial data by owner policy';
+ end if;
+ select pg_get_functiondef('commercial.enforce_reseller_finance_submission_policy()'::regprocedure) into v_def;
+ if v_def not like '%reseller.report_collections%' then raise exception 'reseller collection and remittance submissions must be permission checked'; end if;
+ select pg_get_functiondef('commercial.enforce_reseller_custom_pricing_policy()'::regprocedure) into v_def;
+ if v_def not like '%reseller.manage_customer_pricing%' then raise exception 'reseller discount pricing must be permission checked'; end if;
  select pg_get_functiondef('public.commercial_reseller_access()'::regprocedure) into v_def;
  if v_def not like '%commercial_scope_access_allowed%' or v_def not like '%reseller.create_companies%' then
    raise exception 'reseller access RPC must expose only effective owner-controlled policy';
