@@ -144,6 +144,7 @@ create policy commercial_custom_decisions_insert
       join public.commercial_custom_development_requests r on r.id = q.request_id
       where q.id = quote_id
         and private.has_org_role(r.organization_id, array['owner','admin']::text[])
+        and (q.valid_until is null or q.valid_until >= now())
     )
   );
 
