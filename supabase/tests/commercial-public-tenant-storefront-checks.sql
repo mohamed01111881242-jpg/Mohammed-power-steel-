@@ -10,6 +10,7 @@ begin
  if v_def not like '%member_role%owner%'
   or v_def not like '%tenant.manage_profile%'
   or v_def not like '%public_slug%'
+  or v_def not like '%verified%'
   or v_def not like '%restaurants.max%'
   or v_def not like '%price_options%'
   or v_def not like '%addons%'
