@@ -77,6 +77,9 @@ begin
  end if;
  select u.id into v_user_id from auth.users u where lower(u.email)=v_email order by u.created_at desc limit 1;
  if v_user_id is null then raise exception 'this email must register a Maaref account before invitation' using errcode='22023'; end if;
+ if v_actor_role='admin' and exists(select 1 from commercial.tenant_memberships x where x.tenant_id=p_tenant_id and x.user_id=v_user_id and x.member_role<>'member') then
+   raise exception 'company admins cannot modify existing admin memberships' using errcode='42501';
+ end if;
  insert into commercial.tenant_memberships as existing_membership(tenant_id,user_id,member_role,membership_status,invited_by,activated_at)
  values(p_tenant_id,v_user_id,p_member_role,'invited',auth.uid(),null)
  on conflict(tenant_id,user_id) do update set
