@@ -23,11 +23,11 @@ const bar=document.createElement('section');bar.className='maaref-dash-tools';ba
 <span class="mrf-tool-status" id="mrfDashboardStatus" role="status" aria-live="polite">أدوات سريعة</span>`;
 let mount=null;
 if(role==='restaurant')mount=document.querySelector('.main .wrap');
-else if(role==='support')mount=document.querySelector('main');
+else if(role==='support')mount=document.querySelector('#workspace');
 else if(role==='supervisor')mount=document.querySelector('#appPanel');
 else if(role==='admin')mount=document.querySelector('#cloudOrgBox');
 if(!mount)return;
-if(role==='restaurant'||role==='support'||role==='supervisor'){const hero=mount.querySelector('.hero');if(hero)hero.insertAdjacentElement('afterend',bar);else mount.prepend(bar);}
+if(role==='restaurant'||role==='supervisor'){const hero=mount.querySelector('.hero');if(hero)hero.insertAdjacentElement('afterend',bar);else mount.prepend(bar);}\nelse if(role==='support'){const stats=mount.querySelector('.stats');if(stats)stats.insertAdjacentElement('afterend',bar);else mount.prepend(bar);}
 else mount.insertAdjacentElement('afterend',bar);
 if(role==='admin')bar.hidden=mount.classList.contains('hidden');
 const selectors={
