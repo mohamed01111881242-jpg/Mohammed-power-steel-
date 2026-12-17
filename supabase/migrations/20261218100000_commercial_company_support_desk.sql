@@ -159,6 +159,13 @@ begin
  values(v_case,auth.uid(),case when p_target_type='tenant' then 'company' else 'reseller' end,btrim(p_message));
  insert into commercial.support_case_audit(case_id,actor_user_id,action,after_data,reason)
  values(v_case,auth.uid(),'case_created',jsonb_build_object('target_type',p_target_type,'target_id',p_target_id,'priority',p_priority,'assigned_to',v_assignee),'تم إنشاء تذكرة دعم');
+ if v_assignee is not null then
+  perform private.queue_maaref_notification(v_assignee,'commercial_support_assigned:'||v_case::text,'system','تذكرة دعم تجاري جديدة','تم إسناد تذكرة جديدة إليك: '||left(btrim(p_subject),160),'commercial-support.html',jsonb_build_object('case_id',v_case,'target_type',p_target_type));
+ end if;
+ if p_priority='critical' then
+  perform private.queue_maaref_notification(a.user_id,'commercial_support_critical:'||v_case::text,'system','بلاغ تجاري حرج','يوجد بلاغ تجاري حرج يحتاج متابعة عاجلة: '||left(btrim(p_subject),160),'commercial-support.html',jsonb_build_object('case_id',v_case))
+  from public.platform_admins a;
+ end if;
  return v_case;
 end;
 $$;
@@ -223,6 +230,7 @@ begin
   ) order by case c.priority when 'critical' then 0 when 'high' then 1 when 'normal' then 2 else 3 end,c.created_at)
    from commercial.support_cases c left join commercial.business_tenants t on t.id=c.tenant_id left join commercial.resellers r on r.id=c.reseller_id
    where private.commercial_support_can_access_case(c.id)),'[]'::jsonb),
+  'me',(select jsonb_build_object('support_level',s.support_level,'capabilities',s.capabilities,'scope_type',s.scope_type,'scope_id',s.scope_id) from commercial.support_staff s where s.user_id=auth.uid() and s.is_active limit 1),
   'staff',coalesce((select jsonb_agg(jsonb_build_object('user_id',s.user_id,'support_level',s.support_level,'is_active',s.is_active,'scope_type',s.scope_type,'scope_id',s.scope_id,'capabilities',s.capabilities) order by s.support_level,s.created_at)
    from commercial.support_staff s where s.is_active and exists(select 1 from commercial.support_staff me where me.user_id=auth.uid() and me.is_active and me.support_level=3 and 'manage_team'=any(me.capabilities))
     and exists(select 1 from commercial.support_staff me where me.user_id=auth.uid() and me.is_active and (me.scope_type='all' or (me.scope_type=s.scope_type and me.scope_id=s.scope_id)))),'[]'::jsonb)
@@ -307,6 +315,11 @@ begin
  update commercial.support_cases set updated_at=now(),
   first_response_at=case when first_response_at is null and v_staff and not p_is_internal then now() else first_response_at end
  where id=p_case_id;
+ if v_staff and not p_is_internal then
+  perform private.queue_maaref_notification(v_case.requester_user_id,'commercial_support_reply:'||v_message::text,'system','رد جديد من دعم معارف','تم الرد على تذكرتك التجارية: '||left(btrim(p_body),180),'commercial-company-support.html',jsonb_build_object('case_id',p_case_id));
+ elsif not v_staff and v_case.assigned_to is not null then
+  perform private.queue_maaref_notification(v_case.assigned_to,'commercial_support_customer_reply:'||v_message::text,'system','رد جديد من الشركة','تمت إضافة رد جديد إلى تذكرة تجارية تتابعها: '||left(btrim(p_body),180),'commercial-support.html',jsonb_build_object('case_id',p_case_id));
+ end if;
  insert into commercial.support_case_audit(case_id,actor_user_id,action,after_data)
  values(p_case_id,auth.uid(),case when p_is_internal then 'internal_note_added' else 'message_added' end,jsonb_build_object('message_id',v_message,'sender_kind',v_kind));
  return v_message;
@@ -333,6 +346,7 @@ begin
  update commercial.support_cases set assigned_to=p_assignee,status=case when p_assignee is null then 'new' else 'assigned' end,updated_at=now() where id=p_case_id;
  insert into commercial.support_case_audit(case_id,actor_user_id,action,before_data,after_data,reason)
  values(p_case_id,auth.uid(),'assignment_changed',jsonb_build_object('assigned_to',v_case.assigned_to),jsonb_build_object('assigned_to',p_assignee),nullif(btrim(coalesce(p_reason,'')),''));
+ if p_assignee is not null then perform private.queue_maaref_notification(p_assignee,'commercial_support_assigned:'||p_case_id::text||':'||now()::text,'system','تم إسناد تذكرة تجارية إليك','تم إسناد تذكرة تجارية إليك للمتابعة.','commercial-support.html',jsonb_build_object('case_id',p_case_id)); end if;
 end;
 $$;
 
@@ -392,6 +406,7 @@ begin
  insert into commercial.support_case_audit(case_id,actor_user_id,action,after_data)
  values(v_case_id,auth.uid(),case when p_approve then 'assist_consent_approved' else 'assist_consent_rejected' end,
   jsonb_build_object('session_id',p_session_id,'expires_at',case when p_approve then now()+interval '30 minutes' else null end));
+ perform private.queue_maaref_notification(v_session.requested_by,'commercial_support_assist_decision:'||p_session_id::text,'system',case when p_approve then 'تمت الموافقة على طلب المساعدة' else 'تم رفض طلب المساعدة' end,case when p_approve then 'وافق مسؤول الشركة على تسجيل موافقة جلسة المساعدة المحددة.' else 'رفض مسؤول الشركة طلب جلسة المساعدة.' end,'commercial-support.html',jsonb_build_object('case_id',v_case_id,'session_id',p_session_id));
 end;
 $$;
 
