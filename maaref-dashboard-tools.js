@@ -57,7 +57,8 @@ bar.querySelector('#mrfDashboardRefresh').addEventListener('click',()=>{
 bar.querySelector('#mrfDashboardExport').addEventListener('click',()=>{
  const rows=getRows().filter(el=>!el.hidden&&visible(el));
  if(!rows.length){status.textContent='لا توجد عناصر ظاهرة للتصدير';return;}
- const csv=[['العنصر','المحتوى'],...rows.map((el,i)=>[String(i+1),el.innerText.replace(/\s+/g,' ').trim()])].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const safeCsv=v=>{let s=String(v??'').replace(/\s+/g,' ').trim();if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const csv=[['العنصر','المحتوى'],...rows.map((el,i)=>[String(i+1),el.innerText.replace(/\s+/g,' ').trim()])].map(row=>row.map(safeCsv).join(',')).join('\r\n');
  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-'+role+'-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);status.textContent='تم تجهيز ملف CSV للعناصر الظاهرة';
 });
