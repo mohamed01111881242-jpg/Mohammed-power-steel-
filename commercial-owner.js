@@ -16,11 +16,12 @@ $('resellerList').innerHTML=rs.length?rs.map(r=>'<article class="reseller"><div 
 
 const accessCatalog={
  reseller:[
-  ['reseller.view_companies','عرض الشركات التابعة',false],
+  ['reseller.view_companies','عرض الشركات التابعة',true],
   ['reseller.create_companies','إنشاء شركات تابعة وإصدار طلبات التراخيص',true],
-  ['reseller.view_finance','عرض الفواتير والبيانات المالية',false],
-  ['reseller.report_collections','إرسال بلاغات التحصيل والتسويات',false],
-  ['reseller.manage_customer_pricing','تحديد أسعار العملاء ضمن سقف التفويض',false]
+  ['reseller.view_grants','عرض تفويضات المنتجات',true],
+  ['reseller.view_finance','عرض الفواتير والبيانات المالية',true],
+  ['reseller.report_collections','إرسال بلاغات التحصيل والتسويات',true],
+  ['reseller.manage_customer_pricing','تحديد أسعار العملاء ضمن سقف التفويض',true]
  ],
  tenant:[
   ['tenant.view_dashboard','عرض لوحة الشركة',false],
