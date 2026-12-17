@@ -132,7 +132,14 @@ async function openCase(id){
  $('maarefSupportMessages').innerHTML=(data||[]).map(m=>'<div class="msg '+(m.sender_role==='requester'?'mine':'')+'">'+esc(m.body)+'<div class="muted">'+new Date(m.created_at).toLocaleString('ar-EG')+'</div></div>').join('');
  const {data:cases}=await db.rpc('list_my_support_cases');const c=(cases||[]).find(x=>x.case_id===id);$('maarefSupportThreadTitle').textContent=c?.subject||'محادثة الدعم';
 }
-fab.addEventListener('click',async()=>{shade.classList.add('open');mySector=await currentSector();$('maarefSupportSector').innerHTML=sectors.map(([v,l])=>'<option value="'+v+'" '+(v===mySector?'selected':'')+'>'+l+'</option>').join('');await loadRelatedOrders();});
+window.openMaarefSupport=async function(tab='new'){
+ shade.classList.add('open');
+ mySector=await currentSector();
+ $('maarefSupportSector').innerHTML=sectors.map(([v,l])=>'<option value="'+v+'" '+(v===mySector?'selected':'')+'>'+l+'</option>').join('');
+ await loadRelatedOrders();
+ showTab(tab==='mine'?'mine':'new');
+};
+fab.addEventListener('click',()=>window.openMaarefSupport('new'));
 $('maarefSupportClose').addEventListener('click',()=>shade.classList.remove('open'));
 shade.addEventListener('click',e=>{if(e.target===shade)shade.classList.remove('open');});
 shade.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));

@@ -787,6 +787,37 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 #sectorButtons a[href="./bus.html"]>span{font-size:30px}
 @media(max-width:650px){#sectorButtons{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#sectorButtons .sector{min-height:112px;padding:13px}#sectorButtons a[href="./bus.html"]{grid-column:1/-1}}
 </style>
+<style id="maaref-focused-launch-cleanup-v1">
+/* Launch focus: keep the customer experience centered on live services. Deferred sectors remain in source for later activation. */
+#deferredProviderDirectory,#deferredSupplierCatalog{display:none!important}
+.customer-sidebar{gap:10px}
+.customer-nav-group{padding:7px 9px}
+.customer-nav-group summary{padding:11px 9px;font-size:14px}
+.customer-nav-group a{padding:10px 11px;font-size:13px}
+.customer-content>.market-promo-strip{margin:10px 0 18px}
+.customer-content>#customerOffers,.customer-content>#customerNegotiations{margin:16px 0;padding:16px 18px;background:#fff;border:1px solid #e3ebe5;border-radius:18px;box-shadow:0 6px 20px #173d2c08}
+.customer-content>#customerOffers h2,.customer-content>#customerNegotiations h2{font-size:18px;margin:0 0 6px}
+@media(max-width:760px){
+ .customer-content>#customerOffers,.customer-content>#customerNegotiations{padding:13px;margin:11px 0}
+ .customer-content>#customerOffers .cards,.customer-content>#customerNegotiations .cards{grid-template-columns:1fr}
+}
+</style>
+<style id="maaref-sidebar-support-messages-v1">
+.customer-sidebar{gap:9px!important;padding:14px!important}
+.customer-sidebar>strong{display:flex;align-items:center;gap:8px;font-size:15px!important;padding:8px 10px 12px!important;border-bottom:1px solid #edf2ee;margin-bottom:2px}
+.customer-nav-group{border:1px solid #e8eee9!important;border-radius:14px!important;background:linear-gradient(180deg,#fff,#fbfdfb)!important;padding:4px 7px!important}
+.customer-nav-group summary{display:flex;align-items:center;min-height:42px;padding:10px 9px!important;font-size:13px!important;font-weight:800!important}
+.customer-nav-group[open] summary{border-bottom:1px solid #edf2ee;margin-bottom:5px}
+.customer-nav-group a{display:flex!important;align-items:center;gap:8px;min-height:39px;padding:9px 11px!important;margin:2px 0!important;border-radius:10px!important;font-size:12px!important;color:#40564a!important}
+.customer-nav-group a:hover{background:#edf6f0!important;color:#145c45!important}
+.customer-nav-group a[data-support-action]{font-weight:700}
+#maarefSupportFab{display:none!important}
+@media(max-width:760px){
+ .customer-sidebar{gap:8px!important;padding:72px 13px 24px!important}
+ .customer-nav-group summary{min-height:44px}
+ .customer-nav-group a{min-height:43px;font-size:13px!important}
+}
+</style>
 </head>
 <body>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
@@ -794,10 +825,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <aside class="customer-sidebar" id="customerSidebar" aria-label="قائمة العميل">
 <strong>القائمة الرئيسية</strong>
 <details class="customer-nav-group" open><summary>🛍️ اكتشف السوق</summary>
-<a href="#marketPromotions">العروض والمنتجات</a><a href="#restaurantCatalog">الوجبات والمطاعم</a><a href="#sectors">الأقسام</a><a href="#providers">مقدمو الخدمات</a><a href="./obour.html">مركز خدمات العبور الجديدة</a>
+<a href="#marketPromotions">العروض والمنتجات</a><a href="#restaurantCatalog">الوجبات والمطاعم</a><a href="#sectors">الخدمات الرئيسية</a>
 </details>
 <details class="customer-nav-group"><summary>📝 طلباتي وخدماتي</summary>
 <a href="#request">اطلب خدمة أو توصيل</a><a href="#customerInsights">طلباتي ومتابعة العروض</a><a href="#temp-bookings">احجز مندوب مؤقت</a><a href="./bus.html">الباصات وحجز المقاعد</a>
+</details>
+<details class="customer-nav-group"><summary>💬 الرسائل والدعم</summary>
+<a href="#customerNegotiations">✉️ الرسائل والمحادثات</a>
+<a href="#support-center" data-support-action="new">🛟 الدعم والمساعدة</a>
+<a href="#support-center" data-support-action="mine">📨 رسائل الدعم وطلباتي</a>
 </details>
 <details class="customer-nav-group"><summary>👤 حسابي وأمانك</summary>
 <a href="#account">حساب العميل</a><a href="#trust">الثقة والأمان</a>
@@ -816,7 +852,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <a class="sector" href="./bus.html"><span>🚌</span><strong>الباص وحجز المقاعد</strong><small class="muted">الرحلات والمحطات والمقاعد المتاحة</small></a>
 </div></section>
 <div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="./bus.html">🚌 حجز الباص<span>اختار خطك ومقعدك</span></a><a href="./customer.html?section=delivery_company">🚚 التوصيل<span>تابع طلبك مع المندوب</span></a></div><div id="platformAdHomeList" class="cards" aria-label="إعلانات معارف"></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="platformAdMarketplaceList" class="cards" aria-label="إعلانات السوق"></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
-<details class="customer-fold"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
+<details class="customer-fold" id="deferredSupplierCatalog"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
 
 </details><section class="section" id="customerOffers"><h2>🎁 عروض الأسعار التي وصلتك</h2><p class="muted">بعد نشر طلبك، ستظهر هنا عروض مقدمي الخدمة المرتبطة بطلباتك.</p><div id="customerOffersList" class="cards"><div class="empty">سجّل الدخول لمتابعة عروض الأسعار.</div></div></section>
 <section class="section" id="customerNegotiations"><h2>💬 التفاوض والاتفاقات</h2><p class="muted">ناقش تفاصيل العرض مع مقدم الخدمة والمفاوض الذكي. لا يصبح الاتفاق نهائيًا إلا بعد موافقة الطرفين على الشروط.</p><div id="customerNegotiationsList" class="cards"><div class="empty">سجّل الدخول لمتابعة محادثات التفاوض.</div></div></section>
@@ -829,7 +865,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل المطاعم...</div></div>
 <div id="restaurantCartBar" class="restaurant-cart-bar"><div><strong id="restaurantCartStatus">سلة الطعام فارغة.</strong><small id="restaurantCartHint">اختار أصنافك من المطعم ثم راجع السلة هنا.</small></div><button type="button" id="restaurantCheckoutButton" disabled>إتمام الطلب</button></div>
 </section></details>
-<details class="customer-fold"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><p id="providerRankingHint" class="muted" style="margin:-5px 0 14px">الترشيحات تعتمد على التقييمات المعتمدة، توثيق النشاط، وعدد التجارب الفعلية. الأنشطة الجديدة تظل لها فرصة للظهور.</p><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
+<details class="customer-fold" id="deferredProviderDirectory"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><p id="providerRankingHint" class="muted" style="margin:-5px 0 14px">الترشيحات تعتمد على التقييمات المعتمدة، توثيق النشاط، وعدد التجارب الفعلية. الأنشطة الجديدة تظل لها فرصة للظهور.</p><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
 </details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div><h2 style="margin-top:22px">📋 طلباتي بالتفاصيل</h2><p class="muted">تابع حالة كل طلب، وعدّل أو ألغِ الطلب ما دام بانتظار العروض ولم تقبل عرضًا.</p><div id="customerRequestList"><div class="empty">سجّل الدخول لعرض طلباتك.</div></div><p id="customerRequestListStatus" class="muted" aria-live="polite"></p></section>
 </details><section class="section" id="request"><h2>اطلب اللي محتاجه</h2><div class="formbox"><p class="muted">اكتب طلبك مرة واحدة، والمنصة تقدر توصله لمقدمي الخدمة المناسبين حسب النشاط والمنطقة.</p>
@@ -1822,7 +1858,18 @@ supplier:['موردو الخامات','تصفح الموردين والخاما�
  }
 })();
 </script>
-<script src="./maaref-support.js?v=20261216-fab1"></script>
+<script src="./maaref-support.js?v=20261217-sidebar-support-1"></script><script id="maaref-customer-sidebar-actions-v1">
+document.querySelectorAll('.customer-sidebar [data-support-action]').forEach(link=>{
+ link.addEventListener('click',async event=>{
+  event.preventDefault();
+  document.getElementById('customerSidebar')?.classList.remove('open');
+  document.getElementById('customerMenuToggle')?.setAttribute('aria-expanded','false');
+  if(typeof window.openMaarefSupport==='function') await window.openMaarefSupport(link.dataset.supportAction);
+  else document.getElementById('maarefSupportFab')?.click();
+ });
+});
+</script>
+
 
 <style id="maaref-customer-app-shell-v3">
 /* Native-feeling customer marketplace: clear hierarchy, thumb-first navigation */
