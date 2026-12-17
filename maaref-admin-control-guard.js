@@ -32,7 +32,7 @@ controls.forEach(el=>el.addEventListener('change',paint));
 search.addEventListener('input',paint);
 search.addEventListener('keydown',e=>{if(e.key==='Escape'){search.value='';paint();search.blur();}});
 document.addEventListener('keydown',e=>{if((e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'))&&!/input|textarea|select/i.test(document.activeElement?.tagName||'')){e.preventDefault();search.focus();search.select();}});
-reload.addEventListener('click',()=>{if(changed().length&&!confirm('سيتم تجاهل التعديلات غير المحفوظة وإعادة تحميل الإعدادات من قاعدة البيانات. متابعة؟'))return;});
+reload.addEventListener('click',e=>{if(changed().length&&!confirm('سيتم تجاهل التعديلات غير المحفوظة وإعادة تحميل الإعدادات من قاعدة البيانات. متابعة؟')){e.preventDefault();e.stopImmediatePropagation();}},true);
 window.addEventListener('beforeunload',e=>{if(changed().length){e.preventDefault();e.returnValue='';}});
 if(status&&'MutationObserver'in window)new MutationObserver(()=>{if(/تم تحميل .*إعدادات تشغيل/.test(status.textContent||''))snapshot();}).observe(status,{childList:true,characterData:true,subtree:true});
 save.addEventListener('click',()=>{if(changed().length){dirtyLabel.textContent='جارٍ حفظ التعديلات…';dirtyLabel.style.color='#946200';}});
