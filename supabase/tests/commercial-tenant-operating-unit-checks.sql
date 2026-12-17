@@ -48,4 +48,4 @@ begin
     or v_def not like '%public.organizations%' then
    raise exception 'company dashboard must join only the tenant linked operating organizations';
  end if;
-end $;
+end $$;
