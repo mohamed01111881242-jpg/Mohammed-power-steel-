@@ -188,3 +188,48 @@ This section records observations from a read-only inspection of the active Supa
 ### Audit conclusion
 
 The current database has reusable organization membership and subscription concepts, but reseller hierarchy, product-level entitlements, standalone digital-menu licensing, immutable reseller collection snapshots, and commercial settlement ledgers are not established by the inspected schema. Continue with a non-destructive design and a dedicated commercial authorization boundary. No production migration is approved by this audit.
+
+
+## Owner-owned premium modules and optional paid add-ons (approved 2026-12-17)
+
+The platform owner retains ownership and control of all Maaref-created intellectual property, proprietary modules, operating workflows, and product integrations. A customer buying a Maaref-branded or white-label licensed copy receives only the contracted right to use the licensed product and entitlements; the customer does not acquire source-code ownership, platform ownership, or rights to redistribute modules unless a separate written agreement explicitly grants them.
+
+The commercial catalog must distinguish:
+- **Core/base license:** the explicitly defined essential features included in the purchased Maaref edition.
+- **Optional paid modules:** owner-developed capabilities that are not automatically included in the base license and can be purchased separately or through a bundle.
+- **Deferred/parked modules:** planned capabilities whose designs and code are retained under Maaref ownership, but which remain unavailable for customer activation until implementation, security review, and release approval are complete.
+- **Internal-only capabilities:** platform-owner tools and operational capabilities that are not customer products and must never be exposed through ordinary tenant entitlements.
+
+Initial candidate optional modules (catalog names are provisional and must be confirmed before public sale):
+- **Maaref Ambassador (سفير معارف):** ambassador/referral acquisition, campaign, attribution, and reward-management capabilities.
+- **Qafla (قفلة):** a separately governed sales/CRM and customer-conversation automation product/integration. Keep its existing product identity, data boundary, permissions, and secrets separate; do not merge its tenant data or grant its internal controls to Maaref tenants. Any commercial offer must be a licensed integration or separately licensed product with explicit scope.
+- **Private delivery-company operations:** optional company-specific delivery management, dispatch, courier workforce, coverage zones, schedules, service levels, and operational dashboards, beyond whatever basic delivery capability is included in a base restaurant package.
+- **Additional deferred marketplace/service sectors and specialized workflows:** retained as owner-controlled modules and activated only when implemented and licensed.
+- Further proprietary tools/features can be added to the catalog without changing the core application or granting them to every tenant by default.
+
+### Entitlement and activation rules
+
+- Represent each sellable capability with a stable module/product identifier, version, dependencies, plan eligibility, limits, status, and owner-controlled availability.
+- Each tenant license stores a snapshot of purchased modules, effective dates, limits, price, and contract terms. A module can be enabled only by a valid owner-authorized license or a reseller grant within explicitly assigned authority.
+- The platform owner alone controls whether a module is generally available, which reseller may sell it, permitted discounts, trial periods, tenant quotas, and whether it is included in a bundle.
+- Resellers may offer only the modules and bundles explicitly assigned to them. They cannot enable a module, increase limits, alter dependencies, or extend a license outside their delegated scope.
+- Tenant admins can configure the licensed module within its permissions and limits; they cannot self-enable paid modules or view internal owner-only controls.
+- Enforce module gates in server-side authorization, database policies/RPCs, and backend workflows, not just by hiding navigation items.
+- Keep module data and permissions isolated by tenant. Cross-module integrations must use explicit, audited interfaces and least-privilege service permissions.
+- License expiry, suspension, downgrade, or cancellation must follow a defined grace and data-retention policy. Do not silently delete customer data or historical records when a module is disabled.
+- Preserve dormant/deferred code and designs. Do not delete or repurpose them merely because they are not in the first commercial release.
+- Record every activation, deactivation, plan change, reseller grant, quota change, and override in an append-only commercial audit trail.
+
+### Commercial packaging
+
+The owner may sell an optional module:
+1. As a standalone add-on where technically independent and safe.
+2. As part of a higher-tier plan.
+3. As part of a bundle combining multiple licensed modules.
+4. As a separately licensed product/integration where it has its own application and data boundary (for example, Qafla).
+
+The catalog must clearly distinguish "planned", "in development", "pilot", and "available" status. Only "available" modules that have passed implementation, security, and operational testing may be sold as ready-to-use. Do not advertise a planned module as a working feature.
+
+### Protection of Maaref's core
+
+Optional modules must not destabilize the existing Maaref core. Build and release modules behind explicit entitlements and isolated integration boundaries. Regression-test core customer, provider, restaurant, courier, supervisor, support, bus, notifications, and deferred marketplace flows whenever a module changes. No module or commercial feature is merged into production without owner approval.
