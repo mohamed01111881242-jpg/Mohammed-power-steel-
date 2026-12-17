@@ -109,7 +109,7 @@ as $$
  select private.is_platform_admin() or exists(
   select 1 from commercial.support_cases c
   join commercial.support_staff s on s.user_id=auth.uid() and s.is_active
-  where c.id=p_case_id
+  where c.id=p_case_id and 'view'=any(s.capabilities)
    and (s.scope_type='all'
      or (s.scope_type='tenant' and c.target_type='tenant' and c.tenant_id=s.scope_id)
      or (s.scope_type='reseller' and c.target_type='reseller' and c.reseller_id=s.scope_id))
@@ -246,6 +246,7 @@ begin
  if not found then raise exception 'support case not found' using errcode='22023'; end if;
  v_staff:=private.commercial_support_can_access_case(p_case_id) or private.is_platform_admin();
  if v_staff then
+  if not private.is_platform_admin() and not exists(select 1 from commercial.support_staff s where s.user_id=auth.uid() and s.is_active and 'reply'=any(s.capabilities)) then raise exception 'reply permission required' using errcode='42501'; end if;
   if p_is_internal and not (private.is_platform_admin() or exists(select 1 from commercial.support_staff s where s.user_id=auth.uid() and s.is_active and s.support_level>=2 and 'internal_note'=any(s.capabilities))) then
    raise exception 'internal notes require level 2 or 3 support permission' using errcode='42501';
   end if;
@@ -299,7 +300,8 @@ begin
  if p_status not in ('in_progress','waiting_company','waiting_internal','resolved','closed') then raise exception 'invalid support status' using errcode='22023'; end if;
  select * into v_case from commercial.support_cases where id=p_case_id for update;
  if not found or not private.commercial_support_can_access_case(p_case_id) and not private.is_platform_admin() then raise exception 'support case access denied' using errcode='42501'; end if;
- select support_level into v_level from commercial.support_staff where user_id=auth.uid() and is_active;
+ select support_level into v_level from commercial.support_staff where user_id=auth.uid() and is_active and 'change_status'=any(capabilities);
+ if v_level is null and not private.is_platform_admin() then raise exception 'status-change permission required' using errcode='42501'; end if;
  if p_status='waiting_internal' and coalesce(v_level,0)<2 and not private.is_platform_admin() then raise exception 'internal escalation requires level 2 or 3' using errcode='42501'; end if;
  update commercial.support_cases set status=p_status,updated_at=now(),
   resolved_at=case when p_status in ('resolved','closed') then coalesce(resolved_at,now()) else null end,
