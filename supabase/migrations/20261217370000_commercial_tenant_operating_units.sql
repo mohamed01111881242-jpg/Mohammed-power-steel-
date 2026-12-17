@@ -199,8 +199,30 @@ begin
    ),
    'can_manage_profile',private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_profile'),
    'can_manage_members',private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_members'),
-   'can_manage_restaurants',private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_restaurants'),
-   'can_manage_delivery',private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_delivery'),
+   'can_manage_restaurants',private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_restaurants')
+     and exists(select 1 from commercial.tenant_licenses l
+       join commercial.license_entitlements le on le.license_id=l.id
+       join commercial.products p on p.id=l.product_id
+       where l.tenant_id=t.id and p.lifecycle_status in ('pilot','available')
+         and p.code in ('maaref_core','digital_menu')
+         and l.status in ('trialing','active','grace')
+         and (l.starts_at is null or l.starts_at<=now())
+         and (l.ends_at is null or l.ends_at>now())
+         and le.entitlement_key='restaurants.max'
+         and case when jsonb_typeof(le.entitlement_value)='number' then (le.entitlement_value #>> '{}')::integer else 0 end >
+           (select count(*) from commercial.tenant_organization_links x where x.tenant_id=t.id and x.unit_type='restaurant' and x.status<>'archived')),
+   'can_manage_delivery',private.commercial_scope_access_allowed('tenant',t.id,'tenant.manage_delivery')
+     and exists(select 1 from commercial.tenant_licenses l
+       join commercial.license_entitlements le on le.license_id=l.id
+       join commercial.products p on p.id=l.product_id
+       where l.tenant_id=t.id and p.lifecycle_status in ('pilot','available')
+         and p.code='private_delivery_ops'
+         and l.status in ('trialing','active','grace')
+         and (l.starts_at is null or l.starts_at<=now())
+         and (l.ends_at is null or l.ends_at>now())
+         and le.entitlement_key='delivery_companies.max'
+         and case when jsonb_typeof(le.entitlement_value)='number' then (le.entitlement_value #>> '{}')::integer else 0 end >
+           (select count(*) from commercial.tenant_organization_links x where x.tenant_id=t.id and x.unit_type='delivery_company' and x.status<>'archived')),
    'operating_units',coalesce((
      select jsonb_agg(jsonb_build_object(
        'organization_id',x.organization_id,'unit_type',x.unit_type,'status',x.status,
