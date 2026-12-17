@@ -12,9 +12,6 @@ begin
  if to_regprocedure('commercial.assert_tenant_delivery_area_write(uuid)') is null then
   raise exception 'tenant delivery-area write guard helper is missing';
  end if;
- if to_regprocedure('commercial.assert_tenant_delivery_area_write(uuid)') is null then
-  raise exception 'tenant delivery-area write guard helper is missing';
- end if;
  if not has_table_privilege('anon','public.delivery_courier_profiles','SELECT')
    and has_function_privilege('authenticated','public.commercial_tenant_delivery_dashboard(uuid,uuid)','EXECUTE') then
   -- Expected architecture: courier profiles remain hidden behind the scoped dashboard RPC.
@@ -31,13 +28,18 @@ begin
  end if;
  select pg_get_functiondef('public.commercial_tenant_update_courier_status(uuid,uuid,uuid,text)'::regprocedure) into v_def;
  if v_def not like '%tenant.manage_delivery%'
-   or v_def not like '%tg_op <> ''INSERT''%'
-   or v_def not like '%tg_op <> ''DELETE''%'
-   or v_def not like '%assert_tenant_delivery_area_write%'
    or v_def not like '%delivery_companies.max%'
    or v_def not like '%tenant_organization_links%'
    or v_def not like '%company_status%' then
   raise exception 'courier status changes must be tenant-scoped and license-gated';
+ end if;
+ select pg_get_functiondef('commercial.assert_tenant_delivery_area_write(uuid)'::regprocedure) into v_def;
+ if v_def not like '%tenant.manage_delivery%'
+   or v_def not like '%delivery_companies.max%'
+   or v_def not like '%tenant_memberships%'
+   or v_def not like '%l.starts_at%'
+   or v_def not like '%l.ends_at%' then
+  raise exception 'delivery-area helper must enforce delegated access and complete license window';
  end if;
  select pg_get_functiondef('commercial.guard_tenant_delivery_area_mutation()'::regprocedure) into v_def;
  if v_def not like '%tg_op <> ''INSERT''%'
