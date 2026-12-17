@@ -1594,16 +1594,17 @@ function go(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('page')){console.warn('Admin navigation target missing:',id);return false;}
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===target));
- const groups={home:'overview',advancedAnalytics:'overview',ambassadors:'operations',organizations:'market',professionals:'market',requests:'market',offers:'market',users:'market',restaurants:'operations',deliveryCompanies:'operations',foodOrders:'operations',couriers:'operations',ambassadors:'operations',marketPromotions:'growth',platformAds:'growth',aiOperations:'growth',notifications:'platform',subscriptions:'platform',finance:'platform',support:'platform',admin:'platform',controlCenter:'platform',settings:'platform'};
+ const groups={home:'overview',advancedAnalytics:'overview',users:'overview',technology:'technology',controlCenter:'technology',settings:'technology',aiOperations:'technology',admin:'technology',resellerCompanies:'resellers',directCompanies:'direct',commercialProducts:'products',ambassadors:'operations',restaurants:'operations',deliveryCompanies:'operations',foodOrders:'operations',couriers:'operations',finance:'finance',subscriptions:'finance',support:'support',notifications:'support',marketPromotions:'growth',platformAds:'growth',organizations:'growth',professionals:'growth',requests:'growth',offers:'growth'};
  const group=groups[id]||'overview';
  document.querySelectorAll('[data-admin-group]').forEach(b=>b.classList.toggle('active',b.dataset.adminGroup===group));
  document.querySelectorAll('[data-admin-subgroup]').forEach(el=>el.classList.toggle('active',el.dataset.adminSubgroup===group));
  document.querySelectorAll('#adminSubnav button[data-page]').forEach(b=>{const active=b.dataset.page===id;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false');});
- const subtitles={notifications:'إرسال إشعارات جماعية أو لفئة محددة أو لمستخدم بعينه ومتابعة نتيجة الإرسال',support:'إدارة تذاكر العملاء وجميع قطاعات المنصة، مع توزيع واستلام وتحويل حصري',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',restaurants:'إدارة المطاعم وقوائم الطعام',deliveryCompanies:'إدارة شركات التوصيل ومناطق التغطية',foodOrders:'متابعة الطلبات الحالية وحالة المطعم والمندوب',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
+ const subtitles={technology:'مركز الإدارة التقنية وأدوات التحكم والحماية',directCompanies:'الشركات التي تتعاقد مع معارف مباشرة دون موزع',resellerCompanies:'الموزعون والشركات التابعة لهم مع فصل ملكية كل شركة',commercialProducts:'كتالوج منتجات معارف وحالة الإتاحة والتراخيص النشطة',notifications:'إرسال إشعارات جماعية أو لفئة محددة أو لمستخدم بعينه ومتابعة نتيجة الإرسال',support:'إدارة تذاكر العملاء وجميع قطاعات المنصة، مع توزيع واستلام وتحويل حصري',controlCenter:'مركز التحكم والأدوات التشغيلية والتصدير وفحص الاتصال',home:'مركز قيادة المنصة ومؤشرات الأداء',advancedAnalytics:'التحليلات المتقدمة والفرص التجارية وجودة التشغيل',users:'مراجعة حسابات العملاء ومقدمي الخدمات والأنشطة المرتبطة',organizations:'تعريف الأنشطة ومقدمي الخدمات',restaurants:'إدارة المطاعم وقوائم الطعام',deliveryCompanies:'إدارة شركات التوصيل ومناطق التغطية',foodOrders:'متابعة الطلبات الحالية وحالة المطعم والمندوب',requests:'طلبات التنفيذ والتوريد',offers:'عروض الأسعار والمتابعة',professionals:'دليل المهنيين',admin:'إدارة المنصة والتقارير',subscriptions:'إدارة الباقات والاشتراكات',finance:'الإيرادات والمصروفات وصافي الربح',settings:'إعدادات الاتصال والحماية',aiOperations:'مراقبة المساعدين والموافقات البشرية',marketPromotions:'مراجعة واعتماد إعلانات السوق',platformAds:'إنشاء الحملات الإعلانية واستهداف الأقسام ومتابعة النتائج'};
  const subtitle=document.getElementById('pageSubtitle');if(subtitle)subtitle.textContent=subtitles[id]||'إدارة منصة المعارف';
  // Navigation is independent from dashboard data rendering; a failed data query must never block section switching.
  const run=(fn)=>{try{const result=fn();if(result&&typeof result.catch==='function')result.catch(error=>console.error('Admin section load failed:',error));}catch(error){console.error('Admin section load failed:',error);}};
  if(cloudUser&&id==='controlCenter')run(runAdminControlHealth);
+ if(cloudUser&&['directCompanies','resellerCompanies','commercialProducts'].includes(id))run(loadOwnerCommercialDirectory);
  if(cloudUser&&id==='home')run(loadLiveOperationsMonitor);
  if(cloudUser&&id==='users')run(loadAdminUsers);
  if(cloudUser&&id==='organizations')run(loadOwnerOrganizationControls);
@@ -1622,7 +1623,7 @@ document.addEventListener('click',function(event){
  const origin=event.target;
  if(!(origin instanceof Element))return;
  const groupTrigger=origin.closest('.nav button[data-admin-group]');
- if(groupTrigger){event.preventDefault();event.stopImmediatePropagation();const defaults={overview:'home',market:'organizations',operations:'foodOrders',growth:'marketPromotions',platform:'notifications'};go(defaults[groupTrigger.dataset.adminGroup]||'home');return;}
+ if(groupTrigger){event.preventDefault();event.stopImmediatePropagation();const defaults={overview:'home',technology:'technology',resellers:'resellerCompanies',direct:'directCompanies',products:'commercialProducts',operations:'foodOrders',finance:'finance',support:'support',growth:'marketPromotions'};go(defaults[groupTrigger.dataset.adminGroup]||'home');return;}
  const trigger=origin.closest('#adminSubnav button[data-page]');
  if(!trigger)return;
  const id=trigger.dataset.page;
@@ -3009,6 +3010,54 @@ if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||docume
 })();
 </script>
 
+<script id="maarefOwnerCommercialDirectoryScript">
+(()=>{'use strict';
+const db=window.MAAREF_AI_DB;
+const $=id=>document.getElementById(id);
+const statusLabels={pending:'بانتظار التفعيل',active:'نشطة',suspended:'موقوفة',closed:'مغلقة',trialing:'تجريبية',grace:'فترة سماح',expired:'منتهية',cancelled:'ملغاة',planned:'مخطط',in_development:'قيد التطوير',pilot:'تجريبي',available:'متاح للبيع',retired:'متقاعد'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const date=v=>v?new Date(v).toLocaleDateString('ar-EG'):'—';
+const money=(v,c)=>Number(v||0).toLocaleString('ar-EG',{maximumFractionDigits:2})+' '+esc(c||'');
+let last=null,loading=null;
+function licenseMarkup(licenses){
+ if(!licenses?.length)return '<p class="muted">لا يوجد ترخيص مسجل لهذه الشركة حتى الآن.</p>';
+ return '<div class="mrf-commercial-license">'+licenses.map(l=>'<span>'+esc(l.product_name)+' · '+esc(statusLabels[l.license_status]||l.license_status)+' · '+money(l.purchased_price,l.currency)+'</span>').join('')+'</div>';
+}
+function tenantMarkup(t,withReseller=false){
+ return '<article class="item"><div style="width:100%"><div class="head"><strong>'+esc(t.display_name)+'</strong><span class="mrf-commercial-status">'+esc(statusLabels[t.status]||t.status)+'</span></div>'+
+ (withReseller?'<p class="muted">الموزع المسؤول: <strong>'+esc(t.reseller_name)+'</strong> · حالة الموزع: '+esc(statusLabels[t.reseller_status]||t.reseller_status)+'</p>':'')+
+ '<p class="muted">تاريخ التسجيل: '+date(t.created_at)+' · البريد: '+esc(t.contact_email||'غير مسجل')+' · الهاتف: '+esc(t.contact_phone||'غير مسجل')+'</p>'+
+ licenseMarkup(t.licenses)+'<div class="actions"><a href="./commercial-admin.html" style="display:inline-block;text-decoration:none;background:#e9f3ed;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:800">فتح إدارة التراخيص والفواتير</a></div></div></article>';
+}
+function render(data){
+ last=data||{};
+ const direct=last.direct_companies||[],resellerCompanies=last.reseller_companies||[],resellers=last.resellers||[],products=last.products||[];
+ const activeDirect=direct.filter(t=>t.status==='active').length;
+ $('directCompanySummary').innerHTML=[['إجمالي الشركات',direct.length],['شركات نشطة',activeDirect],['تراخيص الشركات',direct.reduce((n,t)=>n+(t.licenses||[]).length,0)]].map(x=>'<div class="metric"><div class="metric-top">'+x[0]+'</div><div class="metric-value">'+x[1].toLocaleString('ar-EG')+'</div></div>').join('');
+ $('directCompanyList').innerHTML=direct.length?direct.map(t=>tenantMarkup(t,false)).join(''):'<div class="empty">لا توجد شركات مباشرة مسجلة حاليًا. يمكنك إنشاء عميل مباشر من بوابة الإدارة التجارية.</div>';
+ $('resellerCompanySummary').innerHTML=[['عدد الموزعين',resellers.length],['موزعون نشطون',resellers.filter(r=>r.status==='active').length],['شركات تابعة',resellerCompanies.length]].map(x=>'<div class="metric"><div class="metric-top">'+x[0]+'</div><div class="metric-value">'+x[1].toLocaleString('ar-EG')+'</div></div>').join('');
+ const resellerCards=resellers.map(r=>'<article class="item"><div style="width:100%"><div class="head"><strong>'+esc(r.legal_name)+'</strong><span class="mrf-commercial-status">'+esc(statusLabels[r.status]||r.status)+'</span></div><p class="muted">طريقة التحصيل: '+(r.collection_mode==='central'?'مركزي بواسطة معارف':'بواسطة الموزع')+' · عدد الشركات التابعة: '+Number(r.company_count||0)+' · مدة التعاقد: '+date(r.contract_starts_at)+' – '+date(r.contract_ends_at)+'</p><div class="actions"><a href="./commercial-admin.html" style="display:inline-block;text-decoration:none;background:#e9f3ed;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:800">إدارة الموزع والتفويضات</a></div></div></article>').join('');
+ $('resellerCompanyList').innerHTML=(resellerCards||'')+(resellerCompanies.length?'<h3>الشركات التابعة للموزعين</h3>'+resellerCompanies.map(t=>tenantMarkup(t,true)).join(''):'<div class="empty">لا توجد شركات تابعة للموزعين حتى الآن.</div>');
+ const lifecycle={planned:'مخطط',in_development:'قيد التطوير',pilot:'تجريبي',available:'متاح للبيع',retired:'متقاعد'};
+ $('commercialProductSummary').innerHTML=[['عدد المنتجات',products.length],['منتجات متاحة للبيع',products.filter(p=>p.lifecycle_status==='available').length],['تراخيص نشطة',products.reduce((n,p)=>n+Number(p.active_licenses||0),0)]].map(x=>'<div class="metric"><div class="metric-top">'+x[0]+'</div><div class="metric-value">'+x[1].toLocaleString('ar-EG')+'</div></div>').join('');
+ $('commercialProductList').innerHTML=products.length?products.map(p=>'<article class="card"><div class="head"><h3>'+esc(p.name)+'</h3><span class="mrf-commercial-status">'+esc(lifecycle[p.lifecycle_status]||p.lifecycle_status)+'</span></div><p class="muted">كود المنتج: '+esc(p.code)+'</p><p>'+esc(p.description||'')+'</p><div class="mrf-commercial-license"><span>تراخيص نشطة: '+Number(p.active_licenses||0)+'</span><span>إجمالي التراخيص: '+Number(p.all_licenses||0)+'</span></div></article>').join(''):'<div class="empty">لا توجد منتجات في الكتالوج بعد.</div>';
+}
+window.loadOwnerCommercialDirectory=async function(){
+ if(!db){const msg='خدمة قاعدة البيانات غير متاحة.';['directCompanyList','resellerCompanyList','commercialProductList'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">'+msg+'</div>';});return;}
+ if(loading)return loading;
+ loading=(async()=>{try{
+  const {data:sessionData}=await db.auth.getSession();
+  if(!sessionData.session)throw new Error('سجّل دخول مالك المنصة أولًا.');
+  const {data,error}=await db.rpc('commercial_owner_admin_directory');
+  if(error)throw error;render(data);
+ }catch(e){const msg='<div class="empty">'+esc(e.message||String(e))+'</div>';['directCompanyList','resellerCompanyList','commercialProductList'].forEach(id=>{if($(id))$(id).innerHTML=msg;});}
+ finally{loading=null;}})();
+ return loading;
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-page-jump]');if(!b)return;const id=b.dataset.pageJump;if(typeof window.go==='function')window.go(id);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-admin-group]');if(!b)return;if(b.dataset.adminGroup==='direct'||b.dataset.adminGroup==='resellers'||b.dataset.adminGroup==='products')window.loadOwnerCommercialDirectory?.();});
+})();
+</script>
 <script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
 <script src="./maaref-dashboard-tools.js?v=20261217-dashboard-tools-1" defer></script>
 <script src="./maaref-sla-audible-alerts.js?v=20261217-sla-alerts-1" defer></script>
