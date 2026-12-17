@@ -31,7 +31,7 @@ begin
               'max_business_tenants', g.max_business_tenants,
               'max_discount_percent', g.max_discount_percent,
               'may_set_customer_price', g.may_set_customer_price,
-              'valid_from', g.valid_from, 'valid_until', g.valid_until
+              'valid_from', g.valid_from, 'valid_until', g.valid_until, 'revoked_at', g.revoked_at
             ) order by g.valid_from desc)
             from commercial.reseller_product_grants g
             join commercial.products p on p.id = g.product_id
