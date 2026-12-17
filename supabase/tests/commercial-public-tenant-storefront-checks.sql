@@ -11,6 +11,9 @@ begin
   or v_def not like '%tenant.manage_profile%'
   or v_def not like '%public_slug%'
   or v_def not like '%restaurants.max%'
+  or v_def not like '%price_options%'
+  or v_def not like '%addons%'
+  or v_def not like '%image_url%'
   or v_def not like '%is_listed%'
   or v_def not like '%is_available%'
   or v_def not like '%p_enabled is null%' then
