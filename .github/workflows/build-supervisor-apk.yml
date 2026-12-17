@@ -12,6 +12,7 @@ on:
       - 'city-admin.html'
       - 'support.html'
       - 'maaref-notifications.js'
+      - 'maaref-dashboard-tools.js'
       - 'maaref-runtime.js'
       - 'maaref-sw.js'
       - 'maaref-icon.svg'
@@ -41,7 +42,7 @@ jobs:
           cp supervisor.html www/index.html
           cp supervisor.webmanifest supervisor-sw.js supervisor-icon.svg www/
           cp bus-admin.html city-admin.html support.html www/
-          cp maaref-notifications.js maaref-runtime.js maaref-sw.js maaref-icon.svg www/
+          cp maaref-notifications.js maaref-dashboard-tools.js maaref-runtime.js maaref-sw.js maaref-icon.svg www/
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.maaref.supervisor",
