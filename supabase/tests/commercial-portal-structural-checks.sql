@@ -13,6 +13,9 @@ begin
     'commercial_owner_create_reseller_for_email(text,text,text,timestamptz,timestamptz)',
     'commercial_owner_set_reseller_status(uuid,text)',
     'commercial_owner_set_reseller_collection_mode(uuid,text)',
+    'commercial_owner_revoke_reseller_product_grant(uuid)',
+    'commercial_owner_set_product_lifecycle(uuid,text)',
+    'commercial_owner_create_product_plan(uuid,text,text,text,numeric,text,boolean)',
     'commercial_owner_grant_reseller_product(uuid,uuid,integer,numeric,boolean,timestamptz,timestamptz)',
     'commercial_reseller_create_tenant_with_license(text,uuid,uuid,uuid,numeric,text,text,text,timestamptz,timestamptz,timestamptz)',
     'commercial_tenant_accept_owner_invitation(uuid)'
@@ -28,6 +31,10 @@ begin
       raise exception 'PUBLIC execute is forbidden: %',v_name;
     end if;
   end loop;
+
+  if not exists(select 1 from information_schema.columns where table_schema='commercial' and table_name='reseller_product_grants' and column_name='revoked_at') then
+    raise exception 'reseller product grant revocation timestamp column missing';
+  end if;
 
   v_oid:=to_regprocedure('public.commercial_reseller_create_tenant_for_email(text,text,uuid,uuid,numeric,text,text,timestamptz,timestamptz,timestamptz)');
   v_def:=pg_get_functiondef(v_oid);
