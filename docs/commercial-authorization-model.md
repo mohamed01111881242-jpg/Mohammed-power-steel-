@@ -20,7 +20,7 @@ Quota semantics: `max_business_tenants` is product-specific and counts distinct 
 
 Pricing semantics: if the owner has not enabled `may_set_customer_price`, the reseller must use the published plan price. If enabled, the reseller may set a price at or below the published plan price, within the granted maximum discount. Markup is not allowed in this RPC. The customer price and discount are snapshotted on the license.
 
-Important limitation: this is still branch-only code. Products seeded as `planned` or `in_development` cannot be licensed; the product must be moved to `pilot` or `available` by an owner-controlled process and have an active plan. The reseller and owner portals cover onboarding and licensing. The finance migrations now add invoice, collection-report, payment-verification and remittance-settlement RPC foundations; finance screens are not yet integrated into the portals. A full tenant membership administration UI and invitation delivery/notification channel are also pending.
+Important limitation: this is still branch-only code. Products seeded as `planned` or `in_development` cannot be licensed; the product must be moved to `pilot` or `available` by an owner-controlled process and have an active plan. The reseller and owner portals cover onboarding and licensing. The finance migrations now add invoice, collection-report, payment-verification and remittance-settlement RPC foundations; the owner portal now has invoice issuance, commission-term controls, central-payment confirmation and review controls; the reseller portal now has collection and remittance reporting screens. A full tenant membership administration UI and invitation delivery/notification channel are also pending.
 
 ## Non-negotiable server-side rules
 
@@ -103,4 +103,4 @@ The finance layer is a database/RPC foundation, not a deployed accounting system
 - Financial terms changes are copied to append-only `commercial.reseller_financial_terms_history`.
 - Structural checks are in `supabase/tests/commercial-finance-structural-checks.sql`; they are authored but have not been run against PostgreSQL.
 
-Not yet implemented: finance UI screens, bank/payment gateway integrations, downloadable invoice/receipt documents, accounting exports, invoice void/reversal workflow, periodic billing automation, and runtime concurrency/RLS tests. No fees, commission rates, or payment methods are assumed by this foundation.
+Not yet implemented: bank/payment gateway integrations, downloadable invoice/receipt documents, accounting exports, invoice void/reversal workflow, periodic billing automation, and runtime concurrency/RLS tests. No fees, commission rates, or payment methods are assumed by this foundation.
