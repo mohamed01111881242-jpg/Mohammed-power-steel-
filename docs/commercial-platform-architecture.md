@@ -233,3 +233,52 @@ The catalog must clearly distinguish "planned", "in development", "pilot", and "
 ### Protection of Maaref's core
 
 Optional modules must not destabilize the existing Maaref core. Build and release modules behind explicit entitlements and isolated integration boundaries. Regression-test core customer, provider, restaurant, courier, supervisor, support, bus, notifications, and deferred marketplace flows whenever a module changes. No module or commercial feature is merged into production without owner approval.
+
+
+## Customer-requested custom development and bespoke modules (approved 2026-12-17)
+
+Maaref must support a formal custom-development service in addition to selling existing catalog products. A customer or authorized reseller may request a capability, workflow, integration, report, or standalone system that does not currently exist in the Maaref catalog. The request is an intake for evaluation, not an automatic promise that the feature exists or will be built.
+
+### Request-to-delivery lifecycle
+
+1. **Submitted:** customer describes the business problem, desired outcome, affected users/branches, priority, examples, and optional attachments.
+2. **Under review:** Maaref product/technical staff assess feasibility, security, dependencies, reuse potential, and impact on existing Maaref core and other tenants.
+3. **Needs clarification:** request is returned with specific questions or missing requirements.
+4. **Quoted:** Maaref issues a written scope, deliverables, exclusions, price, estimated schedule, acceptance criteria, support/maintenance terms, and proposed IP/license model.
+5. **Awaiting approval:** no billable implementation work begins until the authorized customer accepts the quote and applicable agreement.
+6. **Approved / in development:** work is tracked as a separate project with milestones, change requests, and owner approvals.
+7. **Testing / customer acceptance:** the change is tested in an isolated development or staging environment; tenant isolation, permissions, security, performance, and regression behavior are checked. Customer acceptance is recorded against the agreed criteria.
+8. **Delivered / licensed:** deployment and activation occur only under the agreed release and license process.
+9. **Rejected / deferred / cancelled:** retain the decision and reason in the request history; do not silently erase the request.
+
+### Custom-development categories and ownership
+
+Every accepted request must be classified before work starts:
+
+- **Tenant-specific configuration:** achieved using existing supported settings; no new proprietary code is necessarily required.
+- **Reusable Maaref module:** a new capability intended for possible reuse and inclusion in the owner-controlled catalog.
+- **Customer-exclusive deliverable:** exclusivity or transfer of intellectual-property rights applies only when explicitly negotiated, priced, and stated in a signed agreement.
+- **Standalone product or integration:** a separately scoped product/service with its own deployment, data, security, and licensing boundaries where appropriate.
+
+Unless a signed agreement expressly states otherwise, Maaref retains ownership of its pre-existing platform, reusable components, generic improvements, tools, and underlying intellectual property. A customer receives the usage rights expressly granted in the agreement. Customer-exclusive rights, source-code delivery, assignment, or restrictions on reuse must be explicit contractual terms and must not be inferred from payment alone. Customer confidential information and customer-owned materials must be protected and handled according to the agreement.
+
+### Commercial and operational controls
+
+- Each request receives a stable request ID, submitting tenant/reseller, requester, timestamps, status history, priority, attachments metadata, scope version, quote version, approvals, project link, and delivery record.
+- Quotes must snapshot price, currency, scope, exclusions, estimated timeline, milestones, acceptance criteria, support/maintenance, hosting/integration costs, and IP/license terms.
+- Changes beyond the accepted scope require a documented change request and customer approval, including any price or schedule adjustment.
+- The platform owner controls approval, pricing authority, discounts, assignment, delivery priority, and whether a reusable result is eligible for the public catalog.
+- Resellers may submit requests for their own downstream customers, but may not promise delivery, set unauthorized prices, grant IP rights, or approve work on behalf of Maaref unless explicitly delegated.
+- Custom work must not bypass product entitlements, tenant isolation, audit logging, security review, or release controls.
+- Prefer configuration and reusable modules over customer-specific forks when practical. Where a fork or isolated deployment is necessary, document its maintenance, upgrade, security, and support consequences.
+- Do not introduce a customer-requested change directly into production or the shared core without code review, regression tests, release approval, and a rollback plan.
+- Declining or postponing a request must not affect the customer's existing Maaref services or license.
+
+### Required portal surfaces and reporting
+
+- Customer portal: submit a request, describe the need, attach supporting material, view status, ask/answer clarifying questions, review and accept/reject quotes, approve change requests, and confirm acceptance.
+- Reseller portal: submit and track requests for authorized downstream tenants, with visibility restricted to its own accounts.
+- Platform-owner portal: triage requests, request clarification, estimate effort, issue/revise quotes, approve/reject, assign delivery, manage milestones, record acceptance, and decide catalog eligibility.
+- Audit/reporting: retain append-only events for status changes, quote revisions, approvals, scope changes, assignments, delivery, activation, and customer acceptance.
+
+This capability is an approved architectural requirement only. It is not implemented or available for customer use until the request workflow, authorization, storage, notifications, quote approvals, and audit controls are built and tested.
