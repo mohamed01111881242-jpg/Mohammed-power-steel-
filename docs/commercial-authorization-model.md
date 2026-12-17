@@ -20,7 +20,7 @@ Quota semantics: `max_business_tenants` is product-specific and counts distinct 
 
 Pricing semantics: if the owner has not enabled `may_set_customer_price`, the reseller must use the published plan price. If enabled, the reseller may set a price at or below the published plan price, within the granted maximum discount. Markup is not allowed in this RPC. The customer price and discount are snapshotted on the license.
 
-Important limitation: this is still branch-only code. Products seeded as `planned` or `in_development` cannot be licensed; the product must be moved to `pilot` or `available` by an owner-controlled process and have an active plan. The current implementation does not yet provide a reseller UI, customer billing ledger, payment verification or settlement flow. A full tenant membership administration UI and invitation delivery/notification channel are also pending.
+Important limitation: this is still branch-only code. Products seeded as `planned` or `in_development` cannot be licensed; the product must be moved to `pilot` or `available` by an owner-controlled process and have an active plan. The reseller and owner portals cover onboarding and licensing. The finance migrations now add invoice, collection-report, payment-verification and remittance-settlement RPC foundations; finance screens are not yet integrated into the portals. A full tenant membership administration UI and invitation delivery/notification channel are also pending.
 
 ## Non-negotiable server-side rules
 
@@ -40,7 +40,7 @@ Important limitation: this is still branch-only code. Products seeded as `planne
 - All commercial schema and RPC migrations remain on `feature/maaref-commercial-platform` only.
 - No commercial migration has been applied to Supabase production.
 - No runtime RPC or RLS identity tests have run. Structural SQL checks are authored but not executed.
-- No reseller UI or settlement ledger is live.
+- Reseller onboarding UI and scoped finance RPCs are present on the feature branch; no finance UI is integrated yet, and none of this is live in production.
 
 
 ## Commercial portal interfaces (feature branch)
@@ -69,7 +69,9 @@ The owner dashboard now exposes product lifecycle and plan management, reseller 
 
 - Automatic email invitation delivery is not implemented; the reseller must send the generated invitation URL manually.
 - Customer account creation, password recovery and full tenant-member management remain in the existing account experience, not this commercial portal.
-- No payment collection ledger, invoice issue/void, receipt verification, commission calculation or settlement workflow is implemented yet.
+- Finance foundation is now authored in `20261217260000_commercial_financial_ledger_and_settlements.sql` and `20261217270000_commercial_finance_history_and_dashboards.sql`: owner-issued invoices; collection-mode and commission snapshots; owner-configured reseller commission (default `none`); append-only financial ledger and terms history; reseller collection/remittance reports; owner verification/confirmation; owner and reseller scoped finance dashboard RPCs.
+- Customer collection reports and reseller remittance reports are separate records. A reseller report remains unverified until owner review; a remittance remains pending until owner confirmation. Central/direct payments require a separate owner confirmation RPC.
+- Finance RPCs do not expose commercial tables directly. They use authenticated execute grants and server-side identity checks; direct table grants remain revoked.
 - No automated license renewal, grace-period transition job, or customer self-service upgrade/cancellation workflow is implemented.
 - No runtime tests have been executed against PostgreSQL; the structural test files are authored only.
 
@@ -86,3 +88,19 @@ The owner dashboard now exposes product lifecycle and plan management, reseller 
 - Commercial owner and reseller portal JavaScript files passed JavaScript parse checks in the development tooling.
 - This is not a browser end-to-end test and does not prove Supabase RPC compatibility.
 - The migration chain and SQL structural/runtime tests remain unexecuted against PostgreSQL. The feature branch must be deployed to an isolated test database before production consideration.
+
+
+## Commercial finance and settlement foundation (feature branch only)
+
+The finance layer is a database/RPC foundation, not a deployed accounting system:
+
+- `commercial.invoices` snapshots tenant, license, reseller, collection mode, currency, invoice amount, commission terms, reseller commission and Maaref amount due.
+- `commercial.reseller_financial_terms` is owner-controlled. The default is no commission. The owner must explicitly choose `none`, `percent`, or `fixed`; each invoice stores the terms used at issue time. Changes to current terms do not rewrite prior invoices.
+- `commercial.financial_ledger` is append-only. Corrections must be represented by later reversal/adjustment events rather than editing ledger history.
+- In central/direct collection, only the platform owner can confirm payments through `commercial_owner_confirm_central_payment`.
+- In reseller collection, the reseller can report customer collection, but the report is not verified until the owner reviews it. The reseller separately reports remittance to Maaref; that remittance remains pending until owner confirmation.
+- Owner and reseller finance dashboard RPCs return different scopes. The reseller dashboard filters invoices, reports, settlements and ledger rows by the reseller resolved from `auth.uid()`.
+- Financial terms changes are copied to append-only `commercial.reseller_financial_terms_history`.
+- Structural checks are in `supabase/tests/commercial-finance-structural-checks.sql`; they are authored but have not been run against PostgreSQL.
+
+Not yet implemented: finance UI screens, bank/payment gateway integrations, downloadable invoice/receipt documents, accounting exports, invoice void/reversal workflow, periodic billing automation, and runtime concurrency/RLS tests. No fees, commission rates, or payment methods are assumed by this foundation.
