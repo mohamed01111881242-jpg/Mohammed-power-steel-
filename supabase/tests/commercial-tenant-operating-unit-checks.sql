@@ -18,6 +18,7 @@ begin
     or v_def not like '%tenant.manage_restaurants%'
     or v_def not like '%tenant.manage_delivery%'
     or v_def not like '%restaurants.max%'
+    or v_def not like '%lifecycle_status in (''pilot'',''available'')%'
     or v_def not like '%delivery_companies.max%'
     or v_def not like '%for update%'
     or v_def not like '%public.organizations%'
