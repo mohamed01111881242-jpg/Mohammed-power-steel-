@@ -19,24 +19,35 @@ begin
       select 1 from pg_proc p
       where p.oid = v_oid
         and p.prosecdef
-        and coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=%'
-        and coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=%'
+        and p.proconfig @> array['search_path=""']::text[]
     ) then
-      raise exception 'function must be SECURITY DEFINER with an explicit search_path: %', v_name;
+      raise exception 'function must be SECURITY DEFINER with empty search_path: %', v_name;
     end if;
-    if has_function_privilege('anon', v_oid, 'EXECUTE')
-       or has_function_privilege('public', v_oid, 'EXECUTE') then
-      raise exception 'anon/public must not execute function: %', v_name;
+    if has_function_privilege('anon', v_oid, 'EXECUTE') then
+      raise exception 'anon must not execute function: %', v_name;
     end if;
     if not has_function_privilege('authenticated', v_oid, 'EXECUTE') then
       raise exception 'authenticated execute grant missing: %', v_name;
     end if;
   end loop;
 
-  if has_table_privilege('anon','commercial.business_tenants','SELECT')
-     or has_table_privilege('authenticated','commercial.business_tenants','SELECT')
-     or has_table_privilege('anon','commercial.tenant_licenses','SELECT')
-     or has_table_privilege('authenticated','commercial.tenant_licenses','SELECT') then
+  if exists (
+    select 1
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'commercial'
+      and c.relkind in ('r','p')
+      and (
+        has_table_privilege('anon', c.oid, 'SELECT')
+        or has_table_privilege('anon', c.oid, 'INSERT')
+        or has_table_privilege('anon', c.oid, 'UPDATE')
+        or has_table_privilege('anon', c.oid, 'DELETE')
+        or has_table_privilege('authenticated', c.oid, 'SELECT')
+        or has_table_privilege('authenticated', c.oid, 'INSERT')
+        or has_table_privilege('authenticated', c.oid, 'UPDATE')
+        or has_table_privilege('authenticated', c.oid, 'DELETE')
+      )
+  ) then
     raise exception 'commercial base tables must remain inaccessible directly';
   end if;
 end;
@@ -50,6 +61,6 @@ $$;
 -- 5. max_business_tenants = 0 rejects all tenant onboarding.
 -- 6. Unauthorized customer price and discount above ceiling fail.
 -- 7. Retired/in-development product or inactive plan fails.
--- 8. Tenant, owner membership, license and entitlements roll back together on any error.
+-- 8. Tenant, invited owner membership, license and entitlements roll back together on any error.
 -- 9. Collection-mode change affects future licenses only; prior snapshots are unchanged.
 -- 10. Terminated reseller cannot be reactivated.
