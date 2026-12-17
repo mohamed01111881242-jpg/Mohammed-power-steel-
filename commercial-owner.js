@@ -33,8 +33,8 @@ const accessCatalog={
   ['tenant.view_finance','عرض البيانات المالية',false],
   ['tenant.view_reports','عرض التقارير',false],
   ['tenant.manage_integrations','إدارة التكاملات',false],
-  ['tenant.manage_restaurants','إنشاء وإدارة وحدات المطاعم',true],
-  ['tenant.manage_delivery','إنشاء وإدارة وحدات شركات التوصيل',true]
+  ['tenant.manage_restaurants','إنشاء وإدارة وحدات المطاعم',false],
+  ['tenant.manage_delivery','إنشاء وإدارة وحدات شركات التوصيل',false]
  ]
 };
 function renderAccessControls(){
