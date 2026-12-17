@@ -163,6 +163,50 @@ begin
 end;
 $$;
 
+
+create or replace function public.commercial_support_my_cases()
+returns jsonb language plpgsql security definer set search_path=''
+as $
+declare v_result jsonb;
+begin
+ if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'case_id',c.id,'target_type',c.target_type,'tenant_id',c.tenant_id,'reseller_id',c.reseller_id,
+  'company_name',coalesce(t.display_name,r.legal_name),'subject',c.subject,'category',c.category,
+  'priority',c.priority,'status',c.status,'assigned_to',c.assigned_to,'sla_due_at',c.sla_due_at,
+  'created_at',c.created_at,'updated_at',c.updated_at,
+  'last_message',(select m.body from commercial.support_case_messages m where m.case_id=c.id and not m.is_internal order by m.created_at desc limit 1)
+ ) order by c.updated_at desc),'[]'::jsonb) into v_result
+ from commercial.support_cases c
+ left join commercial.business_tenants t on t.id=c.tenant_id
+ left join commercial.resellers r on r.id=c.reseller_id
+ where c.requester_user_id=auth.uid()
+  or exists(select 1 from commercial.tenant_memberships m where m.tenant_id=c.tenant_id and m.user_id=auth.uid() and m.membership_status='active' and m.member_role in ('owner','admin'))
+  or exists(select 1 from commercial.resellers x where x.id=c.reseller_id and x.owner_user_id=auth.uid());
+ return v_result;
+end;
+$;
+
+create or replace function public.commercial_support_pending_assist()
+returns jsonb language plpgsql security definer set search_path=''
+as $
+declare v_result jsonb;
+begin
+ if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'session_id',s.id,'case_id',s.case_id,'tenant_id',s.tenant_id,'company_name',t.display_name,
+  'subject',c.subject,'scope_label',s.scope_label,'requested_at',s.requested_at,
+  'requested_by',s.requested_by,'status',s.status
+ ) order by s.requested_at desc),'[]'::jsonb) into v_result
+ from commercial.support_assist_sessions s
+ join commercial.support_cases c on c.id=s.case_id
+ join commercial.business_tenants t on t.id=s.tenant_id
+ where s.status='pending'
+  and exists(select 1 from commercial.tenant_memberships m where m.tenant_id=s.tenant_id and m.user_id=auth.uid() and m.membership_status='active' and m.member_role in ('owner','admin'));
+ return v_result;
+end;
+$;
+
 create or replace function public.commercial_support_dashboard()
 returns jsonb language plpgsql security definer set search_path=''
 as $$
@@ -392,6 +436,8 @@ end;
 $$;
 
 revoke all on function public.commercial_support_create_case(text,uuid,text,text,text,text) from public,anon,authenticated;
+revoke all on function public.commercial_support_my_cases() from public,anon,authenticated;
+revoke all on function public.commercial_support_pending_assist() from public,anon,authenticated;
 revoke all on function public.commercial_support_dashboard() from public,anon,authenticated;
 revoke all on function public.commercial_support_case_thread(uuid) from public,anon,authenticated;
 revoke all on function public.commercial_support_reply_case(uuid,text,boolean) from public,anon,authenticated;
@@ -403,6 +449,8 @@ revoke all on function public.commercial_owner_support_dashboard() from public,a
 revoke all on function public.commercial_owner_set_support_staff(uuid,smallint,boolean,text,uuid,text[]) from public,anon,authenticated;
 
 grant execute on function public.commercial_support_create_case(text,uuid,text,text,text,text) to authenticated;
+grant execute on function public.commercial_support_my_cases() to authenticated;
+grant execute on function public.commercial_support_pending_assist() to authenticated;
 grant execute on function public.commercial_support_dashboard() to authenticated;
 grant execute on function public.commercial_support_case_thread(uuid) to authenticated;
 grant execute on function public.commercial_support_reply_case(uuid,text,boolean) to authenticated;
