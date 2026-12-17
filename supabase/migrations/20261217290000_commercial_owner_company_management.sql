@@ -88,8 +88,23 @@ begin
   update commercial.business_tenants
   set status = p_status, updated_at = now()
   where id = p_tenant_id;
+
+  -- A suspended/closed tenant must not retain active commercial entitlements.
+  -- Reactivating the tenant does not silently reactivate old licenses; the owner
+  -- must issue or explicitly restore a license through a separately audited flow.
+  if p_status = 'suspended' then
+    update commercial.tenant_licenses
+    set status = 'suspended', updated_at = now()
+    where tenant_id = p_tenant_id
+      and status in ('pending','trialing','active','grace');
+  elsif p_status = 'closed' then
+    update commercial.tenant_licenses
+    set status = 'cancelled', updated_at = now()
+    where tenant_id = p_tenant_id
+      and status in ('pending','trialing','active','grace','suspended');
+  end if;
 end;
-$$;
+$;
 
 revoke all on function public.commercial_owner_create_direct_tenant_for_email(text,text,text) from public, anon, authenticated;
 revoke all on function public.commercial_owner_set_tenant_status(uuid,text) from public, anon, authenticated;
