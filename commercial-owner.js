@@ -38,7 +38,7 @@ const accessCatalog={
 function renderAccessControls(){
  const type=$('accessScopeType').value,targets=type==='reseller'?(accessTargets?.resellers||[]):(accessTargets?.tenants||[]);
  const current=$('accessScopeId').value;
- $('accessScopeId').innerHTML=targets.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+' — '+esc(t.status)+'</option>').join('')||'<option value="">لا توجد جهات</option>';
+ $('accessScopeId').innerHTML=targets.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+' — '+(type==='tenant'?(t.source_type==='direct'?'شركة مباشرة':'شركة تابعة')+' — ':'')+esc(t.status)+'</option>').join('')||'<option value="">لا توجد جهات</option>';
  if(targets.some(t=>t.id===current))$('accessScopeId').value=current;
  const id=$('accessScopeId').value,policies=accessTargets?.policies||[];
  $('accessPermissionList').innerHTML=(accessCatalog[type]||[]).map(([key,label,implemented])=>{
