@@ -40,7 +40,7 @@ self.addEventListener('fetch',event=>{
   return;
  }
 
- if(/\\.(?:css|js|webmanifest|svg|png|jpg|jpeg|webp)$/i.test(url.pathname)){
+ if(/\.(?:css|js|webmanifest|svg|png|jpg|jpeg|webp)$/i.test(url.pathname)){
   event.respondWith((async()=>{
    const cached=await caches.match(req);
    try{
