@@ -239,11 +239,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 /* Keep deferred sectors in code and data; remove them from the active launch navigation only. */
 /* Company-delivery management remains in code; its navigation entry is deferred from launch. */
 #adminSubnav [data-admin-subgroup="operations"] button[data-page="deliveryCompanies"]{display:none!important}
-.admin-primary-nav [data-admin-group="market"],.admin-primary-nav [data-admin-group="growth"],
-#adminSubnav [data-admin-subgroup="market"],#adminSubnav [data-admin-subgroup="growth"]{display:none!important}
-.admin-primary-nav button[data-admin-group="operations"]{background:#214b39;color:#fff}
+.admin-primary-nav [data-admin-group="market"],.admin-primary-nav [data-admin-group="growth"].admin-deferred-nav,
+#adminSubnav [data-admin-subgroup="market"]{display:none!important}
+.admin-primary-nav button[data-admin-group="overview"]{background:#214b39;color:#fff}
 #adminSubnav [data-admin-subgroup="operations"] a[href="./bus-admin.html"]{font-weight:800;background:#e8f2ff;border-color:#a9c9ec;color:#174a82}
-@media(max-width:850px){.admin-primary-nav button{flex:1 0 0}.admin-primary-nav button[data-admin-group="operations"]{order:2}}
+@media(max-width:850px){.admin-primary-nav button{flex:1 0 0}.admin-primary-nav button[data-admin-group="overview"]{order:1}}
 </style>
 <style id="maaref-launch-ops-admin-v7">
 /* Keep deferred directories in code while removing their cards from the active launch dashboard. */
@@ -265,25 +265,46 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .owner-command-card{min-width:0}
 }
 </style>
-</head>
+
+<style id="maaref-owner-master-sidebar-v1">
+.admin-primary-nav{gap:6px}
+.admin-primary-nav button{width:100%;text-align:right!important;justify-content:flex-start}
+.workspace-subnav{min-height:58px}
+.subnav-group a{display:inline-flex;align-items:center}
+#technology .card button{margin-top:8px}
+#directCompanyList .item,#resellerCompanyList .item{align-items:flex-start;flex-direction:column}
+.mrf-commercial-license{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.mrf-commercial-license span{background:#edf5ef;color:#28583e;padding:3px 8px;border-radius:8px;font-size:11px}
+.mrf-commercial-status{font-size:11px;padding:3px 9px;border-radius:30px;background:#edf5ef;color:#24583d}
+@media(min-width:801px){.side{overflow-y:auto}.admin-primary-nav{max-height:calc(100vh - 120px);overflow-y:auto}.admin-primary-nav button{min-height:40px}}
+@media(max-width:850px){.admin-primary-nav button{min-width:88px!important;flex:0 0 auto!important}.side{padding-bottom:calc(7px + env(safe-area-inset-bottom))!important}}
+</style></head>
 <body>
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
-<nav class="nav admin-primary-nav" aria-label="الأقسام الرئيسية">
-<button type="button" class="active" data-admin-group="overview">▣ الرئيسية</button>
-<button type="button" data-admin-group="market" class="admin-deferred-nav">▦ قطاعات مؤجلة</button>
-<button type="button" data-admin-group="operations">⚙ التشغيل</button>
-<button type="button" data-admin-group="growth" class="admin-deferred-nav">📈 النمو</button>
-<button type="button" data-admin-group="platform">🧰 إدارة المنصة</button>
+<nav class="nav admin-primary-nav" aria-label="القائمة الرئيسية لمالك معارف">
+<button type="button" class="active" data-admin-group="overview">▣ إدارة معارف</button>
+<button type="button" data-admin-group="technology">⚙ التقنية</button>
+<button type="button" data-admin-group="resellers">🏢 الشركات والوسطاء</button>
+<button type="button" data-admin-group="direct">🏬 الشركات المباشرة</button>
+<button type="button" data-admin-group="products">🧩 معارف التجارية</button>
+<button type="button" data-admin-group="operations">🚀 التشغيل</button>
+<button type="button" data-admin-group="finance">💳 المالية والتحصيل</button>
+<button type="button" data-admin-group="support">💬 الدعم والإشعارات</button>
+<button type="button" data-admin-group="growth">📈 النمو والتسويق</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">تشغيل المطاعم والتوصيل والمندوبين والباص والحجوزات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a>
 <a href="./custom-development-admin.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">🧩 طلبات التطوير</a><a href="./commercial-admin.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">💼 الإدارة التجارية</a><span class="pill">لوحة الإدارة</span></div></header>
 <div class="workspace-subnav" id="adminSubnav" aria-label="صفحات القسم">
-<div class="subnav-group active" data-admin-subgroup="overview"><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات</button></div>
-<div class="subnav-group" data-admin-subgroup="market"><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button><button type="button" data-page="users">المستخدمون</button></div>
-<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="ambassadors">سفراء معارف</button><button type="button" data-page="foodOrders">طلبات المطاعم</button><button type="button" data-page="restaurants">إدارة المطاعم</button><button type="button" data-page="deliveryCompanies">شركات التوصيل</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات</a><a href="./city-admin.html">نبض المدينة</a></div>
-<div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">الإعلانات ومستوياتها</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button></div>
-<div class="subnav-group" data-admin-subgroup="platform"><button type="button" data-page="users">حسابات المستخدمين</button><button type="button" data-page="notifications">مركز الإشعارات</button><button type="button" data-page="subscriptions">الاشتراكات</button><button type="button" data-page="finance">المالية</button><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="admin">التقارير والإدارة</button><button type="button" data-page="controlCenter">مركز التحكم</button><button type="button" data-page="settings">الإعدادات</button></div>
+<div class="subnav-group active" data-admin-subgroup="overview"><button type="button" data-page="home" class="active">مركز القيادة</button><button type="button" data-page="advancedAnalytics">التحليلات والمؤشرات</button><button type="button" data-page="users">حسابات المستخدمين</button></div>
+<div class="subnav-group" data-admin-subgroup="technology"><button type="button" data-page="controlCenter">مركز التحكم التقني</button><button type="button" data-page="settings">الإعدادات والحماية</button><button type="button" data-page="aiOperations">الذكاء الاصطناعي</button><button type="button" data-page="admin">تقارير النظام</button></div>
+<div class="subnav-group" data-admin-subgroup="resellers"><button type="button" data-page="resellerCompanies">دليل الشركات التابعة للموزعين</button><a href="./commercial-admin.html">إدارة الموزعين والتفويضات والتراخيص</a><a href="./custom-development-admin.html">طلبات التطوير والتخصيص</a></div>
+<div class="subnav-group" data-admin-subgroup="direct"><button type="button" data-page="directCompanies">دليل الشركات المباشرة</button><a href="./commercial-admin.html">إدارة التراخيص والفواتير</a></div>
+<div class="subnav-group" data-admin-subgroup="products"><button type="button" data-page="commercialProducts">كتالوج منتجات معارف</button><a href="./commercial-admin.html">إدارة المنتجات والباقات والتسعير</a></div>
+<div class="subnav-group" data-admin-subgroup="operations"><button type="button" data-page="ambassadors">سفراء معارف</button><button type="button" data-page="foodOrders">طلبات المطاعم</button><button type="button" data-page="restaurants">إدارة المطاعم</button><button type="button" data-page="couriers">المناديب</button><a href="./bus-admin.html">الباصات والنقل</a><a href="./city-admin.html">نبض المدينة</a></div>
+<div class="subnav-group" data-admin-subgroup="finance"><button type="button" data-page="finance">مالية تشغيل معارف</button><button type="button" data-page="subscriptions">الاشتراكات</button><a href="./commercial-admin.html">فواتير الشركات والموزعين والتسويات</a></div>
+<div class="subnav-group" data-admin-subgroup="support"><button type="button" data-page="support">الدعم الموحد</button><button type="button" data-page="notifications">مركز الإشعارات</button></div>
+<div class="subnav-group" data-admin-subgroup="growth"><button type="button" data-page="marketPromotions">إعلانات السوق</button><button type="button" data-page="platformAds">حملات معارف التسويقية</button><button type="button" data-page="professionals">المهنيون</button><button type="button" data-page="organizations">الأنشطة والأعضاء</button><button type="button" data-page="requests">طلبات الشغل</button><button type="button" data-page="offers">عروض الأسعار</button></div>
 </div>
 <div class="wrap">\n<section class="card" id="cloudAuthCard" style="margin-bottom:18px">
 <h3>دخول مالك المنصة</h3>
@@ -773,6 +794,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <div class="field"><button type="button" class="btn-light" id="unifiedSupportRelease">إرجاع إلى طابور الدعم</button></div>
   </div>
  </section>
+</section>
+<section class="page" id="technology">
+<div class="exec-hero"><div class="exec-kicker">MAAREF · TECHNOLOGY OPERATIONS</div><div class="exec-title">الإدارة التقنية للمنصة</div><p class="exec-sub">مركز موحد لمتابعة أدوات التحكم التقني، إعدادات المنصة، مراقبة الذكاء الاصطناعي وتقارير النظام. كل صفحة تحتفظ بصلاحياتها الحالية.</p></div>
+<div class="grid">
+<div class="card"><h3>مركز التحكم التقني</h3><p class="muted">فحص الاتصال وأدوات التشغيل والمراقبة.</p><button type="button" data-page-jump="controlCenter">فتح مركز التحكم</button></div>
+<div class="card"><h3>إعدادات النظام والحماية</h3><p class="muted">إعدادات المالك وسجلات الإدارة والموظفين.</p><button type="button" data-page-jump="settings">فتح الإعدادات</button></div>
+<div class="card"><h3>الذكاء الاصطناعي</h3><p class="muted">مراقبة المساعدين ومراجعة الإجراءات التي تحتاج موافقة بشرية.</p><button type="button" data-page-jump="aiOperations">فتح مراقبة الذكاء الاصطناعي</button></div>
+<div class="card"><h3>تقارير النظام</h3><p class="muted">التقارير الإدارية الحالية.</p><button type="button" data-page-jump="admin">فتح التقارير</button></div>
+</div>
+</section>
+<section class="page" id="directCompanies">
+<div class="section-head"><div><h2>إدارة الشركات المباشرة</h2><p class="muted">الشركات التي تعاقدت مع معارف مباشرة، دون وسيط أو موزع.</p></div><a href="./commercial-admin.html" class="btn-light" style="text-decoration:none;padding:9px 13px;border-radius:10px">فتح إدارة التراخيص والفواتير</a></div>
+<div id="directCompanySummary" class="exec-metrics"></div><div id="directCompanyList" class="list"><div class="empty">سجّل دخول المالك لعرض الشركات المباشرة.</div></div>
+</section>
+<section class="page" id="resellerCompanies">
+<div class="section-head"><div><h2>إدارة الشركات والوسطاء</h2><p class="muted">متابعة الموزعين والشركات التي أنشأوها، مع إظهار الجهة المسؤولة عن كل شركة.</p></div><a href="./commercial-admin.html" class="btn-light" style="text-decoration:none;padding:9px 13px;border-radius:10px">فتح إدارة الموزعين والتفويضات</a></div>
+<div id="resellerCompanySummary" class="exec-metrics"></div><div id="resellerCompanyList" class="list"><div class="empty">سجّل دخول المالك لعرض الموزعين والشركات التابعة.</div></div>
+</section>
+<section class="page" id="commercialProducts">
+<div class="section-head"><div><h2>إدارة معارف التجارية النشطة</h2><p class="muted">كتالوج منتجات معارف وحالة كل منتج وعدد التراخيص النشطة. المنتج المخطط أو قيد التطوير لا يظهر كمنتج جاهز للبيع.</p></div><a href="./commercial-admin.html" class="btn-light" style="text-decoration:none;padding:9px 13px;border-radius:10px">إدارة المنتجات والباقات</a></div>
+<div id="commercialProductSummary" class="exec-metrics"></div><div id="commercialProductList" class="grid"><div class="empty">سجّل دخول المالك لعرض كتالوج المنتجات.</div></div>
 </section>
 </div><div class="footer">© منصة المعارف — تطوير تدريجي، مع موافقة بشرية على العروض والالتزامات.</div></main></div>
 
@@ -2858,9 +2900,9 @@ body{background:#f3f6f4}
  .app{display:block;min-height:100vh;padding-bottom:78px}
  .side{position:fixed;top:auto;right:0;bottom:0;left:0;height:auto;min-height:0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(16,37,31,.16);border:1px solid rgba(255,255,255,.08);border-bottom:0}
  .brand,.side-note{display:none}
- .admin-primary-nav{display:flex!important;gap:5px;justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+ .admin-primary-nav{display:flex!important;gap:5px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
  .admin-primary-nav::-webkit-scrollbar{display:none}
- .admin-primary-nav button{flex:1 0 0;min-width:0;min-height:54px;padding:6px 3px;text-align:center!important;font-size:10px;line-height:1.35;border-radius:11px;white-space:normal}
+ .admin-primary-nav button{flex:0 0 auto;min-width:88px;min-height:54px;padding:6px 7px;text-align:center!important;font-size:10px;line-height:1.35;border-radius:11px;white-space:normal}
  .top{top:0;min-height:58px;padding:10px 13px}
  .workspace-subnav{top:58px;padding:9px 10px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
  .workspace-subnav::-webkit-scrollbar{display:none}
