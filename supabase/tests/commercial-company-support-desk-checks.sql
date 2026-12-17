@@ -8,6 +8,8 @@ declare
  v_functions text[] := array[
   'public.commercial_support_create_case(text,uuid,text,text,text,text)',
   'public.commercial_support_dashboard()',
+  'public.commercial_support_my_cases()',
+  'public.commercial_support_pending_assist()',
   'public.commercial_support_case_thread(uuid)',
   'public.commercial_support_list_staff(uuid)',
   'public.commercial_support_reply_case(uuid,text,boolean)',
