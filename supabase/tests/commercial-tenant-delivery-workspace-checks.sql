@@ -9,6 +9,9 @@ begin
  if not exists(select 1 from pg_trigger where tgname='commercial_guard_tenant_delivery_area' and not tgisinternal) then
   raise exception 'commercial delivery-area permission/license guard trigger is missing';
  end if;
+ if to_regprocedure('commercial.assert_tenant_delivery_area_write(uuid)') is null then
+  raise exception 'tenant delivery-area write guard helper is missing';
+ end if;
  if not has_table_privilege('anon','public.delivery_courier_profiles','SELECT')
    and has_function_privilege('authenticated','public.commercial_tenant_delivery_dashboard(uuid,uuid)','EXECUTE') then
   -- Expected architecture: courier profiles remain hidden behind the scoped dashboard RPC.
@@ -25,6 +28,9 @@ begin
  end if;
  select pg_get_functiondef('public.commercial_tenant_update_courier_status(uuid,uuid,uuid,text)'::regprocedure) into v_def;
  if v_def not like '%tenant.manage_delivery%'
+   or v_def not like '%tg_op <> ''INSERT''%'
+   or v_def not like '%tg_op <> ''DELETE''%'
+   or v_def not like '%assert_tenant_delivery_area_write%'
    or v_def not like '%delivery_companies.max%'
    or v_def not like '%tenant_organization_links%'
    or v_def not like '%company_status%' then
