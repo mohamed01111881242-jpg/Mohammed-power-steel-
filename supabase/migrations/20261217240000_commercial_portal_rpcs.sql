@@ -174,8 +174,7 @@ begin
   if auth.uid() is null then
     raise exception 'authentication required' using errcode = '42501';
   end if;
-  if p_tenant_owner_email is null
-     or p_tenant_owner_email !~* '^[A-Z0-9.!#$%&''*+/=?^_`{|}~-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then
+  if p_tenant_owner_email is null or btrim(p_tenant_owner_email) = '' then
     raise exception 'enter a valid email for an existing Maaref account' using errcode = '22023';
   end if;
 
