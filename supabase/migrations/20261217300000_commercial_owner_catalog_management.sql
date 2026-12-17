@@ -23,9 +23,10 @@ begin
   end if;
   if p_code is null or p_code !~ '^[a-z][a-z0-9_]{1,63}$'
      or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_name,''))) not between 2 and 120
-     or p_product_kind not in ('platform','module','standalone','bundle','integration')
-     or p_lifecycle_status not in ('planned','in_development','pilot','available','retired')
-     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_version,''))) not between 1 and 40 then
+     or p_product_kind is null or p_product_kind not in ('platform','module','standalone','bundle','integration')
+     or p_lifecycle_status is null or p_lifecycle_status not in ('planned','in_development','pilot','available','retired')
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_version,''))) not between 1 and 40
+     or pg_catalog.char_length(coalesce(p_description,'')) > 2000 then
     raise exception 'invalid product details' using errcode = '22023';
   end if;
   insert into commercial.products(code,name,description,product_kind,lifecycle_status,version)
@@ -57,9 +58,10 @@ begin
     raise exception 'platform owner permission required' using errcode = '42501';
   end if;
   if pg_catalog.char_length(pg_catalog.btrim(coalesce(p_name,''))) not between 2 and 120
-     or p_product_kind not in ('platform','module','standalone','bundle','integration')
-     or p_lifecycle_status not in ('planned','in_development','pilot','available','retired')
-     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_version,''))) not between 1 and 40 then
+     or p_product_kind is null or p_product_kind not in ('platform','module','standalone','bundle','integration')
+     or p_lifecycle_status is null or p_lifecycle_status not in ('planned','in_development','pilot','available','retired')
+     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_version,''))) not between 1 and 40
+     or pg_catalog.char_length(coalesce(p_description,'')) > 2000 then
     raise exception 'invalid product details' using errcode = '22023';
   end if;
   select pg_catalog.jsonb_build_object('name',name,'description',description,'product_kind',product_kind,
@@ -98,7 +100,7 @@ begin
   if pg_catalog.char_length(pg_catalog.btrim(coalesce(p_name,''))) not between 2 and 120
      or p_currency is null or p_currency !~ '^[A-Z]{3}$'
      or p_price is null or p_price < 0
-     or p_billing_period not in ('monthly','quarterly','yearly','one_time','custom')
+     or p_billing_period is null or p_billing_period not in ('monthly','quarterly','yearly','one_time','custom')
      or p_is_active is null then
     raise exception 'invalid product plan details' using errcode = '22023';
   end if;
