@@ -5,11 +5,13 @@ do $$
 declare
   v_name text;
   v_oid regprocedure;
+  v_def text;
 begin
   foreach v_name in array array[
     'commercial_owner_set_reseller_status(uuid,text)',
     'commercial_owner_set_reseller_collection_mode(uuid,text)',
-    'commercial_reseller_create_tenant_with_license(text,uuid,uuid,uuid,numeric,text,text,text,timestamptz,timestamptz,timestamptz)'
+    'commercial_reseller_create_tenant_with_license(text,uuid,uuid,uuid,numeric,text,text,text,timestamptz,timestamptz,timestamptz)',
+    'commercial_tenant_accept_owner_invitation(uuid)'
   ] loop
     v_oid := to_regprocedure('public.' || v_name);
     if v_oid is null then
@@ -30,6 +32,25 @@ begin
       raise exception 'authenticated execute grant missing: %', v_name;
     end if;
   end loop;
+
+  v_oid := to_regprocedure('public.commercial_reseller_create_tenant_with_license(text,uuid,uuid,uuid,numeric,text,text,text,timestamptz,timestamptz,timestamptz)');
+  v_def := pg_get_functiondef(v_oid);
+  if position('pg_advisory_xact_lock' in v_def) = 0
+     or position('v_used_tenants >= v_max_tenants' in v_def) = 0
+     or position('v_discount > v_max_discount' in v_def) = 0
+     or position('may_set_customer_price' in v_def) = 0
+     or position('auth.uid()' in v_def) = 0
+     or position('membership_status' in v_def) = 0 then
+    raise exception 'reseller onboarding function is missing a required server-side guard';
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'commercial'
+      and indexname = 'commercial_resellers_one_active_owner_idx'
+  ) then
+    raise exception 'one-active-reseller-owner uniqueness index missing';
+  end if;
 
   if exists (
     select 1
@@ -64,3 +85,5 @@ $$;
 -- 8. Tenant, invited owner membership, license and entitlements roll back together on any error.
 -- 9. Collection-mode change affects future licenses only; prior snapshots are unchanged.
 -- 10. Terminated reseller cannot be reactivated.
+-- 11. Only the invited owner can accept the invitation; repeated acceptance fails.
+-- 12. Accepting an invitation does not activate a tenant whose license is not trialing/active.
