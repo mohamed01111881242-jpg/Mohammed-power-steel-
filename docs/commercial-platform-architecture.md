@@ -319,3 +319,30 @@ Still required before any use:
 - explicit review of the optional operational-organization mapping.
 
 The migration has not been applied to Supabase, and no deployment or merge to `main` has occurred.
+
+
+## Direct-company portal — first implementation slice
+
+Implementation branch: `feature/maaref-commercial-platform`.
+
+The first customer-facing company portal slice now includes:
+
+- `company.html` / `company.js`: authenticated company dashboard, active-company selector, commercial license summary, brand preview, profile controls, and team-workspace navigation.
+- `commercial.tenant_branding`: isolated tenant branding record for brand name, HTTPS logo URL, primary/accent colors, public slug, custom domain request state, and a public-publishing switch.
+- `commercial_tenant_dashboard(uuid)`: selected-tenant dashboard RPC, scoped to the signed-in active owner/admin membership and owner-granted `tenant.view_dashboard`.
+- `commercial_tenant_update_branding(uuid,text,text,text,text,text,text)`: owner-only branding RPC, gated by `tenant.manage_profile`, with audit history. Custom domains remain pending verification; public publishing is deliberately forced off.
+- Owner permissions `tenant.view_dashboard` and `tenant.manage_profile` are now marked as implemented in the owner permission editor.
+
+Important scope boundary:
+
+- This is not yet a complete restaurant/delivery operating console.
+- Existing operations are keyed to `public.organizations` and `public.memberships`; commercial tenants are a separate ownership/licensing domain.
+- A tenant can eventually own multiple operating organizations (restaurant and delivery-company units). The current single `mapped_organization_id` is not sufficient for that model and must not be used to merge multiple businesses.
+- The next implementation stage is an explicit tenant-to-organization link model, owner-controlled operating-unit creation, and server-side enforcement of product entitlements for restaurants, branches, orders, delivery dispatch, and courier management. Existing Maaref flows must remain unchanged for non-commercial organizations.
+- Public storefront publishing, DNS verification, SSL/domain routing, customer ordering, and operational data access are not enabled by this first slice.
+
+Verification status:
+
+- GitHub branch writes were committed and JavaScript syntax was checked for the new company portal and affected existing scripts.
+- Structural SQL checks were added but have not been executed against an isolated database.
+- No Supabase migration has been applied; no production database writes, merge to `main`, or deployment were performed.
