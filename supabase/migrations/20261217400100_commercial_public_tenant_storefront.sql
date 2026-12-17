@@ -36,8 +36,8 @@ begin
   if not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_profile') then
    raise exception 'public publishing has not been enabled by the platform owner' using errcode='42501';
   end if;
-  if v_brand.public_slug is null then
-   raise exception 'a public slug is required before publishing' using errcode='22023';
+  if v_brand.public_slug is null and not (v_brand.custom_domain is not null and v_brand.custom_domain_status='verified') then
+   raise exception 'a public slug or verified custom domain is required before publishing' using errcode='22023';
   end if;
   if not exists(
    select 1 from commercial.tenant_licenses l
