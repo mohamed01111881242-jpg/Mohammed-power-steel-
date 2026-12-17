@@ -2747,7 +2747,7 @@ $('unifiedSupportRelease')?.addEventListener('click',async()=>{
  $('unifiedSupportThread').style.display='none';selected=null;await loadQueue();
 });
 db.auth.getUser().then(({data})=>{window.MAAREF_ADMIN_USER_ID=data?.user?.id||null;});
-document.querySelectorAll('#adminSubnav [data-page="support"],[data-admin-group="platform"]').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.page==='support'||el.dataset.adminGroup==='platform'){setTimeout(()=>{if(isOnPage()){loadQueue();loadAgents();}},100);}}));
+document.querySelectorAll('#adminSubnav [data-page="support"],[data-admin-group="support"]').forEach(el=>el.addEventListener('click',()=>{if(el.dataset.page==='support'||el.dataset.adminGroup==='support'){setTimeout(()=>{if(isOnPage()){loadQueue();loadAgents();}},100);}}));
 $('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
 if(poll)clearInterval(poll);poll=setInterval(()=>{if(isOnPage()&&document.visibilityState==='visible')loadQueue();},20000);
 db.auth.onAuthStateChange((_event,session)=>{window.MAAREF_ADMIN_USER_ID=session?.user?.id||null;if(isOnPage())loadQueue();});
