@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'),$=id=>document.getElementById(id);
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'),$=id=>document.getElementById(id);window.MAAREF_ADMIN_DB=db;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let targets=[],cases=[],active=null;
 function show(yes){$('login').style.display=yes?'block':'none';$('app').style.display=yes?'none':'block';}
