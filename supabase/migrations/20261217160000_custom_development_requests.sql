@@ -166,13 +166,15 @@ create policy commercial_custom_comments_insert
   on public.commercial_custom_development_comments for insert to authenticated
   with check (
     author_id = (select auth.uid())
-    and visibility = 'customer'
     and (
       private.is_platform_admin()
-      or exists (
-        select 1 from public.commercial_custom_development_requests r
-        where r.id = request_id
-          and private.has_org_role(r.organization_id, array['owner','admin']::text[])
+      or (
+        visibility = 'customer'
+        and exists (
+          select 1 from public.commercial_custom_development_requests r
+          where r.id = request_id
+            and private.has_org_role(r.organization_id, array['owner','admin']::text[])
+        )
       )
     )
   );
@@ -243,9 +245,14 @@ $$;
 
 revoke all on function private.log_commercial_custom_development_event() from public, anon, authenticated;
 
-drop trigger if exists commercial_custom_request_event on public.commercial_custom_development_requests;
-create trigger commercial_custom_request_event
-  after insert or update of status on public.commercial_custom_development_requests
+drop trigger if exists commercial_custom_request_insert_event on public.commercial_custom_development_requests;
+create trigger commercial_custom_request_insert_event
+  after insert on public.commercial_custom_development_requests
+  for each row execute function private.log_commercial_custom_development_event();
+
+drop trigger if exists commercial_custom_request_status_event on public.commercial_custom_development_requests;
+create trigger commercial_custom_request_status_event
+  after update of status on public.commercial_custom_development_requests
   for each row execute function private.log_commercial_custom_development_event();
 
 drop trigger if exists commercial_custom_quote_event on public.commercial_custom_development_quotes;
