@@ -18,6 +18,16 @@ begin
  if v_def not like '%commercial_scope_access_allowed%' or v_def not like '%reseller.create_companies%' then
    raise exception 'reseller company creation must enforce owner authorization server-side';
  end if;
+ select pg_get_functiondef('public.commercial_reseller_access()'::regprocedure) into v_def;
+ if v_def not like '%commercial_scope_access_allowed%' or v_def not like '%reseller.create_companies%' then
+   raise exception 'reseller access RPC must expose only effective owner-controlled policy';
+ end if;
+ if has_function_privilege('anon','public.commercial_reseller_access()','EXECUTE') then
+   raise exception 'anon cannot execute reseller access RPC';
+ end if;
+ if not has_function_privilege('authenticated','public.commercial_reseller_access()','EXECUTE') then
+   raise exception 'authenticated reseller access RPC grant missing';
+ end if;
  if has_function_privilege('anon','public.commercial_owner_access_targets()','EXECUTE')
     or has_function_privilege('anon','public.commercial_owner_set_access_policy(text,uuid,text,boolean)','EXECUTE') then
    raise exception 'anon cannot execute owner access policy RPCs';
