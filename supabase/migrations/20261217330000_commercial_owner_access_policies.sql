@@ -39,7 +39,7 @@ revoke all on function private.commercial_scope_access_allowed(text,uuid,text) f
 create or replace function public.commercial_reseller_access()
 returns jsonb
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_reseller_id uuid; v_result jsonb;
 begin
   if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
@@ -58,7 +58,7 @@ begin
   ) into v_result;
   return v_result;
 end;
-$;
+$$;
 
 create or replace function public.commercial_owner_access_targets()
 returns jsonb
