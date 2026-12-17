@@ -134,3 +134,29 @@ The migration is `supabase/migrations/20261217280000_commercial_owner_admin_dire
 - The portal reads company and license information through `commercial_owner_admin_directory`; it does not query commercial tables directly.
 - Owner license issuance is wired to `commercial_owner_issue_license`. The UI offers only products in `pilot` or `available` lifecycle with active plans; the RPC independently enforces product/plan eligibility and reseller grant rules.
 - Browser and database runtime tests are still pending. The SQL migration and structural checks remain feature-branch artifacts and have not been applied to production.
+
+
+## Commercial company support desk (feature branch)
+
+Migration `20261218100000_commercial_company_support_desk.sql` adds a separate support workflow for direct companies, resellers, and reseller-created companies. It does not reuse the operational marketplace support-case tables.
+
+- `commercial.support_staff` stores support level (1–3), active state, scope (all / one tenant / one reseller), and an explicit capability list.
+- `commercial.support_cases` stores the target company/reseller, priority, SLA deadline, department, status, and assigned agent.
+- `commercial.support_case_messages` separates public replies from internal notes.
+- `commercial.support_case_audit` is append-only and records case, assignment, status, and assisted-access consent actions.
+- `commercial.support_assist_sessions` records a scoped assistance request. A company owner/admin must approve it; an approved record expires after 30 minutes. This is a consent/audit record only: it does not impersonate the company user or bypass tenant RLS. A true temporary delegated workspace session remains a separate implementation and security-review task.
+
+Server-side rules:
+- Only an active tenant owner/admin or reseller owner can open a commercial support case.
+- Staff access is limited by active staff status, capability, assigned case, support level, and tenant/reseller scope.
+- Level 1 handles assigned customer-service cases; level 2 can assign/transfer, add internal notes, escalate internally, and request assistance; level 3 can oversee all cases within their scope and manage team permissions when granted.
+- Only the platform owner can add, disable, or reconfigure commercial support staff.
+- Finance, commercial licensing, and technical code changes remain separate escalation destinations; support staff do not receive those permissions by default.
+- Notification events are queued for new assignments, critical cases, replies, and assistance-consent decisions.
+
+Interfaces added on the feature branch:
+- `commercial-support.html` / `commercial-support.js`: owner and support-staff console.
+- `commercial-company-support.html` / `commercial-company-support.js`: company/reseller ticket intake, reply history, and assistance-consent decisions.
+- Entry points are linked from the owner support navigation, company portal, and reseller portal.
+
+Status: migration and structural checks are authored on the feature branch only. They have not been run against an isolated PostgreSQL database, production, or a browser session. The support UI is not live until the complete migration chain passes isolated authorization tests and a safe preview deployment is configured. Do not apply the migration to production or merge this branch as part of this step.
