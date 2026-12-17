@@ -34,4 +34,17 @@ begin
     or not has_function_privilege('authenticated','public.commercial_tenant_create_operating_unit(uuid,text,text,text,text,text,text)','EXECUTE') then
    raise exception 'operating-unit RPC grants are incorrect';
  end if;
-end $$;
+
+ select pg_get_functiondef('public.commercial_tenant_dashboard(uuid)'::regprocedure) into v_def;
+ if v_def not like '%operating_units%'
+    or v_def not like '%restaurants.max%'
+    or v_def not like '%delivery_companies.max%'
+    or v_def not like '%tenant.manage_restaurants%'
+    or v_def not like '%tenant.manage_delivery%' then
+   raise exception 'company dashboard must return tenant-scoped units and permission/license quota state';
+ end if;
+ if v_def not like '%commercial.tenant_organization_links%'
+    or v_def not like '%public.organizations%' then
+   raise exception 'company dashboard must join only the tenant linked operating organizations';
+ end if;
+end $;
