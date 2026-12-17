@@ -2,6 +2,13 @@
 do $$
 declare v_def text;
 begin
+ if (select column_default from information_schema.columns where table_schema='commercial' and table_name='owner_access_policies' and column_name='is_allowed') not like '%false%' then
+   raise exception 'owner access policy must default to deny';
+ end if;
+ select pg_get_functiondef('private.commercial_scope_access_allowed(text,uuid,text)'::regprocedure) into v_def;
+ if v_def not like '%coalesce%' or v_def not like '%false%' then
+   raise exception 'missing owner policy must resolve to deny';
+ end if;
  if not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='commercial' and c.relname='owner_access_policies' and c.relrowsecurity) then
    raise exception 'owner access policy table must have RLS enabled';
  end if;
@@ -33,6 +40,12 @@ begin
  select pg_get_functiondef('public.commercial_reseller_access()'::regprocedure) into v_def;
  if v_def not like '%commercial_scope_access_allowed%' or v_def not like '%reseller.create_companies%' then
    raise exception 'reseller access RPC must expose only effective owner-controlled policy';
+ end if;
+ if has_function_privilege('anon','public.commercial_reseller_dashboard()','EXECUTE')
+    or has_function_privilege('anon','public.commercial_reseller_financial_dashboard()','EXECUTE')
+    or has_function_privilege('authenticated','public.commercial_reseller_dashboard_unfiltered()','EXECUTE')
+    or has_function_privilege('authenticated','public.commercial_reseller_financial_dashboard_unfiltered()','EXECUTE') then
+   raise exception 'unfiltered reseller dashboards must not be exposed to API roles';
  end if;
  if has_function_privilege('anon','public.commercial_reseller_access()','EXECUTE') then
    raise exception 'anon cannot execute reseller access RPC';
