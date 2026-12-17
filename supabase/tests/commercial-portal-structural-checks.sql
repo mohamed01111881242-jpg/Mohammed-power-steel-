@@ -42,6 +42,22 @@ begin
     raise exception 'reseller email onboarding must resolve an existing account and delegate to the protected atomic transaction';
   end if;
 
+
+  v_oid:=to_regprocedure('public.commercial_reseller_create_tenant_with_license(text,uuid,uuid,uuid,numeric,text,text,text,timestamptz,timestamptz,timestamptz)');
+  v_def:=pg_get_functiondef(v_oid);
+  if position('g.revoked_at' in v_def)=0
+     or position('latest product grant was revoked by the platform owner' in v_def)=0 then
+    raise exception 'latest revoked reseller grant must block new tenant licensing without falling back to an older grant';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='commercial' and table_name='reseller_product_grants'
+      and column_name='revoked_at'
+  ) then
+    raise exception 'reseller product grant revocation timestamp column missing';
+  end if;
+
   if exists(
     select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='commercial' and c.relkind in ('r','p')
