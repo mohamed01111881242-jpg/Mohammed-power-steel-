@@ -28,7 +28,8 @@ else if(role==='supervisor')mount=document.querySelector('#appPanel');
 else if(role==='admin')mount=document.querySelector('#cloudOrgBox');
 if(!mount)return;
 if(role==='restaurant'||role==='support'||role==='supervisor'){const hero=mount.querySelector('.hero');if(hero)hero.insertAdjacentElement('afterend',bar);else mount.prepend(bar);}
-else mount.insertAdjacentElement('afterend',bar);\nif(role==='admin')bar.hidden=mount.classList.contains('hidden');
+else mount.insertAdjacentElement('afterend',bar);
+if(role==='admin')bar.hidden=mount.classList.contains('hidden');
 const selectors={
  restaurant:['#ordersList > .order','#recentOrders > .order','#menuList > .menu-item'],
  support:['#cases > .case','#teamAgents > .case','#qualityMetrics > .case'],
@@ -64,6 +65,7 @@ bar.querySelector('#mrfDashboardTop').addEventListener('click',()=>window.scroll
 if(role==='admin'){
  const quick=document.createElement('div');quick.className='maaref-dash-tools';quick.style.marginTop='0';quick.innerHTML='<strong style="font-size:12px;color:#66766d">وصول سريع:</strong><button type="button" data-go="foodOrders">🍽️ طلبات المطاعم</button><button type="button" data-go="support">💬 الدعم</button><button type="button" data-go="notifications">🔔 الإشعارات</button><button type="button" data-go="couriers">🛵 المندوبون</button>';
  bar.insertAdjacentElement('afterend',quick);
+ if(role==='admin'){quick.hidden=bar.hidden;new MutationObserver(()=>{bar.hidden=mount.classList.contains('hidden');quick.hidden=bar.hidden;}).observe(mount,{attributes:true,attributeFilter:['class']});}
  quick.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const page=b.dataset.go,group=page==='foodOrders'||page==='couriers'?'operations':'platform';document.querySelector('[data-admin-group="'+group+'"]')?.click();document.querySelector('#adminSubnav [data-page="'+page+'"]')?.click();window.scrollTo({top:0,behavior:'smooth'});});
 }
 if(role==='support'){
