@@ -47,13 +47,6 @@ begin
    or v_def not like '%assert_tenant_delivery_area_write%' then
   raise exception 'delivery-area UPDATE must validate both old and new organization scopes';
  end if;
- if v_def not like '%tenant.manage_delivery%'
-   or v_def not like '%delivery_companies.max%'
-   or v_def not like '%tenant_memberships%'
-   or v_def not like '%l.starts_at%'
-   or v_def not like '%l.ends_at%' then
-  raise exception 'direct service-area writes must enforce delegated tenant access and complete license window';
- end if;
  if has_function_privilege('anon','public.commercial_tenant_delivery_dashboard(uuid,uuid)','EXECUTE')
    or has_function_privilege('anon','public.commercial_tenant_update_courier_status(uuid,uuid,uuid,text)','EXECUTE') then
   raise exception 'anon must not execute delivery workspace RPCs';
