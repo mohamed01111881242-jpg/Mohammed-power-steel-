@@ -16,22 +16,22 @@ $('resellerList').innerHTML=rs.length?rs.map(r=>'<article class="reseller"><div 
 
 const accessCatalog={
  reseller:[
-  ['reseller.view_companies','عرض الشركات التابعة'],
-  ['reseller.create_companies','إنشاء شركات تابعة وإصدار طلبات التراخيص'],
-  ['reseller.view_finance','عرض الفواتير والبيانات المالية'],
-  ['reseller.report_collections','إرسال بلاغات التحصيل والتسويات'],
-  ['reseller.manage_customer_pricing','تحديد أسعار العملاء ضمن سقف التفويض']
+  ['reseller.view_companies','عرض الشركات التابعة',false],
+  ['reseller.create_companies','إنشاء شركات تابعة وإصدار طلبات التراخيص',true],
+  ['reseller.view_finance','عرض الفواتير والبيانات المالية',false],
+  ['reseller.report_collections','إرسال بلاغات التحصيل والتسويات',false],
+  ['reseller.manage_customer_pricing','تحديد أسعار العملاء ضمن سقف التفويض',false]
  ],
  tenant:[
-  ['tenant.view_dashboard','عرض لوحة الشركة'],
-  ['tenant.manage_profile','تعديل بيانات الشركة'],
-  ['tenant.manage_members','إدارة المديرين والموظفين'],
-  ['tenant.manage_branches','إدارة الفروع'],
-  ['tenant.manage_catalog','إدارة المنتجات/القائمة'],
-  ['tenant.manage_orders','إدارة الطلبات'],
-  ['tenant.view_finance','عرض البيانات المالية'],
-  ['tenant.view_reports','عرض التقارير'],
-  ['tenant.manage_integrations','إدارة التكاملات']
+  ['tenant.view_dashboard','عرض لوحة الشركة',false],
+  ['tenant.manage_profile','تعديل بيانات الشركة',false],
+  ['tenant.manage_members','إدارة المديرين والموظفين',false],
+  ['tenant.manage_branches','إدارة الفروع',false],
+  ['tenant.manage_catalog','إدارة المنتجات/القائمة',false],
+  ['tenant.manage_orders','إدارة الطلبات',false],
+  ['tenant.view_finance','عرض البيانات المالية',false],
+  ['tenant.view_reports','عرض التقارير',false],
+  ['tenant.manage_integrations','إدارة التكاملات',false]
  ]
 };
 function renderAccessControls(){
@@ -40,9 +40,9 @@ function renderAccessControls(){
  $('accessScopeId').innerHTML=targets.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+' — '+esc(t.status)+'</option>').join('')||'<option value="">لا توجد جهات</option>';
  if(targets.some(t=>t.id===current))$('accessScopeId').value=current;
  const id=$('accessScopeId').value,policies=accessTargets?.policies||[];
- $('accessPermissionList').innerHTML=(accessCatalog[type]||[]).map(([key,label])=>{
+ $('accessPermissionList').innerHTML=(accessCatalog[type]||[]).map(([key,label,implemented])=>{
   const row=policies.find(p=>p.scope_type===type&&p.scope_id===id&&p.capability_key===key);
-  return '<label class="field sub"><span><input type="checkbox" data-access-key="'+key+'" '+(row?.is_allowed?'checked':'')+' '+(!id?'disabled':'')+'> '+label+'</span><small class="muted">'+key+'</small></label>';
+  return '<label class="field sub"><span><input type="checkbox" data-access-key="'+key+'" '+(row?.is_allowed?'checked':'')+' '+(!id||!implemented?'disabled':'')+'> '+label+'</span><small class="muted">'+(implemented?'مربوطة بالتحقق من قاعدة البيانات':'قيد الربط — لن يتم تفعيلها قبل اكتمال حماية وظائفها')+'</small><small class="muted">'+key+'</small></label>';
  }).join('');
 }
 async function refreshAccessTargets(){
@@ -57,13 +57,13 @@ $('saveAccessPolicies').addEventListener('click',async()=>{
  if(!scope_id){msg('accessPolicyStatus','اختر جهة أولاً.',true);return;}
  b.disabled=true;
  try{
-  for(const [capability_key] of accessCatalog[scope_type]){
+  for(const [capability_key,,implemented] of accessCatalog[scope_type]){if(!implemented)continue;
    const el=$('accessPermissionList').querySelector('[data-access-key="'+capability_key+'"]');
    const {error}=await db.rpc('commercial_owner_set_access_policy',{p_scope_type:scope_type,p_scope_id:scope_id,p_capability_key:capability_key,p_is_allowed:!!el?.checked});
    if(error)throw error;
   }
   await refreshAccessTargets();
-  msg('accessPolicyStatus','تم حفظ صلاحيات الجهة وتسجيلها. الصلاحيات غير المحددة مرفوضة.');
+  msg('accessPolicyStatus','تم حفظ الصلاحيات المتاحة حاليًا. بقية الصلاحيات قيد الربط ولن تُفعّل قبل توصيلها بحماية وظائفها.');
  }catch(e){msg('accessPolicyStatus',e.message||String(e),true);}
  finally{b.disabled=false;}
 });
