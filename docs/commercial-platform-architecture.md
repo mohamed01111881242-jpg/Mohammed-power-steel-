@@ -160,3 +160,31 @@ Existing admin.html remains the Maaref operational admin console. Do not overloa
 - Current Maaref organization rows exist; these are live operational data and must not be reclassified as commercial tenants as part of this project.
 - The presence of RLS on the Qafla tables is not proof that the proposed commercial domain is implemented or safe. Each new table and policy requires dedicated review and tests.
 - The digital menu is specified here as a standalone sellable product and as an optional component of restaurant bundles; it has not yet been implemented in the application or database.
+
+## Expanded read-only database/security audit (2026-12-17)
+
+This section records observations from a read-only inspection of the active Supabase project. No schema, data, policy, grant, or production setting was changed.
+
+### Existing Maaref tenancy and subscriptions
+
+- `public.organizations` is an operational provider/business directory with fields including `account_type`, `created_by`, public-listing flags, service areas, and contact data. It is not a ready-made commercial tenant registry.
+- `public.memberships` links users to organizations through `organization_id`, `user_id`, and `member_role`; the default member role is `owner`.
+- Existing organization RLS policies allow creator insert, member/platform-admin read, public-directory read for listed organizations, and owner/admin update. Membership policies allow self-read or organization owner/admin team read, owner/admin updates, and creator-scoped owner insertion.
+- Existing subscription tables already exist: `subscription_plans`, `subscriptions`, and `subscription_payments`. Their current model is organization-linked. Plan reads are public for active plans; plan management is platform-admin-only; subscription/payment reads are limited to platform admins or organization owner/admin. This model should be mapped and assessed, not overwritten or assumed to cover reseller licensing and financial settlements.
+- Existing operational tables inspected in `public`, `qafla`, and `private` showed RLS enabled on the listed application tables. RLS being enabled is not proof that every policy is complete or correctly scoped.
+
+### Existing authorization helpers
+
+- `private.is_org_member(uuid)`, `private.has_org_role(uuid,text[])`, `private.is_platform_admin()`, and `private.has_platform_permission(text)` are SECURITY DEFINER helpers with an empty search_path and explicit authenticated execution grants in the inspected ACLs.
+- Platform-admin detection checks both the authenticated JWT email against the configured owner email and membership in `public.platform_admins`. Staff permission checks consult active rows in `public.platform_admin_staff`.
+- The commercial domain should reuse neither role assumptions nor client-supplied tenant IDs without a reviewed authorization design. New commercial helpers must use fixed search paths, narrow grants, explicit ownership checks, and dedicated tests.
+
+### Security lint items requiring separate remediation review
+
+- Supabase security checks reported 3 SECURITY DEFINER notification/admin RPCs executable by `anon`, plus a large set executable by `authenticated`. The three anon-callable RPCs inspected each contain an internal `private.has_platform_permission('reports.read')` guard, but their broad EXECUTE grants should still be narrowed after verifying callers and regression tests.
+- The linter also reports leaked-password protection disabled and the `pg_net` extension installed in `public`.
+- These are existing-project findings, not changes introduced by the commercial-platform branch. Do not mass-revoke grants or alter existing notification/admin functions as part of this commercial feature. Remediation needs a separate, function-by-function review and explicit release plan.
+
+### Audit conclusion
+
+The current database has reusable organization membership and subscription concepts, but reseller hierarchy, product-level entitlements, standalone digital-menu licensing, immutable reseller collection snapshots, and commercial settlement ledgers are not established by the inspected schema. Continue with a non-destructive design and a dedicated commercial authorization boundary. No production migration is approved by this audit.
