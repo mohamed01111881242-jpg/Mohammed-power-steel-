@@ -1,6 +1,6 @@
 # Maaref Commercial Platform — Architecture & Isolation Plan
 
-Status: approved design baseline; implementation has not started.
+Status: approved design baseline; first custom-development portal slice committed on the feature branch; database migration is not applied and production remains unchanged.
 Development branch: feature/maaref-commercial-platform
 Production branch: main (must remain unchanged by this work).
 
@@ -282,3 +282,23 @@ Unless a signed agreement expressly states otherwise, Maaref retains ownership o
 - Audit/reporting: retain append-only events for status changes, quote revisions, approvals, scope changes, assignments, delivery, activation, and customer acceptance.
 
 This capability is an approved architectural requirement only. It is not implemented or available for customer use until the request workflow, authorization, storage, notifications, quote approvals, and audit controls are built and tested.
+
+
+## First custom-development implementation slice (2026-12-17)
+
+The following first-slice files are committed on `feature/maaref-commercial-platform`:
+
+- `custom-development.html`: customer request intake, organization selection, request history, quote review/decision, and customer-visible discussion.
+- `custom-development-admin.html`: separate platform-owner request queue, status management, quote creation, and customer/internal discussion.
+- `custom-development.js`: shared Supabase client workflow for the two pages. Authorization is expected to be enforced by database RLS; UI visibility is not treated as a security boundary.
+- `supabase/migrations/20261217160000_custom_development_requests.sql`: isolated, prefixed public tables for requests, immutable quote versions, one customer decision per quote, comments, and append-only audit events. RLS is enabled on every table; platform-owner actions use the existing private platform-admin helper, and customer access is scoped through existing organization membership helpers.
+- Customer and platform-owner navigation links were added to `customer.html` and `admin.html` respectively.
+
+### Implementation boundary and release status
+
+- These files exist only on the feature branch. They are not merged to `main` and are not deployed.
+- The migration is a repository artifact only. It has **not** been applied to the active Supabase production project.
+- No live database tables, RLS policies, or production data were changed.
+- JavaScript syntax was checked successfully. Browser end-to-end behavior, actual role-based RLS behavior, quote/decision flows, and SQL migration execution remain unverified.
+- Before release, apply the migration only to an isolated Supabase development branch or disposable test project, run the QA matrix, inspect Supabase security/performance issues, and complete cross-tenant and non-admin denial tests.
+- File attachments, reseller-originated requests, formal contract/signature capture, payment collection, and deployment automation are intentionally not part of this first slice.
