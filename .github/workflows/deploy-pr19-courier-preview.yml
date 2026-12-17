@@ -1,11 +1,9 @@
 name: Deploy PR19 courier preview
 
 on:
+  # This preview belongs only to the PR19 courier branch. Keep it manual so
+  # unrelated pull requests cannot trigger a Pages deployment from a feature branch.
   workflow_dispatch:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    branches:
-      - main
 
 permissions:
   contents: read
