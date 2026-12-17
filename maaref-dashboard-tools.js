@@ -33,7 +33,7 @@ const selectors={
  restaurant:['#ordersList > .order','#recentOrders > .order','#menuList > .menu-item'],
  support:['#cases > .case','#teamAgents > .case','#qualityMetrics > .case'],
  supervisor:['#moduleCards > .module','#moduleView .card','#moduleView .item','#moduleView .case'],
- admin:['#liveFoodOrdersBoard > *','#adminFoodOrdersList > *','#adminCourierSupportTickets > *','#unifiedSupportCases > .case','#marketplaceProductModerationList > *','#marketPromotionModerationList > *','#adminNotificationList > *','#ambassadorList > *']
+ admin:['#liveFoodOrdersBoard > *','#adminFoodOrderList > *','#adminCourierSupportTickets > *','#unifiedSupportCases > .case','#marketplaceProductModerationList > *','#marketPromotionModerationList > *','#adminNotificationHistory > *','#ambassadorList > *']
 };
 const getRows=()=>{const out=[];for(const sel of selectors[role]||[]){document.querySelectorAll(sel).forEach(el=>{if(!out.includes(el)&&!el.classList.contains('empty'))out.push(el);});}return out;};
 const search=bar.querySelector('#mrfDashboardSearch'),status=bar.querySelector('#mrfDashboardStatus');
@@ -48,7 +48,7 @@ bar.querySelector('#mrfDashboardRefresh').addEventListener('click',()=>{
  if(role==='supervisor')ok=clickFirst(['[data-module-refresh]','#refreshBtn']);
  if(role==='admin'){
   const active=document.querySelector('.page.active')?.id||'home';
-  const map={home:['#dashboardRefreshBtn','#refreshLiveFoodOrders'],advancedAnalytics:['#refreshAnalytics'],foodOrders:['#adminFoodOrderRefresh','#refreshLiveFoodOrders'],restaurants:['#reloadSectorTools'],couriers:['#adminCourierRefresh'],support:['#unifiedSupportRefresh','#refreshUnifiedSupport'],users:['#refreshAdminUsers'],notifications:['#adminNotificationRefresh'],ambassadors:['#ambassadorRefresh']};
+  const map={home:['#dashboardRefreshBtn','#refreshLiveFoodOrders'],advancedAnalytics:['#advancedAnalyticsRefresh'],foodOrders:['#adminFoodOrderRefresh','#refreshLiveFoodOrders'],restaurants:['#reloadSectorTools'],couriers:['#adminCourierRefresh'],support:['#unifiedSupportRefresh'],users:['#refreshAdminUsers'],notifications:['#adminNotificationHistoryRefresh'],ambassadors:['#ambassadorRefresh']};
   ok=clickFirst(map[active]||['#dashboardRefreshBtn']);
  }
  status.textContent=ok?'تم طلب تحديث البيانات':'لا يوجد زر تحديث متاح في الصفحة الحالية';
