@@ -61,7 +61,7 @@ begin
         'tenant_name',t.display_name,'reseller_id',i.reseller_id,'source_type',i.source_type,
         'collection_mode_snapshot',i.collection_mode_snapshot,'amount',i.amount,
         'currency',i.currency,'commission_amount',i.reseller_commission_amount,
-        'maaref_due_amount',i.maaref_due_amount,'status',i.status,
+        'maaref_due_amount',i.maaref_due_amount,'billing_period_start',i.billing_period_start,'billing_period_end',i.billing_period_end,'status',i.status,
         'issued_at',i.issued_at,'due_at',i.due_at
       ) order by i.issued_at desc) from commercial.invoices i
       join commercial.business_tenants t on t.id=i.tenant_id
