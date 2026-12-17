@@ -154,6 +154,7 @@ begin
   from commercial.reseller_product_grants g
   where g.reseller_id = v_reseller_id
     and g.product_id = p_product_id
+    and g.revoked_at is null
     and g.valid_from <= now()
     and (g.valid_until is null or g.valid_until > now())
   order by g.valid_from desc
