@@ -72,3 +72,17 @@ The owner dashboard now exposes product lifecycle and plan management, reseller 
 - No payment collection ledger, invoice issue/void, receipt verification, commission calculation or settlement workflow is implemented yet.
 - No automated license renewal, grace-period transition job, or customer self-service upgrade/cancellation workflow is implemented.
 - No runtime tests have been executed against PostgreSQL; the structural test files are authored only.
+
+
+## Product grant revocation
+
+- `commercial.reseller_product_grants` now carries `revoked_at`, `revoked_by`, and `revocation_reason`.
+- The platform owner can revoke an active grant through `commercial_owner_revoke_reseller_product_grant`.
+- Revocation blocks future onboarding/licensing through the reseller grant check. Existing tenant licenses and their entitlement snapshots are not silently rewritten.
+- The owner dashboard exposes the revocation action and displays revoked grants as historical records.
+
+## Portal implementation and validation status
+
+- Commercial owner and reseller portal JavaScript files passed JavaScript parse checks in the development tooling.
+- This is not a browser end-to-end test and does not prove Supabase RPC compatibility.
+- The migration chain and SQL structural/runtime tests remain unexecuted against PostgreSQL. The feature branch must be deployed to an isolated test database before production consideration.
