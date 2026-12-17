@@ -1,10 +1,10 @@
 (()=>{'use strict';
 const URL='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY',db=window.supabase?.createClient?.(URL,KEY),$=id=>document.getElementById(id);
-let user=null,data=null,financeData=null;const labels={pending:'بانتظار التفعيل',active:'نشط',suspended:'موقوف',terminated:'منتهي',planned:'مخطط',in_development:'قيد التطوير',pilot:'تجريبي',available:'متاح',retired:'متقاعد'};
+let user=null,data=null,financeData=null,accessTargets=null;const labels={pending:'بانتظار التفعيل',active:'نشط',suspended:'موقوف',terminated:'منتهي',planned:'مخطط',in_development:'قيد التطوير',pilot:'تجريبي',available:'متاح',retired:'متقاعد'};
 function msg(id,s,err=false){const e=$(id);e.textContent=s;e.classList.remove('hidden','error');if(err)e.classList.add('error');}
 function showLogin(v){$('loginPanel').classList.toggle('hidden',!v);$('appPanel').classList.toggle('hidden',v);}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function load(){const [a,b]=await Promise.all([db.rpc('commercial_owner_dashboard'),db.rpc('commercial_owner_financial_dashboard')]);if(a.error)throw a.error;if(b.error)throw b.error;data=a.data||{};financeData=b.data||{};render();renderFinance();}
+async function load(){const [a,b,c]=await Promise.all([db.rpc('commercial_owner_dashboard'),db.rpc('commercial_owner_financial_dashboard'),db.rpc('commercial_owner_access_targets')]);if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;data=a.data||{};financeData=b.data||{};accessTargets=c.data||{};render();renderFinance();renderAccessControls();}
 function render(){const rs=data.resellers||[],ps=data.products||[];$('summary').innerHTML=[['عدد الموزعين',rs.length],['الموزعون النشطون',rs.filter(r=>r.status==='active').length],['المنتجات في الكتالوج',ps.length]].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join();
 $('commissionReseller').innerHTML=rs.map(r=>'<option value="'+r.id+'">'+esc(r.legal_name)+'</option>').join('')||'<option value="">لا يوجد موزعون</option>';$('grantReseller').innerHTML=rs.map(r=>'<option value="'+r.id+'">'+esc(r.legal_name)+' — '+esc(labels[r.status]||r.status)+'</option>').join('')||'<option value="">لا يوجد موزعون</option>';
 $('grantProduct').innerHTML=ps.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — '+esc(labels[p.lifecycle_status]||p.lifecycle_status)+'</option>').join('')||'<option value="">لا توجد منتجات</option>';
@@ -13,6 +13,61 @@ $('productList').innerHTML=ps.map(p=>'<article class="reseller"><div class="head
 $('productList').querySelectorAll('[data-lifecycle]').forEach(s=>{const p=ps.find(x=>x.id===s.dataset.lifecycle);if(p)s.value=p.lifecycle_status;});
 $('resellerList').innerHTML=rs.length?rs.map(r=>'<article class="reseller"><div class="head"><div><strong>'+esc(r.legal_name)+'</strong><div class="muted">معرّف: '+esc(r.id)+' · مالك الحساب: '+esc(r.owner_user_id)+'</div></div><span class="pill">'+esc(labels[r.status]||r.status)+'</span></div><p class="muted">التحصيل: '+(r.collection_mode==='central'?'مركزي':'عن طريق الموزع')+' · الشركات التابعة: '+r.tenant_count+' · العقد: '+(r.contract_starts_at?new Date(r.contract_starts_at).toLocaleDateString('ar-EG'):'مفتوح البداية')+' – '+(r.contract_ends_at?new Date(r.contract_ends_at).toLocaleDateString('ar-EG'):'مفتوح النهاية')+'</p><div class="actions">'+(r.status==='active'?'<button class="danger" data-status="suspended" data-id="'+r.id+'">إيقاف مؤقت</button>':'')+(r.status==='pending'||r.status==='suspended'?'<button data-status="active" data-id="'+r.id+'">تفعيل</button>':'')+(r.status!=='terminated'?'<button class="danger" data-status="terminated" data-id="'+r.id+'">إنهاء التعاقد</button>':'')+'<select data-mode="'+r.id+'"><option value="central" '+(r.collection_mode==='central'?'selected':'')+'>تحصيل مركزي</option><option value="reseller" '+(r.collection_mode==='reseller'?'selected':'')+'>تحصيل الموزع</option></select><button class="secondary" data-save-mode="'+r.id+'">حفظ طريقة التحصيل</button></div><div><strong>التفويضات</strong>'+(r.grants||[]).map(g=>'<div class="sub"><b>'+esc(g.product_name)+'</b> · '+esc(labels[g.product_status]||g.product_status)+'<div class="muted">حد الشركات: '+g.max_business_tenants+' · الخصم: '+g.max_discount_percent+'% · تعديل السعر: '+(g.may_set_customer_price?'نعم':'لا')+' · '+(g.revoked_at?'تم إلغاء التفويض':'تفويض قائم')+'</div>'+(g.revoked_at?'':'<div class="actions"><button class="secondary" data-edit-grant="'+g.id+'">تعديل حدود التفويض</button><button class="danger" data-revoke-grant="'+g.id+'">إلغاء التفويض</button></div>')+'</div>').join('')+'</div><div class="sub"><strong>تعديل العقد وبيانات الموزع</strong><div class="grid"><label>الاسم القانوني<input data-reseller-name="'+r.id+'" value="'+esc(r.legal_name)+'" maxlength="180"></label><label>بداية العقد<input type="date" data-contract-start="'+r.id+'" value="'+(r.contract_starts_at?new Date(r.contract_starts_at).toISOString().slice(0,10):'')+'"></label><label>نهاية العقد<input type="date" data-contract-end="'+r.id+'" value="'+(r.contract_ends_at?new Date(r.contract_ends_at).toISOString().slice(0,10):'')+'"></label><button class="secondary" data-save-contract="'+r.id+'">حفظ العقد</button></div></div></article>').join(''):'<p class="muted">لا يوجد موزعون حتى الآن.</p>';
 }
+
+const accessCatalog={
+ reseller:[
+  ['reseller.view_companies','عرض الشركات التابعة'],
+  ['reseller.create_companies','إنشاء شركات تابعة وإصدار طلبات التراخيص'],
+  ['reseller.view_finance','عرض الفواتير والبيانات المالية'],
+  ['reseller.report_collections','إرسال بلاغات التحصيل والتسويات'],
+  ['reseller.manage_customer_pricing','تحديد أسعار العملاء ضمن سقف التفويض']
+ ],
+ tenant:[
+  ['tenant.view_dashboard','عرض لوحة الشركة'],
+  ['tenant.manage_profile','تعديل بيانات الشركة'],
+  ['tenant.manage_members','إدارة المديرين والموظفين'],
+  ['tenant.manage_branches','إدارة الفروع'],
+  ['tenant.manage_catalog','إدارة المنتجات/القائمة'],
+  ['tenant.manage_orders','إدارة الطلبات'],
+  ['tenant.view_finance','عرض البيانات المالية'],
+  ['tenant.view_reports','عرض التقارير'],
+  ['tenant.manage_integrations','إدارة التكاملات']
+ ]
+};
+function renderAccessControls(){
+ const type=$('accessScopeType').value,targets=type==='reseller'?(accessTargets?.resellers||[]):(accessTargets?.tenants||[]);
+ const current=$('accessScopeId').value;
+ $('accessScopeId').innerHTML=targets.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+' — '+esc(t.status)+'</option>').join('')||'<option value="">لا توجد جهات</option>';
+ if(targets.some(t=>t.id===current))$('accessScopeId').value=current;
+ const id=$('accessScopeId').value,policies=accessTargets?.policies||[];
+ $('accessPermissionList').innerHTML=(accessCatalog[type]||[]).map(([key,label])=>{
+  const row=policies.find(p=>p.scope_type===type&&p.scope_id===id&&p.capability_key===key);
+  return '<label class="field sub"><span><input type="checkbox" data-access-key="'+key+'" '+(row?.is_allowed?'checked':'')+' '+(!id?'disabled':'')+'> '+label+'</span><small class="muted">'+key+'</small></label>';
+ }).join('');
+}
+async function refreshAccessTargets(){
+ const {data:d,error}=await db.rpc('commercial_owner_access_targets');if(error)throw error;
+ accessTargets=d||{};renderAccessControls();
+}
+$('accessScopeType').addEventListener('change',renderAccessControls);
+$('accessScopeId').addEventListener('change',renderAccessControls);
+$('refreshAccessPolicies').addEventListener('click',()=>refreshAccessTargets().then(()=>msg('accessPolicyStatus','تم تحديث الجهات والتفويضات.')).catch(e=>msg('accessPolicyStatus',e.message||String(e),true)));
+$('saveAccessPolicies').addEventListener('click',async()=>{
+ const scope_type=$('accessScopeType').value,scope_id=$('accessScopeId').value,b=$('saveAccessPolicies');
+ if(!scope_id){msg('accessPolicyStatus','اختر جهة أولاً.',true);return;}
+ b.disabled=true;
+ try{
+  for(const [capability_key] of accessCatalog[scope_type]){
+   const el=$('accessPermissionList').querySelector('[data-access-key="'+capability_key+'"]');
+   const {error}=await db.rpc('commercial_owner_set_access_policy',{p_scope_type:scope_type,p_scope_id:scope_id,p_capability_key:capability_key,p_is_allowed:!!el?.checked});
+   if(error)throw error;
+  }
+  await refreshAccessTargets();
+  msg('accessPolicyStatus','تم حفظ صلاحيات الجهة وتسجيلها. الصلاحيات غير المحددة مرفوضة.');
+ }catch(e){msg('accessPolicyStatus',e.message||String(e),true);}
+ finally{b.disabled=false;}
+});
+
 function renderFinance(){
 const f=financeData||{},invoices=f.invoices||[],reports=f.collection_reports||[],settlements=f.settlements||[];
 const statusLabel={issued:'صادرة',partially_paid:'مدفوعة جزئيًا',paid:'مدفوعة',void:'ملغاة',reported:'بانتظار المراجعة',verified:'معتمدة',rejected:'مرفوضة',pending:'بانتظار التأكيد',confirmed:'مؤكدة'};
