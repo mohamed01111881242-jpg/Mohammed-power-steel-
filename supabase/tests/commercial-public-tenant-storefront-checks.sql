@@ -12,7 +12,8 @@ begin
   or v_def not like '%public_slug%'
   or v_def not like '%restaurants.max%'
   or v_def not like '%is_listed%'
-  or v_def not like '%is_available%' then
+  or v_def not like '%is_available%'
+  or v_def not like '%p_enabled is null%' then
   raise exception 'publication must be owner-only, delegated, licensed, and require listed restaurant menu data';
  end if;
  select pg_get_functiondef('public.commercial_public_tenant_storefront(text,text)'::regprocedure) into v_def;
