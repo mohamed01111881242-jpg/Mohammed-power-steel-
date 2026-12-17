@@ -1017,7 +1017,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
    const el=document.getElementById('courierPrimaryMap');if(el){el.removeAttribute('aria-busy');el.dataset.mapReady='1';}
   }).catch(error=>{
    const el=document.getElementById('courierPrimaryMap');
-   if(el){el.removeAttribute('aria-busy');el.innerHTML='<div style="padding:18px;color:#8b2b20;font-weight:700">تعذر تشغيل الخريطة. تحقق من الإنترنت ثم اضغط «إعادة تحميل الخريطة».</div>';}
+   if(el){el.removeAttribute('aria-busy');el.innerHTML='<div style="padding:18px;color:#8b2b20;font-weight:700;display:grid;gap:10px;justify-items:center;text-align:center"><span>تعذر تشغيل الخريطة. تحقق من الإنترنت ثم حاول مرة أخرى.</span><button type="button" id="courierMapRetry" style="background:#176b4a;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer">إعادة تحميل الخريطة</button></div>';el.querySelector('#courierMapRetry')?.addEventListener('click',()=>{el.dataset.mapBootQueued='';el.dataset.mapReady='';el.innerHTML='';bootCourierMap();});}
    console.warn('Courier base map initialization failed',error);
   });
   // Paint the courier screen first; start map libraries and tiles only after the first frame.
