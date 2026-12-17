@@ -24,8 +24,8 @@ const accessCatalog={
   ['reseller.manage_customer_pricing','تحديد أسعار العملاء ضمن سقف التفويض',true]
  ],
  tenant:[
-  ['tenant.view_dashboard','عرض لوحة الشركة',false],
-  ['tenant.manage_profile','تعديل بيانات الشركة',false],
+  ['tenant.view_dashboard','عرض لوحة الشركة',true],
+  ['tenant.manage_profile','تعديل بيانات الشركة',true],
   ['tenant.manage_members','إدارة المديرين والموظفين',true],
   ['tenant.manage_branches','إدارة الفروع',false],
   ['tenant.manage_catalog','إدارة المنتجات/القائمة',false],
