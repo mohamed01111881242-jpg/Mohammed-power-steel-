@@ -162,7 +162,8 @@ begin
    where l.tenant_id=v_tenant_id and p.code='private_delivery_ops'
     and p.lifecycle_status in ('pilot','available')
     and l.status in ('trialing','active','grace')
-    and (l.starts_at is null or l.starts_at<=now() or (l.status='grace' and l.grace_ends_at>now()))
+    and (l.starts_at is null or l.starts_at<=now())
+    and (l.ends_at is null or l.ends_at>now() or (l.status='grace' and l.grace_ends_at>now()))
     and (l.grace_ends_at is null or l.grace_ends_at>now())
     and le.entitlement_key='delivery_companies.max'
     and case when jsonb_typeof(le.entitlement_value)='number' then (le.entitlement_value #>> '{}')::integer else 0 end > 0
