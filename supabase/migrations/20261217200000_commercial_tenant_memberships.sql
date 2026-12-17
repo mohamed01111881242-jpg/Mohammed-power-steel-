@@ -37,7 +37,11 @@ create trigger commercial_tenant_memberships_audit
 after insert or update or delete on commercial.tenant_memberships
 for each row execute function commercial.capture_audit_event();
 
--- Deliberately no GRANT to anon/authenticated and no client-facing policies.
+-- Explicitly keep the entire commercial schema and its tables inaccessible to API roles.
+-- Future access must be granted narrowly to reviewed RPCs, not direct table access.
+revoke all on schema commercial from anon, authenticated;
+revoke all on all tables in schema commercial from anon, authenticated;
+
 -- Tenant, reseller and platform-admin access will be added only with tested RPCs.
 
 commit;
