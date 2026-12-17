@@ -2,7 +2,7 @@
 const client=typeof db!=='undefined'?db:(window.MAAREF_ADMIN_DB||window.MAAREF_AI_DB||null);
 if(!client||!document.body)return;
 const css=`
-#mn-root{position:relative;z-index:10020;top:auto;left:auto;margin-inline-start:auto;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
+#mn-root{position:fixed;z-index:10020;top:calc(env(safe-area-inset-top, 0px) + 12px);right:12px;left:auto;margin:0;direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#19372a;flex:0 0 auto}
 #mn-bell{border:0;border-radius:999px;background:#145c42;color:#fff;padding:9px 13px;box-shadow:0 3px 12px #0002;cursor:pointer;font-weight:700;white-space:nowrap}
 #mn-count{display:inline-block;background:#c43b32;color:#fff;border-radius:20px;padding:0 6px;margin-right:5px;font-size:11px}
 #mn-panel{display:none;position:absolute;top:48px;left:0;width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:#fff;border:1px solid #dce8e0;border-radius:15px;box-shadow:0 12px 35px #0003}
@@ -48,7 +48,7 @@ document.body.insertAdjacentHTML('beforeend',`
  </section>
 </div><div id="mn-toast" role="status" aria-live="polite"></div>`);
 const $=id=>document.getElementById(id);
-const notificationHost=document.querySelector('.header .headrow');if(notificationHost)notificationHost.appendChild(document.getElementById('mn-root'));
+
 let uid=null,channel=null,rows=[],prefs={in_app_enabled:true,push_enabled:false,whatsapp_enabled:false,whatsapp_phone:null},swReg=null,pushSubscriptionAvailable=false;
 const criticalPattern=/(عاجل|تحذير|خطر|تأخير|متأخر|انتهت المهلة|لم يتم الاستلام|مشكلة|طارئ|فشل|إلغاء اضطراري|مطلوب تأكيدك|طلب ركاب جديد|مهمة توصيل جديدة|طلب طعام جديد|وصل طلب دعم جديد)/i;
 let alertAudio=null,alertAudioUnlocked=false,criticalAlertInterval=null,criticalAlertTimeout=null;
