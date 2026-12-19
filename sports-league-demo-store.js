@@ -62,6 +62,51 @@
     declineByOrganizer(id){const s=read(),a=s.applications.find(x=>x.id===id);if(!a)return false;a.status='organizer_declined';write(s);return true;},
     accept(id){const s=read(),a=s.applications.find(x=>x.id===id),t=team(s,a&&a.teamId);if(!a||a.status!=='awaiting_player')return {ok:false,message:'لا يوجد عرض انضمام بانتظار تأكيدك.'};if(!t||t.roster.length>=t.capacity)return {ok:false,message:'اكتمل الفريق قبل تأكيد الانضمام. تواصل مع المنظم.'};if(s.applications.some(x=>x.id!==id&&x.name===a.name&&x.status==='active'))return {ok:false,message:'أنت مسجل بالفعل في فريق بهذا الدوري.'};a.status='active';a.acceptedAt=new Date().toISOString();t.roster.push({name:a.name,position:a.position,role:'لاعب جديد'});write(s);return {ok:true};},
     playerApplications(name){return read().applications.filter(a=>a.name===name);},
+    submitScoutApplication(data){
+      const s=read();s.scoutApplications=s.scoutApplications||[];
+      const row={id:'scout-app-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:String(data.name||'').trim().slice(0,100),organization:String(data.organization||'').trim().slice(0,120),region:String(data.region||'').trim().slice(0,100),sport:String(data.sport||'كرة القدم').slice(0,60),experience:String(data.experience||'').slice(0,500),status:'pending_review',createdAt:new Date().toISOString()};
+      if(!row.name||!row.organization||!row.region)return {ok:false,message:'أكمل الاسم والجهة والمنطقة.'};
+      s.scoutApplications.unshift(row);write(s);return {ok:true,row};
+    },
+    scoutApplications(){return read().scoutApplications||[];},
+    reviewScoutApplication(id,decision,reviewer='منظم معارف'){
+      const s=read(),row=(s.scoutApplications||[]).find(x=>x.id===id);if(!row||row.status!=='pending_review')return {ok:false,message:'الطلب غير موجود أو تمت مراجعته.'};
+      if(!['approved','rejected','suspended'].includes(decision))return {ok:false,message:'حالة غير مسموحة.'};
+      row.status=decision;row.reviewedAt=new Date().toISOString();row.reviewedBy=String(reviewer).slice(0,100);
+      s.scoutAudit=s.scoutAudit||[];s.scoutAudit.unshift({type:'scout_'+decision,scoutApplicationId:id,reviewer:row.reviewedBy,at:row.reviewedAt});
+      write(s);return {ok:true,row};
+    },
+    approvedScouts(){return (read().scoutApplications||[]).filter(x=>x.status==='approved').map(x=>({id:x.id,name:x.name,organization:x.organization,region:x.region,sport:x.sport}));},
+    setActiveScout(id){
+      const s=read(),scout=(s.scoutApplications||[]).find(x=>x.id===id&&x.status==='approved');if(!scout)return {ok:false,message:'لا يمكن تفعيل بوابة كشاف غير معتمد.'};
+      s.activeScoutId=id;write(s);return {ok:true};
+    },
+    activeScout(){const s=read(),x=(s.scoutApplications||[]).find(a=>a.id===s.activeScoutId&&a.status==='approved');return x?{id:x.id,name:x.name,organization:x.organization,region:x.region,sport:x.sport}:null;},
+    createTrialRequest(applicationId,scoutId){
+      const s=read(),scout=(s.scoutApplications||[]).find(x=>x.id===scoutId&&x.status==='approved');
+      const a=s.applications.find(x=>x.id===applicationId);
+      if(!scout)return {ok:false,message:'يجب أن يكون الكشاف معتمدًا.'};
+      if(!a||this.calculateAge(a.dateOfBirth)===null||this.calculateAge(a.dateOfBirth)>=17||a.scoutingConsent!==true)return {ok:false,message:'اللاعب غير مؤهل أو تم سحب موافقة ولي الأمر.'};
+      s.trialRequests=s.trialRequests||[];
+      if(s.trialRequests.some(x=>x.applicationId===applicationId&&['pending_guardian','guardian_approved_demo','pending_organizer','scheduled'].includes(x.status)))return {ok:false,message:'يوجد طلب اختبار مفتوح لهذا اللاعب.'};
+      const row={id:'trial-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),applicationId,scoutId,scoutName:scout.name,status:'pending_guardian',createdAt:new Date().toISOString(),history:[{status:'pending_guardian',at:new Date().toISOString(),by:scout.name}]};
+      s.trialRequests.unshift(row);s.scoutAudit=s.scoutAudit||[];s.scoutAudit.unshift({type:'trial_requested',trialId:row.id,scoutId,at:row.createdAt});write(s);return {ok:true,row};
+    },
+    trialRequests(){return (read().trialRequests||[]).map(r=>{const a=read().applications.find(x=>x.id===r.applicationId);return {...r,playerLabel:a?a.name:'ملف غير متاح',guardianConsentActive:!!(a&&a.scoutingConsent)};});},
+    advanceTrialRequest(id,nextStatus,actor='منظم معارف'){
+      const s=read(),r=(s.trialRequests||[]).find(x=>x.id===id);if(!r)return {ok:false,message:'طلب الاختبار غير موجود.'};
+      const allowed={pending_guardian:['guardian_approved_demo','cancelled'],guardian_approved_demo:['pending_organizer','cancelled'],pending_organizer:['scheduled','rejected','cancelled'],scheduled:['completed','cancelled']};
+      if(!(allowed[r.status]||[]).includes(nextStatus))return {ok:false,message:'لا يمكن الانتقال بهذه الحالة.'};
+      const a=s.applications.find(x=>x.id===r.applicationId);if(!a||a.scoutingConsent!==true)return {ok:false,message:'تم سحب الموافقة؛ أوقف الطلب فورًا.'};
+      r.status=nextStatus;r.updatedAt=new Date().toISOString();r.history=r.history||[];r.history.push({status:nextStatus,at:r.updatedAt,by:String(actor).slice(0,100)});
+      s.scoutAudit=s.scoutAudit||[];s.scoutAudit.unshift({type:'trial_'+nextStatus,trialId:id,actor,at:r.updatedAt});write(s);return {ok:true,row:r};
+    },
+    withdrawScoutingConsent(id){
+      const s=read(),a=s.applications.find(x=>x.id===id);if(!a)return {ok:false,message:'الطلب غير موجود.'};
+      a.scoutingConsent=false;a.scoutingConsentWithdrawnAt=new Date().toISOString();
+      (s.trialRequests||[]).filter(r=>r.applicationId===id&&!['completed','cancelled','rejected'].includes(r.status)).forEach(r=>{r.status='cancelled';r.updatedAt=new Date().toISOString();r.history=r.history||[];r.history.push({status:'cancelled',at:r.updatedAt,by:'سحب موافقة ولي الأمر'});});
+      s.scoutAudit=s.scoutAudit||[];s.scoutAudit.unshift({type:'consent_withdrawn',applicationId:id,at:a.scoutingConsentWithdrawnAt});write(s);return {ok:true};
+    },
     statusLabel(status){return ({new:'طلب جديد',captain_recommended:'مرشح للمنظم',captain_declined:'مرفوض من القائد',awaiting_player:'موافقة المنظم — بانتظار تأكيدك',active:'عضو معتمد',waitlist:'قائمة انتظار',organizer_declined:'مرفوض من المنظم'})[status]||status;}
   };
   window.addEventListener('storage',e=>{if(e.key===KEY)window.dispatchEvent(new CustomEvent('maaref-sports-demo-change',{detail:read()}));});
