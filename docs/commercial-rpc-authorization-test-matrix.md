@@ -149,3 +149,40 @@ A reseller or support user must not gain access merely because they know a tenan
 - [ ] Any remediation separately approved and verified.
 
 **Important:** this is a test plan and catalog snapshot, not a passing security certification. No production RPC behavior has been proven by the catalog queries alone.
+
+
+## 9. Static body review — four public anon-executable functions
+
+A read-only `pg_get_functiondef` inspection was performed after the catalog snapshot.
+
+### Notification administration RPCs
+
+All three functions below contain an explicit first authorization check:
+`private.has_platform_permission('reports.read')`.
+
+- `admin_list_notification_batches()`: reads notification batch aggregates and delivery-channel counts; returns up to 30 batches.
+- `admin_search_notification_recipients(text)`: searches Auth users and returns user ID, display name, email, phone, and account type; limited to 40 results.
+- `admin_send_platform_notification(...)`: creates notifications and push/WhatsApp jobs for a selected audience. It validates target type, title/body lengths, channels, and an internal path. WhatsApp jobs require recorded consent and a phone number.
+
+The helper `private.has_platform_permission(text)` returns true only when `private.is_platform_admin()` is true or the authenticated user has an active `platform_admin_staff` row containing the requested permission. `private.is_platform_admin()` additionally checks the configured platform-owner email against the JWT email and a matching `platform_admins` row.
+
+**Security interpretation:** the function bodies do not appear to rely on UI hiding; they do enforce a server-side platform permission gate. However, `reports.read` is a broad/read-oriented permission being used for recipient PII search and notification sending. This is a least-privilege concern. Recommended design for a future approved change: separate permissions such as `notifications.read`, `notifications.recipients.read`, and `notifications.send`, and restrict recipient search to the minimum fields needed. This is a recommendation only; no permission was changed.
+
+The fact that EXECUTE is granted to anon does not itself mean the calls succeed: without an authenticated JWT, the helper should resolve false. This has **not** been behaviorally tested with an anon request in this pass.
+
+### Public storefront RPC
+
+`commercial_public_tenant_storefront(p_slug, p_host)` is STABLE and uses an empty search_path. It requires exactly one of slug or host, an active tenant, public_enabled branding, and a current eligible license with a positive `restaurants.max` entitlement. It returns brand fields and listed restaurants with available menu items.
+
+Public projection currently includes restaurant `organization_id`, name, description, city, phone, menu item IDs, names, descriptions, categories, prices, images, price options, and add-ons. Treat this as intentional public storefront data only after confirming that every included field is approved for public display. In particular, confirm restaurant phone numbers and organization IDs are intended to be public. No member, customer, billing, or support records were observed in this function's returned projection.
+
+### Function hardening observations
+
+All four inspected functions are owned by `postgres` and use `SET search_path TO ''`, which is a positive hardening signal. The notification RPCs are VOLATILE; storefront is STABLE. These properties do not replace identity/scope tests.
+
+### Updated priority
+
+1. Test anonymous calls to the three notification functions and confirm they fail closed.
+2. Test ordinary authenticated user, staff with only `reports.read`, staff with proposed notification-specific permissions, and platform owner.
+3. Decide whether `reports.read` is an intentionally approved capability for sending notifications and accessing recipient PII; if not, split the permission model in a separately approved change.
+4. Confirm public approval of storefront phone and organization ID fields, and verify the output against a published synthetic tenant.
