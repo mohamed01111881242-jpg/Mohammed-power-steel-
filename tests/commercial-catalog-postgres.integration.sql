@@ -237,3 +237,4 @@ begin
   raise notice 'PASS: public hostname-to-brand resolver, public-field allowlist, verified-primary and active-tenant gating, unknown/pending/invalid domain rejection, logo storage policies, company identity, DNS challenge gating, tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
 end
 $test$;
+-- CI verification branch: run full ephemeral PostgreSQL suite against release snapshot.
