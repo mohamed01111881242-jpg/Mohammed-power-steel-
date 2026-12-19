@@ -61,14 +61,21 @@ async function submitRequest(){
  $('subject').value='';$('details').value='';$('files').value='';$('submitRequest').disabled=false;await loadMine();
 }
 async function showDetail(id){
- activeRequest=id;const box=$('requestDetail');box.classList.remove('hidden');box.innerHTML='<div class="item">جارٍ تحميل السجل والمرفقات...</div>';
- const [timeline,files]=await Promise.all([
+ activeRequest=id;const box=$('requestDetail');box.classList.remove('hidden');box.innerHTML='<div class="item">جارٍ تحميل السجل والمحادثة والمرفقات...</div>';
+ const [timeline,files,messages]=await Promise.all([
   db.rpc('commercial_company_request_timeline',{p_request_id:id}),
-  db.rpc('commercial_list_company_request_attachments',{p_request_id:id})
+  db.rpc('commercial_list_company_request_attachments',{p_request_id:id}),
+  db.rpc('commercial_company_request_messages',{p_request_id:id})
  ]);
  let h='<section class="item"><h3>سجل الطلب</h3>';
  if(timeline.error)h+='<p class="muted">'+esc(timeline.error.message)+'</p>';
  else h+=(timeline.data||[]).map(e=>'<p class="muted">'+new Date(e.created_at).toLocaleString('ar-EG')+' · '+esc(e.event_type)+' · '+esc(e.note||statuses[e.new_status]||'')+'</p>').join('')||'<p class="muted">لا توجد تحديثات إضافية.</p>';
+ h+='<h3>المحادثة مع معارف</h3><div class="cards">';
+ if(messages.error)h+='<p class="muted">'+esc(messages.error.message)+'</p>';
+ else h+=(messages.data||[]).map(m=>'<div class="item"><div class="muted">'+esc(m.sender_role==='requester'?'الشركة':m.sender_role==='supervisor'?'إدارة معارف':'موظف الدعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</div>').join('')||'<p class="muted">لم تبدأ المحادثة بعد.</p>';
+ h+='</div><label for="detailReply">إضافة رد</label><textarea id="detailReply" maxlength="4000" placeholder="اكتب رسالتك لفريق معارف..."></textarea>';
+ if(staff)h+='<label><input id="detailInternal" type="checkbox" style="width:auto"> ملاحظة داخلية لفريق الدعم فقط</label>';
+ h+='<div class="actions"><button data-send-reply="'+esc(id)+'">إرسال الرد</button></div>';
  h+='<h3>المرفقات</h3>';
  if(files.error)h+='<p class="muted">'+esc(files.error.message)+'</p>';
  else for(const f of files.data||[]){const signed=await db.storage.from('commercial-company-requests').createSignedUrl(f.object_path,3600);h+='<p><a target="_blank" rel="noopener" href="'+esc(signed.data?.signedUrl||'#')+'">'+esc(f.file_name)+'</a> <small class="muted">('+Math.ceil(f.size_bytes/1024)+' KB)</small></p>';}
@@ -120,9 +127,17 @@ async function saveGrant(){
  if(error){notice('grantNotice','تعذر حفظ التفويض: '+error.message,true);return;}
  notice('grantNotice','تم حفظ التفويض بنجاح.');await loadGrants();
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  const detail=e.target.closest('[data-detail]');if(detail){showDetail(detail.dataset.detail);return;}
- const update=e.target.closest('[data-update]');if(update)updateRequest(update.dataset.update);
+ const update=e.target.closest('[data-update]');if(update){await updateRequest(update.dataset.update);return;}
+ const reply=e.target.closest('[data-send-reply]');if(reply){
+  const body=$('detailReply').value.trim(),internal=$('detailInternal')?.checked||false;
+  if(!body){alert('اكتب الرد أولًا.');return;}
+  reply.disabled=true;
+  const result=await db.rpc('commercial_company_request_reply',{p_request_id:reply.dataset.sendReply,p_body:body,p_is_internal:internal});
+  if(result.error){alert('تعذر إرسال الرد: '+result.error.message);reply.disabled=false;return;}
+  await showDetail(reply.dataset.sendReply);
+ }
 });
 $('submitRequest').addEventListener('click',submitRequest);
 $('refreshMine').addEventListener('click',loadMine);
