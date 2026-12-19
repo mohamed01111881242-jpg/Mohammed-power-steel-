@@ -193,6 +193,21 @@ begin
     raise exception 'FAIL: server-verified domain could not be made primary';
   end if;
 
-  raise notice 'PASS: company identity, DNS challenge gating, tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
+
+  if not exists(select 1 from storage.buckets where id='commercial-logos'
+    and public=true and file_size_limit=2097152
+    and allowed_mime_types @> array['image/png','image/jpeg','image/webp']) then
+    raise exception 'FAIL: company logo bucket configuration is incorrect';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
+    and policyname='commercial logo tenant upload' and roles @> array['authenticated']::name[]) then
+    raise exception 'FAIL: tenant-scoped logo upload policy is missing';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects'
+    and policyname='commercial logo tenant delete') then
+    raise exception 'FAIL: tenant-scoped logo delete policy is missing';
+  end if;
+
+  raise notice 'PASS: logo storage policies, company identity, DNS challenge gating, tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
 end
 $test$;
