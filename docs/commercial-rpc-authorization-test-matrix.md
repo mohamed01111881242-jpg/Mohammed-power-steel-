@@ -186,3 +186,24 @@ All four inspected functions are owned by `postgres` and use `SET search_path TO
 2. Test ordinary authenticated user, staff with only `reports.read`, staff with proposed notification-specific permissions, and platform owner.
 3. Decide whether `reports.read` is an intentionally approved capability for sending notifications and accessing recipient PII; if not, split the permission model in a separately approved change.
 4. Confirm public approval of storefront phone and organization ID fields, and verify the output against a published synthetic tenant.
+
+
+## 10. Additional live read-only checks (2026-12-20)
+
+The following checks were executed against the connected project without changing data or schema:
+
+- `pg_policies` returned **zero policies** for schema `commercial` across its 26 tables.
+- All 26 commercial tables have RLS enabled (from the schema inventory).
+- Effective schema privileges for `commercial`: `anon USAGE = false`, `authenticated USAGE = false`.
+- Effective table SELECT privileges in `commercial`: anon = 0 tables; authenticated = 0 tables.
+- Supabase development-branch listing returned no branches for this project.
+
+### Interpretation
+
+The absence of direct table policies is consistent with a deliberately RPC-only access model **only if** the commercial schema remains unexposed and clients cannot access the tables directly. The live privilege check currently supports that model: neither anon nor authenticated has schema USAGE or table SELECT on `commercial`. The actual API exposed-schema configuration was not available from these catalog checks, so verify it in Supabase API settings before relying on this boundary.
+
+This is not yet a behavioral tenant-isolation test. The project has no Supabase development branch available, and this pass did not create test accounts or tenant fixtures. No production write was attempted.
+
+### Immediate safe next step
+
+Create or provision a dedicated Supabase development branch (or separate test project) and synthetic accounts/tenants A and B there, then execute the identity matrix. Creating a branch may incur cost and is not done without explicit cost approval. Do not create synthetic identities or tenant fixtures in production.
