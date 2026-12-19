@@ -9,7 +9,7 @@
 <div class="panel"><div class="head"><h3>الشركة</h3><button id="logout" class="secondary">خروج</button></div><select id="tenantSelect"></select><p class="muted">يمكنك إدارة الهوية للشركات التي تملك صلاحية مالك الشركة أو مدير الشركة فقط.</p></div>
 <div class="panel"><h3>الهوية التجارية</h3><form id="identityForm" class="grid">
 <div class="full"><label>الاسم التجاري الظاهر للعملاء</label><input id="tradeName" required minlength="2" maxlength="120"></div>
-<div class="full"><label>رابط الشعار (HTTPS)</label><input id="logoUrl" type="url" placeholder="https://..."></div>
+<div class="full"><label>شعار الشركة (PNG أو JPG أو WebP، بحد أقصى 2 ميجابايت)</label><input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp"><div style="display:flex;align-items:center;gap:12px;margin-top:10px"><img id="logoPreview" alt="معاينة شعار الشركة" style="display:none;width:88px;height:88px;object-fit:contain;border:1px solid #ddd;border-radius:10px;padding:5px"><span class="muted" id="logoStatus">اختر صورة ثم اضغط رفع الشعار.</span></div><button type="button" id="uploadLogo" class="secondary" style="margin-top:10px">رفع الشعار</button><input id="logoUrl" type="hidden"></div>
 <div><label>اللون الأساسي</label><div class="swatches"><input id="primaryColor" type="color" value="#202124"><input id="primaryHex" value="#202124" maxlength="7"></div></div>
 <div><label>اللون الثانوي</label><div class="swatches"><input id="secondaryColor" type="color" value="#f5b400"><input id="secondaryHex" value="#F5B400" maxlength="7"></div></div>
 <div><label>اسم مسؤول التواصل</label><input id="contactName"></div><div><label>هاتف التواصل</label><input id="phone" type="tel"></div>
