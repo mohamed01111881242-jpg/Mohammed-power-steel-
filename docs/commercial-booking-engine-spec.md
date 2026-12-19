@@ -276,3 +276,15 @@ Use tenant-scoped league, team, roster, fixture, slot, result, and audit records
 - `sports-customer-hub-preview.html`: customer preview for hourly pitch booking, open-team joining and league discovery/team registration.
 - `sports-league-management-preview.html`: company preview for league setup, registration window, competition range, per-weekday playing windows, team limits, match duration, fixtures, results and standings.
 - Both are static previews with fictional data and client-side interactions only. They do not persist records, reserve pitches, generate authoritative fixtures, process fees, or write to Supabase.
+
+
+## Sports team captain recruitment preview
+
+A separate static preview, `sports-team-captain-preview.html`, demonstrates the team-captain workflow:
+- Publish or pause a team recruitment notice with desired positions, player count, deadline and notes.
+- Review individual player applications and filter by position.
+- Recommend a candidate to the league organizer or decline the request.
+- View current roster size and prevent recommendations beyond the configured team capacity.
+- Keep captain recommendation distinct from final league approval and player acceptance.
+
+This preview uses fictional browser-only data. A recommendation does not create an active membership or reserve a roster place. Production must re-check team capacity, player eligibility and duplicate league membership transactionally on the server, then obtain organizer approval and player acceptance. Private contact details remain hidden unless explicitly authorized.
