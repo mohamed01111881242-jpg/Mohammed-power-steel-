@@ -1010,7 +1010,8 @@ $('#marketplaceProductControls')?.addEventListener('click',e=>{const b=e.target.
 $('#marketplaceProductList')?.addEventListener('click',e=>{const fav=e.target.closest('[data-favorite-product]');if(fav){const id=fav.dataset.favoriteProduct,on=!getMarketplaceFavorites().includes(id);setMarketplaceFavorite(id,on);drawMarketplaceProducts();return;}const b=e.target.closest('[data-market-product]');if(!b)return;const p=marketplaceProductsCache.find(x=>x.id===b.dataset.marketProduct);if(!p)return;$('#requestKind').value='product';$('#requestDetails').value='أرغب في طلب المنتج التالي: '+p.title+'\nالنشاط: '+(p.organizations?.name||'')+'\nالسعر المعروض: '+Number(p.price_egp||0).toLocaleString('ar-EG')+' جنيه\nيرجى تأكيد التوفر والتفاصيل وموعد التسليم.';if(p.organizations?.city)$('#requestCity').value=p.organizations.city;$('#request').scrollIntoView({behavior:'smooth'});});
 
 const labels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
-const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false;
+const customerSectionParam=new URLSearchParams(location.search).get('section');let user=null,providers=[],sector=customerSectionParam||'all',customerOrgId=null,customerOrgUserId=null,customerOrgPromise=null,customerRequestSubmitting=false,foodOrderSubmissionKey=null,foodOrderSubmissionFingerprint=null;
+try{const savedFoodSubmission=JSON.parse(sessionStorage.getItem('maaref_food_order_submission')||'null');if(savedFoodSubmission){foodOrderSubmissionKey=savedFoodSubmission.key||null;foodOrderSubmissionFingerprint=savedFoodSubmission.fingerprint||null;}}catch(_){}
 
 // Dedicated sector routes: move the existing live sections into the category shell.
 // This keeps one source of truth for the data and avoids duplicate IDs or duplicate queries.
@@ -1564,19 +1565,41 @@ async function handleCustomerRequestSubmit(e){
   console.info('[Maaref customer request] customer organization ready');
   if(kind==='food_order'&&(!restaurantCartRestaurantId||!restaurantCart.length))throw new Error('اختر مطعماً وأضف صنفاً واحداً على الأقل قبل إرسال الطلب.');
   status.textContent='تم تجهيز الحساب. جارٍ حفظ طلبك...';
-  const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:kind==='food_order'&&restaurantCart.length?restaurantCartRestaurantId:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:null,budget_max:null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
-  if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
-  console.info('[Maaref customer request] request saved',created?.id);
+  let created=null;
+  const requestDetails=($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim();
   if(kind==='food_order'){
-   const restaurantId=restaurantCartRestaurantId;
-   const orderLines=restaurantCart.map(x=>({request_id:created.id,restaurant_organization_id:restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
-   const {error:itemsError}=await db.from('restaurant_order_items').insert(orderLines);
-   if(itemsError){status.textContent='تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ تفاصيل الأصناف: '+itemsError.message+' — لا تعِد نشر الطلب. احتفظ بالرقم وتواصل مع الدعم.';return;}
+   const submissionFingerprint=JSON.stringify({
+    customerOrgId:orgId,restaurantId:restaurantCartRestaurantId,details:requestDetails,city:$('#requestCity').value.trim(),
+    items:restaurantCart.map(x=>({itemId:x.itemId,variantName:x.variantName||'السعر الأساسي',quantity:x.quantity,addons:x.addons||[]})),
+    contactName:$('#deliveryContactName').value.trim(),contactPhone:$('#deliveryContactPhone').value.trim(),
+    address:$('#deliveryDropoffAddress').value.trim(),latitude:$('#deliveryLatitude').value.trim(),
+    longitude:$('#deliveryLongitude').value.trim(),dropoffCity:$('#deliveryDropoffCity').value.trim()
+   });
+   if(!foodOrderSubmissionKey||foodOrderSubmissionFingerprint!==submissionFingerprint){
+    foodOrderSubmissionKey=crypto.randomUUID();
+    foodOrderSubmissionFingerprint=submissionFingerprint;
+    try{sessionStorage.setItem('maaref_food_order_submission',JSON.stringify({key:foodOrderSubmissionKey,fingerprint:foodOrderSubmissionFingerprint}));}catch(_){}
+   }
+   const {data:foodOrderId,error}=await db.rpc('create_food_order_atomic',{
+    p_submission_key:foodOrderSubmissionKey,p_customer_organization_id:orgId,
+    p_restaurant_organization_id:restaurantCartRestaurantId,p_details:requestDetails,
+    p_city:$('#requestCity').value.trim(),
+    p_items:restaurantCart.map(x=>({menu_item_id:x.itemId,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,addons:x.addons||[]})),
+    p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),
+    p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),
+    p_dropoff_longitude:Number($('#deliveryLongitude').value),p_dropoff_city:$('#deliveryDropoffCity').value.trim()
+   });
+   if(error)throw error;
+   created={id:foodOrderId};
+   foodOrderSubmissionKey=null;foodOrderSubmissionFingerprint=null;
+   try{sessionStorage.removeItem('maaref_food_order_submission');}catch(_){}
+  }else{
+   const {data,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:requestDetails,city:$('#requestCity').value.trim(),budget_min:null,budget_max:null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
+   if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
+   created=data;
   }
-  if(kind==='food_order'){
-   const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_restaurant_organization_id:restaurantCartRestaurantId,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value),p_dropoff_city:$('#deliveryDropoffCity').value.trim()});
-   if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
-  }else if(kind==='delivery'){
+  console.info('[Maaref customer request] request saved',created?.id);
+  if(kind==='delivery'){
    const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
    {
