@@ -60,7 +60,8 @@ begin
   from commercial.business_tenants
   where id = v_license.tenant_id;
   if not found then raise exception 'tenant not found' using errcode = '22023'; end if;
-  if v_tenant.source_type <> case when v_license.reseller_id is null then 'direct' else 'reseller' end
+  if (v_tenant.source_type = 'direct' and v_license.reseller_id is not null)
+     or (v_tenant.source_type = 'reseller' and v_license.reseller_id is null)
      or v_tenant.reseller_id is distinct from v_license.reseller_id then
     raise exception 'tenant and license reseller attribution do not match' using errcode = '22023';
   end if;
