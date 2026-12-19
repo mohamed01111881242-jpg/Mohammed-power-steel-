@@ -116,3 +116,15 @@ A product must not be marked available merely because its catalog page exists. B
 - Build the shared commercial foundation and catalog administration independently of the core Maaref release.
 - Implement and validate each activity module as a separate, staged product.
 - Do not apply migrations to production, merge into main, alter Pages/DNS, or activate paid services as part of this specification-only step.
+
+## 7. Release-branch implementation status
+
+The following owner-only catalog foundation has been added on the release branch:
+- `supabase/migrations/20261219000800_commercial_product_catalog_admin.sql`: catalog tables, owner-only audited RPCs for categories, products, features, add-ons, product/add-on links, and a release-approval gate.
+- `supabase/migrations/20261219000900_commercial_product_catalog_seed_and_read.sql`: seeds the ten approved product families as `planned`, seeds optional add-ons without setting prices, and adds the owner-only catalog read RPC.
+- `commercial-catalog.html` and `commercial-catalog.js`: owner catalog management interface for categories, products, core/optional features, add-ons, product/add-on links, and release review.
+- `commercial-admin.html`: link to the catalog interface.
+
+All seeded product families are intentionally `planned`; no price, subscription term, or paid entitlement is preselected. The owner interface cannot set a product directly to `available`; the release RPC requires all ten acceptance checks and records an audit/review entry. Changes to a product's features or add-on links return an available product to `in_development`.
+
+Validation so far is source-level only: files were fetched back from GitHub and key RPC/security/audit/release-gate patterns were checked. The migrations have **not** been applied to Supabase production or an isolated test database, and the new owner page has **not** been live-tested. Do not treat the page as operational until migrations are tested and deployed through the approved release process.
