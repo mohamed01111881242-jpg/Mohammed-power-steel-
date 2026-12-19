@@ -356,6 +356,78 @@ $$;
 revoke all on function public.commercial_support_list_company_requests(text,uuid) from public, anon;
 grant execute on function public.commercial_support_list_company_requests(text,uuid) to authenticated;
 
+create or replace function public.commercial_support_claim_company_request(p_request_id uuid)
+returns boolean
+language plpgsql security definer set search_path=''
+as $
+declare v_request public.commercial_company_requests%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  select * into v_request from public.commercial_company_requests where id=p_request_id for update;
+  if not found then raise exception 'Company request not found'; end if;
+  if private.is_platform_admin() then return true; end if;
+  if not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare')
+     and not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.approve') then
+    raise exception 'Scoped support permission required' using errcode='42501';
+  end if;
+  if v_request.status in ('approved_for_activation','rejected','cancelled') then
+    raise exception 'Closed company request cannot be claimed';
+  end if;
+  if v_request.assigned_to is not null and v_request.assigned_to<>auth.uid() then
+    return false;
+  end if;
+  update public.commercial_company_requests set assigned_to=auth.uid(),updated_at=now() where id=p_request_id;
+  insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,event_data)
+  values(p_request_id,auth.uid(),'request_claimed',jsonb_build_object('assigned_to',auth.uid()));
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'commercial_company_request_claimed','commercial_company_request',p_request_id,
+    jsonb_build_object('organization_id',v_request.organization_id));
+  return true;
+end;
+$;
+revoke all on function public.commercial_support_claim_company_request(uuid) from public,anon;
+grant execute on function public.commercial_support_claim_company_request(uuid) to authenticated;
+
+create or replace function public.commercial_owner_assign_company_request(
+  p_request_id uuid,p_staff_user_id uuid,p_reason text default null
+) returns boolean
+language plpgsql security definer set search_path=''
+as $
+declare v_request public.commercial_company_requests%rowtype;v_old uuid;
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'Platform owner access required' using errcode='42501';
+  end if;
+  select * into v_request from public.commercial_company_requests where id=p_request_id for update;
+  if not found then raise exception 'Company request not found'; end if;
+  if p_staff_user_id is not null and not exists(
+    select 1 from public.platform_admin_staff s
+    join public.platform_staff_commercial_grants g on g.staff_user_id=s.user_id
+    where s.user_id=p_staff_user_id and s.is_active and g.organization_id=v_request.organization_id
+      and g.is_active and g.valid_from<=now() and (g.valid_until is null or g.valid_until>now())
+      and ('commercial.requests.prepare'=any(g.permissions) or 'commercial.requests.approve'=any(g.permissions))
+  ) then raise exception 'Target staff member has no active grant for this company'; end if;
+  v_old:=v_request.assigned_to;
+  update public.commercial_company_requests set assigned_to=p_staff_user_id,updated_at=now() where id=p_request_id;
+  insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,event_data,note)
+  values(p_request_id,auth.uid(),'request_assigned',
+    jsonb_build_object('from_user_id',v_old,'to_user_id',p_staff_user_id),left(coalesce(p_reason,''),500));
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'commercial_company_request_assigned','commercial_company_request',p_request_id,
+    jsonb_build_object('organization_id',v_request.organization_id,'from_user_id',v_old,
+      'to_user_id',p_staff_user_id,'reason',left(coalesce(p_reason,''),500)));
+  if p_staff_user_id is not null then
+    perform private.queue_maaref_notification(p_staff_user_id,
+      'commercial-company-assigned:'||p_request_id::text||':'||now()::text,
+      'system','تم إسناد طلب شركة إليك','تم إسناد طلب جديد أو متابعة إليك: '||left(v_request.subject,160),
+      'commercial-requests.html',jsonb_build_object('request_id',p_request_id,'organization_id',v_request.organization_id));
+  end if;
+  return true;
+end;
+$;
+revoke all on function public.commercial_owner_assign_company_request(uuid,uuid,text) from public,anon;
+grant execute on function public.commercial_owner_assign_company_request(uuid,uuid,text) to authenticated;
+
 create or replace function public.commercial_support_update_company_request(
   p_request_id uuid,
   p_new_status text,
@@ -382,6 +454,8 @@ begin
     end if;
   elsif not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare') then
     raise exception 'Scoped commercial request preparation permission required' using errcode='42501';
+  elsif v_request.assigned_to is distinct from auth.uid() then
+    raise exception 'استلم الطلب أولًا قبل تحديث حالته' using errcode='42501';
   end if;
   if v_request.status in ('approved_for_activation','rejected','cancelled') then
     raise exception 'Closed company request cannot be changed';
