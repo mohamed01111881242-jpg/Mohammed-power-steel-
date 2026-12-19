@@ -29,10 +29,13 @@ function renderMyApplications(){
  if(!n){box.textContent='اكتب اسم اللاعب أولاً.';return}
  const rows=MaarefSportsDemo.playerApplications(n);
  box.innerHTML=rows.length?rows.map(function(a){
-  return '<div class="team"><b>'+escapeDemo(a.name)+'</b> — '+escapeDemo(a.position)+'<p>الحالة: <span class="tag">'+escapeDemo(MaarefSportsDemo.statusLabel(a.status))+'</span></p>'+(a.status==='awaiting_player'?'<button onclick="acceptLeagueInvitation(\''+a.id+'\')">تأكيد الانضمام للفريق</button>':'')+'</div>';
+  const canWithdraw=!!a.scoutingConsent&&MaarefSportsDemo.calculateAge(a.dateOfBirth)!==null&&MaarefSportsDemo.calculateAge(a.dateOfBirth)<17;
+  return '<div class="team"><b>'+escapeDemo(a.name)+'</b> — '+escapeDemo(a.position)+'<p>الحالة: <span class="tag">'+escapeDemo(MaarefSportsDemo.statusLabel(a.status))+'</span></p>'+(a.status==='awaiting_player'?'<button onclick="acceptLeagueInvitation(\''+a.id+'\')">تأكيد الانضمام للفريق</button>':'')+(canWithdraw?'<p class="muted">مسار الكشافين مفعّل بموافقة ولي الأمر.</p><button class="secondary" data-withdraw="'+a.id+'">سحب موافقة الكشافين</button>':'')+'</div>';
  }).join(''):'لا توجد طلبات بهذا الاسم.';
+ box.querySelectorAll('[data-withdraw]').forEach(function(btn){btn.onclick=function(){withdrawScouting(btn.getAttribute('data-withdraw'))}});
 }
 function acceptLeagueInvitation(id){const r=MaarefSportsDemo.accept(id);if(!r.ok)return alert(r.message);alert('تم تأكيد انضمامك في المعاينة المشتركة.');renderMyApplications()}
+function withdrawScouting(id){if(!confirm('هل تريد سحب موافقة إتاحة ملف اللاعب للكشافين؟'))return;const r=MaarefSportsDemo.withdrawScoutingConsent(id);if(!r.ok)return alert(r.message);alert('تم سحب الموافقة من المعاينة، ولن يظهر الملف في بوابة الكشافين على هذا المتصفح.');renderMyApplications()}
 function demo(m){alert(m)}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));document.getElementById(b.dataset.view).classList.remove('hidden');document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b))});
 function leagueDetails(){document.getElementById('modal').classList.remove('hidden')}
