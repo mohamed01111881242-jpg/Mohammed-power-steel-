@@ -127,4 +127,11 @@ The following owner-only catalog foundation has been added on the release branch
 
 All seeded product families are intentionally `planned`; no price, subscription term, or paid entitlement is preselected. The owner interface cannot set a product directly to `available`; the release RPC requires all ten acceptance checks and records an audit/review entry. Changes to a product's features or add-on links return an available product to `in_development`.
 
-Validation so far is source-level only: files were fetched back from GitHub and key RPC/security/audit/release-gate patterns were checked. The migrations have **not** been applied to Supabase production or an isolated test database, and the new owner page has **not** been live-tested. Do not treat the page as operational until migrations are tested and deployed through the approved release process.
+Validation status (2026-12-19):
+- JavaScript syntax check passed in GitHub Actions.
+- Migrations 004–009 for the commercial tenant/catalog foundation were applied successfully to a disposable PostgreSQL 16 service container.
+- Integration checks passed for non-owner denial, owner tenant creation, reseller assignment and collection method, scoped member invitation, invitation acceptance by the invited account only, seeded catalog counts, owner-only catalog read RPC, product release approval, and automatic return to `in_development` after a feature change.
+- Direct authenticated table reads were denied, and anonymous execution of the owner catalog RPC was verified as unavailable.
+- Test workflow: `.github/workflows/test-commercial-catalog-postgres.yml`; test script: `tests/commercial-catalog-postgres.integration.sql`.
+
+Test boundary: this is an isolated PostgreSQL integration harness with minimal `auth.uid()` and platform-owner helper stubs. It validates PostgreSQL migration execution and the listed database behaviors, but it is not a full Supabase Auth/PostgREST/Storage/device test. No migration was applied to Supabase production. The owner page has not been live-tested against a deployed Supabase project. Do not treat the page as production-operational until the remaining full-environment checks and approved release process are completed.
