@@ -92,7 +92,7 @@ jobs:
           CREATE TABLE storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner_id uuid);
           ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
           CREATE OR REPLACE FUNCTION storage.foldername(text)
-          RETURNS text[] LANGUAGE sql IMMUTABLE AS 'SELECT string_to_array($1, ''/'')[1:array_length(string_to_array($1, ''/''),1)-1]';
+          RETURNS text[] LANGUAGE sql IMMUTABLE AS 'SELECT (string_to_array($1, ''/''))[1:array_length(string_to_array($1, ''/''),1)-1]';
           CREATE SCHEMA IF NOT EXISTS extensions;
           CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
           CREATE OR REPLACE FUNCTION private.is_platform_admin()
