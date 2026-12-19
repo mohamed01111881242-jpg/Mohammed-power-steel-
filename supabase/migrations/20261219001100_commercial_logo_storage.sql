@@ -11,10 +11,11 @@ for insert to authenticated
 with check (
   bucket_id='commercial-logos'
   and array_length(storage.foldername(name),1)=1
+  and name in ('logo.png','logo.jpg','logo.webp')
   and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
   and exists(
     select 1 from public.commercial_tenant_memberships m
-    where m.tenant_id=(storage.foldername(name))[1]::uuid
+    where m.tenant_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.membership_status='active'
       and m.member_role in ('tenant_owner','company_admin')
   )
@@ -26,10 +27,11 @@ for update to authenticated
 using (
   bucket_id='commercial-logos'
   and array_length(storage.foldername(name),1)=1
+  and name in ('logo.png','logo.jpg','logo.webp')
   and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
   and exists(
     select 1 from public.commercial_tenant_memberships m
-    where m.tenant_id=(storage.foldername(name))[1]::uuid
+    where m.tenant_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.membership_status='active'
       and m.member_role in ('tenant_owner','company_admin')
   )
@@ -37,10 +39,11 @@ using (
 with check (
   bucket_id='commercial-logos'
   and array_length(storage.foldername(name),1)=1
+  and name in ('logo.png','logo.jpg','logo.webp')
   and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
   and exists(
     select 1 from public.commercial_tenant_memberships m
-    where m.tenant_id=(storage.foldername(name))[1]::uuid
+    where m.tenant_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.membership_status='active'
       and m.member_role in ('tenant_owner','company_admin')
   )
@@ -52,10 +55,11 @@ for delete to authenticated
 using (
   bucket_id='commercial-logos'
   and array_length(storage.foldername(name),1)=1
+  and name in ('logo.png','logo.jpg','logo.webp')
   and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
   and exists(
     select 1 from public.commercial_tenant_memberships m
-    where m.tenant_id=(storage.foldername(name))[1]::uuid
+    where m.tenant_id::text=(storage.foldername(name))[1]
       and m.user_id=auth.uid() and m.membership_status='active'
       and m.member_role in ('tenant_owner','company_admin')
   )
