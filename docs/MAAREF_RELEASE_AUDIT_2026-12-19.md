@@ -132,3 +132,14 @@ No migrations were applied to production. No PR was merged. No production Pages,
 - Added `docs/COMMERCIAL_ON_DEMAND_DELIVERY_PRODUCT_SPEC.md` on the isolated release branch. It defines customer, courier, merchant, company admin, support, platform owner and reseller surfaces; open-ended shopping, restaurant orders, point-to-point parcels, courier offers, tracking, scheduling, group orders, proof of handoff, subscriptions, transparent pricing, dispute handling, tenant isolation, and release acceptance gates.
 - Product is intended for direct-company and reseller rental and possible standalone sale. Per-company branding/domain and tenant-scoped data are required. Cash/direct collection is supported initially; online payments remain a later optional phase.
 - This commit is requirements/documentation only. No app pages, runtime services, tenant schema, migrations, Supabase changes, production deployment, domain/DNS changes, or merge to `main` were performed. The product must remain separate from Maaref core and must not delay the current Maaref restaurant/delivery/bus launch.
+
+
+## Commercial tenant foundation — branch-only schema draft
+- Added `supabase/migrations/20261219000400_commercial_tenant_foundation.sql` as an additive schema draft on the isolated release branch.
+- Defines 10 separate commercial tables: tenants, reseller assignments, tenant memberships, branding, domains, plans, plan features, subscriptions, per-tenant feature overrides, and tenant audit log.
+- Reseller collection method and commission are stored per reseller-client assignment. A client can have only one current/pending/paused reseller assignment, while historical ended assignments remain available and reassignment is possible.
+- Tenant domains require verification before becoming primary. Tenant branding is stored independently. Subscription and feature entitlements are represented separately so plans can be overridden with an audited reason and optional expiry.
+- All ten tables have RLS enabled and direct anon/authenticated table privileges revoked. No client RPCs or direct policies are opened in this foundation migration; later migrations must add narrow authorization-checked server functions and test them.
+- Static source checks: 10 table declarations; RLS/revoke loop present; no direct table grants; dollar-quote delimiters balanced; partial unique index enforces one current reseller assignment. This is not a PostgreSQL parse or execution test.
+- Important remaining gates: verify existing production object-name collisions using read-only metadata; validate SQL against an isolated PostgreSQL/Supabase database; add and test owner-only tenant creation, reseller assignment, membership invitation/revocation, domain verification, branding updates, subscription/feature evaluation and audit RPCs; add negative cross-tenant RLS tests.
+- No migration was applied to production. No app pages, production data, DNS, Pages, or main branch were changed.
