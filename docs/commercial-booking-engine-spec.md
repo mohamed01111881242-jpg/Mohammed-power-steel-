@@ -171,3 +171,16 @@ Joining must be an atomic server-side operation that checks the tenant license, 
 ### Demo status
 
 A static browser preview is available at `sports-team-open-play-preview.html`. It uses fictional sample sessions and client-side-only interactions. It does not create bookings, reserve real places, process payments, or write to Supabase. Production functionality requires a separately approved database design, server-side transactional RPCs, RLS review, and automated concurrency/security tests.
+
+
+## Sports venue company dashboard preview
+
+A separate static preview is available at `sports-company-dashboard-preview.html`. It demonstrates:
+- Company overview with today's bookings, open sessions, pending join requests, and vacant player places.
+- Booking creation by branch, pitch, date, start time, duration, number of teams, players per team, price, visibility, and join policy.
+- A sample same-pitch overlap warning before creating a session.
+- Booking list with open/closed states, team rosters, vacancy counts, and registration controls.
+- Join-request review with approve/reject actions and a capacity re-check before approval.
+- Pitch/resource overview and sports-specific operating rules.
+
+The preview is client-side only and uses fictional sample data. Its overlap check and capacity check are illustrative only; production must enforce both transactionally on the server. It does not persist changes, send notifications, or connect to Supabase. The product studio links to both the customer open-team preview and this company dashboard preview.
