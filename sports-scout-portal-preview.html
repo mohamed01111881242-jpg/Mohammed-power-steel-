@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معارف | بوابة الكشافين</title>
+<style>
+:root{--g:#176b4a;--d:#123b2b;--bg:#f3f7f4;--ink:#1c3026;--muted:#718077;--line:#dce8df;--gold:#a97920;--blue:#245d83}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:14px}.hero{background:linear-gradient(120deg,var(--d),#1d684b);color:white;border-radius:17px;padding:19px}.hero p{color:#d5e8dc;margin:5px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.panel,.stat,.candidate{background:white;border:1px solid var(--line);border-radius:13px;padding:13px}.stat b{display:block;color:var(--g);font-size:24px}.muted{color:var(--muted);font-size:12px}
+.notice{background:#fff7e6;color:#72521b;border-radius:10px;padding:11px;margin:12px 0}.safe{background:#eaf3ed;color:#205d42;border-radius:10px;padding:10px;margin:10px 0}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:9px;margin:12px 0}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:white;margin-top:4px}
+label{display:block;font-size:12px;font-weight:bold;margin:8px 0}
+button{border:0;background:var(--g);color:white;border-radius:8px;padding:9px 13px;font:inherit;font-weight:bold;cursor:pointer}
+button.secondary{background:#eaf3ed;color:var(--g)}button:disabled{opacity:.5;cursor:not-allowed}
+.candidates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.candidate h3{margin:4px 0}.tag{display:inline-block;background:#eaf3ed;color:var(--g);padding:2px 9px;border-radius:20px;font-size:11px}.tag.gold{background:#fff4dc;color:#886018}
+.empty{padding:20px;text-align:center;color:var(--muted);background:white;border:1px dashed var(--line);border-radius:12px}
+#evaluation{margin-top:14px}.hidden{display:none!important}.small{font-size:11px;color:var(--muted)}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.candidates{grid-template-columns:1fr}.filters{grid-template-columns:1fr}.wrap{padding:8px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="hero"><div class="row"><div><b>🔎 معارف | بوابة اكتشاف المواهب</b><p>مساحة تقييم مخصصة للكشافين المعتمدين — ملفات بموافقة ولي الأمر فقط.</p></div><a href="./sports-league-management-preview.html" style="color:white">إدارة الدوري ←</a></div></header>
+<div class="notice"><b>تنبيه أمان مهم:</b> هذه معاينة محلية للتجربة فقط وليست نظام دخول أو صلاحيات حقيقيًا. لا تستخدم بيانات أطفال حقيقية هنا. في التشغيل الفعلي يجب التحقق من هوية الكشاف وصلاحياته على الخادم، مع سجل وصول وموافقة موثقة من ولي الأمر.</div>
+<div class="grid">
+ <div class="stat">ملفات مؤهلة حاليًا<b id="candidateCount">0</b><span class="muted">تحت 17 سنة وبموافقة مسجلة</span></div>
+ <div class="stat">تقييمات محفوظة<b id="evaluationCount">0</b><span class="muted">داخل المعاينة على هذا المتصفح</span></div>
+ <div class="stat">ترشيحات للمتابعة<b id="followCount">0</b><span class="muted">لا تعني قبولًا أو انتقالًا</span></div>
+</div>
+<section class="panel" style="margin-top:12px">
+ <div class="row"><h2 style="margin:0">قائمة المواهب المتاحة</h2><button class="secondary" onclick="renderCandidates()">تحديث القائمة</button></div>
+ <div class="safe">الكشاف يرى الاسم والفئة العمرية والمركز والخبرة الرياضية فقط. تاريخ الميلاد وبيانات التواصل وبيانات ولي الأمر محجوبة عن هذه البوابة.</div>
+ <div class="filters"><label>بحث بالاسم أو الخبرة<input id="search" placeholder="ابحث عن لاعب أو خبرة..." oninput="renderCandidates()"></label><label>مركز اللعب<select id="position" onchange="renderCandidates()"><option value="">كل المراكز</option><option>حارس مرمى</option><option>دفاع</option><option>وسط</option><option>هجوم</option><option>أي مركز</option></select></label></div>
+ <div id="candidateList" class="candidates"></div>
+</section>
+<section id="evaluation" class="panel hidden">
+ <div class="row"><h2 style="margin:0">التقييم الفني</h2><button class="secondary" onclick="closeEvaluation()">إغلاق</button></div>
+ <p id="selectedPlayer" class="tag gold"></p>
+ <form id="evaluationForm" onsubmit="saveEvaluation(event)">
+  <label>اسم/معرّف الكشاف التجريبي<input id="scoutLabel" maxlength="80" value="كشاف تجريبي" required></label>
+  <label>التقييم الفني من 1 إلى 5<select id="score"><option value="5">5 — متميز جدًا</option><option value="4">4 — متميز</option><option value="3" selected>3 — جيد</option><option value="2">2 — يحتاج تطوير</option><option value="1">1 — يحتاج متابعة أساسية</option></select></label>
+  <label>نقاط القوة<textarea id="strengths" rows="3" maxlength="1200" placeholder="مثل: سرعة، رؤية الملعب، التمركز..."></textarea></label>
+  <label>ملاحظات فنية<textarea id="technicalNotes" rows="4" maxlength="1600" placeholder="ملاحظات الأداء والتطوير المطلوب..."></textarea></label>
+  <label>نتيجة التقييم<select id="recommendation"><option value="follow_up">متابعة ومشاهدة إضافية</option><option value="guardian_trial">اقتراح اختبار من خلال ولي الأمر والمنظم</option><option value="development">ترشيح لبرنامج تطوير مهارات</option><option value="not_now">غير مناسب حاليًا</option></select></label>
+  <div class="notice">لا توجد رسائل مباشرة للاعب القاصر. أي اختبار أو تواصل لاحق يتم من خلال ولي الأمر والجهة الرياضية المعتمدة.</div>
+  <button type="submit">حفظ التقييم التجريبي</button>
+ </form>
+</section>
+<section class="panel" style="margin-top:12px"><h2>سجل التقييمات</h2><div id="records"></div></section>
+<footer class="small" style="padding:14px;text-align:center">معارف — معاينة تصميمية. لا يوجد تحقق فعلي من هوية الكشاف ولا حفظ سحابي أو إرسال إشعارات في هذه النسخة.</footer>
+</main>
+<script src="./sports-league-demo-store.js"></script>
+<script>
+let selectedId=null;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function label(v){return ({follow_up:'متابعة ومشاهدة إضافية',guardian_trial:'اختبار عبر ولي الأمر والمنظم',development:'برنامج تطوير مهارات',not_now:'غير مناسب حاليًا'})[v]||v;}
+function renderCandidates(){
+ const all=MaarefSportsDemo.scoutCandidates(),q=$('search').value.trim().toLowerCase(),pos=$('position').value;
+ const list=all.filter(a=>(!pos||a.position===pos)&&(!q||(a.name+' '+a.experience+' '+a.position).toLowerCase().includes(q)));
+ $('candidateCount').textContent=all.length;
+ const records=MaarefSportsDemo.scoutingRecords();
+ $('evaluationCount').textContent=records.length;
+ $('followCount').textContent=records.filter(r=>r.recommendation!=='not_now').length;
+ $('candidateList').innerHTML=list.length?list.map(a=>'<article class="candidate"><div class="row"><span class="tag">موافقة ولي الأمر مسجلة</span><span class="tag gold">'+esc(a.ageBand)+'</span></div><h3>'+esc(a.name)+'</h3><p><b>المركز:</b> '+esc(a.position)+'</p><p><b>الخبرة:</b> '+esc(a.experience)+'</p><p class="muted">'+esc(a.teamName)+' · '+esc(a.league)+'</p><button onclick="openEvaluation(\''+a.id+'\')">فتح التقييم الفني</button></article>').join(''):'<div class="empty" style="grid-column:1/-1">لا توجد ملفات مؤهلة للعرض حاليًا. لن يظهر أي لاعب قاصر دون موافقة ولي الأمر المسجلة.</div>';
+ renderRecords();
+}
+function openEvaluation(id){
+ const a=MaarefSportsDemo.scoutCandidates().find(x=>x.id===id);if(!a)return alert('الملف لم يعد متاحًا أو تم سحب الموافقة.');
+ selectedId=id;$('selectedPlayer').textContent=a.name+' — '+a.position+' — '+a.ageBand;$('evaluation').classList.remove('hidden');$('evaluation').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeEvaluation(){selectedId=null;$('evaluation').classList.add('hidden');$('evaluationForm').reset();$('scoutLabel').value='كشاف تجريبي';}
+function saveEvaluation(e){
+ e.preventDefault();if(!selectedId)return;
+ const r=MaarefSportsDemo.saveScoutingEvaluation(selectedId,{scoutLabel:$('scoutLabel').value,score:$('score').value,strengths:$('strengths').value,technicalNotes:$('technicalNotes').value,recommendation:$('recommendation').value});
+ if(!r.ok)return alert(r.message);
+ alert('تم حفظ التقييم داخل المعاينة فقط.');closeEvaluation();renderCandidates();
+}
+function renderRecords(){
+ const rows=MaarefSportsDemo.scoutingRecords();
+ $('records').innerHTML=rows.length?rows.map(r=>{const a=MaarefSportsDemo.scoutCandidates().find(x=>x.id===r.applicationId);return '<div class="candidate" style="margin:8px 0"><div class="row"><b>'+(a?esc(a.name):'ملف لم يعد متاحًا')+'</b><span class="tag">التقييم '+esc(r.score)+'/5</span></div><p>'+esc(label(r.recommendation))+'</p><p class="muted">'+esc(r.scoutLabel)+' · '+new Date(r.createdAt).toLocaleString('ar-EG')+'</p><p>'+esc(r.strengths)+'</p><p>'+esc(r.technicalNotes)+'</p></div>';}).join(''):'<p class="muted">لا توجد تقييمات بعد.</p>';
+}
+window.addEventListener('maaref-sports-demo-change',renderCandidates);
+renderCandidates();
+</script></body></html>
