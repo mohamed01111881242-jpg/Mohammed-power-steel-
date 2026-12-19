@@ -293,7 +293,8 @@ create or replace function public.commercial_support_list_company_requests(
 ) returns table(
   request_id uuid,organization_id uuid,organization_name text,requester_user_id uuid,
   requester_name text,request_type text,subject text,details text,status text,priority text,
-  support_case_id uuid,assigned_to uuid,review_note text,created_at timestamptz,updated_at timestamptz
+  support_case_id uuid,assigned_to uuid,review_note text,created_at timestamptz,updated_at timestamptz,
+  can_prepare boolean,can_approve boolean
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -313,7 +314,9 @@ begin
   end if;
   return query
   select r.id,r.organization_id,o.name,r.requester_user_id,coalesce(p.full_name,''),r.request_type,
-    r.subject,r.details,r.status,r.priority,r.support_case_id,r.assigned_to,r.review_note,r.created_at,r.updated_at
+    r.subject,r.details,r.status,r.priority,r.support_case_id,r.assigned_to,r.review_note,r.created_at,r.updated_at,
+    (private.is_platform_admin() or private.has_commercial_company_permission(r.organization_id,'commercial.requests.prepare')),
+    (private.is_platform_admin() or private.has_commercial_company_permission(r.organization_id,'commercial.requests.approve'))
   from public.commercial_company_requests r
   join public.organizations o on o.id=r.organization_id
   left join public.profiles p on p.id=r.requester_user_id
