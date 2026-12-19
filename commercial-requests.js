@@ -62,7 +62,7 @@ async function submitRequest(){
 }
 async function showDetail(id){
  activeRequest=id;const box=$('requestDetail');box.classList.remove('hidden');box.innerHTML='<div class="item">جارٍ تحميل السجل والمحادثة والمرفقات...</div>';
- const [timeline,files,messages]=await Promise.all([
+ const [timeline,files,messages,permissions]=await Promise.all([
   db.rpc('commercial_company_request_timeline',{p_request_id:id}),
   db.rpc('commercial_list_company_request_attachments',{p_request_id:id}),
   db.rpc('commercial_company_request_messages',{p_request_id:id}),
