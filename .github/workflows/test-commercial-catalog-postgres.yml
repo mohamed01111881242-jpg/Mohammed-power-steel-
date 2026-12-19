@@ -178,7 +178,12 @@ jobs:
               IF NOT has_function_privilege('authenticated','public.commercial_public_branding_by_hostname(text)','EXECUTE') THEN
                 RAISE EXCEPTION 'Authenticated role is missing public branding resolver access';
               END IF;
-              IF has_function_privilege('public','public.commercial_public_branding_by_hostname(text)','EXECUTE') THEN
+              IF EXISTS (
+                SELECT 1 FROM pg_proc p
+                CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+                WHERE p.oid='public.commercial_public_branding_by_hostname(text)'::regprocedure
+                  AND a.grantee=0 AND a.privilege_type='EXECUTE'
+              ) THEN
                 RAISE EXCEPTION 'PUBLIC role unexpectedly has resolver access';
               END IF;
             END
