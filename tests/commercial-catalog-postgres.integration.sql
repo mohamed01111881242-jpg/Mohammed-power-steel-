@@ -146,6 +146,10 @@ begin
   end if;
 
 
+  -- Switch to the actual company owner before testing tenant-scoped identity controls.
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform set_config('test.platform_admin','false',true);
   -- Company identity is editable only by an active tenant owner/admin.
   perform public.commercial_tenant_identity_save(
     v_company,'QA Trade Name',null,'#123456','#ABCDEF','QA Contact','01000000000',
