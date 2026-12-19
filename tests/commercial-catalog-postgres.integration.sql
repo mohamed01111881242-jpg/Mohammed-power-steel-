@@ -1,3 +1,4 @@
+-- Public storefront branding resolver coverage added; rerun isolated suite.
 -- Free isolated PostgreSQL integration checks for the commercial tenant/catalog migrations.
 -- This test database is ephemeral and is not connected to Supabase production.
 
