@@ -65,7 +65,8 @@ async function showDetail(id){
  const [timeline,files,messages]=await Promise.all([
   db.rpc('commercial_company_request_timeline',{p_request_id:id}),
   db.rpc('commercial_list_company_request_attachments',{p_request_id:id}),
-  db.rpc('commercial_company_request_messages',{p_request_id:id})
+  db.rpc('commercial_company_request_messages',{p_request_id:id}),
+  db.rpc('commercial_company_request_permissions',{p_request_id:id})
  ]);
  let h='<section class="item"><h3>سجل الطلب</h3>';
  if(timeline.error)h+='<p class="muted">'+esc(timeline.error.message)+'</p>';
@@ -73,9 +74,13 @@ async function showDetail(id){
  h+='<h3>المحادثة مع معارف</h3><div class="cards">';
  if(messages.error)h+='<p class="muted">'+esc(messages.error.message)+'</p>';
  else h+=(messages.data||[]).map(m=>'<div class="item"><div class="muted">'+esc(m.sender_role==='requester'?'الشركة':m.sender_role==='supervisor'?'إدارة معارف':'موظف الدعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</div>').join('')||'<p class="muted">لم تبدأ المحادثة بعد.</p>';
- h+='</div><label for="detailReply">إضافة رد</label><textarea id="detailReply" maxlength="4000" placeholder="اكتب رسالتك لفريق معارف..."></textarea>';
- if(staff)h+='<label><input id="detailInternal" type="checkbox" style="width:auto"> ملاحظة داخلية لفريق الدعم فقط</label>';
- h+='<div class="actions"><button data-send-reply="'+esc(id)+'">إرسال الرد</button></div>';
+ h+='</div>';
+ const replyAllowed=!messages.error&&permissions.data?.[0]?.can_reply;
+ if(replyAllowed){
+  h+='<label for="detailReply">إضافة رد</label><textarea id="detailReply" maxlength="4000" placeholder="اكتب رسالتك لفريق معارف..."></textarea>';
+  if(permissions.data?.[0]?.can_send_internal)h+='<label><input id="detailInternal" type="checkbox" style="width:auto"> ملاحظة داخلية لفريق الدعم فقط</label>';
+  h+='<div class="actions"><button data-send-reply="'+esc(id)+'">إرسال الرد</button></div>';
+ }
  h+='<h3>المرفقات</h3>';
  if(files.error)h+='<p class="muted">'+esc(files.error.message)+'</p>';
  else for(const f of files.data||[]){const signed=await db.storage.from('commercial-company-requests').createSignedUrl(f.object_path,3600);h+='<p><a target="_blank" rel="noopener" href="'+esc(signed.data?.signedUrl||'#')+'">'+esc(f.file_name)+'</a> <small class="muted">('+Math.ceil(f.size_bytes/1024)+' KB)</small></p>';}
@@ -114,7 +119,7 @@ async function loadGrantOptions(){
 async function loadGrants(){
  const {data,error}=await db.rpc('commercial_owner_list_company_support_grants',{p_organization_id:null});
  if(error){$('grantList').textContent=error.message;return;}
- $('grantList').innerHTML=(data||[]).map(g=>'<article class="item"><strong>'+esc(g.staff_name||g.staff_email)+' · '+esc(g.organization_name)+'</strong><p class="muted">'+esc(g.permissions.join('، '))+'</p><p class="muted">'+(g.is_active?'تفويض نشط':'تفويض موقوف')+' · '+(g.valid_until?'ينتهي '+new Date(g.valid_until).toLocaleString('ar-EG'):'دون تاريخ انتهاء')+'</p></article>').join('')||'<div class="item muted">لا توجد تفويضات حتى الآن.</div>';
+ $('grantList').innerHTML=(data||[]).map(g=>'<article class="item"><strong>'+esc(g.staff_name||g.staff_email)+' · '+esc(g.organization_name)+'</strong><p class="muted">'+esc(g.permissions.join('، '))+'</p><p class="muted">'+(g.is_active?'تفويض نشط':'تفويض موقوف')+' · '+(g.valid_until?'ينتهي '+new Date(g.valid_until).toLocaleString('ar-EG'):'دون تاريخ انتهاء')+'</p><div class="actions"><button class="danger" data-revoke-grant="'+esc(g.staff_user_id)+'" data-org="'+esc(g.organization_id)+'">إلغاء التفويض فورًا</button></div></article>').join('')||'<div class="item muted">لا توجد تفويضات حتى الآن.</div>';
 }
 async function saveGrant(){
  const permissions=[...$('grantPermissions').querySelectorAll('input:checked')].map(x=>x.value);
@@ -137,6 +142,13 @@ document.addEventListener('click',async e=>{
   const result=await db.rpc('commercial_company_request_reply',{p_request_id:reply.dataset.sendReply,p_body:body,p_is_internal:internal});
   if(result.error){alert('تعذر إرسال الرد: '+result.error.message);reply.disabled=false;return;}
   await showDetail(reply.dataset.sendReply);
+  return;
+ }
+ const revoke=e.target.closest('[data-revoke-grant]');if(revoke){
+  if(!confirm('هل تريد إلغاء تفويض هذا الموظف عن هذه الشركة فورًا؟'))return;
+  const result=await db.rpc('commercial_owner_set_company_support_grant',{p_staff_user_id:revoke.dataset.revokeGrant,p_organization_id:revoke.dataset.org,p_permissions:[],p_is_active:false,p_valid_until:null});
+  if(result.error){alert('تعذر إلغاء التفويض: '+result.error.message);return;}
+  await loadGrants();
  }
 });
 $('submitRequest').addEventListener('click',submitRequest);
