@@ -232,6 +232,24 @@ Customer/team portal:
 - Submit team roster and captain/contact person; only authorized roles can view private contact details.
 - Track application status, fixture calendar, venue, kickoff time, results, standings, notices and postponements.
 
+### Team registration and individual player applications
+
+The customer portal must support both entry paths at the same time:
+
+1. **Full squad registration:** a team captain submits the team name, roster, substitutes (if allowed), and captain details. The company reviews the squad application and can approve, reject, or request corrections.
+2. **Individual player application:** any eligible customer can open a public league and submit a player application without already belonging to a team. The application captures the player profile fields configured by the organizer (for example preferred position and a short sports bio) plus private contact details. It is not a team registration and does not consume a roster place while pending.
+
+Individual-player workflow:
+- The organizer may review the player pool and assign an approved player to a team with an available roster place, or keep the player in a waitlist.
+- Optionally, a team captain may publish a recruitment request for a specific position and review eligible individual applications. The organizer controls whether captains can see or act on these applications.
+- A player must explicitly accept a proposed team placement before becoming an active roster member. A pending application or invitation does not reserve a permanent place unless the organizer enables a time-limited hold.
+- Prevent duplicate active membership in more than one team in the same league. A player may withdraw a pending application; withdrawal and reassignment are audited.
+- When a team is full, it cannot receive another active member. Waitlisted players can be offered a vacancy in order, subject to eligibility and player confirmation.
+- League settings define whether individual applications are open, the application cutoff, required profile fields, who can review them, and whether placement is organizer-only or captain-assisted.
+- Public discovery shows league rules and remaining squad capacity, but never exposes private phone numbers or player contact details.
+
+The two paths remain distinct: a captain owns a squad application; an individual player owns a player application. The system must not silently convert a group of unrelated individual applicants into a team. If the organizer wants to form teams from individuals, that must be an explicit league option with a separate team-formation/consent step.
+
 ### Suggested entitlements
 
 - `booking.sports.leagues.enabled`
@@ -244,6 +262,9 @@ Customer/team portal:
 - `booking.sports.leagues.groups.enabled`
 - `booking.sports.leagues.knockout.enabled`
 - `booking.sports.leagues.public_registration.enabled`
+- `booking.sports.leagues.individual_player_applications.enabled`
+- `booking.sports.leagues.captain_recruitment.enabled`
+- `booking.sports.leagues.player_waitlist.enabled`
 - `booking.sports.leagues.results_and_standings.enabled`
 
 ### Critical implementation safeguards
