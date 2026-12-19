@@ -1562,19 +1562,17 @@ async function handleCustomerRequestSubmit(e){
   const orgId=await ensureCustomerOrg(activeUser);
   if(!orgId)throw new Error('لم يتم إنشاء ملف العميل أو العثور عليه. لم يُرسل الطلب.');
   console.info('[Maaref customer request] customer organization ready');
+  if(kind==='food_order'&&(!restaurantCartRestaurantId||!restaurantCart.length))throw new Error('اختر مطعماً وأضف صنفاً واحداً على الأقل قبل إرسال الطلب.');
   status.textContent='تم تجهيز الحساب. جارٍ حفظ طلبك...';
   const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:kind==='food_order'&&restaurantCart.length?restaurantCartRestaurantId:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:null,budget_max:null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
   console.info('[Maaref customer request] request saved',created?.id);
   if(kind==='food_order'){
    const restaurantId=restaurantCartRestaurantId;
-   if(!restaurantId||!restaurantCart.length)throw new Error('تم إنشاء الطلب لكن تفاصيل السلة غير مكتملة. احتفظ برقم الطلب '+created.id+' وتواصل مع الدعم قبل إعادة الإرسال.');
    const orderLines=restaurantCart.map(x=>({request_id:created.id,restaurant_organization_id:restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
    const {error:itemsError}=await db.from('restaurant_order_items').insert(orderLines);
    if(itemsError){status.textContent='تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ تفاصيل الأصناف: '+itemsError.message+' — لا تعِد نشر الطلب. احتفظ بالرقم وتواصل مع الدعم.';return;}
   }
-  status.textContent='تم حفظ طلبك بنجاح. رقم الطلب: '+created.id+'. جارٍ تحديث «طلباتي»...';
-  await loadCustomerRequests();
   if(kind==='food_order'){
    const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_restaurant_organization_id:restaurantCartRestaurantId,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value),p_dropoff_city:$('#deliveryDropoffCity').value.trim()});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
@@ -1598,7 +1596,8 @@ async function handleCustomerRequestSubmit(e){
     }
    }
   }
-  status.textContent=(deliverySuccessMessage||'تم إرسال طلبك بنجاح.')+' رقم الطلب: '+created.id+'. يمكنك متابعة حالته من قسم «طلباتي».';
+  status.textContent=(deliverySuccessMessage||'تم إرسال طلبك بنجاح.')+' رقم الطلب: '+created.id+'. يمكنك متابعة حالته من قسم «طلباتي». تجنب إعادة الإرسال إذا تأخر تحديث الحالة.';
+  await loadCustomerRequests();
   e.target.reset();restaurantCart=[];restaurantCartRestaurantId='';refreshRestaurantCart();refreshDeliveryFields();
   await Promise.all([loadCustomerReport(),loadCustomerOffers(),loadCustomerRequests()]);
  }catch(err){console.error('Customer request submission failed:',err);status.textContent='لم يتم نشر الطلب: '+(err?.message||String(err))+' — لم يتم تسجيل خروجك، وبيانات النموذج ما زالت محفوظة.';}
