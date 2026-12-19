@@ -118,3 +118,10 @@ No migrations were applied to production. No PR was merged. No production Pages,
 - The linked-delivery creation and restaurant notification triggers remain intact. Because the new RPC performs all writes in one database transaction, trigger-created delivery rows and notification queue records are not committed/visible to workers until the full order and handoff have succeeded.
 - No migration was applied to production. No isolated database branch was created, and no live browser/E2E test was performed. The SQL still requires execution on an isolated Supabase database plus tests for valid/invalid variants, add-ons, pricing changes, concurrency/idempotent retries, RLS boundaries, and trigger rollback behavior.
 - The final source scan confirms all seven inline scripts in customer.html and commercial-requests.js pass JavaScript syntax parsing; the atomic food-order SQL has one balanced function body and no malformed dollar-quote lines. This remains static validation only, not a database execution test.
+
+
+### Recurring bus commute — repository vs production boundary
+- The repository contains four additive recurring-commute migrations: the schema foundation, driver line/schedule RPCs, driver allocation response, and group passenger requests/offers.
+- The connected production migration history currently ends at 20261217034452; none of the recurring-commute migrations are applied there.
+- bus.html contains no bus_commute_* calls. The current customer/driver interface remains on the legacy bus_trips / bus_bookings flow.
+- The commute foundation is not yet operational end-to-end: line activation/admin controls, driver discovery of matching group requests, occurrence-to-live-trip linkage, and customer/driver UI wiring still need to be designed and tested. Keep this feature in scope, but do not advertise recurring scheduled commutes as available.
