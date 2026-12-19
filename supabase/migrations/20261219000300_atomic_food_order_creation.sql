@@ -97,8 +97,10 @@ begin
      ) then
     raise exception 'Selected restaurant is not available';
   end if;
-  if jsonb_typeof(p_items) is distinct from 'array'
-     or jsonb_array_length(p_items) not between 1 and 50 then
+  if jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Menu lines must be an array';
+  end if;
+  if jsonb_array_length(p_items) not between 1 and 50 then
     raise exception 'Add between 1 and 50 menu lines';
   end if;
   if nullif(trim(coalesce(p_city,'')),'') is null
