@@ -60,7 +60,7 @@ begin
   if p_logo_url is not null and (length(p_logo_url)>2048 or p_logo_url !~ '^https://') then
     raise exception 'Logo must be an HTTPS URL';
   end if;
-  if p_support_email is not null and p_support_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then
+  if p_support_email is not null and p_support_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$' then
     raise exception 'Invalid contact email';
   end if;
   if p_website_url is not null and (length(p_website_url)>2048 or p_website_url !~ '^https://') then
@@ -100,13 +100,13 @@ begin
     raise exception 'Tenant owner or company administrator permission required';
   end if;
   v_host:=lower(trim(p_hostname));
-  if v_host is null or length(v_host)>253 or v_host !~ '^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$'
+  if v_host is null or length(v_host)>253 or v_host !~ '^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$'
      or v_host in ('localhost','example.com') then raise exception 'Invalid custom domain hostname'; end if;
   if exists(select 1 from public.commercial_tenant_domains d where d.hostname=v_host
-      and d.tenant_id<>p_tenant_id and d.verification_status<>'revoked') then
+      and d.tenant_id<>p_tenant_id) then
     raise exception 'Domain is already registered to another tenant';
   end if;
-  v_token:='maaref-domain-verification='||encode(gen_random_bytes(24),'hex');
+  v_token:='maaref-domain-verification='||encode(extensions.gen_random_bytes(24),'hex');
   insert into public.commercial_tenant_domains
     (tenant_id,hostname,domain_kind,verification_status,verification_token_hash,verification_method,is_primary)
   values(p_tenant_id,v_host,'custom','pending',encode(extensions.digest(v_token,'sha256'),'hex'),'dns_txt',false)
