@@ -558,3 +558,106 @@ drop trigger if exists commercial_company_request_status_notification on public.
 create trigger commercial_company_request_status_notification
 after update of status on public.commercial_company_requests
 for each row execute function private.notify_commercial_company_request_status();
+
+
+create or replace function public.commercial_company_request_messages(p_request_id uuid)
+returns table(message_id uuid,sender_user_id uuid,sender_role text,body text,is_internal boolean,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $$
+declare
+  v_request public.commercial_company_requests%rowtype;
+  v_company_member boolean;
+  v_support_access boolean;
+begin
+  select * into v_request from public.commercial_company_requests where id=p_request_id;
+  if not found or v_request.support_case_id is null then raise exception 'Company request not found'; end if;
+  v_company_member:=private.has_org_role(v_request.organization_id,array['owner','admin']);
+  v_support_access:=private.is_platform_admin()
+    or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.read')
+    or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare')
+    or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.approve');
+  if not v_company_member and not v_support_access then
+    raise exception 'Not authorized to view company request messages' using errcode='42501';
+  end if;
+  return query
+    select m.id,m.sender_user_id,m.sender_role,m.body,m.is_internal,m.created_at
+    from public.support_case_messages m
+    where m.case_id=v_request.support_case_id
+      and (not m.is_internal or v_support_access)
+    order by m.created_at;
+end;
+$$;
+revoke all on function public.commercial_company_request_messages(uuid) from public,anon;
+grant execute on function public.commercial_company_request_messages(uuid) to authenticated;
+
+create or replace function public.commercial_company_request_reply(
+  p_request_id uuid,p_body text,p_is_internal boolean default false
+) returns uuid
+language plpgsql security definer set search_path=''
+as $$
+declare
+  v_request public.commercial_company_requests%rowtype;
+  v_company_member boolean;
+  v_support_access boolean;
+  v_role text;
+  v_message_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  if char_length(trim(coalesce(p_body,''))) not between 1 and 4000 then
+    raise exception 'Message must be 1 to 4000 characters';
+  end if;
+  select * into v_request from public.commercial_company_requests where id=p_request_id for update;
+  if not found or v_request.support_case_id is null then raise exception 'Company request not found'; end if;
+  v_company_member:=private.has_org_role(v_request.organization_id,array['owner','admin']);
+  v_support_access:=private.is_platform_admin()
+    or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare')
+    or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.approve');
+  if v_company_member then
+    if p_is_internal then raise exception 'Company members cannot send internal notes'; end if;
+    if v_request.status in ('approved_for_activation','rejected','cancelled') then
+      raise exception 'This company request is closed';
+    end if;
+    v_role:='requester';
+  elsif v_support_access then
+    v_role:=case when private.is_platform_admin() then 'supervisor' else 'agent' end;
+  else
+    raise exception 'Not authorized to reply to this company request' using errcode='42501';
+  end if;
+
+  insert into public.support_case_messages(case_id,sender_user_id,sender_role,body,is_internal)
+  values(v_request.support_case_id,auth.uid(),v_role,trim(p_body),coalesce(p_is_internal,false))
+  returning id into v_message_id;
+
+  update public.support_cases set
+    status=case
+      when v_role='requester' then 'open'
+      when coalesce(p_is_internal,false) then status
+      else 'waiting_requester'
+    end,
+    updated_at=now(),
+    last_agent_activity_at=case when v_role in ('agent','supervisor') then now() else last_agent_activity_at end
+  where id=v_request.support_case_id;
+
+  insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,event_data)
+  values(v_request.id,auth.uid(),'message_sent',
+    jsonb_build_object('message_id',v_message_id,'sender_role',v_role,'is_internal',coalesce(p_is_internal,false)));
+
+  if v_role in ('agent','supervisor') and not coalesce(p_is_internal,false) then
+    perform private.queue_maaref_notification(v_request.requester_user_id,
+      'commercial-company-reply:'||v_message_id::text,'system','رد جديد من دعم معارف',
+      left(trim(p_body),180),'commercial-requests.html',
+      jsonb_build_object('request_id',v_request.id,'organization_id',v_request.organization_id));
+  elsif v_role='requester' and exists(
+    select 1 from public.support_cases c where c.id=v_request.support_case_id and c.assigned_to is not null
+  ) then
+    perform private.queue_maaref_notification(
+      (select c.assigned_to from public.support_cases c where c.id=v_request.support_case_id),
+      'commercial-company-customer-reply:'||v_message_id::text,'system','رد جديد من الشركة',
+      left(trim(p_body),180),'commercial-requests.html',
+      jsonb_build_object('request_id',v_request.id,'organization_id',v_request.organization_id));
+  end if;
+  return v_message_id;
+end;
+$$;
+revoke all on function public.commercial_company_request_reply(uuid,text,boolean) from public,anon;
+grant execute on function public.commercial_company_request_reply(uuid,text,boolean) to authenticated;
