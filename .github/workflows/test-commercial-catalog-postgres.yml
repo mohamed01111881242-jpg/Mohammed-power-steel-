@@ -14,6 +14,7 @@ on:
       - "supabase/migrations/20261219000800_commercial_product_catalog_admin.sql"
       - "supabase/migrations/20261219000900_commercial_product_catalog_seed_and_read.sql"
       - "supabase/migrations/20261219001000_commercial_tenant_identity_domains.sql"
+      - "supabase/migrations/20261219001100_commercial_logo_storage.sql"
       - "supabase/functions/verify-commercial-domain/index.ts"
       - "commercial-identity.js"
       - "commercial-catalog.js"
@@ -24,6 +25,7 @@ on:
       - ".github/workflows/test-commercial-catalog-postgres.yml"
       - "tests/commercial-catalog-postgres.integration.sql"
       - "supabase/migrations/20261219000*.sql"
+      - "supabase/migrations/20261219001100_commercial_logo_storage.sql"
       - "commercial-catalog.js"
       - "commercial-identity.js"
 
@@ -85,6 +87,12 @@ jobs:
           $$;
           CREATE OR REPLACE FUNCTION auth.role()
           RETURNS text LANGUAGE sql STABLE AS 'SELECT coalesce(current_setting(''request.jwt.claim.role'', true), ''authenticated'')';
+          CREATE SCHEMA IF NOT EXISTS storage;
+          CREATE TABLE storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+          CREATE TABLE storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner_id uuid);
+          ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+          CREATE OR REPLACE FUNCTION storage.foldername(text)
+          RETURNS text[] LANGUAGE sql IMMUTABLE AS 'SELECT string_to_array($1, ''/'')[1:array_length(string_to_array($1, ''/''),1)-1]';
           CREATE SCHEMA IF NOT EXISTS extensions;
           CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
           CREATE OR REPLACE FUNCTION private.is_platform_admin()
@@ -110,7 +118,8 @@ jobs:
             20261219000700_commercial_tenant_invitation_acceptance.sql \
             20261219000800_commercial_product_catalog_admin.sql \
             20261219000900_commercial_product_catalog_seed_and_read.sql \
-            20261219001000_commercial_tenant_identity_domains.sql
+            20261219001000_commercial_tenant_identity_domains.sql \
+            20261219001100_commercial_logo_storage.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"
