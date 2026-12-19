@@ -4,7 +4,7 @@ const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types={add_restaurant:'إضافة مطعم',add_branch:'إضافة فرع',add_service:'إضافة خدمة',add_feature:'إضافة ميزة',change:'تعديل أو تخصيص',technical_issue:'عطل فني'};
 const statuses={submitted:'جديد - بانتظار المراجعة',approved:'تمت الموافقة',in_progress:'قيد التنفيذ',waiting_company:'بانتظار معلومات من الشركة',ready_for_review:'جاهز لمراجعة الإدارة',approved_for_activation:'تم اعتماد التفعيل',rejected:'مرفوض',cancelled:'ملغي'};
-let user=null,companies=[],owner=false,staff=false,activeRequest=null;
+let user=null,companies=[],owner=false,staff=false,activeRequest=null,activeOrganizationId=null;
 function notice(id,message,error=false){const e=$(id);e.textContent=message;e.classList.remove('hidden','error');if(error)e.classList.add('error');}
 function hide(id){$(id).classList.add('hidden');}
 async function init(){
@@ -31,10 +31,10 @@ async function loadMine(){
  const orgId=$('companySelect').value;if(!orgId)return;
  const {data,error}=await db.rpc('commercial_list_my_company_requests',{p_organization_id:orgId});
  if(error){$('myRequests').textContent='تعذر تحميل الطلبات: '+error.message;return;}
- $('myRequests').innerHTML=(data||[]).map(r=>'<article class="item"><div class="itemhead"><strong>'+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">ملاحظة معارف: '+esc(r.review_note)+'</p>':'')+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'">السجل والمرفقات</button></div></article>').join('')||'<div class="item muted">لا توجد طلبات حتى الآن.</div>';
+ $('myRequests').innerHTML=(data||[]).map(r=>'<article class="item"><div class="itemhead"><strong>'+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">ملاحظة معارف: '+esc(r.review_note)+'</p>':'')+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'" data-org="'+esc(r.organization_id)+'">السجل والمرفقات</button></div></article>').join('')||'<div class="item muted">لا توجد طلبات حتى الآن.</div>';
 }
-async function uploadFiles(requestId,orgId){
- const files=[...($('files').files||[])];if(!files.length)return [];
+async function uploadFiles(requestId,orgId,fileList){
+ const files=[...(fileList||$('files').files||[])];if(!files.length)return [];
  const saved=[];
  for(const file of files){
   if(file.size>10485760)throw new Error('الملف '+file.name+' أكبر من 10 ميجابايت.');
@@ -56,12 +56,12 @@ async function submitRequest(){
  $('submitRequest').disabled=true;
  const result=await db.rpc('commercial_create_company_request',{p_organization_id:orgId,p_request_type:$('requestType').value,p_subject:subject,p_details:details,p_requested_data:{source:'company_portal'},p_priority:$('priority').value});
  if(result.error){notice('companyNotice','تعذر إرسال الطلب: '+result.error.message,true);$('submitRequest').disabled=false;return;}
- try{const files=await uploadFiles(result.data,orgId);notice('companyNotice','تم إرسال الطلب بنجاح. '+(files.length?'تم إرفاق '+files.length+' ملف.':'')+' يمكنك متابعة حالته من طلباتي.');}
- catch(e){notice('companyNotice','تم إنشاء الطلب، لكن تعذر رفع أحد المرفقات: '+(e.message||e)+' . افتح الطلب وأعد المحاولة أو أرسل الملف للدعم.',true);}
+ try{const files=await uploadFiles(result.data,orgId,$('files').files);notice('companyNotice','تم إرسال الطلب بنجاح. '+(files.length?'تم إرفاق '+files.length+' ملف.':'')+' يمكنك متابعة حالته من طلباتي.');}
+ catch(e){notice('companyNotice','تم إنشاء الطلب، لكن تعذر رفع أحد المرفقات: '+(e.message||e)+' . افتح تفاصيل الطلب وأعد رفع الملف.',true);}
  $('subject').value='';$('details').value='';$('files').value='';$('submitRequest').disabled=false;await loadMine();
 }
-async function showDetail(id){
- activeRequest=id;const box=$('requestDetail');box.classList.remove('hidden');box.innerHTML='<div class="item">جارٍ تحميل السجل والمحادثة والمرفقات...</div>';
+async function showDetail(id,orgId){
+ activeRequest=id;activeOrganizationId=orgId||activeOrganizationId;const box=$('requestDetail');box.classList.remove('hidden');box.innerHTML='<div class="item">جارٍ تحميل السجل والمحادثة والمرفقات...</div>';
  const [timeline,files,messages,permissions]=await Promise.all([
   db.rpc('commercial_company_request_timeline',{p_request_id:id}),
   db.rpc('commercial_list_company_request_attachments',{p_request_id:id}),
@@ -76,6 +76,9 @@ async function showDetail(id){
  else h+=(messages.data||[]).map(m=>'<div class="item"><div class="muted">'+esc(m.sender_role==='requester'?'الشركة':m.sender_role==='supervisor'?'إدارة معارف':'موظف الدعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</div>').join('')||'<p class="muted">لم تبدأ المحادثة بعد.</p>';
  h+='</div>';
  const replyAllowed=!messages.error&&permissions.data?.[0]?.can_reply;
+ if(permissions.data?.[0]?.can_attach){
+  h+='<label for="detailFiles">إضافة مرفقات</label><input id="detailFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"><div class="actions"><button data-add-files="'+esc(id)+'">رفع المرفقات</button></div>';
+ }
  if(replyAllowed){
   h+='<label for="detailReply">إضافة رد</label><textarea id="detailReply" maxlength="4000" placeholder="اكتب رسالتك لفريق معارف..."></textarea>';
   if(permissions.data?.[0]?.can_send_internal)h+='<label><input id="detailInternal" type="checkbox" style="width:auto"> ملاحظة داخلية لفريق الدعم فقط</label>';
@@ -92,7 +95,7 @@ function renderQueue(rows){
   if(r.can_prepare)options.push('<option value="approved">موافقة وبدء التجهيز</option><option value="in_progress">قيد التنفيذ</option><option value="waiting_company">بانتظار الشركة</option><option value="ready_for_review">إرسال للإدارة للمراجعة</option>');
   if(r.can_approve)options.push('<option value="approved_for_activation">اعتماد التفعيل النهائي</option><option value="rejected">رفض الطلب</option>');
   const controls=options.length?'<div class="grid"><div><label>تحديث الحالة</label><select data-next="'+esc(r.request_id)+'">'+options.join('')+'</select></div><div><label>ملاحظة للطلب</label><input data-note="'+esc(r.request_id)+'" maxlength="1000" placeholder="اكتب ما تم أو المطلوب"></div></div><div class="actions"><button data-update="'+esc(r.request_id)+'">حفظ التحديث</button></div>':'<p class="muted">صلاحية قراءة فقط — لا يمكنك تغيير حالة هذا الطلب.</p>';
-  return '<article class="item"><div class="itemhead"><strong>'+esc(r.organization_name)+' · '+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+esc(r.requester_name||'')+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">آخر ملاحظة: '+esc(r.review_note)+'</p>':'')+controls+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'">السجل والمرفقات</button></div></article>';
+  return '<article class="item"><div class="itemhead"><strong>'+esc(r.organization_name)+' · '+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+esc(r.requester_name||'')+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">آخر ملاحظة: '+esc(r.review_note)+'</p>':'')+controls+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'" data-org="'+esc(r.organization_id)+'">السجل والمرفقات</button></div></article>';
  }).join('')||'<div class="item muted">لا توجد طلبات في نطاق التفويض الحالي.</div>';
 }
 async function loadQueue(){
@@ -133,8 +136,16 @@ async function saveGrant(){
  notice('grantNotice','تم حفظ التفويض بنجاح.');await loadGrants();
 }
 document.addEventListener('click',async e=>{
- const detail=e.target.closest('[data-detail]');if(detail){showDetail(detail.dataset.detail);return;}
+ const detail=e.target.closest('[data-detail]');if(detail){showDetail(detail.dataset.detail,detail.dataset.org);return;}
  const update=e.target.closest('[data-update]');if(update){await updateRequest(update.dataset.update);return;}
+ const addFiles=e.target.closest('[data-add-files]');if(addFiles){
+  const files=$('detailFiles').files;
+  if(!files.length){alert('اختر ملفًا واحدًا على الأقل.');return;}
+  addFiles.disabled=true;
+  try{await uploadFiles(addFiles.dataset.addFiles,activeOrganizationId,files);await showDetail(addFiles.dataset.addFiles,activeOrganizationId);}
+  catch(err){alert('تعذر رفع المرفق: '+(err.message||err));addFiles.disabled=false;}
+  return;
+ }
  const reply=e.target.closest('[data-send-reply]');if(reply){
   const body=$('detailReply').value.trim(),internal=$('detailInternal')?.checked||false;
   if(!body){alert('اكتب الرد أولًا.');return;}
