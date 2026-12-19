@@ -519,7 +519,9 @@ begin
   select * into v_request from public.commercial_company_requests where id=p_request_id;
   if not found then raise exception 'Company request not found'; end if;
   if not private.has_org_role(v_request.organization_id,array['owner','admin'])
-     and not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare') then
+     and not private.is_platform_admin()
+     and (not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare')
+       or v_request.assigned_to is distinct from auth.uid()) then
     raise exception 'Not authorized to attach files' using errcode='42501';
   end if;
   if p_object_path not like v_request.organization_id::text||'/'||p_request_id::text||'/%' then
@@ -701,6 +703,12 @@ begin
     end if;
     v_role:='requester';
   elsif v_support_access then
+    if not private.is_platform_admin()
+       and private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare')
+       and not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.approve')
+       and v_request.assigned_to is distinct from auth.uid() then
+      raise exception 'استلم الطلب أولًا قبل الرد' using errcode='42501';
+    end if;
     v_role:=case when private.is_platform_admin() then 'supervisor' else 'agent' end;
   else
     raise exception 'Not authorized to reply to this company request' using errcode='42501';
@@ -737,9 +745,9 @@ create or replace function public.commercial_company_request_permissions(p_reque
 returns table(can_reply boolean,can_send_internal boolean,can_attach boolean)
 language plpgsql stable security definer set search_path=''
 as $$
-declare v_org uuid;v_member boolean;v_prepare boolean;v_approve boolean;
+declare v_org uuid;v_member boolean;v_prepare boolean;v_approve boolean;v_assigned uuid;
 begin
-  select organization_id into v_org from public.commercial_company_requests where id=p_request_id;
+  select organization_id,assigned_to into v_org,v_assigned from public.commercial_company_requests where id=p_request_id;
   if v_org is null then raise exception 'Company request not found'; end if;
   v_member:=private.has_org_role(v_org,array['owner','admin']);
   v_prepare:=private.is_platform_admin() or private.has_commercial_company_permission(v_org,'commercial.requests.prepare');
@@ -748,7 +756,10 @@ begin
      and not private.has_commercial_company_permission(v_org,'commercial.requests.read') then
     raise exception 'Not authorized to inspect request permissions' using errcode='42501';
   end if;
-  return query select (v_member or v_prepare or v_approve),(not v_member and (v_prepare or v_approve)),(v_member or v_prepare);
+  return query select
+    (v_member or v_approve or (v_prepare and v_assigned=auth.uid())),
+    (not v_member and (v_approve or (v_prepare and v_assigned=auth.uid()))),
+    (v_member or private.is_platform_admin() or (v_prepare and v_assigned=auth.uid()));
 end;
 $$;
 revoke all on function public.commercial_company_request_permissions(uuid) from public,anon;
