@@ -288,3 +288,19 @@ A separate static preview, `sports-team-captain-preview.html`, demonstrates the 
 - Keep captain recommendation distinct from final league approval and player acceptance.
 
 This preview uses fictional browser-only data. A recommendation does not create an active membership or reserve a roster place. Production must re-check team capacity, player eligibility and duplicate league membership transactionally on the server, then obtain organizer approval and player acceptance. Private contact details remain hidden unless explicitly authorized.
+
+## Connected sports league workflow preview
+
+The three sports preview pages now share one browser-local demonstration store (sports-league-demo-store.js) when opened from the same origin:
+1. A player submits an individual league application from sports-customer-hub-preview.html.
+2. The application appears in the captain workspace (sports-team-captain-preview.html), where the captain can recommend or decline it.
+3. A captain recommendation appears in the organizer's player-application queue (sports-league-management-preview.html). The organizer can approve it, waitlist it, or reject it.
+4. Organizer approval changes the application to awaiting_player; it does not add the player to the roster.
+5. The player returns to the customer portal's طلباتي section and explicitly accepts the invitation.
+6. Only after acceptance does the shared demo roster gain the player and update the captain's roster count.
+
+The preview uses same-origin browser localStorage and a browser event to refresh the other open pages. It is not cross-device, does not authenticate users, and is not authoritative. Contact data is stored only in the local demo object and is not rendered in the captain or organizer tables. The player lookup is a demonstration convenience, not identity verification.
+
+Production must replace this browser store with authenticated, tenant-scoped server records and transactional operations. The server must re-check league eligibility, duplicate membership and team capacity both when the organizer approves and when the player accepts. No place is counted as occupied before player acceptance unless a separately configured, expiring hold is implemented. All actions must be audited and private contact data must be permission-gated.
+
+**Demo limitation:** this connected workflow remains a static front-end preview. It does not write to Supabase, send notifications, reserve roster places, or update any production schedule. No database migration, deployment, or merge to main is included in this change.
