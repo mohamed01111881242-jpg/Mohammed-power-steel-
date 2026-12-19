@@ -146,3 +146,12 @@ Test boundary: this is an isolated PostgreSQL integration harness with minimal `
 - A verified domain must still be explicitly selected as primary. The database rejects unverified primary-domain selection.
 - Edge Function deployment and secret configuration are not yet completed. No production migration, Edge Function deployment, DNS change, or Pages deployment has been performed.
 - Isolated PostgreSQL tests now include identity save, challenge creation, rejection of client-side verification bypass, and primary-domain gating. Final CI result is tracked in the GitHub Actions run for the latest release-branch commit.
+
+
+## Company logo upload (2026-12-19)
+
+- Company owners/admins can upload PNG, JPEG or WebP logos up to 2 MiB from the identity page; preview is shown before saving the identity.
+- Migration `20261219001100_commercial_logo_storage.sql` creates a public-read `commercial-logos` bucket with tenant-folder-scoped upload, replace and delete policies.
+- Only active `tenant_owner` or `company_admin` members can modify objects inside their own tenant UUID folder. Object names are restricted to `logo.png`, `logo.jpg`, or `logo.webp`.
+- The identity UI renders tenant names and hostnames as text nodes to avoid injecting saved business data as HTML.
+- The storage migration is included in the free PostgreSQL integration workflow. It has not been applied to the production Supabase project, and no production storage bucket has been created.
