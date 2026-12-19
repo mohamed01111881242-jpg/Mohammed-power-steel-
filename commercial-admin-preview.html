@@ -9,6 +9,21 @@
 .layout{display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh}.side{background:var(--nav);color:#fff;height:100vh;position:sticky;top:0;overflow:auto;padding:18px 14px}.brand{font-size:23px;font-weight:900;padding:5px 10px 17px;border-bottom:1px solid #355346}.brand small{display:block;font-size:11px;color:#b8d0c2;font-weight:400}.owner{margin:13px 4px;padding:11px;background:#1b4435;border-radius:12px;font-size:12px}.owner b{display:block;font-size:14px}.navsearch{width:100%;padding:10px;border:1px solid #476454;border-radius:9px;background:#102b22;color:white;font:inherit;margin:5px 0 12px}.group-title{font-size:11px;color:#a8c7b5;font-weight:bold;margin:14px 8px 5px}.nav a{display:flex;align-items:center;gap:9px;color:#e3eee7;text-decoration:none;padding:8px 10px;border-radius:9px;margin:2px 0;font-size:12px}.nav a:hover,.nav a.active{background:#28553f;color:#fff}.num{width:21px;height:21px;display:inline-grid;place-items:center;background:#315b46;border-radius:7px;font-size:10px;flex:none}.side-note{font-size:10px;color:#b8cdbf;padding:13px 7px;border-top:1px solid #355346;margin-top:14px}
 .main{min-width:0}.top{background:white;border-bottom:1px solid var(--line);padding:12px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5}.top strong{font-size:17px}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wrap{max-width:1550px;margin:auto;padding:20px}.banner{background:linear-gradient(110deg,#102f24,#1d6848);color:white;padding:23px 25px;border-radius:17px;margin-bottom:15px}.banner h1{font-size:23px;margin:0}.banner p{margin:5px 0;color:#d7e8dd}.pill{display:inline-block;border-radius:20px;padding:4px 10px;font-size:11px;background:#e8f4ed;color:#176b4a}.pill.warn{background:#fff4db;color:#866019}.pill.red{background:#fae9e9;color:#a53d3d}.pill.gray{background:#edf0ee;color:#5d6b62}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat,.panel,.module{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px}.stat small,.muted{color:var(--muted)}.stat b{display:block;font-size:25px;color:var(--green)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.panel{margin-top:12px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:11px}.section-head h2{font-size:18px;margin:0}.section-head p{margin:0;color:var(--muted);font-size:12px}.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.module{scroll-margin-top:85px;min-width:0}.module h3{margin:0 0 3px;font-size:16px}.module p{margin:0 0 10px;color:var(--muted);font-size:12px}.module .meta{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.btn{border:0;border-radius:8px;padding:8px 12px;background:var(--green);color:white;font:inherit;font-size:12px;cursor:pointer}.btn.alt{background:#e8f2ec;color:var(--green)}.btn.dark{background:#243d32}.btn:focus,.nav a:focus{outline:2px solid var(--gold);outline-offset:2px}.table{width:100%;border-collapse:collapse;font-size:12px}.table th,.table td{text-align:right;padding:9px;border-bottom:1px solid #edf1ee}.table th{color:var(--muted)}.control-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.control{border:1px solid var(--line);border-radius:9px;padding:9px;display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px}.switch{accent-color:var(--green);width:17px;height:17px}.field{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.notice{border:1px solid #ead9ae;background:#fffaf0;color:#765b20;padding:11px;border-radius:10px;font-size:12px;margin:12px 0}.alert{border:1px solid #f0d1d1;background:#fff7f7;color:#8e3838;padding:11px;border-radius:10px;font-size:12px}.bar{height:8px;background:#e8eee9;border-radius:20px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:#2b8b61;width:68%}.toast{position:fixed;bottom:18px;left:18px;z-index:20;background:#172f25;color:white;padding:12px 16px;border-radius:10px;display:none;box-shadow:0 6px 22px #0002}.hidden{display:none!important}.foot{color:var(--muted);font-size:11px;text-align:center;padding:20px}
 @media(max-width:1000px){.layout{grid-template-columns:245px 1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:760px){.layout{grid-template-columns:1fr}.side{height:auto;position:relative;padding:12px}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}.brand{padding-bottom:8px}.owner{display:none}.group-title{grid-column:1/-1;margin-top:10px}.side-note{display:none}.top{position:relative;padding:11px}.wrap{padding:11px}.grid,.module-grid{grid-template-columns:1fr}.control-list{grid-template-columns:1fr}}@media(max-width:430px){.nav{grid-template-columns:1fr 1fr}.stats{gap:7px}.stat{padding:11px}.stat b{font-size:21px}.banner h1{font-size:19px}}
+
+.master-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.master-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}
+.master-card h3{margin:0 0 5px;font-size:15px}.master-card p{margin:0 0 10px;color:var(--muted);font-size:12px}
+.service-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #edf1ee;font-size:12px}
+.service-row:last-child{border-bottom:0}.service-row small{display:block;color:var(--muted)}
+.control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.control-field{display:grid;gap:4px;font-size:11px;color:var(--muted)}
+.control-field input,.control-field select{min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:white}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi-mini{background:#f5f8f6;border-radius:10px;padding:10px}.kpi-mini b{display:block;font-size:18px;color:var(--green)}.kpi-mini small{font-size:10px;color:var(--muted)}
+.scope-tag{font-size:10px;padding:3px 7px;border-radius:12px;background:#eef3ef;color:#52645a}
+.master-card .actions{margin-top:12px}
+@media(max-width:1000px){.master-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.master-grid{grid-template-columns:1fr}.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.control-grid{grid-template-columns:1fr}}
 </style></head>
 <body><div class="layout">
 <aside class="side">
@@ -79,6 +94,106 @@
 <section class="module" id="campaigns"><h3>29 · الحملات والعروض</h3><p>الحملات التسويقية، أكواد الخصم، التجارب، شرائح العملاء، قنوات النشر وقياس النتائج.</p><button class="btn alt" onclick="showToast('محرر الحملات في وضع التصميم فقط.')">فتح الحملات</button></section>
 <section class="module" id="audit"><h3>30 · سجل التدقيق والتقارير</h3><p>من فعل ماذا ومتى وعلى أي شركة أو فرع، تغييرات الصلاحيات والتراخيص، التصدير والتقارير الدورية.</p><a href="./commercial-tenant-control-preview.html">مراجعة حدود المستأجرين والصلاحيات ↗</a></section>
 </div>
+
+<section class="panel" id="master-control">
+ <div class="section-head"><div><h2>مركز التحكم الموسّع — إدارة التفاصيل من مكان واحد</h2><p>مفاتيح الخدمات، سياسات التشغيل، حدود الشركات، الموافقات، مراقبة الأداء والمالية.</p></div><span class="pill warn">محاكاة محلية غير متصلة بالخادم</span></div>
+ <div class="kpi-strip">
+  <div class="kpi-mini"><b>30</b><small>عنصرًا في الشريط الجانبي</small></div>
+  <div class="kpi-mini"><b>9</b><small>مجموعات إدارية</small></div>
+  <div class="kpi-mini"><b>12</b><small>مفتاح خدمة قابل للمعاينة</small></div>
+  <div class="kpi-mini"><b>0</b><small>تغييرات إنتاجية منفذة</small></div>
+ </div>
+ <div class="master-grid">
+  <div class="master-card">
+   <h3>مفاتيح تشغيل الخدمات</h3><p>تحكم مستقل في ظهور الخدمات وقبول الطلبات. المفاتيح هنا للعرض فقط ولا توقف خدمة حقيقية.</p>
+   <div class="service-row"><span>الحجوزات التجارية<small>ملاعب · صالونات · عيادات · عقارات · فنادق · قاعات · تأجير</small></span><input class="switch demo-toggle" type="checkbox" checked aria-label="الحجوزات التجارية"></div>
+   <div class="service-row"><span>التوصيل التجاري عند الطلب<small>شراء من متجر · توصيل بين عنوانين · عروض مناديب</small></span><input class="switch demo-toggle" type="checkbox" checked aria-label="التوصيل التجاري"></div>
+   <div class="service-row"><span>المتاجر والمنيو الإلكتروني</span><input class="switch demo-toggle" type="checkbox" checked aria-label="المتاجر والمنيو"></div>
+   <div class="service-row"><span>إدارة المطاعم الداخلية</span><input class="switch demo-toggle" type="checkbox" checked aria-label="المطاعم الداخلية"></div>
+   <div class="service-row"><span>توصيل معارف الداخلي</span><input class="switch demo-toggle" type="checkbox" checked aria-label="التوصيل الداخلي"></div>
+   <div class="service-row"><span>حجوزات معارف الداخلية</span><input class="switch demo-toggle" type="checkbox" checked aria-label="الحجوزات الداخلية"></div>
+   <div class="service-row"><span>الباصات والرحلات</span><input class="switch demo-toggle" type="checkbox" checked aria-label="الباصات"></div>
+   <div class="service-row"><span>الرياضة والكشافون</span><input class="switch demo-toggle" type="checkbox" checked aria-label="الرياضة والكشافون"></div>
+   <div class="service-row"><span>الموزعون والشركات المباشرة</span><input class="switch demo-toggle" type="checkbox" checked aria-label="الشركات والموزعون"></div>
+   <div class="service-row"><span>الدعم والمحادثات</span><input class="switch demo-toggle" type="checkbox" checked aria-label="الدعم"></div>
+   <div class="service-row"><span>الإشعارات والتنبيهات</span><input class="switch demo-toggle" type="checkbox" checked aria-label="الإشعارات"></div>
+   <div class="service-row"><span>التقارير والتحليلات</span><input class="switch demo-toggle" type="checkbox" checked aria-label="التقارير"></div>
+  </div>
+  <div class="master-card">
+   <h3>سياسات التشغيل العامة</h3><p>قيم مركزية مقترحة يمكن تخصيصها لكل شركة أو منتج بعد اعتماد محرك السياسات.</p>
+   <div class="control-grid">
+    <label class="control-field">مهلة عرض المندوب (ثانية)<input type="number" min="10" max="180" value="45"></label>
+    <label class="control-field">مهلة قبول الحجز (دقيقة)<input type="number" min="1" max="1440" value="15"></label>
+    <label class="control-field">نافذة إعادة الإسناد (دقيقة)<input type="number" min="1" max="180" value="5"></label>
+    <label class="control-field">حد إلغاء العميل (دقيقة)<input type="number" min="0" max="1440" value="10"></label>
+    <label class="control-field">نطاق التتبع (متر)<input type="number" min="50" max="10000" value="1000"></label>
+    <label class="control-field">مهلة الرد الأول للدعم (دقيقة)<input type="number" min="1" max="1440" value="10"></label>
+    <label class="control-field">المنطقة الزمنية<select><option>Africa/Cairo</option><option>UTC</option></select></label>
+    <label class="control-field">وضع الإشعارات<select><option>كل القنوات المتاحة</option><option>داخل التطبيق فقط</option><option>البريد فقط</option></select></label>
+   </div>
+   <div class="actions"><button class="btn" onclick="showToast('تمت معاينة القيم فقط؛ لم تُحفظ أي سياسة.')">معاينة حفظ السياسات</button><span class="scope-tag">القيم لا تُطبّق على الشركات</span></div>
+  </div>
+  <div class="master-card">
+   <h3>حدود كل شركة وخطتها</h3><p>التحكم في الاستحقاقات بدل منح صلاحيات عامة غير محدودة.</p>
+   <div class="control-grid">
+    <label class="control-field">الشركات / المستأجر<select><option>اختر شركة بعد ربط البيانات</option></select></label>
+    <label class="control-field">الخطة<select><option>تجريبية</option><option>أساسية</option><option>احترافية</option><option>مؤسسية</option></select></label>
+    <label class="control-field">حد الفروع<input type="number" min="1" value="3"></label>
+    <label class="control-field">حد المستخدمين<input type="number" min="1" value="10"></label>
+    <label class="control-field">حد الطلبات الشهري<input type="number" min="0" value="1000"></label>
+    <label class="control-field">حالة الترخيص<select><option>تجريبي</option><option>نشط</option><option>معلق</option><option>منتهي</option></select></label>
+   </div>
+   <div class="actions"><button class="btn alt" onclick="showToast('لا يوجد مستأجر محدد؛ هذا نموذج إعداد فقط.')">معاينة استحقاقات الشركة</button><a href="./commercial-tenant-control-preview.html">إدارة العضويات والنطاق ↗</a></div>
+  </div>
+  <div class="master-card">
+   <h3>مركز الموافقات والمهام</h3><p>تجميع القرارات التي تحتاج مالك المنصة: تسجيل شركة، موزع، دومين، ترخيص، استثناء مالي أو طلب صلاحية.</p>
+   <div class="service-row"><span>طلبات اعتماد الشركات</span><span class="pill gray">بانتظار ربط البيانات</span></div>
+   <div class="service-row"><span>طلبات اعتماد الموزعين</span><span class="pill gray">بانتظار ربط البيانات</span></div>
+   <div class="service-row"><span>طلبات الدومينات والهوية</span><span class="pill gray">بانتظار ربط البيانات</span></div>
+   <div class="service-row"><span>استثناءات الأسعار والعمولات</span><span class="pill gray">بانتظار ربط البيانات</span></div>
+   <div class="service-row"><span>طلبات صلاحيات الدعم</span><span class="pill gray">بانتظار ربط البيانات</span></div>
+   <div class="service-row"><span>نزاعات وفواتير تحتاج قرارًا</span><span class="pill gray">بانتظار ربط البيانات</span></div>
+   <button class="btn alt" onclick="showToast('قائمة الموافقات غير موصولة بمصدر بيانات حي.')">فتح صندوق الموافقات</button>
+  </div>
+  <div class="master-card">
+   <h3>مراقبة التشغيل ومستويات الخدمة</h3><p>اللوحة الإنتاجية المطلوبة تعرض الحالات الحية بالأولوية والألوان مع مؤقتات واضحة.</p>
+   <div class="service-row"><span>طلبات جديدة</span><span class="pill gray">—</span></div>
+   <div class="service-row"><span>طلبات قرب تجاوز المهلة</span><span class="pill warn">—</span></div>
+   <div class="service-row"><span>طلبات متأخرة / متعثرة</span><span class="pill red">—</span></div>
+   <div class="service-row"><span>حجوزات متعارضة أو ملغاة</span><span class="pill gray">—</span></div>
+   <div class="service-row"><span>مناديب غير متصلين / إعادة إسناد</span><span class="pill gray">—</span></div>
+   <div class="service-row"><span>أعطال التكاملات والإشعارات</span><span class="pill gray">—</span></div>
+   <div class="actions"><a href="#sla">إعدادات SLA والتنبيهات</a><a href="#dispatch">مركز الطلبات والتوزيع</a></div>
+  </div>
+  <div class="master-card">
+   <h3>المالية والتحصيل والتسويات</h3><p>فصل دفاتر معارف الداخلية عن دفاتر كل شركة وموزع، مع سجل غير قابل للمحو.</p>
+   <div class="service-row"><span>فواتير الشركات المباشرة</span><span class="pill gray">—</span></div>
+   <div class="service-row"><span>تحصيلات الموزعين</span><span class="pill gray">—</span></div>
+   <div class="service-row"><span>مستحقات المناديب والمتاجر</span><span class="pill gray">—</span></div>
+   <div class="service-row"><span>عمولات وإيرادات المنتجات</span><span class="pill gray">—</span></div>
+   <div class="service-row"><span>مطابقة وتسويات مالية</span><span class="pill gray">—</span></div>
+   <div class="actions"><a href="#invoices">الفواتير والتحصيل</a><a href="#ledger">دفتر القيود</a></div>
+  </div>
+  <div class="master-card">
+   <h3>حوكمة الأمان والعزل</h3><p>لا تحكم في شركة أخرى عبر معرف يرسله المتصفح. كل عملية يجب أن تتحقق من هوية المنفذ ونطاقه على الخادم.</p>
+   <div class="service-row"><span>فصل بيانات الشركات</span><span class="pill warn">يتطلب اختبار عزل</span></div>
+   <div class="service-row"><span>نطاق الموزع والشركات التابعة</span><span class="pill warn">يتطلب اختبار عزل</span></div>
+   <div class="service-row"><span>نطاق الدعم حسب التذكرة</span><span class="pill warn">يتطلب اختبار عزل</span></div>
+   <div class="service-row"><span>مراجعة دوال SECURITY DEFINER</span><span class="pill warn">مراجعة مطلوبة</span></div>
+   <div class="service-row"><span>سجل تغييرات لا يقبل الحذف</span><span class="pill gray">تصميم مطلوب</span></div>
+   <div class="actions"><a href="#security">مركز الأمان والصلاحيات</a><a href="#audit">سجل التدقيق</a></div>
+  </div>
+  <div class="master-card">
+   <h3>تقارير المالك والتنبيهات</h3><p>تقارير يومية وأسبوعية وشهرية لكل منتج وشركة وموزع ومنطقة، مع مقارنة الفترات.</p>
+   <div class="control-grid">
+    <label class="control-field">الفترة<select><option>اليوم</option><option>آخر 7 أيام</option><option>هذا الشهر</option><option>فترة مخصصة</option></select></label>
+    <label class="control-field">النطاق<select><option>كل معارف التجارية</option><option>شركة محددة</option><option>موزع محدد</option><option>تشغيل معارف الداخلي</option></select></label>
+   </div>
+   <div class="actions"><button class="btn alt" onclick="showToast('لا توجد بيانات حية لإنشاء تقرير بعد.')">إنشاء معاينة تقرير</button><a href="#analytics">التحليلات التفصيلية</a></div>
+  </div>
+ </div>
+</section>
+
 <section class="panel"><div class="section-head"><div><h2>روابط مساحات العمل التجريبية</h2><p>كل رابط يفتح واجهة مستقلة، وليست بيانات تشغيل إنتاجية.</p></div></div><div class="actions"><a class="btn alt" href="./commercial-tenant-control-preview.html">تهيئة الشركات والصلاحيات</a><a class="btn alt" href="./commercial-booking-engine-preview.html">محرك الحجوزات</a><a class="btn alt" href="./commercial-on-demand-delivery-preview.html">سوق التوصيل والطلبات</a></div></section>
 <div class="notice"><b>تنبيه أمني:</b> مراجعة قاعدة البيانات رصدت دوالًا بصلاحيات SECURITY DEFINER قابلة للتنفيذ من أدوار واسعة، منها دوال إدارية. لن نفعّل أزرار التحكم الحقيقية قبل مراجعة صلاحيات كل دالة والتحقق من هوية المالك ونطاق الشركة والفرع.</div>
 <div class="foot">معارف · مركز تحكم مالك المنصة · معاينة تفاعلية فقط · لا تغييرات على Supabase</div>
