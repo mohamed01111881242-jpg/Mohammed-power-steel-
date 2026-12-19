@@ -22,6 +22,16 @@
 .kpi-mini{background:#f5f8f6;border-radius:10px;padding:10px}.kpi-mini b{display:block;font-size:18px;color:var(--green)}.kpi-mini small{font-size:10px;color:var(--muted)}
 .scope-tag{font-size:10px;padding:3px 7px;border-radius:12px;background:#eef3ef;color:#52645a}
 .master-card .actions{margin-top:12px}
+
+.quick-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.quick-tool{min-width:0;text-align:right;border:1px solid var(--line);border-radius:11px;background:#f8fbf9;padding:11px;color:var(--ink);font:inherit;cursor:pointer;transition:.15s}
+.quick-tool:hover{border-color:#8db8a0;background:#eef7f1;transform:translateY(-1px)}
+.quick-tool b,.quick-tool small{display:block}.quick-tool b{font-size:12px}.quick-tool small{font-size:10px;color:var(--muted);margin-top:3px}
+.quick-extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.quick-extra>div{border:1px solid var(--line);border-radius:10px;padding:11px;background:#fff}
+.quick-extra b,.quick-extra small{display:block}.quick-extra small{font-size:11px;color:var(--muted);margin:3px 0 7px}.quick-extra a{font-size:11px;color:var(--green);font-weight:bold}
+@media(max-width:1000px){.quick-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.quick-extra{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.quick-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-extra{grid-template-columns:1fr}}
 @media(max-width:1000px){.master-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.master-grid{grid-template-columns:1fr}.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.control-grid{grid-template-columns:1fr}}
 </style></head>
@@ -63,6 +73,37 @@
 <div><b>طلبات تحتاج تدخل</b><p class="muted">تظهر هنا الطلبات المتأخرة والنزاعات والتنبيهات بعد ربط واجهات البيانات.</p></div>
 <div><b>مراجعة صلاحيات الشركات</b><p class="muted">تدقيق صلاحيات المالك والموزع والشركة والفرع والدعم.</p></div>
 <div><b>مراجعة مالية</b><p class="muted">الفواتير غير المسددة، التحصيلات، العمولات والتسويات.</p></div></div></section>
+
+<section class="panel" id="quick-controls">
+ <div class="section-head"><div><h2>مركز الأوامر السريعة — 16 أداة تحكم</h2><p>اختصارات مباشرة لأهم قرارات المالك؛ كل زر ينقلك إلى مساحة المراجعة المختصة.</p></div><span class="pill">16 اختصارًا إداريًا</span></div>
+ <div class="quick-tools">
+  <button class="quick-tool" onclick="goToSection('onboarding')"><b>01 · اعتماد شركة</b><small>مراجعة الطلب والمستندات والقرار</small></button>
+  <button class="quick-tool" onclick="goToSection('resellers')"><b>02 · اعتماد موزع</b><small>العقد والنطاق وحالة التفويض</small></button>
+  <button class="quick-tool" onclick="goToSection('direct')"><b>03 · إضافة شركة مباشرة</b><small>بدء تهيئة شركة جديدة</small></button>
+  <button class="quick-tool" onclick="goToSection('branches')"><b>04 · إدارة الفروع</b><small>إضافة فرع وربط فريقه</small></button>
+  <button class="quick-tool" onclick="goToSection('delegation')"><b>05 · منح صلاحية</b><small>تفويض محدد بمدة ونطاق</small></button>
+  <button class="quick-tool" onclick="goToSection('catalog')"><b>06 · تفعيل منتج</b><small>اختيار نظام للشركة أو الموزع</small></button>
+  <button class="quick-tool" onclick="goToSection('licenses')"><b>07 · إصدار ترخيص</b><small>المنتج والخطة والاستحقاقات</small></button>
+  <button class="quick-tool" onclick="goToSection('licenses')"><b>08 · تجديد ترخيص</b><small>مراجعة المدة والحالة والحدود</small></button>
+  <button class="quick-tool" onclick="goToSection('licenses')"><b>09 · تعليق / استعادة ترخيص</b><small>مراجعة السبب والأثر قبل القرار</small></button>
+  <button class="quick-tool" onclick="goToSection('subscriptions')"><b>10 · إدارة الباقات</b><small>الأسعار والدورات والإضافات</small></button>
+  <button class="quick-tool" onclick="goToSection('support-staff')"><b>11 · تعيين موظف دعم</b><small>تحديد الشركات والقدرات المسموحة</small></button>
+  <button class="quick-tool" onclick="goToSection('tickets')"><b>12 · موافقة مساندة</b><small>مراجعة موافقة الشركة وطلب الدعم</small></button>
+  <button class="quick-tool" onclick="goToSection('tickets')"><b>13 · تصعيد تذكرة</b><small>رفع الحالة لمسؤول أعلى</small></button>
+  <button class="quick-tool" onclick="goToSection('sla')"><b>14 · مراقبة SLA</b><small>المتأخرات والتنبيهات والتصعيد</small></button>
+  <button class="quick-tool" onclick="goToSection('ledger')"><b>15 · مطابقة مالية</b><small>التحصيل والعمولات والتسويات</small></button>
+  <button class="quick-tool" onclick="goToSection('audit')"><b>16 · مراجعة سجل التدقيق</b><small>من نفّذ الإجراء ومتى وعلى أي نطاق</small></button>
+ </div>
+ <div class="quick-extra">
+  <div><b>مركز الاختبار</b><small>اختبار الواجهات والصلاحيات قبل اعتماد أي إجراء.</small><a href="./commercial-test-center.html">فتح مركز الاختبار ↗</a></div>
+  <div><b>تهيئة الشركة والصلاحيات</b><small>مراجعة الفروع والأعضاء والمنتجات ونطاق الوصول.</small><a href="./commercial-tenant-control-preview.html">فتح التهيئة ↗</a></div>
+  <div><b>مركز دعم المالك</b><small>متابعة التذاكر وطلبات المساندة وتعيين فريق الدعم.</small><a href="./commercial-support.html">فتح مركز الدعم ↗</a></div>
+  <div><b>محرك الحجوزات</b><small>مراجعة تدفق الحجز والموارد والمواعيد.</small><a href="./commercial-booking-engine-preview.html">فتح المحرك ↗</a></div>
+  <div><b>سوق التوصيل</b><small>مراجعة الطلبات وعروض المندوبين والتتبع.</small><a href="./commercial-on-demand-delivery-preview.html">فتح سوق التوصيل ↗</a></div>
+  <div><b>سجل المخاطر</b><small>مراجعة حدود العزل ونتائج تدقيق الصلاحيات.</small><a href="./commercial-tenant-control-preview.html">فتح مراجعة الأمان ↗</a></div>
+ </div>
+ <div class="notice"><b>تنبيه صلاحيات:</b> الاختصارات تنقلك إلى مساحة العمل فقط. لا تنفذ اعتمادًا أو تعليقًا أو تحصيلًا فعليًا من هذه المعاينة؛ كل قرار إنتاجي يحتاج ربطًا بدالة خادمية محمية وتسجيله في سجل التدقيق.</div>
+</section>
 <div class="module-grid">
 <section class="module" id="users"><h3>02 · المستخدمون والحسابات</h3><p>إدارة حسابات العملاء ومقدمي الخدمة والمندوبين والسائقين والموظفين، حالات التفعيل والتعليق والتحقق وسجل الجلسات.</p><div class="meta"><span class="pill gray">بحث وفلاتر</span><span class="pill gray">حالة الحساب</span><span class="pill gray">سجل الدخول</span></div><button class="btn alt" onclick="showToast('مساحة المستخدمين جاهزة للربط بمصدر الحسابات.')">فتح مساحة المستخدمين</button></section>
 <section class="module" id="analytics"><h3>03 · التحليلات ومؤشرات الأداء</h3><p>مقارنة الأداء حسب النشاط والمنطقة والمنتج والموزع والشركة والفترة، مع مؤشرات التحويل والاحتفاظ وجودة الخدمة.</p><button class="btn alt" onclick="showToast('سيتم عرض التحليلات بعد ربط مصادر البيانات.')">فتح التحليلات</button></section>
@@ -199,6 +240,7 @@
 <div class="foot">معارف · مركز تحكم مالك المنصة · معاينة تفاعلية فقط · لا تغييرات على Supabase</div>
 </div></main></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
+function goToSection(id){const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id);}}
 function showToast(message){const t=document.getElementById('toast');t.textContent=message;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',3200)}
 document.querySelectorAll('.demo-toggle').forEach(el=>el.addEventListener('change',()=>showToast('تم تغيير الحالة داخل المعاينة فقط؛ لم يتم حفظ أي إعداد على الخادم.')));
 document.getElementById('navSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#sideNav a').forEach(a=>{a.classList.toggle('hidden',!a.textContent.toLowerCase().includes(q))});document.querySelectorAll('#sideNav .group-title').forEach(g=>{let n=g.nextElementSibling,show=false;while(n&& !n.classList.contains('group-title')){if(n.tagName==='A'&&!n.classList.contains('hidden'))show=true;n=n.nextElementSibling}g.classList.toggle('hidden',!show)})});
