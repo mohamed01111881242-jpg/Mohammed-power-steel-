@@ -588,7 +588,9 @@ with check (
       and r.organization_id::text=(storage.foldername(name))[1]
       and (
         private.has_org_role(r.organization_id,array['owner','admin'])
-        or private.has_commercial_company_permission(r.organization_id,'commercial.requests.prepare')
+        or private.is_platform_admin()
+        or (private.has_commercial_company_permission(r.organization_id,'commercial.requests.prepare')
+          and r.assigned_to=auth.uid())
       )
   )
 );
