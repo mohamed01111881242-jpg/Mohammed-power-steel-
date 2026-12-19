@@ -24,7 +24,8 @@ button.secondary{background:#eaf3ed;color:var(--g)}button:disabled{opacity:.5;cu
 <body><main class="wrap">
 <header class="hero"><div class="row"><div><b>🔎 معارف | بوابة اكتشاف المواهب</b><p>مساحة تقييم مخصصة للكشافين المعتمدين — ملفات بموافقة ولي الأمر فقط.</p></div><a href="./sports-league-management-preview.html" style="color:white">إدارة الدوري ←</a></div></header>
 <div class="notice"><b>تنبيه أمان مهم:</b> هذه معاينة محلية للتجربة فقط وليست نظام دخول أو صلاحيات حقيقيًا. لا تستخدم بيانات أطفال حقيقية هنا. في التشغيل الفعلي يجب التحقق من هوية الكشاف وصلاحياته على الخادم، مع سجل وصول وموافقة موثقة من ولي الأمر.</div>
-<div class="grid">
+<section class="panel" style="margin:12px 0"><h2 style="margin-top:0">دخول الكشاف المعتمد — معاينة</h2><p class="muted">اختر ملف كشاف حالته «معتمد» من لوحة الإدارة. هذه آلية عرض تجريبية وليست تسجيل دخول آمنًا.</p><div class="row"><select id="scoutIdentity" style="max-width:520px"><option value="">اختر كشافًا معتمدًا</option></select><button onclick="activateScout()">دخول البوابة</button><a href="./sports-scout-admin-preview.html">إدارة واعتماد الكشافين ↗</a></div><p id="scoutSession" class="safe">لا يوجد كشاف معتمد نشط.</p></section>
+<div class="grid" id="scoutWorkspace">
  <div class="stat">ملفات مؤهلة حاليًا<b id="candidateCount">0</b><span class="muted">تحت 17 سنة وبموافقة مسجلة</span></div>
  <div class="stat">تقييمات محفوظة<b id="evaluationCount">0</b><span class="muted">داخل المعاينة على هذا المتصفح</span></div>
  <div class="stat">ترشيحات للمتابعة<b id="followCount">0</b><span class="muted">لا تعني قبولًا أو انتقالًا</span></div>
@@ -57,7 +58,15 @@ let selectedId=null;
 const $=id=>document.getElementById(id);
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function label(v){return ({follow_up:'متابعة ومشاهدة إضافية',guardian_trial:'اختبار عبر ولي الأمر والمنظم',development:'برنامج تطوير مهارات',not_now:'غير مناسب حاليًا'})[v]||v;}
+function renderScoutIdentity(){
+ const active=MaarefSportsDemo.activeScout(),approved=MaarefSportsDemo.approvedScouts();
+ $('scoutIdentity').innerHTML='<option value="">اختر كشافًا معتمدًا</option>'+approved.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' — '+esc(x.organization)+'</option>').join('');
+ if(active){$('scoutIdentity').value=active.id;$('scoutSession').textContent='تم تفعيل المعاينة باسم: '+active.name+' — '+active.organization;$('scoutWorkspace').classList.remove('hidden')}else{$('scoutSession').textContent='لا يوجد كشاف معتمد نشط. قدّم طلبًا من لوحة الإدارة وانتظر الاعتماد.';$('scoutWorkspace').classList.add('hidden')}
+}
+function activateScout(){const id=$('scoutIdentity').value;if(!id)return alert('اختر كشافًا معتمدًا أولًا.');const r=MaarefSportsDemo.setActiveScout(id);if(!r.ok)return alert(r.message);renderScoutIdentity();renderCandidates()}
+function requestTrial(id){const scout=MaarefSportsDemo.activeScout();if(!scout)return alert('يجب الدخول بكشاف معتمد.');const r=MaarefSportsDemo.createTrialRequest(id,scout.id);if(!r.ok)return alert(r.message);alert('تم إرسال طلب الاختبار إلى مسار ولي الأمر والمنظم. لا يوجد تواصل مباشر مع اللاعب القاصر.');renderCandidates()}
 function renderCandidates(){
+ const active=MaarefSportsDemo.activeScout();if(!active){renderScoutIdentity();return}
  const all=MaarefSportsDemo.scoutCandidates(),q=$('search').value.trim().toLowerCase(),pos=$('position').value;
  const list=all.filter(a=>(!pos||a.position===pos)&&(!q||(a.name+' '+a.experience+' '+a.position).toLowerCase().includes(q)));
  $('candidateCount').textContent=all.length;
@@ -83,5 +92,5 @@ function renderRecords(){
  $('records').innerHTML=rows.length?rows.map(r=>{const a=MaarefSportsDemo.scoutCandidates().find(x=>x.id===r.applicationId);return '<div class="candidate" style="margin:8px 0"><div class="row"><b>'+(a?esc(a.name):'ملف لم يعد متاحًا')+'</b><span class="tag">التقييم '+esc(r.score)+'/5</span></div><p>'+esc(label(r.recommendation))+'</p><p class="muted">'+esc(r.scoutLabel)+' · '+new Date(r.createdAt).toLocaleString('ar-EG')+'</p><p>'+esc(r.strengths)+'</p><p>'+esc(r.technicalNotes)+'</p></div>';}).join(''):'<p class="muted">لا توجد تقييمات بعد.</p>';
 }
 window.addEventListener('maaref-sports-demo-change',renderCandidates);
-renderCandidates();
+renderScoutIdentity();renderCandidates();
 </script></body></html>
