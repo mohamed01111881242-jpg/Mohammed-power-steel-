@@ -19,11 +19,6 @@ create table if not exists public.platform_staff_commercial_grants (
     'commercial.requests.read',
     'commercial.requests.prepare',
     'commercial.requests.approve',
-    'commercial.restaurants.create',
-    'commercial.restaurants.update',
-    'commercial.menu.manage',
-    'commercial.delivery_areas.manage',
-    'commercial.staff.invite'
   ]::text[])
 );
 create index if not exists platform_staff_commercial_grants_scope_idx
