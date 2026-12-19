@@ -190,7 +190,8 @@ begin
   select * into v_license from commercial.tenant_licenses where id = p_license_id for update;
   if not found then raise exception 'license not found' using errcode = '22023'; end if;
   select * into v_tenant from commercial.business_tenants where id = v_license.tenant_id;
-  if v_tenant.source_type <> case when v_license.reseller_id is null then 'direct' else 'reseller' end
+  if (v_tenant.source_type = 'direct' and v_license.reseller_id is not null)
+     or (v_tenant.source_type = 'reseller' and v_license.reseller_id is null)
      or v_tenant.reseller_id is distinct from v_license.reseller_id then
     raise exception 'tenant and license reseller attribution do not match' using errcode = '22023';
   end if;
