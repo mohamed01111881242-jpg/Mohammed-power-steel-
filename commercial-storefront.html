@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#202124"><meta name="description" content="بوابة العميل الخاصة بالشركة">
+<title>متجر الشركة | معارف التجارية</title>
+<style>
+:root{--tenant-primary:#202124;--tenant-secondary:#F5B400;--bg:#f5f6f7;--ink:#202124;--line:#e3e5e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 Tahoma,Arial,sans-serif}
+header{background:var(--tenant-primary);color:#fff;padding:18px 16px;border-bottom:5px solid var(--tenant-secondary)}
+.wrap{width:min(1080px,calc(100% - 28px));margin:auto}.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:900}
+#tenantLogo{width:58px;height:58px;object-fit:contain;background:#fff;border-radius:12px;padding:4px}
+main{padding:24px 0}.hero,.section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}
+h1{margin:0 0 8px;font-size:24px}.muted{color:#667085;font-size:13px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}a.action{background:var(--tenant-primary);color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:800}
+a.secondary{background:var(--tenant-secondary);color:#202124}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.tile{border:1px solid var(--line);border-radius:12px;padding:14px}
+footer{text-align:center;color:#667085;padding:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="wrap brand"><img id="tenantLogo" alt="شعار الشركة" hidden><span id="tenantName">متجر الشركة</span></div></header>
+<main class="wrap">
+<section class="hero"><h1 id="tenantTitle">خدمات الشركة وطلباتها</h1><p>واجهة مستقلة لعملاء الشركة. يتم تحميل الاسم والشعار والألوان فقط بعد التحقق من الدومين وربطه بالشركة.</p><p id="brandStatus" class="muted" role="status">جارٍ التحقق من هوية الدومين…</p><div class="actions"><a id="tenantWebsite" class="action secondary" href="#" target="_blank" rel="noopener noreferrer" hidden>موقع الشركة</a></div></section>
+<section class="section"><h2>الخدمات والمنتجات</h2><div class="grid"><article class="tile"><strong>استعراض الخدمات</strong><p class="muted">سيتم ربط كتالوج الخدمات المرخصة للشركة في المرحلة التالية.</p></article><article class="tile"><strong>طلب خدمة</strong><p class="muted">سيتم تفعيل نموذج الطلب بعد استكمال وحدات التشغيل والصلاحيات.</p></article><article class="tile"><strong>متابعة الطلبات</strong><p class="muted">مساحة العميل لمتابعة الطلبات والتواصل مع الدعم.</p></article></div></section>
+</main><footer>بوابة مستقلة للشركة ضمن منصة معارف التجارية</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./commercial-storefront-branding.js"></script>
+</body></html>
