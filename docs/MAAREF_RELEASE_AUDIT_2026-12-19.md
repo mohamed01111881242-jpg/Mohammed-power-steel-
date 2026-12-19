@@ -71,3 +71,11 @@ No migrations were applied to production. No PR was merged. No production Pages,
 ### Verification boundary
 - The duplicate-submitted-offer migration was re-read: it aborts if existing duplicate submitted rows are found, creates a partial unique index for `status = 'submitted'`, and retains rejected/withdrawn history.
 - No migrations were applied to Supabase production. No PR was merged, no Pages/DNS setting changed, and no live end-to-end browser test was performed.
+
+
+### Customer-side partial-failure guard (source-level only)
+- Added a pre-insert validation requiring a selected restaurant and at least one cart item before creating a food-order service request.
+- Moved the customer request-list refresh until after the handoff/route persistence steps complete, avoiding an early success-like refresh before handoff persistence.
+- Updated the success message to tell the customer not to resubmit if the status refresh is delayed.
+- Commit: `fcc978e3b96b0b732fe773260548a4191ae967d7`.
+- This reduces avoidable partial requests and misleading UI feedback, but it does not make the multi-step write atomic and does not delay the database's existing insert-trigger notification. The server-side transaction/RPC remains required.
