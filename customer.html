@@ -1569,7 +1569,7 @@ async function handleCustomerRequestSubmit(e){
   const requestDetails=($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim();
   if(kind==='food_order'){
    const submissionFingerprint=JSON.stringify({
-    customerOrgId:orgId,restaurantId:restaurantCartRestaurantId,details:requestDetails,city:$('#requestCity').value.trim(),
+    customerUserId:activeUser.id,customerOrgId:orgId,restaurantId:restaurantCartRestaurantId,details:requestDetails,city:$('#requestCity').value.trim(),
     items:restaurantCart.map(x=>({itemId:x.itemId,variantName:x.variantName||'السعر الأساسي',quantity:x.quantity,addons:x.addons||[]})),
     contactName:$('#deliveryContactName').value.trim(),contactPhone:$('#deliveryContactPhone').value.trim(),
     address:$('#deliveryDropoffAddress').value.trim(),latitude:$('#deliveryLatitude').value.trim(),
