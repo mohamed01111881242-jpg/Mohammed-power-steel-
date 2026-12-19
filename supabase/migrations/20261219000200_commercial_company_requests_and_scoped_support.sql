@@ -299,8 +299,17 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
-  if not private.is_platform_admin() and not public.admin_check_platform_permission('support.read') then
-    raise exception 'Support read permission required' using errcode='42501';
+  if not private.is_platform_admin() and not exists (
+    select 1 from public.platform_admin_staff s
+    join public.platform_staff_commercial_grants g on g.staff_user_id=s.user_id
+    where s.user_id=auth.uid() and s.is_active and g.is_active
+      and g.valid_from<=now() and (g.valid_until is null or g.valid_until>now())
+      and (p_organization_id is null or g.organization_id=p_organization_id)
+      and g.permissions && array[
+        'commercial.requests.read','commercial.requests.prepare','commercial.requests.approve'
+      ]::text[]
+  ) then
+    raise exception 'No scoped commercial request access' using errcode='42501';
   end if;
   return query
   select r.id,r.organization_id,o.name,r.requester_user_id,coalesce(p.full_name,''),r.request_type,
