@@ -73,7 +73,7 @@ function renderCandidates(){
  const records=MaarefSportsDemo.scoutingRecords();
  $('evaluationCount').textContent=records.length;
  $('followCount').textContent=records.filter(r=>r.recommendation!=='not_now').length;
- $('candidateList').innerHTML=list.length?list.map(a=>'<article class="candidate"><div class="row"><span class="tag">موافقة ولي الأمر مسجلة</span><span class="tag gold">'+esc(a.ageBand)+'</span></div><h3>'+esc(a.name)+'</h3><p><b>المركز:</b> '+esc(a.position)+'</p><p><b>الخبرة:</b> '+esc(a.experience)+'</p><p class="muted">'+esc(a.teamName)+' · '+esc(a.league)+'</p><button onclick="openEvaluation(\''+a.id+'\')">فتح التقييم الفني</button> <button class="secondary" onclick="requestTrial(\'\'+a.id+'\')">طلب اختبار عبر ولي الأمر</button></article>').join(''):'<div class="empty" style="grid-column:1/-1">لا توجد ملفات مؤهلة للعرض حاليًا. لن يظهر أي لاعب قاصر دون موافقة ولي الأمر المسجلة.</div>';
+ $('candidateList').innerHTML=list.length?list.map(a=>'<article class="candidate"><div class="row"><span class="tag">موافقة ولي الأمر مسجلة</span><span class="tag gold">'+esc(a.ageBand)+'</span></div><h3>'+esc(a.name)+'</h3><p><b>المركز:</b> '+esc(a.position)+'</p><p><b>الخبرة:</b> '+esc(a.experience)+'</p><p class="muted">'+esc(a.teamName)+' · '+esc(a.league)+'</p><button onclick="openEvaluation(\''+a.id+'\')">فتح التقييم الفني</button> <button class="secondary" onclick="requestTrial(\''+a.id+'\')">طلب اختبار عبر ولي الأمر</button></article>').join(''):'<div class="empty" style="grid-column:1/-1">لا توجد ملفات مؤهلة للعرض حاليًا. لن يظهر أي لاعب قاصر دون موافقة ولي الأمر المسجلة.</div>';
  renderRecords();
 }
 function openEvaluation(id){
