@@ -31,7 +31,9 @@
     },
     ageBand(dateOfBirth){const age=this.calculateAge(dateOfBirth);return age===null?'غير محدد':age<17?'تحت 17 سنة':'17 سنة فأكثر';},
     scoutCandidates(){
-      return read().applications.filter(a=>this.calculateAge(a.dateOfBirth)!==null&&this.calculateAge(a.dateOfBirth)<17&&a.scoutingConsent===true).map(a=>({
+      const s=read(),active=(s.scoutApplications||[]).find(x=>x.id===s.activeScoutId&&x.status==='approved');
+      if(!active)return [];
+      return s.applications.filter(a=>this.calculateAge(a.dateOfBirth)!==null&&this.calculateAge(a.dateOfBirth)<17&&a.scoutingConsent===true).map(a=>({
         id:a.id,name:a.name,ageBand:this.ageBand(a.dateOfBirth),position:a.position,
         experience:a.experience||'لم يحدد',teamName:(team(read(),a.teamId)||{}).name||'غير مرتبط بفريق',
         league:(team(read(),a.teamId)||{}).league||'غير محدد',applicationStatus:a.status
