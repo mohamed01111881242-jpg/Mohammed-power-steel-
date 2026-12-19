@@ -1,6 +1,9 @@
 name: Deploy isolated Maaref commercial support preview
 
 on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
   workflow_dispatch:
 
 permissions:
