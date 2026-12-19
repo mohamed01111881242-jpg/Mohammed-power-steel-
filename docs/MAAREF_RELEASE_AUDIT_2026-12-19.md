@@ -49,3 +49,25 @@ Static review of the current `main` branch and selected candidate branches. No p
 
 ## Safety
 No migrations were applied to production. No PR was merged. No production Pages, domain, DNS, or Supabase settings were changed. The release branch remains a clean copy of `main` until reviewed fixes are ready.
+
+
+## Follow-up review — 2026-12-19
+
+### Confirmed customer food-order RPC argument mismatch (fixed on this branch)
+- The customer page called `save_food_order_handoff` without `p_restaurant_organization_id`.
+- The deployed-in-repository function signature in `20261216170000_save_restaurant_food_order_handoff.sql` requires that argument and validates that the selected provider is the restaurant targeted by the request.
+- Updated `customer.html` to pass `restaurantCartRestaurantId` as `p_restaurant_organization_id` (commit `7a6c0ed9ac2646f4427a7a43c8f91a73a9108aa5`). This is a source-level correction only; it has not been browser-tested or deployed.
+
+### Remaining food-order integrity issue
+- Food order creation still uses separate client requests: insert `service_requests`, insert `restaurant_order_items`, then call `save_food_order_handoff`.
+- A failure between these steps can leave a partially-created request. The existing targeted-restaurant notification trigger fires on the initial `service_requests` insert, before items and handoff are saved.
+- Do not claim atomic order creation. A reviewed server-side transaction/RPC is still needed; it must validate menu ownership/prices, selected restaurant, customer identity, item quantities/options, handoff fields, and notification timing. No database change was made for this yet.
+
+### Recurring bus commute integration status
+- The repository contains additive schema/RPC foundations for recurring commute lines, schedules, occurrences, and driver allocation responses (`20261216153000`, `20261216154500`, `20261216160000`, and related migrations).
+- The current `bus.html` page still reads and operates the legacy `bus_trips` / `bus_bookings` flow and does not call the `bus_commute_*` RPCs. Therefore recurring scheduled commuting is not yet connected end-to-end to customer/driver UI.
+- The recurring commute foundation requires an active line; the line creation RPC creates it as `pending`. Activation, passenger request/grouping, allocation orchestration, scheduled occurrence display, and complete customer/driver UI must be verified before this can be called launch-ready. Do not remove this feature from scope, but keep it marked incomplete.
+
+### Verification boundary
+- The duplicate-submitted-offer migration was re-read: it aborts if existing duplicate submitted rows are found, creates a partial unique index for `status = 'submitted'`, and retains rejected/withdrawn history.
+- No migrations were applied to Supabase production. No PR was merged, no Pages/DNS setting changed, and no live end-to-end browser test was performed.
