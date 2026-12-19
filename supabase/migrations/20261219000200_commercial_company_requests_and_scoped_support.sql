@@ -261,6 +261,9 @@ begin
 
   insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,new_status,note)
   values(v_request_id,auth.uid(),'request_submitted','submitted','تم إرسال الطلب إلى فريق معارف');
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'commercial_company_request_submitted','commercial_company_request',v_request_id,
+    jsonb_build_object('organization_id',p_organization_id,'request_type',p_request_type,'priority',p_priority));
   for v_staff in
     select distinct g.staff_user_id
     from public.platform_staff_commercial_grants g
@@ -543,6 +546,10 @@ begin
   returning id into v_id;
   insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,event_data)
   values(p_request_id,auth.uid(),'attachment_added',jsonb_build_object('file_name',p_file_name,'size_bytes',p_size_bytes));
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'commercial_company_request_attachment_added','commercial_company_request',p_request_id,
+    jsonb_build_object('organization_id',v_request.organization_id,'attachment_id',v_id,
+      'file_name',p_file_name,'content_type',p_content_type,'size_bytes',p_size_bytes));
   return v_id;
 end;
 $$;
@@ -725,6 +732,10 @@ begin
   insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,event_data)
   values(v_request.id,auth.uid(),'message_sent',
     jsonb_build_object('message_id',v_message_id,'sender_role',v_role,'is_internal',coalesce(p_is_internal,false)));
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'commercial_company_request_message_sent','commercial_company_request',v_request.id,
+    jsonb_build_object('organization_id',v_request.organization_id,'message_id',v_message_id,
+      'sender_role',v_role,'is_internal',coalesce(p_is_internal,false)));
 
   if v_role in ('agent','supervisor') and not coalesce(p_is_internal,false) then
     perform private.queue_maaref_notification(v_request.requester_user_id,
