@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><title>طلبات الشركات | معارف</title>
+<style>
+:root{--g:#176b4a;--d:#123b2c;--bg:#f3f7f4;--line:#dce8df;--ink:#193328;--muted:#6b7b72}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}
+header{background:var(--d);color:#fff;padding:15px 18px}header .wrap,main{width:min(1120px,calc(100% - 26px));margin:auto}
+header a{color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:10px;padding:6px 11px;font-size:12px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+main{padding:18px 0}.hero,.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0}
+.hero{background:linear-gradient(120deg,#123b2c,#247653);color:#fff}.hero h1{margin:0 0 4px}.hero p{margin:0;color:#dcece2}
+label{display:block;font-size:12px;font-weight:800;margin:7px 0 4px}
+input,select,textarea,button{font:inherit}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
+textarea{min-height:100px;resize:vertical}button{border:0;border-radius:10px;padding:10px 14px;background:var(--g);color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.5}
+.soft{background:#eaf3ed;color:var(--g)}.danger{background:#fff0ee;color:#a33227}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.full{grid-column:1/-1}
+.status{padding:10px;border-radius:10px;background:#edf5ef;color:#24583d;margin:9px 0}.status.error{background:#fff0ee;color:#a33227}
+.muted{color:var(--muted);font-size:12px}.cards{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:13px;padding:13px;background:#fff}
+.itemhead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.pill{border-radius:30px;padding:3px 9px;background:#edf5ef;color:#24583d;font-size:11px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.hidden{display:none!important}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.checks label{font-weight:500;background:#f7faf8;border:1px solid var(--line);border-radius:9px;padding:7px}
+@media(max-width:650px){main{padding:10px 0}.grid,.checks{grid-template-columns:1fr}.full{grid-column:auto}.hero,.panel{padding:13px}}
+</style></head>
+<body>
+<header><div class="wrap head"><div><strong>معارف | طلبات الشركات</strong><div class="muted" style="color:#cfe1d5">خدمات الإضافة والتطوير والدعم للشركات</div></div><a href="./workspaces.html">مساحات العمل</a></div></header>
+<main>
+<section class="hero"><h1>طلبات شركتك من معارف</h1><p>اطلب إضافة مطعم أو فرع أو خدمة أو ميزة، تابع التنفيذ، وارفق الملفات وتواصل مع فريق معارف.</p></section>
+<div id="authStatus" class="status">جارٍ التحقق من الحساب...</div>
+<section id="companyArea" class="panel hidden">
+<h2>إرسال طلب جديد</h2>
+<div class="grid">
+<div class="full"><label for="companySelect">الشركة</label><select id="companySelect"></select></div>
+<div><label for="requestType">نوع الطلب</label><select id="requestType">
+<option value="add_restaurant">إضافة مطعم</option><option value="add_branch">إضافة فرع</option><option value="add_service">إضافة خدمة</option><option value="add_feature">إضافة ميزة جديدة</option><option value="change">تعديل أو تخصيص</option><option value="technical_issue">بلاغ عطل فني</option>
+</select></div>
+<div><label for="priority">الأولوية</label><select id="priority"><option value="normal">عادية</option><option value="high">عالية</option><option value="low">منخفضة</option></select></div>
+<div class="full"><label for="subject">عنوان الطلب</label><input id="subject" maxlength="160" placeholder="مثال: إضافة مطعم النور إلى هاستي فود" required></div>
+<div class="full"><label for="details">التفاصيل المطلوبة</label><textarea id="details" maxlength="4000" placeholder="اكتب البيانات والموقع وما الذي تريد من معارف تنفيذه..." required></textarea></div>
+<div class="full"><label for="files">مرفقات (PDF أو صور أو ملف نصي، حتى 10 ميجابايت للملف)</label><input id="files" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"></div>
+<div class="full"><button id="submitRequest">إرسال الطلب إلى معارف</button></div>
+</div><div id="companyNotice" class="status hidden" aria-live="polite"></div>
+</section>
+<section id="myRequestsArea" class="panel hidden"><div class="itemhead"><h2>طلباتي السابقة</h2><button class="soft" id="refreshMine">تحديث</button></div><div id="myRequests" class="cards"></div><div id="requestDetail" class="hidden"></div></section>
+<section id="supportArea" class="panel hidden"><div class="itemhead"><div><h2>طلبات الشركات المسندة للدعم</h2><p class="muted">تظهر فقط الشركات التي منحك مالك معارف صلاحية الوصول إليها.</p></div><button class="soft" id="refreshQueue">تحديث الطابور</button></div><div class="grid"><div><label for="queueStatus">تصفية الحالة</label><select id="queueStatus"><option value="">كل الحالات</option><option value="submitted">جديدة</option><option value="approved">موافق عليها</option><option value="in_progress">قيد التنفيذ</option><option value="waiting_company">بانتظار الشركة</option><option value="ready_for_review">بانتظار المراجعة</option><option value="approved_for_activation">تم اعتماد التفعيل</option><option value="rejected">مرفوضة</option></select></div></div><div id="supportQueue" class="cards"></div></section>
+<section id="grantArea" class="panel hidden">
+<h2>تفويض موظفي الدعم على الشركات</h2><p class="muted">مالك معارف فقط. التفويض مرتبط بشركة محددة، ولا يمنح وصولًا لباقي الشركات.</p>
+<div class="grid">
+<div><label for="grantStaff">موظف الدعم</label><select id="grantStaff"></select></div>
+<div><label for="grantCompany">الشركة</label><select id="grantCompany"></select></div>
+<div><label for="grantExpiry">تاريخ انتهاء التفويض (اختياري)</label><input id="grantExpiry" type="datetime-local"></div>
+<div class="full"><label>الصلاحيات</label><div class="checks" id="grantPermissions">
+<label><input type="checkbox" value="commercial.company.read"> قراءة ملف الشركة</label>
+<label><input type="checkbox" value="commercial.requests.read"> قراءة الطلبات</label>
+<label><input type="checkbox" value="commercial.requests.prepare"> تجهيز الطلبات وتحديثها</label>
+<label><input type="checkbox" value="commercial.requests.approve"> اعتماد التفعيل أو الرفض</label>
+<label><input type="checkbox" value="commercial.restaurants.create"> إضافة مطاعم</label>
+<label><input type="checkbox" value="commercial.restaurants.update"> تعديل بيانات المطاعم</label>
+<label><input type="checkbox" value="commercial.menu.manage"> إدارة قوائم الطعام</label>
+<label><input type="checkbox" value="commercial.delivery_areas.manage"> إعداد مناطق التوصيل</label>
+<label><input type="checkbox" value="commercial.staff.invite"> دعوة موظفي الشركة</label>
+</div></div>
+<div class="full"><button id="saveGrant">حفظ التفويض</button></div>
+</div><div id="grantNotice" class="status hidden"></div><div id="grantList" class="cards"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./commercial-requests.js?v=1"></script>
+</body></html>
