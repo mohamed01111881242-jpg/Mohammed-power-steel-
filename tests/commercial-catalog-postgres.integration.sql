@@ -1,0 +1,151 @@
+-- Free isolated PostgreSQL integration checks for the commercial tenant/catalog migrations.
+-- This test database is ephemeral and is not connected to Supabase production.
+set role authenticated;
+
+do $test$
+declare
+  v_reseller uuid;
+  v_company uuid;
+  v_member uuid;
+  v_category uuid;
+  v_product uuid;
+  v_feature uuid;
+  v_addon uuid;
+  v_catalog jsonb;
+  v_denied boolean;
+  v_checks jsonb := jsonb_build_object(
+    'end_to_end_tests',true,
+    'tenant_isolation_tests',true,
+    'role_permission_tests',true,
+    'server_side_validation',true,
+    'audit_coverage',true,
+    'backup_retention_review',true,
+    'privacy_legal_review',true,
+    'device_notification_map_tests',true,
+    'cancellation_collection_rules',true,
+    'owner_release_approval',true
+  );
+begin
+  -- Non-owner must not create tenants.
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',true);
+  perform set_config('test.platform_admin','false',true);
+  v_denied := false;
+  begin
+    perform public.commercial_admin_create_tenant(
+      'blocked-tenant','Blocked tenant','direct_company',
+      '00000000-0000-0000-0000-000000000002'
+    );
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'FAIL: non-owner created a commercial tenant'; end if;
+
+  -- Platform owner creates reseller and direct-company tenants.
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+  perform set_config('test.platform_admin','true',true);
+  v_reseller := public.commercial_admin_create_tenant(
+    'qa-reseller','QA Reseller','reseller',
+    '00000000-0000-0000-0000-000000000002'
+  );
+  v_company := public.commercial_admin_create_tenant(
+    'qa-company','QA Company','direct_company',
+    '00000000-0000-0000-0000-000000000002'
+  );
+
+  -- Owner controls collection method and reseller commission.
+  perform public.commercial_admin_assign_reseller(v_reseller,v_company,'reseller_collects',500);
+
+  -- Company owner may invite a scoped support agent, but cannot appoint company_admin.
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+  perform set_config('test.platform_admin','false',true);
+  v_member := public.commercial_admin_add_existing_member(
+    v_company,'00000000-0000-0000-0000-000000000003','support_agent'
+  );
+  v_denied := false;
+  begin
+    perform public.commercial_admin_update_member_role(v_company,v_member,'company_admin');
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'FAIL: company owner appointed company_admin'; end if;
+
+  -- Another account cannot accept the invitation; the invited account can.
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',true);
+  v_denied := false;
+  begin
+    perform public.commercial_accept_tenant_invitation(v_company,v_member);
+  exception when others then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'FAIL: a different account accepted the invitation'; end if;
+
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003',true);
+  perform public.commercial_accept_tenant_invitation(v_company,v_member);
+  if not exists (
+    select 1 from public.commercial_tenant_memberships
+    where id=v_member and tenant_id=v_company
+      and user_id='00000000-0000-0000-0000-000000000003'
+      and membership_status='active'
+  ) then raise exception 'FAIL: invited user membership did not activate'; end if;
+
+  -- Catalog is readable only through the owner RPC, not direct table grants.
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+  perform set_config('test.platform_admin','true',true);
+  v_catalog := public.commercial_owner_get_catalog();
+  if jsonb_array_length(v_catalog->'categories') <> 10 then
+    raise exception 'FAIL: expected 10 seeded product categories';
+  end if;
+  if jsonb_array_length(v_catalog->'products') <> 10 then
+    raise exception 'FAIL: expected 10 seeded product families';
+  end if;
+  if jsonb_array_length(v_catalog->'addons') <> 10 then
+    raise exception 'FAIL: expected 10 seeded add-ons';
+  end if;
+  if exists(select 1 from public.commercial_products where lifecycle_status='available') then
+    raise exception 'FAIL: seed marked a product available without release approval';
+  end if;
+
+  v_category := public.commercial_owner_save_category(
+    null,'qa_category','تصنيف اختبار','اختبار آلي',true,999
+  );
+  v_product := public.commercial_owner_save_product(
+    null,v_category,'qa_product','منتج اختبار','وصف مختصر','وصف تفصيلي',
+    'in_development',true,true,false,999
+  );
+  v_feature := public.commercial_owner_save_feature(
+    null,v_product,'qa.feature','ميزة اختبار','ميزة تجريبية',true,true,1
+  );
+  v_addon := public.commercial_owner_save_addon(
+    null,'qa_addon','إضافة اختبار','إضافة تجريبية','planned'
+  );
+  perform public.commercial_owner_link_addon(v_product,v_addon,true,true);
+
+  -- A complete review may release a product; changing its feature revokes that release.
+  perform public.commercial_owner_approve_product_release(v_product,v_checks,'Automated isolated test');
+  if not exists(select 1 from public.commercial_products
+    where id=v_product and lifecycle_status='available'
+      and release_approved_at is not null and release_approved_by is not null) then
+    raise exception 'FAIL: approved product did not become available';
+  end if;
+  perform public.commercial_owner_save_feature(
+    v_feature,v_product,'qa.feature','ميزة اختبار محدثة','تعديل يوجب إعادة المراجعة',true,true,1
+  );
+  if not exists(select 1 from public.commercial_products
+    where id=v_product and lifecycle_status='in_development'
+      and release_approved_at is null and release_approved_by is null) then
+    raise exception 'FAIL: feature edit did not revoke prior release approval';
+  end if;
+
+  -- Verify client roles have no direct read access to catalog tables.
+  if has_table_privilege('authenticated','public.commercial_products','SELECT') then
+    raise exception 'FAIL: authenticated role has direct catalog table read privilege';
+  end if;
+  if not exists(select 1 from pg_class where oid='public.commercial_products'::regclass and relrowsecurity) then
+    raise exception 'FAIL: product table RLS is not enabled';
+  end if;
+
+  raise notice 'PASS: tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
+end
+$test$;
+
+reset role;
