@@ -4,7 +4,7 @@ const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const types={add_restaurant:'إضافة مطعم',add_branch:'إضافة فرع',add_service:'إضافة خدمة',add_feature:'إضافة ميزة',change:'تعديل أو تخصيص',technical_issue:'عطل فني'};
 const statuses={submitted:'جديد - بانتظار المراجعة',approved:'تمت الموافقة',in_progress:'قيد التنفيذ',waiting_company:'بانتظار معلومات من الشركة',ready_for_review:'جاهز لمراجعة الإدارة',approved_for_activation:'تم اعتماد التفعيل',rejected:'مرفوض',cancelled:'ملغي'};
-let user=null,companies=[],owner=false,staff=false,activeRequest=null,activeOrganizationId=null;
+let user=null,companies=[],owner=false,staff=false,activeRequest=null,activeOrganizationId=null,companyGrants=[];
 function notice(id,message,error=false){const e=$(id);e.textContent=message;e.classList.remove('hidden','error');if(error)e.classList.add('error');}
 function hide(id){$(id).classList.add('hidden');}
 async function init(){
@@ -91,11 +91,16 @@ async function showDetail(id,orgId){
 }
 function renderQueue(rows){
  $('supportQueue').innerHTML=(rows||[]).map(r=>{
+  const assigned=r.assigned_to===user.id,hasAssignee=!!r.assigned_to;
   const options=[];
-  if(r.can_prepare)options.push('<option value="approved">موافقة وبدء التجهيز</option><option value="in_progress">قيد التنفيذ</option><option value="waiting_company">بانتظار الشركة</option><option value="ready_for_review">إرسال للإدارة للمراجعة</option>');
+  if(owner||(r.can_prepare&&assigned))options.push('<option value="approved">موافقة وبدء التجهيز</option><option value="in_progress">قيد التنفيذ</option><option value="waiting_company">بانتظار الشركة</option><option value="ready_for_review">إرسال للإدارة للمراجعة</option>');
   if(r.can_approve)options.push('<option value="approved_for_activation">اعتماد التفعيل النهائي</option><option value="rejected">رفض الطلب</option>');
-  const controls=options.length?'<div class="grid"><div><label>تحديث الحالة</label><select data-next="'+esc(r.request_id)+'">'+options.join('')+'</select></div><div><label>ملاحظة للطلب</label><input data-note="'+esc(r.request_id)+'" maxlength="1000" placeholder="اكتب ما تم أو المطلوب"></div></div><div class="actions"><button data-update="'+esc(r.request_id)+'">حفظ التحديث</button></div>':'<p class="muted">صلاحية قراءة فقط — لا يمكنك تغيير حالة هذا الطلب.</p>';
-  return '<article class="item"><div class="itemhead"><strong>'+esc(r.organization_name)+' · '+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+esc(r.requester_name||'')+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">آخر ملاحظة: '+esc(r.review_note)+'</p>':'')+controls+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'" data-org="'+esc(r.organization_id)+'">السجل والمرفقات</button></div></article>';
+  const controls=options.length?'<div class="grid"><div><label>تحديث الحالة</label><select data-next="'+esc(r.request_id)+'">'+options.join('')+'</select></div><div><label>ملاحظة للطلب</label><input data-note="'+esc(r.request_id)+'" maxlength="1000" placeholder="اكتب ما تم أو المطلوب"></div></div><div class="actions"><button data-update="'+esc(r.request_id)+'">حفظ التحديث</button></div>':'<p class="muted">'+(r.can_prepare&&!hasAssignee?'الطلب لم يستلمه أحد بعد. استلمه قبل التنفيذ.':hasAssignee&&!assigned&&!owner?'الطلب مسند إلى موظف آخر.':'صلاحية قراءة فقط.')+'</p>';
+  const claim=r.can_prepare&&!hasAssignee&&!owner?'<div class="actions"><button data-claim="'+esc(r.request_id)+'">استلام الطلب لنفسي</button></div>':'';
+  const grantOptions=companyGrants.filter(g=>g.organization_id===r.organization_id&&g.is_active&&g.staff_user_id!==user.id&&(g.permissions.includes('commercial.requests.prepare')||g.permissions.includes('commercial.requests.approve')));
+  const assign=owner?'<div class="grid"><div><label>إسناد لموظف مفوض</label><select data-assign="'+esc(r.request_id)+'"><option value="">إلغاء الإسناد</option>'+grantOptions.map(g=>'<option value="'+esc(g.staff_user_id)+'">'+esc(g.staff_name||g.staff_email)+'</option>').join('')+'</select></div><div><label>سبب الإسناد</label><input data-assign-note="'+esc(r.request_id)+'" maxlength="500" placeholder="اختياري"></div></div><div class="actions"><button class="soft" data-assign-save="'+esc(r.request_id)+'">حفظ الإسناد</button></div>':'';
+  const assigneeText=hasAssignee?(assigned?' · مسند إليك':' · مسند لموظف آخر'):' · غير مسند';
+  return '<article class="item"><div class="itemhead"><strong>'+esc(r.organization_name)+' · '+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+esc(r.requester_name||'')+' · '+new Date(r.created_at).toLocaleString('ar-EG')+assigneeText+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">آخر ملاحظة: '+esc(r.review_note)+'</p>':'')+claim+controls+assign+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'" data-org="'+esc(r.organization_id)+'">السجل والمرفقات</button></div></article>';
  }).join('')||'<div class="item muted">لا توجد طلبات في نطاق التفويض الحالي.</div>';
 }
 async function loadQueue(){
@@ -122,6 +127,7 @@ async function loadGrantOptions(){
 async function loadGrants(){
  const {data,error}=await db.rpc('commercial_owner_list_company_support_grants',{p_organization_id:null});
  if(error){$('grantList').textContent=error.message;return;}
+ companyGrants=data||[];
  $('grantList').innerHTML=(data||[]).map(g=>'<article class="item"><strong>'+esc(g.staff_name||g.staff_email)+' · '+esc(g.organization_name)+'</strong><p class="muted">'+esc(g.permissions.join('، '))+'</p><p class="muted">'+(g.is_active?'تفويض نشط':'تفويض موقوف')+' · '+(g.valid_until?'ينتهي '+new Date(g.valid_until).toLocaleString('ar-EG'):'دون تاريخ انتهاء')+'</p><div class="actions"><button class="danger" data-revoke-grant="'+esc(g.staff_user_id)+'" data-org="'+esc(g.organization_id)+'">إلغاء التفويض فورًا</button></div></article>').join('')||'<div class="item muted">لا توجد تفويضات حتى الآن.</div>';
 }
 async function saveGrant(){
@@ -138,6 +144,18 @@ async function saveGrant(){
 document.addEventListener('click',async e=>{
  const detail=e.target.closest('[data-detail]');if(detail){showDetail(detail.dataset.detail,detail.dataset.org);return;}
  const update=e.target.closest('[data-update]');if(update){await updateRequest(update.dataset.update);return;}
+ const claim=e.target.closest('[data-claim]');if(claim){
+  claim.disabled=true;const result=await db.rpc('commercial_support_claim_company_request',{p_request_id:claim.dataset.claim});
+  if(result.error){alert('تعذر استلام الطلب: '+result.error.message);claim.disabled=false;return;}
+  await loadQueue();return;
+ }
+ const assign=e.target.closest('[data-assign-save]');if(assign){
+  const target=$('supportQueue').querySelector('[data-assign="'+assign.dataset.assignSave+'"]').value||null;
+  const reason=$('supportQueue').querySelector('[data-assign-note="'+assign.dataset.assignSave+'"]').value||null;
+  const result=await db.rpc('commercial_owner_assign_company_request',{p_request_id:assign.dataset.assignSave,p_staff_user_id:target,p_reason:reason});
+  if(result.error){alert('تعذر حفظ الإسناد: '+result.error.message);return;}
+  await loadQueue();return;
+ }
  const addFiles=e.target.closest('[data-add-files]');if(addFiles){
   const files=$('detailFiles').files;
   if(!files.length){alert('اختر ملفًا واحدًا على الأقل.');return;}
