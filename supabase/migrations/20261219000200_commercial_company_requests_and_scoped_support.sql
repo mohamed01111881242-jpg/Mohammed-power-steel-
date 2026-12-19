@@ -86,11 +86,24 @@ create table if not exists public.commercial_company_request_attachments (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.commercial_company_request_messages (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.commercial_company_requests(id) on delete restrict,
+  sender_user_id uuid not null references auth.users(id) on delete restrict,
+  sender_role text not null check (sender_role in ('requester','agent','supervisor')),
+  body text not null check (char_length(trim(body)) between 1 and 4000),
+  is_internal boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists commercial_company_request_messages_idx
+  on public.commercial_company_request_messages(request_id,created_at);
+
 alter table public.commercial_company_requests enable row level security;
 alter table public.commercial_company_request_events enable row level security;
 alter table public.commercial_company_request_attachments enable row level security;
+alter table public.commercial_company_request_messages enable row level security;
 revoke all on public.commercial_company_requests, public.commercial_company_request_events,
-  public.commercial_company_request_attachments from anon, authenticated;
+  public.commercial_company_request_attachments, public.commercial_company_request_messages from anon, authenticated;
 drop policy if exists commercial_company_requests_no_direct_access on public.commercial_company_requests;
 create policy commercial_company_requests_no_direct_access on public.commercial_company_requests
   for all to authenticated using (false) with check (false);
@@ -99,6 +112,9 @@ create policy commercial_company_request_events_no_direct_access on public.comme
   for all to authenticated using (false) with check (false);
 drop policy if exists commercial_company_request_attachments_no_direct_access on public.commercial_company_request_attachments;
 create policy commercial_company_request_attachments_no_direct_access on public.commercial_company_request_attachments
+  for all to authenticated using (false) with check (false);
+drop policy if exists commercial_company_request_messages_no_direct_access on public.commercial_company_request_messages;
+create policy commercial_company_request_messages_no_direct_access on public.commercial_company_request_messages
   for all to authenticated using (false) with check (false);
 
 create or replace function private.has_commercial_company_permission(
@@ -272,7 +288,7 @@ grant execute on function public.commercial_create_company_request(uuid,text,tex
 create or replace function public.commercial_list_my_company_requests(p_organization_id uuid)
 returns table(
   request_id uuid,organization_id uuid,organization_name text,request_type text,
-  subject text,details text,status text,priority text,support_case_id uuid,
+  subject text,details text,status text,priority text,
   assigned_to uuid,review_note text,created_at timestamptz,updated_at timestamptz,completed_at timestamptz
 )
 language plpgsql stable security definer set search_path = ''
@@ -283,7 +299,7 @@ begin
   end if;
   return query
   select r.id,r.organization_id,o.name,r.request_type,r.subject,r.details,r.status,r.priority,
-    r.support_case_id,r.assigned_to,r.review_note,r.created_at,r.updated_at,r.completed_at
+    r.assigned_to,r.review_note,r.created_at,r.updated_at,r.completed_at
   from public.commercial_company_requests r
   join public.organizations o on o.id=r.organization_id
   where r.organization_id=p_organization_id
