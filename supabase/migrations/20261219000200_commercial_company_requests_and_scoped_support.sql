@@ -358,7 +358,7 @@ grant execute on function public.commercial_support_list_company_requests(text,u
 create or replace function public.commercial_support_claim_company_request(p_request_id uuid)
 returns boolean
 language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_request public.commercial_company_requests%rowtype;
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
@@ -383,7 +383,7 @@ begin
     jsonb_build_object('organization_id',v_request.organization_id));
   return true;
 end;
-$;
+$$;
 revoke all on function public.commercial_support_claim_company_request(uuid) from public,anon;
 grant execute on function public.commercial_support_claim_company_request(uuid) to authenticated;
 
@@ -391,7 +391,7 @@ create or replace function public.commercial_owner_assign_company_request(
   p_request_id uuid,p_staff_user_id uuid,p_reason text default null
 ) returns boolean
 language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_request public.commercial_company_requests%rowtype;v_old uuid;
 begin
   if auth.uid() is null or not private.is_platform_admin() then
@@ -423,7 +423,7 @@ begin
   end if;
   return true;
 end;
-$;
+$$;
 revoke all on function public.commercial_owner_assign_company_request(uuid,uuid,text) from public,anon;
 grant execute on function public.commercial_owner_assign_company_request(uuid,uuid,text) to authenticated;
 
