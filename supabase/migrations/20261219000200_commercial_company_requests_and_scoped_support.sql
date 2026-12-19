@@ -126,6 +126,7 @@ as $$
   );
 $$;
 revoke all on function private.has_commercial_company_permission(uuid,text) from public, anon, authenticated;
+grant execute on function private.has_commercial_company_permission(uuid,text) to authenticated;
 
 create or replace function public.commercial_owner_set_company_support_grant(
   p_staff_user_id uuid,
