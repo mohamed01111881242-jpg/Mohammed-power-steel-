@@ -147,5 +147,3 @@ begin
   raise notice 'PASS: tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
 end
 $test$;
-
-reset role;
