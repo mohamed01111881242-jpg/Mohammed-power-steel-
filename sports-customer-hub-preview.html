@@ -17,7 +17,7 @@ function sendPlayerJoin(){
  const age=MaarefSportsDemo.calculateAge(dob);
  if(age===null||age<0)return alert('تاريخ الميلاد غير صحيح');
  const minor=age<17,guardianName=document.getElementById('guardianName').value.trim(),guardianContact=document.getElementById('guardianContact').value.trim(),consent=document.getElementById('scoutingConsent').checked;
- if(minor&&(!guardianName||!guardianContact||!consent))return alert('لإتاحة فرصة الكشافات لمن هم دون 17 سنة، يلزم إدخال بيانات ولي الأمر وموافقته على إتاحة الملف للكشافين المعتمدين.');
+ if(minor&&consent&&(!guardianName||!guardianContact))return alert('عند اختيار مسار الكشافين، اكتب اسم ولي الأمر ووسيلة تواصله. ويمكنك تقديم طلب الدوري دون تفعيل هذا المسار.');
  MaarefSportsDemo.createApplication({name:n,dateOfBirth:dob,guardianName:minor?guardianName:'',guardianContact:minor?guardianContact:'',scoutingConsent:minor&&consent,position:document.getElementById('playerPosition').value,experience:document.getElementById('playerBio').value.trim(),message:document.getElementById('playerBio').value.trim(),contact});
  document.getElementById('playerModal').classList.add('hidden');
  alert('تم حفظ طلبك في المعاينة المشتركة. افتح «طلباتي» لمتابعة حالته.');
