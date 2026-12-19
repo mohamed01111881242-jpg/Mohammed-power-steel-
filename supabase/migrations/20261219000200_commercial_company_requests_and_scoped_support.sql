@@ -157,8 +157,7 @@ declare
   v_permissions text[] := coalesce(p_permissions, '{}'::text[]);
   v_allowed constant text[] := array[
     'commercial.company.read','commercial.requests.read','commercial.requests.prepare',
-    'commercial.requests.approve','commercial.restaurants.create','commercial.restaurants.update',
-    'commercial.menu.manage','commercial.delivery_areas.manage','commercial.staff.invite'
+    'commercial.requests.approve'
   ]::text[];
   v_before jsonb;
 begin
