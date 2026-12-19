@@ -13,6 +13,9 @@ on:
       - "supabase/migrations/20261219000700_commercial_tenant_invitation_acceptance.sql"
       - "supabase/migrations/20261219000800_commercial_product_catalog_admin.sql"
       - "supabase/migrations/20261219000900_commercial_product_catalog_seed_and_read.sql"
+      - "supabase/migrations/20261219001000_commercial_tenant_identity_domains.sql"
+      - "supabase/functions/verify-commercial-domain/index.ts"
+      - "commercial-identity.js"
       - "commercial-catalog.js"
   pull_request:
     branches:
@@ -22,6 +25,7 @@ on:
       - "tests/commercial-catalog-postgres.integration.sql"
       - "supabase/migrations/20261219000*.sql"
       - "commercial-catalog.js"
+      - "commercial-identity.js"
 
 permissions:
   contents: read
@@ -53,6 +57,7 @@ jobs:
 
       - name: Check catalog JavaScript syntax
         run: node --check commercial-catalog.js
+          node --check commercial-identity.js
 
       - name: Install PostgreSQL client
         run: |
@@ -64,6 +69,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE anon NOLOGIN;
           CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
           CREATE SCHEMA auth;
           CREATE SCHEMA private;
           CREATE TABLE auth.users (
@@ -76,6 +82,12 @@ jobs:
           AS $$
             SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
           $$;
+          CREATE OR REPLACE FUNCTION auth.role()
+          RETURNS text LANGUAGE sql STABLE AS $
+            SELECT coalesce(current_setting('request.jwt.claim.role', true), 'authenticated')
+          $;
+          CREATE SCHEMA IF NOT EXISTS extensions;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
           CREATE OR REPLACE FUNCTION private.is_platform_admin()
           RETURNS boolean
           LANGUAGE sql STABLE
@@ -98,7 +110,8 @@ jobs:
             20261219000600_commercial_tenant_membership_admin.sql \
             20261219000700_commercial_tenant_invitation_acceptance.sql \
             20261219000800_commercial_product_catalog_admin.sql \
-            20261219000900_commercial_product_catalog_seed_and_read.sql
+            20261219000900_commercial_product_catalog_seed_and_read.sql \
+            20261219001000_commercial_tenant_identity_domains.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"
