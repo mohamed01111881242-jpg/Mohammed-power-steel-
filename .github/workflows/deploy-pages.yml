@@ -48,6 +48,8 @@ jobs:
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' preview-source/ _site/preview/
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' ./ _site/
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' commercial-source/ _site/preview-commercial/
+          # Keep an unapproved custom-domain CNAME out of the Pages artifact.
+          rm -f _site/CNAME
           cat > _site/customer-preview.html <<'HTML'
           <!doctype html>
           <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./preview/customer.html"><title>معاينة واجهة العميل - معارف</title></head><body><p>جاري فتح معاينة معارف… <a href="./preview/customer.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p></body></html>
@@ -82,5 +84,6 @@ jobs:
           echo "[Bus preview](${PAGE_URL}preview/bus.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Commercial catalog](${PAGE_URL}preview-commercial/commercial-catalog.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Interactive commercial demo](${PAGE_URL}preview-commercial/commercial-demo.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[GitHub Pages project URL fallback](https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/preview-commercial/commercial-demo.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Company identity and domain](${PAGE_URL}preview-commercial/commercial-identity.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Commercial customer storefront](${PAGE_URL}preview-commercial/commercial-storefront.html)" >> "$GITHUB_STEP_SUMMARY"
