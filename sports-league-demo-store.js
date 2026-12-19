@@ -30,6 +30,25 @@
       if(!dateOfBirth)return null;const d=new Date(dateOfBirth+'T00:00:00');if(Number.isNaN(d.getTime())||d>asOf)return null;let age=asOf.getFullYear()-d.getFullYear();const m=asOf.getMonth()-d.getMonth();if(m<0||(m===0&&asOf.getDate()<d.getDate()))age--;return age;
     },
     ageBand(dateOfBirth){const age=this.calculateAge(dateOfBirth);return age===null?'غير محدد':age<17?'تحت 17 سنة':'17 سنة فأكثر';},
+    scoutCandidates(){
+      return read().applications.filter(a=>this.calculateAge(a.dateOfBirth)!==null&&this.calculateAge(a.dateOfBirth)<17&&a.scoutingConsent===true).map(a=>({
+        id:a.id,name:a.name,ageBand:this.ageBand(a.dateOfBirth),position:a.position,
+        experience:a.experience||'لم يحدد',teamName:(team(read(),a.teamId)||{}).name||'غير مرتبط بفريق',
+        league:(team(read(),a.teamId)||{}).league||'غير محدد',applicationStatus:a.status
+      }));
+    },
+    scoutingRecords(){return read().scoutingRecords||[];},
+    saveScoutingEvaluation(id,data){
+      const s=read(),a=s.applications.find(x=>x.id===id);
+      if(!a||this.calculateAge(a.dateOfBirth)===null||this.calculateAge(a.dateOfBirth)>=17||a.scoutingConsent!==true)return {ok:false,message:'هذا الملف غير مؤهل للعرض على الكشافين أو تم سحب الموافقة.'};
+      s.scoutingRecords=s.scoutingRecords||[];
+      const record={id:'scout-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),applicationId:id,scoutLabel:String(data.scoutLabel||'كشاف تجريبي').slice(0,80),score:Math.max(1,Math.min(5,Number(data.score)||1)),strengths:String(data.strengths||'').slice(0,1200),technicalNotes:String(data.technicalNotes||'').slice(0,1600),recommendation:data.recommendation||'follow_up',createdAt:new Date().toISOString()};
+      s.scoutingRecords.unshift(record);write(s);return {ok:true,record};
+    },
+    withdrawScoutingConsent(id){
+      const s=read(),a=s.applications.find(x=>x.id===id);if(!a)return {ok:false,message:'الطلب غير موجود.'};
+      a.scoutingConsent=false;a.scoutingConsentWithdrawnAt=new Date().toISOString();write(s);return {ok:true};
+    },
     createApplication(data){
       const s=read();const a={id:'app-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:data.name,dateOfBirth:data.dateOfBirth||'',guardianName:data.guardianName||'',guardianContact:data.guardianContact||'',scoutingConsent:!!data.scoutingConsent,position:data.position,experience:data.experience||'لم يحدد',message:data.message||'',contact:data.contact||'',status:'new',teamId:'falcons',createdAt:new Date().toISOString()};
       s.applications.unshift(a);write(s);return a;
