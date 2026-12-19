@@ -583,7 +583,7 @@ begin
     select m.id,m.sender_user_id,m.sender_role,m.body,m.is_internal,m.created_at
     from public.support_case_messages m
     where m.case_id=v_request.support_case_id
-      and (not m.is_internal or (v_support_access and not v_company_member))
+      and (not m.is_internal or ((private.is_platform_admin() or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare') or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.approve')) and not v_company_member))
     order by m.created_at;
 end;
 $$;
