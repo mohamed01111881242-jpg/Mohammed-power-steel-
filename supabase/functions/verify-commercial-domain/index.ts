@@ -44,13 +44,6 @@ Deno.serve(async (req) => {
     if (!dnsResponse.ok) return Response.json({ error: "DNS resolver unavailable; try again later" }, { status: 502, headers: cors });
     const dns = await dnsResponse.json();
     const answers: string[] = (dns.Answer || []).filter((a: any) => a.type === 16).map((a: any) => String(a.data || "").replace(/^"|"$/g, "").replace(/" "/g, ""));
-    const match = answers.some((value) => {
-      const bytes = new TextEncoder().encode(value);
-      return crypto.subtle.digest("SHA-256", bytes).then(async (hash) => {
-        const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-        return hex === domain.verification_token_hash;
-      });
-    });
     const verified = await Promise.all(answers.map(async (value) => {
       const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
       const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
