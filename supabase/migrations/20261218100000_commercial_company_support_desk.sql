@@ -173,7 +173,7 @@ $$;
 
 create or replace function public.commercial_support_my_cases()
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_result jsonb;
 begin
  if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
@@ -192,11 +192,11 @@ begin
   or exists(select 1 from commercial.resellers x where x.id=c.reseller_id and x.owner_user_id=auth.uid());
  return v_result;
 end;
-$;
+$$;
 
 create or replace function public.commercial_support_pending_assist()
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_result jsonb;
 begin
  if auth.uid() is null then raise exception 'authentication required' using errcode='42501'; end if;
@@ -212,7 +212,7 @@ begin
   and exists(select 1 from commercial.tenant_memberships m where m.tenant_id=s.tenant_id and m.user_id=auth.uid() and m.membership_status='active' and m.member_role in ('owner','admin'));
  return v_result;
 end;
-$;
+$$;
 
 create or replace function public.commercial_support_dashboard()
 returns jsonb language plpgsql security definer set search_path=''
@@ -242,7 +242,7 @@ $$;
 
 create or replace function public.commercial_support_list_staff(p_case_id uuid)
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_case commercial.support_cases%rowtype;v_result jsonb;
 begin
  if not private.commercial_support_can_access_case(p_case_id) and not private.is_platform_admin() then
@@ -259,7 +259,7 @@ begin
   or (s.scope_type='reseller' and v_case.target_type='reseller' and s.scope_id=v_case.reseller_id));
  return v_result;
 end;
-$;
+$$;
 revoke all on function public.commercial_support_list_staff(uuid) from public,anon,authenticated;
 grant execute on function public.commercial_support_list_staff(uuid) to authenticated;
 
