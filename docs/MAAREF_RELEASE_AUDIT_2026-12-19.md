@@ -79,3 +79,14 @@ No migrations were applied to production. No PR was merged. No production Pages,
 - Updated the success message to tell the customer not to resubmit if the status refresh is delayed.
 - Commit: `fcc978e3b96b0b732fe773260548a4191ae967d7`.
 - This reduces avoidable partial requests and misleading UI feedback, but it does not make the multi-step write atomic and does not delay the database's existing insert-trigger notification. The server-side transaction/RPC remains required.
+
+
+## Commercial company request portal — branch-only implementation
+- Added `commercial-requests.html` and `commercial-requests.js` with company request submission, request history, scoped support queue, request claiming, owner assignment, internal/public conversation messages, private attachments, and owner grant management.
+- Added migration `20261219000200_commercial_company_requests_and_scoped_support.sql` defining organization-scoped grants, company request/event/message/attachment records, RPC authorization, assignment, approval, notifications, audit records, and private Storage policies.
+- Added the entry point to `workspaces.html` and the unified app navigation.
+- The JavaScript file passed a V8 syntax parse check. The HTML entry points and navigation links were verified in the branch source.
+- This implementation currently targets existing Maaref organizations where `account_type = 'company'`. It is not yet the separate white-label SaaS tenant/reseller workflow.
+- Live Supabase schema inspection found no `commercial_*` tenant/reseller tables or `commercial_owner_*` RPCs. The existing `qafla.tenants` tables belong to the separate Qafla product and are not reused.
+- The active grant UI is limited to company-request read, preparation, and approval. Restaurant/branch creation, menu editing, delivery-area management, and company staff invitation are not active until their actual tenant-aware mutation RPCs and isolation tests exist.
+- No production migration was applied. No browser/E2E test, live Storage upload test, or permission test was run. The migration remains unverified against the live schema and must not be applied until the repository/live migration drift is reconciled and an isolated test database is available.
