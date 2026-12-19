@@ -27,11 +27,12 @@
 <button data-view="city">🏙️ خدمات المدينة</button>
 <button data-view="qafla">📈 قَفلة</button>
 <button data-view="support">📋 طلباتي</button>
+<button data-view="company">🏢 طلبات الشركة</button>
 </nav></header>
 <div class="hint">اختار القسم المناسب من الشريط. كل مساحة لها أدواتها، مع الاحتفاظ بجلسة الدخول المشتركة على الصفحات المتصلة.</div>
 <main class="main"><div class="framebox"><iframe id="serviceFrame" title="خدمات معارف" src="./customer.html" allow="geolocation; camera"></iframe></div><div class="foot">© معارف — خدمات المدينة في تطبيق واحد</div></main>
 <script>
-const routes={customer:"./customer.html",provider:"./provider.html",courier:"./courier.html",bus:"./bus.html",city:"./obour.html",qafla:"./qafla.html",support:"./customer.html#customerInsights"};
+const routes={customer:"./customer.html",provider:"./provider.html",courier:"./courier.html",bus:"./bus.html",city:"./obour.html",qafla:"./qafla.html",support:"./customer.html#customerInsights",company:"./commercial-requests.html"};
 const frame=document.getElementById("serviceFrame");
 document.querySelectorAll("[data-view]").forEach(button=>button.addEventListener("click",()=>{
  const view=button.dataset.view;frame.src=routes[view]||routes.customer;
