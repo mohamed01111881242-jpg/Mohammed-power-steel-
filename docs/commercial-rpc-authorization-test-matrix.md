@@ -207,3 +207,37 @@ This is not yet a behavioral tenant-isolation test. The project has no Supabase 
 ### Immediate safe next step
 
 Create or provision a dedicated Supabase development branch (or separate test project) and synthetic accounts/tenants A and B there, then execute the identity matrix. Creating a branch may incur cost and is not done without explicit cost approval. Do not create synthetic identities or tenant fixtures in production.
+
+
+## 10. Behavioral checks actually executed (2026-12-20)
+
+These checks were run against the connected Supabase project using short SQL transactions with `SET LOCAL ROLE` and simulated JWT claims. They did not create test accounts or change persistent data. The notification-send test was deliberately invalid for an anonymous user and failed at the authorization guard before its insert logic.
+
+| Test | Simulated role / claims | Observed result | Assessment |
+|---|---|---|---|
+| `admin_list_notification_batches()` | anon, empty claims | Raised Arabic authorization exception | Pass: fail-closed |
+| `admin_search_notification_recipients('ab')` | anon, empty claims | Raised Arabic authorization exception | Pass: fail-closed |
+| `admin_send_platform_notification(...)` | anon, empty claims | Raised Arabic authorization exception before write path | Pass: fail-closed |
+| `admin_list_notification_batches()` | authenticated, synthetic ordinary-user UUID/email | Raised Arabic authorization exception | Pass: fail-closed |
+| `admin_search_notification_recipients('ab')` | authenticated, synthetic ordinary-user UUID/email | Raised Arabic authorization exception | Pass: fail-closed |
+| `admin_send_platform_notification(...)` | authenticated, synthetic ordinary-user UUID/email | Raised Arabic authorization exception before write path | Pass: fail-closed |
+| `commercial_public_tenant_storefront('maaref-security-test-slug-not-real', null)` | anon | Returned NULL; no tenant data | Pass for unknown slug |
+| Direct SELECT on `commercial.business_tenants` | anon | Permission denied for schema `commercial` | Pass: direct schema access blocked |
+| Direct SELECT on `commercial.business_tenants` | authenticated synthetic ordinary user | Permission denied for schema `commercial` | Pass: direct schema access blocked |
+
+### Interpretation and limits
+
+- The three notification RPCs reject both anonymous and ordinary authenticated contexts in these direct database role simulations.
+- The public storefront returns no data for a deliberately nonexistent slug. This does not yet prove the projection for a real published tenant is limited to approved fields.
+- Catalog inspection shows all 26 commercial tables have RLS enabled, zero attached RLS policies, and no effective direct SELECT privilege for anon or authenticated. Direct access is therefore blocked at schema/table privilege level in this configuration; commercial access is intended to flow through controlled RPCs.
+- These tests used SQL role/JWT-claim simulation, not real HTTP requests through PostgREST with independently issued user JWTs. They are useful behavioral checks but are not a complete end-to-end identity test.
+- No Tenant A/B test identities or records exist from this pass. No owner, tenant-owner, branch-member, reseller, or support identity was simulated.
+- No production writes, grants, RLS changes, or migrations were made.
+
+## 11. Remaining work
+
+1. Execute the same tests through PostgREST using actual anon and ordinary-user JWTs.
+2. Obtain safe test identities for platform owner, Tenant A owner/member, Tenant B owner, reseller, and scoped support; use a disposable Supabase branch or isolated test project.
+3. Test tenant dashboards with cross-tenant and branch-swapped IDs.
+4. Inspect API-exposed schemas and all RPCs callable by authenticated users, prioritizing functions that accept tenant/resource UUIDs.
+5. Do not change grants or permission semantics until the identity matrix and callers are confirmed and the user separately approves remediation.
