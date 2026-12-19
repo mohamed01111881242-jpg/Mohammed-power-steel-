@@ -15,8 +15,11 @@ on:
       - "supabase/migrations/20261219000900_commercial_product_catalog_seed_and_read.sql"
       - "supabase/migrations/20261219001000_commercial_tenant_identity_domains.sql"
       - "supabase/migrations/20261219001100_commercial_logo_storage.sql"
+      - "supabase/migrations/20261219001200_commercial_public_branding_resolver.sql"
+      - "commercial-storefront-branding.js"
       - "supabase/functions/verify-commercial-domain/index.ts"
       - "commercial-identity.js"
+      - "commercial-storefront-branding.js"
       - "commercial-catalog.js"
   pull_request:
     branches:
@@ -61,6 +64,7 @@ jobs:
         run: |
           node --check commercial-catalog.js
           node --check commercial-identity.js
+          node --check commercial-storefront-branding.js
 
       - name: Install PostgreSQL client
         run: |
@@ -119,7 +123,8 @@ jobs:
             20261219000800_commercial_product_catalog_admin.sql \
             20261219000900_commercial_product_catalog_seed_and_read.sql \
             20261219001000_commercial_tenant_identity_domains.sql \
-            20261219001100_commercial_logo_storage.sql
+            20261219001100_commercial_logo_storage.sql \\
+            20261219001200_commercial_public_branding_resolver.sql
           do
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"
@@ -161,3 +166,21 @@ jobs:
             \$\$;
           "
 
+
+      - name: Verify public branding resolver is safely exposed
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
+            DO \$\$
+            BEGIN
+              IF NOT has_function_privilege('anon','public.commercial_public_branding_by_hostname(text)','EXECUTE') THEN
+                RAISE EXCEPTION 'Anonymous role is missing public branding resolver access';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.commercial_public_branding_by_hostname(text)','EXECUTE') THEN
+                RAISE EXCEPTION 'Authenticated role is missing public branding resolver access';
+              END IF;
+              IF has_function_privilege('public','public.commercial_public_branding_by_hostname(text)','EXECUTE') THEN
+                RAISE EXCEPTION 'PUBLIC role unexpectedly has resolver access';
+              END IF;
+            END
+            \$\$;
+          "
