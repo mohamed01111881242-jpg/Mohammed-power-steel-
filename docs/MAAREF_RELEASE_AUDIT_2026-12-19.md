@@ -125,3 +125,10 @@ No migrations were applied to production. No PR was merged. No production Pages,
 - The connected production migration history currently ends at 20261217034452; none of the recurring-commute migrations are applied there.
 - bus.html contains no bus_commute_* calls. The current customer/driver interface remains on the legacy bus_trips / bus_bookings flow.
 - The commute foundation is not yet operational end-to-end: line activation/admin controls, driver discovery of matching group requests, occurrence-to-live-trip linkage, and customer/driver UI wiring still need to be designed and tested. Keep this feature in scope, but do not advertise recurring scheduled commutes as available.
+
+
+## Commercial on-demand delivery product — approved scope recorded
+- Owner approved a standalone, white-label on-demand delivery and open-request marketplace inspired by the broad service model of apps such as Mrsool, without copying its brand or protected assets.
+- Added `docs/COMMERCIAL_ON_DEMAND_DELIVERY_PRODUCT_SPEC.md` on the isolated release branch. It defines customer, courier, merchant, company admin, support, platform owner and reseller surfaces; open-ended shopping, restaurant orders, point-to-point parcels, courier offers, tracking, scheduling, group orders, proof of handoff, subscriptions, transparent pricing, dispute handling, tenant isolation, and release acceptance gates.
+- Product is intended for direct-company and reseller rental and possible standalone sale. Per-company branding/domain and tenant-scoped data are required. Cash/direct collection is supported initially; online payments remain a later optional phase.
+- This commit is requirements/documentation only. No app pages, runtime services, tenant schema, migrations, Supabase changes, production deployment, domain/DNS changes, or merge to `main` were performed. The product must remain separate from Maaref core and must not delay the current Maaref restaurant/delivery/bus launch.
