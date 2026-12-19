@@ -117,3 +117,57 @@ Plans, prices, trial periods, reseller eligibility, limits, and feature grants r
 - Each template displays only its relevant fields and rules.
 - Maaref internal operations remain unaffected.
 - No production migration, deployment, or merge to main occurs without separate approval.
+
+
+## Sports team formation and open-play join module
+
+The sports template includes an optional community feature called "العب مع فريق". It lets a customer discover an existing pitch booking that has vacant player places and request or instantly confirm a place in one of its teams. This is a booking submodule, not a separate product.
+
+### Match and team model
+
+- A sports session references one tenant, branch, pitch/resource, date, start time, end time, duration, booking status, price/currency, and organizer.
+- A session has a configurable team format (for example 5-a-side, 6-a-side, 7-a-side) and a configurable number of teams. Each team has a target roster size, captain/organizer, roster, vacancies, and join policy.
+- Public listing shows: venue and area, date, start time, duration, number of teams, players per team, current roster count per team, vacancies per team and total, price per player or team, and join policy.
+- Customer filters include area/branch, day/date, start-time range, duration, format, skill level (optional), gender/mixed policy (only where lawful and explicitly configured), price, and open places.
+- A customer selects a specific team and submits a join request. The UI must clearly distinguish "انضمام فوري" from "بانتظار موافقة قائد الفريق".
+- Captains/organizers can approve or reject requests, remove a player subject to policy, close recruitment, and optionally invite replacements. Every change is audited.
+- When a team reaches its configured capacity, further joins are blocked transactionally. If a member leaves or is removed, a vacancy can reopen according to the cancellation cutoff.
+- A booking can have multiple consecutive hours or a custom duration. The displayed end time is calculated from the selected start and duration in the branch timezone.
+- Support per-player contribution, full-team payment offline status, and optional deposit later; no payment gateway or automatic charge is assumed.
+- Private sessions are invite-only and never appear in public discovery. Public sessions expose only approved display names/avatars and team counts, never phone numbers or private profile data.
+- Session visibility, player matching, age restrictions, and safety/reporting rules must be configurable and reviewed before production launch.
+
+### Suggested entitlements
+
+- `booking.sports.open_teams.enabled`
+- `booking.sports.teams_per_session.max`
+- `booking.sports.players_per_team.max`
+- `booking.sports.open_join.enabled`
+- `booking.sports.captain_approval.enabled`
+- `booking.sports.instant_join.enabled`
+- `booking.sports.public_discovery.enabled`
+- `booking.sports.sessions_per_month.max`
+- `booking.sports.player_contribution.enabled`
+
+### Required data and transaction safeguards
+
+Proposed logical records: sports_sessions, sports_teams, sports_team_memberships, sports_join_requests, and sports_session_audit_events. These are design names only; no schema is created by this specification.
+
+Joining must be an atomic server-side operation that checks the tenant license, session visibility and status, start-time cutoff, membership eligibility, duplicate membership, team capacity, and any pending request before inserting. Two users competing for the last place must not both be accepted. Captain approval must repeat capacity and eligibility checks inside the same transaction. Team rosters and vacancies must be computed from authoritative records, not browser-provided counts.
+
+### Acceptance scenarios
+
+1. A 5v5 session shows two teams, each with its own player count and remaining places.
+2. A 7v7 session with 5 players in one team shows exactly 2 vacant places in that team.
+3. A customer can filter by area, date and duration and see only matching public sessions.
+4. Instant-join sessions confirm a place only if capacity remains at commit time.
+5. Approval-based sessions create a pending request; the place is not counted as occupied until approved (unless a separately configured temporary hold is implemented).
+6. When the last place is taken, every other join attempt is rejected safely and the public card refreshes its vacancy count.
+7. Private sessions are not discoverable to non-invited users.
+8. No customer sees another player's phone number or private details.
+9. Multi-hour sessions display correct start/end times and pricing.
+10. All join, approve, reject, cancel and roster changes are tenant-scoped and auditable.
+
+### Demo status
+
+A static browser preview is available at `sports-team-open-play-preview.html`. It uses fictional sample sessions and client-side-only interactions. It does not create bookings, reserve real places, process payments, or write to Supabase. Production functionality requires a separately approved database design, server-side transactional RPCs, RLS review, and automated concurrency/security tests.
