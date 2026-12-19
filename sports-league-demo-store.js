@@ -26,8 +26,12 @@
     reset(){return write(seed());},
     applications(){return read().applications;},
     team(id){return team(read(),id);},
+    calculateAge(dateOfBirth,asOf=new Date()){
+      if(!dateOfBirth)return null;const d=new Date(dateOfBirth+'T00:00:00');if(Number.isNaN(d.getTime())||d>asOf)return null;let age=asOf.getFullYear()-d.getFullYear();const m=asOf.getMonth()-d.getMonth();if(m<0||(m===0&&asOf.getDate()<d.getDate()))age--;return age;
+    },
+    ageBand(dateOfBirth){const age=this.calculateAge(dateOfBirth);return age===null?'غير محدد':age<17?'تحت 17 سنة':'17 سنة فأكثر';},
     createApplication(data){
-      const s=read();const a={id:'app-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:data.name,position:data.position,experience:data.experience||'لم يحدد',message:data.message||'',contact:data.contact||'',status:'new',teamId:'falcons',createdAt:new Date().toISOString()};
+      const s=read();const a={id:'app-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:data.name,dateOfBirth:data.dateOfBirth||'',guardianName:data.guardianName||'',guardianContact:data.guardianContact||'',scoutingConsent:!!data.scoutingConsent,position:data.position,experience:data.experience||'لم يحدد',message:data.message||'',contact:data.contact||'',status:'new',teamId:'falcons',createdAt:new Date().toISOString()};
       s.applications.unshift(a);write(s);return a;
     },
     publishRecruitment(data){const s=read(),t=team(s);t.recruitment={...data,open:true,updatedAt:new Date().toISOString()};write(s);return t.recruitment;},
