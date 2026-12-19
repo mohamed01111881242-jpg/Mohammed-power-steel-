@@ -11,6 +11,8 @@ declare
   v_feature uuid;
   v_addon uuid;
   v_catalog jsonb;
+  v_challenge jsonb;
+  v_domain uuid;
   v_denied boolean;
   v_checks jsonb := jsonb_build_object(
     'end_to_end_tests',true,
@@ -143,6 +145,50 @@ begin
     raise exception 'FAIL: product table RLS is not enabled';
   end if;
 
-  raise notice 'PASS: tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
+
+  -- Company identity is editable only by an active tenant owner/admin.
+  perform public.commercial_tenant_identity_save(
+    v_company,'QA Trade Name',null,'#123456','#ABCDEF','QA Contact','01000000000',
+    '01000000000','qa@example.test','New Obour','https://company.example.test'
+  );
+  if not exists(select 1 from public.commercial_tenant_branding
+    where tenant_id=v_company and trade_name='QA Trade Name' and primary_color='#123456') then
+    raise exception 'FAIL: company identity was not saved';
+  end if;
+  -- Domain request returns a DNS TXT challenge but never marks it verified.
+  v_challenge:=public.commercial_tenant_domain_request(v_company,'brand.qa-example.test');
+  v_domain:=(v_challenge->>'domain_id')::uuid;
+  if v_challenge->>'dns_record_type'<>'TXT' or
+     v_challenge->>'dns_record_name'<>'_maaref-verification.brand.qa-example.test' then
+    raise exception 'FAIL: invalid DNS challenge instructions';
+  end if;
+  if not exists(select 1 from public.commercial_tenant_domains
+    where id=v_domain and verification_status='pending' and verified_at is null
+      and verification_token_hash is not null) then
+    raise exception 'FAIL: domain became verified before DNS proof';
+  end if;
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  v_denied:=false;
+  begin
+    perform public.commercial_tenant_domain_finalize_verified(v_domain);
+  exception when others then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'FAIL: authenticated user bypassed server DNS verification'; end if;
+  v_denied:=false;
+  begin
+    perform public.commercial_tenant_domain_set_primary(v_company,v_domain);
+  exception when others then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'FAIL: unverified domain became primary'; end if;
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform public.commercial_tenant_domain_finalize_verified(v_domain);
+  perform set_config('request.jwt.claim.role','authenticated',true);
+  perform public.commercial_tenant_domain_set_primary(v_company,v_domain);
+  if not exists(select 1 from public.commercial_tenant_domains
+    where id=v_domain and verification_status='verified' and is_primary) then
+    raise exception 'FAIL: server-verified domain could not be made primary';
+  end if;
+
+  raise notice 'PASS: company identity, DNS challenge gating, tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
 end
 $test$;
