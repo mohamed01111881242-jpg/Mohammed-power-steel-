@@ -1,0 +1,133 @@
+name: Free commercial catalog PostgreSQL integration
+
+on:
+  push:
+    branches:
+      - release/maaref-launch-2026-12-19
+    paths:
+      - ".github/workflows/test-commercial-catalog-postgres.yml"
+      - "tests/commercial-catalog-postgres.integration.sql"
+      - "supabase/migrations/20261219000400_commercial_tenant_foundation.sql"
+      - "supabase/migrations/20261219000500_commercial_admin_owner_rpcs.sql"
+      - "supabase/migrations/20261219000600_commercial_tenant_membership_admin.sql"
+      - "supabase/migrations/20261219000700_commercial_tenant_invitation_acceptance.sql"
+      - "supabase/migrations/20261219000800_commercial_product_catalog_admin.sql"
+      - "supabase/migrations/20261219000900_commercial_product_catalog_seed_and_read.sql"
+      - "commercial-catalog.js"
+  pull_request:
+    branches:
+      - release/maaref-launch-2026-12-19
+    paths:
+      - ".github/workflows/test-commercial-catalog-postgres.yml"
+      - "tests/commercial-catalog-postgres.integration.sql"
+      - "supabase/migrations/20261219000*.sql"
+      - "commercial-catalog.js"
+
+permissions:
+  contents: read
+
+jobs:
+  commercial-catalog-postgres:
+    name: Isolated commercial tenant and catalog tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: maaref_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_test
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@v4
+
+      - name: Check catalog JavaScript syntax
+        run: node --check commercial-catalog.js
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Bootstrap isolated Supabase-compatible test roles
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE SCHEMA private;
+          CREATE TABLE auth.users (
+            id uuid PRIMARY KEY,
+            email text UNIQUE
+          );
+          CREATE OR REPLACE FUNCTION auth.uid()
+          RETURNS uuid
+          LANGUAGE sql STABLE
+          AS $$
+            SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $$;
+          CREATE OR REPLACE FUNCTION private.is_platform_admin()
+          RETURNS boolean
+          LANGUAGE sql STABLE
+          AS $$
+            SELECT coalesce(current_setting('test.platform_admin', true), 'false') = 'true'
+          $$;
+          INSERT INTO auth.users(id,email) VALUES
+            ('00000000-0000-0000-0000-000000000001','platform-owner@test.invalid'),
+            ('00000000-0000-0000-0000-000000000002','company-owner@test.invalid'),
+            ('00000000-0000-0000-0000-000000000003','support-agent@test.invalid'),
+            ('00000000-0000-0000-0000-000000000004','other-user@test.invalid');
+          SQL
+
+      - name: Apply commercial tenant and catalog migrations to temporary PostgreSQL
+        run: |
+          set -euo pipefail
+          for migration in \
+            20261219000400_commercial_tenant_foundation.sql \
+            20261219000500_commercial_admin_owner_rpcs.sql \
+            20261219000600_commercial_tenant_membership_admin.sql \
+            20261219000700_commercial_tenant_invitation_acceptance.sql \
+            20261219000800_commercial_product_catalog_admin.sql \
+            20261219000900_commercial_product_catalog_seed_and_read.sql
+          do
+            echo "Applying $migration"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "supabase/migrations/$migration"
+          done
+
+      - name: Run authorization, tenant, catalog and release-gate integration tests
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/commercial-catalog-postgres.integration.sql
+
+      - name: Verify direct table access is denied to authenticated clients
+        run: |
+          if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "SET ROLE authenticated; SELECT * FROM public.commercial_products LIMIT 1;" >/tmp/direct-read.log 2>&1; then
+            cat /tmp/direct-read.log
+            echo "Unexpected direct table read succeeded."
+            exit 1
+          fi
+          echo "PASS: direct authenticated table read was denied as expected."
+
+      - name: Verify owner catalog RPC is not granted to anonymous users
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "
+            DO \$\$
+            BEGIN
+              IF has_function_privilege('anon','public.commercial_owner_get_catalog()','EXECUTE') THEN
+                RAISE EXCEPTION 'Anonymous role unexpectedly has catalog RPC access';
+              END IF;
+              IF NOT has_function_privilege('authenticated','public.commercial_owner_get_catalog()','EXECUTE') THEN
+                RAISE EXCEPTION 'Authenticated role is missing the catalog RPC grant';
+              END IF;
+            END
+            \$\$;
+          "
+
