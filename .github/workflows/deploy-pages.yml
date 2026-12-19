@@ -34,12 +34,20 @@ jobs:
           ref: integration/maaref-release
           path: preview-source
 
+      - name: Check out commercial release preview
+        uses: actions/checkout@v4
+        with:
+          ref: release/maaref-launch-2026-12-19
+          path: commercial-source
+
       - name: Prepare complete site
         run: |
           mkdir -p _site
           mkdir -p _site/preview
+          mkdir -p _site/preview-commercial
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' preview-source/ _site/preview/
           rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' ./ _site/
+          rsync -av --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' commercial-source/ _site/preview-commercial/
           cat > _site/customer-preview.html <<'HTML'
           <!doctype html>
           <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=./preview/customer.html"><title>معاينة واجهة العميل - معارف</title></head><body><p>جاري فتح معاينة معارف… <a href="./preview/customer.html">اضغط هنا إذا لم يتم التحويل تلقائيًا</a></p></body></html>
@@ -72,3 +80,6 @@ jobs:
           echo "### Maaref preview is ready" >> "$GITHUB_STEP_SUMMARY"
           echo "[Customer preview](${PAGE_URL}preview/customer.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Bus preview](${PAGE_URL}preview/bus.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Commercial catalog](${PAGE_URL}preview-commercial/commercial-catalog.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Company identity and domain](${PAGE_URL}preview-commercial/commercial-identity.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Commercial customer storefront](${PAGE_URL}preview-commercial/commercial-storefront.html)" >> "$GITHUB_STEP_SUMMARY"
