@@ -1,6 +1,6 @@
 -- Atomic restaurant food-order creation.
--- Revalidates menu pricing/options on the server and persists request, item snapshots,
--- handoff details, linked delivery trigger effects, and notifications in one transaction.
+-- Revalidates current menu pricing/options on the server and persists the request,
+-- item snapshots, handoff, linked delivery trigger effects and notifications in one transaction.
 
 create table if not exists public.food_order_submission_keys (
   submission_key uuid primary key,
@@ -9,7 +9,7 @@ create table if not exists public.food_order_submission_keys (
   created_at timestamptz not null default now()
 );
 alter table public.food_order_submission_keys enable row level security;
-revoke all on public.food_order_submission_keys from anon,authenticated;
+revoke all on public.food_order_submission_keys from anon, authenticated;
 drop policy if exists food_order_submission_keys_no_direct_access on public.food_order_submission_keys;
 create policy food_order_submission_keys_no_direct_access on public.food_order_submission_keys
   for all to authenticated using (false) with check (false);
@@ -61,8 +61,7 @@ begin
     raise exception 'A submission key is required';
   end if;
 
-  -- Serialize retries using the same client key so a lost network response
-  -- cannot create a second food order.
+  -- Serialize retries with the same key so a lost response cannot create a duplicate.
   perform pg_advisory_xact_lock(hashtextextended(p_submission_key::text,0));
   select k.request_id into v_existing_request_id
   from public.food_order_submission_keys k
@@ -118,10 +117,7 @@ begin
     raise exception 'Complete recipient, phone, delivery address, city and valid map location';
   end if;
 
-  v_details:=left(
-    coalesce(nullif(trim(p_details),''),'طلب طعام من قائمة المطعم'),
-    4000
-  );
+  v_details:=left(coalesce(nullif(trim(p_details),''),'طلب طعام من قائمة المطعم'),4000);
   insert into public.service_requests(
     organization_id,created_by,request_type,targeted_provider_organization_id,
     title,details,city,budget_min,budget_max,status,is_public,delivery_priority
@@ -182,84 +178,7 @@ begin
     if v_unit_price<0 then
       raise exception 'Menu price cannot be negative';
     end if;
-    if coalesce(v_item->>'expected_unit_price','') !~ '^[0-9]+([.][0-9]{1,2})?
-    v_addons_snapshot:='[]'::jsonb;
-    v_seen_addons:='{}'::text[];
-    if v_item ? 'addons' and jsonb_typeof(v_item->'addons') is distinct from 'array' then
-      raise exception 'Selected add-ons must be an array';
-    end if;
-    if jsonb_array_length(coalesce(v_item->'addons','[]'::jsonb))>20 then
-      raise exception 'Too many add-ons selected';
-    end if;
-    for v_selected_addon in
-      select value from jsonb_array_elements(coalesce(v_item->'addons','[]'::jsonb))
-    loop
-      if jsonb_typeof(v_selected_addon) is distinct from 'object' then
-        raise exception 'Invalid selected add-on';
-      end if;
-      v_addon_name:=trim(coalesce(v_selected_addon->>'name',''));
-      if v_addon_name='' or char_length(v_addon_name)>120 or v_addon_name=any(v_seen_addons) then
-        raise exception 'Invalid or repeated add-on selection';
-      end if;
-      select a.value into v_catalog_addon
-      from jsonb_array_elements(coalesce(v_menu.addons,'[]'::jsonb)) a(value)
-      where case
-        when jsonb_typeof(a.value)='string' then a.value #>> '{}'
-        else a.value->>'name'
-      end = v_addon_name
-      limit 1;
-      if not found then
-        raise exception 'An add-on is no longer available for %',v_menu.name;
-      end if;
-      if jsonb_typeof(v_catalog_addon)='string' then
-        v_addon_price:=0;
-      elsif nullif(v_catalog_addon->>'price','') is null then
-        v_addon_price:=0;
-      elsif (v_catalog_addon->>'price') ~ '^[0-9]+([.][0-9]{1,2})?$' then
-        v_addon_price:=(v_catalog_addon->>'price')::numeric(12,2);
-      else
-        raise exception 'Restaurant add-on has an invalid price';
-      end if;
-      if v_addon_price<0 then
-        raise exception 'Add-on price cannot be negative';
-      end if;
-      if coalesce(v_selected_addon->>'price','') !~ '^[0-9]+([.][0-9]{1,2})?
-      v_extras_total:=v_extras_total+v_addon_price;
-      v_addons_snapshot:=v_addons_snapshot||jsonb_build_array(
-        jsonb_build_object('name',v_addon_name,'price',v_addon_price)
-      );
-    end loop;
-
-    v_line_total:=round((v_unit_price+v_extras_total)*v_quantity,2);
-    insert into public.restaurant_order_items(
-      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
-      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
-    ) values (
-      v_request_id,p_restaurant_organization_id,v_menu.id,v_menu.name,v_variant_name,
-      v_quantity,v_unit_price,v_addons_snapshot,v_extras_total,v_line_total
-    );
-  end loop;
-
-  if v_item_count=0 then
-    raise exception 'Food order must contain at least one menu item';
-  end if;
-
-  perform public.save_food_order_handoff(
-    v_request_id,p_restaurant_organization_id,p_contact_name,p_contact_phone,
-    p_dropoff_address,p_dropoff_latitude,p_dropoff_longitude,p_dropoff_city
-  );
-
-  return v_request_id;
-end;
-$$;
-
-revoke all on function public.create_food_order_atomic(
-  uuid,uuid,uuid,text,text,jsonb,text,text,text,double precision,double precision,text
-) from public,anon;
-grant execute on function public.create_food_order_atomic(
-  uuid,uuid,uuid,text,text,jsonb,text,text,text,double precision,double precision,text
-) to authenticated;
-
+    if coalesce(v_item->>'expected_unit_price','') !~ '^[0-9]+([.][0-9]{1,2})?$'
        or (v_item->>'expected_unit_price')::numeric(12,2)<>v_unit_price then
       raise exception 'Menu price changed. Refresh the menu and review your cart before ordering.';
     end if;
@@ -305,127 +224,9 @@ grant execute on function public.create_food_order_atomic(
       if v_addon_price<0 then
         raise exception 'Add-on price cannot be negative';
       end if;
-      v_seen_addons:=array_append(v_seen_addons,v_addon_name);
-      v_extras_total:=v_extras_total+v_addon_price;
-      v_addons_snapshot:=v_addons_snapshot||jsonb_build_array(
-        jsonb_build_object('name',v_addon_name,'price',v_addon_price)
-      );
-    end loop;
-
-    v_line_total:=round((v_unit_price+v_extras_total)*v_quantity,2);
-    insert into public.restaurant_order_items(
-      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
-      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
-    ) values (
-      v_request_id,p_restaurant_organization_id,v_menu.id,v_menu.name,v_variant_name,
-      v_quantity,v_unit_price,v_addons_snapshot,v_extras_total,v_line_total
-    );
-  end loop;
-
-  if v_item_count=0 then
-    raise exception 'Food order must contain at least one menu item';
-  end if;
-
-  perform public.save_food_order_handoff(
-    v_request_id,p_restaurant_organization_id,p_contact_name,p_contact_phone,
-    p_dropoff_address,p_dropoff_latitude,p_dropoff_longitude,p_dropoff_city
-  );
-
-  return v_request_id;
-end;
-$$;
-
-revoke all on function public.create_food_order_atomic(
-  uuid,uuid,uuid,text,text,jsonb,text,text,text,double precision,double precision,text
-) from public,anon;
-grant execute on function public.create_food_order_atomic(
-  uuid,uuid,uuid,text,text,jsonb,text,text,text,double precision,double precision,text
-) to authenticated;
-
+      if coalesce(v_selected_addon->>'price','') !~ '^[0-9]+([.][0-9]{1,2})?$'
          or (v_selected_addon->>'price')::numeric(12,2)<>v_addon_price then
         raise exception 'An add-on price changed. Refresh the menu and review your cart.';
-      end if;
-      v_seen_addons:=array_append(v_seen_addons,v_addon_name);
-      v_extras_total:=v_extras_total+v_addon_price;
-      v_addons_snapshot:=v_addons_snapshot||jsonb_build_array(
-        jsonb_build_object('name',v_addon_name,'price',v_addon_price)
-      );
-    end loop;
-
-    v_line_total:=round((v_unit_price+v_extras_total)*v_quantity,2);
-    insert into public.restaurant_order_items(
-      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
-      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
-    ) values (
-      v_request_id,p_restaurant_organization_id,v_menu.id,v_menu.name,v_variant_name,
-      v_quantity,v_unit_price,v_addons_snapshot,v_extras_total,v_line_total
-    );
-  end loop;
-
-  if v_item_count=0 then
-    raise exception 'Food order must contain at least one menu item';
-  end if;
-
-  perform public.save_food_order_handoff(
-    v_request_id,p_restaurant_organization_id,p_contact_name,p_contact_phone,
-    p_dropoff_address,p_dropoff_latitude,p_dropoff_longitude,p_dropoff_city
-  );
-
-  return v_request_id;
-end;
-$$;
-
-revoke all on function public.create_food_order_atomic(
-  uuid,uuid,uuid,text,text,jsonb,text,text,text,double precision,double precision,text
-) from public,anon;
-grant execute on function public.create_food_order_atomic(
-  uuid,uuid,uuid,text,text,jsonb,text,text,text,double precision,double precision,text
-) to authenticated;
-
-       or (v_item->>'expected_unit_price')::numeric(12,2)<>v_unit_price then
-      raise exception 'Menu price changed. Refresh the menu and review your cart before ordering.';
-    end if;
-
-    v_extras_total:=0;
-    v_addons_snapshot:='[]'::jsonb;
-    v_seen_addons:='{}'::text[];
-    if v_item ? 'addons' and jsonb_typeof(v_item->'addons') is distinct from 'array' then
-      raise exception 'Selected add-ons must be an array';
-    end if;
-    if jsonb_array_length(coalesce(v_item->'addons','[]'::jsonb))>20 then
-      raise exception 'Too many add-ons selected';
-    end if;
-    for v_selected_addon in
-      select value from jsonb_array_elements(coalesce(v_item->'addons','[]'::jsonb))
-    loop
-      if jsonb_typeof(v_selected_addon) is distinct from 'object' then
-        raise exception 'Invalid selected add-on';
-      end if;
-      v_addon_name:=trim(coalesce(v_selected_addon->>'name',''));
-      if v_addon_name='' or char_length(v_addon_name)>120 or v_addon_name=any(v_seen_addons) then
-        raise exception 'Invalid or repeated add-on selection';
-      end if;
-      select a.value into v_catalog_addon
-      from jsonb_array_elements(coalesce(v_menu.addons,'[]'::jsonb)) a(value)
-      where case
-        when jsonb_typeof(a.value)='string' then a.value #>> '{}'
-        else a.value->>'name'
-      end = v_addon_name
-      limit 1;
-      if not found then
-        raise exception 'An add-on is no longer available for %',v_menu.name;
-      end if;
-      if jsonb_typeof(v_catalog_addon)='string' then
-        v_addon_price:=0;
-      elsif nullif(v_catalog_addon->>'price','') is null then
-        v_addon_price:=0;
-      elsif (v_catalog_addon->>'price') ~ '^[0-9]+([.][0-9]{1,2})?$' then
-        v_addon_price:=(v_catalog_addon->>'price')::numeric(12,2);
-      else
-        raise exception 'Restaurant add-on has an invalid price';
-      end if;
-      if v_addon_price<0 then
-        raise exception 'Add-on price cannot be negative';
       end if;
       v_seen_addons:=array_append(v_seen_addons,v_addon_name);
       v_extras_total:=v_extras_total+v_addon_price;
