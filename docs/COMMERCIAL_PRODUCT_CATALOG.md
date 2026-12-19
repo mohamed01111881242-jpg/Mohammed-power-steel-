@@ -135,3 +135,14 @@ Validation status (2026-12-19):
 - Test workflow: `.github/workflows/test-commercial-catalog-postgres.yml`; test script: `tests/commercial-catalog-postgres.integration.sql`.
 
 Test boundary: this is an isolated PostgreSQL integration harness with minimal `auth.uid()` and platform-owner helper stubs. It validates PostgreSQL migration execution and the listed database behaviors, but it is not a full Supabase Auth/PostgREST/Storage/device test. No migration was applied to Supabase production. The owner page has not been live-tested against a deployed Supabase project. Do not treat the page as production-operational until the remaining full-environment checks and approved release process are completed.
+
+
+## Company identity and custom-domain workflow (2026-12-19)
+
+- Migration `20261219001000_commercial_tenant_identity_domains.sql` adds trade name, logo URL, brand colors, contact name/phone/WhatsApp/email/address, and company website fields.
+- The company identity page is `commercial-identity.html`; company owners and company administrators can edit only tenants where they hold an active membership.
+- Custom-domain requests generate a one-time DNS TXT challenge at `_maaref-verification.<hostname>`. The raw challenge is returned once to the authorized company user; only its SHA-256 hash is stored.
+- A pending domain is never primary. The `verify-commercial-domain` Edge Function authenticates the caller, checks active tenant ownership, queries DNS-over-HTTPS, compares the TXT challenge hash, and only then invokes the service-role-only finalization RPC.
+- A verified domain must still be explicitly selected as primary. The database rejects unverified primary-domain selection.
+- Edge Function deployment and secret configuration are not yet completed. No production migration, Edge Function deployment, DNS change, or Pages deployment has been performed.
+- Isolated PostgreSQL tests now include identity save, challenge creation, rejection of client-side verification bypass, and primary-domain gating. Final CI result is tracked in the GitHub Actions run for the latest release-branch commit.
