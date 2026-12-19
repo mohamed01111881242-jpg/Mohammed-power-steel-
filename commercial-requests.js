@@ -1,0 +1,124 @@
+(()=>{'use strict';
+const URL='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase.createClient(URL,KEY),$=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const types={add_restaurant:'إضافة مطعم',add_branch:'إضافة فرع',add_service:'إضافة خدمة',add_feature:'إضافة ميزة',change:'تعديل أو تخصيص',technical_issue:'عطل فني'};
+const statuses={submitted:'جديد - بانتظار المراجعة',approved:'تمت الموافقة',in_progress:'قيد التنفيذ',waiting_company:'بانتظار معلومات من الشركة',ready_for_review:'جاهز لمراجعة الإدارة',approved_for_activation:'تم اعتماد التفعيل',rejected:'مرفوض',cancelled:'ملغي'};
+let user=null,companies=[],owner=false,staff=false,activeRequest=null;
+function notice(id,message,error=false){const e=$(id);e.textContent=message;e.classList.remove('hidden','error');if(error)e.classList.add('error');}
+function hide(id){$(id).classList.add('hidden');}
+async function init(){
+ const {data,error}=await db.auth.getUser();user=data?.user;
+ if(error||!user){notice('authStatus','سجل الدخول أولًا من حساب شركتك أو حساب الدعم.',true);return;}
+ const memberships=await db.from('memberships').select('organization_id,member_role,organizations!inner(id,name,account_type)').eq('user_id',user.id);
+ if(!memberships.error)companies=(memberships.data||[]).filter(x=>x.organizations?.account_type==='company'&&['owner','admin'].includes(x.member_role)).map(x=>x.organizations);
+ if(companies.length){
+  $('companySelect').innerHTML=companies.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');
+  $('companyArea').classList.remove('hidden');$('myRequestsArea').classList.remove('hidden');
+  await loadMine();
+ }
+ const access=await db.rpc('get_my_platform_staff_access');
+ if(!access.error&&access.data){
+  owner=access.data.status==='owner';staff=owner||(access.data.permissions||[]).includes('support.read');
+  if(staff){$('supportArea').classList.remove('hidden');await loadQueue();}
+  if(owner){$('grantArea').classList.remove('hidden');await loadGrantOptions();await loadGrants();}
+ }
+ if(!companies.length&&!staff)notice('authStatus','حسابك لا يملك شركة بصلاحية مالك/مدير، ولا يملك صلاحية دعم. اطلب من مالك معارف ربط حساب الشركة أو تفويضك.',true);
+ else notice('authStatus','تم التحقق من الحساب والصلاحيات. كل إجراء سيُراجع مرة أخرى داخل قاعدة البيانات.');
+}
+async function loadMine(){
+ const orgId=$('companySelect').value;if(!orgId)return;
+ const {data,error}=await db.rpc('commercial_list_my_company_requests',{p_organization_id:orgId});
+ if(error){$('myRequests').textContent='تعذر تحميل الطلبات: '+error.message;return;}
+ $('myRequests').innerHTML=(data||[]).map(r=>'<article class="item"><div class="itemhead"><strong>'+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">ملاحظة معارف: '+esc(r.review_note)+'</p>':'')+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'">السجل والمرفقات</button></div></article>').join('')||'<div class="item muted">لا توجد طلبات حتى الآن.</div>';
+}
+async function uploadFiles(requestId,orgId){
+ const files=[...($('files').files||[])];if(!files.length)return [];
+ const saved=[];
+ for(const file of files){
+  if(file.size>10485760)throw new Error('الملف '+file.name+' أكبر من 10 ميجابايت.');
+  if(!['image/jpeg','image/png','image/webp','application/pdf','text/plain'].includes(file.type))throw new Error('نوع الملف غير مسموح: '+file.name);
+  const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-120)||'attachment';
+  const path=orgId+'/'+requestId+'/'+crypto.randomUUID()+'-'+safe;
+  const up=await db.storage.from('commercial-company-requests').upload(path,file,{upsert:false,contentType:file.type});
+  if(up.error)throw up.error;
+  const reg=await db.rpc('commercial_register_company_request_attachment',{p_request_id:requestId,p_object_path:path,p_file_name:file.name.slice(0,180),p_content_type:file.type,p_size_bytes:file.size});
+  if(reg.error)throw reg.error;saved.push(file.name);
+ }
+ return saved;
+}
+async function submitRequest(){
+ const orgId=$('companySelect').value;
+ if(!orgId){notice('companyNotice','اختر الشركة أولًا.',true);return;}
+ const subject=$('subject').value.trim(),details=$('details').value.trim();
+ if(subject.length<4||!details){notice('companyNotice','اكتب عنوانًا واضحًا وتفاصيل الطلب.',true);return;}
+ $('submitRequest').disabled=true;
+ const result=await db.rpc('commercial_create_company_request',{p_organization_id:orgId,p_request_type:$('requestType').value,p_subject:subject,p_details:details,p_requested_data:{source:'company_portal'},p_priority:$('priority').value});
+ if(result.error){notice('companyNotice','تعذر إرسال الطلب: '+result.error.message,true);$('submitRequest').disabled=false;return;}
+ try{const files=await uploadFiles(result.data,orgId);notice('companyNotice','تم إرسال الطلب بنجاح. '+(files.length?'تم إرفاق '+files.length+' ملف.':'')+' يمكنك متابعة حالته من طلباتي.');}
+ catch(e){notice('companyNotice','تم إنشاء الطلب، لكن تعذر رفع أحد المرفقات: '+(e.message||e)+' . افتح الطلب وأعد المحاولة أو أرسل الملف للدعم.',true);}
+ $('subject').value='';$('details').value='';$('files').value='';$('submitRequest').disabled=false;await loadMine();
+}
+async function showDetail(id){
+ activeRequest=id;const box=$('requestDetail');box.classList.remove('hidden');box.innerHTML='<div class="item">جارٍ تحميل السجل والمرفقات...</div>';
+ const [timeline,files]=await Promise.all([
+  db.rpc('commercial_company_request_timeline',{p_request_id:id}),
+  db.rpc('commercial_list_company_request_attachments',{p_request_id:id})
+ ]);
+ let h='<section class="item"><h3>سجل الطلب</h3>';
+ if(timeline.error)h+='<p class="muted">'+esc(timeline.error.message)+'</p>';
+ else h+=(timeline.data||[]).map(e=>'<p class="muted">'+new Date(e.created_at).toLocaleString('ar-EG')+' · '+esc(e.event_type)+' · '+esc(e.note||statuses[e.new_status]||'')+'</p>').join('')||'<p class="muted">لا توجد تحديثات إضافية.</p>';
+ h+='<h3>المرفقات</h3>';
+ if(files.error)h+='<p class="muted">'+esc(files.error.message)+'</p>';
+ else for(const f of files.data||[]){const signed=await db.storage.from('commercial-company-requests').createSignedUrl(f.object_path,3600);h+='<p><a target="_blank" rel="noopener" href="'+esc(signed.data?.signedUrl||'#')+'">'+esc(f.file_name)+'</a> <small class="muted">('+Math.ceil(f.size_bytes/1024)+' KB)</small></p>';}
+ h+='<button class="soft" id="hideDetail">إغلاق التفاصيل</button></section>';box.innerHTML=h;$('hideDetail').onclick=()=>box.classList.add('hidden');
+}
+async function loadQueue(){
+ const {data,error}=await db.rpc('commercial_support_list_company_requests',{p_status:$('queueStatus').value||null,p_organization_id:null});
+ if(error){$('supportQueue').innerHTML='<div class="item">'+esc(error.message)+'</div>';return;}
+ $('supportQueue').innerHTML=(data||[]).map(r=>'<article class="item"><div class="itemhead"><strong>'+esc(r.organization_name)+' · '+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+esc(r.requester_name||'')+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">آخر ملاحظة: '+esc(r.review_note)+'</p>':'')+'<div class="grid"><div><label>تحديث الحالة</label><select data-next="'+esc(r.request_id)+'"><option value="approved">موافقة وبدء التجهيز</option><option value="in_progress">قيد التنفيذ</option><option value="waiting_company">بانتظار الشركة</option><option value="ready_for_review">إرسال للإدارة للمراجعة</option><option value="approved_for_activation">اعتماد التفعيل النهائي</option><option value="rejected">رفض الطلب</option></select></div><div><label>ملاحظة للطلب</label><input data-note="'+esc(r.request_id)+'" maxlength="1000" placeholder="اكتب ما تم أو المطلوب"></div></div><div class="actions"><button data-update="'+esc(r.request_id)+'">حفظ التحديث</button><button class="soft" data-detail="'+esc(r.request_id)+'">السجل والمرفقات</button></div></article>').join('')||'<div class="item muted">لا توجد طلبات في نطاق التفويض الحالي.</div>';
+}
+async function updateRequest(id){
+ const status=$('supportQueue').querySelector('[data-next="'+id+'"]').value;
+ const note=$('supportQueue').querySelector('[data-note="'+id+'"]').value;
+ const result=await db.rpc('commercial_support_update_company_request',{p_request_id:id,p_new_status:status,p_note:note||null});
+ if(result.error){alert('لم يتم حفظ التحديث: '+result.error.message);return;}
+ await loadQueue();
+}
+async function loadGrantOptions(){
+ const [staffList,orgList]=await Promise.all([
+  db.rpc('admin_list_platform_staff'),
+  db.from('organizations').select('id,name').eq('account_type','company').order('name')
+ ]);
+ if(staffList.error||orgList.error){notice('grantNotice','تعذر تحميل الموظفين أو الشركات: '+(staffList.error?.message||orgList.error?.message),true);return;}
+ $('grantStaff').innerHTML=(staffList.data||[]).filter(x=>x.is_active).map(s=>'<option value="'+esc(s.user_id)+'">'+esc(s.full_name||s.email)+'</option>').join('');
+ $('grantCompany').innerHTML=(orgList.data||[]).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
+}
+async function loadGrants(){
+ const {data,error}=await db.rpc('commercial_owner_list_company_support_grants',{p_organization_id:null});
+ if(error){$('grantList').textContent=error.message;return;}
+ $('grantList').innerHTML=(data||[]).map(g=>'<article class="item"><strong>'+esc(g.staff_name||g.staff_email)+' · '+esc(g.organization_name)+'</strong><p class="muted">'+esc(g.permissions.join('، '))+'</p><p class="muted">'+(g.is_active?'تفويض نشط':'تفويض موقوف')+' · '+(g.valid_until?'ينتهي '+new Date(g.valid_until).toLocaleString('ar-EG'):'دون تاريخ انتهاء')+'</p></article>').join('')||'<div class="item muted">لا توجد تفويضات حتى الآن.</div>';
+}
+async function saveGrant(){
+ const permissions=[...$('grantPermissions').querySelectorAll('input:checked')].map(x=>x.value);
+ if(!permissions.length){notice('grantNotice','اختر صلاحية واحدة على الأقل.',true);return;}
+ const expiry=$('grantExpiry').value?new Date($('grantExpiry').value).toISOString():null;
+ const {data,error}=await db.rpc('commercial_owner_set_company_support_grant',{
+  p_staff_user_id:$('grantStaff').value,p_organization_id:$('grantCompany').value,
+  p_permissions:permissions,p_is_active:true,p_valid_until:expiry
+ });
+ if(error){notice('grantNotice','تعذر حفظ التفويض: '+error.message,true);return;}
+ notice('grantNotice','تم حفظ التفويض بنجاح.');await loadGrants();
+}
+document.addEventListener('click',e=>{
+ const detail=e.target.closest('[data-detail]');if(detail){showDetail(detail.dataset.detail);return;}
+ const update=e.target.closest('[data-update]');if(update)updateRequest(update.dataset.update);
+});
+$('submitRequest').addEventListener('click',submitRequest);
+$('refreshMine').addEventListener('click',loadMine);
+$('companySelect').addEventListener('change',loadMine);
+$('refreshQueue').addEventListener('click',loadQueue);
+$('queueStatus').addEventListener('change',loadQueue);
+$('saveGrant').addEventListener('click',saveGrant);
+init();
+})();
