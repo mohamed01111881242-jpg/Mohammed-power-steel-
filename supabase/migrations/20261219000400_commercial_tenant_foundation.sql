@@ -30,7 +30,7 @@ create index if not exists commercial_tenants_status_idx
 create table if not exists public.commercial_reseller_assignments (
   id uuid primary key default gen_random_uuid(),
   reseller_tenant_id uuid not null references public.commercial_tenants(id) on delete restrict,
-  client_tenant_id uuid not null unique references public.commercial_tenants(id) on delete restrict,
+  client_tenant_id uuid not null references public.commercial_tenants(id) on delete restrict,
   assignment_status text not null default 'pending'
     check (assignment_status in ('pending','active','paused','ended')),
   collection_method text not null default 'platform_direct'
@@ -45,6 +45,9 @@ create table if not exists public.commercial_reseller_assignments (
   check (reseller_tenant_id <> client_tenant_id),
   check (ends_at is null or ends_at > starts_at)
 );
+create unique index if not exists commercial_reseller_one_current_assignment_idx
+  on public.commercial_reseller_assignments(client_tenant_id)
+  where assignment_status in ('pending','active','paused');
 create index if not exists commercial_reseller_assignments_reseller_idx
   on public.commercial_reseller_assignments(reseller_tenant_id, assignment_status);
 
