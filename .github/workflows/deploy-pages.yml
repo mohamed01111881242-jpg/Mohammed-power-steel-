@@ -81,5 +81,6 @@ jobs:
           echo "[Customer preview](${PAGE_URL}preview/customer.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Bus preview](${PAGE_URL}preview/bus.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Commercial catalog](${PAGE_URL}preview-commercial/commercial-catalog.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Interactive commercial demo](${PAGE_URL}preview-commercial/commercial-demo.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Company identity and domain](${PAGE_URL}preview-commercial/commercial-identity.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Commercial customer storefront](${PAGE_URL}preview-commercial/commercial-storefront.html)" >> "$GITHUB_STEP_SUMMARY"
