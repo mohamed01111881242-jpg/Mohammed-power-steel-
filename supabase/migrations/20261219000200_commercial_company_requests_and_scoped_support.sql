@@ -47,7 +47,6 @@ create table if not exists public.commercial_company_requests (
     'approved_for_activation','rejected','cancelled'
   )),
   priority text not null default 'normal' check (priority in ('low','normal','high','urgent')),
-  support_case_id uuid references public.support_cases(id) on delete set null,
   assigned_to uuid references auth.users(id) on delete set null,
   reviewed_by uuid references auth.users(id) on delete set null,
   review_note text,
@@ -227,7 +226,7 @@ language plpgsql security definer set search_path = ''
 as $$
 declare
   v_request_id uuid;
-  v_case_id uuid;
+  v_staff uuid;
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if not private.has_org_role(p_organization_id,array['owner','admin']) then
@@ -250,14 +249,20 @@ begin
     coalesce(p_priority,'normal')
   ) returning id into v_request_id;
 
-  v_case_id:=public.create_support_case(
-    'company','commercial_request',trim(p_subject),trim(p_details),
-    'commercial_company_request',v_request_id,
-    case when p_priority='high' then 'high' else 'normal' end
-  );
-  update public.commercial_company_requests set support_case_id=v_case_id where id=v_request_id;
   insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,new_status,note)
   values(v_request_id,auth.uid(),'request_submitted','submitted','تم إرسال الطلب إلى فريق معارف');
+  for v_staff in
+    select distinct g.staff_user_id
+    from public.platform_staff_commercial_grants g
+    join public.platform_admin_staff s on s.user_id=g.staff_user_id and s.is_active
+    where g.organization_id=p_organization_id and g.is_active
+      and g.valid_from<=now() and (g.valid_until is null or g.valid_until>now())
+      and ('commercial.requests.prepare'=any(g.permissions) or 'commercial.requests.approve'=any(g.permissions))
+  loop
+    perform private.queue_maaref_notification(v_staff,'commercial-company-request:'||v_request_id::text||':'||v_staff::text,
+      'system','طلب جديد من شركة','تم استلام طلب جديد: '||left(trim(p_subject),160),
+      'commercial-requests.html',jsonb_build_object('request_id',v_request_id,'organization_id',p_organization_id));
+  end loop;
   return v_request_id;
 end;
 $$;
@@ -293,7 +298,7 @@ create or replace function public.commercial_support_list_company_requests(
 ) returns table(
   request_id uuid,organization_id uuid,organization_name text,requester_user_id uuid,
   requester_name text,request_type text,subject text,details text,status text,priority text,
-  support_case_id uuid,assigned_to uuid,review_note text,created_at timestamptz,updated_at timestamptz,
+  assigned_to uuid,review_note text,created_at timestamptz,updated_at timestamptz,
   can_prepare boolean,can_approve boolean
 )
 language plpgsql stable security definer set search_path = ''
@@ -314,7 +319,7 @@ begin
   end if;
   return query
   select r.id,r.organization_id,o.name,r.requester_user_id,coalesce(p.full_name,''),r.request_type,
-    r.subject,r.details,r.status,r.priority,r.support_case_id,r.assigned_to,r.review_note,r.created_at,r.updated_at,
+    r.subject,r.details,r.status,r.priority,r.assigned_to,r.review_note,r.created_at,r.updated_at,
     (private.is_platform_admin() or private.has_commercial_company_permission(r.organization_id,'commercial.requests.prepare')),
     (private.is_platform_admin() or private.has_commercial_company_permission(r.organization_id,'commercial.requests.approve'))
   from public.commercial_company_requests r
@@ -345,7 +350,6 @@ as $$
 declare
   v_request public.commercial_company_requests%rowtype;
   v_final boolean;
-  v_case_status text;
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
   select * into v_request from public.commercial_company_requests where id=p_request_id for update;
@@ -384,18 +388,6 @@ begin
   values(auth.uid(),'commercial_company_request_status_changed','commercial_company_request',p_request_id,
     jsonb_build_object('organization_id',v_request.organization_id,'before',v_request.status,
       'after',p_new_status,'note',left(coalesce(p_note,''),1000)));
-  v_case_status:=case p_new_status
-    when 'waiting_company' then 'waiting_requester'
-    when 'ready_for_review' then 'waiting_internal'
-    when 'approved_for_activation' then 'resolved'
-    when 'rejected' then 'resolved'
-    else 'in_progress'
-  end;
-  if v_request.support_case_id is not null then
-    update public.support_cases set status=v_case_status,updated_at=now(),
-      resolved_at=case when v_case_status='resolved' then now() else resolved_at end
-    where id=v_request.support_case_id;
-  end if;
   return true;
 end;
 $$;
@@ -570,7 +562,7 @@ declare
   v_support_access boolean;
 begin
   select * into v_request from public.commercial_company_requests where id=p_request_id;
-  if not found or v_request.support_case_id is null then raise exception 'Company request not found'; end if;
+  if not found then raise exception 'Company request not found'; end if;
   v_company_member:=private.has_org_role(v_request.organization_id,array['owner','admin']);
   v_support_access:=private.is_platform_admin()
     or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.read')
@@ -581,8 +573,8 @@ begin
   end if;
   return query
     select m.id,m.sender_user_id,m.sender_role,m.body,m.is_internal,m.created_at
-    from public.support_case_messages m
-    where m.case_id=v_request.support_case_id
+    from public.commercial_company_request_messages m
+    where m.request_id=v_request.id
       and (not m.is_internal or ((private.is_platform_admin() or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare') or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.approve')) and not v_company_member))
     order by m.created_at;
 end;
@@ -607,7 +599,7 @@ begin
     raise exception 'Message must be 1 to 4000 characters';
   end if;
   select * into v_request from public.commercial_company_requests where id=p_request_id for update;
-  if not found or v_request.support_case_id is null then raise exception 'Company request not found'; end if;
+  if not found then raise exception 'Company request not found'; end if;
   v_company_member:=private.has_org_role(v_request.organization_id,array['owner','admin']);
   v_support_access:=private.is_platform_admin()
     or private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare')
@@ -624,19 +616,9 @@ begin
     raise exception 'Not authorized to reply to this company request' using errcode='42501';
   end if;
 
-  insert into public.support_case_messages(case_id,sender_user_id,sender_role,body,is_internal)
-  values(v_request.support_case_id,auth.uid(),v_role,trim(p_body),coalesce(p_is_internal,false))
+  insert into public.commercial_company_request_messages(request_id,sender_user_id,sender_role,body,is_internal)
+  values(v_request.id,auth.uid(),v_role,trim(p_body),coalesce(p_is_internal,false))
   returning id into v_message_id;
-
-  update public.support_cases set
-    status=case
-      when v_role='requester' then 'open'
-      when coalesce(p_is_internal,false) then status
-      else 'waiting_requester'
-    end,
-    updated_at=now(),
-    last_agent_activity_at=case when v_role in ('agent','supervisor') then now() else last_agent_activity_at end
-  where id=v_request.support_case_id;
 
   insert into public.commercial_company_request_events(request_id,actor_user_id,event_type,event_data)
   values(v_request.id,auth.uid(),'message_sent',
@@ -647,11 +629,9 @@ begin
       'commercial-company-reply:'||v_message_id::text,'system','رد جديد من دعم معارف',
       left(trim(p_body),180),'commercial-requests.html',
       jsonb_build_object('request_id',v_request.id,'organization_id',v_request.organization_id));
-  elsif v_role='requester' and exists(
-    select 1 from public.support_cases c where c.id=v_request.support_case_id and c.assigned_to is not null
-  ) then
+  elsif v_role='requester' and v_request.assigned_to is not null then
     perform private.queue_maaref_notification(
-      (select c.assigned_to from public.support_cases c where c.id=v_request.support_case_id),
+      v_request.assigned_to,
       'commercial-company-customer-reply:'||v_message_id::text,'system','رد جديد من الشركة',
       left(trim(p_body),180),'commercial-requests.html',
       jsonb_build_object('request_id',v_request.id,'organization_id',v_request.organization_id));
