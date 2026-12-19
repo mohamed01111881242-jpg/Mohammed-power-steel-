@@ -19,11 +19,12 @@ async function init(){
  }
  const access=await db.rpc('get_my_platform_staff_access');
  if(!access.error&&access.data){
-  owner=access.data.status==='owner';staff=owner||(access.data.permissions||[]).includes('support.read');
-  if(staff){$('supportArea').classList.remove('hidden');await loadQueue();}
+  owner=access.data.status==='owner';
   if(owner){$('grantArea').classList.remove('hidden');await loadGrantOptions();await loadGrants();}
  }
- if(!companies.length&&!staff)notice('authStatus','حسابك لا يملك شركة بصلاحية مالك/مدير، ولا يملك صلاحية دعم. اطلب من مالك معارف ربط حساب الشركة أو تفويضك.',true);
+ const queueProbe=await db.rpc('commercial_support_list_company_requests',{p_status:null,p_organization_id:null});
+ if(!queueProbe.error){$('supportArea').classList.remove('hidden');staff=true;renderQueue(queueProbe.data||[]);}
+ if(!companies.length&&!staff&&!owner)notice('authStatus','حسابك لا يملك شركة بصلاحية مالك/مدير، ولا يملك تفويض دعم تجاري. اطلب من مالك معارف ربط حساب الشركة أو منحك التفويض المناسب.',true);
  else notice('authStatus','تم التحقق من الحساب والصلاحيات. كل إجراء سيُراجع مرة أخرى داخل قاعدة البيانات.');
 }
 async function loadMine(){
@@ -73,10 +74,19 @@ async function showDetail(id){
  else for(const f of files.data||[]){const signed=await db.storage.from('commercial-company-requests').createSignedUrl(f.object_path,3600);h+='<p><a target="_blank" rel="noopener" href="'+esc(signed.data?.signedUrl||'#')+'">'+esc(f.file_name)+'</a> <small class="muted">('+Math.ceil(f.size_bytes/1024)+' KB)</small></p>';}
  h+='<button class="soft" id="hideDetail">إغلاق التفاصيل</button></section>';box.innerHTML=h;$('hideDetail').onclick=()=>box.classList.add('hidden');
 }
+function renderQueue(rows){
+ $('supportQueue').innerHTML=(rows||[]).map(r=>{
+  const options=[];
+  if(r.can_prepare)options.push('<option value="approved">موافقة وبدء التجهيز</option><option value="in_progress">قيد التنفيذ</option><option value="waiting_company">بانتظار الشركة</option><option value="ready_for_review">إرسال للإدارة للمراجعة</option>');
+  if(r.can_approve)options.push('<option value="approved_for_activation">اعتماد التفعيل النهائي</option><option value="rejected">رفض الطلب</option>');
+  const controls=options.length?'<div class="grid"><div><label>تحديث الحالة</label><select data-next="'+esc(r.request_id)+'">'+options.join('')+'</select></div><div><label>ملاحظة للطلب</label><input data-note="'+esc(r.request_id)+'" maxlength="1000" placeholder="اكتب ما تم أو المطلوب"></div></div><div class="actions"><button data-update="'+esc(r.request_id)+'">حفظ التحديث</button></div>':'<p class="muted">صلاحية قراءة فقط — لا يمكنك تغيير حالة هذا الطلب.</p>';
+  return '<article class="item"><div class="itemhead"><strong>'+esc(r.organization_name)+' · '+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+esc(r.requester_name||'')+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">آخر ملاحظة: '+esc(r.review_note)+'</p>':'')+controls+'<div class="actions"><button class="soft" data-detail="'+esc(r.request_id)+'">السجل والمرفقات</button></div></article>';
+ }).join('')||'<div class="item muted">لا توجد طلبات في نطاق التفويض الحالي.</div>';
+}
 async function loadQueue(){
  const {data,error}=await db.rpc('commercial_support_list_company_requests',{p_status:$('queueStatus').value||null,p_organization_id:null});
  if(error){$('supportQueue').innerHTML='<div class="item">'+esc(error.message)+'</div>';return;}
- $('supportQueue').innerHTML=(data||[]).map(r=>'<article class="item"><div class="itemhead"><strong>'+esc(r.organization_name)+' · '+esc(r.subject)+'</strong><span class="pill">'+esc(statuses[r.status]||r.status)+'</span></div><p class="muted">'+esc(types[r.request_type]||r.request_type)+' · '+esc(r.requester_name||'')+' · '+new Date(r.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(r.details)+'</p>'+(r.review_note?'<p class="muted">آخر ملاحظة: '+esc(r.review_note)+'</p>':'')+'<div class="grid"><div><label>تحديث الحالة</label><select data-next="'+esc(r.request_id)+'"><option value="approved">موافقة وبدء التجهيز</option><option value="in_progress">قيد التنفيذ</option><option value="waiting_company">بانتظار الشركة</option><option value="ready_for_review">إرسال للإدارة للمراجعة</option><option value="approved_for_activation">اعتماد التفعيل النهائي</option><option value="rejected">رفض الطلب</option></select></div><div><label>ملاحظة للطلب</label><input data-note="'+esc(r.request_id)+'" maxlength="1000" placeholder="اكتب ما تم أو المطلوب"></div></div><div class="actions"><button data-update="'+esc(r.request_id)+'">حفظ التحديث</button><button class="soft" data-detail="'+esc(r.request_id)+'">السجل والمرفقات</button></div></article>').join('')||'<div class="item muted">لا توجد طلبات في نطاق التفويض الحالي.</div>';
+ renderQueue(data||[]);
 }
 async function updateRequest(id){
  const status=$('supportQueue').querySelector('[data-next="'+id+'"]').value;
