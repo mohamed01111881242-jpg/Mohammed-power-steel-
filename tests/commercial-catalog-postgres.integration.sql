@@ -11,7 +11,7 @@ declare
   v_feature uuid;
   v_addon uuid;
   v_catalog jsonb;
-  v_challenge jsonb;
+  v_challenge jsonb;\n  v_pending_challenge jsonb;\n  v_public_brand jsonb;
   v_domain uuid;
   v_denied boolean;
   v_checks jsonb := jsonb_build_object(
@@ -193,6 +193,31 @@ begin
     raise exception 'FAIL: server-verified domain could not be made primary';
   end if;
 
+  -- Public storefront resolver exposes only the verified primary brand of active tenants.
+  update public.commercial_tenants set lifecycle_status='active',activated_at=now()
+    where id=v_company;
+  v_public_brand:=public.commercial_public_branding_by_hostname('brand.qa-example.test');
+  if v_public_brand is null
+     or v_public_brand->>'trade_name'<>'QA Trade Name'
+     or v_public_brand->>'primary_color'<>'#123456'
+     or v_public_brand->>'logo_url' is not null then
+    raise exception 'FAIL: verified primary hostname did not resolve expected public brand';
+  end if;
+  if v_public_brand ?| array['tenant_id','contact_name','support_phone','contact_whatsapp',
+      'support_email','contact_address','billing','membership','subscription'] then
+    raise exception 'FAIL: public branding resolver exposed private tenant fields';
+  end if;
+  v_pending_challenge:=public.commercial_tenant_domain_request(v_company,'pending.qa-example.test');
+  if public.commercial_public_branding_by_hostname('pending.qa-example.test') is not null then
+    raise exception 'FAIL: pending domain resolved a public brand';
+  end if;
+  if public.commercial_public_branding_by_hostname('unknown.qa-example.test') is not null then
+    raise exception 'FAIL: unknown domain resolved a public brand';
+  end if;
+  if public.commercial_public_branding_by_hostname('not a hostname') is not null then
+    raise exception 'FAIL: invalid hostname resolved a public brand';
+  end if;
+
 
   if not exists(select 1 from storage.buckets where id='commercial-logos'
     and public=true and file_size_limit=2097152
@@ -208,6 +233,6 @@ begin
     raise exception 'FAIL: tenant-scoped logo delete policy is missing';
   end if;
 
-  raise notice 'PASS: logo storage policies, company identity, DNS challenge gating, tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
+  raise notice 'PASS: public hostname-to-brand resolver, public-field allowlist, verified-primary and active-tenant gating, unknown/pending/invalid domain rejection, logo storage policies, company identity, DNS challenge gating, tenant creation authorization, reseller assignment, scoped membership, invitation ownership, catalog seed, owner RPC, release gate, release invalidation, and direct-table access controls.';
 end
 $test$;
