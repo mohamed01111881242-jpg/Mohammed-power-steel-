@@ -105,7 +105,16 @@ jobs:
           done
 
       - name: Run authorization, tenant, catalog and release-gate integration tests
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/commercial-catalog-postgres.integration.sql
+        run: |
+          set +e
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/commercial-catalog-postgres.integration.sql > /tmp/catalog-integration.log 2>&1
+          result=$?
+          cat /tmp/catalog-integration.log
+          {
+            echo "### Commercial catalog integration test output"
+            cat /tmp/catalog-integration.log
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$result"
 
       - name: Verify direct table access is denied to authenticated clients
         run: |
