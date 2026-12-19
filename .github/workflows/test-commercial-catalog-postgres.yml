@@ -56,7 +56,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check catalog JavaScript syntax
-        run: node --check commercial-catalog.js
+        run: |
+          node --check commercial-catalog.js
           node --check commercial-identity.js
 
       - name: Install PostgreSQL client
@@ -83,9 +84,7 @@ jobs:
             SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
           $$;
           CREATE OR REPLACE FUNCTION auth.role()
-          RETURNS text LANGUAGE sql STABLE AS $
-            SELECT coalesce(current_setting('request.jwt.claim.role', true), 'authenticated')
-          $;
+          RETURNS text LANGUAGE sql STABLE AS 'SELECT coalesce(current_setting(''request.jwt.claim.role'', true), ''authenticated'')';
           CREATE SCHEMA IF NOT EXISTS extensions;
           CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
           CREATE OR REPLACE FUNCTION private.is_platform_admin()
