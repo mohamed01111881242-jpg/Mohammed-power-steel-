@@ -774,3 +774,31 @@ end;
 $$;
 revoke all on function public.commercial_company_request_permissions(uuid) from public,anon;
 grant execute on function public.commercial_company_request_permissions(uuid) to authenticated;
+
+
+create or replace function public.commercial_owner_list_company_request_audit(
+  p_organization_id uuid default null,p_limit integer default 100
+) returns table(
+  audit_id uuid,actor_user_id uuid,actor_name text,action text,entity_type text,
+  entity_id uuid,organization_id uuid,organization_name text,details jsonb,created_at timestamptz
+)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'Platform owner access required' using errcode='42501';
+  end if;
+  return query
+  select a.id,a.actor_user_id,coalesce(p.full_name,''),a.action,a.entity_type,a.entity_id,
+    nullif(a.details->>'organization_id','')::uuid,o.name,a.details,a.created_at
+  from public.platform_admin_audit_log a
+  left join public.profiles p on p.id=a.actor_user_id
+  left join public.organizations o on o.id=nullif(a.details->>'organization_id','')::uuid
+  where a.entity_type in ('commercial_company_request','commercial_company_grant')
+    and (p_organization_id is null or nullif(a.details->>'organization_id','')::uuid=p_organization_id)
+  order by a.created_at desc
+  limit greatest(1,least(coalesce(p_limit,100),300));
+end;
+$$;
+revoke all on function public.commercial_owner_list_company_request_audit(uuid,integer) from public,anon;
+grant execute on function public.commercial_owner_list_company_request_audit(uuid,integer) to authenticated;
