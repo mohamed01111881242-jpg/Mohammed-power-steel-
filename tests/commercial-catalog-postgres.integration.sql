@@ -12,7 +12,9 @@ declare
   v_feature uuid;
   v_addon uuid;
   v_catalog jsonb;
-  v_challenge jsonb;\n  v_pending_challenge jsonb;\n  v_public_brand jsonb;
+  v_challenge jsonb;
+  v_pending_challenge jsonb;
+  v_public_brand jsonb;
   v_domain uuid;
   v_denied boolean;
   v_checks jsonb := jsonb_build_object(
