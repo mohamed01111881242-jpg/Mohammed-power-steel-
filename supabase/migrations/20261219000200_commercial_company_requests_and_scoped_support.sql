@@ -273,6 +273,11 @@ begin
       'system','طلب جديد من شركة','تم استلام طلب جديد: '||left(trim(p_subject),160),
       'commercial-requests.html',jsonb_build_object('request_id',v_request_id,'organization_id',p_organization_id));
   end loop;
+  for v_staff in select a.user_id from public.platform_admins a loop
+    perform private.queue_maaref_notification(v_staff,'commercial-company-owner-request:'||v_request_id::text||':'||v_staff::text,
+      'system','طلب شركة جديد يحتاج متابعة','تم استلام طلب جديد: '||left(trim(p_subject),160),
+      'commercial-requests.html',jsonb_build_object('request_id',v_request_id,'organization_id',p_organization_id));
+  end loop;
   return v_request_id;
 end;
 $$;
@@ -726,6 +731,12 @@ begin
   elsif v_role='requester' and v_request.assigned_to is not null then
     perform private.queue_maaref_notification(
       v_request.assigned_to,
+      'commercial-company-customer-reply:'||v_message_id::text,'system','رد جديد من الشركة',
+      left(trim(p_body),180),'commercial-requests.html',
+      jsonb_build_object('request_id',v_request.id,'organization_id',v_request.organization_id));
+  elsif v_role='requester' then
+    perform private.queue_maaref_notification(
+      (select a.user_id from public.platform_admins a order by a.granted_at limit 1),
       'commercial-company-customer-reply:'||v_message_id::text,'system','رد جديد من الشركة',
       left(trim(p_body),180),'commercial-requests.html',
       jsonb_build_object('request_id',v_request.id,'organization_id',v_request.organization_id));
