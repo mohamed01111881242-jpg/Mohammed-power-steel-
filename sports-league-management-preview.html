@@ -27,7 +27,7 @@ function renderLeaguePlayers(){
   else if(a.status==='new')action='<button class="secondary" onclick="waitLeaguePlayer(\''+a.id+'\')">قائمة انتظار</button> <button class="secondary" onclick="rejectLeaguePlayer(\''+a.id+'\')">رفض</button>';
   const band=MaarefSportsDemo.ageBand(a.dateOfBirth),scout=MaarefSportsDemo.calculateAge(a.dateOfBirth)!==null&&MaarefSportsDemo.calculateAge(a.dateOfBirth)<17&&a.scoutingConsent?'مرشح بموافقة ولي الأمر':'غير متاح للكشافين';
   return '<tr><td>'+escLeague(a.name)+'</td><td>'+escLeague(band)+'</td><td>'+escLeague(a.position)+'</td><td>'+escLeague(a.experience)+'</td><td>'+escLeague(scout)+'</td><td><span class="tag">'+escLeague(MaarefSportsDemo.statusLabel(a.status))+'</span></td><td>'+action+'</td></tr>';
- }).join('')||'<tr><td colspan="5">لا توجد طلبات حتى الآن.</td></tr>';
+ }).join('')||'<tr><td colspan="7">لا توجد طلبات حتى الآن.</td></tr>';
 }
 function approveLeaguePlayer(id){const r=MaarefSportsDemo.organizerApprove(id);if(!r.ok)return alert(r.message);renderLeaguePlayers();alert('وافق المنظم. أصبح الطلب بانتظار تأكيد اللاعب من بوابة العميل؛ لم تتم إضافة العضوية بعد.')}
 function waitLeaguePlayer(id){MaarefSportsDemo.waitlist(id);renderLeaguePlayers();alert('تم وضع اللاعب في قائمة الانتظار في المعاينة.')}
