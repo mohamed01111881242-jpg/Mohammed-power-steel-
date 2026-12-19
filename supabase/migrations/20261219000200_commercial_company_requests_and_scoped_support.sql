@@ -661,3 +661,25 @@ end;
 $$;
 revoke all on function public.commercial_company_request_reply(uuid,text,boolean) from public,anon;
 grant execute on function public.commercial_company_request_reply(uuid,text,boolean) to authenticated;
+
+
+create or replace function public.commercial_company_request_permissions(p_request_id uuid)
+returns table(can_reply boolean,can_send_internal boolean)
+language plpgsql stable security definer set search_path=''
+as $$
+declare v_org uuid;v_member boolean;v_prepare boolean;v_approve boolean;
+begin
+  select organization_id into v_org from public.commercial_company_requests where id=p_request_id;
+  if v_org is null then raise exception 'Company request not found'; end if;
+  v_member:=private.has_org_role(v_org,array['owner','admin']);
+  v_prepare:=private.is_platform_admin() or private.has_commercial_company_permission(v_org,'commercial.requests.prepare');
+  v_approve:=private.is_platform_admin() or private.has_commercial_company_permission(v_org,'commercial.requests.approve');
+  if not v_member and not v_prepare and not v_approve
+     and not private.has_commercial_company_permission(v_org,'commercial.requests.read') then
+    raise exception 'Not authorized to inspect request permissions' using errcode='42501';
+  end if;
+  return query select (v_member or v_prepare or v_approve),(not v_member and (v_prepare or v_approve));
+end;
+$$;
+revoke all on function public.commercial_company_request_permissions(uuid) from public,anon;
+grant execute on function public.commercial_company_request_permissions(uuid) to authenticated;
