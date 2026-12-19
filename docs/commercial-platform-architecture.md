@@ -26,6 +26,10 @@ The commercial catalog must support independently licensed products as well as b
 - `digital_menu`: standalone electronic restaurant menu product, independently sellable without purchasing restaurant operations or delivery.
 - `restaurant_suite`: optional bundle combining `digital_menu` with restaurant order/operations management.
 - `restaurant_delivery_suite`: optional bundle combining menu, restaurant operations, and delivery management.
+- `booking_management`: independently licensed shared booking and appointment engine with activity templates (sports, salon, clinic scheduling, real-estate viewings, hotels, venues, and rentals).
+- `on_demand_delivery`: independently licensed on-demand delivery marketplace with customer, courier, merchant, dispatch, and support experiences; supports store delivery, buy-anything, point-to-point delivery, and courier offers where licensed.
+
+The `on_demand_delivery` product is not the same as the `restaurant_delivery` bundle or Maaref's internal courier operations. The `booking_management` product is also separate. Each has its own tenant-scoped operational data, entitlement gates, authorization tests, and release approval.
 
 Products and bundles must be represented as catalog entries with explicit module entitlements. A bundle is a commercial offer, not a reason to duplicate the underlying module implementation. License provisioning expands a purchased bundle into its included entitlements while preserving the purchased product and price snapshot for billing/audit.
 
