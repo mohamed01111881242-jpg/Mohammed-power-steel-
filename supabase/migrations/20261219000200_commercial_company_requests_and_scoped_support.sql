@@ -451,6 +451,9 @@ begin
     if not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.approve') then
       raise exception 'Owner approval or scoped approval permission required' using errcode='42501';
     end if;
+    if v_request.assigned_to=auth.uid() then
+      raise exception 'لا يجوز لموظف التجهيز اعتماد طلب جهزه بنفسه؛ يلزم مراجع آخر' using errcode='42501';
+    end if;
   elsif not private.has_commercial_company_permission(v_request.organization_id,'commercial.requests.prepare') then
     raise exception 'Scoped commercial request preparation permission required' using errcode='42501';
   elsif v_request.assigned_to is distinct from auth.uid() then
