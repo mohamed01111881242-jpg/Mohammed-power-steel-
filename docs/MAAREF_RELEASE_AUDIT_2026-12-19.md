@@ -48,7 +48,7 @@ Static review of the current `main` branch and selected candidate branches. No p
 7. Run role/RLS checks for customer, restaurant, courier, bus driver, support, and admin.
 
 ## Safety
-No migrations were applied to production. No PR was merged. No production Pages, domain, DNS, or Supabase settings were changed. The release branch remains a clean copy of `main` until reviewed fixes are ready.
+No migrations were applied to production. No PR was merged. No production Pages, domain, DNS, or Supabase settings were changed. The release branch is intentionally isolated from main; reviewed source and migration changes may exist on it, but no merge or production deployment is performed until validation gates pass.
 
 
 ## Follow-up review — 2026-12-19
@@ -90,3 +90,17 @@ No migrations were applied to production. No PR was merged. No production Pages,
 - Live Supabase schema inspection found no `commercial_*` tenant/reseller tables or `commercial_owner_*` RPCs. The existing `qafla.tenants` tables belong to the separate Qafla product and are not reused.
 - The active grant UI is limited to company-request read, preparation, and approval. Restaurant/branch creation, menu editing, delivery-area management, and company staff invitation are not active until their actual tenant-aware mutation RPCs and isolation tests exist.
 - No production migration was applied. No browser/E2E test, live Storage upload test, or permission test was run. The migration remains unverified against the live schema and must not be applied until the repository/live migration drift is reconciled and an isolated test database is available.
+
+
+### Commercial request workflow follow-up — branch-only source review
+- Corrected SQL dollar-quote delimiters in the support claim and owner-assignment functions; the migration now has balanced function delimiters in a static scan.
+- Added a distinct support-claim step, owner-controlled assignment to a staff member with an active company-scoped preparation/approval grant, and an immediate grant-revocation control.
+- Enforced separation of duties: a staff member assigned to prepare a request cannot perform its final approval/rejection. A different approver or platform owner must decide.
+- Added a company-scoped conversation RPC, public replies, internal-only support notes, and permission-aware reply/attachment controls. Internal notes are not returned to company members.
+- Added owner-only audit-log retrieval and audit entries for company request submission, assignment, claim, status changes, replies, attachments, and support-grant changes. Message bodies are not copied into the platform audit log.
+- Added attachment upload/retry controls and a private Storage bucket with path-scoped upload/read policies.
+- Read-only Supabase schema inspection confirmed the referenced base objects and helper functions exist (platform_admin_staff, platform_admins, platform_admin_audit_log, organizations, profiles, private.is_platform_admin(), private.has_org_role(uuid,text[]), and private.queue_maaref_notification(uuid,text,text,text,text,text,jsonb)). The new commercial request tables are absent from production, confirming the migration has not been applied.
+- JavaScript syntax was rechecked after the latest UI changes. SQL has only been statically reviewed; no isolated Supabase branch was created because it may incur compute charges, and no production migration was run.
+- The audit panel is source-complete but not browser-tested. Storage upload/download, RLS isolation across two companies, support expiry/revocation, and owner/staff separation-of-duties still require an isolated database and authenticated test accounts.
+- Current branch comparison: release/maaref-launch-2026-12-19 is ahead of main by 40 commits and behind by 0 at the time of this check. Do not merge based on this count alone.
+- Scope reminder: this portal applies only to existing Maaref marketplace organizations with account_type = company. It does not yet provision white-label direct tenants or reseller tenants. Those require a separate tenant/reseller data model and cannot be considered ready from this work.
