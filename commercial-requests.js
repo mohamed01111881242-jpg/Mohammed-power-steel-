@@ -20,7 +20,7 @@ async function init(){
  const access=await db.rpc('get_my_platform_staff_access');
  if(!access.error&&access.data){
   owner=access.data.status==='owner';
-  if(owner){$('grantArea').classList.remove('hidden');await loadGrantOptions();await loadGrants();}
+  if(owner){$('grantArea').classList.remove('hidden');await loadGrantOptions();await loadGrants();await loadAudit();}
  }
  const queueProbe=await db.rpc('commercial_support_list_company_requests',{p_status:null,p_organization_id:null});
  if(!queueProbe.error){$('supportArea').classList.remove('hidden');staff=true;renderQueue(queueProbe.data||[]);}
@@ -131,6 +131,12 @@ async function loadGrants(){
  companyGrants=data||[];
  $('grantList').innerHTML=(data||[]).map(g=>'<article class="item"><strong>'+esc(g.staff_name||g.staff_email)+' · '+esc(g.organization_name)+'</strong><p class="muted">'+esc(g.permissions.join('، '))+'</p><p class="muted">'+(g.is_active?'تفويض نشط':'تفويض موقوف')+' · '+(g.valid_until?'ينتهي '+new Date(g.valid_until).toLocaleString('ar-EG'):'دون تاريخ انتهاء')+'</p><div class="actions"><button class="danger" data-revoke-grant="'+esc(g.staff_user_id)+'" data-org="'+esc(g.organization_id)+'">إلغاء التفويض فورًا</button></div></article>').join('')||'<div class="item muted">لا توجد تفويضات حتى الآن.</div>';
 }
+async function loadAudit(){
+ const box=$('auditList');if(!box)return;
+ const {data,error}=await db.rpc('commercial_owner_list_company_request_audit',{p_organization_id:null,p_limit:100});
+ if(error){box.textContent='تعذر تحميل سجل التدقيق: '+error.message;return;}
+ box.innerHTML=(data||[]).map(a=>'<article class="item"><div class="itemhead"><strong>'+esc(a.action)+'</strong><span class="pill">'+new Date(a.created_at).toLocaleString('ar-EG')+'</span></div><p class="muted">'+esc(a.organization_name||a.organization_id||'—')+' · '+esc(a.actor_name||a.actor_user_id||'—')+'</p><p class="muted">'+esc(a.entity_type)+' · '+esc(a.entity_id)+'</p><details><summary>تفاصيل العملية</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(a.details||{},null,2))+'</pre></details></article>').join('')||'<div class="item muted">لا توجد عمليات مسجلة بعد.</div>';
+}
 async function saveGrant(){
  const permissions=[...$('grantPermissions').querySelectorAll('input:checked')].map(x=>x.value);
  if(!permissions.length){notice('grantNotice','اختر صلاحية واحدة على الأقل.',true);return;}
@@ -187,5 +193,6 @@ $('companySelect').addEventListener('change',loadMine);
 $('refreshQueue').addEventListener('click',loadQueue);
 $('queueStatus').addEventListener('change',loadQueue);
 $('saveGrant').addEventListener('click',saveGrant);
+$('refreshAudit').addEventListener('click',loadAudit);
 init();
 })();
