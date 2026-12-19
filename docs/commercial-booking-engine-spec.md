@@ -184,3 +184,74 @@ A separate static preview is available at `sports-company-dashboard-preview.html
 - Pitch/resource overview and sports-specific operating rules.
 
 The preview is client-side only and uses fictional sample data. Its overlap check and capacity check are illustrative only; production must enforce both transactionally on the server. It does not persist changes, send notifications, or connect to Supabase. The product studio links to both the customer open-team preview and this company dashboard preview.
+
+
+## Sports leagues and tournament management
+
+The sports booking template includes an optional licensed module, `booking.sports.leagues.enabled`, for each sports-facility tenant. It is managed by the facility/company and remains isolated from other tenants and from Maaref internal operations.
+
+### League setup and schedule model
+
+A league/tournament record should configure:
+- Tenant, branch, one or more eligible pitches/resources, organizer and public/private visibility.
+- Name, description, logo, competition type, registration opening/closing dates, competition start/end dates, team limit, roster size, substitute limit, eligibility rules and entry fee/payment status.
+- Competition format: single round-robin, home/away round-robin, groups then knockout, or knockout. Format is selected explicitly; the system must not assume one format.
+- Match duration, halftime/break rules if relevant, preparation/buffer time between matches, points rules, tie-breakers, walkover/default rules, postponement policy and result approval roles.
+- Multiple schedule windows: each weekday may have its own local start/end time; the tenant may add multiple windows for the same day. Windows are recurring availability constraints within the league's overall start/end date range, not fixed match appointments.
+
+A league's date range and its playing windows are distinct:
+1. Registration window: when teams can apply.
+2. Competition date range: earliest and latest dates on which matches may be played.
+3. Weekly playing windows: for example Saturday 18:00-23:00, Tuesday 19:00-00:00, Thursday 17:00-22:00 in the branch timezone.
+4. Match slot rules: match duration plus changeover/buffer. The scheduler generates candidate slots only inside the weekly windows and competition date range.
+
+### Scheduling and resource conflict rules
+
+- Generate fixtures only after the team roster/registration threshold and competition format are confirmed by the organizer.
+- For a single round-robin with N teams, fixtures = N × (N - 1) / 2; for home/away, double that. Ten teams therefore produce 45 matches in a single round-robin or 90 in home/away.
+- A ten-team league with six players per team is ten registered squads with up to six active roster places per team (plus any configured substitutes); team count and player count are separate settings.
+- Allocate each fixture to an eligible pitch and a candidate slot. Never schedule the same pitch for overlapping intervals. Also enforce team-level conflicts: a team cannot play two matches at once or beyond configured rest limits.
+- Respect existing ordinary bookings, maintenance blocks, venue closures, tournament reservations and any pitch-specific operating hours. A league may reserve recurring capacity windows, but the company must decide whether those windows are blocked from public hourly booking or only consumed as each fixture is confirmed.
+- If available slots are insufficient for the requested date range, show the shortage and propose extending the range, adding days/hours, adding another pitch, or reducing/altering the format. Never silently overbook.
+- Allow manual rescheduling with a reason, notification to affected teams, audit history and a fresh conflict check.
+- Support postponement, cancellation, walkover, score entry, score approval, standings recalculation and dispute handling.
+- League fixtures are linked to the league and pitch reservation records; they are not ordinary customer bookings that can be independently deleted without league rescheduling rules.
+
+### Company and customer experiences
+
+Company dashboard:
+- Create and configure league; choose pitches and date ranges.
+- Define weekly day/time windows independently for each day.
+- Review team applications, approve/reject, validate roster size and entry-fee status.
+- Generate a draft fixture list, inspect capacity/conflicts, then publish it.
+- Manage results, standings, postponements, discipline, announcements and reports.
+
+Customer/team portal:
+- Discover public leagues and read rules, dates, schedule windows, team limit, roster size, fees and remaining team places.
+- Register an existing team or apply to create/join a team if the organizer enables it.
+- Submit team roster and captain/contact person; only authorized roles can view private contact details.
+- Track application status, fixture calendar, venue, kickoff time, results, standings, notices and postponements.
+
+### Suggested entitlements
+
+- `booking.sports.leagues.enabled`
+- `booking.sports.leagues.max_active.max`
+- `booking.sports.leagues.teams_per_league.max`
+- `booking.sports.leagues.players_per_team.max`
+- `booking.sports.leagues.pitches_per_league.max`
+- `booking.sports.leagues.fixtures_per_month.max`
+- `booking.sports.leagues.custom_schedule.enabled`
+- `booking.sports.leagues.groups.enabled`
+- `booking.sports.leagues.knockout.enabled`
+- `booking.sports.leagues.public_registration.enabled`
+- `booking.sports.leagues.results_and_standings.enabled`
+
+### Critical implementation safeguards
+
+Use tenant-scoped league, team, roster, fixture, slot, result, and audit records. Fixture publication and rescheduling must use server-side transactions and resource/team conflict constraints. A browser-side availability preview is advisory only. Store branch timezone and explicit local schedule windows; handle overnight windows (for example 18:00-00:00) as crossing midnight. Do not expose team members' phone numbers publicly. No payment gateway is assumed; fee collection may be recorded manually until a separately approved payment integration exists.
+
+### Demo status
+
+- `sports-customer-hub-preview.html`: customer preview for hourly pitch booking, open-team joining and league discovery/team registration.
+- `sports-league-management-preview.html`: company preview for league setup, registration window, competition range, per-weekday playing windows, team limits, match duration, fixtures, results and standings.
+- Both are static previews with fictional data and client-side interactions only. They do not persist records, reserve pitches, generate authoritative fixtures, process fees, or write to Supabase.
