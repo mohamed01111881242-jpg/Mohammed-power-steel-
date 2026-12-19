@@ -1,0 +1,51 @@
+# Maaref Launch Audit — 2026-12-19
+
+## Scope
+Static review of the current `main` branch and selected candidate branches. No production database writes, deployment changes, DNS changes, or merges were performed.
+
+## Decisions
+
+### Provider duplicate-offer PR #10 — do not merge yet
+- The PR changes only `provider.html`.
+- It hides requests for which the provider organization already has an offer and disables matching submit buttons while an offer is being prepared.
+- It refreshes matches after a successful insert.
+- This is a useful UI guard, but it does not make duplicate prevention atomic. Two tabs/devices or concurrent requests can still submit duplicate rows unless the database enforces uniqueness or an RPC serializes submissions.
+- The reviewed offer-policy migrations validate provider membership, request status, targeting, and provider sector; no unique constraint on `(request_id, provider_organization_id)` was found in the reviewed migration files.
+- Required next step: inspect existing duplicate data and product rules, then add a safe database-level guard or idempotent submission RPC on an isolated database before accepting the UI patch.
+
+### Push-device activation branch — do not merge as-is
+- The branch is 29 commits behind `main` and changes only `maaref-notifications.js`.
+- It relocates the notification control into `.header .headrow`; pages without that exact header structure may not display it.
+- The current `main` version has additional notification controls/behavior not present in that candidate version.
+- Do not cherry-pick the branch wholesale. Extract only a proven, page-compatible improvement after checking every role page.
+
+### Notification event coverage — already present on main
+- `main` contains `20261217034452_complete_notification_event_dispatch.sql`.
+- It creates the notification-delivery queue trigger, targeted restaurant-order notifications, customer notifications for confirmed/preparing/ready stages, and ambassador referral/commission notifications.
+- The version on `main` includes a status allow-list for restaurant-stage notifications. The older candidate migration reviewed from the feature branch did not include that guard.
+- Therefore, do not reapply the older candidate migration. Verify the deployed migration state and secrets separately before claiming background push delivery works.
+
+## Restaurant and delivery flow — static-review findings
+- Customer food-order creation is multi-step: create service request, insert order items, then save the delivery handoff through an RPC.
+- The customer page explicitly warns users not to resubmit if a later step fails. This protects against duplicate requests but can leave a partially created order requiring support intervention.
+- The restaurant notification trigger fires on insertion of the service request, before the client has finished inserting item rows and saving handoff details. A restaurant may receive an early alert while the order details are not yet fully persisted.
+- Restaurant readiness is followed by a separate courier-task creation RPC; pickup GPS must be configured. No end-to-end live transaction was executed.
+- Recommended fix for a future isolated test: make order + items + handoff atomic in one server-side RPC, and emit the restaurant notification only after the complete order is committed.
+
+## Bus flow — static-review findings
+- The current bus page uses the legacy `bus_trips` / `bus_bookings` flow, including driver accept/reject via `bus_driver_respond_to_booking`.
+- Route stops and segment fares are read by the current page for route-aware booking.
+- The recurring commute schema and driver allocation-response RPC exist in migrations, but the current `bus.html` page reviewed does not call the `bus_commute_*` RPCs. The recurring commute feature is therefore not confirmed as wired into the customer/driver UI.
+- The bus admin page contains readiness checks and intentionally does not invent routes, stops, or prices. Actual live database counts were not queried in this audit.
+
+## Release gates still open
+1. Database-level duplicate-offer protection and concurrency test.
+2. Atomic food-order creation and notification timing.
+3. Restaurant → courier → customer delivery end-to-end test, including GPS handoff and background dispatch.
+4. Confirm deployed notification migrations, VAPID configuration, dispatcher authorization, and a real device push test.
+5. Decide whether recurring bus commutes are in launch scope; if yes, wire and test the UI and driver allocation flow.
+6. Verify active routes, stops, fares, approved drivers, and actual bookings in a safe test environment.
+7. Run role/RLS checks for customer, restaurant, courier, bus driver, support, and admin.
+
+## Safety
+No migrations were applied to production. No PR was merged. No production Pages, domain, DNS, or Supabase settings were changed. The release branch remains a clean copy of `main` until reviewed fixes are ready.
