@@ -46,6 +46,15 @@ jobs:
             cp ./*.html ./*.js ./*.css ./*.svg ./*.webmanifest "$app_dir/www/" 2>/dev/null || true
             test -s "$app_dir/www/$entry"
             cp "$app_dir/www/$entry" "$app_dir/www/index.html"
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path('www/index.html')
+          s=p.read_text()
+          tag='\\n<script src="./maaref-native-notifications.js"></script>\\n'
+          if 'maaref-native-notifications.js' not in s:
+              s=s.replace('</body>',tag+'</body>') if '</body>' in s else s+tag
+          p.write_text(s)
+          PY
             cat > "$app_dir/capacitor.config.json" <<EOF
           {
             "appId": "$app_id",
@@ -56,7 +65,7 @@ jobs:
           EOF
             cd "$app_dir"
             npm init -y
-            npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+            npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
             npx cap add android
             python3 - <<'PY'
           from pathlib import Path
