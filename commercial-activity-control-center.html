@@ -13,6 +13,9 @@
 .role-action small{font-size:10px;color:#60766a}
 .role-denied-item{border:1px solid #f0d9d6;background:#fff8f7;border-radius:8px;padding:7px 9px;font-size:11px}
 .role-denied-item b{display:block;color:#9b3f36}
+.role-portal-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.role-portal-link{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:8px;background:#176b4a;color:#fff;text-decoration:none;font-size:12px;font-weight:700}
+.role-portal-link.secondary{background:#eaf3ed;color:#205d42;border:1px solid #cfe2d5}
 .role-workspace-footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:11px}
 @media(max-width:900px){.role-workspace-grid{grid-template-columns:1fr}}
 .perm-yes{color:#176b4a;font-weight:700}.perm-no{color:#9b3f36;font-weight:700}.perm-table{width:100%;border-collapse:collapse;font-size:12px}.perm-table th,.perm-table td{padding:9px;border-bottom:1px solid #edf1ee;text-align:right;white-space:nowrap}.perm-table th{color:var(--muted);background:#f8fbf8}@media(max-width:900px){.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.case-form{grid-template-columns:1fr 1fr}.case-card{grid-template-columns:1fr 1fr}}@media(max-width:600px){.flow-grid{grid-template-columns:1fr}.case-form,.case-card{grid-template-columns:1fr}}@media(max-width:900px){.shell{grid-template-columns:210px 1fr}.links{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.shell{grid-template-columns:1fr}.side{height:auto;position:relative;padding:12px}.side nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.side .hint{display:none}.top{position:relative;padding:10px}.wrap{padding:10px}.grid,.links,.checkgrid{grid-template-columns:1fr}.stats{gap:7px}}
@@ -39,6 +42,7 @@
   <div class="role-workspace-section"><h3>إجراءات غير متاحة</h3><div id="roleDeniedActions" class="role-denied-list"></div></div>
  </div>
  <div class="role-workspace-footer"><span id="roleWorkspaceScope"></span><span id="roleWorkspaceTest" class="tag warn">اختبار الواجهة لم ينفذ بعد</span></div>
+ <div class="role-portal-links" id="rolePortalLinks" aria-live="polite"></div>
 </div>
 <div class="panel"><div class="head"><div><h2>اختبار إجراء لدور محدد</h2><p class="muted">اختر الدور والإجراء لمعرفة هل تسمح به السياسة التصميمية أم تمنعه.</p></div></div>
 <div class="row"><select class="field" id="permissionAction" aria-label="اختر الإجراء"></select><button class="btn" id="testPermission" type="button">اختبر الإجراء</button></div>
@@ -196,12 +200,58 @@ function roleTasksFor(activityKey,profile){
  };
  return (specific[activityKey]&&specific[activityKey][profile])||base;
 }
+function rolePortalTarget(activityKey,profile){
+ const specific={
+  platformOwner:'./commercial-admin-preview.html',
+  reseller:'./reseller.html',
+  support:'./commercial-support.html',
+  teamManager:activityKey==='sports'?'./sports-team-captain-preview.html':null,
+  organizer:activityKey==='sports'?'./commercial-sports-league-operations-preview.html':null,
+  scout:activityKey==='sports'?'./sports-scout-portal-preview.html':null,
+  facilityManager:activityKey==='sports'?'./sports-company-dashboard-preview.html':null,
+  fieldAgent:activityKey==='food'?'./courier.html':activityKey==='transport'?'./bus.html':null,
+  kitchen:activityKey==='food'?'./restaurant.html':null,
+  tenantManager:activityKey==='food'?'./restaurant.html':activityKey==='internal'?'./internal-operations-control-preview.html':null,
+  specialist:activityKey==='medical'?'./commercial-medical-pharmacy-operations-preview.html':null,
+  frontdesk:activityKey==='booking'?'./commercial-booking-engine-preview.html':null,
+  assetOwner:activityKey==='property'?'./commercial-property-hotel-venue-rental-preview.html':null,
+  growth:'./ambassadors.html'
+ };
+ if(specific[profile])return specific[profile];
+ if(profile==='customer'&&activityKey==='sports')return './sports-customer-hub-preview.html';
+ const portalRole=profile==='platformOwner'||profile==='tenantManager'?'owner':
+  profile==='customer'?'customer':
+  ['provider','fieldAgent','assetOwner','scout'].includes(profile)?'provider':
+  profile==='facilityManager'?'facility':'staff';
+ const activityNames={platform:'إدارة المنصة والشركات',sports:'الرياضة والملاعب',food:'المطاعم ومرسال معارف',booking:'الحجوزات والصالونات',medical:'الطبي والصيدليات',property:'العقارات والفنادق والقاعات والتأجير',transport:'النقل والتعليم والمقاولات',internal:'تشغيل معارف الداخلي',support:'الدعم والحسابات',growth:'النمو والتسويق'};
+ const query=new URLSearchParams({activity:activityKey,activityName:activityNames[activityKey]||config.title,role:portalRole,company:'شركة معاينة'});
+ return './commercial-tenant-portal-preview.html?'+query.toString();
+}
+function roleActivityTarget(activityKey,profile){
+ const choices={
+  sports:{facilityManager:'sports-company-dashboard-preview.html',teamManager:'sports-team-captain-preview.html',organizer:'commercial-sports-league-operations-preview.html',scout:'sports-scout-portal-preview.html',customer:'sports-customer-hub-preview.html'},
+  food:{tenantManager:'restaurant.html',kitchen:'restaurant.html',fieldAgent:'courier.html'},
+  booking:{frontdesk:'commercial-booking-engine-preview.html',tenantManager:'commercial-salon-operations-preview.html'},
+  medical:{specialist:'commercial-medical-pharmacy-operations-preview.html',frontdesk:'commercial-medical-pharmacy-operations-preview.html'},
+  property:{assetOwner:'commercial-property-hotel-venue-rental-preview.html'},
+  transport:{operations:'commercial-transport-education-contractors-preview.html',fieldAgent:'bus.html'},
+  internal:{operations:'internal-operations-control-preview.html'},
+  support:{support:'commercial-support.html'},
+  growth:{growth:'ambassadors.html'}
+ };
+ const file=choices[activityKey]&&choices[activityKey][profile];
+ return file?'./'+file:null;
+}
 function renderRoleWorkspace(role){
  const actions=PERMISSION_ACTIONS.map(a=>({action:a,decision:permissionFor(config.key,role,a.id)}));
  const allowed=actions.filter(x=>x.decision.allowed),denied=actions.filter(x=>!x.decision.allowed);
  $('workspaceRoleName').textContent=role;
  $('roleWorkspaceScope').textContent='النطاق: '+permissionFor(config.key,role,'read').scope;
  $('roleTaskList').innerHTML=roleTasksFor(config.key,roleProfile(config.key,role)).map(x=>'<li>'+safeText(x)+'</li>').join('');
+ const profile=roleProfile(config.key,role),portal=rolePortalTarget(config.key,profile),activityPage=roleActivityTarget(config.key,profile);
+ $('rolePortalLinks').innerHTML='<a class="role-portal-link" href="'+safeText(portal)+'">فتح بوابة الدور المناسبة ↗</a>'+
+  (activityPage&&activityPage!==portal?'<a class="role-portal-link secondary" href="'+safeText(activityPage)+'">فتح لوحة النشاط المتخصصة ↗</a>':'');
+
  $('roleAllowedActions').innerHTML=allowed.length?allowed.map(x=>'<button type="button" class="role-action" disabled data-workspace-allowed="'+safeText(x.action.id)+'"><span>'+safeText(x.action.label)+'</span><small>متاح تصميميًا · غير موصول</small></button>').join(''):'<div class="empty">لا توجد إجراءات تشغيلية مسموحة لهذا الدور في هذا النشاط.</div>';
  $('roleDeniedActions').innerHTML=denied.length?denied.map(x=>'<div class="role-denied-item" data-workspace-denied="'+safeText(x.action.id)+'"><b>'+safeText(x.action.label)+'</b><span>غير متاح لهذا الدور — '+safeText(x.decision.note)+'</span></div>').join(''):'<div class="empty">لا توجد إجراءات محظورة ضمن القائمة الحالية.</div>';
  const renderedAllowed=[...$('roleAllowedActions').querySelectorAll('[data-workspace-allowed]')].map(x=>x.dataset.workspaceAllowed);
