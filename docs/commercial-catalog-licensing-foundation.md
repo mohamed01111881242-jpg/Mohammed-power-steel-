@@ -56,3 +56,30 @@ Read-only validation queries are provided in `supabase/tests/commercial-foundati
 The approved initial product specification is `docs/maaref-medical-product-implementation-and-test-spec.md`. It defines product code `maaref_medical` and 20 independently licensable feature keys: `branches_departments`, `doctors_specialties`, `rooms_devices`, `work_schedules`, `appointments`, `waiting_list`, `check_in`, `notifications`, `labs_tests`, `radiology`, `home_visits`, `referrals`, `pricing_packages`, `insurance`, `billing_collection`, `analytics`, `family_booking`, `smart_assistant`, `patient_portal`, and `service_reviews`.
 
 Feature states are `active`, `deferred`, `pilot`, `not_included`, and `suspended`; server-side entitlement checks are mandatory. The selected 20 features are in the initial scope. No deferred features were specified by the owner, so none is marked deferred by default. Clinical records, diagnoses, prescriptions, lab results, and imaging reports are explicitly out of scope. This is a specification only; no medical schema or migration has been applied.
+
+
+## معارف الطبي — الصيدليات والروشتات
+خمس ميزات مستقلة قابلة للترخيص: `prescription_intake`, `pharmacy_network`, `pharmacy_catalog_inventory`, `prescription_fulfillment`, `consolidated_delivery`. تدعم طلبًا دوائيًا مستقلًا، تعبئة جزئية، توجيه النواقص فقط، منع التكرار، موافقة العميل على السعر والتقسيم، ومهمة مندوب واحدة متعددة نقاط الاستلام. يلزم تحقق قانوني وصيدلاني مصري قبل الإنتاج؛ التفاصيل والاختبارات في مواصفات المنتج الطبي.
+
+## منتج معارف للصالونات والسبا
+المنتج المستقل `maaref_salon` مخصص لصالونات الحلاقة والتجميل والسبا ومراكز العناية، وقابل للتأجير للشركات المباشرة أو عبر موزع. مفاتيح الميزات المستقلة:
+- `salon_branches`: الفروع وساعات العمل ومناطق الخدمة.
+- `salon_services_catalog`: الخدمات والمدد والأسعار والباقات.
+- `salon_staff_profiles`: الموظفون والمهارات والتخصصات.
+- `salon_staff_schedules`: الورديات والإجازات والاستثناءات.
+- `salon_resources`: الكراسي والغرف والأجهزة والسعة.
+- `salon_booking_engine`: حجز الخدمة والموظف والوقت.
+- `salon_waitlist`: قائمة الانتظار والمواعيد الشاغرة.
+- `salon_walkins_queue`: استقبال دون حجز وتنظيم الدور.
+- `salon_customer_profiles`: ملفات العملاء والتفضيلات ببيانات محدودة وموافقة.
+- `salon_packages_memberships`: الباقات والعضويات والرصيد والصلاحية.
+- `salon_promotions`: العروض والكوبونات.
+- `salon_deposits_cancellation`: العربون وسياسات التأخير والإلغاء وعدم الحضور.
+- `salon_pos_invoices`: الفواتير والتحصيل والإيصالات.
+- `salon_notifications`: تأكيد وتذكير وتغيير وإلغاء.
+- `salon_reviews`: تقييم بعد إتمام الخدمة.
+- `salon_analytics`: الإشغال والإيرادات وإنتاجية الموظفين وإعادة الحجز.
+- `salon_customer_portal`: حجوزات العميل وباقاته وإيصالاته.
+- `salon_multi_branch_reporting`: تقارير متعددة الفروع بصلاحيات معزولة.
+
+الأدوار: مالك الصالون، مدير الفرع، موظف الاستقبال، مقدم الخدمة، المحاسب، والدعم المحدود. يجب منع تضارب حجز الموظف أو المورد بقفل ذري، وإضافة وقت تجهيز/تنظيف بين المواعيد، وتثبيت نسخة السعر في المعاملة. حالات الميزات `active`, `deferred`, `pilot`, `not_included`, `suspended` والتحقق خادمي إلزامي. هذا تعريف كتالوج ومواصفات وليس محركًا خلفيًا منفذًا.
