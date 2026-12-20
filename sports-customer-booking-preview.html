@@ -13,7 +13,7 @@
 <label>مدة الحجز<select id="duration"><option value="60">ساعة</option><option value="90" selected>ساعة ونصف</option><option value="120">ساعتان</option><option value="180">3 ساعات</option></select></label>
 <label>اسم صاحب الحجز<input id="customerName" maxlength="70" required placeholder="اسمك"></label>
 <label>ملاحظات (اختياري)<input id="note" maxlength="180" placeholder="عدد اللاعبين أو أي تفاصيل"></label>
-<label>سعر الساعة التقديري<input id="price" readonly value="500 جنيه"></label>
+<label>التكلفة التقديرية للحجز<input id="price" readonly value="500 جنيه"></label>
 </div><p class="muted" id="availability">اختر الموعد لفحص التوفر في بيانات المعاينة.</p><div class="actions"><button type="submit">إرسال طلب الحجز</button></div></form></section>
 <section class="panel"><div class="row"><h2>طلباتي وحالة الحجز</h2><button class="secondary" type="button" id="refresh">تحديث الحالة</button></div><div id="myBookings"></div></section>
 <script>
@@ -25,12 +25,13 @@ function mins(t){const [h,m]=t.split(':').map(Number);return h*60+m}
 function resource(){return resources.find(r=>r.branch===$('branch').value&&r.pitch===$('pitch').value)}
 function end(){return mins($('time').value)+Number($('duration').value)}
 function price(){const r=resource();if(!r)return 0;const h=Number($('time').value.slice(0,2));return Math.round((h>=18?r.peak:r.price)*Number($('duration').value)/60)}
+const demoBookings=[{branch:'فرع العبور',pitch:'الملعب الفرعي',date:'2026-12-20',time:'18:30',duration:60},{branch:'فرع العبور',pitch:'الملعب الرئيسي',date:'2026-12-21',time:'19:00',duration:90}];
 function check(){
  const r=resource(),date=$('date').value,time=$('time').value;
  if(!r||!date||!time)return false;
  const start=mins(time),close=mins(r.close)+(r.close==='00:00'?1440:0);
  const requests=read().filter(x=>x.status==='pending'||x.status==='approved');
- const localConflict=requests.find(x=>x.date===date&&x.branch===r.branch&&x.pitch===r.pitch&&start<mins(x.time)+Number(x.duration)&&mins(x.time)<end());
+ const localConflict=[...demoBookings,...requests].find(x=>x.date===date&&x.branch===r.branch&&x.pitch===r.pitch&&start<mins(x.time)+Number(x.duration)&&mins(x.time)<end());
  const ok=date>=new Date().toISOString().slice(0,10)&&r.active&&start>=mins(r.open)&&end()<=close&&!localConflict;
  $('price').value=price()+' جنيه / ساعة تقديري';
  $('availability').textContent=!ok?(localConflict?'يوجد طلب آخر متداخل في هذه المعاينة.':date<new Date().toISOString().slice(0,10)?'اختر تاريخًا اليوم أو بعده.':'الموعد خارج ساعات التشغيل أو المورد غير متاح.'):'الموعد مناسب مبدئيًا حسب البيانات المحلية. التأكيد النهائي بعد مراجعة الشركة.';
