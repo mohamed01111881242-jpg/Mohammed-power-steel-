@@ -18,7 +18,21 @@
  <div id="unitList" style="display:grid;gap:12px;margin-top:14px"></div>
  <div class="notice">الروابط هنا للمعاينة وتحديد نطاق مقدم الخدمة أو المنشأة. إنشاء حساب فعلي، قبول الدعوات، عزل البيانات، استقبال الطلبات والإشعارات الفورية يتطلب ربطًا خادميًا وتفعيل صلاحيات آمنة. رابط تطبيق معارف يفتح نقطة دخول التطبيق؛ ولا يعني وحده تفعيل إشعارات الدفع.</div>
 </section>
-<section class="panel"><a class="btn" href="./commercial-product-studio.html#licenses">العودة إلى استوديو إنشاء الشركات</a></section>
+<section class="panel" id="joinPanel">
+ <h2 id="joinTitle">الانضمام إلى الشركة</h2>
+ <p class="muted" id="joinIntro">يمكن لمقدم الخدمة إرسال طلب انضمام للشركة، ويظهر الطلب للمالك للمراجعة.</p>
+ <div id="joinApply" class="grid" style="align-items:end">
+  <label>الاسم<input id="joinApplicantName" placeholder="الاسم أو اسم المنشأة" style="display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"></label>
+  <label>وسيلة تواصل تجريبية<input id="joinContact" placeholder="بريد أو هاتف تجريبي" style="display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"></label>
+  <label>ملاحظة للمالك<input id="joinNote" placeholder="المنطقة أو التخصص أو نوع المركبة..." style="display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"></label>
+  <button class="btn" id="sendJoinRequest" type="button">إرسال طلب الانضمام</button>
+ </div>
+ <div id="joinStatus" class="notice hidden"></div>
+ <div id="joinReview" class="hidden" style="margin-top:12px">
+  <h3>طلبات الانضمام الواردة</h3><div id="joinRequestList" style="display:grid;gap:10px"></div>
+ </div>
+ <div class="notice">محاكاة محلية فقط: الطلبات والموافقات تُحفظ في localStorage على نفس المتصفح. لا ترسل بيانات شخصية حقيقية؛ مشاركة الطلبات بين أجهزة مختلفة وتفعيل العضوية الفعلية تحتاج خادمًا وتسجيل دخول وصلاحيات.</div>
+</section><section class="panel"><a class="btn" href="./commercial-product-studio.html#licenses">العودة إلى استوديو إنشاء الشركات</a></section>
 </main><script>
 const q=new URLSearchParams(location.search),tenant=q.get('tenant')||'',fallbackCompany=q.get('company')||'شركة جديدة',fallbackActivity=q.get('activity')||'',fallbackActivityName=q.get('activityName')||'النشاط المختار',role=q.get('role')||'customer',unitId=q.get('unit')||'',unitNameFromUrl=q.get('unitName')||'',unitTypeFromUrl=q.get('providerType')||'';
 const roles={owner:{name:'المالك',heading:'لوحة مالك الشركة',desc:'إدارة إعدادات الشركة والفروع والفريق والصلاحيات.',items:['ملف الشركة والهوية','الفروع وساعات العمل','الموظفون والأدوار','الميزات الممنوحة','التقارير ومؤشرات الأداء','الدعم وطلبات المساندة']},customer:{name:'العميل',heading:'واجهة العملاء',desc:'واجهة عامة لاستكشاف خدمات الشركة وإرسال طلب أو حجز.',items:['التعرف على الخدمات','استعراض الفروع ومواعيد العمل','بدء طلب أو حجز تجريبي','متابعة الطلبات التجريبية','التواصل والاستفسارات']},staff:{name:'الموظف',heading:'مساحة الموظفين',desc:'مساحة تشغيل داخلية للفريق والمهام اليومية.',items:['مهام اليوم','الحجوزات والطلبات','جدول العمل والورديات','بيانات التشغيل المسموح بها','التنبيهات والتحديثات']},provider:{name:'مقدم الخدمة',heading:'بوابة مقدم الخدمة',desc:'مساحة مخصصة للمندوب أو الملعب أو مقدم الخدمة التابع للشركة.',items:['ملف مقدم الخدمة','الطلبات أو الحجوزات المرتبطة به','التوافر وساعات العمل','التنبيهات والتحديثات','الدعم']},facility:{name:'إدارة الملعب',heading:'بوابة الملعب',desc:'مساحة مستقلة لإدارة الملعب والحجوزات والفترات.',items:['بيانات الملعب ومواعيد العمل','الفترات والأسعار','الحجوزات وقائمة الانتظار','الموظفون المسؤولون','الإشعارات والدعم']}};
@@ -47,4 +61,33 @@ document.getElementById('subProvidersTitle').textContent=activity==='delivery'?'
 document.getElementById('subProvidersIntro').textContent=activity==='delivery'?'أنشئ لكل مندوب أو متجر رابطًا مستقلًا، ويمكن فتح بوابة المندوب أو واجهة العميل أو نقطة دخول تطبيق معارف.':activity==='sports'?'أنشئ لكل ملعب رابط إدارة مستقل ورابط حجز للعملاء، مع رابط تطبيق معارف للوصول من الهاتف.':'أنشئ رابطًا مستقلًا لكل مقدم خدمة أو فرع أو موظف تابع للشركة.';
 if(role==='owner'||role==='customer')renderUnits();else document.getElementById('subProvidersPanel').classList.add('hidden');
 if(role==='facility'||role==='provider')document.getElementById('subProvidersPanel').classList.add('hidden');
+
+const joinKey='maaref_company_join_requests_'+tenant;
+let joinRequests=[];try{joinRequests=JSON.parse(localStorage.getItem(joinKey)||'[]');if(!Array.isArray(joinRequests))joinRequests=[];}catch(e){joinRequests=[];}
+const joinPanel=document.getElementById('joinPanel'),joinApply=document.getElementById('joinApply'),joinReview=document.getElementById('joinReview'),joinStatus=document.getElementById('joinStatus');
+const joinUnit=units.find(x=>x.id===unitId);
+if(role==='provider'||role==='facility'){
+ document.getElementById('joinTitle').textContent='طلب الانضمام إلى '+company;
+ document.getElementById('joinIntro').textContent='أرسل بيانات تعريفية تجريبية ليُراجع مالك الشركة طلب انضمامك. المنشأة أو المندوب لا يحصل على صلاحيات قبل الموافقة.';
+ if(joinUnit){document.getElementById('joinApplicantName').value=joinUnit.name;document.getElementById('joinNote').value='طلب انضمام بصفتي: '+(unitTypes.find(x=>x[0]===joinUnit.type)?.[1]||joinUnit.type);}
+ const existing=joinRequests.find(x=>x.unit_id===unitId&&unitId);
+ if(existing){joinApply.classList.add('hidden');joinStatus.classList.remove('hidden');joinStatus.textContent='حالة طلبك: '+({pending:'قيد مراجعة مالك الشركة',approved:'تمت الموافقة على طلبك — يلزم تفعيل الحساب الحقيقي من خلال النظام المتصل',rejected:'تم رفض الطلب. يمكنك التواصل مع الشركة لمعرفة السبب.'}[existing.status]||existing.status);}
+}
+if(role==='owner'){joinReview.classList.remove('hidden');}
+function saveJoinRequests(){localStorage.setItem(joinKey,JSON.stringify(joinRequests));}
+function renderJoinRequests(){
+ const list=document.getElementById('joinRequestList');if(!list)return;list.replaceChildren();
+ if(!joinRequests.length){const e=document.createElement('div');e.className='tile';e.textContent='لا توجد طلبات انضمام حتى الآن.';list.append(e);return;}
+ joinRequests.forEach(req=>{const card=document.createElement('div');card.className='tile';const title=document.createElement('b');title.textContent=req.name+' · '+(req.kind||'مقدم خدمة');const meta=document.createElement('div');meta.className='muted';meta.textContent='التواصل: '+(req.contact||'غير مذكور')+' · '+(req.note||'لا توجد ملاحظات')+' · الحالة: '+({pending:'قيد المراجعة',approved:'مقبول',rejected:'مرفوض'}[req.status]||req.status);card.append(title,meta);
+ if(req.status==='pending'){const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';[['موافقة','approved'],['رفض','rejected']].forEach(([label,status])=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.addEventListener('click',()=>{req.status=status;req.reviewed_at=new Date().toISOString();saveJoinRequests();renderJoinRequests();});actions.append(b);});card.append(actions);}
+ list.append(card);});
+}
+document.getElementById('sendJoinRequest').addEventListener('click',()=>{
+ const name=document.getElementById('joinApplicantName').value.trim(),contact=document.getElementById('joinContact').value.trim(),note=document.getElementById('joinNote').value.trim();
+ if(!name||!contact){alert('اكتب الاسم ووسيلة تواصل تجريبية لإرسال الطلب.');return;}
+ if(joinRequests.some(x=>x.unit_id===unitId&&unitId&&x.status!=='rejected')){alert('يوجد طلب سابق لهذا الحساب التابع.');return;}
+ joinRequests.push({id:'JOIN-'+Date.now().toString(36).toUpperCase(),tenant,unit_id:unitId,unit_name:unitNameFromUrl||name,kind:unitTypeFromUrl||role,name,contact,note,status:'pending',created_at:new Date().toISOString()});
+ saveJoinRequests();joinApply.classList.add('hidden');joinStatus.classList.remove('hidden');joinStatus.textContent='تم حفظ طلب الانضمام محليًا في هذه المعاينة. سيظهر للمالك عند فتح رابط المالك في نفس المتصفح.';
+});
+renderJoinRequests();
 </script></body></html>
