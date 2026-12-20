@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\\(.*\\)"/\\1/p')"
+          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$/, "", $2); print $2}')"
           if [ -z "$DB_URL" ]; then
             echo "Could not resolve local Supabase DB_URL"
             supabase status
@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\\(.*\\)"/\\1/p')"
+          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$/, "", $2); print $2}')"
           if [ -z "$DB_URL" ]; then
             echo "Could not resolve local Supabase DB_URL"
             supabase status
