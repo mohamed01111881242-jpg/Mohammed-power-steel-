@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102f24"><title>تطبيقات الشركة | معارف</title>
+<style>
+:root{--dark:#102f24;--green:#176b4a;--bg:#f3f7f4;--ink:#1d3026;--muted:#6d7d73;--line:#dfe9e2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}
+main{max-width:900px;margin:auto;padding:16px}.hero{background:linear-gradient(115deg,var(--dark),#1c6548);color:white;border-radius:18px;padding:22px}
+.hero p{color:#d6e8dc}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.app{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdfb}
+.app h3{margin:0 0 5px}.muted{color:var(--muted);font-size:12px}.btn{display:inline-block;text-decoration:none;background:var(--green);color:white;padding:9px 13px;border-radius:9px;font-weight:bold;margin-top:9px}
+.notice{background:#fff7e6;border:1px solid #f0d69a;color:#72521b;padding:12px;border-radius:10px;margin-top:12px}
+code{direction:ltr;display:inline-block;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:620px){.grid{grid-template-columns:1fr}main{padding:10px}}
+</style></head>
+<body><main>
+<header class="hero"><b>معارف | تطبيقات Android</b><h1>تطبيق الدور الخاص بك</h1><p>نزّل تطبيق Android المناسب لدورك داخل الشركة.</p></header>
+<section class="panel"><h2 id="company">تطبيقات الشركة</h2><div class="muted" id="context"></div><div class="notice">هذه نسخ APK تجريبية للتقييم. تسجيل الدخول وربط العضوية بالشركة وعزل بياناتها يحتاجان استكمال الربط الخادمي واعتماد صلاحياته قبل الاستخدام الحقيقي.</div></section>
+<section class="panel"><h2>اختار التطبيق المناسب</h2><div class="grid" id="apps"></div></section>
+<section class="panel"><h3>طريقة التثبيت</h3><ol><li>اضغط تنزيل APK الخاص بدورك.</li><li>بعد اكتمال التنزيل افتح الملف واسمح بالتثبيت من هذا المصدر إذا طلب Android ذلك.</li><li>افتح التطبيق وسجّل الدخول بالحساب المخصص لك عند تفعيل الربط الآمن.</li><li>احتفظ برمز/رابط دعوة الشركة؛ ربط التطبيق بعضوية الشركة سيُفعّل في مرحلة الحسابات الحقيقية.</li></ol></section>
+<section class="panel"><h3>الإشعارات والتنبيهات الصوتية</h3><p>تطبيق المندوب الحالي له بناء Android منفصل يتضمن خدمة متابعة أمامية وتنبيهات مهام صوتية. بقية تطبيقات الأدوار في هذه الدفعة هي حزم APK مستقلة؛ إشعارات الخلفية الصوتية لها تحتاج دمج Firebase Cloud Messaging واختبارها على أجهزة حقيقية قبل اعتبارها جاهزة.</p></section>
+</main>
+<script>
+const q=new URLSearchParams(location.search),role=q.get('role')||'customer',tenant=q.get('tenant')||'',company=q.get('company')||'الشركة',activity=q.get('activity')||'',unit=q.get('unit')||'';
+document.getElementById('company').textContent=company;
+document.getElementById('context').textContent='معرّف الشركة: '+(tenant||'غير محدد')+' · النشاط: '+(activity||'غير محدد')+(unit?' · الحساب التابع: '+unit:'');
+const apps=[
+{id:'customer',name:'تطبيق العميل',desc:'استعراض خدمات الشركة وبدء الطلبات والحجوزات.',file:'maaref-customer.apk'},
+{id:'player',name:'تطبيق اللاعب',desc:'واجهة اللاعب والخدمات الرياضية والحجوزات.',file:'maaref-player.apk'},
+{id:'facility',name:'تطبيق الملعب / المنشأة',desc:'إدارة المنشأة والفترات والحجوزات.',file:'maaref-facility.apk'},
+{id:'restaurant',name:'تطبيق المطعم',desc:'واجهة تشغيل المطعم والطلبات.',file:'maaref-restaurant.apk'},
+{id:'provider',name:'تطبيق مقدم الخدمة',desc:'واجهة مقدم الخدمة وإدارة الطلبات التابعة.',file:'maaref-provider.apk'},
+{id:'courier',name:'تطبيق المندوب',desc:'تطبيق مستقل للمندوب مع تنبيهات المهام ومتابعة الموقع.',file:'maaref-courier.apk',courier:true}
+];
+const box=document.getElementById('apps');
+apps.forEach(app=>{
+ const card=document.createElement('article');card.className='app';
+ const h=document.createElement('h3');h.textContent=app.name;
+ const p=document.createElement('p');p.className='muted';p.textContent=app.desc;
+ const a=document.createElement('a');a.className='btn';a.textContent='تنزيل APK';
+ a.href=app.courier?'https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/releases/download/maaref-courier-commercial-preview/maaref-courier.apk':'https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/releases/download/maaref-commercial-role-apks-preview/'+app.file;
+ if(app.id===role)card.style.border='2px solid var(--green)';
+ card.append(h,p,a);box.append(card);
+});
+</script></body></html>
