@@ -12,6 +12,11 @@ port = 54322
 shadow_port = 54320
 major_version = 17
 
+# The repository contains legacy bootstrap SQL that must be applied before
+# migrations. Prevent "supabase start" from replaying migrations prematurely.
+[db.migrations]
+enabled = false
+
 [db.pooler]
 enabled = false
 
