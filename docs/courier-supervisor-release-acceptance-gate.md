@@ -80,3 +80,29 @@
 ## Scope and safety
 
 This document is a test gate only. It does not authorize database migrations, RLS/grant changes, production credential changes, live dispatch, or production distribution. Do not merge this development branch into `main` without separate approval.
+
+
+## Independent artifact audit — 2026-12-20
+
+### Verified from GitHub release metadata
+- Preview release tag: `maaref-commercial-role-apks-preview`.
+- Courier asset is present and uploaded as `maaref-courier.apk`.
+- Asset size reported by GitHub: 6,004,415 bytes.
+- GitHub asset digest: `sha256:820461d07afbc37be51570db48181b393bfac81ee1630258e353e16de93656be`.
+- The matching Actions run `50659698472` completed with conclusion `success`.
+- The public release asset list contains the seven previously built roles plus courier; it does not contain a supervisor APK.
+- The workflow matrix configures courier as `com.maaref.courier`, but this is configuration evidence only.
+
+### Not independently verified yet
+- The APK binary itself was not downloaded and parsed in this audit; therefore its embedded manifest/package ID, signing certificate, min/target SDK, permissions, and contents remain unverified.
+- No Android device installation or launch test has been performed.
+- No real account sign-in, invitation/membership, tenant-isolation, delivery lifecycle, FCM token registration, foreground/background/terminated push, notification tap-routing, or sound test has been performed.
+- The GitHub asset digest is a server-reported release digest; it has not yet been independently recomputed from downloaded bytes.
+
+### Current release decision
+**PREVIEW ONLY — NOT APPROVED FOR COMMERCIAL OR CUSTOMER DISTRIBUTION.**
+
+Keep the supervisor application excluded from public release assets. Do not claim courier production readiness until binary inspection, real-device tests, backend membership/tenant isolation checks, FCM end-to-end tests, and production signing have all passed with recorded evidence.
+
+### Next technical gate
+Obtain the exact APK bytes in a trusted test environment, independently compute SHA-256, inspect the APK manifest and signing certificate (for example with Android SDK `apkanalyzer` / `aapt` and `apksigner`), then execute and record the device test checklist above. No database, RLS, grant, Firebase credential, or production-distribution changes are authorized by this test plan.
