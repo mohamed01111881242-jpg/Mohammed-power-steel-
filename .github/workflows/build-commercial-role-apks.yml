@@ -39,6 +39,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
+          test -s maaref-native-notifications.js
+          test -s maaref-fcm.js
           while IFS='|' read -r role entry app_id app_name; do
             echo "Building role: $role from $entry"
             app_dir="$RUNNER_TEMP/maaref-$role"
@@ -89,10 +91,12 @@ jobs:
             cd "$GITHUB_WORKSPACE"
           done <<'ROLES'
           customer|customer.html|com.maaref.commercial.customer|معارف العميل
-          player|sports-customer-hub-preview.html|com.maaref.commercial.player|معارف اللاعب
+          player|commercial-youth-sports-roles-preview.html|com.maaref.commercial.player|معارف الرياضة
           facility|sports-company-dashboard-preview.html|com.maaref.commercial.facility|معارف المنشأة
           restaurant|restaurant.html|com.maaref.commercial.restaurant|معارف المطعم
           provider|provider.html|com.maaref.commercial.provider|معارف مقدم الخدمة
+          work|commercial-work-app.html|com.maaref.commercial.work|معارف الأعمال
+          driver|commercial-driver-app.html|com.maaref.driver|معارف السائق
           ROLES
 
       - name: Upload APK build artifacts
