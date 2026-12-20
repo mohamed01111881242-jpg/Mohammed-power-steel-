@@ -5,11 +5,11 @@ create index if not exists offers_created_by_idx on public.offers(created_by);
 create index if not exists offers_provider_org_idx on public.offers(provider_organization_id);
 create index if not exists organizations_created_by_idx on public.organizations(created_by);
 -- platform_financial_entries is not part of this schema baseline; do not index a missing relation.
-create index if not exists provider_reviews_reviewer_user_idx on public.provider_reviews(reviewer_user_id);
+-- provider_reviews is not part of the bootstrap schema; skip this optional index.
 create index if not exists service_requests_created_by_idx on public.service_requests(created_by);
 create index if not exists subscription_payments_subscription_idx on public.subscription_payments(subscription_id);
 create index if not exists subscriptions_plan_idx on public.subscriptions(plan_id);
-create index if not exists whatsapp_inbox_profile_idx on public.whatsapp_inbox(profile_id);
+-- whatsapp_inbox is not part of the bootstrap schema; skip this optional index.
 
 -- Wrap auth.uid() in SELECT so PostgreSQL can evaluate it once per statement.
 drop policy if exists profile_select_self on public.profiles;
