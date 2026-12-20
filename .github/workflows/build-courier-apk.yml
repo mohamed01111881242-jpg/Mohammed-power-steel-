@@ -2,7 +2,7 @@ name: Build Maaref Courier Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/maaref-commercial-platform]
     paths:
       - 'courier.html'
       - 'admin.html'
@@ -431,3 +431,18 @@ jobs:
           path: courier-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish courier APK preview download
+        if: ${{ github.ref == 'refs/heads/feature/maaref-commercial-platform' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maaref-courier-commercial-preview
+          name: Maaref Courier App - Preview
+          body: |
+            Preview build of the dedicated Maaref courier Android application.
+            Includes the native foreground location service and task alert flow.
+            Validate permissions, device behavior and backend access before operational use.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: courier-app/android/app/build/outputs/apk/debug/app-debug.apk
