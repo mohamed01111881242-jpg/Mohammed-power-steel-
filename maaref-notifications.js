@@ -80,6 +80,7 @@ function playAlertSound(critical){
  }catch(_){}
 }
 function showToast(title,body){
+ try{window.dispatchEvent(new CustomEvent('maaref:native-notification',{detail:{title:String(title||'إشعار جديد'),body:String(body||'')}}));}catch(_){}
  const critical=criticalPattern.test(String(title||'')+' '+String(body||''));
  stopCriticalAlert();
  playAlertSound(critical);
