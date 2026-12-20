@@ -6,6 +6,8 @@ on:
       - feature/maaref-commercial-platform
     paths:
       - "supabase/config.toml"
+      - "supabase/schema.sql"
+      - "supabase/subscriptions.sql"
       - "supabase/migrations/**"
       - "supabase/tests/commercial-reseller-*.sql"
       - "supabase/proposed/20261220_reseller_access_security_checks.sql"
@@ -20,7 +22,7 @@ concurrency:
 
 jobs:
   isolated-postgres:
-    name: Replay migrations and check reseller security
+    name: Bootstrap disposable DB, replay migrations, and check reseller security
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -35,19 +37,34 @@ jobs:
       - name: Start isolated local Supabase stack
         run: supabase start --yes
 
-      - name: Replay the complete migration chain into the disposable local database
-        run: supabase db reset --local
-
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
+      - name: Apply documented legacy bootstrap to disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\\(.*\\)"/\\1/p')"
+          if [ -z "$DB_URL" ]; then
+            echo "Could not resolve local Supabase DB_URL"
+            supabase status
+            exit 1
+          fi
+          echo "Applying supabase/schema.sql baseline"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+          echo "Applying supabase/subscriptions.sql baseline"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/subscriptions.sql
+
+      - name: Replay repository migrations on top of the documented baseline
+        run: supabase migration up --local
+
       - name: Run reseller structural and privilege assertions
         shell: bash
         run: |
           set -euo pipefail
-          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\(.*\)"/\1/p')"
+          DB_URL="$(supabase status -o env | sed -n 's/^DB_URL="\\(.*\\)"/\\1/p')"
           if [ -z "$DB_URL" ]; then
             echo "Could not resolve local Supabase DB_URL"
             supabase status
