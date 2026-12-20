@@ -97,6 +97,7 @@ jobs:
           provider|provider.html|com.maaref.commercial.provider|معارف مقدم الخدمة
           work|commercial-work-app.html|com.maaref.commercial.work|معارف الأعمال
           driver|commercial-driver-app.html|com.maaref.driver|معارف السائق
+          courier|courier.html|com.maaref.courier|معارف مندوب التوصيل
           ROLES
 
       - name: Upload APK build artifacts
