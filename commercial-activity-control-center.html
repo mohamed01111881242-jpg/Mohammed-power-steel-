@@ -69,32 +69,30 @@ const PERMISSION_ACTIONS=[
 {id:'assign',label:'إسناد مهمة أو مورد',verb:'إسناد'}
 ];
 function roleProfile(a,r){
- const x=r.toLowerCase();
- if(a==='platform'&&/مالك المنصة/.test(x))return'platformOwner';
- if(a==='platform'&&/موزع/.test(x))return'reseller';
- if(a==='platform'&&/دعم/.test(x))return'support';
- if(a==='platform'&&/ترخيص|امتثال/.test(x))return'reviewer';
+ const x=String(r||'').trim().toLowerCase();
+ // الترتيب هنا مقصود: الأدوار المركبة تُعرّف قبل الكلمات العامة مثل "العميل".
+ if(a==='platform'&&/مالك المنصة|مدير الشركات المباشرة/.test(x))return'platformOwner';
+ if(a==='platform'&&/موزع|مدير الموزعين/.test(x))return'reseller';
  if(/ولي الأمر/.test(x))return'parent';
  if(/كشاف/.test(x))return'scout';
- if(/لاعب|لاعبة|طالب|راكب|باحث عن عقار|المريض|العميل/.test(x))return'customer';
+ if(/مدرب/.test(x))return'coach';
+ if(/دعم|جودة|مراجع تصعيد/.test(x))return'support';
+ if(/مسؤول المراجعة|مراجع|ترخيص|امتثال/.test(x))return'reviewer';
+ if(/محاسب|الحسابات/.test(x))return'finance';
  if(/مندوب|السائق/.test(x))return'fieldAgent';
  if(/المطبخ|التجهيز/.test(x))return'kitchen';
  if(/صيدلي|ممارس مختص/.test(x))return'specialist';
- if(/موظف استقبال/.test(x))return'frontdesk';
- if(/محاسب|الحسابات/.test(x))return'finance';
- if(/مسؤول ملعب/.test(x))return'facilityManager';
+ if(/استقبال|حجوزات/.test(x))return'frontdesk';
+ if(/مسؤول ملعب|مدير منشأة رياضية/.test(x))return'facilityManager';
  if(/مدير فريق|قائد الفريق/.test(x))return'teamManager';
  if(/منظم|مدير دوري/.test(x))return'organizer';
- if(/مدير فرع|مدير المطعم|مدير منشأة|مدير فندق|مسؤول قاعة|مسؤول تأجير|مدير شركة النقل|مدير الصالون/.test(x))return'tenantManager';
- if(/موزع/.test(x))return'reseller';
- if(/دعم|جودة|مراجع تصعيد/.test(x))return'support';
- if(/كشاف|مدرب/.test(x))return'coach';
+ if(/مدير فرع|مدير المطعم|مدير منشأة|مدير فندق|مسؤول قاعة|مسؤول تأجير|مدير شركة النقل|مدير الصالون|مدير شركة/.test(x))return'tenantManager';
+ if(/منسق|مركز الطلبات|مسؤول المدينة|مشرف تشغيل|مسؤول التشغيل|مسؤول الباصات|مشرف التوصيل|مسؤول الموارد/.test(x))return'operations';
  if(/محلل/.test(x))return'analyst';
  if(/حملة|محتوى|شراكات|سفراء|نمو/.test(x))return'growth';
- if(/مراجع|مسؤول المراجعة|امتثال/.test(x))return'reviewer';
- if(/منسق|مركز الطلبات|مسؤول المدينة|مشرف تشغيل|مسؤول التشغيل|مسؤول الباصات/.test(x))return'operations';
  if(/مالك العقار/.test(x))return'assetOwner';
  if(/مقدم الخدمة/.test(x))return'provider';
+ if(/لاعب|لاعبة|طالب|راكب|باحث عن عقار|المريض|العميل/.test(x))return'customer';
  return'operator';
 }
 const PROFILE_RULES={
