@@ -37,7 +37,7 @@ The coordinates should be stored on the canonical facility/branch location recor
 - During facility setup, authorized staff can place/move a pin on a map or capture the device's current GPS location. Save the point initially as `pending_verification`; capturing a device fix does not automatically verify the public destination.
 - Show the pin on a map preview with the address/landmark text before saving.
 - Require explicit confirmation before setting `location_status = verified`.
-- Only a branch manager or tenant administrator/owner with `sports.location.verify` may verify or correct the location. The server stamps verifier identity/time; the client cannot submit trusted verification fields.
+- Only a branch manager or tenant administrator/owner with `sports.location.verify` may verify or approve a correction. Staff who only have `sports.location.manage` may submit a new pin as pending verification but cannot publish it as verified. The server stamps verifier identity/time; the client cannot submit trusted verification fields.
 - Record old and new coordinates, actor, timestamp, source, and reason in the audit trail. Do not silently overwrite a verified location.
 - If coordinates are absent or invalid, the facility can remain in setup but must not be advertised as navigation-ready.
 - If coordinates are changed, increment `location_version`, invalidate stale cached map links and publish the new verified point only after confirmation. Keep the old/new point, source, accuracy, actor, reason and timestamp in an append-only audit event.
@@ -100,7 +100,7 @@ The coordinates should be stored on the canonical facility/branch location recor
 | Anonymous | No protected operations | No | No public booking in pilot | No | No | No |
 
 Permission names are illustrative contract identifiers and must be mapped to the platform's canonical permission catalog before implementation:
-- `sports.facility.read`, `sports.facility.manage`, `sports.location.verify`
+- `sports.facility.read`, `sports.facility.manage`, `sports.location.manage`, `sports.location.verify`
 - `sports.resources.read`, `sports.resources.manage`
 - `sports.hours.manage`, `sports.closures.manage`, `sports.pricing.manage`
 - `sports.staff.read`, `sports.staff.invite`, `sports.staff.manage`
