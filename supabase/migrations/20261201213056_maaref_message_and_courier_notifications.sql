@@ -23,8 +23,16 @@ begin
  return new;
 end; $$;
 revoke all on function private.notify_maaref_chat_message() from public,anon,authenticated;
-create trigger maaref_notify_chat_message_after_insert after insert on public.maaref_chat_messages
-for each row execute function private.notify_maaref_chat_message();
+-- Chat storage is optional in some clean database baselines. Attach the trigger only
+-- when its table exists; do not make unrelated notification and dispatch migrations fail.
+do $$
+begin
+ if to_regclass('public.maaref_chat_messages') is not null then
+  execute 'drop trigger if exists maaref_notify_chat_message_after_insert on public.maaref_chat_messages';
+  execute 'create trigger maaref_notify_chat_message_after_insert after insert on public.maaref_chat_messages for each row execute function private.notify_maaref_chat_message()';
+ end if;
+end;
+$$;
 
 create function private.notify_maaref_negotiation_message()
 returns trigger language plpgsql security definer set search_path = '' as $$
