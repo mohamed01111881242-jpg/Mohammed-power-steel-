@@ -219,12 +219,8 @@ function rolePortalTarget(activityKey,profile){
  };
  if(specific[profile])return specific[profile];
  if(profile==='customer'&&activityKey==='sports')return './sports-customer-hub-preview.html';
- const portalRole=profile==='platformOwner'||profile==='tenantManager'?'owner':
-  profile==='customer'?'customer':
-  ['provider','fieldAgent','assetOwner','scout'].includes(profile)?'provider':
-  profile==='facilityManager'?'facility':'staff';
  const activityNames={platform:'إدارة المنصة والشركات',sports:'الرياضة والملاعب',food:'المطاعم ومرسال معارف',booking:'الحجوزات والصالونات',medical:'الطبي والصيدليات',property:'العقارات والفنادق والقاعات والتأجير',transport:'النقل والتعليم والمقاولات',internal:'تشغيل معارف الداخلي',support:'الدعم والحسابات',growth:'النمو والتسويق'};
- const query=new URLSearchParams({activity:activityKey,activityName:activityNames[activityKey]||config.title,role:portalRole,company:'شركة معاينة'});
+ const query=new URLSearchParams({activity:activityKey,activityName:activityNames[activityKey]||config.title,role:profile,company:'شركة معاينة'});
  return './commercial-tenant-portal-preview.html?'+query.toString();
 }
 function roleActivityTarget(activityKey,profile){
