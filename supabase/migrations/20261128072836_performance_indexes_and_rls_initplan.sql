@@ -4,7 +4,7 @@ create index if not exists activity_log_actor_user_idx on public.activity_log(ac
 create index if not exists offers_created_by_idx on public.offers(created_by);
 create index if not exists offers_provider_org_idx on public.offers(provider_organization_id);
 create index if not exists organizations_created_by_idx on public.organizations(created_by);
-create index if not exists platform_financial_entries_created_by_idx on public.platform_financial_entries(created_by);
+-- platform_financial_entries is not part of this schema baseline; do not index a missing relation.
 create index if not exists provider_reviews_reviewer_user_idx on public.provider_reviews(reviewer_user_id);
 create index if not exists service_requests_created_by_idx on public.service_requests(created_by);
 create index if not exists subscription_payments_subscription_idx on public.subscription_payments(subscription_id);
