@@ -4,6 +4,13 @@ const plugin=cap?.Plugins?.LocalNotifications;
 if(!cap?.isNativePlatform?.()||!plugin)return;
 const CHANNEL='maaref_alerts';
 let ready=false,serial=0;
+async function initialize(){
+ const permission=await plugin.checkPermissions();
+ if(permission.display!=='granted')return false;
+ await plugin.createChannel({id:CHANNEL,name:'تنبيهات معارف',description:'تنبيهات الطلبات والحجوزات والتحديثات المهمة',importance:5,visibility:1,sound:'default',vibrationPattern:[0,250,120,250]});
+ ready=true;button.textContent='الإشعارات مفعّلة';button.disabled=true;button.style.opacity='.75';
+ return true;
+}
 async function enable(){
  try{
   const current=await plugin.checkPermissions();
@@ -11,12 +18,8 @@ async function enable(){
    const asked=await plugin.requestPermissions();
    if(asked.display!=='granted')throw new Error('لم يتم السماح بالإشعارات');
   }
-  await plugin.createChannel({id:CHANNEL,name:'تنبيهات معارف',description:'إشعارات الطلبات والحجوزات والتحديثات المهمة',importance:5,visibility:1,sound:'default',vibrationPattern:[0,250,120,250]});
-  ready=true;
-  button.textContent='الإشعارات مفعّلة';
-  button.disabled=true;
-  button.style.opacity='.75';
- }catch(error){status.textContent='تعذر تفعيل الإشعارات: '+(error?.message||error);}
+  await initialize();
+ }catch(error){status.textContent='تعذر تفعيل الإشعارات: '+(error?.message||error);status.style.display='block';}
 }
 const button=document.createElement('button');
 button.type='button';button.textContent='تفعيل إشعارات التطبيق';
@@ -24,6 +27,7 @@ button.style.cssText='position:fixed;z-index:2147483000;bottom:calc(env(safe-are
 const status=document.createElement('span');
 status.style.cssText='position:fixed;z-index:2147483000;bottom:calc(env(safe-area-inset-bottom,0px) + 60px);left:14px;max-width:75vw;background:#fff;color:#234;border-radius:8px;padding:5px 8px;font:11px Tahoma,Arial;display:none';
 button.addEventListener('click',enable);
+initialize().catch(error=>{status.textContent='تعذر استعادة إعدادات الإشعارات: '+(error?.message||error);});
 document.addEventListener('DOMContentLoaded',()=>{document.body.append(button,status);});
 if(document.body){document.body.append(button,status);}
 window.addEventListener('maaref:native-notification',async event=>{
