@@ -34,6 +34,7 @@
 </section>\n<section id="rules" class="panel tabpage hidden section"><h2>قواعد نشاط الملاعب</h2><div class="grid2"><div class="stat"><b>منع التعارض</b><span class="muted">نفس المورد لا يقبل حجوزات متداخلة.</span></div><div class="stat"><b>سعة الفريق</b><span class="muted">لا يسمح بتجاوز العدد المحدد.</span></div><div class="stat"><b>سياسة الانضمام</b><span class="muted">فوري أو موافقة قائد / منظم.</span></div><div class="stat"><b>الخصوصية</b><span class="muted">لا تظهر أرقام الهواتف للاعبين الآخرين.</span></div></div><h3>إعدادات قابلة للتخصيص</h3><ul><li>آخر موعد لقبول لاعب قبل بداية المباراة.</li><li>السماح بالانسحاب وإعادة فتح المقعد.</li><li>سعر الفرد أو سعر الفريق بالكامل.</li><li>الحجز الخاص بالدعوة فقط أو الحجز العام.</li><li>صلاحية موظف الاستقبال مقابل قائد الفريق.</li><li>سياسة إلغاء الحجز والعربون وتسجيل التحصيل اليدوي.</li></ul></section>
 </div></div></main>
 <div class="modal" id="modal"><div class="dialog"><div class="row"><h3 id="modalTitle">تفاصيل</h3><button class="secondary" onclick="closeModal()">إغلاق</button></div><div id="modalBody"></div></div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $=id=>document.getElementById(id);let nextId=5,filter='all';
 let resources=[
@@ -98,7 +99,7 @@ function recordPayment(id){const s=sessions.find(x=>x.id===id);if(!s)return;cons
 function cancelBooking(id){const s=sessions.find(x=>x.id===id);if(!s||!confirm('تأكيد إلغاء الحجز التجريبي؟'))return;s.bookingStatus='cancelled';s.open=false;render();}
 function renderHome(){$('nextBookings').innerHTML=sessions.slice(0,3).map(s=>'<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>'+s.pitch+' — '+s.branch+'</b><div class="muted">'+s.date+' · '+s.time+' · '+s.duration+' دقيقة</div></div><span class="tag">'+(s.open?'مفتوح':'مغلق')+'</span></div>').join('');$('teamSummary').innerHTML=sessions.filter(s=>s.open).slice(0,3).map(s=>'<p class="muted">'+s.pitch+' · '+s.rosters.map((t,i)=>'فريق '+(i+1)+': '+t.length+'/'+s.players).join(' | ')+'</p>').join('')}
 function render(){updateStats();renderCards();renderRequests();renderHome();renderDailyOps()}
-function showTab(id){document.querySelectorAll('.tabpage').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('active',a.dataset.tab===id));location.hash=id}
+function showTab(id){document.querySelectorAll('.tabpage').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('active',a.dataset.tab===id));location.hash=id;if(id==='locations'){if(window.L){gpsInitMap()}else{$('gpsStatus').textContent='تعذر تحميل مكتبة الخريطة. تحقق من الاتصال؛ يمكن استخدام GPS بعد تحميل المكتبة.'}}}
 document.querySelectorAll('[data-tab]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showTab(a.dataset.tab)}));
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));renderCards()}));
 function toggleOpen(id){const s=sessions.find(x=>x.id===id);s.open=!s.open;render()}
@@ -149,7 +150,7 @@ function gpsStart(){
  $('gpsStatus').textContent='جارٍ طلب إذن الموقع وتحديد الإحداثيات...';
  navigator.geolocation.getCurrentPosition(pos=>{
   if(!Number.isFinite(pos.coords.accuracy)||pos.coords.accuracy>100){$('gpsStatus').textContent='دقة الموقع أضعف من المطلوب (أكثر من 100 متر). جرّب مرة أخرى أو اختر نقطة على الخريطة.';return}
-  gpsInitMap();gpsMap.setView([pos.coords.latitude,pos.coords.longitude],17);gpsSetMarker(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+  gpsInitMap();if(!gpsMap){$('gpsStatus').textContent='تعذر تحميل الخريطة. أعد تحميل الصفحة وحاول مرة أخرى.';return}gpsMap.setView([pos.coords.latitude,pos.coords.longitude],17);gpsSetMarker(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
   $('gpsStatus').textContent='تم التقاط موقع الجهاز بدقة '+Math.round(pos.coords.accuracy)+' متر. الموقع ما زال بانتظار المراجعة.';
  },err=>{$('gpsStatus').textContent=err.code===1?'تم رفض إذن الموقع. اختر نقطة يدويًا على الخريطة.':'تعذر تحديد الموقع حاليًا. تحقق من GPS والاتصال ثم حاول مرة أخرى.'},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 }
