@@ -198,6 +198,38 @@
  <div id="cgStatus" class="muted" aria-live="polite"></div>
 </div>
 </div></section>
+
+<div class="owner-catalog" id="licenseReviewCenter">
+ <div class="section-head"><div><h4>مركز مراجعة الترخيص والاشتراك والحدود</h4><p>حوّل إعداد النشاط إلى ملف ترخيص قابل للمراجعة، مع فصل نطاق الموزع عن الشركة التابعة.</p></div><span class="pill warn">قبل الاعتماد</span></div>
+ <div class="control-grid">
+  <label class="control-field">اسم الشركة<input id="lrCompany" placeholder="اسم الشركة كما في ملف التسجيل"></label>
+  <label class="control-field">مسار البيع<select id="lrChannel"><option value="direct">بيع مباشر من معارف</option><option value="reseller">عن طريق موزع</option><option value="internal">تجربة داخلية</option></select></label>
+  <label class="control-field" id="lrResellerWrap">الموزع المسؤول<input id="lrReseller" placeholder="اسم الموزع / معرفه"></label>
+  <label class="control-field">المنتج / النشاط<select id="lrProduct"><option>الملاعب والأندية</option><option>الصالونات والسبا</option><option>الطبي والعيادات</option><option>الصيدليات</option><option>العقارات</option><option>الفنادق</option><option>القاعات والمناسبات</option><option>التأجير</option><option>المطاعم</option><option>مرسال معارف</option><option>المنيو الإلكتروني</option><option>النقل والباصات</option><option>التعليم والتدريب</option><option>الخدمات والمقاولات</option></select></label>
+  <label class="control-field">الباقة<input id="lrPlan" placeholder="أساسية / احترافية / مخصصة"></label>
+  <label class="control-field">نوع الاشتراك<select id="lrTerm"><option value="monthly">شهري</option><option value="quarterly">ربع سنوي</option><option value="annual">سنوي</option><option value="trial">تجريبي</option><option value="custom">مدة مخصصة</option></select></label>
+  <label class="control-field">تاريخ البداية<input id="lrStart" type="date"></label>
+  <label class="control-field">تاريخ الانتهاء<input id="lrEnd" type="date"></label>
+  <label class="control-field">عدد الفروع<input id="lrBranches" type="number" min="1" value="1"></label>
+  <label class="control-field">عدد المستخدمين<input id="lrUsers" type="number" min="1" value="5"></label>
+  <label class="control-field">حد الطلبات / الحجوزات شهريًا<input id="lrOrders" type="number" min="0" value="500"></label>
+  <label class="control-field">عدد المندوبين<input id="lrCouriers" type="number" min="0" value="0"></label>
+  <label class="control-field">قيمة الاشتراك<input id="lrPrice" type="number" min="0" step="0.01" placeholder="EGP"></label>
+  <label class="control-field">طريقة التحصيل<select id="lrCollection"><option>تحصيل مباشر من معارف</option><option>الموزع يجمع وفق تفويض معتمد</option><option>تحويل بنكي / تسوية يدوية</option><option>لم تحدد بعد</option></select></label>
+ </div>
+ <div class="section-head" style="margin-top:12px"><div><h4>إضافات مستقلة</h4><p>لا تُفعّل تلقائيًا لمجرد اختيار النشاط أو الباقة.</p></div></div>
+ <div class="control-list" id="lrAddons">
+  <label class="control"><span>مرسال والتوصيل عند الطلب</span><input class="switch" type="checkbox" value="مرسال والتوصيل عند الطلب"></label>
+  <label class="control"><span>المنيو الإلكتروني المستقل</span><input class="switch" type="checkbox" value="المنيو الإلكتروني المستقل"></label>
+  <label class="control"><span>دومين وهوية مستقلة</span><input class="switch" type="checkbox" value="دومين وهوية مستقلة"></label>
+  <label class="control"><span>تقارير متقدمة</span><input class="switch" type="checkbox" value="تقارير متقدمة"></label>
+  <label class="control"><span>تكاملات خارجية</span><input class="switch" type="checkbox" value="تكاملات خارجية"></label>
+  <label class="control"><span>فروع إضافية</span><input class="switch" type="checkbox" value="فروع إضافية"></label>
+ </div>
+ <label class="control-field" style="margin-top:10px">ملاحظات وشروط خاصة<textarea id="lrNotes" class="field" rows="2" placeholder="شروط الموزع، حدود الاستخدام، فترة السماح، أو متطلبات خاصة"></textarea></label>
+ <div class="actions"><button class="btn" id="lrValidate" type="button">فحص الجاهزية</button><button class="btn alt" id="lrSave" type="button">حفظ مسودة الترخيص</button><button class="btn dark" id="lrExport" type="button">تصدير ملف المراجعة</button></div>
+ <div id="lrResult" class="notice" aria-live="polite">لن يظهر اعتماد نهائي قبل استكمال المراجعة. هذه الأداة لا تصدر ترخيصًا ولا تنشئ اشتراكًا فعليًا.</div>
+</div>
 <section class="module" id="licenses"><h3>16 · التراخيص والميزات</h3><p>تفعيل وإيقاف وتجديد التراخيص، عدد الفروع والمستخدمين، حدود الطلبات، صلاحية كل ميزة، وفترة السماح.</p><button class="btn alt" onclick="showToast('لا يتم تفعيل أو إيقاف أي ترخيص من هذه النسخة.')">مراجعة التراخيص</button></section>
 <section class="module" id="subscriptions"><h3>17 · الباقات والاشتراكات</h3><p>تصميم الباقات، دورة الفوترة، التجربة المجانية، الإضافات، التجديد، الترقية والتخفيض وحالة الاستحقاق.</p><button class="btn alt" onclick="showToast('محرر الباقات توضيحي فقط.')">إدارة الباقات</button></section>
 <section class="module" id="bookings"><h3>18 · الحجوزات والمواعيد</h3><p>ملاعب وأندية، صالونات وسبا، مواعيد عيادات، معاينات عقارية، فنادق، قاعات وتأجير سيارات ومعدات.</p><a href="./commercial-booking-engine-preview.html">فتح محرك الحجوزات التجريبي ↗</a></section>
@@ -361,4 +393,13 @@ document.getElementById('cgPreview').addEventListener('click',()=>{const d=cgCol
 document.getElementById('cgSave').addEventListener('click',()=>{const d=cgCollect();if(!d.company){document.getElementById('cgStatus').textContent='اكتب اسم الشركة أولًا.';return;}const all=JSON.parse(localStorage.getItem('maaref_owner_catalog_governance_drafts')||'[]');all.push(d);localStorage.setItem('maaref_owner_catalog_governance_drafts',JSON.stringify(all));document.getElementById('cgStatus').textContent='تم حفظ مسودة محلية على هذا الجهاز فقط. لم يتم إنشاء شركة أو ترخيص حقيقي.';});
 document.getElementById('cgExport').addEventListener('click',()=>{const d=cgCollect(),blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-license-review-draft.json';a.click();URL.revokeObjectURL(url);document.getElementById('cgStatus').textContent='تم تجهيز ملف ملخص محلي للمراجعة؛ لا يُعد ترخيصًا معتمدًا.';});
 cgRender();
+
+const lrIds=['lrCompany','lrChannel','lrReseller','lrProduct','lrPlan','lrTerm','lrStart','lrEnd','lrBranches','lrUsers','lrOrders','lrCouriers','lrPrice','lrCollection','lrNotes'];
+function lrCollect(){const d={};lrIds.forEach(id=>d[id.replace(/^lr/,'').replace(/^[A-Z]/,c=>c.toLowerCase())]=document.getElementById(id).value.trim());d.addons=[...document.querySelectorAll('#lrAddons input:checked')].map(x=>x.value);d.createdAt=new Date().toISOString();d.mode='local-license-review';return d;}
+function lrCheck(){const d=lrCollect(),errors=[],warnings=[];if(!d.company)errors.push('اسم الشركة مطلوب');if(!d.plan)errors.push('اسم الباقة مطلوب');if(d.channel==='reseller'&&!d.reseller)errors.push('حدد الموزع المسؤول للشركة التابعة');if(d.channel!=='reseller'&&d.reseller)warnings.push('يوجد اسم موزع رغم أن مسار البيع ليس عن طريق موزع');const nums=['branches','users','orders','couriers','price'];for(const k of nums){const v=Number(d[k]);if(!Number.isFinite(v)||v<0)errors.push('قيمة غير صحيحة: '+k);}if(Number(d.branches)<1||Number(d.users)<1)errors.push('يجب أن يكون حد الفروع والمستخدمين واحدًا على الأقل');if(!d.start||!d.end)errors.push('تاريخ البداية والانتهاء مطلوبان');else if(new Date(d.end)<new Date(d.start))errors.push('تاريخ الانتهاء يسبق البداية');if(d.term==='trial'&&d.start&&d.end){const days=(new Date(d.end)-new Date(d.start))/86400000;if(days>45)warnings.push('الفترة التجريبية أطول من 45 يومًا؛ تحتاج مبررًا واعتمادًا خاصًا');}if(d.channel==='internal'&&d.collection!=='لم تحدد بعد')warnings.push('راجع طريقة التحصيل لأن الحساب تجربة داخلية');if(d.addons.includes('مرسال والتوصيل عند الطلب')&&!['المطاعم','مرسال معارف','النقل والباصات','الخدمات والمقاولات'].includes(d.product))warnings.push('تحقق من توافق مرسال مع نشاط الشركة قبل إضافته');return {d,errors,warnings};}
+document.getElementById('lrChannel').addEventListener('change',e=>{document.getElementById('lrResellerWrap').classList.toggle('hidden',e.target.value!=='reseller');if(e.target.value!=='reseller')document.getElementById('lrReseller').value='';});
+document.getElementById('lrValidate').addEventListener('click',()=>{const {d,errors,warnings}=lrCheck(),box=document.getElementById('lrResult');box.className=errors.length?'alert':'notice';box.innerHTML=(errors.length?'<b>غير جاهز للمراجعة:</b><br>'+errors.map(x=>'• '+x).join('<br>'):'<b>اجتاز الفحص الأولي.</b> يلزم تدقيق بشري واعتماد المالك.')+(warnings.length?'<hr><b>تنبيهات:</b><br>'+warnings.map(x=>'• '+x).join('<br>'):'')+'<hr>المسار: '+d.channel+' · المنتج: '+d.product+' · الإضافات: '+d.addons.length;});
+document.getElementById('lrSave').addEventListener('click',()=>{const {d,errors}=lrCheck();if(errors.length){document.getElementById('lrResult').className='alert';document.getElementById('lrResult').textContent='لا يمكن حفظ مسودة مكتملة للمراجعة: '+errors.join('، ');return;}const all=JSON.parse(localStorage.getItem('maaref_license_review_drafts')||'[]');all.push({...d,reviewStatus:'pending-owner-review'});localStorage.setItem('maaref_license_review_drafts',JSON.stringify(all));document.getElementById('lrResult').className='notice';document.getElementById('lrResult').textContent='حُفظت مسودة المراجعة محليًا. لا يوجد إصدار ترخيص أو تحصيل أو تفعيل خادمي.';});
+document.getElementById('lrExport').addEventListener('click',()=>{const {d,errors,warnings}=lrCheck(),payload={...d,validation:{errors,warnings},reviewStatus:'draft-not-approved',important:'ملف مراجعة فقط؛ لا يمثل ترخيصًا أو عقدًا معتمدًا.'};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-license-review.json';a.click();URL.revokeObjectURL(url);});
+document.getElementById('lrResellerWrap').classList.add('hidden');
 </script></body></html>
