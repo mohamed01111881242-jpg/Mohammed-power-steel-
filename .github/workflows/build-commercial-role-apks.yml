@@ -46,9 +46,10 @@ jobs:
             cp ./*.html ./*.js ./*.css ./*.svg ./*.webmanifest "$app_dir/www/" 2>/dev/null || true
             test -s "$app_dir/www/$entry"
             cp "$app_dir/www/$entry" "$app_dir/www/index.html"
-            python3 - <<'PY'
+            APP_DIR="$app_dir" python3 - <<'PY'
+          import os
           from pathlib import Path
-          p=Path('www/index.html')
+          p=Path(os.environ['APP_DIR'])/'www'/'index.html'
           s=p.read_text()
           tag='\n<script src="./maaref-native-notifications.js"></script>\n'
           if 'maaref-native-notifications.js' not in s:
