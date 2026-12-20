@@ -151,8 +151,28 @@ function permissionFor(a,r,action){
  if(p==='finance'){allowed=['read','finance'].includes(action);note='قيود التحصيل ضمن الشركة والفرع فقط؛ لا تعديل أسعار أو إدارة مستخدمين.';}
  // العميل لا يلغي بعد بدء التنفيذ ولا يعتمد عروض مقدمي الخدمة نيابة عنهم.
  if(p==='customer'){allowed=['read','create','edit','cancel'].includes(action);note='حساب وطلبات العميل نفسه؛ الإلغاء خاضع لحالة الطلب وسياسة النشاط.';}
- // منع تصدير البيانات الحساسة للجميع افتراضيًا.
- if(action==='sensitive'||action==='export')allowed=false;
+ // طبقة الحماية النهائية: تُطبّق بعد كل استثناءات النشاط حتى لا تتجاوزها قاعدة عامة.
+ // بيانات الصحة والهوية الحساسة لا تُتاح عبر مصفوفة الصلاحيات التجريبية.
+ if(action==='sensitive'){allowed=false;note='محظور افتراضيًا؛ يتطلب منتجًا متخصصًا وموافقة وسياسة وصول منفصلة.';}
+ // التصدير مسموح للمحلل فقط على تقارير مجمعة/منزوعة الهوية، وليس سجلات الأفراد.
+ if(action==='export'){
+  allowed=p==='analyst'&&a!=='medical'&&a!=='internal'&&a!=='support';
+  note=allowed?'تصدير تقارير مجمعة فقط؛ يمنع تصدير بيانات الأفراد أو الحقول الحساسة.':'التصدير محظور لهذا الدور أو النشاط؛ استخدم التقارير داخل النطاق.';
+ }
+ // الطبي والصيدليات: لا تشخيص أو وصفات أو صرف آلي، حتى لو كان المستخدم عميلًا.
+ if(a==='medical'){
+  allowed=p==='specialist'?['read','edit','approve'].includes(action):
+   ['customer','frontdesk','tenantManager','operator'].includes(p)&&['read','create','edit'].includes(action);
+  if(action==='cancel'||action==='publish'||action==='assign'||action==='finance'||action==='users')allowed=false;
+  note=p==='specialist'?'مراجعة مهنية ضمن الاختصاص فقط؛ موافقة العميل مطلوبة قبل أي بديل.':'إجراءات إدارية ومواعيد فقط؛ لا تشخيص أو وصفات أو سجل سريري أو صرف آلي.';
+ }
+ // الإلغاء ليس صلاحية مفتوحة: العميل يطلب الإلغاء وفق حالة الطلب وسياسة النشاط.
+ if(p==='customer'&&action==='cancel'){
+  allowed=['food','booking','property','transport','internal'].includes(a);
+  note=allowed?'طلب الإلغاء متاح قبل مراحل التنفيذ المقيدة ووفق سياسة النشاط؛ القرار النهائي يخضع لحالة الطلب.':'لا يتاح الإلغاء الذاتي في هذا النشاط؛ يلزم التواصل مع الجهة المسؤولة.';
+ }
+ // الحسابات لا تمنح صلاحيات تعديل أو اعتماد تشغيلية.
+ if(p==='finance'&&action!=='read'&&action!=='finance')allowed=false;
  return {allowed,profile:p,scope:rule.scope,note};
 }
 function renderPermissions(){
