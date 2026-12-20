@@ -184,6 +184,7 @@ create table commercial.sports_resource_price_rules (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint sports_resource_price_rules_code_uq unique (tenant_id, tenant_branch_id, resource_id, rule_code),
+  constraint sports_resource_price_rules_scope_id_uq unique (tenant_id, tenant_branch_id, id),
   constraint sports_resource_price_rules_weekdays_check
     check (cardinality(weekdays) between 1 and 7 and weekdays <@ array[1,2,3,4,5,6,7]::smallint[]),
   constraint sports_resource_price_rules_local_window_check
@@ -223,7 +224,10 @@ create table commercial.sports_bookings (
   constraint sports_bookings_scope_id_uq unique (tenant_id, tenant_branch_id, id),
   constraint sports_bookings_resource_fk
     foreign key (tenant_id, tenant_branch_id, resource_id)
-    references commercial.sports_booking_resources(tenant_id, tenant_branch_id, id) on delete restrict
+    references commercial.sports_booking_resources(tenant_id, tenant_branch_id, id) on delete restrict,
+  constraint sports_bookings_price_rule_scope_fk
+    foreign key (tenant_id, tenant_branch_id, price_rule_id)
+    references commercial.sports_resource_price_rules(tenant_id, tenant_branch_id, id) on delete restrict
 );
 
 create table commercial.sports_booking_status_events (
@@ -329,8 +333,10 @@ commit;
 --    canonical branch, active branch organization membership, active sports_branch_staff,
 --    role/permission, active license + per-operation entitlement, quota and scope.
 -- B. Invitation RPC must verify that organization_membership_id belongs to the
---    same user and exact branch_organization_id. Current public.memberships has no
---    active/revoked state; sports_branch_staff.staff_status is the branch access gate.
+--    same user and exact branch_organization_id (resolved from tenant_branches).
+--    This cross-row identity match is deliberately enforced by the trusted RPC,
+--    not by trusting client-supplied membership IDs. Current public.memberships
+--    has no active/revoked state; sports_branch_staff.staff_status is the branch access gate.
 -- C. Booking RPC must SELECT the resource FOR UPDATE, then validate status/hours/
 --    closures/maintenance/price/quota/conflicts, compare request_fingerprint on
 --    idempotency retry, and insert booking + initial event + audit atomically.
