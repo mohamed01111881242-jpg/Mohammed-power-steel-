@@ -15,6 +15,9 @@
   - Android application ID: `com.maaref.driver`
 - Supervisor UI exists at `supervisor.html`, but is deliberately excluded from the public role APK release. Do not add it to public release assets.
 - The build run associated with the courier change must finish successfully and its release assets must be inspected before calling the courier APK available.
+- **Verified build:** GitHub Actions run `50659698472` completed with `success` on 2026-12-20.
+- **Verified release asset:** `maaref-courier.apk`, 6,004,415 bytes, SHA-256 `820461d07afbc37be51570db48181b393bfac81ee1630258e353e16de93656be`.
+- **Configured Android application ID:** `com.maaref.courier` in the build matrix. The binary manifest still requires device/tooling inspection; the build matrix alone is not an independent package inspection.
 - Current APK workflow produces debug builds. They are not signed production releases.
 
 ## Courier acceptance tests
