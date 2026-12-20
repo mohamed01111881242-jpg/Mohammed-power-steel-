@@ -16,6 +16,11 @@ create policy "platform_admin_select_all_activity" on public.activity_log
 for select to authenticated
 using (private.is_platform_admin());
 
-create policy "platform_admin_select_all_reviews" on public.provider_reviews
-for select to authenticated
-using (private.is_platform_admin());
+-- Some schema baselines do not include provider_reviews. Add its policy only when present.
+do $$
+begin
+  if to_regclass('public.provider_reviews') is not null then
+    execute 'create policy "platform_admin_select_all_reviews" on public.provider_reviews for select to authenticated using (private.is_platform_admin())';
+  end if;
+end;
+$$;
