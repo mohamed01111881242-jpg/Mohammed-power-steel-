@@ -2,10 +2,10 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b2b"><title>معارف | لوحة شركة الملاعب</title>
 <style>
 :root{--g:#176b4a;--d:#123b2b;--bg:#f3f7f4;--ink:#1c3026;--muted:#718077;--line:#dce8df;--gold:#a97920;--red:#a43c37;--blue:#245d83}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}.wrap{max-width:1250px;margin:auto;padding:14px}.hero{background:linear-gradient(120deg,var(--d),#1d684b);color:white;border-radius:17px;padding:18px}.hero p{color:#d5e8dc;margin:3px 0}.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:13px;margin-top:13px}.side,.panel,.stat,.card{background:white;border:1px solid var(--line);border-radius:13px;padding:13px}.side{align-self:start}.side a{display:block;text-decoration:none;color:var(--ink);padding:8px;border-radius:8px;margin:3px 0}.side a.active,.side a:hover{background:#eaf3ed;color:var(--g)}.muted{font-size:12px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.stat b{display:block;color:var(--g);font-size:25px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.section{margin-top:13px}.hidden{display:none!important}.notice{background:#fff7e6;color:#72521b;padding:10px;border-radius:9px;margin:10px 0}.tag{display:inline-block;background:#eaf3ed;color:var(--g);padding:2px 9px;border-radius:20px;font-size:11px;font-weight:bold}.tag.gold{background:#fff4dc;color:#886018}.tag.red{background:#fbeceb;color:var(--red)}label{display:block;font-weight:bold;font-size:12px;margin-bottom:8px}input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;background:white}button{border:0;border-radius:8px;padding:9px 12px;background:var(--g);color:white;font:inherit;font-weight:bold;cursor:pointer}button.secondary{background:#eaf3ed;color:var(--g)}button.danger{background:#fbeceb;color:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;padding:9px;border-bottom:1px solid var(--line)}th{background:#f8fbf9}.teamrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.team{background:#f8fbf9;border:1px solid var(--line);border-radius:10px;padding:10px}.bar{height:7px;background:#e6eee8;border-radius:10px;overflow:hidden;margin:6px 0}.bar span{display:block;height:100%;background:var(--g)}.empty{padding:18px;text-align:center;color:var(--muted)}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.tab{background:white;color:var(--ink);border:1px solid var(--line)}.tab.active{background:var(--g);color:white}.booking{border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:9px}.booking h3{margin:4px 0}.modal{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:15px}.modal.open{display:flex}.dialog{background:white;border-radius:14px;padding:16px;width:min(520px,100%);max-height:90vh;overflow:auto}.dialog h3{margin-top:0}@media(max-width:850px){.layout{grid-template-columns:1fr}.side nav{display:flex;flex-wrap:wrap}.stats{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.wrap{padding:8px}.grid2,.teamrow{grid-template-columns:1fr}.hero{padding:14px}}
-</style></head><body><main class="wrap">
+</style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body><main class="wrap">
 <header class="hero"><div class="row"><div><b>⚽ معارف | لوحة شركة الملاعب</b><p>إدارة الحجوزات، الملاعب، الفرق، وطلبات الانضمام من مكان واحد.</p></div><a href="./commercial-product-studio.html" style="color:white">استوديو المنتجات ←</a></div></header>
 <div class="notice"><b>معاينة تجريبية:</b> البيانات افتراضية والتغييرات داخل المتصفح فقط. لا يتم إنشاء حجز حقيقي أو حفظ بيانات أو إرسال إشعارات. فحص التعارض هنا توضيحي؛ المنع النهائي يجب أن يتم داخل قاعدة البيانات عند التنفيذ.</div>
-<div class="layout"><aside class="side"><b>إدارة الملاعب</b><nav><a href="#home" class="active" data-tab="home">📊 نظرة عامة</a><a href="#bookings" data-tab="bookings">📅 الحجوزات والجدول</a><a href="#create" data-tab="create">➕ إنشاء حجز مفتوح</a><a href="#joins" data-tab="joins">👥 طلبات الانضمام</a><a href="#resources" data-tab="resources">🏟️ الملاعب والموارد</a><a href="#rules" data-tab="rules">⚙️ قواعد النشاط</a></nav><hr><a href="./sports-team-open-play-preview.html">واجهة العميل: انضم لفريق</a><a href="./sports-league-management-preview.html">🏆 إدارة الدوريات والبطولات</a></aside>
+<div class="layout"><aside class="side"><b>إدارة الملاعب</b><nav><a href="#home" class="active" data-tab="home">📊 نظرة عامة</a><a href="#bookings" data-tab="bookings">📅 الحجوزات والجدول</a><a href="#create" data-tab="create">➕ إنشاء حجز مفتوح</a><a href="#joins" data-tab="joins">👥 طلبات الانضمام</a><a href="#resources" data-tab="resources">🏟️ الملاعب والموارد</a><a href="#locations" data-tab="locations">📍 مواقع الملاعب وGPS</a><a href="#rules" data-tab="rules">⚙️ قواعد النشاط</a></nav><hr><a href="./sports-team-open-play-preview.html">واجهة العميل: انضم لفريق</a><a href="./sports-league-management-preview.html">🏆 إدارة الدوريات والبطولات</a></aside>
 <div>
 <section id="home" class="tabpage"><div class="stats"><div class="stat"><span class="muted">حجوزات اليوم</span><b id="todayCount">4</b><span class="muted">نموذج تجريبي</span></div><div class="stat"><span class="muted">جلسات مفتوحة</span><b id="openCount">3</b><span class="muted">متاحة للانضمام</span></div><div class="stat"><span class="muted">طلبات انضمام معلقة</span><b id="pendingCount">3</b><span class="muted">تحتاج مراجعة</span></div><div class="stat"><span class="muted">أماكن لاعبين شاغرة</span><b id="vacancyCount">9</b><span class="muted">في الجلسات المفتوحة</span></div></div>
 <div class="panel section" id="dailyOps"><div class="row"><div><h2>شغل النهارده</h2><p class="muted">متابعة تشغيلية سريعة للحجوزات والحضور والتحصيل. كل التغييرات تجريبية داخل الصفحة.</p></div><span class="tag" id="dailyDateLabel">اليوم</span></div>
@@ -22,7 +22,16 @@
 <div class="grid2"><div class="stat"><h3>إضافة / تعديل ملعب</h3><form id="resourceForm"><input type="hidden" id="resourceId"><label>اسم الملعب<input id="resourceName" required placeholder="مثال: الملعب الرئيسي"></label><label>الفرع<input id="resourceBranch" required value="فرع العبور"></label><label>نوع الملعب<select id="resourceType"><option>خماسي</option><option>سداسي</option><option>سباعي</option><option>11 لاعب</option><option>بادل</option><option>تنس</option><option>متعدد الاستخدام</option></select></label><label>السعة (لاعب)<input id="resourceCapacity" type="number" min="2" value="14" required></label><div class="grid2"><label>يفتح الساعة<input id="resourceOpen" type="time" value="08:00" required></label><label>يغلق الساعة<input id="resourceClose" type="time" value="23:00" required></label><label>السعر العادي / ساعة<input id="resourcePrice" type="number" min="0" value="500" required></label><label>سعر الذروة / ساعة<input id="resourcePeak" type="number" min="0" value="650" required></label></div><label><input id="resourceActive" type="checkbox" checked style="width:auto"> الملعب نشط ويقبل الحجوزات</label><div class="actions"><button type="submit">حفظ بيانات الملعب</button><button type="button" class="secondary" onclick="resetResourceForm()">تفريغ النموذج</button></div></form></div>
 <div class="stat"><h3>إغلاق / صيانة فترة</h3><form id="closureForm"><label>الملعب<select id="closureResource"></select></label><label>التاريخ<input id="closureDate" type="date" required></label><div class="grid2"><label>من<input id="closureFrom" type="time" value="14:00" required></label><label>إلى<input id="closureTo" type="time" value="16:00" required></label></div><label>السبب<input id="closureReason" required placeholder="صيانة / بطولة / إغلاق استثنائي"></label><button type="submit">تسجيل الإغلاق</button></form><div id="closureList"></div></div></div>
 <div class="tablewrap section"><table><thead><tr><th>الفرع والملعب</th><th>النوع والسعة</th><th>ساعات العمل</th><th>السعر العادي / الذروة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="resourceRows"></tbody></table></div></section>
-<section id="rules" class="panel tabpage hidden section"><h2>قواعد نشاط الملاعب</h2><div class="grid2"><div class="stat"><b>منع التعارض</b><span class="muted">نفس المورد لا يقبل حجوزات متداخلة.</span></div><div class="stat"><b>سعة الفريق</b><span class="muted">لا يسمح بتجاوز العدد المحدد.</span></div><div class="stat"><b>سياسة الانضمام</b><span class="muted">فوري أو موافقة قائد / منظم.</span></div><div class="stat"><b>الخصوصية</b><span class="muted">لا تظهر أرقام الهواتف للاعبين الآخرين.</span></div></div><h3>إعدادات قابلة للتخصيص</h3><ul><li>آخر موعد لقبول لاعب قبل بداية المباراة.</li><li>السماح بالانسحاب وإعادة فتح المقعد.</li><li>سعر الفرد أو سعر الفريق بالكامل.</li><li>الحجز الخاص بالدعوة فقط أو الحجز العام.</li><li>صلاحية موظف الاستقبال مقابل قائد الفريق.</li><li>سياسة إلغاء الحجز والعربون وتسجيل التحصيل اليدوي.</li></ul></section>
+<section id="locations" class="panel tabpage hidden section"><div class="row"><h2>مواقع الملاعب والتحقق من GPS</h2><span class="tag gold">معاينة محلية</span></div>
+<p class="muted">كل ملعب له موقع مستقل. يمكنك تحديده من GPS أو وضع دبوس على الخريطة. الحفظ هنا داخل المتصفح للتجربة فقط، وحالة الموقع تظل «بانتظار المراجعة» ولا تظهر للاعبين كوجهة معتمدة.</p>
+<div class="notice">تنبيه أمان: التقاط الموقع لا يعني اعتماده. اعتماد الموقع الفعلي يجب أن يتم من مستخدم مخوّل عبر الخادم، وليس من هذه المعاينة.</div>
+<div class="grid2"><div class="stat"><label>اختر الملعب</label><select id="gpsResource"></select><div id="gpsResourceSummary" class="booking">لم يتم تحديد موقع لهذا الملعب بعد.</div>
+<div class="actions"><button type="button" id="gpsLocate">📍 تحديد موقعي الحالي</button><button type="button" class="secondary" id="gpsClear">مسح المسودة</button></div><p id="gpsStatus" class="muted" aria-live="polite">اسمح للموقع من إعدادات الهاتف عند طلب الإذن، أو اختر نقطة على الخريطة.</p></div>
+<div class="stat"><b>بيانات النقطة المحددة</b><p id="gpsCoordinates" class="muted">لا توجد إحداثيات بعد.</p><p id="gpsAccuracy" class="muted">دقة GPS: —</p><p id="gpsReviewState"><span class="tag gold">بانتظار تحديد الموقع</span></p></div></div>
+<div id="facilityGpsMap" style="height:340px;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:#edf3ef"></div>
+<p class="muted">الخريطة تحتاج اتصال إنترنت. إذا لم تظهر، استخدم GPS أو أعد تحميل الصفحة. لا تدخل إحداثيات يدويًا.</p>
+<div class="actions"><button type="button" id="gpsSaveDraft">حفظ مسودة الموقع محليًا</button></div>
+</section>\n<section id="rules" class="panel tabpage hidden section"><h2>قواعد نشاط الملاعب</h2><div class="grid2"><div class="stat"><b>منع التعارض</b><span class="muted">نفس المورد لا يقبل حجوزات متداخلة.</span></div><div class="stat"><b>سعة الفريق</b><span class="muted">لا يسمح بتجاوز العدد المحدد.</span></div><div class="stat"><b>سياسة الانضمام</b><span class="muted">فوري أو موافقة قائد / منظم.</span></div><div class="stat"><b>الخصوصية</b><span class="muted">لا تظهر أرقام الهواتف للاعبين الآخرين.</span></div></div><h3>إعدادات قابلة للتخصيص</h3><ul><li>آخر موعد لقبول لاعب قبل بداية المباراة.</li><li>السماح بالانسحاب وإعادة فتح المقعد.</li><li>سعر الفرد أو سعر الفريق بالكامل.</li><li>الحجز الخاص بالدعوة فقط أو الحجز العام.</li><li>صلاحية موظف الاستقبال مقابل قائد الفريق.</li><li>سياسة إلغاء الحجز والعربون وتسجيل التحصيل اليدوي.</li></ul></section>
 </div></div></main>
 <div class="modal" id="modal"><div class="dialog"><div class="row"><h3 id="modalTitle">تفاصيل</h3><button class="secondary" onclick="closeModal()">إغلاق</button></div><div id="modalBody"></div></div></div>
 <script>
@@ -101,5 +110,63 @@ $('date').value=todayISO();
 function checkConflict(){const d=$('date').value,t=$('time').value,dur=Number($('duration').value),branch=$('branch').value,pitch=$('pitch').value;if(!d||!t)return;const probe={date:d,time:t,duration:dur,branch,pitch,open:true};const resourceError=resourceAllows(probe);const found=sessions.find(s=>s.open&&s.date===d&&s.branch===branch&&s.pitch===pitch&&aTime(probe)<endMin(s)&&aTime(s)<endMin(probe));$('conflictHint').textContent=resourceError?'⚠️ '+resourceError:found?'⚠️ يوجد تعارض مع حجز '+found.time+' لنفس الملعب. اختر موعدًا آخر.':'✓ الملعب متاح ضمن ساعات التشغيل ولا توجد صيانة أو حجوزات متداخلة.';$('conflictHint').style.background=found?'#fbeceb':'#eaf3ed';$('conflictHint').style.color=found?'#a43c37':'#176b4a';return !found&&!resourceError}
 ['date','time','duration','branch','pitch'].forEach(id=>$(id).addEventListener('change',checkConflict));
 $('createForm').addEventListener('submit',e=>{e.preventDefault();if(!checkConflict()){alert('لا يمكن إنشاء الجلسة بسبب تعارض الموعد في المعاينة.');return}const count=Number($('teams').value),size=Number($('players').value),resource=resourceFor($('branch').value,$('pitch').value);if(!resource||size*count>resource.capacity){alert('إجمالي اللاعبين يتجاوز سعة الملعب ('+(resource?.capacity||0)+').');return}const duration=Number($('duration').value),rate=resource.peak>resource.price&&Number($('time').value.slice(0,2))>=18?resource.peak:resource.price; sessions.unshift({id:nextId++,branch:$('branch').value,pitch:$('pitch').value,date:$('date').value,time:$('time').value,duration,teams:count,players:size,price:Math.round(rate*duration/60/count/size),join:$('join').value,visibility:$('visibility').value,open:true,rosters:Array.from({length:count},()=>[])});render();showTab('bookings');alert('تم إنشاء حجز تجريبي داخل الصفحة فقط.')});
-syncBookingResources();renderResources();$('closureDate').value=todayISO();render();checkConflict();if(location.hash&&$(''+location.hash.slice(1)))showTab(location.hash.slice(1));
+syncBookingResources();renderResources();gpsRenderOptions();
+/* Sports facility GPS preview: local draft only; no server write or verification. */
+let gpsMap=null,gpsMarker=null,gpsDraft=null;
+const gpsStoreKey='maaref_sports_facility_gps_preview_v1';
+function gpsReadStore(){try{return JSON.parse(localStorage.getItem(gpsStoreKey)||'{}')}catch{return {}}}
+function gpsSelected(){return resources.find(r=>r.id===Number($('gpsResource').value))}
+function gpsLoadSelection(){
+ const r=gpsSelected();if(!r)return;
+ const saved=gpsReadStore()[r.id]||null;gpsDraft=saved?{...saved}:null;
+ $('gpsResourceSummary').textContent=r.branch+' — '+r.name;
+ gpsRenderDraft();
+ if(gpsMap){if(gpsDraft){gpsMap.setView([gpsDraft.latitude,gpsDraft.longitude],16);gpsSetMarker(gpsDraft.latitude,gpsDraft.longitude)}else{gpsMap.setView([30.05,31.25],10);if(gpsMarker){gpsMap.removeLayer(gpsMarker);gpsMarker=null}}}
+}
+function gpsRenderDraft(){
+ if(!gpsDraft){$('gpsCoordinates').textContent='لا توجد إحداثيات بعد.';$('gpsAccuracy').textContent='دقة GPS: —';$('gpsReviewState').innerHTML='<span class="tag gold">بانتظار تحديد الموقع</span>';return}
+ $('gpsCoordinates').textContent='خط العرض: '+gpsDraft.latitude.toFixed(6)+' · خط الطول: '+gpsDraft.longitude.toFixed(6);
+ $('gpsAccuracy').textContent='دقة GPS: '+(gpsDraft.accuracy_m?Math.round(gpsDraft.accuracy_m)+' متر':'دبوس خريطة — لا توجد قراءة دقة');
+ $('gpsReviewState').innerHTML='<span class="tag gold">بانتظار المراجعة</span>';
+}
+function gpsSetMarker(lat,lng,accuracy){
+ if(!gpsMap)return;
+ if(gpsMarker)gpsMap.removeLayer(gpsMarker);
+ gpsMarker=L.marker([lat,lng],{draggable:true}).addTo(gpsMap);
+ gpsMarker.on('dragend',()=>{const p=gpsMarker.getLatLng();gpsDraft={latitude:p.lat,longitude:p.lng,accuracy_m:null,source:'map_pin',status:'pending_verification',captured_at:new Date().toISOString()};gpsRenderDraft();$('gpsStatus').textContent='تم تعديل الدبوس. احفظ المسودة عند الانتهاء.'});
+ gpsDraft={latitude:lat,longitude:lng,accuracy_m:accuracy||null,source:accuracy?'device_gps':'map_pin',status:'pending_verification',captured_at:new Date().toISOString()};
+ gpsRenderDraft();
+}
+function gpsInitMap(){
+ if(gpsMap||!window.L)return;
+ gpsMap=L.map('facilityGpsMap').setView([30.05,31.25],10);
+ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(gpsMap);
+ gpsMap.on('click',e=>{gpsSetMarker(e.latlng.lat,e.latlng.lng,null);$('gpsStatus').textContent='تم وضع دبوس يدوي. الموقع غير معتمد بعد.'});
+ gpsLoadSelection();setTimeout(()=>gpsMap.invalidateSize(),150);
+}
+function gpsStart(){
+ if(!navigator.geolocation){$('gpsStatus').textContent='المتصفح لا يدعم GPS. اختر نقطة على الخريطة.';return}
+ $('gpsStatus').textContent='جارٍ طلب إذن الموقع وتحديد الإحداثيات...';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  if(!Number.isFinite(pos.coords.accuracy)||pos.coords.accuracy>100){$('gpsStatus').textContent='دقة الموقع أضعف من المطلوب (أكثر من 100 متر). جرّب مرة أخرى أو اختر نقطة على الخريطة.';return}
+  gpsInitMap();gpsMap.setView([pos.coords.latitude,pos.coords.longitude],17);gpsSetMarker(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+  $('gpsStatus').textContent='تم التقاط موقع الجهاز بدقة '+Math.round(pos.coords.accuracy)+' متر. الموقع ما زال بانتظار المراجعة.';
+ },err=>{$('gpsStatus').textContent=err.code===1?'تم رفض إذن الموقع. اختر نقطة يدويًا على الخريطة.':'تعذر تحديد الموقع حاليًا. تحقق من GPS والاتصال ثم حاول مرة أخرى.'},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function gpsSave(){
+ const r=gpsSelected();if(!r||!gpsDraft){$('gpsStatus').textContent='اختر ملعبًا وحدد موقعه أولًا.';return}
+ const all=gpsReadStore();all[r.id]={...gpsDraft,facility_id:r.id,facility_name:r.name,branch_name:r.branch};localStorage.setItem(gpsStoreKey,JSON.stringify(all));
+ $('gpsStatus').textContent='حُفظت مسودة موقع '+r.name+' على هذا المتصفح فقط. لم تُرسل للخادم ولم تُعتمد.';
+}
+function gpsClear(){const r=gpsSelected();if(!r)return;const all=gpsReadStore();delete all[r.id];localStorage.setItem(gpsStoreKey,JSON.stringify(all));gpsDraft=null;if(gpsMarker&&gpsMap){gpsMap.removeLayer(gpsMarker);gpsMarker=null}gpsRenderDraft();$('gpsStatus').textContent='تم مسح المسودة المحلية لهذا الملعب فقط.'}
+function gpsRenderOptions(){
+ if(!$('gpsResource'))return;
+ $('gpsResource').innerHTML=resources.map(r=>'<option value="'+r.id+'">'+r.branch+' — '+r.name+'</option>').join('');
+ gpsLoadSelection();
+}
+$('gpsResource')?.addEventListener('change',gpsLoadSelection);
+$('gpsLocate')?.addEventListener('click',gpsStart);
+$('gpsSaveDraft')?.addEventListener('click',gpsSave);
+$('gpsClear')?.addEventListener('click',gpsClear);
+$('closureDate').value=todayISO();render();checkConflict();if(location.hash&&$(''+location.hash.slice(1)))showTab(location.hash.slice(1));
 </script></body></html>
