@@ -34,7 +34,7 @@
 @media(max-width:620px){.quick-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.quick-extra{grid-template-columns:1fr}}
 @media(max-width:1000px){.master-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.master-grid{grid-template-columns:1fr}.kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.control-grid{grid-template-columns:1fr}}
-</style></head>
+.action-modal{position:fixed;inset:0;background:#102b2299;z-index:50;display:grid;place-items:center;padding:16px}.action-dialog{width:min(720px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;padding:18px;box-shadow:0 18px 60px #0003}.action-dialog h2{margin:0}.action-dialog .control-grid{margin-top:12px}.action-dialog .control-field{font-size:12px}.action-dialog input,.action-dialog select,.action-dialog textarea{min-width:0;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}.action-dialog textarea{min-height:75px;resize:vertical}@media(max-width:620px){.action-dialog{padding:13px}.action-dialog .control-grid{grid-template-columns:1fr}}</style></head>
 <body><div class="layout">
 <aside class="side">
 <div class="brand">معارف<small>مركز تحكم مالك المنصة · الإدارة الشاملة</small></div>
@@ -77,22 +77,22 @@
 <section class="panel" id="quick-controls">
  <div class="section-head"><div><h2>مركز الأوامر السريعة — 16 أداة تحكم</h2><p>اختصارات مباشرة لأهم قرارات المالك؛ كل زر ينقلك إلى مساحة المراجعة المختصة.</p></div><span class="pill">16 اختصارًا إداريًا</span></div>
  <div class="quick-tools">
-  <button class="quick-tool" onclick="goToSection('onboarding')"><b>01 · اعتماد شركة</b><small>مراجعة الطلب والمستندات والقرار</small></button>
-  <button class="quick-tool" onclick="goToSection('resellers')"><b>02 · اعتماد موزع</b><small>العقد والنطاق وحالة التفويض</small></button>
-  <button class="quick-tool" onclick="goToSection('direct')"><b>03 · إضافة شركة مباشرة</b><small>بدء تهيئة شركة جديدة</small></button>
-  <button class="quick-tool" onclick="goToSection('branches')"><b>04 · إدارة الفروع</b><small>إضافة فرع وربط فريقه</small></button>
-  <button class="quick-tool" onclick="goToSection('delegation')"><b>05 · منح صلاحية</b><small>تفويض محدد بمدة ونطاق</small></button>
-  <button class="quick-tool" onclick="goToSection('catalog')"><b>06 · تفعيل منتج</b><small>اختيار نظام للشركة أو الموزع</small></button>
-  <button class="quick-tool" onclick="goToSection('licenses')"><b>07 · إصدار ترخيص</b><small>المنتج والخطة والاستحقاقات</small></button>
-  <button class="quick-tool" onclick="goToSection('licenses')"><b>08 · تجديد ترخيص</b><small>مراجعة المدة والحالة والحدود</small></button>
-  <button class="quick-tool" onclick="goToSection('licenses')"><b>09 · تعليق / استعادة ترخيص</b><small>مراجعة السبب والأثر قبل القرار</small></button>
-  <button class="quick-tool" onclick="goToSection('subscriptions')"><b>10 · إدارة الباقات</b><small>الأسعار والدورات والإضافات</small></button>
-  <button class="quick-tool" onclick="goToSection('support-staff')"><b>11 · تعيين موظف دعم</b><small>تحديد الشركات والقدرات المسموحة</small></button>
-  <button class="quick-tool" onclick="goToSection('tickets')"><b>12 · موافقة مساندة</b><small>مراجعة موافقة الشركة وطلب الدعم</small></button>
-  <button class="quick-tool" onclick="goToSection('tickets')"><b>13 · تصعيد تذكرة</b><small>رفع الحالة لمسؤول أعلى</small></button>
-  <button class="quick-tool" onclick="goToSection('sla')"><b>14 · مراقبة SLA</b><small>المتأخرات والتنبيهات والتصعيد</small></button>
-  <button class="quick-tool" onclick="goToSection('ledger')"><b>15 · مطابقة مالية</b><small>التحصيل والعمولات والتسويات</small></button>
-  <button class="quick-tool" onclick="goToSection('audit')"><b>16 · مراجعة سجل التدقيق</b><small>من نفّذ الإجراء ومتى وعلى أي نطاق</small></button>
+  <button class="quick-tool" onclick="openAction(0)"><b>01 · اعتماد شركة</b><small>مراجعة الطلب والمستندات والقرار</small></button>
+  <button class="quick-tool" onclick="openAction(1)"><b>02 · اعتماد موزع</b><small>العقد والنطاق وحالة التفويض</small></button>
+  <button class="quick-tool" onclick="openAction(2)"><b>03 · إضافة شركة مباشرة</b><small>بدء تهيئة شركة جديدة</small></button>
+  <button class="quick-tool" onclick="openAction(3)"><b>04 · إدارة الفروع</b><small>إضافة فرع وربط فريقه</small></button>
+  <button class="quick-tool" onclick="openAction(4)"><b>05 · منح صلاحية</b><small>تفويض محدد بمدة ونطاق</small></button>
+  <button class="quick-tool" onclick="openAction(5)"><b>06 · تفعيل منتج</b><small>اختيار نظام للشركة أو الموزع</small></button>
+  <button class="quick-tool" onclick="openAction(6)"><b>07 · إصدار ترخيص</b><small>المنتج والخطة والاستحقاقات</small></button>
+  <button class="quick-tool" onclick="openAction(6)"><b>08 · تجديد ترخيص</b><small>مراجعة المدة والحالة والحدود</small></button>
+  <button class="quick-tool" onclick="openAction(6)"><b>09 · تعليق / استعادة ترخيص</b><small>مراجعة السبب والأثر قبل القرار</small></button>
+  <button class="quick-tool" onclick="openAction(7)"><b>10 · إدارة الباقات</b><small>الأسعار والدورات والإضافات</small></button>
+  <button class="quick-tool" onclick="openAction(8)"><b>11 · تعيين موظف دعم</b><small>تحديد الشركات والقدرات المسموحة</small></button>
+  <button class="quick-tool" onclick="openAction(9)"><b>12 · موافقة مساندة</b><small>مراجعة موافقة الشركة وطلب الدعم</small></button>
+  <button class="quick-tool" onclick="openAction(9)"><b>13 · تصعيد تذكرة</b><small>رفع الحالة لمسؤول أعلى</small></button>
+  <button class="quick-tool" onclick="openAction(10)"><b>14 · مراقبة SLA</b><small>المتأخرات والتنبيهات والتصعيد</small></button>
+  <button class="quick-tool" onclick="openAction(11)"><b>15 · مطابقة مالية</b><small>التحصيل والعمولات والتسويات</small></button>
+  <button class="quick-tool" onclick="openAction(12)"><b>16 · مراجعة سجل التدقيق</b><small>من نفّذ الإجراء ومتى وعلى أي نطاق</small></button>
  </div>
  <div class="quick-extra">
   <div><b>مركز الاختبار</b><small>اختبار الواجهات والصلاحيات قبل اعتماد أي إجراء.</small><a href="./commercial-test-center.html">فتح مركز الاختبار ↗</a></div>
@@ -238,9 +238,18 @@
 <section class="panel"><div class="section-head"><div><h2>روابط مساحات العمل التجريبية</h2><p>كل رابط يفتح واجهة مستقلة، وليست بيانات تشغيل إنتاجية.</p></div></div><div class="actions"><a class="btn alt" href="./commercial-tenant-control-preview.html">تهيئة الشركات والصلاحيات</a><a class="btn alt" href="./commercial-booking-engine-preview.html">محرك الحجوزات</a><a class="btn alt" href="./commercial-on-demand-delivery-preview.html">سوق التوصيل والطلبات</a></div></section>
 <div class="notice"><b>تنبيه أمني:</b> مراجعة قاعدة البيانات رصدت دوالًا بصلاحيات SECURITY DEFINER قابلة للتنفيذ من أدوار واسعة، منها دوال إدارية. لن نفعّل أزرار التحكم الحقيقية قبل مراجعة صلاحيات كل دالة والتحقق من هوية المالك ونطاق الشركة والفرع.</div>
 <div class="foot">معارف · مركز تحكم مالك المنصة · معاينة تفاعلية فقط · لا تغييرات على Supabase</div>
-</div></main></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div></main></div><div id="actionModal" class="action-modal hidden" role="dialog" aria-modal="true" aria-labelledby="actionTitle"><div class="action-dialog"><div class="section-head"><div><h2 id="actionTitle">إجراء إداري</h2><p id="actionHint">نموذج معاينة لإعداد الإجراء</p></div><button class="btn alt" type="button" onclick="closeAction()">إغلاق ✕</button></div><div id="actionFields" class="control-grid"></div><div class="notice">هذه معاينة لإعداد القرار فقط. لا يتم إرسال أي بيانات أو تنفيذ أي تغيير على قاعدة البيانات.</div><div class="actions"><button class="btn alt" type="button" onclick="saveActionDraft()">حفظ مسودة محلية</button><button class="btn" type="button" onclick="reviewAction()">مراجعة القرار</button></div><div id="actionResult" class="notice hidden"></div></div></div><div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
-function goToSection(id){const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id);}}
+const ACTION_CONFIG=[["onboarding","اعتماد شركة","اسم الشركة","النشاط","رقم الطلب","قرار المالك","ملاحظات القرار"],["resellers","اعتماد موزع","اسم الموزع","منطقة العمل","رقم الطلب","قرار المالك","ملاحظات القرار"],["direct","إضافة شركة مباشرة","اسم الشركة","اسم المالك","البريد الإلكتروني","النشاط","عدد الفروع المبدئي"],["branches","إدارة الفروع","اسم الشركة","اسم الفرع","المدينة / المنطقة","مدير الفرع","الإجراء المطلوب"],["delegation","منح صلاحية","اسم المستخدم / البريد","الشركة","الدور","الصلاحية المطلوبة","تاريخ انتهاء التفويض"],["catalog","تفعيل منتج","الشركة","المنتج","الخطة","تاريخ بدء التفعيل","ملاحظات"],["licenses","إصدار / تجديد / تعليق ترخيص","الشركة","المنتج","نوع الإجراء","مدة الترخيص","سبب القرار"],["subscriptions","إدارة الباقات","اسم الباقة","السعر","دورة الفوترة","الميزات","حالة الباقة"],["support-staff","تعيين موظف دعم","اسم الموظف / البريد","الشركات المسموح بها","مستوى الدعم","الصلاحيات","مدة التكليف"],["tickets","إدارة طلب دعم / تذكرة","رقم التذكرة","الشركة","نوع الإجراء","المسؤول الجديد","سبب الإجراء"],["sla","مراقبة SLA","نوع الخدمة","مهلة الاستجابة بالدقائق","مهلة الحل بالدقائق","إجراء التصعيد","ملاحظات"],["ledger","مطابقة مالية","الشركة / الموزع","رقم الفاتورة / التسوية","المبلغ","حالة المطابقة","ملاحظات المحاسب"],["audit","مراجعة سجل التدقيق","الفترة","نوع العملية","الشركة / المستخدم","نتيجة المراجعة","ملاحظات"]];
+let currentAction=-1;
+function openAction(index){currentAction=index;const a=ACTION_CONFIG[index];if(!a)return;document.getElementById('actionTitle').textContent=a[1];document.getElementById('actionHint').textContent='إعداد الإجراء ومراجعة بياناته قبل اتخاذ القرار';const host=document.getElementById('actionFields');host.innerHTML='';a.slice(2).forEach((label,i)=>{const wrap=document.createElement('label');wrap.className='control-field';wrap.textContent=label;let el;if(label.includes('قرار المالك')||label.includes('نوع الإجراء')||label.includes('حالة')||label.includes('الإجراء المطلوب')||label.includes('نتيجة')){el=document.createElement('select');['اختر','اعتماد','رفض','طلب استكمال','تعليق','استعادة','تفعيل','إلغاء','تصعيد','موافقة','غير مطابق','مطابق'].forEach(v=>{const o=document.createElement('option');o.textContent=v;el.appendChild(o)});}else if(label.includes('ملاحظات')||label.includes('سبب')){el=document.createElement('textarea');el.placeholder='اكتب التفاصيل والسبب بوضوح';}else{el=document.createElement('input');el.placeholder='أدخل '+label;el.type=label.includes('تاريخ')?'date':(label.includes('المبلغ')||label.includes('عدد')||label.includes('دقائق')||label.includes('السعر')?'number':'text');}el.dataset.field=label;wrap.appendChild(el);host.appendChild(wrap)});document.getElementById('actionResult').classList.add('hidden');document.getElementById('actionModal').classList.remove('hidden');}
+function closeAction(){document.getElementById('actionModal').classList.add('hidden')}
+function collectAction(){const a=ACTION_CONFIG[currentAction];return {action:a[1],fields:[...document.querySelectorAll('#actionFields [data-field]')].map(el=>({label:el.dataset.field,value:el.value.trim()})),createdAt:new Date().toISOString(),mode:'local-preview'};}
+function saveActionDraft(){const data=collectAction();const drafts=JSON.parse(localStorage.getItem('maaref_owner_action_drafts')||'[]');drafts.push(data);localStorage.setItem('maaref_owner_action_drafts',JSON.stringify(drafts));showToast('تم حفظ المسودة على هذا الجهاز فقط؛ لم يتم تنفيذ القرار.');}
+function reviewAction(){const data=collectAction();const missing=data.fields.filter(x=>!x.value);const out=document.getElementById('actionResult');out.classList.remove('hidden');out.textContent=missing.length?'المراجعة غير مكتملة. استكمل الحقول التالية: '+missing.map(x=>x.label).join('، '):'البيانات مكتملة مبدئيًا. يلزم ربط هذا الإجراء بخدمة خادمية محمية وتأكيد صلاحية المالك قبل التنفيذ. لم يتم اعتماد أو تغيير أي سجل.';}
+document.getElementById('actionModal').addEventListener('click',e=>{if(e.target.id==='actionModal')closeAction()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAction()});
+\nfunction goToSection(id){const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+id);}}
 function showToast(message){const t=document.getElementById('toast');t.textContent=message;t.style.display='block';clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>t.style.display='none',3200)}
 document.querySelectorAll('.demo-toggle').forEach(el=>el.addEventListener('change',()=>showToast('تم تغيير الحالة داخل المعاينة فقط؛ لم يتم حفظ أي إعداد على الخادم.')));
 document.getElementById('navSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#sideNav a').forEach(a=>{a.classList.toggle('hidden',!a.textContent.toLowerCase().includes(q))});document.querySelectorAll('#sideNav .group-title').forEach(g=>{let n=g.nextElementSibling,show=false;while(n&& !n.classList.contains('group-title')){if(n.tagName==='A'&&!n.classList.contains('hidden'))show=true;n=n.nextElementSibling}g.classList.toggle('hidden',!show)})});
