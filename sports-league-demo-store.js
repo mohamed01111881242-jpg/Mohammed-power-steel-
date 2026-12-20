@@ -106,6 +106,24 @@
       s.scoutAudit=s.scoutAudit||[];s.scoutAudit.unshift({type:'consent_withdrawn',applicationId:id,at:a.scoutingConsentWithdrawnAt});write(s);return {ok:true};
     },
 
+
+    teamFeeAccounts(leagueId,teams,feePerTeam){
+      const x=read();x.teamFeeAccounts=x.teamFeeAccounts||{};const key=String(leagueId);
+      if(!x.teamFeeAccounts[key])x.teamFeeAccounts[key]=teams.map((name,i)=>({teamId:'team-'+(i+1),teamName:String(name),fee:Number(feePerTeam)||0,paid:0,payments:[]}));
+      return x.teamFeeAccounts[key].map(t=>({...t,payments:(t.payments||[]).slice()}));
+    },
+    recordTeamFeePayment(leagueId,teamId,amount,date,method){
+      amount=Number(amount);if(!Number.isFinite(amount)||amount<=0)return {ok:false,message:'قيمة الدفعة غير صحيحة.'};
+      const x=read(),key=String(leagueId),accounts=x.teamFeeAccounts&&x.teamFeeAccounts[key],team=(accounts||[]).find(t=>t.teamId===teamId);
+      if(!team)return {ok:false,message:'الفريق غير موجود في حساب البطولة.'};
+      const remaining=Math.max(0,Number(team.fee)-Number(team.paid||0));if(amount>remaining+0.0001)return {ok:false,message:'الدفعة أكبر من المبلغ المتبقي.'};
+      const payment={id:'tfp-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),amount,date:String(date||new Date().toISOString().slice(0,10)),method:String(method||'نقدي'),createdAt:new Date().toISOString()};
+      team.payments=team.payments||[];team.payments.push(payment);team.paid=Number(team.paid||0)+amount;
+      x.tournamentFinance=x.tournamentFinance||{};const rows=x.tournamentFinance[key]||[];
+      rows.unshift({id:payment.id,type:'income',category:'رسوم تسجيل الفرق',amount,date:payment.date,party:team.teamName,paymentStatus:'paid',method:payment.method,note:'تحصيل تلقائي من سجل اشتراك الفريق',linkedTeamFee:true,teamId:teamId,createdAt:payment.createdAt});
+      x.tournamentFinance[key]=rows;write(x);return {ok:true,payment,team:team};
+    },
+    teamFeeSummary(leagueId){const rows=this.teamFeeAccounts(leagueId,[],0);return rows.reduce((a,t)=>({fees:a.fees+t.fee,paid:a.paid+t.paid,remaining:a.remaining+Math.max(0,t.fee-t.paid),complete:a.complete+(t.paid>=t.fee?1:0),teams:a.teams+1}),{fees:0,paid:0,remaining:0,complete:0,teams:0});},
     tournamentFinance(leagueId){const x=read();x.tournamentFinance=x.tournamentFinance||{};return (x.tournamentFinance[String(leagueId)]||[]).slice();},
     addTournamentFinance(leagueId,data){const amount=Number(data.amount);if(!Number.isFinite(amount)||amount<=0)return {ok:false,message:'أدخل مبلغًا صحيحًا أكبر من صفر.'};if(!['income','expense'].includes(data.type)||!['paid','due'].includes(data.paymentStatus))return {ok:false,message:'نوع الحركة أو حالة السداد غير صحيحة.'};const x=read();x.tournamentFinance=x.tournamentFinance||{};const rows=x.tournamentFinance[String(leagueId)]||[];const row={id:'tf-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),type:data.type,category:String(data.category||'').slice(0,80),amount,date:String(data.date||''),party:String(data.party||'').slice(0,100),paymentStatus:data.paymentStatus,method:String(data.method||'نقدي'),note:String(data.note||'').slice(0,180),createdAt:new Date().toISOString()};rows.unshift(row);x.tournamentFinance[String(leagueId)]=rows;write(x);return {ok:true,row};},
     deleteTournamentFinance(leagueId,id){const x=read();x.tournamentFinance=x.tournamentFinance||{};x.tournamentFinance[String(leagueId)]=(x.tournamentFinance[String(leagueId)]||[]).filter(r=>r.id!==id);write(x);return true;},
