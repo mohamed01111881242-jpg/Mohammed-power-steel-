@@ -55,7 +55,10 @@ function roleProfile(a,r){
  if(/صيدلي|ممارس مختص/.test(x))return'specialist';
  if(/موظف استقبال/.test(x))return'frontdesk';
  if(/محاسب|الحسابات/.test(x))return'finance';
- if(/مدير فرع|مدير المطعم|مدير منشأة|مدير فندق|مسؤول قاعة|مسؤول تأجير|مدير شركة النقل|مدير فريق|منظم|مدير دوري|مدير الصالون/.test(x))return'tenantManager';
+ if(/مسؤول ملعب/.test(x))return'facilityManager';
+ if(/مدير فريق|قائد الفريق/.test(x))return'teamManager';
+ if(/منظم|مدير دوري/.test(x))return'organizer';
+ if(/مدير فرع|مدير المطعم|مدير منشأة|مدير فندق|مسؤول قاعة|مسؤول تأجير|مدير شركة النقل|مدير الصالون/.test(x))return'tenantManager';
  if(/موزع/.test(x))return'reseller';
  if(/دعم|جودة|مراجع تصعيد/.test(x))return'support';
  if(/كشاف|مدرب/.test(x))return'coach';
@@ -71,6 +74,9 @@ const PROFILE_RULES={
 platformOwner:{scope:'المنصة فقط؛ لا يكتسب تلقائيًا صلاحيات تشغيل شركات العملاء',allow:['read','create','edit','approve','cancel','publish','export','users','finance','assign'],deny:['sensitive']},
 reseller:{scope:'الشركات والعملاء المفوضون للموزع فقط',allow:['read','create','edit','assign'],deny:['approve','cancel','publish','export','users','finance','sensitive']},
 tenantManager:{scope:'الشركة الحالية وفروعها المصرح بها فقط',allow:['read','create','edit','approve','cancel','publish','assign'],deny:['export','users','finance','sensitive']},
+facilityManager:{scope:'الملعب أو المنشأة الرياضية المحددة فقط؛ مواردها ومواعيدها',allow:['read','create','edit','approve','assign'],deny:['cancel','publish','export','users','finance','sensitive']},
+teamManager:{scope:'الفريق المسجل واللاعبون المرتبطون به فقط؛ دون بيانات صحية أو وثائق حساسة',allow:['read','create','edit'],deny:['approve','cancel','publish','export','users','finance','sensitive','assign']},
+organizer:{scope:'البطولة أو الدوري الذي أنشأه أو فُوض بإدارته فقط',allow:['read','create','edit','approve','assign'],deny:['cancel','publish','export','users','finance','sensitive']},
 operations:{scope:'المدينة / قائمة العمل / المهام المسندة فقط',allow:['read','create','edit','assign'],deny:['approve','cancel','publish','export','users','finance','sensitive']},
 operator:{scope:'السجلات والمهام المسندة إليه فقط',allow:['read','create','edit'],deny:['approve','cancel','publish','export','users','finance','sensitive','assign']},
 provider:{scope:'طلبات وعروض مقدم الخدمة الخاصة به فقط',allow:['read','create','edit'],deny:['approve','cancel','publish','export','users','finance','sensitive','assign']},
@@ -91,22 +97,38 @@ growth:{scope:'مساحة الحملات والإحالات المصرح بها�
 };
 function permissionFor(a,r,action){
  const p=roleProfile(a,r),rule=PROFILE_RULES[p]||PROFILE_RULES.operator;
- let allowed=rule.allow.includes(action);
- if(a==='internal'&&p==='platformOwner')allowed=false;
- if(a==='internal'&&p==='reseller')allowed=false;
+ let allowed=rule.allow.includes(action),note='يتطلب تحققًا من نطاق الشركة والفرع والسجل قبل التنفيذ.';
+ const role=String(r||'');
+ // فصل صارم بين مساحة معارف الداخلية ومساحات الشركات التجارية.
+ if(a==='internal'&&['platformOwner','reseller'].includes(p))allowed=false;
  if(a!=='platform'&&p==='platformOwner')allowed=false;
- if(a==='sports'&&p==='scout'&&['read'].includes(action))allowed=true;
- if(a==='sports'&&p==='scout'&&['sensitive','export','edit','approve'].includes(action))allowed=false;
- if(a==='sports'&&p==='parent'&&action==='approve')allowed=true;
- if(a==='food'&&p==='fieldAgent'&&action==='read')allowed=true;
- if(a==='food'&&p==='fieldAgent'&&action==='sensitive')allowed=false;
- if(a==='food'&&p==='kitchen'&&['finance','sensitive','assign'].includes(action))allowed=false;
- if(a==='medical'&&p==='specialist'&&action==='sensitive')allowed=false;
- if(a==='medical'&&p!=='specialist'&&action==='sensitive')allowed=false;
- if(a==='support'&&p==='support'&&['edit','approve','export','users','finance','sensitive'].includes(action))allowed=false;
- if(a==='support'&&p==='support'&&action==='read')allowed=true;
- if(a==='growth'&&p==='growth'&&['publish','finance','approve'].includes(action))allowed=false;
- return {allowed,profile:p,scope:rule.scope};
+ if(a!=='platform'&&p==='reseller')allowed=false;
+ // الأدوار الرياضية: لا صلاحية عامة على ملفات اللاعبين أو نشرها.
+ if(a==='sports'&&p==='scout'){allowed=action==='read';note='عرض ملف موهبة مصرح به فقط وبعد تحقق موافقات اللاعب وولي الأمر؛ لا تنزيل أو تصدير.';}
+ if(a==='sports'&&p==='parent'){allowed=['read','approve'].includes(action);note='الموافقة تخص الطفل المرتبط بالحساب والطلب المحدد فقط.';}
+ if(a==='sports'&&p==='teamManager'){allowed=['read','create','edit'].includes(action);note='إدارة قائمة الفريق فقط؛ لا يطلع على بيانات صحية أو موافقات خارج نطاقه.';}
+ if(a==='sports'&&p==='organizer'){allowed=['read','create','edit','approve','assign'].includes(action);note='اعتماد إجراءات البطولة داخل تفويضه؛ الرسوم والتسويات والنشر العام تحتاج اعتمادًا منفصلًا.';}
+ if(a==='sports'&&p==='facilityManager'){allowed=['read','create','edit','approve','assign'].includes(action);note='إدارة موارد ومواعيد المنشأة المحددة فقط.';}
+ // المطعم والمطبخ والمندوب كيانات تشغيل منفصلة.
+ if(a==='food'&&p==='fieldAgent'){allowed=['read','edit'].includes(action);note='مهمة مسندة فقط؛ بيانات التسليم لا تظهر إلا بعد استلام المهمة وفق سياسة التشغيل.';}
+ if(a==='food'&&p==='kitchen'){allowed=['read','edit'].includes(action);note='حالات التحضير والجاهزية فقط؛ لا عناوين تسليم ولا تحصيل ولا إسناد مندوب.';}
+ if(a==='food'&&p==='tenantManager'){allowed=['read','create','edit','approve','publish','assign'].includes(action);note='إدارة مطعمه ومنيوه وطاقمه ضمن الشركة؛ لا يرى بيانات شركات أخرى ولا يعتمد تسويات المنصة.';}
+ // حجوزات: موظف الاستقبال يعمل على الفرع والمواعيد فقط.
+ if(a==='booking'&&p==='frontdesk'){allowed=['read','create','edit'].includes(action);note='مواعيد الفرع المعيّن؛ الإلغاء النهائي أو الخصومات تتطلب موافقة المدير.';}
+ if(a==='booking'&&p==='tenantManager'){allowed=['read','create','edit','approve','assign'].includes(action);note='إدارة الفرع والموارد والحجوزات؛ لا وصول تلقائي للمالية أو بيانات كل الفروع.';}
+ // الطبي والصيدليات: معاينة إدارية فقط، ولا صلاحية تشخيص/وصفات/صرف آلي.
+ if(a==='medical'){allowed=['read','create','edit'].includes(action)&&['customer','frontdesk','tenantManager','operator'].includes(p);note='بيانات إدارية ومواعيد فقط؛ لا تشخيص أو وصفات أو سجل سريري أو صرف آلي.';if(p==='specialist')allowed=['read','edit','approve'].includes(action),note='مراجعة الطلب ضمن الاختصاص فقط؛ موافقة العميل مطلوبة قبل أي بديل.';}
+ // الدعم محدود بتذكرة محددة وموافقة ونطاق زمني.
+ if(a==='support'&&p==='support'){allowed=action==='read';note='قراءة التذكرة المصرح بها فقط؛ أي مساندة تتطلب موافقة محددة وسجل تدقيق.';}
+ // الحملات والإحالات: الإنشاء لا يعني النشر أو اعتماد العمولة.
+ if(a==='growth'&&p==='growth'){allowed=['read','create','edit'].includes(action);note='إعداد مسودة فقط؛ النشر والعمولات والتسويات تتطلب مراجعًا مخولًا.';}
+ // التحصيل: تسجيل/عرض القيود لا يساوي اعتماد تسوية أو تغيير أسعار.
+ if(p==='finance'){allowed=['read','finance'].includes(action);note='قيود التحصيل ضمن الشركة والفرع فقط؛ لا تعديل أسعار أو إدارة مستخدمين.';}
+ // العميل لا يلغي بعد بدء التنفيذ ولا يعتمد عروض مقدمي الخدمة نيابة عنهم.
+ if(p==='customer'){allowed=['read','create','edit','cancel'].includes(action);note='حساب وطلبات العميل نفسه؛ الإلغاء خاضع لحالة الطلب وسياسة النشاط.';}
+ // منع تصدير البيانات الحساسة للجميع افتراضيًا.
+ if(action==='sensitive'||action==='export')allowed=false;
+ return {allowed,profile:p,scope:rule.scope,note};
 }
 function renderPermissions(){
  const roles=(WORKFLOW_CONFIG[config.key]||WORKFLOW_CONFIG.platform).roles;
@@ -121,7 +143,7 @@ function renderRolePermission(){
  const idx=Number($('permissionRole').value||0),role=roles[idx]||roles[0];
  const sample=permissionFor(config.key,role,'read');
  $('permissionScope').textContent=sample.scope;
- $('permissionMatrix').innerHTML='<table class="perm-table"><thead><tr><th>الإجراء</th><th>القرار التصميمي</th><th>ملاحظة</th></tr></thead><tbody>'+PERMISSION_ACTIONS.map(a=>{const p=permissionFor(config.key,role,a.id);return '<tr><td>'+safeText(a.label)+'</td><td class="'+(p.allowed?'perm-yes':'perm-no')+'">'+(p.allowed?'مسموح ضمن النطاق':'ممنوع افتراضيًا')+'</td><td>'+(p.allowed?'يتطلب تحققًا من نطاق الشركة/الفرع/المهمة':'يحتاج تفويضًا مستقلًا ومراجعة أمنية إن لزم')+'</td></tr>';}).join('')+'</tbody></table>';
+ $('permissionMatrix').innerHTML='<table class="perm-table"><thead><tr><th>الإجراء</th><th>القرار التصميمي</th><th>ملاحظة</th></tr></thead><tbody>'+PERMISSION_ACTIONS.map(a=>{const p=permissionFor(config.key,role,a.id);return '<tr><td>'+safeText(a.label)+'</td><td class="'+(p.allowed?'perm-yes':'perm-no')+'">'+(p.allowed?'مسموح ضمن النطاق':'ممنوع افتراضيًا')+'</td><td>'+(p.allowed?safeText(p.note):'يحتاج تفويضًا مستقلًا ومراجعة أمنية إن لزم')+'</td></tr>';}).join('')+'</tbody></table>';
 }
 
 const params=new URLSearchParams(location.search);let activity=params.get('activity')||'platform';let config=ACTIVITIES.find(x=>x.key===activity)||ACTIVITIES[0];const storeKey='maaref_activity_center_'+config.key;
@@ -138,9 +160,9 @@ function renderCases(){const cases=JSON.parse(localStorage.getItem(storeKey+'_ca
 function audit(action,detail){let arr=JSON.parse(localStorage.getItem(storeKey+'_audit')||'[]');arr.unshift({action,detail,at:new Date().toLocaleString('ar-EG')});localStorage.setItem(storeKey+'_audit',JSON.stringify(arr.slice(0,100)));renderAudit();}
 function renderAudit(){const arr=JSON.parse(localStorage.getItem(storeKey+'_audit')||'[]');$('auditList').innerHTML=arr.length?arr.map(x=>'<div class="item"><b>'+safeText(x.action)+'</b><small>'+safeText(x.detail)+' · '+safeText(x.at)+'</small></div>').join(''):'<div class="empty">لا توجد إجراءات محلية مسجلة حتى الآن.</div>';}
 function showToast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2200);}
-function setView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));$('permissionRole').addEventListener('change',renderRolePermission);
-$('testPermission').addEventListener('click',()=>{const roles=(WORKFLOW_CONFIG[config.key]||WORKFLOW_CONFIG.platform).roles;const role=roles[Number($('permissionRole').value||0)]||roles[0];const action=PERMISSION_ACTIONS.find(x=>x.id===$('permissionAction').value);const result=permissionFor(config.key,role,action.id);$('permissionResult').innerHTML='<b class="'+(result.allowed?'perm-yes':'perm-no')+'">'+(result.allowed?'مسموح تصميميًا':'ممنوع تصميميًا')+'</b><br>'+safeText(role)+' · '+safeText(action.label)+'<br><small>'+safeText(result.scope)+' — لم يتم تنفيذ أي إجراء.</small>';audit('اختبار صلاحية تجريبي',role+' · '+action.label+' · '+(result.allowed?'مسموح':'ممنوع'));});
-document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('active',a.dataset.tab===name));}
+function setView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('active',a.dataset.tab===name));}
+$('permissionRole').addEventListener('change',renderRolePermission);
+$('testPermission').addEventListener('click',()=>{const roles=(WORKFLOW_CONFIG[config.key]||WORKFLOW_CONFIG.platform).roles;const role=roles[Number($('permissionRole').value||0)]||roles[0];const action=PERMISSION_ACTIONS.find(x=>x.id===$('permissionAction').value);const result=permissionFor(config.key,role,action.id);$('permissionResult').innerHTML='<b class="'+(result.allowed?'perm-yes':'perm-no')+'">'+(result.allowed?'مسموح تصميميًا':'ممنوع تصميميًا')+'</b><br>'+safeText(role)+' · '+safeText(action.label)+'<br><small>'+safeText(result.scope)+' — '+safeText(result.note)+' — لم يتم تنفيذ أي إجراء.</small>';audit('اختبار صلاحية تجريبي',role+' · '+action.label+' · '+(result.allowed?'مسموح':'ممنوع'));});
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));document.querySelectorAll('[data-tab]').forEach(a=>a.addEventListener('click',()=>setView(a.dataset.tab)));
 document.getElementById('caseForm').addEventListener('submit',e=>{e.preventDefault();const title=$('caseTitle').value.trim();if(!title)return;const wc=WORKFLOW_CONFIG[config.key]||WORKFLOW_CONFIG.platform;const flowIndex=Number($('caseFlow').value);const cases=JSON.parse(localStorage.getItem(storeKey+'_cases')||'[]');cases.unshift({title:title,flow:wc.flows[flowIndex][0],owner:$('caseOwner').value,status:'جديدة',at:new Date().toLocaleString('ar-EG')});localStorage.setItem(storeKey+'_cases',JSON.stringify(cases.slice(0,100)));$('caseTitle').value='';renderCases();audit('إضافة متابعة تجريبية',title);showToast('أضيفت الحالة محليًا لهذا النشاط.');});
 document.getElementById('caseList').addEventListener('change',e=>{if(!e.target.matches('[data-case-status]'))return;const i=Number(e.target.dataset.caseStatus);const cases=JSON.parse(localStorage.getItem(storeKey+'_cases')||'[]');if(!cases[i])return;cases[i].status=e.target.value;localStorage.setItem(storeKey+'_cases',JSON.stringify(cases));audit('تحديث حالة متابعة',cases[i].title+' ← '+cases[i].status);});
