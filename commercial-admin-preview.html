@@ -174,6 +174,29 @@
   <a href="./commercial-product-studio.html">التراخيص والاستحقاقات والإضافات</a>
  </div>
  <p class="muted owner-catalog-note">الأعداد تصف قوالب المعاينة الحالية. الروابط تفتح شاشة تهيئة النشاط المشتركة؛ اختيار النشاط يتم داخلها. لا تمثل هذه الشاشة صلاحيات خادمية أو تفعيلًا إنتاجيًا.</p>
+
+<div class="owner-catalog" id="catalogGovernance">
+ <div class="section-head"><div><h4>مركز حوكمة ميزات الشركات — إعداد الترخيص قبل الاعتماد</h4><p>اختيار الشركة والنشاط، ضبط كل ميزة، تحديد الأدوار، ومعاينة ما سيظهر للشركة. هذه محاكاة محلية لا تغيّر ترخيصًا حقيقيًا.</p></div><span class="pill">تحكم تجريبي للمالك</span></div>
+ <div class="control-grid">
+  <label class="control-field">اسم الشركة<input id="cgCompany" placeholder="مثال: شركة النور للخدمات"></label>
+  <label class="control-field">نوع الحساب<select id="cgAccount"><option value="direct">شركة مباشرة</option><option value="reseller">شركة تابعة لموزع</option><option value="pilot">تجربة داخلية</option></select></label>
+  <label class="control-field">النشاط<select id="cgActivity"><option value="sports">الملاعب والأندية</option><option value="salon">الصالونات والسبا</option><option value="medical">الطبي والعيادات</option><option value="pharmacy">الصيدليات</option><option value="property">العقارات</option><option value="hotel">الفنادق</option><option value="venue">القاعات والمناسبات</option><option value="rental">التأجير</option><option value="restaurant">المطاعم</option><option value="delivery">مرسال والتوصيل عند الطلب</option><option value="menu">المنيو الإلكتروني</option><option value="transport">النقل والباصات</option><option value="education">التعليم والتدريب</option><option value="contractors">الخدمات والمقاولات</option></select></label>
+  <label class="control-field">حالة الطلب<select id="cgLicense"><option value="draft">مسودة</option><option value="review">بانتظار مراجعة المالك</option><option value="pilot">ترخيص تجريبي مقترح</option><option value="approved">مقترح للاعتماد</option></select></label>
+ </div>
+ <div class="section-head" style="margin-top:14px"><div><h4>مصفوفة ميزات النشاط</h4><p>كل ميزة لها حالة مستقلة، ويمكن أن تبقى خارج الترخيص دون حذفها من الكتالوج.</p></div><button class="btn alt" type="button" id="cgReset">إعادة ضبط النشاط</button></div>
+ <div id="cgFeatures" class="control-list"></div>
+ <div class="section-head" style="margin-top:14px"><div><h4>توزيع الأدوار</h4><p>اختيار الصفحات/المهام التي تظهر لكل دور في معاينة الشركة.</p></div></div>
+ <div class="control-grid" id="cgRoles">
+  <label class="control-field">مالك الشركة<select id="cgRoleOwner"><option>كل الميزات النشطة والتجريبية</option><option>الميزات النشطة فقط</option></select></label>
+  <label class="control-field">مدير الفرع<select id="cgRoleManager"><option>التشغيل والإدارة اليومية</option><option>عرض فقط</option><option>بدون صلاحية</option></select></label>
+  <label class="control-field">موظف التشغيل<select id="cgRoleStaff"><option>الإجراءات اليومية فقط</option><option>عرض فقط</option><option>بدون صلاحية</option></select></label>
+  <label class="control-field">المحاسب<select id="cgRoleFinance"><option>الفواتير والتحصيل والتقارير المالية</option><option>عرض فقط</option><option>بدون صلاحية</option></select></label>
+  <label class="control-field">الدعم<select id="cgRoleSupport"><option>مساندة محدودة دون اعتماد مالي</option><option>عرض فقط</option><option>بدون صلاحية</option></select></label>
+ </div>
+ <div class="actions"><button class="btn" type="button" id="cgPreview">تحديث معاينة الشركة</button><button class="btn alt" type="button" id="cgSave">حفظ مسودة إعداد</button><button class="btn dark" type="button" id="cgExport">تجهيز ملخص الترخيص</button></div>
+ <div id="cgPreviewBox" class="notice">اختر النشاط ثم حدّث المعاينة لعرض الميزات والصفحات المقترحة للشركة.</div>
+ <div id="cgStatus" class="muted" aria-live="polite"></div>
+</div>
 </div></section>
 <section class="module" id="licenses"><h3>16 · التراخيص والميزات</h3><p>تفعيل وإيقاف وتجديد التراخيص، عدد الفروع والمستخدمين، حدود الطلبات، صلاحية كل ميزة، وفترة السماح.</p><button class="btn alt" onclick="showToast('لا يتم تفعيل أو إيقاف أي ترخيص من هذه النسخة.')">مراجعة التراخيص</button></section>
 <section class="module" id="subscriptions"><h3>17 · الباقات والاشتراكات</h3><p>تصميم الباقات، دورة الفوترة، التجربة المجانية، الإضافات، التجديد، الترقية والتخفيض وحالة الاستحقاق.</p><button class="btn alt" onclick="showToast('محرر الباقات توضيحي فقط.')">إدارة الباقات</button></section>
@@ -311,4 +334,31 @@ function showToast(message){const t=document.getElementById('toast');t.textConte
 document.querySelectorAll('.demo-toggle').forEach(el=>el.addEventListener('change',()=>showToast('تم تغيير الحالة داخل المعاينة فقط؛ لم يتم حفظ أي إعداد على الخادم.')));
 document.getElementById('navSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#sideNav a').forEach(a=>{a.classList.toggle('hidden',!a.textContent.toLowerCase().includes(q))});document.querySelectorAll('#sideNav .group-title').forEach(g=>{let n=g.nextElementSibling,show=false;while(n&& !n.classList.contains('group-title')){if(n.tagName==='A'&&!n.classList.contains('hidden'))show=true;n=n.nextElementSibling}g.classList.toggle('hidden',!show)})});
 document.querySelectorAll('#sideNav a').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('#sideNav a').forEach(x=>x.classList.remove('active'));a.classList.add('active')}));
+
+const CG_CATALOG={
+sports:['إدارة الملاعب والموارد','الحجوزات ومنع التعارض','الدوريات والفرق','بيانات اللاعبين وموافقة ولي الأمر','التحصيل والفواتير','إدارة المدربين والموظفين','التقارير التشغيلية'],
+salon:['كتالوج الخدمات والمدد','الموظفون والمهارات','الورديات وتوفر الموظفين','الحجوزات وقائمة الانتظار','نقطة البيع والفواتير','الفروع والتقارير'],
+medical:['الفروع والأقسام','ملفات الأطباء والتخصصات','المواعيد والاستقبال','قوائم انتظار وإحالات','المعامل والأشعة إداريًا','الفواتير والتحصيل الإداري','تقارير التشغيل'],
+pharmacy:['كتالوج الأدوية والأصناف','المخزون والتشغيلات والصلاحية','طلبات العملاء','مراجعة الصيدلي','موافقة العميل على البديل','التجهيز والتسليم','تقارير المخزون'],
+property:['الوحدات والملاك','العملاء والمهتمون','المعاينات والمواعيد','العروض والتفاوض','العقود والمتابعة','العمولات والتقارير'],
+hotel:['الغرف وأنواع الإقامة','التوافر والأسعار الموسمية','الحجوزات وتأكيدها','الوصول والمغادرة','التدبير الفندقي والصيانة','الفواتير والتقارير'],
+venue:['القاعات والمساحات','التجهيزات والباقات','المعاينات وعروض الأسعار','العقود والدفعات','جدول الفعاليات','التسليم والتقارير'],
+rental:['الأصول والسيارات والمعدات','التوافر والتسعير','العقود والتأمين','فحص التسليم والإرجاع','الصيانة والأعطال','التحصيل والتقارير'],
+restaurant:['الأصناف والمنيو والمخزون','طلبات العملاء','شاشة المطبخ والتحضير','الفروع ومناطق الخدمة','الفواتير والتحصيل','التوصيل المرتبط بالمطعم','تقارير المبيعات'],
+delivery:['طلبات من المتاجر','التوصيل بين المواقع','عروض المندوبين واختيار العميل','إدارة المتاجر والمندوبين','التتبع وإثبات التسليم','التسويات والدعم'],
+menu:['الأقسام والأصناف والصور','الأسعار والإضافات','التوافر وساعات العرض','QR والرابط العام','الهوية والدومين','إحصاءات الزيارات'],
+transport:['الأسطول والمركبات','السائقون وفحوص السلامة','المسارات ونقاط الركوب','الجداول والرحلات والمقاعد','الاشتراكات والحضور','الصيانة والبلاغات'],
+education:['البرامج والدورات','المدربون والفصول','التسجيل والسعة والانتظار','الجداول والحضور','ولي الأمر وموافقات القاصرين','الرسوم والشهادات والتقارير'],
+contractors:['العملاء وطلبات المعاينة','عروض الأسعار والاعتماد','أوامر الشغل ومراحل التنفيذ','الفرق والمواد والمعدات','الصور والاستلام','المستخلصات والدفعات','الضمان والصيانة']
+};
+const CG_LABEL={active:'مفعلة',pilot:'تجريبية',deferred:'مؤجلة',not_included:'غير مشمولة',suspended:'موقوفة'};
+const cgState={};
+function cgRender(){const key=document.getElementById('cgActivity').value,items=CG_CATALOG[key]||[];document.getElementById('cgFeatures').innerHTML=items.map((name,i)=>{const id=key+'_'+i,status=cgState[id]||'active';return '<label class="control"><span>'+name+'</span><select data-cg-feature="'+id+'">'+Object.entries(CG_LABEL).map(([v,l])=>'<option value="'+v+'" '+(status===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'}).join('');document.querySelectorAll('[data-cg-feature]').forEach(el=>el.addEventListener('change',()=>cgState[el.dataset.cgFeature]=el.value));}
+function cgCollect(){const key=document.getElementById('cgActivity').value;document.querySelectorAll('[data-cg-feature]').forEach(el=>cgState[el.dataset.cgFeature]=el.value);return {company:document.getElementById('cgCompany').value.trim(),account_type:document.getElementById('cgAccount').value,activity:key,license_status:document.getElementById('cgLicense').value,features:Object.fromEntries((CG_CATALOG[key]||[]).map((n,i)=>[n,cgState[key+'_'+i]||'active'])),roles:{owner:document.getElementById('cgRoleOwner').value,branch_manager:document.getElementById('cgRoleManager').value,operations_staff:document.getElementById('cgRoleStaff').value,accountant:document.getElementById('cgRoleFinance').value,support:document.getElementById('cgRoleSupport').value},updated_at:new Date().toISOString(),mode:'local-owner-preview'};}
+document.getElementById('cgActivity').addEventListener('change',cgRender);
+document.getElementById('cgReset').addEventListener('click',()=>{Object.keys(cgState).filter(k=>k.startsWith(document.getElementById('cgActivity').value+'_')).forEach(k=>delete cgState[k]);cgRender();document.getElementById('cgStatus').textContent='تمت إعادة ضبط ميزات النشاط في المعاينة.';});
+document.getElementById('cgPreview').addEventListener('click',()=>{const d=cgCollect(),active=Object.entries(d.features).filter(([,v])=>v==='active'),pilot=Object.entries(d.features).filter(([,v])=>v==='pilot');document.getElementById('cgPreviewBox').innerHTML='<b>معاينة '+(d.company||'الشركة الجديدة')+'</b><br>النشاط: '+d.activity+' · حالة الطلب: '+d.license_status+'<br>الميزات النشطة: '+active.length+' · التجريبية: '+pilot.length+' · غير النشطة: '+(Object.keys(d.features).length-active.length-pilot.length)+'<hr>'+active.map(([n])=>'✓ '+n).concat(pilot.map(([n])=>'◷ '+n+' (تجريبية)')).join('<br>')+'<hr>الأدوار: مالك — '+d.roles.owner+'؛ مدير فرع — '+d.roles.branch_manager+'؛ موظف — '+d.roles.operations_staff+'؛ محاسب — '+d.roles.accountant+'؛ دعم — '+d.roles.support;});
+document.getElementById('cgSave').addEventListener('click',()=>{const d=cgCollect();if(!d.company){document.getElementById('cgStatus').textContent='اكتب اسم الشركة أولًا.';return;}const all=JSON.parse(localStorage.getItem('maaref_owner_catalog_governance_drafts')||'[]');all.push(d);localStorage.setItem('maaref_owner_catalog_governance_drafts',JSON.stringify(all));document.getElementById('cgStatus').textContent='تم حفظ مسودة محلية على هذا الجهاز فقط. لم يتم إنشاء شركة أو ترخيص حقيقي.';});
+document.getElementById('cgExport').addEventListener('click',()=>{const d=cgCollect(),blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-license-review-draft.json';a.click();URL.revokeObjectURL(url);document.getElementById('cgStatus').textContent='تم تجهيز ملف ملخص محلي للمراجعة؛ لا يُعد ترخيصًا معتمدًا.';});
+cgRender();
 </script></body></html>
