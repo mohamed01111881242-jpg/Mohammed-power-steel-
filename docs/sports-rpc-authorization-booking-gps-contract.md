@@ -34,13 +34,13 @@ The coordinates should be stored on the canonical facility/branch location recor
 
 ### 2.2 Staff setup and verification
 
-- During facility setup, authorized staff can place/move a pin on a map or capture the device's current GPS location.
+- During facility setup, authorized staff can place/move a pin on a map or capture the device's current GPS location. Save the point initially as `pending_verification`; capturing a device fix does not automatically verify the public destination.
 - Show the pin on a map preview with the address/landmark text before saving.
 - Require explicit confirmation before setting `location_status = verified`.
-- Only a branch manager or tenant administrator/owner with the location-management permission may verify or correct the location.
+- Only a branch manager or tenant administrator/owner with `sports.location.verify` may verify or correct the location. The server stamps verifier identity/time; the client cannot submit trusted verification fields.
 - Record old and new coordinates, actor, timestamp, source, and reason in the audit trail. Do not silently overwrite a verified location.
 - If coordinates are absent or invalid, the facility can remain in setup but must not be advertised as navigation-ready.
-- If coordinates are changed, invalidate stale cached map links and publish the new verified point only after confirmation.
+- If coordinates are changed, increment `location_version`, invalidate stale cached map links and publish the new verified point only after confirmation. Keep the old/new point, source, accuracy, actor, reason and timestamp in an append-only audit event.
 
 ### 2.3 Player experience
 
@@ -52,6 +52,30 @@ The coordinates should be stored on the canonical facility/branch location recor
 - Navigation link should include a human-readable facility label but coordinates remain authoritative.
 - On Android, verify deep-link handling when Google Maps is installed and when it is not; provide a browser/map fallback. On iOS/web, use a compatible universal/web map URL.
 - The app must not claim live ETA or turn-by-turn navigation itself; those are provided by the selected map application.
+
+
+### 2.5 App integration contract (facility app and player app)
+
+**Facility / venue app**
+1. Setup screen requests foreground location permission only when the staff member chooses “Use my current location”; manual map-pin placement remains available.
+2. Show the selected pin, coordinates (for staff review), accuracy estimate when available, address/landmark and a map preview before save.
+3. Save through a future authenticated location RPC with `facility_id`, `latitude`, `longitude`, `location_source`, `location_accuracy_m`, and a client idempotency key. The server derives the actor from `auth.uid()` and checks tenant, branch, active staff membership and `sports.location.manage`.
+4. New or changed points become `pending_verification`; a separately authorized verify action sets `verified` and server-managed verifier/time. No direct table writes from the APK.
+5. Show clear states: Missing location, Awaiting verification, Verified, Needs correction. A manager can request correction with a reason; never silently overwrite the previous point.
+
+**Player app**
+1. Facility details, booking result and booking history resolve the facility's current verified point from an authorized read response.
+2. Show a map preview and an “الاتجاهات” action only when both coordinates exist and `location_status = verified`.
+3. Build a map directions destination from the exact stored pair (latitude first, longitude second), with a facility label. Example Android/web-compatible Google Maps URL shape: `https://www.google.com/maps/dir/?api=1&destination={latitude},{longitude}`; URL-encode the label. This is a template, not a hard-coded destination.
+4. The map app obtains the player's origin under its own OS permission flow. Denial of player-location permission must not block opening directions; the player can choose an origin manually.
+5. If location is missing/unverified, show the address/landmark and “الموقع قيد المراجعة” without a misleading directions button. Do not silently fall back to an approximate address.
+6. Refresh cached facility coordinates when `location_version` changes. Existing bookings retain their facility ID; navigation uses that facility's currently verified location.
+
+**Device and privacy boundaries**
+- Foreground-only location capture for facility staff; no continuous/background tracking is needed.
+- Player location is not uploaded to Maaref for this directions feature.
+- Handle permission denied, approximate location, unavailable GPS, offline mode, Google Maps installed/uninstalled, and Android browser fallback.
+- Real-device deep-link and map-destination verification is a release gate; a successful APK build alone is not proof.
 
 ### 2.4 GPS validation and test cases
 
