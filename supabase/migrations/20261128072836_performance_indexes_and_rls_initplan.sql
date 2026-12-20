@@ -9,7 +9,7 @@ create index if not exists organizations_created_by_idx on public.organizations(
 create index if not exists service_requests_created_by_idx on public.service_requests(created_by);
 create index if not exists subscription_payments_subscription_idx on public.subscription_payments(subscription_id);
 create index if not exists subscriptions_plan_idx on public.subscriptions(plan_id);
--- whatsapp_inbox is not part of the bootstrap schema; skip this optional index.
+create index if not exists whatsapp_inbox_profile_idx on public.whatsapp_inbox(profile_id);
 
 -- Wrap auth.uid() in SELECT so PostgreSQL can evaluate it once per statement.
 drop policy if exists profile_select_self on public.profiles;
