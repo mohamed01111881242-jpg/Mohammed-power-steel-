@@ -169,5 +169,6 @@ $('gpsResource')?.addEventListener('change',gpsLoadSelection);
 $('gpsLocate')?.addEventListener('click',gpsStart);
 $('gpsSaveDraft')?.addEventListener('click',gpsSave);
 $('gpsClear')?.addEventListener('click',gpsClear);
+gpsRenderOptions();
 $('closureDate').value=todayISO();render();checkConflict();if(location.hash&&$(''+location.hash.slice(1)))showTab(location.hash.slice(1));
 </script></body></html>
