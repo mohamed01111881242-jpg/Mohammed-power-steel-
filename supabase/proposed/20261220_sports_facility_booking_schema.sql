@@ -55,17 +55,51 @@ create table commercial.sports_facilities (
     check (facility_type in ('sports_venue','sports_complex','indoor_center','outdoor_center')),
   address_text text,
   map_place_reference text,
+  -- Canonical navigation point belongs to the physical facility, not the branch
+  -- or each individual pitch/resource. Coordinates are WGS84 decimal degrees.
+  latitude numeric(9,6),
+  longitude numeric(9,6),
+  location_status text not null default 'missing'
+    check (location_status in ('missing','pending_verification','verified','needs_correction')),
+  location_source text
+    check (location_source in ('map_pin','device_gps','admin_correction')),
+  location_accuracy_m numeric(8,2)
+    check (location_accuracy_m is null or location_accuracy_m >= 0),
+  location_verified_by uuid references auth.users(id) on delete restrict,
+  location_verified_at timestamptz,
+  location_version integer not null default 1 check (location_version >= 1),
   facility_status text not null default 'draft'
     check (facility_status in ('draft','active','inactive','maintenance','archived')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint sports_facilities_code_uq unique (tenant_id, tenant_branch_id, facility_code),
   constraint sports_facilities_scope_id_uq unique (tenant_id, tenant_branch_id, id),
+  constraint sports_facilities_coordinate_pair_check
+    check ((latitude is null and longitude is null)
+        or (latitude is not null and longitude is not null)),
+  constraint sports_facilities_latitude_range_check
+    check (latitude is null or latitude between -90 and 90),
+  constraint sports_facilities_longitude_range_check
+    check (longitude is null or longitude between -180 and 180),
+  constraint sports_facilities_location_state_check
+    check (
+      (location_status = 'missing' and latitude is null and longitude is null)
+      or
+      (location_status in ('pending_verification','needs_correction')
+        and latitude is not null and longitude is not null)
+      or
+      (location_status = 'verified' and latitude is not null and longitude is not null
+        and location_verified_by is not null and location_verified_at is not null)
+    ),
   constraint sports_facilities_profile_fk
     foreign key (tenant_id, tenant_branch_id, sports_branch_profile_id)
     references commercial.sports_branch_profiles(tenant_id, tenant_branch_id, id) on delete restrict
 );
 
+-- A navigation-ready facility requires a verified coordinate pair. Verification
+-- identity/time and location_version must be changed only by reviewed trusted RPCs.
+-- A pin edit must append an audit event containing old/new coordinates, actor,
+-- source and reason before the new point is exposed to player navigation.
 -- The bookable resource is the pitch/court, not the facility itself.
 create table commercial.sports_booking_resources (
   id uuid primary key default gen_random_uuid(),
