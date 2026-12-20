@@ -1,0 +1,109 @@
+name: Build Maaref Commercial Role APKs
+
+on:
+  push:
+    branches: [feature/maaref-commercial-platform]
+    paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - '*.svg'
+      - '*.webmanifest'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-commercial-role-apks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maaref-commercial-role-apks-preview
+  cancel-in-progress: false
+
+jobs:
+  build-role-apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build installable APK for each commercial role
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          while IFS='|' read -r role entry app_id app_name; do
+            echo "Building role: $role from $entry"
+            app_dir="$RUNNER_TEMP/maaref-$role"
+            mkdir -p "$app_dir/www"
+            cp ./*.html ./*.js ./*.css ./*.svg ./*.webmanifest "$app_dir/www/" 2>/dev/null || true
+            test -s "$app_dir/www/$entry"
+            cp "$app_dir/www/$entry" "$app_dir/www/index.html"
+            cat > "$app_dir/capacitor.config.json" <<EOF
+          {
+            "appId": "$app_id",
+            "appName": "$app_name",
+            "webDir": "www",
+            "server": { "androidScheme": "https" }
+          }
+          EOF
+            cd "$app_dir"
+            npm init -y
+            npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+            npx cap add android
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          for permission in ["android.permission.POST_NOTIFICATIONS","android.permission.VIBRATE"]:
+              tag=f'<uses-permission android:name="{permission}" />'
+              if permission not in s:
+                  s=s.replace("    <application",f"    {tag}\\n    <application",1)
+          p.write_text(s)
+          PY
+            npx cap sync android
+            cd android
+            chmod +x gradlew
+            ./gradlew assembleDebug
+            apk="app/build/outputs/apk/debug/app-debug.apk"
+            test -s "$apk"
+            cp "$apk" "$GITHUB_WORKSPACE/dist/maaref-$role.apk"
+            sha256sum "$GITHUB_WORKSPACE/dist/maaref-$role.apk"
+            cd "$GITHUB_WORKSPACE"
+          done <<'ROLES'
+          customer|customer.html|com.maaref.commercial.customer|معارف العميل
+          player|sports-customer-hub-preview.html|com.maaref.commercial.player|معارف اللاعب
+          facility|sports-company-dashboard-preview.html|com.maaref.commercial.facility|معارف المنشأة
+          restaurant|restaurant.html|com.maaref.commercial.restaurant|معارف المطعم
+          provider|provider.html|com.maaref.commercial.provider|معارف مقدم الخدمة
+          ROLES
+
+      - name: Upload APK build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-commercial-role-apks
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish preview APK downloads
+        if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maaref-commercial-role-apks-preview
+          name: Maaref Commercial Role Apps - Preview
+          body: |
+            Preview Android APKs for Maaref commercial roles.
+            These builds are for controlled testing, not production distribution.
+            Account authentication, company membership and tenant isolation must be enabled on the backend before real customer use.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: dist/*.apk
