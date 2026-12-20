@@ -51,7 +51,7 @@ jobs:
           from pathlib import Path
           p=Path(os.environ['APP_DIR'])/'www'/'index.html'
           s=p.read_text()
-          tag='\n<script src="./maaref-native-notifications.js"></script>\n'
+          tag='\n<script src="./maaref-native-notifications.js"></script>\n<script src="./maaref-fcm.js"></script>\n'
           if 'maaref-native-notifications.js' not in s:
               s=s.replace('</body>',tag+'</body>') if '</body>' in s else s+tag
           p.write_text(s)
@@ -66,7 +66,7 @@ jobs:
           EOF
             cd "$app_dir"
             npm init -y
-            npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+            npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 @capacitor/push-notifications@7
             npx cap add android
             python3 - <<'PY'
           from pathlib import Path
