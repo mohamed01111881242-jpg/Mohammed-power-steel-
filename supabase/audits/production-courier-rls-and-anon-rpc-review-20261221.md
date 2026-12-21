@@ -75,3 +75,28 @@ Triggers include admin-change audit triggers on profiles, leave requests, payout
 - No `SET ROLE` or authenticated-session impersonation test was run.
 - No production grants, RLS policies, functions, triggers, or schema were changed.
 - This report is not a full schema export and is not replay-ready.
+
+
+## Follow-up: RPC dependency review for policy-less relations
+
+A source-text inventory of database functions referencing `platform_courier_response_metrics`, `platform_delivery_dispatch_attempts`, or `platform_delivery_events` found these relevant execution paths:
+
+- `private.dispatch_ready_restaurant_food_order(uuid)`: SECURITY DEFINER, empty search_path, EXECUTE ACL observed only for postgres. It writes response metrics, dispatch attempts, and delivery events as part of restaurant-ready dispatch.
+- `public.dispatch_next_platform_courier(uuid)`: SECURITY DEFINER, empty search_path, EXECUTE ACL observed only for postgres and service_role. It manages free-courier dispatch attempts/events.
+- `public.process_platform_free_courier_dispatches()`: SECURITY DEFINER, empty search_path, EXECUTE ACL observed only for postgres and service_role; body also checks service_role/current database owner context.
+- `public.respond_to_platform_delivery_offer(uuid,text)`: SECURITY DEFINER, empty search_path, callable by authenticated; body requires auth.uid(), verifies assignment belongs to the caller, validates offer state/expiry, then updates attempts, metrics, assignment and event records.
+- `public.confirm_platform_delivery_pickup_location(uuid,...)`: SECURITY DEFINER, empty search_path, callable by authenticated; body requires login, validates GPS bounds/accuracy, verifies assignment ownership and expected status, and checks proximity before recording pickup.
+- `public.update_platform_delivery_status(uuid,text)`: SECURITY DEFINER, search_path is `public, auth, private, pg_temp`; body requires login, verifies assignment ownership and transition order, blocks direct picked-up transition, and requires handoff proof before delivered. Because this function does not use an empty search_path, it needs an explicit hardening review even though its table references are schema-qualified in the inspected body.
+- `public.submit_delivery_handoff_proof(...)`: SECURITY DEFINER, search_path is `public, auth, private, extensions, storage, pg_temp`; body requires login, verifies assigned courier identity and assignment state, validates proof photo path/bucket, confirmation-code hash, signature and GPS, then records delivery proof/event. This non-empty search_path is also a hardening review item.
+- `public.admin_list_delivery_operations()` and `public.admin_list_platform_delivery_assignments()`: SECURITY DEFINER, callable by authenticated; both check the relevant `delivery.read` permission before returning operational data.
+- `public.list_my_platform_delivery_tasks()`: SECURITY DEFINER, callable by authenticated; inspected query filters assignments and dispatch attempts by `auth.uid()`.
+
+### Interpretation
+
+The three policy-less relations are not directly granted to authenticated users at table level in the inspected catalog. They are accessed through SECURITY DEFINER routines, several of which enforce caller identity or platform permissions. This is a plausible intentional service/RPC access pattern, not proof of a vulnerability.
+
+Two routines have non-empty search_path settings and should be reviewed before owner-console integration:
+1. `public.update_platform_delivery_status`
+2. `public.submit_delivery_handoff_proof`
+
+The source-text inventory is not a complete dependency graph: dynamic SQL, indirect helper calls, triggers, and extension behavior may add dependencies. It also does not prove runtime behavior under actual JWT roles. Isolated negative tests remain mandatory.
