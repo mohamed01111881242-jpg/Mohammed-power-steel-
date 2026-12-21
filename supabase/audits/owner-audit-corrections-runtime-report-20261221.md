@@ -45,9 +45,20 @@ Using Chromium against the disposable local Supabase stack:
 - The non-owner identity was denied by the live local PostgREST RPC with SQLSTATE 42501.
 - The local Supabase stack was stopped after the browser run.
 
+
+## Owner mutation permission matrix
+
+GitHub Actions run: `50803781192` — **success**.
+
+- Tested 15 owner mutation RPCs.
+- Anonymous and non-owner identities were denied for every RPC.
+- The non-owner denials used SQLSTATE 42501 where the RPC was callable; inaccessible overloads remained inaccessible.
+- The audit-log count did not change during rejected permission probes.
+- The disposable database was stopped after the matrix.
+
 ## Remaining release gates
 
 - Complete Chromium test of all five panels on the actual owner command-center HTML page.
-- Broaden mutation tests to the remaining owner write RPCs, including rejected writes, scope boundaries, retries, and delete behavior.
+- Exercise successful owner-side create/update/revoke/review flows across the write RPCs, including scope boundaries, retries, concurrency, and safe delete/soft-delete semantics. The permission matrix verifies denial paths, not every owner-side success path.
 - Do not enable write buttons or connect the public preview to production until those gates pass and a persistent isolated test backend is deliberately provisioned.
 - Full migration baseline remains a separate fail-closed blocker; this focused replay is not evidence that the entire repository migration history is ready.
