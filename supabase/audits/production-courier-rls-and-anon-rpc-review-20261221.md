@@ -266,3 +266,50 @@ However, these snapshots are not yet sufficient to replay the courier subsystem 
 - run the local disposable replay and negative RLS/ACL tests before enabling owner-console writes.
 
 No production DDL/DML was run. All Supabase queries in this follow-up were SELECT-only. No manual workflow was dispatched or rerun, no paid branch was created, and no merge to main occurred.
+
+
+## Follow-up: exact private-function EXECUTE ACL and trigger reachability review
+
+A read-only PostgreSQL catalog query expanded function ACLs with `aclexplode`, checked effective schema USAGE, and joined trigger functions to their live trigger bindings.
+
+### Scope and counts
+
+The name-based courier/delivery/dispatch/attendance/audit function scan returned 176 distinct functions, of which 155 are SECURITY DEFINER. This broad inventory is intentionally wider than the 37-function platform-courier snapshot; it should not be mistaken for a count of only the ten platform-courier table dependencies.
+
+Across that broad inventory, 10 functions inherit or hold PUBLIC EXECUTE:
+- 9 are in schema `private` and return `trigger`;
+- 1 is `private.point_in_courier_polygon(double precision,double precision,jsonb)`, an ordinary boolean helper.
+
+The live schema privilege check returned:
+- `anon`: no USAGE on `private`;
+- `authenticated`: USAGE on `private`;
+- `service_role`: USAGE on `private`.
+
+Consequently, the PUBLIC EXECUTE ACLs do not by themselves make these private-schema routines callable by anon through normal schema-qualified access, because anon lacks schema USAGE. Authenticated users do have private-schema USAGE, so the inherited PUBLIC EXECUTE entries are effective for authenticated on the helper and on trigger-function signatures. PostgreSQL trigger-returning functions cannot be invoked as ordinary RPC functions; they are executed through their attached triggers. This is an ACL least-privilege cleanup item, not proof of an exploitable endpoint.
+
+### The 9 trigger functions with PUBLIC EXECUTE
+
+Catalog joins confirmed live enabled triggers for:
+- `private.award_completed_courier_campaigns()` on `public.delivery_courier_assignments`;
+- `private.claim_courier_registration_code_on_signup()` on `auth.users`;
+- `private.disable_free_courier_when_joining_company()` on `public.memberships`;
+- `private.enforce_courier_operating_zone_assignment()` on both company and platform delivery assignment tables;
+- `private.enforce_handoff_proof_customer_geofence()` on `public.delivery_handoff_proofs`;
+- `private.guard_courier_start_attendance_before_availability()` on company and platform courier presence;
+- `private.pause_courier_until_start_checkin()` on `public.courier_start_assignments`;
+- `private.seed_delivery_courier_operating_hours()` on `public.memberships`;
+- `private.seed_platform_courier_hours()` on `public.platform_courier_profiles`.
+
+All nine are SECURITY DEFINER with an empty search_path. The tenth PUBLIC-executable function, `private.point_in_courier_polygon(...)`, is SECURITY INVOKER, immutable, and has an empty search_path; its body performs geometric calculations over supplied JSON coordinates.
+
+### Decision and remediation boundary
+
+Do not change production ACLs based on this review alone. Before any isolated recovery migration is authored:
+1. Compare these exact ACLs with the source migration history when recovered, to determine whether PUBLIC EXECUTE is accidental or intentional.
+2. In a disposable local database, test whether ordinary authenticated clients can call the boolean helper and confirm trigger functions reject direct invocation with PostgreSQL's expected trigger-only error.
+3. Review each trigger's owning table privileges and write policies; trigger execution is controlled by table operations and trigger binding, not by direct RPC invocation.
+4. If the source intent confirms these functions should be trigger-only, prepare explicit `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` statements in the isolated recovery candidate, while preserving owner/service execution and required trigger behavior. Do not apply them to production from this report.
+
+### Limitations
+
+This pass used SELECT-only catalog queries. No function ACL, schema privilege, trigger, policy, or table was changed. It did not impersonate authenticated sessions, invoke any RPC, or prove runtime authorization. The function-name scan is a targeted inventory heuristic and not a complete dependency graph; PL/pgSQL bodies, indirect calls, dynamic SQL, and extension dependencies still require closure review.
