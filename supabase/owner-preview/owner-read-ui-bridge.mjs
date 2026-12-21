@@ -1,0 +1,115 @@
+import { createOwnerReadAdapter } from "./owner-read-adapter.mjs";
+
+const PANELS = Object.freeze({
+  dashboard: {
+    label: "ملخص المالك",
+    rpc: "commercial_owner_dashboard",
+    counts: (d) => [
+      ["الموزعون", d.resellers.length],
+      ["المنتجات", d.products.length],
+    ],
+  },
+  directory: {
+    label: "الشركات والموزعون",
+    rpc: "commercial_owner_admin_directory",
+    counts: (d) => [
+      ["الشركات المباشرة", d.direct_companies.length],
+      ["شركات الموزعين", d.reseller_companies.length],
+      ["الموزعون", d.resellers.length],
+      ["المنتجات", d.products.length],
+    ],
+  },
+  accessTargets: {
+    label: "أهداف الصلاحيات",
+    rpc: "commercial_owner_access_targets",
+    counts: (d) => [
+      ["الموزعون", d.resellers.length],
+      ["الشركات", d.tenants.length],
+      ["السياسات", d.policies.length],
+    ],
+  },
+  finance: {
+    label: "المالية والتحصيل",
+    rpc: "commercial_owner_financial_dashboard",
+    counts: (d) => [
+      ["الفواتير", d.invoices.length],
+      ["تقارير التحصيل", d.collection_reports.length],
+      ["التسويات", d.settlements.length],
+      ["حركات الدفتر", d.ledger.length],
+    ],
+  },
+  support: {
+    label: "الدعم والتذاكر",
+    rpc: "commercial_owner_support_dashboard",
+    counts: (d) => [
+      ["فريق الدعم", d.staff.length],
+      ["التذاكر", d.cases.length],
+      ["مفتوحة", d.metrics.open_cases],
+      ["حرجة", d.metrics.critical_cases],
+      ["متأخرة", d.metrics.overdue_cases],
+    ],
+  },
+});
+
+const byId = (id) => document.getElementById(id);
+const setStatus = (message, state = "neutral") => {
+  const node = byId("ownerLiveStatus");
+  if (!node) return;
+  node.textContent = message;
+  node.dataset.state = state;
+};
+
+function renderCounts(target, rows) {
+  target.replaceChildren();
+  for (const [label, count] of rows) {
+    const item = document.createElement("div");
+    item.className = "owner-live-count";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const value = document.createElement("strong");
+    value.textContent = String(count);
+    item.append(name, value);
+    target.append(item);
+  }
+}
+
+export function connectOwnerReadUi({ supabase, supabaseUrl }) {
+  const adapter = createOwnerReadAdapter({ supabase, supabaseUrl });
+  for (const [key, panel] of Object.entries(PANELS)) {
+    const button = byId(`ownerLiveLoad-${key}`);
+    const output = byId(`ownerLiveResult-${key}`);
+    if (!button || !output) continue;
+    button.disabled = false;
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      output.textContent = "جارٍ تحميل بيانات الاختبار...";
+      setStatus(`جارٍ قراءة ${panel.rpc} من بيئة الاختبار...`, "loading");
+      try {
+        const data = await adapter[key]();
+        renderCounts(output, panel.counts(data));
+        output.dataset.loaded = "true";
+        setStatus(`تمت قراءة ${panel.label} بنجاح من بيئة الاختبار. قراءة فقط.`, "success");
+      } catch (error) {
+        output.textContent = error?.message || "تعذر تحميل بيانات الاختبار.";
+        output.dataset.loaded = "false";
+        setStatus(`فشل تحميل ${panel.label}: ${error?.code || "READ_ERROR"}`, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+  setStatus("اتصال القراءة جاهز — لم تُطلب بيانات حتى تضغط زر القسم.", "ready");
+  return Object.freeze({ panels: Object.keys(PANELS) });
+}
+
+const runtime = window.MAAREF_OWNER_TEST_RUNTIME;
+if (runtime?.supabase && runtime?.supabaseUrl) {
+  try {
+    connectOwnerReadUi(runtime);
+  } catch (error) {
+    setStatus(`تعذر تهيئة اتصال الاختبار: ${error?.code || "INIT_ERROR"}`, "error");
+  }
+} else {
+  setStatus("غير متصل: يلزم إعداد عميل Supabase محلي/اختباري وجلسة مالك اختبار.", "offline");
+}
+
