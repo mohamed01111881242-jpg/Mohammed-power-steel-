@@ -58,6 +58,13 @@ try {
   });
   assert.ok(resellerId,"Owner create-reseller RPC did not return an ID.");
   await rpc("commercial_owner_set_reseller_status",owner.token,{p_reseller_id:resellerId,p_status:"active"});
+  // The platform owner must explicitly delegate reseller capabilities before the reseller can create companies or submit finance reports.
+  await rpc("commercial_owner_set_access_policy",owner.token,{
+    p_scope_type:"reseller",p_scope_id:resellerId,p_capability_key:"reseller.create_companies",p_is_allowed:true
+  });
+  await rpc("commercial_owner_set_access_policy",owner.token,{
+    p_scope_type:"reseller",p_scope_id:resellerId,p_capability_key:"reseller.report_collections",p_is_allowed:true
+  });
   await rpc("commercial_owner_set_reseller_collection_mode",owner.token,{p_reseller_id:resellerId,p_collection_mode:"central"});
   await rpc("commercial_owner_set_reseller_collection_mode",owner.token,{p_reseller_id:resellerId,p_collection_mode:"reseller"});
   const grantId=await rpc("commercial_owner_grant_reseller_product",owner.token,{
@@ -126,7 +133,7 @@ try {
   `);
   assert.equal(checks,"2:7:1:1:1","Owner create/edit/finance/revoke lifecycle did not reach expected persisted state.");
   console.log("PASS owner product lifecycle, plan creation, direct/reseller tenant and license creation.");
-  console.log("PASS owner reseller activation, collection-mode edits, product grant and soft revocation.");
+  console.log("PASS owner reseller activation, explicit capability delegation, collection-mode edits, product grant and soft revocation.");
   console.log("PASS owner billing-period invoice issuance, duplicate-period rejection, central payment, collection review and remittance confirmation; legacy invoice RPC remains blocked.");
   console.log("PASS expected audit-backed records, seven ledger events, paid invoices and confirmed settlement in disposable local Supabase.");
   console.log("NOTE: this flow tests soft revocation and lifecycle state changes; no hard-delete RPC is exposed.");
