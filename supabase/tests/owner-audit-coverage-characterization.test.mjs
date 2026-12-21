@@ -8,7 +8,7 @@ const support = await readFile("supabase/migrations/20261218100000_commercial_co
 
 function triggerCount(sql, table, functionName) {
   const pattern = new RegExp(
-    String.raw`create trigger\\s+[^;]+?\\s+(?:after|before)\\s+[^;]+?\\s+on\\s+commercial\\.${table}\\s+for each row execute function\\s+commercial\\.${functionName}\\s*\\(\\s*\\)\\s*;`,
+    String.raw`create trigger\s+[^;]+?\s+(?:after|before)\s+[^;]+?\s+on\s+commercial\.${table}\s+for each row execute function\s+commercial\.${functionName}\s*\(\s*\)\s*;`,
     "gi",
   );
   return [...sql.matchAll(pattern)].length;
