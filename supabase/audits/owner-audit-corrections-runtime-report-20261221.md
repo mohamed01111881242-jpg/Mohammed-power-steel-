@@ -75,9 +75,23 @@ The full disposable-local flow passed:
 
 The test uses only synthetic identities and records in the disposable local stack. It does not enable production CRUD or change production database settings.
 
+
+## Full owner dashboard browser write integration
+
+GitHub Actions run: `50806156142` — **success**.
+
+On the actual `commercial-owner-command-center-preview.html` page, Chromium verified:
+- All five owner read panels load successfully for the synthetic platform owner.
+- The isolated-only workbench changes a product lifecycle through the guarded owner RPC and the change persists in local PostgreSQL.
+- The workbench creates a product plan through the guarded owner RPC and the plan persists.
+- Each successful mutation creates exactly one expected audit event.
+- A non-owner receives SQLSTATE 42501 for both owner read and write operations; the attempted write leaves product lifecycle and plan records unchanged.
+- The disposable Supabase stack is stopped after the run.
+
+The write workbench is intentionally gated to an explicitly marked local test runtime and exact localhost API URL. It is not enabled for the public preview or production.
+
 ## Remaining release gates
 
-- Complete Chromium test of all five panels on the actual owner command-center HTML page.
-- Exercise successful owner-side create/update/revoke/review flows across the write RPCs, including scope boundaries, retries, concurrency, and safe delete/soft-delete semantics. The permission matrix verifies denial paths, not every owner-side success path.
-- Do not enable write buttons or connect the public preview to production until those gates pass and a persistent isolated test backend is deliberately provisioned.
+- Extend browser-level owner write controls beyond the two tested product actions to the remaining owner workflows (reseller, tenant, grants, permissions, and finance); test scope boundaries, retries, concurrency, and safe delete/soft-delete semantics. The isolated backend lifecycle test passes these business flows, but not every one is yet exposed in the browser workbench.
+- Do not connect the public preview to production. A persistent isolated backend must be deliberately provisioned and approved before any public live data or write operations can be enabled.
 - Full migration baseline remains a separate fail-closed blocker; this focused replay is not evidence that the entire repository migration history is ready.
