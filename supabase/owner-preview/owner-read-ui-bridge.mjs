@@ -81,6 +81,26 @@ function renderHomeSummary(data) {
   if (resellerState) resellerState.textContent = "من قاعدة الاختبار · قراءة فقط";
 }
 
+function renderSupportCases(data) {
+  const target = byId("ownerSupportReadOnlyCases");
+  if (!target) return;
+  target.replaceChildren();
+  if (!data.cases.length) {
+    target.textContent = "لا توجد تذاكر في قاعدة الاختبار.";
+    return;
+  }
+  for (const supportCase of data.cases) {
+    const item = document.createElement("div");
+    item.className = "owner-live-count";
+    const title = document.createElement("span");
+    title.textContent = supportCase.subject || "تذكرة بلا عنوان";
+    const meta = document.createElement("small");
+    meta.textContent = `${supportCase.company_name || supportCase.target_type || "جهة غير محددة"} · الأولوية: ${supportCase.priority || "غير محددة"} · الحالة: ${supportCase.status || "غير محددة"} · SLA: ${supportCase.sla_due_at || "غير محدد"}`;
+    item.append(title, meta);
+    target.append(item);
+  }
+}
+
 function renderFinanceSummary(data) {
   const target = byId("ownerFinanceReadOnlySummary");
   if (!target) return;
@@ -193,6 +213,7 @@ export function connectOwnerReadUi({ supabase, supabaseUrl }) {
         if (key === "directory") { renderHomeSummary(data); renderCompaniesDirectory(data); renderProductsCatalog(data); }
         if (key === "dashboard") renderDashboardSummary(data);
         if (key === "finance") renderFinanceSummary(data);
+        if (key === "support") renderSupportCases(data);
         output.dataset.loaded = "true";
         setStatus(`تمت قراءة ${panel.label} بنجاح من بيئة الاختبار. قراءة فقط.`, "success");
       } catch (error) {
