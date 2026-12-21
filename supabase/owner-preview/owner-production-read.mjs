@@ -1,4 +1,5 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm";
+if (window.MAAREF_OWNER_TEST_RUNTIME?.isIsolatedTestRuntime !== true) {
+const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm");
 
 const SUPABASE_URL = "https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
@@ -197,19 +198,14 @@ supabase.auth.onAuthStateChange((event) => {
   if (event === "SIGNED_OUT") showLogin("تم تسجيل الخروج. سجّل الدخول للمتابعة.");
 });
 
-// The isolated CI browser harness injects its own test runtime. Never interfere with it.
-if (window.MAAREF_OWNER_TEST_RUNTIME?.isIsolatedTestRuntime === true) {
-  if (gate) gate.hidden = true;
-  if (shell) shell.hidden = false;
-} else {
-  showLogin();
-  supabase.auth.getSession().then(async ({ data, error }) => {
-    if (error || !data?.session) return;
-    try {
-      await unlockAfterVerification();
-    } catch {
-      await supabase.auth.signOut();
-      showLogin("الجلسة الحالية ليست جلسة مالك مخوّل. سجّل الدخول بحساب المالك.");
-    }
-  });
+showLogin();
+supabase.auth.getSession().then(async ({ data, error }) => {
+  if (error || !data?.session) return;
+  try {
+    await unlockAfterVerification();
+  } catch {
+    await supabase.auth.signOut();
+    showLogin("الجلسة الحالية ليست جلسة مالك مخوّل. سجّل الدخول بحساب المالك.");
+  }
+});
 }
