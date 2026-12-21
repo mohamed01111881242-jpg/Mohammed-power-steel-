@@ -44,3 +44,30 @@ The owner read slice therefore cannot be tested correctly by replaying only the 
 ## Next safe gate
 
 Recover and validate the authoritative legacy bootstrap/replay order in the disposable local/free environment, without editing existing migrations. Once the complete baseline starts cleanly, create synthetic auth identities and a synthetic platform-admin record locally, then execute the five read RPCs under anon, non-owner, and owner contexts. Only after those negative and positive authorization cases pass should the frontend adapter be connected to the owner preview.
+
+
+## Cross-check against the repository replay preflight
+
+The migration directory currently contains 256 SQL files. The required `20261127_directory_and_profiles.sql` bootstrap file is present, but its presence alone does not clear the preflight.
+
+The directory currently contains these duplicate 14-digit version groups:
+
+- `20261206023000`: `courier_delivery_ratings.sql` and `notify_admins_on_courier_support_replies.sql`.
+- `20261206030000`: `courier_demand_insights.sql` and `courier_support_chat_reliability_and_notifications.sql`.
+
+The existing fail-closed preflight also requires authoritative CREATE TABLE sources for ten live platform courier relations. The prior source reconciliation found no authoritative CREATE TABLE source for those ten relations in the checked-in bootstrap/migration set. The affected relations are:
+
+- `platform_courier_profiles`
+- `platform_courier_presence`
+- `platform_courier_response_metrics`
+- `platform_courier_operating_hours`
+- `platform_courier_leave_requests`
+- `platform_courier_wallet_ledger`
+- `platform_courier_payout_requests`
+- `platform_delivery_assignments`
+- `platform_delivery_dispatch_attempts`
+- `platform_delivery_events`
+
+The repository setup guide also records 34 historical migrations as previously applied, while warning that the complete source history is not present/verified in the current Git tree. This is why the migration replay gate remains blocked even though the owner-read commercial relation sources were found.
+
+No preflight script was executed in this pass: GitHub source inspection is not a local runtime, and no database replay was attempted.
