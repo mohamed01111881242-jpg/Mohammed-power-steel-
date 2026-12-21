@@ -1,0 +1,25 @@
+name: Owner read adapter isolated tests
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "supabase/owner-preview/**"
+      - ".github/workflows/test-owner-read-adapter.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  adapter-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run isolated mocked adapter tests
+        run: node --test supabase/owner-preview/owner-read-adapter.test.mjs
