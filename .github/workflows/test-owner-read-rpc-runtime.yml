@@ -25,6 +25,7 @@ on:
       - "supabase/audits/owner_read_replay.sh"
       - "supabase/tests/owner-read-rpc-runtime.test.mjs"
       - "supabase/tests/owner-audit-coverage-characterization.test.mjs"
+      - "supabase/tests/owner-audit-append-only-runtime.test.mjs"
       - ".github/workflows/test-owner-read-rpc-runtime.yml"
 
 permissions:
@@ -86,6 +87,9 @@ jobs:
 
       - name: Characterize owner audit coverage and known gaps
         run: node --test supabase/tests/owner-audit-coverage-characterization.test.mjs
+
+      - name: Verify append-only audit and financial ledger guards in local PostgreSQL
+        run: node supabase/tests/owner-audit-append-only-runtime.test.mjs
 
       - name: Stop disposable local Supabase
         if: always()
