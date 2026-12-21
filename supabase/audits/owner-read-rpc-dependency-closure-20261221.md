@@ -132,3 +132,28 @@ Decision: **do not rename, copy, or replay these older table definitions as plat
 Reviewed the available courier-related PR history (#21, #22, #23). Their recorded changes concern frontend background polling and notification behavior/device activation; the PR descriptions and changed-file lists do not provide the missing platform-courier table creation DDL. They do not authorize or justify schema reconstruction.
 
 No migration was edited, renamed, deleted, reordered, or applied. No branch was merged. No database was contacted. The safe next action is to recover the exact original platform schema migration from repository history or a verified source artifact; if that source cannot be recovered, request an explicit schema-design decision before authoring a new, separately reviewed baseline. The older company-courier tables are retained unchanged.
+
+
+## Additional Git-history trace (follow-up)
+
+A repository commit-history search was performed for the original free-courier rollout and platform-courier identifiers.
+
+### Earliest functional history found
+
+- Commit `d68e8bcd1768a81c476a374c594d334d972c1a34` ("Add Maaref free courier registration and task workspace") adds the free-courier registration/workspace UI in `courier.html`; it does not add SQL DDL.
+- Commit `6111037175b2fc37268a1784f82e9624ab74db3c` adds admin calls to `admin_list_platform_couriers()`; its change is in `admin.html`, not a table migration.
+- Commit `d3c6ad005adda81dc8f6f29733f4155f6153f87f` adds `20261204061504_admin_courier_management_controls.sql`. The SQL defines admin functions and selects from `platform_courier_profiles` and `platform_courier_presence`; it does not create either relation.
+- Migration `20261204062815_optimize_participant_rls_auth_checks.sql` explicitly notes that some courier tables are introduced by later migrations and guards policy creation with `to_regclass`. It does not create the platform courier relations.
+- Migration `20261204114500_admin_courier_control_center_tracking.sql` creates `admin_courier_location_history` and a shared trigger function, but not the platform courier source tables.
+- Migration `20261205220000_fix_shared_courier_location_history_trigger.sql` explicitly refers to `platform_courier_presence` as an already existing table and fixes trigger handling for its different row shape. It does not create that table.
+- Migration `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql` creates registration-code and attendance-support relations, but not the ten missing platform profile/presence/leave/wallet/dispatch relations.
+
+### Exact conclusion from history
+
+The commit-history queries surfaced multiple later consumers and hardening migrations, but no commit whose changed-file patch contains the original CREATE TABLE definitions for the ten `platform_*` relations. The earliest free-courier feature commit found in this pass is UI-only. The history evidence therefore strengthens the conclusion that the authoritative platform-courier schema source is absent from the currently reachable checked-in source history examined here; it does not prove that no backup, deleted remote ref, fork, or external artifact exists.
+
+### Next safe recovery avenues
+
+1. Search repository tags and any additional refs not yet indexed by branch search.
+2. Inspect any verified database schema export or migration backup supplied by the project owner, if one exists.
+3. If no authoritative source is recoverable, prepare a separate schema-design proposal for explicit review. Do not insert a guessed migration into the historical replay chain.
