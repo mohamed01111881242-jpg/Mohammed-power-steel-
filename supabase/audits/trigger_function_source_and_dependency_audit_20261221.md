@@ -138,3 +138,29 @@ Still unresolved after this scan:
 Search limitation: GitHub code search for exact identifiers returned no results because it searches the repository default branch, not necessarily the development branch. The positive source matches above come from direct fetches of files on `feature/maaref-commercial-platform`; negative matches are limited to the inspected candidate files and must not be treated as proof of global absence.
 
 No production changes or replay were performed. Recovery remains blocked pending the unresolved source and dependency items above.
+
+
+## Second follow-up: handoff, notification, and platform bootstrap candidates — 2026-12-21
+
+A further content-level scan verified two more exact function origins:
+
+- `private.enforce_handoff_proof_customer_geofence()` is defined in `20261213151500_enforce_customer_geofence_on_handoff_proof.sql`. The migration alters/guards the existing proof flow; it does not create the missing `delivery_handoff_proofs` table.
+- `private.notify_maaref_courier_assignment()` is referenced/installed by `20261201213056_maaref_message_and_courier_notifications.sql`. This is an exact identifier match in the source migration. Its downstream notification delivery chain must also include `20261201212143_maaref_notification_center_and_delivery_channels.sql`, the later notification dispatch changes, and required pg_net/secret configuration migrations; do not replay the trigger in isolation.
+
+Other dependency/source confirmations:
+- `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql` creates registration codes, start assignments, attendance, and reminder-log tables, and defines the signup claim routine. It references platform courier profile/presence objects but does not create the ten missing platform foundation tables.
+- `20261206003428_courier_multi_zone_group_management.sql` creates `courier_zone_groups`, `courier_operating_zones`, and `courier_zone_group_members`; it defines the initial polygon helper and management RPCs.
+- `20261206004138_platform_dispatch_respects_courier_operating_zones.sql` replaces the platform dispatch function with zone-aware selection but does not create the platform delivery assignment/attempt/event foundation.
+- `20261206010000_courier_private_handoff_proofs.sql` defines proof submission and access functions but does not create `delivery_handoff_proofs`.
+- `20261213151200_protect_submitted_courier_handoff_proof_files.sql` hardens proof-file access but does not create the proof table.
+- `20261213151000_secure_restaurant_food_delivery_request.sql` defines the restaurant food-order delivery request RPC path; distinguish this from the live no-op legacy trigger `private.create_delivery_request_for_food_order()`.
+
+Still unresolved after this targeted pass:
+1. `private.capture_courier_geo_monitoring()` — no exact source found in the inspected candidates.
+2. `private.seed_platform_courier_hours()` — no exact source found in the inspected candidates.
+3. `private.disable_free_courier_when_joining_company()` — no exact source found in the inspected candidates.
+4. Foundational CREATE TABLE sources for the ten platform courier/platform delivery tables remain absent from the branch source scan.
+5. CREATE TABLE source for `courier_monitoring_events` remains unconfirmed.
+6. CREATE TABLE source for `delivery_handoff_proofs` remains unconfirmed.
+
+This pass narrows the unresolved trigger-function set from five to three. Negative findings are limited to inspected migration candidates; they are not proof of absence from private/external repositories or unavailable historical artifacts. No production change, migration replay, or manual workflow run was performed.
