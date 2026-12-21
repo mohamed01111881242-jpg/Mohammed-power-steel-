@@ -75,3 +75,27 @@ GitHub code-search API returned zero matches for selected exact function identif
 
 ## Safety boundary
 This report is read-only evidence. No production changes, no migration replay, no Supabase paid branch, no main-branch merge, and no manual GitHub Actions run were performed. The local replay preflight remains blocked; this report does not change that status.
+
+
+## Source-file reconciliation addendum — targeted content scan
+
+The following exact source definitions were confirmed by fetching and inspecting migration contents on `feature/maaref-commercial-platform` (not by filename inference):
+
+| Live function / trigger family | Verified source file(s) | Result |
+|---|---|---|
+| `private.seed_delivery_company_operating_hours()` and `private.seed_delivery_courier_operating_hours()` | `20261204063243_seed_delivery_company_courier_default_hours.sql` | Both function definitions confirmed. |
+| `public.capture_admin_courier_location_history()` | `20261204114500_admin_courier_control_center_tracking.sql`; later correction `20261205220000_fix_shared_courier_location_history_trigger.sql`; ACL restriction `20261206050000_restrict_courier_location_trigger_function.sql`; RLS hardening `20261206060000_enable_admin_courier_location_history_rls.sql` | Full evolution chain located. The first file creates `admin_courier_location_history`; the later fix handles the platform presence row without assuming an `organization_id` column. |
+| `private.pause_courier_until_start_checkin()` and `private.guard_courier_start_attendance_before_availability()` | `20261206001919_courier_start_attendance_required_before_availability.sql`; replacement `20261206002534_invalidate_start_attendance_when_weekly_point_changes.sql` | Initial trigger definitions and later function replacement confirmed. |
+| `private.enforce_courier_operating_zone_assignment()` | `20261206004030_enforce_courier_group_zones_for_delivery_assignment.sql` | Function definition confirmed; its referenced zone tables and polygon helper remain part of transitive closure. |
+| `private.award_completed_courier_campaigns()` | `20261201240000_courier_leave_wallet_incentives.sql` | Exact function definition found. |
+| `private.snapshot_delivery_fee_settlement()` | `20261201250000_courier_hours_compensation_settlement.sql` | Exact function definition found. |
+| `private.create_delivery_finance_ledger_entries()` | `20261201270000_delivery_finance_ledger_review.sql` | Exact function definition found. |
+
+### Important negative findings
+- `20261206010000_courier_private_handoff_proofs.sql` does **not** create `public.delivery_handoff_proofs` and does **not** define `private.enforce_handoff_proof_customer_geofence()`. It defines `private.can_view_courier_handoff_photo()` and `public.submit_delivery_handoff_proof(...)`, plus private storage-bucket/access setup. Therefore the live handoff-proof table and its geofence trigger still lack a confirmed source in this pass.
+- The inspected source candidates did not identify the original definitions for `private.capture_courier_geo_monitoring()`, `private.seed_platform_courier_hours()`, `private.disable_free_courier_when_joining_company()`, `private.audit_courier_admin_table_change()`, `private.notify_maaref_courier_assignment()`, or `private.audit_platform_finance_change()`. These remain unresolved rather than being attributed to a nearby migration.
+- The exact source for `private.guard_courier_start_attendance_before_availability()` is confirmed, but its helper `private.courier_shift_start_time(...)` and weekly schedule evolution must be replayed in dependency order; `20261206001744_courier_start_reminders_follow_weekly_operating_hours.sql` is a relevant helper evolution candidate.
+- The location-history table source is now identified, so it is no longer an unresolved table-creation item. This does not resolve the other missing foundation DDL.
+
+### Updated recovery status
+Confirmed source mappings have improved, but no replay-ready recovery package is authorized. Outstanding blockers include the 10 platform courier/platform delivery foundation table origins, the two unresolved handoff/monitoring table/function chains, and the still-unmapped trigger functions listed above. All source findings are limited to the checked development branch; they do not prove the same files match the production migration ledger unless the exact ledger versions and checksums are reconciled.
