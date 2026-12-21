@@ -131,7 +131,7 @@ def main() -> int:
     # not count as table creation. This is static and deliberately fail-closed.
     sql_sources = [BASE_SCHEMA, SUBSCRIPTIONS, *migration_files]
     create_table_pattern = re.compile(
-        r"\\bcreate\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?public\\.([a-z_][a-z0-9_]*)",
+        r"\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z_][a-z0-9_]*)",
         re.IGNORECASE,
     )
     created_public_tables: set[str] = set()
