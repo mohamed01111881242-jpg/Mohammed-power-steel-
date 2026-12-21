@@ -56,6 +56,25 @@ GitHub Actions run: `50803781192` — **success**.
 - The audit-log count did not change during rejected permission probes.
 - The disposable database was stopped after the matrix.
 
+
+## Full isolated owner mutation lifecycle
+
+GitHub Actions run: `50804957708` — **success**.
+
+The previously failing success-flow test was corrected to follow the platform's explicit delegation rules. The synthetic reseller receives `reseller.create_companies` before delegated company creation and `reseller.report_collections` before collection/remittance submissions.
+
+The full disposable-local flow passed:
+- Product lifecycle change and plan creation.
+- Direct and reseller tenant/license creation.
+- Reseller activation, explicit permission delegation, collection-mode changes, product grant and soft revocation.
+- Financial terms and history.
+- Billing-period invoice issuance, duplicate-period rejection, central payment confirmation, reseller collection report/review, and remittance report/confirmation.
+- The legacy invoice RPC remains denied to authenticated callers.
+- Persisted state assertions passed, including paid invoices, ledger event count, confirmed settlement, revoked grant and financial-terms history.
+- The local Supabase stack was stopped successfully after the test.
+
+The test uses only synthetic identities and records in the disposable local stack. It does not enable production CRUD or change production database settings.
+
 ## Remaining release gates
 
 - Complete Chromium test of all five panels on the actual owner command-center HTML page.
