@@ -689,10 +689,21 @@ $('ownerQuickNew').addEventListener('click',()=>open('إجراء جديد','إج
 $('ownerQuickReports').addEventListener('click',()=>go('reports'));
 $('ownerQuickTech').addEventListener('click',()=>go('tech-support'));
 $('ownerQuickNotifications').addEventListener('click',()=>go('notifications'));
+function showNotificationDetails(id){
+ const notice=notifyRead().find(x=>x.id===id);if(!notice){toast('الإشعار غير موجود في السجل المحلي');return}
+ const draft=read().find(x=>x.id===notice.draftId);
+ let panel=$('ownerNotificationDetails');if(panel)panel.remove();
+ panel=document.createElement('div');panel.id='ownerNotificationDetails';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','ownerNotificationDetailsTitle');
+ panel.style.cssText='position:fixed;inset:0;z-index:100001;background:#07152599;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+ const rows=draft&&draft.fields?Object.entries(draft.fields).filter(([,v])=>String(v||'').trim()).map(([k,v])=>'<div style="padding:9px 0;border-bottom:1px solid #e5eaf0"><b>'+esc(k)+'</b><div style="white-space:pre-wrap;margin-top:4px">'+esc(v)+'</div></div>').join(''):'<p class="muted">لا توجد تفاصيل مسودة مرتبطة بهذا الإشعار.</p>';
+ panel.innerHTML='<section style="background:#fff;color:#172334;width:min(620px,100%);max-height:85vh;overflow:auto;border-radius:16px;padding:18px;box-shadow:0 16px 48px #0005"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2 id="ownerNotificationDetailsTitle" style="margin:0;font-size:19px">تفاصيل الإشعار</h2><button type="button" class="btn alt" id="ownerCloseNotificationDetails">إغلاق</button></div><h3 style="margin:18px 0 8px">'+esc(notice.title)+'</h3><p>'+esc(notice.message)+'</p><p class="muted" style="font-size:12px">'+new Date(notice.at).toLocaleString('ar-EG')+' · '+(notice.read?'مقروء':'جديد')+'</p><div style="border-top:1px solid #e5eaf0;margin-top:12px;padding-top:8px"><b>تفاصيل الإجراء المرتبط</b>'+rows+'</div><div class="actions" style="margin-top:16px"><button type="button" class="btn" id="ownerCloseNotificationDetailsBottom">تم</button></div></section>';
+ document.body.appendChild(panel);
+ const close=()=>panel.remove();$('ownerCloseNotificationDetails').addEventListener('click',close);$('ownerCloseNotificationDetailsBottom').addEventListener('click',close);panel.addEventListener('click',e=>{if(e.target===panel)close()});
+}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);
  const a=e.target.closest('[data-action]');if(a)open(a.dataset.action,a.dataset.group);
- const n=e.target.closest('[data-notification-open]');if(n){const id=n.dataset.notificationOpen;notifyWrite(notifyRead().map(x=>x.id===id?({...x,read:true}):x));renderNotifications();go('notifications');requestAnimationFrame(()=>{const card=$('notice-card-'+id);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.style.outline='3px solid #2d78bb';card.style.borderRadius='12px'}})}
+ const n=e.target.closest('[data-notification-open]');if(n){const id=n.dataset.notificationOpen;notifyWrite(notifyRead().map(x=>x.id===id?({...x,read:true}):x));renderNotifications();go('notifications');requestAnimationFrame(()=>{const card=$('notice-card-'+id);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.style.outline='3px solid #2d78bb';card.style.borderRadius='12px'}showNotificationDetails(id)})}
 });
 $('ownerMarkNotificationsRead').addEventListener('click',()=>{notifyWrite(notifyRead().map(x=>({...x,read:true})));renderNotifications();toast('تم تحديد الإشعارات كمقروءة محليًا')});
 function open(title,group,values={}){current={title,group};editing=null;$('modalTitle').textContent=title;renderFields(values);$('modalMsg').textContent='';$('modal').classList.add('open')}
