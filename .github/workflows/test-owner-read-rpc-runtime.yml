@@ -1,0 +1,88 @@
+name: Isolated owner read RPC runtime checks
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "supabase/schema.sql"
+      - "supabase/subscriptions.sql"
+      - "supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql"
+      - "supabase/migrations/20261127_directory_and_profiles.sql"
+      - "supabase/migrations/20261217180000_commercial_catalog_licensing_foundation.sql"
+      - "supabase/migrations/20261217190000_commercial_initial_catalog_entries.sql"
+      - "supabase/migrations/20261217200000_commercial_tenant_memberships.sql"
+      - "supabase/migrations/20261217210000_commercial_owner_control_rpcs.sql"
+      - "supabase/migrations/20261217220000_commercial_reseller_operations.sql"
+      - "supabase/migrations/20261217240000_commercial_portal_rpcs.sql"
+      - "supabase/migrations/20261217250000_commercial_owner_catalog_controls.sql"
+      - "supabase/migrations/20261217250100_commercial_reseller_grant_revocation.sql"
+      - "supabase/migrations/20261217260000_commercial_financial_ledger_and_settlements.sql"
+      - "supabase/migrations/20261217270000_commercial_finance_history_and_dashboards.sql"
+      - "supabase/migrations/20261217280000_commercial_owner_admin_directory.sql"
+      - "supabase/migrations/20261217330000_commercial_owner_access_policies.sql"
+      - "supabase/migrations/20261218100000_commercial_company_support_desk.sql"
+      - "supabase/audits/owner_read_replay.sh"
+      - "supabase/tests/owner-read-rpc-runtime.test.mjs"
+      - ".github/workflows/test-owner-read-rpc-runtime.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owner-read-rpc-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-owner-read:
+    name: Replay owner-only dependency slice and test real local identities
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start disposable local Supabase
+        run: supabase start --yes
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Export local-only connection settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS='=' read -r key value; do
+            value="${value%$'\r'}"
+            value="${value#\"}"
+            value="${value%\"}"
+            case "$key" in
+              API_URL|DB_URL|ANON_KEY|SERVICE_ROLE_KEY)
+                echo "$key=$value" >> "$GITHUB_ENV"
+                ;;
+            esac
+          done < <(supabase status -o env)
+          test -n "$(grep '^DB_URL=' "$GITHUB_ENV")"
+          test -n "$(grep '^API_URL=' "$GITHUB_ENV")"
+
+      - name: Replay only the owner-read dependency closure
+        run: bash supabase/audits/owner_read_replay.sh
+
+      - name: Test anonymous, non-owner, and synthetic owner identities
+        run: node supabase/tests/owner-read-rpc-runtime.test.mjs
+
+      - name: Stop disposable local Supabase
+        if: always()
+        run: supabase stop --no-backup
