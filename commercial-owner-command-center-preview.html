@@ -1205,4 +1205,15 @@ if (localPreviewRequested) {
 }
 }
 
-</script></body></html>
+</script><script>
+/* Keep owner quick actions outside page sections so they remain visible on mobile. */
+(()=>{
+  const bar=document.getElementById('ownerQuickActions');
+  const modal=document.getElementById('modal');
+  const toastNode=document.getElementById('toast');
+  if(bar && bar.parentElement!==document.body) document.body.appendChild(bar);
+  if(modal && modal.parentElement!==document.body) document.body.appendChild(modal);
+  if(toastNode && toastNode.parentElement!==document.body) document.body.appendChild(toastNode);
+})();
+</script>
+</body></html>
