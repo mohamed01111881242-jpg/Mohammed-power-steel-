@@ -207,3 +207,22 @@ Updated recovery conclusion:
 - No substitute DDL should be inferred from current production snapshots.
 - The next safe recovery source must be an authoritative external artifact (for example, the original migration archive, a database backup containing migration source files, or the original repository/branch if access is granted).
 - No schema, data, production configuration, or branch other than `feature/maaref-commercial-platform` was modified. No migration replay or manual workflow dispatch occurred.
+
+
+## Fifth follow-up: pull-request and dated commit-history review — 2026-12-21
+
+A further provenance pass reviewed GitHub pull requests created from 2026-12-02 through 2026-12-05 and searched commit history for courier, platform, free-courier, dispatch, migration, schema, wallet, and payout terms.
+
+Findings:
+- The repository pull-request search returned no PRs in the requested date window. This is limited to the connected repository and GitHub search result scope.
+- The dated commit search surfaced the free-courier registration/workspace commit `d68e8bcd1768a81c476a374c594d334d972c1a34`. Its fetched diff changes `courier.html` only; it does not contain SQL or table DDL.
+- The dated commit search surfaced the work-schedule and wallet UI commits `f897dccb5ef1d5335c25da10094447f2293edd09` and `ebd7938f84735b234b74045f9608ca2ea3d9336e`; their fetched diffs also change `courier.html` only.
+- Commit `d3c6ad005adda81dc8f6f29733f4155f6153f87f` adds `20261204061504_admin_courier_management_controls.sql`. The fetched SQL defines administrative listing/status RPCs and grants, but reads the already-existing `platform_courier_profiles`, `platform_courier_presence`, and `platform_delivery_assignments`; it contains no CREATE TABLE for the missing foundation.
+- Commit `17bbcf774a5cd050fcbbb38e0bddd1695698b97c` adds a dashboard-report permission migration, and `5623a9022fa8d5ed450dfe38400123af0e6dbfd3` adds a delivery pickup-status/dispatch-guard RPC. Neither supplies the platform-courier foundation tables.
+- Search terms targeting the known foundational migration names and concepts did not surface an original commit containing their SQL bodies. Search is not a complete substitute for a full Git object/commit graph export, so this remains a bounded negative finding.
+
+Updated conclusion:
+- The additional PR/commit-history review did not recover the authoritative source for the seven foundational 2026-12-03 platform-courier migrations or the 12 unresolved relation definitions.
+- The later administrative migration is downstream evidence of dependency on the missing platform tables, not a valid replacement for their creation source.
+- Recovery remains blocked. Obtain the original migration archive, the historical commit objects/source branch, or an authorized database backup/artifact containing the original SQL before preparing any replayable baseline.
+- No production SQL/DDL/DML, grants, policies, migration replay, main-branch change, or manual workflow dispatch was performed.
