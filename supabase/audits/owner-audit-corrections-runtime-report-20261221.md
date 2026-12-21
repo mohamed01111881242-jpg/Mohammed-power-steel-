@@ -1,0 +1,41 @@
+# Owner audit correction runtime report — 2026-12-21
+
+## Scope and safety
+
+- Branch: `feature/maaref-commercial-platform` only.
+- Test environment: disposable local Supabase started and stopped inside GitHub Actions.
+- Synthetic users and fixture records only.
+- No production project, production data, production grants/RLS, or `main` branch changes.
+- This report does not authorize enabling owner CRUD in the public preview.
+
+## Corrections applied
+
+Migration: `supabase/migrations/20261221140000_commercial_owner_audit_corrections.sql`
+
+1. Removed the duplicate `commercial_tenant_licenses_audit` trigger, retaining the original license audit trigger.
+2. Removed the generic owner-access-policy trigger. The owner policy RPC's explicit `owner_access_policy_changed` event remains the single audit event for that operation.
+3. Added financial audit triggers for `invoices`, `collection_reports`, and `settlement_records`.
+4. Finance audit metadata stores before/after row snapshots while excluding payment references and free-text report/review notes.
+5. Existing `reseller_financial_terms_history` remains the immutable history mechanism for financial terms.
+
+## Runtime evidence
+
+GitHub Actions run: `50803205747` — **success**.
+
+Verified in the disposable local database:
+
+- All five owner read RPCs: anonymous denied, non-owner denied with SQLSTATE 42501, synthetic platform owner permitted.
+- One remaining generic audit trigger for `tenant_licenses`; duplicate access-policy generic trigger absent.
+- `audit_log` and `financial_ledger` reject UPDATE and DELETE.
+- One license insert produces exactly one audit event.
+- Invoice, collection-report, and settlement insert/update operations produce before/after audit metadata.
+- Financial-terms insert/update creates immutable history entries.
+- Anonymous and non-owner attempts to change an owner access policy are rejected; owner succeeds and creates exactly one explicit audit event.
+- All test data is synthetic and the local database was stopped after tests.
+
+## Remaining release gates
+
+- Complete Chromium test of all five panels on the actual owner command-center HTML page.
+- Broaden mutation tests to the remaining owner write RPCs, including rejected writes, scope boundaries, retries, and delete behavior.
+- Do not enable write buttons or connect the public preview to production until those gates pass and a persistent isolated test backend is deliberately provisioned.
+- Full migration baseline remains a separate fail-closed blocker; this focused replay is not evidence that the entire repository migration history is ready.
