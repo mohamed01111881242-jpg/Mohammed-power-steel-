@@ -1,4 +1,5 @@
 import { connectOwnerReadUi } from "/supabase/owner-preview/owner-read-ui-bridge.mjs";
+import { connectOwnerWriteUi } from "/supabase/owner-preview/owner-write-ui-bridge.mjs";
 const response = await fetch("/__test/runtime");
 if (!response.ok) throw new Error("Local browser test runtime config unavailable");
 const config = await response.json();
@@ -9,7 +10,7 @@ const supabase = {
       return { data: { session: { user: { id: config.userId } } }, error: null };
     },
   },
-  async rpc(name) {
+  async rpc(name, args = {}) {
     const response = await fetch(`${config.apiUrl}/rest/v1/rpc/${name}`, {
       method: "POST",
       headers: {
@@ -17,7 +18,7 @@ const supabase = {
         Authorization: `Bearer ${config.accessToken}`,
         "Content-Type": "application/json",
       },
-      body: "{}",
+      body: JSON.stringify(args),
     });
     const data = await response.json().catch(() => null);
     return response.ok
@@ -26,5 +27,8 @@ const supabase = {
   },
 };
 
-window.MAAREF_OWNER_TEST_RUNTIME = { supabase, supabaseUrl: config.apiUrl };
+window.MAAREF_OWNER_TEST_RUNTIME = { supabase, supabaseUrl: config.apiUrl, isIsolatedTestRuntime: config.isIsolatedTestRuntime === true };
 connectOwnerReadUi(window.MAAREF_OWNER_TEST_RUNTIME);
+if (config.isIsolatedTestRuntime === true && document.getElementById("page-home")) {
+  connectOwnerWriteUi(window.MAAREF_OWNER_TEST_RUNTIME);
+}
