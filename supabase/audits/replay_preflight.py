@@ -35,6 +35,22 @@ EXPECTED_BASE_OBJECTS = (
     "public.activity_log",
 )
 
+# Live-catalog inventory confirms these relations exist in production, but a
+# clean-room replay must also have their CREATE TABLE source in the repository.
+# Never synthesize a bootstrap from partial catalog notes.
+EXPECTED_PLATFORM_COURIER_RELATIONS = (
+    "platform_courier_profiles",
+    "platform_courier_presence",
+    "platform_courier_response_metrics",
+    "platform_courier_operating_hours",
+    "platform_courier_leave_requests",
+    "platform_courier_wallet_ledger",
+    "platform_courier_payout_requests",
+    "platform_delivery_assignments",
+    "platform_delivery_dispatch_attempts",
+    "platform_delivery_events",
+)
+
 def fail(message: str) -> None:
     print(f"BLOCKER: {message}")
 
@@ -109,6 +125,32 @@ def main() -> int:
             blockers.append("Directory/profile bootstrap order is no longer documented as following schema.sql.")
     else:
         blockers.append("One-time directory/profile bootstrap file is missing.")
+
+    # Check for authoritative CREATE TABLE sources for the platform courier
+    # catalog. References, ALTER TABLE statements, policies, and RPC bodies do
+    # not count as table creation. This is static and deliberately fail-closed.
+    sql_sources = [BASE_SCHEMA, SUBSCRIPTIONS, *migration_files]
+    create_table_pattern = re.compile(
+        r"\\bcreate\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?public\\.([a-z_][a-z0-9_]*)",
+        re.IGNORECASE,
+    )
+    created_public_tables: set[str] = set()
+    for sql_path in sql_sources:
+        if sql_path.exists():
+            source_text = sql_path.read_text(encoding="utf-8")
+            created_public_tables.update(
+                match.group(1).lower()
+                for match in create_table_pattern.finditer(source_text)
+            )
+    missing_platform_tables = [
+        name for name in EXPECTED_PLATFORM_COURIER_RELATIONS
+        if name not in created_public_tables
+    ]
+    if missing_platform_tables:
+        blockers.append(
+            "No authoritative CREATE TABLE source was found in bootstrap/migrations for live-catalog platform courier relations: "
+            + ", ".join(missing_platform_tables)
+        )
 
     print()
     if blockers:
