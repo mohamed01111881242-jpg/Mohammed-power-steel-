@@ -29,6 +29,9 @@ jobs:
       - name: Check out feature branch
         uses: actions/checkout@v4
 
+      - name: Run fail-closed migration replay preflight
+        run: python3 supabase/audits/replay_preflight.py
+
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
