@@ -17,15 +17,15 @@ function triggerCount(sql, table, functionName) {
 // Characterization tests: these assertions deliberately capture the current
 // known risks. They do NOT certify that the current audit coverage is adequate.
 assert.equal(triggerCount(foundation, "tenant_licenses", "capture_audit_event"), 2,
-  "Known issue changed: inspect tenant_licenses audit trigger duplication.");
+  "Foundation source contains duplicate historical trigger declarations; correction migration must remove one at runtime.");
 assert.equal(triggerCount(access, "owner_access_policies", "capture_audit_event"), 1,
-  "Owner access policy generic audit trigger changed; review its explicit audit insert too.");
+  "Access-policy source declares one generic trigger; correction migration removes it to avoid duplicate events.");
 assert.match(access, /insert into commercial\.audit_log[\s\S]*?'owner_access_policy_changed'/i,
   "Expected explicit owner access-policy audit event was not found.");
 
 for (const table of ["invoices", "collection_reports", "settlement_records", "reseller_financial_terms"]) {
   assert.equal(triggerCount(finance, table, "capture_audit_event"), 0,
-    `Audit coverage for commercial.${table} changed; review before changing this characterization test.`);
+    `Finance coverage is supplied by the later correction migration or immutable history; review before changing this characterization test.`);
 }
 assert.match(finance, /create trigger commercial_financial_ledger_immutable before update or delete on commercial\.financial_ledger/i,
   "Financial ledger append-only trigger is missing.");
