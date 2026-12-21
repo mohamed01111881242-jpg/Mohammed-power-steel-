@@ -133,7 +133,7 @@
 <div class="panel"><div class="head"><div><h2>سجل البلاغات التقنية</h2><p id="techTicketCount">0 بلاغ</p></div><button class="btn alt" id="techTicketExport" type="button">تصدير السجل JSON</button></div>
 <div class="table-wrap"><table><thead><tr><th>رقم البلاغ</th><th>العنوان</th><th>النوع</th><th>الأولوية</th><th>الحالة</th><th>آخر تحديث</th><th>إجراء</th></tr></thead><tbody id="techTicketRows"><tr><td colspan="7" class="empty">لا توجد بلاغات بعد.</td></tr></tbody></table></div></div>
 </section>
-<section class="page" id="page-reports"><div class="panel"><div class="head"><div><h2>التقارير وسجل المراجعات</h2><p>كل مسودة تم إنشاؤها أو مراجعتها من هذه الواجهة.</p></div><div class="actions"><button class="btn alt" id="export">تصدير المسودات JSON</button><button class="btn warn" id="clear">مسح المسودات المحلية</button></div></div><div class="table-wrap"><table><thead><tr><th>الإجراء</th><th>القسم</th><th>الجهة / الشركة</th><th>الحالة</th><th>التاريخ</th><th>خيارات</th></tr></thead><tbody id="allDrafts"></tbody></table></div></div><div class="panel"><h2>حدود الجاهزية</h2><div class="alert">وجود صفحة أو نموذج أو مسودة لا يعني أن الإجراء متصل بالخادم أو أن صلاحياته آمنة. الربط الفعلي يتطلب backend محميًا واختبارات مستقلة قبل التفعيل.</div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>تقارير الأداء الدورية</b><small>تجهيز تقارير التشغيل والمنتجات والشركات والفترات للمراجعة.</small><button class="btn" data-go="reports-detail-1">فتح الصفحة</button></div><div class="tile"><b>سجل القرارات والتغييرات</b><small>تجميع القرارات الإدارية والتغييرات الحساسة ومبرراتها وأصحابها.</small><button class="btn" data-go="reports-detail-2">فتح الصفحة</button></div></div></div></section>
+<section class="page" id="page-reports"><div class="panel"><div class="head"><div><h2>النسخ الاحتياطي والاستعادة</h2><p>نسخة محلية موحدة لأقسام لوحة المالك السبعة. لا تتصل بقاعدة الإنتاج.</p></div></div><div class="alert">قبل الاستعادة، ستُنشأ نسخة أمان من البيانات الحالية. الاستعادة تستبدل مفاتيح الأقسام المشمولة فقط بعد التحقق من الملف.</div><div class="actions"><button class="btn" id="ownerBackupDownload" type="button">تنزيل نسخة احتياطية كاملة JSON</button><label class="btn alt" for="ownerBackupFile" style="cursor:pointer">اختيار ملف للاستعادة</label><input id="ownerBackupFile" type="file" accept=".json,application/json" hidden></div><p id="ownerBackupStatus" role="status" aria-live="polite">تشمل النسخة المسودات والشركات والتراخيص وأحداثها والدفتر المالي وتدقيقه وبلاغات الدعم.</p></div><div class="panel"><div class="head"><div><h2>التقارير وسجل المراجعات</h2><p>كل مسودة تم إنشاؤها أو مراجعتها من هذه الواجهة.</p></div><div class="actions"><button class="btn alt" id="export">تصدير المسودات JSON</button><button class="btn warn" id="clear">مسح المسودات المحلية</button></div></div><div class="table-wrap"><table><thead><tr><th>الإجراء</th><th>القسم</th><th>الجهة / الشركة</th><th>الحالة</th><th>التاريخ</th><th>خيارات</th></tr></thead><tbody id="allDrafts"></tbody></table></div></div><div class="panel"><h2>حدود الجاهزية</h2><div class="alert">وجود صفحة أو نموذج أو مسودة لا يعني أن الإجراء متصل بالخادم أو أن صلاحياته آمنة. الربط الفعلي يتطلب backend محميًا واختبارات مستقلة قبل التفعيل.</div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>تقارير الأداء الدورية</b><small>تجهيز تقارير التشغيل والمنتجات والشركات والفترات للمراجعة.</small><button class="btn" data-go="reports-detail-1">فتح الصفحة</button></div><div class="tile"><b>سجل القرارات والتغييرات</b><small>تجميع القرارات الإدارية والتغييرات الحساسة ومبرراتها وأصحابها.</small><button class="btn" data-go="reports-detail-2">فتح الصفحة</button></div></div></div></section>
 </div></main></div><section class="page" id="page-customers"><div class="banner"><h1>العملاء والمستخدمون</h1><p>ملفات العملاء، بيانات التواصل، حالة التحقق، وسجل التعاملات.</p><span class="pill warn">صفحة إدارية تجريبية · لا توجد بيانات حية</span></div>
  <div class="stats"><div class="card"><small>التحقق من الحساب</small><b>—</b><small>بانتظار ربط مصدر البيانات</small></div><div class="card"><small>مراجعة بيانات العميل</small><b>—</b><small>لا توجد قراءة مباشرة</small></div><div class="card"><small>تفضيلات التواصل</small><b>—</b><small>مؤشر توضيحي فقط</small></div><div class="card"><small>حالة الصفحة</small><b style="font-size:17px">معاينة</b><small>مسودات محلية فقط</small></div></div>
  <div class="notice">لا تنفذ هذه الصفحة أي تغيير على حسابات أو طلبات أو أموال حقيقية. استخدم أزرار المراجعة لإنشاء مسودة داخل هذا المتصفح فقط.</div>
@@ -725,7 +725,7 @@ cwEl('cwRows').addEventListener('click',e=>{
  if(del){if(!confirm('حذف هذا السجل من التخزين المحلي لهذا المتصفح؟'))return;cwWrite(all.filter(x=>x.id!==id));cwRender();toast('تم حذف السجل المحلي')}
 });
 cwEl('cwExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(cwRead(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-company-registry-preview.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('تم تجهيز ملف السجل المحلي')});
-cwEl('cwReset').addEventListener('click',()=>{if(!confirm('إعادة السجل إلى بيانات العرض التجريبية؟ سيتم حذف السجلات المحلية المضافة.'))return;cwWrite(cwSeed.map(x=>({...x})));cwRender();toast('تمت إعادة بيانات العرض')});
+cwEl('cwReset').addEventListener('click',()=>{if(!confirm('إزالة سجلات العرض التجريبية فقط؟ ستظل سجلاتك المحلية محفوظة.'))return;cwWrite(cwRead().filter(x=>!x.sample));cwRender();fnRender?.();toast('أزيلت سجلات العرض فقط؛ السجلات المحلية محفوظة')});
 if(!localStorage.getItem(CW_KEY))cwWrite(cwSeed.map(x=>({...x})));
 cwRender();
 
@@ -777,7 +777,7 @@ cwEl('lwRows').addEventListener('click',e=>{
  lwWrite(a);lwRender();toast('تم تحديث السجل المحلي فقط — لا يوجد تغيير على الترخيص الفعلي');
 });
 cwEl('lwExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({licenses:lwRead(),events:lweRead()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-license-registry-preview.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('تم تجهيز ملف التراخيص المحلي')});
-cwEl('lwReset').addEventListener('click',()=>{if(!confirm('إعادة سجلات التراخيص إلى بيانات العرض؟ سيتم حذف السجلات المحلية المضافة والأحداث.'))return;lwWrite(lwSeed.map(x=>({...x})));lweWrite([]);lwRender();toast('تمت إعادة بيانات العرض')});
+cwEl('lwReset').addEventListener('click',()=>{if(!confirm('إزالة سجلات التراخيص التجريبية فقط؟ ستظل التراخيص والأحداث المحلية غير التجريبية محفوظة.'))return;lwWrite(lwRead().filter(x=>!x.sample));lwRender();toast('أزيلت التراخيص التجريبية فقط؛ السجلات الأخرى محفوظة')});
 if(!localStorage.getItem(LW_KEY))lwWrite(lwSeed.map(x=>({...x})));
 lwRender();
 
@@ -836,7 +836,7 @@ cwEl('fnRows').addEventListener('click',e=>{
  fnWrite(a);fnRender();toast('تم تحديث السجل المحلي فقط — لا يوجد تحويل أو تحصيل');
 });
 cwEl('fnExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({ledger:fnRead(),audit:fnaRead()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-finance-ledger-preview.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('تم تجهيز تصدير الدفتر المالي')});
-cwEl('fnReset').addEventListener('click',()=>{if(!confirm('إعادة الدفتر إلى بيانات العرض؟ سيتم حذف الحركات المحلية المضافة وسجل تدقيقها.'))return;fnWrite(fnSeed.map(x=>({...x})));fnaWrite([]);fnRender();toast('تمت إعادة بيانات العرض')});
+cwEl('fnReset').addEventListener('click',()=>{if(!confirm('إزالة الحركات المالية التجريبية فقط؟ ستظل الحركات وسجلات التدقيق الأخرى محفوظة.'))return;fnWrite(fnRead().filter(x=>!x.sample));fnRender();toast('أزيلت الحركات التجريبية فقط؛ السجلات الأخرى محفوظة')});
 if(!localStorage.getItem(FN_KEY))fnWrite(fnSeed.map(x=>({...x})));
 fnRender();fnCalc();
 
@@ -901,6 +901,48 @@ $('techAssistantCopy').addEventListener('click',async()=>{
 });
 $('techTicketExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(techRead(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-technical-support-local.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)});
 techRender();
+
+// Unified local backup/restore — preview data only; never writes to Supabase.
+const OWNER_BACKUP_KEYS=[
+ ['drafts','maaref_owner_command_center_drafts_v1','array'],
+ ['companies','maaref-owner-company-registry-v1','array'],
+ ['licenses','maaref-owner-license-registry-v1','array'],
+ ['licenseEvents','maaref-owner-license-events-v1','array'],
+ ['financeLedger','maaref-owner-finance-ledger-v1','array'],
+ ['financeAudit','maaref-owner-finance-audit-v1','array'],
+ ['technicalTickets','maaref-owner-tech-support-v1','array']
+];
+const ownerBackupStatus=$('ownerBackupStatus');
+function ownerBackupSnapshot(){
+ const data={};OWNER_BACKUP_KEYS.forEach(([name,key])=>{const raw=localStorage.getItem(key);if(raw===null)throw new Error('بيانات القسم غير موجودة محليًا: '+name);const parsed=JSON.parse(raw);if(!Array.isArray(parsed))throw new Error('تنسيق بيانات القسم غير صحيح: '+name);data[name]=parsed});
+ return {format:'maaref-owner-local-backup',version:1,createdAt:new Date().toISOString(),scope:'local-preview-only',data};
+}
+$('ownerBackupDownload').addEventListener('click',()=>{
+ try{const backup=ownerBackupSnapshot(),blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-owner-full-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);ownerBackupStatus.textContent='تم تجهيز نسخة موحدة من 7 أقسام. احتفظ بالملف خارج الهاتف أيضًا.';toast('تم تجهيز النسخة الاحتياطية الموحدة')}
+ catch(error){ownerBackupStatus.textContent='تعذر إنشاء النسخة: '+error.message;toast('فشل إنشاء النسخة الاحتياطية')}
+});
+$('ownerBackupFile').addEventListener('change',async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  if(file.size>10*1024*1024)throw new Error('حجم الملف أكبر من 10 ميجابايت');
+  const backup=JSON.parse(await file.text());
+  if(backup?.format!=='maaref-owner-local-backup'||backup.version!==1||backup.scope!=='local-preview-only'||!backup.data)throw new Error('ملف غير معروف أو إصدار غير مدعوم');
+  const staged={};
+  for(const [name,key] of OWNER_BACKUP_KEYS){
+   const value=backup.data[name];if(!Array.isArray(value))throw new Error('القسم مفقود أو غير صالح: '+name);
+   const ids=value.map(x=>x&&x.id).filter(Boolean);if(ids.length!==value.length||new Set(ids).size!==ids.length)throw new Error('معرّفات مفقودة أو مكررة في: '+name);
+   staged[key]=JSON.stringify(value);
+  }
+  if(!confirm('سيتم استبدال بيانات الأقسام السبعة المحلية بالنسخة المؤرخة '+(backup.createdAt||'غير معروف')+'. ستُنزّل نسخة أمان من البيانات الحالية أولًا. هل تتابع؟'))return;
+  const safety=ownerBackupSnapshot(),blob=new Blob([JSON.stringify(safety,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-owner-before-restore-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  const previous={};OWNER_BACKUP_KEYS.forEach(([,key])=>previous[key]=localStorage.getItem(key));
+  try{for(const [,key] of OWNER_BACKUP_KEYS)localStorage.setItem(key,staged[key])}
+  catch(writeError){for(const [,key] of OWNER_BACKUP_KEYS){if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key])}throw new Error('فشل الحفظ؛ تمت محاولة إعادة البيانات السابقة: '+(writeError.message||'خطأ تخزين'))}
+  ownerBackupStatus.textContent='نجحت الاستعادة المحلية للأقسام السبعة. أعد تحميل الصفحة لتحديث كل العدادات والجداول.';
+  if(confirm('اكتملت الاستعادة. هل تريد إعادة تحميل الصفحة الآن؟'))location.reload();
+ }catch(error){ownerBackupStatus.textContent='تعذرت الاستعادة: '+error.message;toast('لم تُستعد البيانات؛ راجع سبب الخطأ')}
+ finally{e.target.value=''}
+});
 
 render();
 })();
