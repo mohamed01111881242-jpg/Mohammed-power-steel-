@@ -1,3 +1,4 @@
+import { connectOwnerReadUi } from "/supabase/owner-preview/owner-read-ui-bridge.mjs";
 const response = await fetch("/__test/runtime");
 if (!response.ok) throw new Error("Local browser test runtime config unavailable");
 const config = await response.json();
@@ -26,3 +27,4 @@ const supabase = {
 };
 
 window.MAAREF_OWNER_TEST_RUNTIME = { supabase, supabaseUrl: config.apiUrl };
+connectOwnerReadUi(window.MAAREF_OWNER_TEST_RUNTIME);
