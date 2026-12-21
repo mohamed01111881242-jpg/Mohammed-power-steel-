@@ -28,6 +28,7 @@ on:
       - "supabase/tests/owner-audit-coverage-characterization.test.mjs"
       - "supabase/tests/owner-audit-append-only-runtime.test.mjs"
       - "supabase/tests/owner-audit-corrections-runtime.test.mjs"
+      - "supabase/tests/owner-mutation-permission-matrix-runtime.test.mjs"
       - ".github/workflows/test-owner-read-rpc-runtime.yml"
 
 permissions:
@@ -95,6 +96,9 @@ jobs:
 
       - name: Verify corrected audit coverage and mutation permissions in local PostgreSQL
         run: node supabase/tests/owner-audit-corrections-runtime.test.mjs
+
+      - name: Verify owner-only guards across mutation RPCs
+        run: node supabase/tests/owner-mutation-permission-matrix-runtime.test.mjs
 
       - name: Stop disposable local Supabase
         if: always()
