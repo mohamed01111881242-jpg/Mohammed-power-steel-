@@ -2,7 +2,14 @@ if (window.MAAREF_OWNER_TEST_RUNTIME?.isIsolatedTestRuntime === true) {
   document.getElementById("ownerProductionLogin")?.setAttribute("hidden", "");
   document.getElementById("ownerAppShell")?.removeAttribute("hidden");
 } else {
-const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm");
+let createClient;
+try {
+  ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm"));
+} catch {
+  const loginMessage = document.getElementById("ownerProductionLoginMessage");
+  if (loginMessage) loginMessage.textContent = "تعذر تحميل مكتبة الاتصال الآمن. أعد تحميل الصفحة أو جرّب اتصالًا آخر.";
+}
+if (createClient) {
 
 const SUPABASE_URL = "https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
@@ -211,4 +218,5 @@ supabase.auth.getSession().then(async ({ data, error }) => {
     showLogin("الجلسة الحالية ليست جلسة مالك مخوّل. سجّل الدخول بحساب المالك.");
   }
 });
+}
 }
