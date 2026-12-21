@@ -230,3 +230,39 @@ The remaining safe route is to obtain an authorized schema-only export or origin
 A TypeScript type generation or table catalog listing is not an adequate substitute for this SQL source bundle.
 
 No paid Supabase branch was created. No schema export was run against server-side files, no production DDL/DML was executed, and no database settings were changed.
+
+
+## Follow-up: deeper recovery from the live PostgreSQL catalogs (read-only)
+
+The earlier conclusion that no original dump file was found remains correct, but a useful recovery source is available directly through the connected read-only Supabase SQL interface. I queried PostgreSQL catalogs and preserved the current live definitions as two audit snapshots on the development branch:
+
+1. `supabase/audits/platform-courier-live-catalog-snapshot-20261221.sql`
+   - Commit: `bc8bc45241fd8cfd783f132613c8dfe04a1ee316`
+   - Contains current DDL for all ten platform-courier/platform-delivery tables: 10 CREATE TABLE statements, 50 constraints, 6 non-constraint indexes, RLS enablement on all ten, the 7 current policies, authenticated column-level SELECT grants on six tables, and service_role table grants.
+   - This is a catalog-derived current-state snapshot, not the original migration history and not standalone replay-ready.
+
+2. `supabase/audits/platform-courier-live-function-trigger-snapshot-20261221.sql`
+   - Commit: `c27050fc27100eb9410759f6bdb73e394313e16`
+   - Contains 37 current function definitions and 9 current trigger definitions for the ten tables. Function owner, raw catalog ACL, and function settings are recorded as comments.
+   - This is also a current-state snapshot, not a replay-ready migration. It does not yet translate ACL comments into verified GRANT/REVOKE statements.
+
+### Validation performed on the saved artifacts
+
+Both files were fetched back from the development branch after creation. Verified counts:
+- Table snapshot: 10 CREATE TABLE, 50 constraints, 6 secondary indexes, 7 policies.
+- Function/trigger snapshot: 37 distinct function definitions and 9 triggers.
+- The SQL snapshot contains no application row data.
+
+### Important correction to the recovery strategy
+
+We no longer need to stop at “provide a dump file.” We can recover a substantial portion of the missing current-state schema from live catalogs using SELECT-only queries, without modifying production or requiring a paid Supabase branch.
+
+However, these snapshots are not yet sufficient to replay the courier subsystem safely. Remaining work before creating a recovery migration:
+- reconstruct exact function EXECUTE ACLs from catalog ACL entries (not just comments);
+- verify dependency closure for every function and trigger, including referenced tables and private helpers;
+- capture relevant views, extensions, sequences, and dependent objects;
+- compare the catalog snapshot against all existing migration definitions and production migration versions;
+- create a new consolidated recovery migration only after dependency order and current-vs-historical semantics are reviewed;
+- run the local disposable replay and negative RLS/ACL tests before enabling owner-console writes.
+
+No production DDL/DML was run. All Supabase queries in this follow-up were SELECT-only. No manual workflow was dispatched or rerun, no paid branch was created, and no merge to main occurred.
