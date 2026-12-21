@@ -108,7 +108,7 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
   tenantButton.addEventListener("click",()=>run(tenantButton,async()=>{
     const name=read(panel,"ownerWriteTenantName"),email=read(panel,"ownerWriteTenantEmail"),phone=read(panel,"ownerWriteTenantPhone");
     if(name.length<2||name.length>180) throw new Error("اسم الشركة مطلوب (2–180 حرفًا).");
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("أدخل بريد مالك مسجلًا وصحيحًا.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("أدخل بريد مالك مسجلًا وصحيحًا.");
     return supabase.rpc("commercial_owner_create_direct_tenant_for_email",{p_display_name:name,p_owner_email:email,p_contact_phone:phone||null});
   },(id)=>"تم إنشاء الشركة المباشرة. معرّف الشركة: "+String(id||"غير متاح")+"." ));
 
