@@ -30,4 +30,6 @@ const supabase = {
 
 window.MAAREF_OWNER_TEST_RUNTIME = { supabase, supabaseUrl: config.apiUrl, isIsolatedTestRuntime: config.isIsolatedTestRuntime === true };
 connectOwnerReadUi(window.MAAREF_OWNER_TEST_RUNTIME);
-connectOwnerWriteUi(window.MAAREF_OWNER_TEST_RUNTIME);
+if (config.isIsolatedTestRuntime === true && document.getElementById("page-home")) {
+  connectOwnerWriteUi(window.MAAREF_OWNER_TEST_RUNTIME);
+}
