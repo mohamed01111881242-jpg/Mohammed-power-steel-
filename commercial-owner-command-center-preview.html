@@ -11,6 +11,7 @@
   <label class="field">البريد الإلكتروني<input id="ownerProductionEmail" type="email" autocomplete="username" required></label>
   <label class="field" style="margin-top:10px">كلمة المرور<input id="ownerProductionPassword" type="password" autocomplete="current-password" required></label>
   <button class="btn" id="ownerProductionLoginSubmit" type="submit" style="width:100%;margin-top:14px;padding:11px">تسجيل الدخول والتحقق</button>
+  <a class="btn alt" href="?mode=local" style="display:block;text-align:center;text-decoration:none;margin-top:9px;padding:11px">فتح المعاينة المحلية دون اتصال بالإنتاج</a>
   <p id="ownerProductionLoginMessage" role="status" aria-live="polite" style="font-size:12px;color:#805b16;margin:12px 0 0">سجّل الدخول بحساب مالك المنصة.</p>
   <div class="notice" style="margin-top:14px">اتصال إنتاج للقراءة فقط. لا تُدخل كلمة المرور في أي مكان غير هذه الشاشة، ولا تشاركها مع أي شخص.</div>
  </form>
@@ -1165,16 +1166,30 @@ supabase.auth.onAuthStateChange((event) => {
   if (event === "SIGNED_OUT") showLogin("تم تسجيل الخروج. سجّل الدخول للمتابعة.");
 });
 
-showLogin();
-supabase.auth.getSession().then(async ({ data, error }) => {
-  if (error || !data?.session) return;
-  try {
-    await unlockAfterVerification();
-  } catch {
-    await supabase.auth.signOut();
-    showLogin("الجلسة الحالية ليست جلسة مالك مخوّل. سجّل الدخول بحساب المالك.");
-  }
-});
+const localPreviewRequested = new URLSearchParams(window.location.search).get("mode") === "local";
+if (localPreviewRequested) {
+  connected = false;
+  if (gate) gate.hidden = true;
+  if (shell) shell.hidden = false;
+  const userLabel = byId("ownerProductionUser");
+  if (userLabel) userLabel.textContent = "وضع المعاينة المحلية";
+  const badge = document.querySelector(".top .pill");
+  if (badge) badge.textContent = "معاينة محلية فقط · بلا اتصال بالإنتاج";
+  const heading = byId("ownerLiveHeading");
+  if (heading) heading.textContent = "بيانات الإنتاج غير متصلة في وضع المعاينة";
+  setStatus("أنت في وضع المعاينة المحلية. لا يتم تسجيل الدخول أو قراءة أو تعديل أي بيانات في Supabase. أزرار بيانات الإنتاج تظل معطلة.", "offline");
+} else {
+  showLogin();
+  supabase.auth.getSession().then(async ({ data, error }) => {
+    if (error || !data?.session) return;
+    try {
+      await unlockAfterVerification();
+    } catch {
+      await supabase.auth.signOut();
+      showLogin("الجلسة الحالية ليست جلسة مالك مخوّل. سجّل الدخول بحساب المالك.");
+    }
+  });
+}
 }
 }
 
