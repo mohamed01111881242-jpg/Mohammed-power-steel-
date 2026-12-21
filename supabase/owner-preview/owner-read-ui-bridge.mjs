@@ -81,6 +81,26 @@ function renderHomeSummary(data) {
   if (resellerState) resellerState.textContent = "من قاعدة الاختبار · قراءة فقط";
 }
 
+function renderProductsCatalog(data) {
+  const target = byId("ownerProductsReadOnlyCatalog");
+  if (!target) return;
+  target.replaceChildren();
+  if (!data.products.length) {
+    target.textContent = "لا توجد منتجات في كتالوج قاعدة الاختبار.";
+    return;
+  }
+  for (const product of data.products) {
+    const item = document.createElement("div");
+    item.className = "owner-live-count";
+    const label = document.createElement("span");
+    label.textContent = product.name || product.code || "منتج بلا اسم";
+    const meta = document.createElement("small");
+    meta.textContent = `${product.code || "بلا رمز"} · الحالة: ${product.lifecycle_status || "غير محدد"} · التراخيص النشطة: ${product.active_licenses ?? 0} · إجمالي التراخيص: ${product.all_licenses ?? 0}`;
+    item.append(label, meta);
+    target.append(item);
+  }
+}
+
 function renderCompaniesDirectory(data) {
   const target = byId("ownerCompaniesReadOnlyDirectory");
   if (!target) return;
@@ -133,7 +153,7 @@ export function connectOwnerReadUi({ supabase, supabaseUrl }) {
       try {
         const data = await adapter[key]();
         renderCounts(output, panel.counts(data));
-        if (key === "directory") { renderHomeSummary(data); renderCompaniesDirectory(data); }
+        if (key === "directory") { renderHomeSummary(data); renderCompaniesDirectory(data); renderProductsCatalog(data); }
         if (key === "dashboard") renderDashboardSummary(data);
         output.dataset.loaded = "true";
         setStatus(`تمت قراءة ${panel.label} بنجاح من بيئة الاختبار. قراءة فقط.`, "success");
