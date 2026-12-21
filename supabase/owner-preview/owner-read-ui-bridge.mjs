@@ -81,6 +81,43 @@ function renderHomeSummary(data) {
   if (resellerState) resellerState.textContent = "من قاعدة الاختبار · قراءة فقط";
 }
 
+function renderFinanceSummary(data) {
+  const target = byId("ownerFinanceReadOnlySummary");
+  if (!target) return;
+  target.replaceChildren();
+  const rows = [
+    ["الفواتير", data.invoices.length],
+    ["تقارير التحصيل", data.collection_reports.length],
+    ["التسويات", data.settlements.length],
+    ["حركات دفتر الأستاذ", data.ledger.length],
+  ];
+  for (const [label, count] of rows) {
+    const item = document.createElement("div");
+    item.className = "owner-live-count";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const value = document.createElement("strong");
+    value.textContent = String(count);
+    item.append(name, value);
+    target.append(item);
+  }
+  const statuses = new Map();
+  for (const invoice of data.invoices) {
+    const status = invoice.status || "غير محدد";
+    statuses.set(status, (statuses.get(status) || 0) + 1);
+  }
+  for (const [status, count] of statuses) {
+    const item = document.createElement("div");
+    item.className = "owner-live-count";
+    const name = document.createElement("span");
+    name.textContent = `حالة الفواتير: ${status}`;
+    const value = document.createElement("strong");
+    value.textContent = String(count);
+    item.append(name, value);
+    target.append(item);
+  }
+}
+
 function renderProductsCatalog(data) {
   const target = byId("ownerProductsReadOnlyCatalog");
   if (!target) return;
@@ -155,6 +192,7 @@ export function connectOwnerReadUi({ supabase, supabaseUrl }) {
         renderCounts(output, panel.counts(data));
         if (key === "directory") { renderHomeSummary(data); renderCompaniesDirectory(data); renderProductsCatalog(data); }
         if (key === "dashboard") renderDashboardSummary(data);
+        if (key === "finance") renderFinanceSummary(data);
         output.dataset.loaded = "true";
         setStatus(`تمت قراءة ${panel.label} بنجاح من بيئة الاختبار. قراءة فقط.`, "success");
       } catch (error) {
