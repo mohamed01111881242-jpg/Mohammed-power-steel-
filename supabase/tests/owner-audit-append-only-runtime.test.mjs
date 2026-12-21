@@ -15,18 +15,17 @@ function psql(sql) {
 // Live catalog check: make sure the suspected duplicate trigger is really
 // present in the replayed disposable database, not merely in source text.
 const triggerRows = psql(`
-select c.relname || ':' || count(t.oid)::text
-from pg_trigger t
-join pg_class c on c.oid=t.tgrelid
-join pg_namespace n on n.oid=c.relnamespace
-where n.nspname='commercial' and not t.tgisinternal
-  and t.tgname in ('commercial_licenses_audit','commercial_tenant_licenses_audit','commercial_owner_access_policies_audit')
-group by c.relname
-order by c.relname;
+select 'tenant_licenses:' || count(*)::text from pg_trigger
+where tgrelid='commercial.tenant_licenses'::regclass and not tgisinternal
+  and tgname in ('commercial_licenses_audit','commercial_tenant_licenses_audit')
+union all
+select 'owner_access_policies:' || count(*)::text from pg_trigger
+where tgrelid='commercial.owner_access_policies'::regclass and not tgisinternal
+  and tgname='commercial_owner_access_policies_audit';
 `);
 assert.match(triggerRows, /tenant_licenses:1/, `Expected one remaining tenant license audit trigger after correction; got: ${triggerRows}`);
 assert.match(triggerRows, /owner_access_policies:0/, `Expected explicit-only access-policy audit after correction; got: ${triggerRows}`);
-console.log("PASS local catalog: tenant_licenses currently has two generic audit triggers.");
+console.log("PASS local catalog: one tenant license audit trigger remains and duplicate generic access-policy trigger is absent.");
 
 // Exercise the append-only guards with synthetic rows inside a transaction.
 // The final ROLLBACK leaves no test rows behind.
