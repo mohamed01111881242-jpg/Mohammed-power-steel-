@@ -18,6 +18,7 @@ function installDom() {
     nodes.set(`ownerLiveResult-${key}`, new FakeElement());
   }
   nodes.set("ownerLiveStatus", new FakeElement());
+  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource"]) nodes.set(id, new FakeElement());
   globalThis.document = { getElementById: (id) => nodes.get(id) || null, createElement: () => new FakeElement() };
   globalThis.window = {};
   return nodes;
@@ -54,6 +55,10 @@ test("owner UI bridge invokes only the five read RPCs and renders counts", async
   assert.equal(output.children[0].children[1].textContent, "1");
   assert.deepEqual(calls, ["commercial_owner_dashboard"]);
   assert.equal(nodes.get("ownerLiveStatus").dataset.state, "success");
+  await nodes.get("ownerLiveLoad-directory").handlers.click();
+  assert.equal(nodes.get("ownerHomeDirectCompanies").textContent, "1");
+  assert.equal(nodes.get("ownerHomeResellerCompanies").textContent, "0");
+  assert.match(nodes.get("ownerHomeDirectCompaniesSource").textContent, /قاعدة الاختبار/);
 });
 
 test("module auto-connects from an in-memory isolated runtime and loads all five panels", async () => {
