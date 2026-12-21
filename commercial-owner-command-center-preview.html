@@ -404,7 +404,38 @@
  <tr><td>الصلاحيات</td><td>أقل صلاحية لازمة ونطاق شركة/فرع محدد</td><td>مسؤول الأمان</td><td><button class="btn alt" data-action="مراجعة صلاحيات — مركز التراخيص والحدود" data-group="الأمان">مراجعة</button></td></tr>
  <tr><td>الاستثناءات والمخاطر</td><td>تحديد حالات التعطل والتصعيد وخطة المعالجة</td><td>مشرف التشغيل</td><td><button class="btn warn" data-action="مراجعة مخاطر — مركز التراخيص والحدود" data-group="مركز التراخيص والحدود">تصعيد للمراجعة</button></td></tr>
  <tr><td>سجل القرار</td><td>سبب القرار والمسؤول والتاريخ والأثر المتوقع</td><td>الإدارة</td><td><button class="btn" data-action="توثيق قرار — مركز التراخيص والحدود" data-group="التدقيق">توثيق</button></td></tr>
- </tbody></table></div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>إصدار وتجديد التراخيص</b><small>مراجعة متطلبات الترخيص ومدته ونطاقه وتاريخ انتهائه.</small><button class="btn" data-go="license-center-detail-1">فتح الصفحة</button></div><div class="tile"><b>القيود والتعليق والاستعادة</b><small>مراجعة طلبات التعليق والاستعادة وأسبابها وآثارها والصلاحيات اللازمة.</small><button class="btn" data-go="license-center-detail-2">فتح الصفحة</button></div></div></div></section><section class="page" id="page-resellers"><div class="banner"><h1>الموزعون وشبكات البيع</h1><p>إدارة الموزعين ومناطقهم والشركات التابعة والأداء وحدود التعاقد.</p><span class="pill warn">صفحة إدارية تجريبية · لا توجد بيانات حية</span></div>
+ </tbody></table></div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>إصدار وتجديد التراخيص</b><small>مراجعة متطلبات الترخيص ومدته ونطاقه وتاريخ انتهائه.</small><button class="btn" data-go="license-center-detail-1">فتح الصفحة</button></div><div class="tile"><b>القيود والتعليق والاستعادة</b><small>مراجعة طلبات التعليق والاستعادة وأسبابها وآثارها والصلاحيات اللازمة.</small><button class="btn" data-go="license-center-detail-2">فتح الصفحة</button></div></div></div>
+<div class="panel" id="licenseWorkspace">
+ <div class="head"><div><h2>سجل تراخيص واشتراكات الشركات</h2><p>ربط محلي بملف الشركة لمتابعة الباقة والمدة والحدود والتجديد.</p></div><span class="pill warn">محاكاة محلية فقط</span></div>
+ <div class="stats" style="margin-bottom:12px">
+  <div class="card"><small>سجلات التراخيص</small><b id="lwTotal">0</b><small>في هذا المتصفح</small></div>
+  <div class="card"><small>نشطة تجريبيًا</small><b id="lwActive">0</b><small>لا تعني تفعيلًا حقيقيًا</small></div>
+  <div class="card"><small>تنتهي خلال 30 يومًا</small><b id="lwSoon">0</b><small>بحسب تاريخ الجهاز</small></div>
+  <div class="card"><small>موقوفة / منتهية</small><b id="lwStopped">0</b><small>حالة محلية فقط</small></div>
+ </div>
+ <div class="formgrid">
+  <label class="field">الشركة<select id="lwCompany"></select></label>
+  <label class="field">الباقة<select id="lwPlan"><option value="starter">أساسية</option><option value="growth">نمو</option><option value="business">أعمال</option><option value="custom">مخصصة</option></select></label>
+  <label class="field">الأنظمة المضمنة<input id="lwProducts" placeholder="مطاعم، مرسال، ملاعب..."></label>
+  <label class="field">بداية الاشتراك<input id="lwStart" type="date"></label>
+  <label class="field">نهاية الاشتراك<input id="lwEnd" type="date"></label>
+  <label class="field">حد المستخدمين<input id="lwUsers" type="number" min="1" step="1" value="5"></label>
+  <label class="field">حد الفروع<input id="lwBranches" type="number" min="1" step="1" value="1"></label>
+  <label class="field">حد الطلبات / الشهر<input id="lwOrders" type="number" min="0" step="1" value="500"></label>
+  <label class="field">قيمة الاشتراك (للتوثيق فقط)<input id="lwPrice" type="number" min="0" step="0.01" placeholder="لا يوجد تحصيل"></label>
+  <label class="field">حالة السجل<select id="lwStatus"><option value="active">نشط تجريبيًا</option><option value="trial">فترة تجريبية</option><option value="suspended">موقوف</option><option value="expired">منتهي</option></select></label>
+ </div>
+ <div class="actions"><button class="btn" id="lwAdd">إضافة سجل ترخيص</button><button class="btn alt" id="lwExport">تصدير السجلات</button><button class="btn warn" id="lwReset">إعادة بيانات العرض</button></div>
+ <div class="notice">لا يصدر هذا السجل ترخيصًا ولا يفعّل أو يوقف خدمة. تغيير الحالة هنا للتجربة فقط، ولا يرسل أوامر إلى الخادم أو قاعدة البيانات أو بوابة دفع.</div>
+ <div class="head" style="margin-top:16px"><div><h2>متابعة التجديد وحدود الاستخدام</h2><p>التجديد والتمديد وتعديل الحدود تُسجل كأحداث محلية قابلة للمراجعة.</p></div></div>
+ <div class="formgrid">
+  <label class="field">بحث<input id="lwSearch" placeholder="اسم الشركة أو الباقة أو النظام"></label>
+  <label class="field">تصفية الحالة<select id="lwFilter"><option value="all">كل الحالات</option><option value="active">نشط تجريبيًا</option><option value="trial">فترة تجريبية</option><option value="suspended">موقوف</option><option value="expired">منتهي</option></select></label>
+ </div>
+ <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>الشركة</th><th>الباقة</th><th>الأنظمة</th><th>الفترة</th><th>المستخدمون</th><th>الفروع</th><th>الطلبات</th><th>الحالة</th><th>إجراءات محلية</th></tr></thead><tbody id="lwRows"></tbody></table></div>
+ <div class="muted" id="lwCount" style="font-size:11px;margin-top:8px"></div>
+ <div class="panel" style="margin-top:12px"><h3>سجل الأحداث</h3><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الشركة</th><th>الحدث</th><th>التفاصيل</th></tr></thead><tbody id="lwEvents"></tbody></table></div></div>
+</div></section><section class="page" id="page-resellers"><div class="banner"><h1>الموزعون وشبكات البيع</h1><p>إدارة الموزعين ومناطقهم والشركات التابعة والأداء وحدود التعاقد.</p><span class="pill warn">صفحة إدارية تجريبية · لا توجد بيانات حية</span></div>
  <div class="stats"><div class="card"><small>موزعون نشطون</small><b>—</b><small>بانتظار ربط مصدر البيانات</small></div><div class="card"><small>طلبات موزعين</small><b>—</b><small>لا توجد قراءة مباشرة</small></div><div class="card"><small>شركات تابعة للمراجعة</small><b>—</b><small>مؤشر توضيحي فقط</small></div><div class="card"><small>حالة الصفحة</small><b style="font-size:17px">معاينة</b><small>مسودات محلية فقط</small></div></div>
  <div class="notice">لا تنفذ هذه الصفحة أي تغيير على حسابات أو طلبات أو أموال حقيقية. استخدم أزرار المراجعة لإنشاء مسودة داخل هذا المتصفح فقط.</div>
  <div class="panel"><div class="head"><div><h2>إجراءات الموزعون وشبكات البيع</h2><p>كل إجراء يتطلب مراجعة وتوثيقًا قبل أي ربط تشغيلي.</p></div></div><div class="tiles">
@@ -625,6 +656,58 @@ cwEl('cwExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringi
 cwEl('cwReset').addEventListener('click',()=>{if(!confirm('إعادة السجل إلى بيانات العرض التجريبية؟ سيتم حذف السجلات المحلية المضافة.'))return;cwWrite(cwSeed.map(x=>({...x})));cwRender();toast('تمت إعادة بيانات العرض')});
 if(!localStorage.getItem(CW_KEY))cwWrite(cwSeed.map(x=>({...x})));
 cwRender();
+
+
+const LW_KEY='maaref-owner-license-registry-v1',LWE_KEY='maaref-owner-license-events-v1';
+const lwSeed=[
+ {id:'lic-sample-1',companyId:'sample-direct-1',plan:'growth',products:'المطاعم والمنيو',start:'2026-12-01',end:'2027-02-28',users:15,branches:3,orders:2500,price:1200,status:'active',sample:true},
+ {id:'lic-sample-2',companyId:'sample-reseller-1',plan:'starter',products:'مرسال والتوصيل',start:'2026-12-10',end:'2027-01-10',users:5,branches:1,orders:500,price:500,status:'trial',sample:true}
+];
+const lwRead=()=>{try{const a=JSON.parse(localStorage.getItem(LW_KEY)||'null');return Array.isArray(a)?a:lwSeed.map(x=>({...x}))}catch{return lwSeed.map(x=>({...x}))}};
+const lwWrite=a=>localStorage.setItem(LW_KEY,JSON.stringify(a));
+const lweRead=()=>{try{const a=JSON.parse(localStorage.getItem(LWE_KEY)||'[]');return Array.isArray(a)?a:[]}catch{return []}};
+const lweWrite=a=>localStorage.setItem(LWE_KEY,JSON.stringify(a));
+const lwCompanyName=id=>{const c=cwRead().find(x=>x.id===id);return c?c.name:'شركة غير موجودة في السجل الحالي'};
+const lwLog=(id,event,details)=>{const a=lweRead();a.unshift({date:new Date().toISOString(),company:lwCompanyName(id),event,details});lweWrite(a.slice(0,100))};
+const lwDate=d=>d?new Date(d+'T00:00:00'):null;
+const lwDays=d=>{const x=lwDate(d);return x?Math.ceil((x-new Date(new Date().toDateString()))/86400000):null};
+function lwRefreshCompanies(){
+ const el=cwEl('lwCompany'),old=el.value,companies=cwRead();
+ el.innerHTML=companies.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' — '+(c.type==='direct'?'مباشرة':'موزع')+'</option>').join('')||'<option value="">أضف شركة في سجل الشركات أولًا</option>';
+ if(companies.some(c=>c.id===old))el.value=old;
+}
+function lwRender(){
+ lwRefreshCompanies();const all=lwRead(),active=all.filter(x=>x.status==='active').length,soon=all.filter(x=>['active','trial'].includes(x.status)&&lwDays(x.end)!==null&&lwDays(x.end)>=0&&lwDays(x.end)<=30).length,stopped=all.filter(x=>['suspended','expired'].includes(x.status)).length;
+ cwEl('lwTotal').textContent=all.length;cwEl('lwActive').textContent=active;cwEl('lwSoon').textContent=soon;cwEl('lwStopped').textContent=stopped;
+ const q=cwText(cwEl('lwSearch').value).toLocaleLowerCase('ar'),filter=cwEl('lwFilter').value;
+ const rows=all.filter(x=>(filter==='all'||x.status===filter)&&(!q||[lwCompanyName(x.companyId),x.plan,x.products].join(' ').toLocaleLowerCase('ar').includes(q)));
+ const planName={starter:'أساسية',growth:'نمو',business:'أعمال',custom:'مخصصة'},statusName={active:'نشط تجريبيًا',trial:'فترة تجريبية',suspended:'موقوف',expired:'منتهي'};
+ cwEl('lwRows').innerHTML=rows.map(x=>'<tr><td>'+esc(lwCompanyName(x.companyId))+(x.sample?' <span class="pill warn">عرض</span>':'')+'</td><td>'+planName[x.plan]+'</td><td>'+esc(x.products||'—')+'</td><td>'+esc(x.start)+' إلى '+esc(x.end)+'<br><small>'+((lwDays(x.end)??'—')+' يوم متبقٍ')+'</small></td><td>'+esc(x.users)+'</td><td>'+esc(x.branches)+'</td><td>'+esc(x.orders)+'</td><td>'+statusName[x.status]+'</td><td><button class="btn alt" data-lw-renew="'+esc(x.id)+'">تجديد 30 يومًا</button> <button class="btn alt" data-lw-status="'+esc(x.id)+'">'+(x.status==='suspended'?'استعادة':'تعليق')+'</button> <button class="btn" data-lw-limits="'+esc(x.id)+'">الحدود</button></td></tr>').join('')||'<tr><td colspan="9" class="empty">لا توجد سجلات مطابقة.</td></tr>';
+ cwEl('lwCount').textContent='عرض '+rows.length+' من '+all.length+' سجل.';
+ cwEl('lwEvents').innerHTML=lweRead().slice(0,30).map(e=>'<tr><td>'+esc(new Date(e.date).toLocaleString('ar-EG'))+'</td><td>'+esc(e.company)+'</td><td>'+esc(e.event)+'</td><td>'+esc(e.details)+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">لا توجد أحداث بعد.</td></tr>';
+}
+cwEl('lwAdd').addEventListener('click',()=>{
+ const companyId=cwEl('lwCompany').value,start=cwEl('lwStart').value,end=cwEl('lwEnd').value,users=Number(cwEl('lwUsers').value),branches=Number(cwEl('lwBranches').value),orders=Number(cwEl('lwOrders').value),price=Number(cwEl('lwPrice').value||0);
+ if(!companyId){toast('أضف شركة أولًا من سجل الشركات');return}
+ if(!start||!end||end<start){toast('أدخل فترة صحيحة للاشتراك');return}
+ if(!Number.isInteger(users)||users<1||!Number.isInteger(branches)||branches<1||!Number.isInteger(orders)||orders<0||!Number.isFinite(price)||price<0){toast('راجع حدود المستخدمين والفروع والطلبات والقيمة');return}
+ const a=lwRead();if(a.some(x=>x.companyId===companyId&&['active','trial'].includes(x.status))){toast('توجد بالفعل رخصة نشطة أو تجربة لهذه الشركة في السجل المحلي');return}
+ const item={id:'lic-'+Date.now(),companyId,plan:cwEl('lwPlan').value,products:cwText(cwEl('lwProducts').value),start,end,users,branches,orders,price,status:cwEl('lwStatus').value,sample:false};
+ a.unshift(item);lwWrite(a);lwLog(companyId,'إنشاء سجل ترخيص تجريبي','الباقة '+item.plan+' — '+start+' إلى '+end);lwRender();toast('تم إنشاء سجل محلي فقط — لم يصدر ترخيص حقيقي');
+});
+['lwSearch'].forEach(id=>cwEl(id).addEventListener('input',lwRender));cwEl('lwFilter').addEventListener('change',lwRender);
+cwEl('lwRows').addEventListener('click',e=>{
+ const renew=e.target.closest('[data-lw-renew]'),status=e.target.closest('[data-lw-status]'),limits=e.target.closest('[data-lw-limits]');if(!renew&&!status&&!limits)return;
+ const a=lwRead(),id=(renew||status||limits).dataset.lwRenew||(status&&status.dataset.lwStatus)||(limits&&limits.dataset.lwLimits),x=a.find(v=>v.id===id);if(!x)return;
+ if(renew){const base=lwDate(x.end)>new Date()?lwDate(x.end):new Date(new Date().toDateString());base.setDate(base.getDate()+30);x.end=base.toISOString().slice(0,10);if(x.status==='expired')x.status='active';lwLog(x.companyId,'تجديد تجريبي 30 يومًا','تاريخ النهاية الجديد '+x.end)}
+ if(status){x.status=x.status==='suspended'?'active':'suspended';lwLog(x.companyId,x.status==='suspended'?'تعليق تجريبي':'استعادة تجريبية','الحالة الجديدة '+x.status)}
+ if(limits){const users=prompt('الحد الأقصى للمستخدمين',x.users),branches=prompt('الحد الأقصى للفروع',x.branches),orders=prompt('الحد الأقصى للطلبات شهريًا',x.orders);if(users===null||branches===null||orders===null)return;const u=Number(users),b=Number(branches),o=Number(orders);if(!Number.isInteger(u)||u<1||!Number.isInteger(b)||b<1||!Number.isInteger(o)||o<0){toast('القيم المدخلة غير صحيحة');return}x.users=u;x.branches=b;x.orders=o;lwLog(x.companyId,'تعديل حدود تجريبية','مستخدمون '+u+'، فروع '+b+'، طلبات '+o)}
+ lwWrite(a);lwRender();toast('تم تحديث السجل المحلي فقط — لا يوجد تغيير على الترخيص الفعلي');
+});
+cwEl('lwExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({licenses:lwRead(),events:lweRead()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-license-registry-preview.json';a.click();URL.revokeObjectURL(url);toast('تم تجهيز ملف التراخيص المحلي')});
+cwEl('lwReset').addEventListener('click',()=>{if(!confirm('إعادة سجلات التراخيص إلى بيانات العرض؟ سيتم حذف السجلات المحلية المضافة والأحداث.'))return;lwWrite(lwSeed.map(x=>({...x})));lweWrite([]);lwRender();toast('تمت إعادة بيانات العرض')});
+if(!localStorage.getItem(LW_KEY))lwWrite(lwSeed.map(x=>({...x})));
+lwRender();
 
 render();
 })();
