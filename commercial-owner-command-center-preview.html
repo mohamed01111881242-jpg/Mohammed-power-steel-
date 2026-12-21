@@ -871,8 +871,32 @@ $('techAssistantSave').addEventListener('click',()=>{
  const now=new Date().toISOString();t.messages.push({sender:'المالك — رسالة للمساعد',text:message,at:now});t.updatedAt=now;techWrite(all);$('techAssistantMessage').value='';techRender();toast('حُفظت الرسالة محليًا؛ أرسلها لي في المحادثة الحالية');
 });
 $('techAssistantCopy').addEventListener('click',async()=>{
- const message=$('techAssistantMessage').value.trim();if(!message){toast('اكتب الرسالة أولًا');return}
- try{await navigator.clipboard.writeText(message);toast('تم نسخ الرسالة؛ الصقها في محادثتنا الحالية')}catch{toast('تعذر النسخ التلقائي؛ حدّد النص وانسخه يدويًا')}
+ const draft=$('techAssistantMessage').value.trim();
+ const selected=techRead().find(t=>t.id===techSelectedId);
+ if(!selected){toast('افتح بلاغًا من السجل أولًا حتى أرفق بياناته');return}
+ const lines=[
+  'بلاغ دعم تقني — منصة معارف',
+  'رقم البلاغ: '+selected.id,
+  'العنوان: '+selected.title,
+  'النوع: '+selected.type,
+  'الأولوية: '+selected.priority,
+  'الحالة: '+selected.status,
+  'الصفحة المتأثرة: '+(selected.area||'غير محددة'),
+  'تاريخ الإنشاء: '+new Date(selected.createdAt||selected.updatedAt).toLocaleString('ar-EG'),
+  '',
+  'وصف البلاغ:',
+  selected.description||'لا يوجد وصف مسجل',
+  '',
+  'سجل المحادثة:'
+ ];
+ (selected.messages||[]).forEach((m,i)=>lines.push((i+1)+') '+m.sender+' — '+new Date(m.at).toLocaleString('ar-EG')+'\\n'+m.text));
+ if(draft)lines.push('','رسالة متابعة جديدة (لم تُحفظ داخل البلاغ بعد):',draft);
+ lines.push('','المطلوب: مراجعة البلاغ وتحديد الخطوة الفنية التالية.');
+ const payload=lines.join('\\n');
+ try{
+  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(payload);toast('تم نسخ البلاغ كاملًا مع سجل الرسائل')}
+  else{const box=document.createElement('textarea');box.value=payload;box.setAttribute('readonly','');box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();const ok=document.execCommand('copy');box.remove();if(!ok)throw new Error('copy failed');toast('تم نسخ البلاغ كاملًا مع سجل الرسائل')}
+ }catch{toast('تعذر النسخ التلقائي؛ جرّب فتح الصفحة في المتصفح أو انسخ بيانات البلاغ يدويًا')}
 });
 $('techTicketExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(techRead(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-technical-support-local.json';a.click();URL.revokeObjectURL(url)});
 techRender();
