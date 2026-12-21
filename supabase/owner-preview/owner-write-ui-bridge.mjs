@@ -51,11 +51,22 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
   grid.append(field("اسم الباقة","ownerWritePlanName"));
   grid.append(field("السعر","ownerWritePlanPrice","number","10"));
   grid.append(selectField("دورة الفوترة","ownerWritePlanPeriod",[["monthly","شهري"],["quarterly","ربع سنوي"],["yearly","سنوي"],["one_time","مرة واحدة"]]));
+  grid.append(field("اسم الشركة المباشرة","ownerWriteTenantName"));
+  grid.append(field("بريد مالك الشركة المسجل","ownerWriteTenantEmail","email"));
+  grid.append(field("هاتف التواصل (اختياري)","ownerWriteTenantPhone","tel"));
+  grid.append(field("معرّف الشركة لتغيير الحالة/الصلاحية","ownerWriteTenantId"));
+  grid.append(selectField("حالة الشركة","ownerWriteTenantStatus",[["pending","معلقة"],["active","نشطة"],["suspended","موقوفة"],["closed","مغلقة"]]));
+  grid.append(selectField("نوع نطاق الصلاحية","ownerWritePolicyScope",[["tenant","شركة مباشرة"],["reseller","موزع"]]));
+  grid.append(field("مفتاح الصلاحية","ownerWritePolicyCapability"));
+  grid.append(selectField("السماح","ownerWritePolicyAllowed",[["true","مسموح"],["false","ممنوع"]]));
   panel.append(grid);
   const actions=node("div",{class:"actions"});
   const lifecycleButton=node("button",{type:"button",class:"btn",id:"ownerWriteLifecycleButton"},"حفظ حالة المنتج");
   const planButton=node("button",{type:"button",class:"btn alt",id:"ownerWritePlanButton"},"إنشاء باقة");
-  actions.append(lifecycleButton,planButton);panel.append(actions);
+  const tenantButton=node("button",{type:"button",class:"btn",id:"ownerWriteTenantButton"},"إنشاء شركة مباشرة");
+  const tenantStatusButton=node("button",{type:"button",class:"btn alt",id:"ownerWriteTenantStatusButton"},"تحديث حالة الشركة");
+  const policyButton=node("button",{type:"button",class:"btn",id:"ownerWritePolicyButton"},"حفظ صلاحية الشركة/الموزع");
+  actions.append(lifecycleButton,planButton,tenantButton,tenantStatusButton,policyButton);panel.append(actions);
   const status=node("p",{id:"ownerWriteStatus","aria-live":"polite",class:"notice"},"اتصال الكتابة غير مفعل حتى تنفيذ عملية اختبار.");
   panel.append(status);page.append(panel);
 
@@ -66,6 +77,7 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
       if(session?.error||!session?.data?.session?.user?.id) throw new Error("يلزم تسجيل الدخول بحساب المالك الاختباري.");
       const result=await work();
       if(result?.error) throw Object.assign(new Error(rpcError(result.error)),{code:result.error.code});
+      panel.dataset.lastResult = result?.data == null ? "" : String(result.data);
       statusLine(panel,success(result?.data),"success");
       panel.dataset.lastMutation="success";
     }catch(error){
@@ -93,5 +105,26 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
     return supabase.rpc("commercial_owner_create_product_plan",{p_product_id:productId,p_code:code,p_name:name,p_currency:"EGP",p_price:price,p_billing_period:period,p_is_active:true});
   },(id)=>"تم إنشاء الباقة بنجاح. المعرّف: "+String(id||"تم الحفظ")+"." ));
 
-  return Object.freeze({connected:true,actions:["commercial_owner_set_product_lifecycle","commercial_owner_create_product_plan"]});
+  tenantButton.addEventListener("click",()=>run(tenantButton,async()=>{
+    const name=read(panel,"ownerWriteTenantName"),email=read(panel,"ownerWriteTenantEmail"),phone=read(panel,"ownerWriteTenantPhone");
+    if(name.length<2||name.length>180) throw new Error("اسم الشركة مطلوب (2–180 حرفًا).");
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("أدخل بريد مالك مسجلًا وصحيحًا.");
+    return supabase.rpc("commercial_owner_create_direct_tenant_for_email",{p_display_name:name,p_owner_email:email,p_contact_phone:phone||null});
+  },(id)=>"تم إنشاء الشركة المباشرة. معرّف الشركة: "+String(id||"غير متاح")+"." ));
+
+  tenantStatusButton.addEventListener("click",()=>run(tenantStatusButton,async()=>{
+    const tenantId=requireUuid(read(panel,"ownerWriteTenantId"),"معرّف الشركة");
+    const status=read(panel,"ownerWriteTenantStatus");
+    if(!["pending","active","suspended","closed"].includes(status)) throw new Error("حالة الشركة غير معتمدة.");
+    return supabase.rpc("commercial_owner_set_tenant_status",{p_tenant_id:tenantId,p_status:status});
+  },()=>"تم تحديث حالة الشركة. إيقافها أو إغلاقها يسحب التراخيص النشطة وفق قواعد النظام."));
+
+  policyButton.addEventListener("click",()=>run(policyButton,async()=>{
+    const scope=read(panel,"ownerWritePolicyScope"),scopeId=requireUuid(read(panel,"ownerWriteTenantId"),"معرّف النطاق");
+    const capability=read(panel,"ownerWritePolicyCapability"),allowed=read(panel,"ownerWritePolicyAllowed")==="true";
+    if(!/^[a-z][a-z0-9_.]{2,79}$/.test(capability)) throw new Error("مفتاح الصلاحية غير صالح.");
+    return supabase.rpc("commercial_owner_set_access_policy",{p_scope_type:scope,p_scope_id:scopeId,p_capability_key:capability,p_is_allowed:allowed});
+  },()=>"تم حفظ الصلاحية وتسجيل أثر التدقيق."));
+
+  return Object.freeze({connected:true,actions:["commercial_owner_set_product_lifecycle","commercial_owner_create_product_plan","commercial_owner_create_direct_tenant_for_email","commercial_owner_set_tenant_status","commercial_owner_set_access_policy"]});
 }
