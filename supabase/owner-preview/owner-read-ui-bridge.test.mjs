@@ -129,7 +129,10 @@ test("published owner preview references modules included by the Pages packaging
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
   const html = await readFile(resolve(root, "commercial-owner-command-center-preview.html"), "utf8");
   const workflow = await readFile(resolve(root, ".github/workflows/deploy-commercial-support-preview.yml"), "utf8");
-  assert.match(html, /src="\.\/supabase\/owner-preview\/owner-read-ui-bridge\.mjs"/);
+  assert.match(html, /id="ownerProductionLoginForm"/);
+  assert.match(html, /const RPC = Object\.freeze\(/);
+  assert.match(html, /signInWithPassword\(/);
+  assert.doesNotMatch(html, /src="\.\/supabase\/owner-preview\/owner-production-read\.mjs"/);
   assert.match(workflow, /cp commercial-source\/supabase\/owner-preview\/owner-read-adapter\.mjs _site\/preview-commercial\/supabase\/owner-preview\//);
   assert.match(workflow, /cp commercial-source\/supabase\/owner-preview\/owner-read-ui-bridge\.mjs _site\/preview-commercial\/supabase\/owner-preview\//);
 });
