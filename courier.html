@@ -3411,3 +3411,153 @@ if(!workspace.classList.contains('hidden'))show('map');
  }
 }
 </style>
+
+
+<style id="maaref-courier-layout-repair-v1">
+/* MAAREF COURIER LAYOUT REPAIR V1: one normal document flow; no stacked fixed panels */
+body:has(#workspace:not(.hidden)){overflow-x:hidden!important;overflow-y:auto!important;background:#f2f6f3!important}
+body:has(#workspace:not(.hidden))>main.wrap{width:100%!important;max-width:1180px!important;margin:0 auto!important;padding:0 12px 28px!important}
+body:has(#workspace:not(.hidden)) header.top{display:flex!important;position:relative!important;inset:auto!important;z-index:5!important;margin:0 -12px 12px!important;padding:12px 16px!important;border-radius:0 0 16px 16px!important}
+#workspace:not(.hidden){display:block!important;min-width:0!important;padding:0!important}
+#courierOperations.courier-layout{display:flex!important;position:relative!important;inset:auto!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0 0 24px!important;overflow:visible!important}
+#courierOperations>.courier-command{display:block!important;position:relative!important;inset:auto!important;transform:none!important;order:0!important;z-index:1!important;width:100%!important;max-width:none!important;margin:0!important;padding:14px!important;border-radius:17px!important}
+#courierOperations>#courierMapPanel{display:block!important;position:relative!important;inset:auto!important;order:1!important;z-index:1!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:10px!important;border:1px solid #dce8e0!important;border-radius:17px!important;background:#fff!important;overflow:visible!important;box-shadow:0 8px 24px #102f2410!important}
+#courierMapPanel:after{display:none!important}
+#courierMapPanel>.courier-map-head{display:flex!important;position:relative!important;inset:auto!important;z-index:2!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;flex-wrap:wrap!important;padding:4px 4px 10px!important;background:transparent!important}
+#courierMapPanel .courier-map-head .actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important;width:auto!important;margin:0!important}
+#courierPrimaryMap{display:block!important;position:relative!important;inset:auto!important;width:100%!important;height:clamp(300px,48vh,500px)!important;min-height:300px!important;max-height:500px!important;border:1px solid #dce8e0!important;border-radius:13px!important;overflow:hidden!important;contain:layout paint!important}
+#courierOperations>#courierMenuToggle{display:none!important}
+#courierOperations>#courierSidebar{display:none!important;position:fixed!important;inset:0  auto 0 0!important;right:0!important;left:auto!important;top:0!important;bottom:0!important;z-index:30002!important;width:min(88vw,340px)!important;max-width:340px!important;min-height:0!important;max-height:100dvh!important;margin:0!important;padding:70px 14px 22px!important;border:0!important;border-radius:0 0 0 16px!important;overflow:auto!important;background:linear-gradient(180deg,#103b68,#092947)!important;box-shadow:-12px 0 38px #071d3380!important}
+#courierOperations>#courierSidebar.open{display:flex!important}
+#courierOperations>.courier-sections{display:grid!important;position:relative!important;inset:auto!important;order:2!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;width:100%!important;min-width:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important}
+#courierOperations .courier-sections>section,
+#courierOperations .courier-sections>details.courier-fold{display:block!important;position:relative!important;inset:auto!important;width:100%!important;max-height:none!important;margin:0!important;overflow:visible!important}
+#courierOperations .courier-sections>section[hidden],
+#courierOperations .courier-sections>details[hidden]{display:block!important}
+#courierOperations #courier-tasks{display:block!important;position:relative!important;inset:auto!important;order:-1!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;z-index:1!important;width:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:13px!important;overflow:visible!important;border-radius:17px!important;background:#fff!important;box-shadow:0 8px 24px #102f2410!important}
+#courierOperations #courier-tasks.map-task-visible{display:block!important;position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;max-height:none!important}
+#courierOperations #tasks{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+#courierOperations #tasks>.task{min-width:0!important}
+#courierOperations .courier-fold{display:block!important;position:relative!important;overflow:hidden!important}
+#courierOperations .courier-fold>section.card{display:block!important}
+#courierOperations #courier-support{display:block!important;position:relative!important;inset:auto!important;max-height:none!important;overflow:visible!important}
+#courierSidebarBackdropRepair{display:none;position:fixed;inset:0;z-index:30001;background:#061b15aa}
+#courierSidebarBackdropRepair.open{display:block}
+#courierLiveConnectionBar{display:none!important}
+#courierThreeViewNav,#courierMobileNav,#courierFreeTaskOverlay,#courierMapFloatingControls,#courierMapActionDock{display:none!important}
+#courierPrimaryMap .leaflet-control-zoom{z-index:500!important}
+#mn-root{position:fixed!important;top:10px!important;right:10px!important;left:auto!important;z-index:10020!important}
+@media(max-width:600px){
+ body:has(#workspace:not(.hidden))>main.wrap{padding:0 9px 22px!important}
+ body:has(#workspace:not(.hidden)) header.top{margin:0 -9px 9px!important;padding:10px 12px!important}
+ #courierOperations.courier-layout{gap:9px!important}
+ #courierOperations>.courier-command{padding:11px!important;border-radius:14px!important}
+ #courierOperations .courier-command-top{align-items:flex-start!important;gap:7px!important}
+ #courierOperations .courier-command-top h2{font-size:17px!important}
+ #courierOperations .courier-command-top p{display:block!important;font-size:11px!important}
+ #courierOperations .courier-command-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin-top:8px!important}
+ #courierOperations .courier-command-grid article{padding:8px!important}
+ #courierOperations .courier-command-grid article strong{font-size:12px!important;white-space:normal!important}
+ #courierOperations .courier-command-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important}
+ #courierOperations .courier-command-actions button{min-height:40px!important;font-size:11px!important}
+ #courierOperations>#courierMapPanel{padding:8px!important}
+ #courierMapPanel>.courier-map-head{align-items:flex-start!important;flex-direction:column!important}
+ #courierMapPanel .courier-map-head .actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important}
+ #courierMapPanel .courier-map-head .actions button{min-width:0!important;padding:8px 5px!important;font-size:11px!important}
+ #courierPrimaryMap{height:42vh!important;min-height:280px!important;max-height:430px!important}
+ #courierOperations>.courier-sections{gap:8px!important}
+ #courierOperations #courier-tasks{padding:10px!important}
+ #courierOperations #tasks>.task{padding:11px!important}
+ #courierOperations .courier-fold>summary{padding:12px!important}
+ #courierOperations .courier-sections>section.card{padding:12px!important}
+ #courierSidebar{padding-top:66px!important}
+}
+</style>
+<script id="maaref-courier-layout-repair-controller-v1">
+(()=>{
+ 'use strict';
+ const workspace=document.getElementById('workspace');
+ const ops=document.getElementById('courierOperations');
+ if(!workspace||!ops||ops.dataset.layoutRepairV1)return;
+ ops.dataset.layoutRepairV1='1';
+ const mapPanel=document.getElementById('courierMapPanel');
+ const sections=ops.querySelector('.courier-sections');
+ const tasks=document.getElementById('courier-tasks');
+ const support=document.getElementById('courier-support');
+ const sidebarOld=document.getElementById('courierSidebar');
+ const toggleOld=document.getElementById('courierMenuToggle');
+ if(!mapPanel||!sections||!sidebarOld||!toggleOld)return;
+
+ // Remove the competing navigation bars and floating map overlays.
+ ['courierThreeViewNav','courierMobileNav','courierFreeTaskOverlay','courierMapFloatingControls','courierMapActionDock'].forEach(id=>document.getElementById(id)?.remove());
+ document.querySelectorAll('#courierOperations .courier-sidebar-backdrop').forEach(el=>el.remove());
+ workspace.classList.remove('courier-secondary-open','courier-view-map','courier-view-orders','courier-view-hybrid');
+
+ // Restore the tasks card to the normal content flow.
+ if(tasks&&tasks.parentElement!==sections)sections.prepend(tasks);
+ tasks?.classList.remove('map-task-visible');
+
+ // Restore support to its accordion instead of placing it over the map.
+ if(support&&support.parentElement!==sections){
+  const fold=[...sections.querySelectorAll('details.courier-fold')].find(d=>(d.querySelector('summary')?.textContent||'').includes('الدعم والمساعدة'));
+  if(fold)fold.appendChild(support);
+  else{const foldNew=document.createElement('details');foldNew.className='courier-fold';foldNew.innerHTML='<summary>💬 الدعم والمساعدة</summary>';foldNew.appendChild(support);sections.appendChild(foldNew);}
+ }
+
+ // Detach old menu listeners/controllers so only one drawer can open or close.
+ const sidebar=sidebarOld.cloneNode(true);
+ sidebarOld.replaceWith(sidebar);
+ const toggle=toggleOld.cloneNode(true);
+ toggle.removeAttribute('style');
+ toggle.setAttribute('aria-expanded','false');
+ const actions=mapPanel.querySelector('.courier-map-head .actions');
+ if(actions){actions.prepend(toggle);}
+ else{const head=mapPanel.querySelector('.courier-map-head');if(head)head.appendChild(toggle);}
+ const backdrop=document.createElement('div');
+ backdrop.id='courierSidebarBackdropRepair';
+ document.body.appendChild(backdrop);
+ const close=()=>{sidebar.classList.remove('open');backdrop.classList.remove('open');toggle.setAttribute('aria-expanded','false');};
+ const open=()=>{sidebar.classList.add('open');backdrop.classList.add('open');toggle.setAttribute('aria-expanded','true');};
+ toggle.addEventListener('click',()=>sidebar.classList.contains('open')?close():open());
+ backdrop.addEventListener('click',close);
+ sidebar.addEventListener('click',e=>{
+  const link=e.target.closest('a[href^="#"]');
+  if(!link)return;
+  const href=link.getAttribute('href');
+  if(href==='#courier-map-home'){e.preventDefault();close();window.scrollTo({top:0,behavior:'smooth'});return;}
+  if(href==='#courier-support'||href==='#courier-tasks'||href==='#courier-status'||href==='#courier-wallet'||href==='#courier-hours'||href==='#courier-shifts'||href==='#courier-leave'||href==='#courier-report'||href==='#courier-demand'||href==='#courier-reliability'||href==='#courier-campaigns'||href==='#courier-membership-code'){
+   const target=document.querySelector(href);
+   const fold=target?.closest('details.courier-fold');
+   if(fold)fold.open=true;
+   close();
+   setTimeout(()=>target?.scrollIntoView({behavior:'smooth',block:'start'}),60);
+  }else if(href==='#temp-bookings'){
+   close();
+  }else{
+   close();
+   setTimeout(()=>document.querySelector(href)?.scrollIntoView({behavior:'smooth',block:'start'}),60);
+  }
+ });
+ document.addEventListener('click',e=>{if(e.target.closest('#courierSidebarBackdropRepair'))close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ document.addEventListener('click',e=>{
+  const link=e.target.closest('a[href^="#"]');
+  if(!link)return;
+  const target=document.getElementById((link.getAttribute('href')||'').slice(1));
+  const fold=target?.closest('details.courier-fold');
+  if(fold)fold.open=true;
+ });
+ // If a legacy view controller moves tasks/support again, put them back into the page flow.
+ const restoreFlow=()=>{
+  if(tasks&&tasks.parentElement!==sections)sections.prepend(tasks);
+  if(support&&support.parentElement!==sections){
+   const fold=[...sections.querySelectorAll('details.courier-fold')].find(d=>(d.querySelector('summary')?.textContent||'').includes('الدعم والمساعدة'));
+   if(fold)fold.appendChild(support);
+  }
+ };
+ new MutationObserver(restoreFlow).observe(ops,{childList:true,subtree:true});
+ restoreFlow();
+ // Keep the drawer closed after login or session restoration.
+ close();
+})();
+</script>
