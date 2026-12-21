@@ -22,10 +22,12 @@ on:
       - "supabase/migrations/20261217280000_commercial_owner_admin_directory.sql"
       - "supabase/migrations/20261217330000_commercial_owner_access_policies.sql"
       - "supabase/migrations/20261218100000_commercial_company_support_desk.sql"
+      - "supabase/migrations/20261221140000_commercial_owner_audit_corrections.sql"
       - "supabase/audits/owner_read_replay.sh"
       - "supabase/tests/owner-read-rpc-runtime.test.mjs"
       - "supabase/tests/owner-audit-coverage-characterization.test.mjs"
       - "supabase/tests/owner-audit-append-only-runtime.test.mjs"
+      - "supabase/tests/owner-audit-corrections-runtime.test.mjs"
       - ".github/workflows/test-owner-read-rpc-runtime.yml"
 
 permissions:
@@ -90,6 +92,9 @@ jobs:
 
       - name: Verify append-only audit and financial ledger guards in local PostgreSQL
         run: node supabase/tests/owner-audit-append-only-runtime.test.mjs
+
+      - name: Verify corrected audit coverage and mutation permissions in local PostgreSQL
+        run: node supabase/tests/owner-audit-corrections-runtime.test.mjs
 
       - name: Stop disposable local Supabase
         if: always()
