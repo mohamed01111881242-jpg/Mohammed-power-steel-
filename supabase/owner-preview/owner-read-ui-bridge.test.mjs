@@ -76,8 +76,8 @@ test("owner UI bridge invokes only the five read RPCs and renders counts", async
   assert.equal(financeRows.length, 6);
   assert.match(financeRows[0].children[0].textContent, /الفواتير/);
   assert.equal(financeRows[0].children[1].textContent, "3");
-  assert.match(financeRows[5].children[0].textContent, /حالة الفواتير: issued/);
-  assert.equal(financeRows[5].children[1].textContent, "2");
+  assert.match(financeRows[4].children[0].textContent, /حالة الفواتير: issued/);
+  assert.equal(financeRows[4].children[1].textContent, "2");
 });
 
 test("module auto-connects from an in-memory isolated runtime and loads all five panels", async () => {
