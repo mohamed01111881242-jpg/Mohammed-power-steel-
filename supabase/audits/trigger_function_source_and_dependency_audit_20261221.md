@@ -1,0 +1,77 @@
+# Trigger-function source and dependency audit — 2026-12-21
+
+## Scope and method
+Read-only inspection of the live Supabase catalog for non-internal triggers attached to courier/delivery tables and the shared marketplace tables `service_requests`, `organizations`, and `memberships`. Retrieved trigger definitions, owning schema/function, function owner, SECURITY DEFINER flag, function settings, trigger enabled state, and raw function ACL. No production DDL, DML, grants, or policy changes were made.
+
+This is a catalog/body-text dependency review, not a full PostgreSQL dependency graph. PL/pgSQL body references are not reliably represented in `pg_depend`; therefore body references were reviewed separately. Dynamic SQL and external scheduler/job invocation remain outside this pass.
+
+## Inventory result
+- 34 distinct trigger functions in the selected scope.
+- All are owned by `postgres`.
+- 32 are SECURITY DEFINER; 2 are SECURITY INVOKER (`private.guard_service_request_status` and `public.set_updated_at`).
+- All SECURITY DEFINER functions observed in this scope have an empty `search_path` setting.
+- All listed triggers were enabled in the live catalog (`tgenabled = O`).
+- Most private helper functions have ACL `{postgres=X/postgres}`; some show default ACL. The exact raw ACL must be preserved per signature in any future recovery artifact; do not infer grants from the function schema alone.
+
+## Trigger functions and source/dependency mapping
+
+### Courier onboarding and attendance
+- `private.claim_courier_registration_code_on_signup()` — trigger on `auth.users`; validates and consumes registration code, creates either company courier or platform courier profile/presence, updates code usage. Source verified in `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql`. Dependencies include `courier_registration_codes`, `organizations`, `memberships`, `delivery_courier_profiles`, `delivery_courier_presence`, `platform_courier_profiles`, `platform_courier_presence`, and auth user metadata.
+- `private.pause_courier_until_start_checkin()` — trigger on `courier_start_assignments`; clears same-day attendance after material assignment changes and pauses the applicable courier presence. Its body depends on `courier_start_attendance`, `delivery_courier_presence`, and `platform_courier_presence`. Exact original source file still needs confirmation.
+- `private.guard_courier_start_attendance_before_availability()` — triggers on company and platform presence; checks assignment, scheduled start time, and attendance before availability can be enabled. Depends on `courier_start_assignments`, `courier_start_attendance`, and `private.courier_shift_start_time(...)`. Exact source migration not yet confirmed.
+- `private.seed_platform_courier_hours()` — trigger on `platform_courier_profiles`; creates seven default operating-hour rows in `platform_courier_operating_hours`. Exact source migration not yet confirmed.
+- `private.seed_delivery_courier_operating_hours()` — triggers on membership insert/update; creates company courier hours in `courier_operating_hours`, gated by a delivery-company organization. Exact source migration not yet confirmed.
+- `private.seed_delivery_company_operating_hours()` — trigger on organizations; creates default organization hours for delivery companies. Exact source migration not yet confirmed.
+- `private.disable_free_courier_when_joining_company()` — membership trigger enforcing separation between free/platform courier and company courier modes. Exact source migration not yet confirmed.
+
+### Courier zones, monitoring, and administration
+- `private.audit_courier_admin_table_change()` — 10 triggers across courier zone groups/members/zones, shift/start assignments, company courier profiles, and platform courier profile/leave/payout/wallet tables. Writes sanitized before/after snapshots to `platform_admin_audit_log`; excludes phone, vehicle plate, email, location coordinates, and display name from snapshots. Exact source migration not yet confirmed.
+- `private.capture_courier_geo_monitoring()` — 2 triggers on company and platform presence. Resolves stale/zone-exit events and creates/updates `courier_monitoring_events`; reads zone groups, memberships, zones, and calls `private.courier_point_in_polygon(...)`. Source file for the complete function/trigger pair remains unconfirmed.
+- `private.enforce_courier_operating_zone_assignment()` — 2 triggers on company/platform assignments; checks courier zone group membership, route pickup coordinates, and polygon inclusion. Depends on `courier_zone_group_members`, `courier_zone_groups`, `courier_operating_zones`, `delivery_route_details`, and `private.point_in_courier_polygon(...)`. Related zone-management DDL is verified in `20261206003428_courier_multi_zone_group_management.sql`; the complete trigger/function source is not yet verified.
+- `public.capture_admin_courier_location_history()` — 2 triggers on company/platform presence; writes coordinates to `admin_courier_location_history`. Exact source migration not yet confirmed.
+- `private.enforce_delivery_schedule_eligibility()` — trigger on company courier assignments; checks scheduled/eligible delivery windows. Exact source migration not yet confirmed.
+
+### Dispatch, delivery, handoff, and finance
+- `private.award_completed_courier_campaigns()` — trigger on company courier assignment delivered status; reads incentive campaigns and assignments, writes incentive awards and company courier wallet entries. Exact source migration not yet confirmed.
+- `private.snapshot_delivery_fee_settlement()` — trigger on company assignment delivered status; reads request/offers and compensation contracts, writes fee settlements and courier wallet ledger entries. Exact source migration not yet confirmed.
+- `private.create_delivery_finance_ledger_entries()` — trigger on delivery fee settlements; writes delivery finance ledger entries. Exact source migration not yet confirmed.
+- `private.enforce_handoff_proof_customer_geofence()` — trigger on `delivery_handoff_proofs`; validates customer handoff geofence. Source table/function origin remains unresolved.
+- `private.notify_maaref_courier_assignment()` — 2 triggers on company assignment insert/update; notification dispatch side effects. Exact source migration not yet confirmed.
+- `private.audit_platform_finance_change()` — trigger on `delivery_finance_ledger`; writes finance change audit entries to `platform_admin_audit_log`. Exact source migration not yet confirmed.
+- `private.audit_delivery_route_timeline()` — trigger on `delivery_route_details`; writes `service_request_timeline`. Exact source migration not yet confirmed.
+- `private.sync_delivery_request_city_from_route()` — trigger on `delivery_route_details`; fills request city when empty. Exact source migration not yet confirmed.
+- `public.enqueue_restaurant_delivery_companies_for_route()` — trigger on `delivery_route_details`; discovers eligible delivery companies and writes `restaurant_external_delivery_dispatch`. Exact source migration not yet confirmed.
+- `public.invalidate_delivery_route_quotes_on_route_change()` — trigger on route details; blocks route edits after offers and deletes stale route quotes. Exact source migration not yet confirmed.
+- `private.audit_restaurant_delivery_dispatch_timeline()` — trigger on `restaurant_external_delivery_dispatch`; writes timeline events. Exact source migration not yet confirmed.
+- `public.enqueue_restaurant_external_delivery_partners()` — trigger on `service_requests`; queues restaurant delivery partners for delivery requests. Exact source migration not yet confirmed.
+- `private.create_delivery_request_for_food_order()` — trigger on `service_requests`; current live function body is a no-op returning NEW. Do not assume it creates the delivery request; inspect the active food-order dispatch path separately.
+- `private.enforce_courier_operating_zone_assignment()` also gates platform assignments, as described above.
+- The platform dispatch function `public.dispatch_next_platform_courier(uuid)` is not a trigger function, but its zone-selection dependency was inspected in `20261206004138_platform_dispatch_respects_courier_operating_zones.sql`. That migration uses platform delivery assignment/attempt/event tables whose original creation source remains a separate blocker.
+
+### Shared marketplace / subscription triggers in selected scope
+- `private.assign_first_month_full_trial()` — organization insert trigger; depends on `subscription_plans` and `subscriptions`. Source is the first-month full-trial migration family; exact filename must be confirmed during a targeted source scan.
+- `private.enforce_subscription_limits()` — membership and service-request triggers; depends on subscription entitlements/limits. Exact source migration not yet confirmed.
+- `private.award_provider_points_on_completed_request()` — service request completion trigger; depends on provider reward config, offers, and reward points ledger. Exact source migration not yet confirmed.
+- `private.notify_maaref_matching_providers()` and `private.notify_maaref_targeted_restaurant_food_order()` — service-request triggers; notification/matching side effects. Exact source migrations not yet confirmed.
+- `public.capture_service_request_timeline()` — service-request trigger; writes request creation/status changes to `service_request_timeline`. Exact source migration not yet confirmed.
+- `private.guard_service_request_status()` — SECURITY INVOKER trigger on service requests; status transition guard. Exact source migration not yet confirmed.
+- `public.assign_membership_code()` — membership insert trigger; uses `extensions.gen_random_bytes` and memberships. Exact source migration not yet confirmed.
+- `public.set_updated_at()` — timestamp triggers on organizations and service requests; baseline helper in `supabase/schema.sql` or later replacement should be checked against current live body.
+
+## Source files verified in this pass
+1. `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql` contains the courier registration-code claim trigger and its supporting registration/start-point schema and RPCs.
+2. `20261206003428_courier_multi_zone_group_management.sql` contains zone-group and operating-zone management DDL/RPCs.
+3. `20261206004138_platform_dispatch_respects_courier_operating_zones.sql` contains the platform dispatch function's zone-aware candidate selection; it does not establish the missing foundational DDL for platform delivery assignments/attempts/events.
+4. `20261206023000_courier_delivery_ratings.sql` was inspected as a nearby migration but does not establish the trigger-function origins listed above.
+
+GitHub code-search API returned zero matches for selected exact function identifiers; this is not treated as proof that source does not exist. The previous recursive scan across 41 repository branches did not locate the missing platform-courier foundation migration files.
+
+## Recovery blockers and required next checks
+- Confirm exact source migrations for the remaining trigger functions by scanning candidate migration contents, not filenames alone.
+- Resolve the source DDL for `courier_monitoring_events`, `delivery_handoff_proofs`, and `admin_courier_location_history`.
+- Obtain authoritative original source for the 10 platform courier/platform delivery foundation tables. Current catalog snapshots are current-state evidence, not migration history.
+- Build transitive closure for referenced relations, helper functions, extensions, trigger order, ACLs, and all policies before generating any replayable recovery migration.
+- Preserve trigger timing/events, enabled state, function owner, SECURITY DEFINER/INVOKER, `search_path`, ACLs, and ordering exactly. Do not copy live function bodies into a new migration until source history and dependency closure are reconciled.
+
+## Safety boundary
+This report is read-only evidence. No production changes, no migration replay, no Supabase paid branch, no main-branch merge, and no manual GitHub Actions run were performed. The local replay preflight remains blocked; this report does not change that status.
