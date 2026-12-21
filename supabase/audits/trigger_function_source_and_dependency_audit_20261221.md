@@ -192,3 +192,18 @@ Additional source-recovery checks were performed after the expanded migration sc
 This provides further evidence that the checked repository history does not contain the authoritative platform-courier foundation migration source in the inspected refs. It still does not prove the source is absent from every historical commit, private repository, external artifact, or database backup. The production migration-ledger versions previously identified remain candidates for recovery, but their original SQL bodies have not been recovered.
 
 Decision unchanged: do not synthesize migrations from current production snapshots and do not replay. No production mutation, no `main` update, and no manual workflow dispatch occurred.
+
+
+## Fourth follow-up: alternate branch and repository-history check — 2026-12-21
+
+The repository branch list currently returns 43 branches. In addition to the development branch, recursive SQL-path inventories were checked on the following branch tips: `main`, `integration/maaref-release`, `release/maaref-launch-2026-12-19`, `qa/maaref-release-validation`, `architecture/courier-admin-organization`, and `feature/maaref-admin-workspaces`. Their trees were complete (`truncated=false`). These branch tips contain later courier hardening migrations, but none exposed the seven missing 2026-12-03 foundational migration filenames or a replacement source path for the 12 unresolved table definitions.
+
+A path-history query for each of the seven exact missing migration filenames returned no commits in this repository. GitHub PR search surfaced PR #21 ("Improve courier background performance"); its only changed file is `courier.html`, and its description explicitly states no database schema changes. It is not a source for the missing database baseline.
+
+The linked GitHub installation search returned only this repository for the Maaref/project search terms; no second connected repository was available to inspect. This is an access-scope result, not proof that no external/private repository or backup exists.
+
+Updated recovery conclusion:
+- The missing 2026-12-03 foundation files are not recoverable from the inspected branch tips or their exact-path commit history in this repository.
+- No substitute DDL should be inferred from current production snapshots.
+- The next safe recovery source must be an authoritative external artifact (for example, the original migration archive, a database backup containing migration source files, or the original repository/branch if access is granted).
+- No schema, data, production configuration, or branch other than `feature/maaref-commercial-platform` was modified. No migration replay or manual workflow dispatch occurred.
