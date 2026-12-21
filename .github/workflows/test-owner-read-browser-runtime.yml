@@ -7,6 +7,8 @@ on:
     paths:
       - "supabase/owner-preview/**"
       - "supabase/tests/owner-read-browser-*"
+      - "supabase/tests/owner-preview-browser-entry.mjs"
+      - "commercial-owner-command-center-preview.html"
       - "supabase/audits/owner_read_replay.sh"
       - "supabase/schema.sql"
       - "supabase/subscriptions.sql"
