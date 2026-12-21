@@ -30,7 +30,7 @@ jobs:
           node-version: 22
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       - name: Install browser test dependencies
         run: |
           npm install --no-save playwright
@@ -61,4 +61,9 @@ jobs:
         run: node supabase/tests/owner-read-browser-runtime.test.mjs
       - name: Stop disposable local Supabase
         if: always()
-        run: supabase stop --no-backup
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          else
+            echo "Supabase CLI was not installed; no local stack was started."
+          fi
