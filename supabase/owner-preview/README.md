@@ -43,3 +43,16 @@ The `supabase` value must be a Supabase JS client already authenticated as the s
 ## Explicit limitations
 
 A successful CI local-runtime test is not the same as a browser test. Until a separate isolated hosted test project and synthetic browser session exist, the preview remains disconnected. No live production connectivity, writes, licensing actions, invoicing, collections, or support mutations are enabled by this bridge.
+
+
+## Isolated owner write workbench
+
+`owner-write-ui-bridge.mjs` adds a deliberately limited owner write workbench to the actual owner command-center page only when all of these are true:
+
+- The runtime explicitly sets `isIsolatedTestRuntime: true`.
+- The Supabase URL is exactly local HTTP on `localhost:54321` or `127.0.0.1:54321`.
+- An authenticated Supabase client is injected.
+
+The workbench currently exposes only two allowlisted operations for browser integration testing: product lifecycle updates and product-plan creation. It calls guarded owner RPCs only; it does not write tables directly, persist secrets, or use a service-role key. A non-owner identity must be rejected by the database and must leave product and plan state unchanged.
+
+This is an isolated test workbench, not production CRUD approval. The regular public preview remains offline/local-demo unless a separately approved isolated backend is configured. No production URL or credentials are supported by this bridge.
