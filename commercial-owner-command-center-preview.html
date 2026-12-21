@@ -899,7 +899,7 @@ $('techAssistantCopy').addEventListener('click',async()=>{
   else{const box=document.createElement('textarea');box.value=payload;box.setAttribute('readonly','');box.style.position='fixed';box.style.opacity='0';document.body.appendChild(box);box.select();const ok=document.execCommand('copy');box.remove();if(!ok)throw new Error('copy failed');toast('تم نسخ البلاغ كاملًا مع سجل الرسائل')}
  }catch{toast('تعذر النسخ التلقائي؛ جرّب فتح الصفحة في المتصفح أو انسخ بيانات البلاغ يدويًا')}
 });
-$('techTicketExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(techRead(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-technical-support-local.json';a.click();URL.revokeObjectURL(url)});
+$('techTicketExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(techRead(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-technical-support-local.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)});
 techRender();
 
 render();
