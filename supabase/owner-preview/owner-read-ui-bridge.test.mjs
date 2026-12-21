@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+class FakeElement {
+  constructor() { this.dataset = {}; this.children = []; this.handlers = {}; this.disabled = true; this.textContent = ""; }
+  addEventListener(name, fn) { this.handlers[name] = fn; }
+  replaceChildren() { this.children = []; }
+  append(...nodes) { this.children.push(...nodes); }
+}
+
+function installDom() {
+  const nodes = new Map();
+  for (const key of ["dashboard", "directory", "accessTargets", "finance", "support"]) {
+    nodes.set(`ownerLiveLoad-${key}`, new FakeElement());
+    nodes.set(`ownerLiveResult-${key}`, new FakeElement());
+  }
+  nodes.set("ownerLiveStatus", new FakeElement());
+  globalThis.document = { getElementById: (id) => nodes.get(id) || null, createElement: () => new FakeElement() };
+  globalThis.window = {};
+  return nodes;
+}
+
+test("owner UI bridge invokes only the five read RPCs and renders counts", async () => {
+  const nodes = installDom();
+  const { connectOwnerReadUi } = await import("./owner-read-ui-bridge.mjs?test=1");
+  const calls = [];
+  const fixtures = {
+    commercial_owner_dashboard: { resellers: [{ id: "r1" }], products: [{ id: "p1" }, { id: "p2" }] },
+    commercial_owner_admin_directory: { direct_companies: [{ id: "d1" }], reseller_companies: [], resellers: [{ id: "r1" }], products: [] },
+    commercial_owner_access_targets: { resellers: [], tenants: [{ id: "t1" }], policies: [{ id: "a" }, { id: "b" }] },
+    commercial_owner_financial_dashboard: { invoices: [{ id: "i1" }], collection_reports: [], settlements: [], ledger: [] },
+    commercial_owner_support_dashboard: { staff: [], cases: [{ id: "c1" }], metrics: { open_cases: 1, critical_cases: 0, overdue_cases: 0 } },
+  };
+  const supabase = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: "synthetic-owner" } } }, error: null }) },
+    rpc: async (name) => { calls.push(name); return { data: fixtures[name], error: null }; },
+  };
+  const result = connectOwnerReadUi({ supabase, supabaseUrl: "http://127.0.0.1:54321" });
+  assert.equal(result.panels.length, 5);
+  assert.equal(nodes.get("ownerLiveLoad-dashboard").disabled, false);
+  await nodes.get("ownerLiveLoad-dashboard").handlers.click();
+  const output = nodes.get("ownerLiveResult-dashboard");
+  assert.equal(output.dataset.loaded, "true");
+  assert.equal(output.children.length, 2);
+  assert.equal(output.children[0].children[0].textContent, "الموزعون");
+  assert.equal(output.children[0].children[1].textContent, "1");
+  assert.deepEqual(calls, ["commercial_owner_dashboard"]);
+  assert.equal(nodes.get("ownerLiveStatus").dataset.state, "success");
+});
+
+test("owner UI bridge refuses a production endpoint before any RPC", async () => {
+  const nodes = installDom();
+  const { connectOwnerReadUi } = await import("./owner-read-ui-bridge.mjs?test=2");
+  const supabase = {
+    auth: { getSession: async () => ({ data: { session: { user: { id: "synthetic-owner" } } }, error: null }) },
+    rpc: async () => { throw new Error("must not be called"); },
+  };
+  assert.throws(() => connectOwnerReadUi({ supabase, supabaseUrl: "https://llkxjglbxxsrhagjfhqx.supabase.co" }), /isolated|local/i);
+  assert.equal(nodes.get("ownerLiveLoad-dashboard").disabled, true);
+});
