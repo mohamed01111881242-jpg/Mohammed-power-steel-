@@ -36,6 +36,26 @@
  </div>
  <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>الشركة</th><th>العلاقة</th><th>النشاط</th><th>المنطقة</th><th>الموزع</th><th>العمولة</th><th>الفروع</th><th>المراجعة</th><th>إجراء</th></tr></thead><tbody id="cwRows"></tbody></table></div>
  <div class="muted" id="cwResultCount" style="font-size:11px;margin-top:8px"></div>
+</div>
+<div id="cwDetailModal" style="display:none;position:fixed;inset:0;z-index:9999;background:#0009;overflow:auto;padding:18px">
+ <div class="panel" style="max-width:900px;margin:4vh auto;background:var(--panel,#fff);padding:18px">
+  <div class="head"><div><h2 id="cwDetailTitle">ملف الشركة</h2><p id="cwDetailSubtitle">تفاصيل محلية تجريبية</p></div><button class="btn alt" id="cwDetailClose">إغلاق</button></div>
+  <div class="stats" style="margin:10px 0"><div class="card"><small>نوع العلاقة</small><b id="cwDetailType">—</b></div><div class="card"><small>حالة المراجعة</small><b id="cwDetailStatus">—</b></div><div class="card"><small>العمولة</small><b id="cwDetailCommission">—</b></div></div>
+  <div class="notice">سياسة الصلاحيات المعروضة هنا وصفية فقط: الشركة المباشرة تُدار مباشرة من المالك، وشركة الموزع تظل تابعة للموزع مع حدود على إدارة الترخيص والتحصيل. لا يتم إنشاء صلاحيات فعلية أو عقود ملزمة.</div>
+  <div class="formgrid" style="margin-top:12px">
+   <label class="field">مرجع العقد / الاتفاق<input id="cwDetailContract" placeholder="رقم داخلي أو مسودة"></label>
+   <label class="field">تاريخ بداية الاتفاق<input id="cwDetailStart" type="date"></label>
+   <label class="field">تاريخ نهاية الاتفاق<input id="cwDetailEnd" type="date"></label>
+   <label class="field">نموذج الإدارة<select id="cwDetailAdmin"><option value="owner">إدارة مباشرة بواسطة المالك</option><option value="reseller">إدارة تشغيلية بواسطة الموزع</option></select></label>
+   <label class="field">المنتجات والأنظمة المفعلة<textarea id="cwDetailProducts" rows="3" placeholder="نظام المطاعم، مرسال، الملاعب..."></textarea></label>
+   <label class="field">الفروع ومناطق الخدمة<textarea id="cwDetailBranches" rows="3" placeholder="اسم الفرع — المنطقة — مسؤول الفرع"></textarea></label>
+   <label class="field">فريق العمل والأدوار<textarea id="cwDetailTeam" rows="3" placeholder="مدير الشركة، مشرف، دعم، محاسب..."></textarea></label>
+   <label class="field">ملاحظات العقد والتشغيل<textarea id="cwDetailNotes" rows="3" placeholder="بنود للمراجعة، حدود الخدمة، ملاحظات..."></textarea></label>
+  </div>
+  <div class="panel" style="margin-top:12px"><h3>حدود الصلاحيات المقترحة</h3><div id="cwPermissionSummary" class="muted"></div></div>
+  <div class="actions"><button class="btn" id="cwDetailSave">حفظ ملف الشركة محليًا</button><button class="btn alt" id="cwDetailExport">تصدير ملف الشركة</button></div>
+  <div class="muted" style="font-size:11px;margin-top:8px">الحفظ محلي على هذا المتصفح فقط. لا يوجد ربط بقاعدة بيانات أو توقيع عقد أو منح صلاحيات حقيقية.</div>
+ </div>
 </div></section>
 <section class="page" id="page-products"><div class="panel"><div class="head"><div><h2>المنتجات والتراخيص والباقات</h2><p>إدارة كتالوج الأنظمة والخطط وحدود كل شركة والميزات المضافة.</p></div></div><div class="tiles"><div class="tile"><b>كتالوج الأنظمة</b><small>مرسال، الرياضة، المطاعم، الطبي، الحجوزات، المنيو وغيرها.</small><button class="btn" data-action="إضافة منتج للكتالوج" data-group="المنتجات">إعداد منتج</button></div><div class="tile"><b>إصدار أو تجديد ترخيص</b><small>مدة الترخيص وحدود الفروع والمستخدمين والطلبات.</small><button class="btn" data-action="مراجعة إصدار أو تجديد ترخيص" data-group="التراخيص">إعداد ترخيص</button></div><div class="tile"><b>تعليق أو إلغاء ترخيص</b><small>قرار حساس يتطلب سببًا ومراجعة واعتمادًا منفصلًا.</small><button class="btn warn" data-action="مراجعة تعليق أو إلغاء ترخيص" data-group="التراخيص">إعداد قرار حساس</button></div><div class="tile"><b>الباقات والاشتراكات</b><small>السعر والدورة التجريبية والإضافات والحدود.</small><button class="btn" data-action="إنشاء أو تعديل باقة" data-group="المنتجات">إعداد باقة</button></div><div class="tile"><b>إضافات الشركات</b><small>ميزات اختيارية لكل منتج وخطة.</small><button class="btn" data-action="تفعيل إضافة لشركة" data-group="المنتجات">إعداد إضافة</button></div><div class="tile"><b>مراجعة جاهزية المنتج</b><small>فحص الواجهة والاختبارات والربط قبل الإعلان التجاري.</small><button class="btn" data-action="مراجعة جاهزية منتج" data-group="الاختبارات">إعداد مراجعة</button></div></div></div><div class="panel"><div class="head"><div><h2>مصفوفة مراجعة التراخيص والباقات</h2><p>فصل بين قرار الترخيص وتهيئة المنتج ومراجعة حدود الاستخدام.</p></div></div><div class="table-wrap"><table><thead><tr><th>نوع القرار</th><th>ما يجب مراجعته</th><th>مستوى الحساسية</th><th>إعداد المسودة</th></tr></thead><tbody><tr><td>إصدار ترخيص</td><td>الشركة، المنتج، المدة، عدد الفروع والمستخدمين</td><td>مرتفع</td><td><button class="btn" data-action="مراجعة إصدار ترخيص جديد" data-group="التراخيص">إعداد</button></td></tr><tr><td>تجديد ترخيص</td><td>الانتهاء، المستحقات، شروط التجديد وحدود الاستخدام</td><td>مرتفع</td><td><button class="btn" data-action="مراجعة تجديد ترخيص" data-group="التراخيص">إعداد</button></td></tr><tr><td>تعليق أو إلغاء</td><td>السبب، الأدلة، أثر الإيقاف، إخطار الشركة وخطة الاستعادة</td><td>حساس جدًا</td><td><button class="btn warn" data-action="مراجعة قرار تعليق أو إلغاء ترخيص" data-group="التراخيص">إعداد قرار</button></td></tr><tr><td>تعديل باقة أو ميزة</td><td>السعر، فترة التجربة، الإضافات، حدود الطلبات والدعم</td><td>مرتفع</td><td><button class="btn alt" data-action="مراجعة تعديل باقة أو ميزة" data-group="المنتجات">إعداد</button></td></tr><tr><td>جاهزية منتج</td><td>اختبار الواجهة، الأمان، الصلاحيات، البيانات والتنبيهات</td><td>مراجعة إطلاق</td><td><button class="btn alt" data-action="مراجعة جاهزية منتج للتشغيل" data-group="المنتجات">إعداد</button></td></tr></tbody></table></div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>كتالوج الأنظمة والميزات</b><small>تعريف الأنظمة والوحدات والميزات المشمولة والإضافات الاختيارية.</small><button class="btn" data-go="products-detail-1">فتح الصفحة</button></div><div class="tile"><b>خطط الأسعار والتراخيص</b><small>مراجعة الباقات والحدود وفترات التجربة والتجديد والتعليق المقترح.</small><button class="btn" data-go="products-detail-2">فتح الصفحة</button></div></div></div></section>
 <section class="page" id="page-operations">
@@ -555,7 +575,7 @@ function cwRender(){
  cwEl('cwDirect').textContent=direct;cwEl('cwReseller').textContent=reseller;cwEl('cwPending').textContent=pending;cwEl('cwReviewed').textContent=all.length-pending;
  const q=cwText(cwEl('cwSearch').value).toLocaleLowerCase('ar'),region=cwText(cwEl('cwFilterRegion').value).toLocaleLowerCase('ar'),type=cwEl('cwFilterType').value,status=cwEl('cwFilterStatus').value;
  const rows=all.filter(x=>(type==='all'||x.type===type)&&(status==='all'||x.status===status)&&(!region||String(x.region).toLocaleLowerCase('ar').includes(region))&&(!q||[x.name,x.product,x.region,x.parent].join(' ').toLocaleLowerCase('ar').includes(q)));
- cwEl('cwRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.name)+'</b>'+(x.sample?' <span class="pill warn">بيانات عرض</span>':'')+'</td><td>'+ (x.type==='direct'?'مباشرة':'عبر موزع')+'</td><td>'+esc(x.product||'—')+'</td><td>'+esc(x.region||'—')+'</td><td>'+esc(x.parent||'—')+'</td><td>'+esc(x.commission??0)+'%</td><td>'+esc(x.branches??0)+'</td><td>'+(x.status==='reviewed'?'<span class="pill">مكتمل التدقيق</span>':'<span class="pill warn">قيد المراجعة</span>')+'</td><td><button class="btn alt" data-cw-review="'+esc(x.id)+'">'+(x.status==='reviewed'?'إعادة للمراجعة':'استكمال التدقيق')+'</button> <button class="btn warn" data-cw-delete="'+esc(x.id)+'">حذف</button></td></tr>').join('')||'<tr><td colspan="9" class="empty">لا توجد شركات مطابقة للفلاتر.</td></tr>';
+ cwEl('cwRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.name)+'</b>'+(x.sample?' <span class="pill warn">بيانات عرض</span>':'')+'</td><td>'+ (x.type==='direct'?'مباشرة':'عبر موزع')+'</td><td>'+esc(x.product||'—')+'</td><td>'+esc(x.region||'—')+'</td><td>'+esc(x.parent||'—')+'</td><td>'+esc(x.commission??0)+'%</td><td>'+esc(x.branches??0)+'</td><td>'+(x.status==='reviewed'?'<span class="pill">مكتمل التدقيق</span>':'<span class="pill warn">قيد المراجعة</span>')+'</td><td><button class="btn" data-cw-detail="'+esc(x.id)+'">ملف الشركة</button> <button class="btn alt" data-cw-review="'+esc(x.id)+'">'+(x.status==='reviewed'?'إعادة للمراجعة':'استكمال التدقيق')+'</button> <button class="btn warn" data-cw-delete="'+esc(x.id)+'">حذف</button></td></tr>').join('')||'<tr><td colspan="9" class="empty">لا توجد شركات مطابقة للفلاتر.</td></tr>';
  cwEl('cwResultCount').textContent='عرض '+rows.length+' من '+all.length+' سجل محلي.';
 }
 cwEl('cwAdd').addEventListener('click',()=>{
@@ -568,7 +588,34 @@ cwEl('cwAdd').addEventListener('click',()=>{
 });
 ['cwSearch','cwFilterRegion'].forEach(id=>cwEl(id).addEventListener('input',cwRender));
 ['cwFilterType','cwFilterStatus'].forEach(id=>cwEl(id).addEventListener('change',cwRender));
+
+let cwActiveDetailId=null;
+const cwDetailFields=['Contract','Start','End','Admin','Products','Branches','Team','Notes'];
+function cwOpenDetail(id){
+ const x=cwRead().find(v=>v.id===id);if(!x)return;cwActiveDetailId=id;
+ cwEl('cwDetailTitle').textContent=x.name;cwEl('cwDetailSubtitle').textContent=(x.type==='direct'?'شركة مباشرة':'شركة تابعة لموزع')+' — '+(x.region||'منطقة غير محددة');
+ cwEl('cwDetailType').textContent=x.type==='direct'?'مباشرة':'عبر موزع';cwEl('cwDetailStatus').textContent=x.status==='reviewed'?'مكتمل التدقيق':'قيد المراجعة';cwEl('cwDetailCommission').textContent=(x.commission??0)+'%';
+ const d=x.details||{};
+ cwDetailFields.forEach(k=>{const el=cwEl('cwDetail'+k);el.value=d[k.toLowerCase()]||''});
+ cwEl('cwDetailAdmin').value=d.admin||(x.type==='direct'?'owner':'reseller');
+ cwEl('cwPermissionSummary').textContent=x.type==='direct'?'الشركة المباشرة: يمكن اقتراح إدارة الفروع والموظفين والمنتجات داخل نطاق الشركة. تظل إدارة الترخيص والتسعير والتحصيل والملكية للمالك.':'شركة الموزع: الموزع يدير التشغيل والفروع التابعة له فقط. لا يملك إنشاء موزعين آخرين أو تغيير الترخيص أو العمولة الأساسية أو التحصيل المركزي أو الاطلاع على شركات غير تابعة له.';
+ cwEl('cwDetailModal').style.display='block';
+}
+function cwCloseDetail(){cwEl('cwDetailModal').style.display='none';cwActiveDetailId=null}
+cwEl('cwDetailClose').addEventListener('click',cwCloseDetail);
+cwEl('cwDetailModal').addEventListener('click',e=>{if(e.target.id==='cwDetailModal')cwCloseDetail()});
+cwEl('cwDetailSave').addEventListener('click',()=>{
+ if(!cwActiveDetailId)return;const all=cwRead(),x=all.find(v=>v.id===cwActiveDetailId);if(!x)return;
+ x.details={contract:cwText(cwEl('cwDetailContract').value),start:cwEl('cwDetailStart').value,end:cwEl('cwDetailEnd').value,admin:cwEl('cwDetailAdmin').value,products:cwText(cwEl('cwDetailProducts').value),branches:cwText(cwEl('cwDetailBranches').value),team:cwText(cwEl('cwDetailTeam').value),notes:cwText(cwEl('cwDetailNotes').value)};
+ if(x.details.start&&x.details.end&&x.details.end<x.details.start){toast('تاريخ نهاية الاتفاق يسبق تاريخ البداية');return}
+ cwWrite(all);toast('تم حفظ ملف الشركة محليًا فقط');
+});
+cwEl('cwDetailExport').addEventListener('click',()=>{
+ if(!cwActiveDetailId)return;const x=cwRead().find(v=>v.id===cwActiveDetailId);if(!x)return;
+ const blob=new Blob([JSON.stringify(x,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-company-'+x.id+'.json';a.click();URL.revokeObjectURL(url);toast('تم تجهيز ملف الشركة');
+});
 cwEl('cwRows').addEventListener('click',e=>{
+ const detail=e.target.closest('[data-cw-detail]');if(detail){cwOpenDetail(detail.dataset.cwDetail);return}
  const review=e.target.closest('[data-cw-review]'),del=e.target.closest('[data-cw-delete]');if(!review&&!del)return;
  const all=cwRead(),id=(review||del).dataset[review?'cwReview':'cwDelete'],item=all.find(x=>x.id===id);if(!item)return;
  if(review){item.status=item.status==='reviewed'?'pending':'reviewed';item.reviewedAt=item.status==='reviewed'?new Date().toISOString():null;cwWrite(all);cwRender();toast('تم تحديث حالة التدقيق محليًا فقط — ليس اعتمادًا تشغيليًا')}
