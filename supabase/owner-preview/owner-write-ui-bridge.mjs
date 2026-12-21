@@ -71,7 +71,7 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
   panel.append(status);page.append(panel);
 
   async function run(button,work,success){
-    button.disabled=true;statusLine(panel,"جارٍ تنفيذ العملية في قاعدة الاختبار...","loading");
+    button.disabled=true;panel.dataset.lastMutation="pending";panel.dataset.lastErrorCode="";delete panel.dataset.lastResult;statusLine(panel,"جارٍ تنفيذ العملية في قاعدة الاختبار...","loading");
     try{
       const session=await supabase.auth.getSession();
       if(session?.error||!session?.data?.session?.user?.id) throw new Error("يلزم تسجيل الدخول بحساب المالك الاختباري.");
