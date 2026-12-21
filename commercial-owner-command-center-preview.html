@@ -474,7 +474,46 @@
  <tr><td>الصلاحيات</td><td>أقل صلاحية لازمة ونطاق شركة/فرع محدد</td><td>مسؤول الأمان</td><td><button class="btn alt" data-action="مراجعة صلاحيات — الفواتير والمستحقات" data-group="الأمان">مراجعة</button></td></tr>
  <tr><td>الاستثناءات والمخاطر</td><td>تحديد حالات التعطل والتصعيد وخطة المعالجة</td><td>مشرف التشغيل</td><td><button class="btn warn" data-action="مراجعة مخاطر — الفواتير والمستحقات" data-group="الفواتير والمستحقات">تصعيد للمراجعة</button></td></tr>
  <tr><td>سجل القرار</td><td>سبب القرار والمسؤول والتاريخ والأثر المتوقع</td><td>الإدارة</td><td><button class="btn" data-action="توثيق قرار — الفواتير والمستحقات" data-group="التدقيق">توثيق</button></td></tr>
- </tbody></table></div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>إعداد ومراجعة الفواتير</b><small>مراجعة بنود الفاتورة والفترة والضريبة والجهة المستفيدة.</small><button class="btn" data-go="invoices-detail-1">فتح الصفحة</button></div><div class="tile"><b>الاستحقاقات والمتأخرات</b><small>متابعة مواعيد الاستحقاق والمتأخرات والتنبيهات وخطط التسوية.</small><button class="btn" data-go="invoices-detail-2">فتح الصفحة</button></div></div></div></section><section class="page" id="page-payouts"><div class="banner"><h1>المدفوعات والتسويات</h1><p>مطابقة المدفوعات والتسويات والمبالغ المستحقة للموردين والمندوبين.</p><span class="pill warn">صفحة إدارية تجريبية · لا توجد بيانات حية</span></div>
+ </tbody></table></div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>إعداد ومراجعة الفواتير</b><small>مراجعة بنود الفاتورة والفترة والضريبة والجهة المستفيدة.</small><button class="btn" data-go="invoices-detail-1">فتح الصفحة</button></div><div class="tile"><b>الاستحقاقات والمتأخرات</b><small>متابعة مواعيد الاستحقاق والمتأخرات والتنبيهات وخطط التسوية.</small><button class="btn" data-go="invoices-detail-2">فتح الصفحة</button></div></div></div>
+<div class="panel" id="financeWorkspace">
+ <div class="head"><div><h2>دفتر الحسابات المالي للشركات والموزعين</h2><p>فواتير ومستحقات وعمولات وتسويات في سجل موحد مرتبط بسجل الشركات.</p></div><span class="pill warn">سجل تجريبي محلي</span></div>
+ <div class="stats" style="margin-bottom:12px">
+  <div class="card"><small>إجمالي السجلات</small><b id="fnTotal">0</b><small>فواتير ومستحقات ودفعات</small></div>
+  <div class="card"><small>مبالغ قيد التحصيل</small><b id="fnReceivable">0</b><small>جنيه — تجريبي</small></div>
+  <div class="card"><small>مستحقات قيد الصرف</small><b id="fnPayable">0</b><small>جنيه — تجريبي</small></div>
+  <div class="card"><small>مسجل كسداد / تسوية</small><b id="fnSettled">0</b><small>ليس إثباتًا بنكيًا</small></div>
+ </div>
+ <div class="notice">هذه الوحدة لا تصدر فاتورة ضريبية ولا تخصم عمولة ولا تحوّل أموالًا ولا تتصل ببنك أو بوابة دفع. تغيير حالة السجل يعني توثيقًا تجريبيًا داخل هذا المتصفح فقط.</div>
+ <div class="head" style="margin-top:14px"><div><h2>إضافة حركة مالية</h2><p>اختر الشركة ونوع الحركة وسجل بياناتها للمراجعة.</p></div></div>
+ <div class="formgrid">
+  <label class="field">الشركة<select id="fnCompany"></select></label>
+  <label class="field">نوع الحركة<select id="fnType"><option value="invoice">فاتورة / مستحق على الشركة</option><option value="commission">عمولة موزع مستحقة</option><option value="payout">مستحق شركة / مورد</option><option value="adjustment">تسوية أو تعديل</option></select></label>
+  <label class="field">البيان<input id="fnTitle" placeholder="اشتراك شهر يناير / عمولة إحالة..."></label>
+  <label class="field">المبلغ بالجنيه<input id="fnAmount" type="number" min="0.01" step="0.01" placeholder="0.00"></label>
+  <label class="field">تاريخ الاستحقاق<input id="fnDue" type="date"></label>
+  <label class="field">حالة السجل<select id="fnStatus"><option value="pending">قيد المراجعة</option><option value="settled">مسجل كسداد / تسوية</option><option value="void">ملغي تجريبيًا</option></select></label>
+  <label class="field">رقم مرجعي<input id="fnReference" placeholder="اختياري"></label>
+  <label class="field">ملاحظات<input id="fnNotes" placeholder="تفاصيل أو سبب الحركة"></label>
+ </div>
+ <div class="actions"><button class="btn" id="fnAdd">حفظ الحركة محليًا</button><button class="btn alt" id="fnExport">تصدير الدفتر المالي</button><button class="btn warn" id="fnReset">إعادة بيانات العرض</button></div>
+ <div class="panel" style="margin-top:14px"><div class="head"><div><h2>حاسبة عمولة الموزع</h2><p>حساب استرشادي فقط، ولا ينشئ استحقاقًا إلا بعد الضغط على إضافة عمولة.</p></div></div>
+  <div class="formgrid">
+   <label class="field">الموزع / الشركة<select id="fnCommissionCompany"></select></label>
+   <label class="field">قيمة المبيعات أو الأساس<input id="fnBase" type="number" min="0" step="0.01" value="10000"></label>
+   <label class="field">نسبة العمولة %<input id="fnRate" type="number" min="0" max="100" step="0.01" value="10"></label>
+   <label class="field">قيمة العمولة المحسوبة<input id="fnCommissionValue" readonly value="1000"></label>
+  </div><div class="actions"><button class="btn" id="fnCreateCommission">إضافة العمولة إلى الدفتر</button></div>
+ </div>
+ <div class="head" style="margin-top:16px"><div><h2>سجل الحركات المالية</h2><p>مراجعة الفواتير والعمولات والمستحقات والتسويات.</p></div></div>
+ <div class="formgrid">
+  <label class="field">بحث<input id="fnSearch" placeholder="الشركة أو البيان أو المرجع"></label>
+  <label class="field">نوع الحركة<select id="fnFilterType"><option value="all">كل الأنواع</option><option value="invoice">فواتير ومستحقات</option><option value="commission">عمولات</option><option value="payout">مستحقات الصرف</option><option value="adjustment">تسويات</option></select></label>
+  <label class="field">الحالة<select id="fnFilterStatus"><option value="all">كل الحالات</option><option value="pending">قيد المراجعة</option><option value="settled">مسجل كسداد / تسوية</option><option value="void">ملغي</option></select></label>
+ </div>
+ <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>الشركة</th><th>نوع الحركة</th><th>البيان / المرجع</th><th>المبلغ</th><th>الاستحقاق</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="fnRows"></tbody></table></div>
+ <div id="fnCount" class="muted" style="font-size:11px;margin-top:8px"></div>
+ <div class="panel" style="margin-top:12px"><h3>سجل التدقيق المالي المحلي</h3><div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>التغيير</th></tr></thead><tbody id="fnAudit"></tbody></table></div></div>
+</div></section><section class="page" id="page-payouts"><div class="banner"><h1>المدفوعات والتسويات</h1><p>مطابقة المدفوعات والتسويات والمبالغ المستحقة للموردين والمندوبين.</p><span class="pill warn">صفحة إدارية تجريبية · لا توجد بيانات حية</span></div>
  <div class="stats"><div class="card"><small>دفعات تنتظر المطابقة</small><b>—</b><small>بانتظار ربط مصدر البيانات</small></div><div class="card"><small>تسويات مفتوحة</small><b>—</b><small>لا توجد قراءة مباشرة</small></div><div class="card"><small>فروقات مالية</small><b>—</b><small>مؤشر توضيحي فقط</small></div><div class="card"><small>حالة الصفحة</small><b style="font-size:17px">معاينة</b><small>مسودات محلية فقط</small></div></div>
  <div class="notice">لا تنفذ هذه الصفحة أي تغيير على حسابات أو طلبات أو أموال حقيقية. استخدم أزرار المراجعة لإنشاء مسودة داخل هذا المتصفح فقط.</div>
  <div class="panel"><div class="head"><div><h2>إجراءات المدفوعات والتسويات</h2><p>كل إجراء يتطلب مراجعة وتوثيقًا قبل أي ربط تشغيلي.</p></div></div><div class="tiles">
@@ -708,6 +747,65 @@ cwEl('lwExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringi
 cwEl('lwReset').addEventListener('click',()=>{if(!confirm('إعادة سجلات التراخيص إلى بيانات العرض؟ سيتم حذف السجلات المحلية المضافة والأحداث.'))return;lwWrite(lwSeed.map(x=>({...x})));lweWrite([]);lwRender();toast('تمت إعادة بيانات العرض')});
 if(!localStorage.getItem(LW_KEY))lwWrite(lwSeed.map(x=>({...x})));
 lwRender();
+
+
+const FN_KEY='maaref-owner-finance-ledger-v1',FNA_KEY='maaref-owner-finance-audit-v1';
+const fnSeed=[
+ {id:'fin-demo-1',companyId:'sample-direct-1',type:'invoice',title:'اشتراك تجريبي — باقة نمو',amount:1200,due:'2027-01-01',status:'pending',reference:'INV-DEMO-001',notes:'بيانات عرض فقط',sample:true},
+ {id:'fin-demo-2',companyId:'sample-reseller-1',type:'commission',title:'عمولة موزع توضيحية',amount:350,due:'2027-01-05',status:'pending',reference:'COM-DEMO-001',notes:'مثال حسابي وليس استحقاقًا فعليًا',sample:true}
+];
+const fnRead=()=>{try{const a=JSON.parse(localStorage.getItem(FN_KEY)||'null');return Array.isArray(a)?a:fnSeed.map(x=>({...x}))}catch{return fnSeed.map(x=>({...x}))}};
+const fnWrite=a=>localStorage.setItem(FN_KEY,JSON.stringify(a));
+const fnaRead=()=>{try{const a=JSON.parse(localStorage.getItem(FNA_KEY)||'[]');return Array.isArray(a)?a:[]}catch{return []}};
+const fnaWrite=a=>localStorage.setItem(FNA_KEY,JSON.stringify(a));
+const fnName=id=>{const c=cwRead().find(x=>x.id===id);return c?c.name:'شركة غير موجودة'};
+const fnTypeName={invoice:'فاتورة / مستحق',commission:'عمولة موزع',payout:'مستحق صرف',adjustment:'تسوية'};
+const fnStatusName={pending:'قيد المراجعة',settled:'مسجل كسداد / تسوية',void:'ملغي تجريبيًا'};
+const fnMoney=n=>Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fnAudit=(id,action,detail)=>{const a=fnaRead();a.unshift({at:new Date().toISOString(),record:id,action,detail});fnaWrite(a.slice(0,150))};
+function fnRefreshCompanies(){
+ const a=cwRead(),opts=a.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' — '+(c.type==='direct'?'مباشرة':'موزع')+'</option>').join('')||'<option value="">أضف شركة أولًا</option>';
+ ['fnCompany','fnCommissionCompany'].forEach(id=>{const el=cwEl(id),old=el.value;el.innerHTML=opts;if(a.some(c=>c.id===old))el.value=old});
+}
+function fnRender(){
+ fnRefreshCompanies();const a=fnRead(),valid=a.filter(x=>x.status!=='void');
+ const receivable=valid.filter(x=>['invoice','adjustment'].includes(x.type)&&x.status==='pending').reduce((n,x)=>n+Number(x.amount),0);
+ const payable=valid.filter(x=>['commission','payout'].includes(x.type)&&x.status==='pending').reduce((n,x)=>n+Number(x.amount),0);
+ const settled=valid.filter(x=>x.status==='settled').reduce((n,x)=>n+Number(x.amount),0);
+ cwEl('fnTotal').textContent=a.length;cwEl('fnReceivable').textContent=fnMoney(receivable);cwEl('fnPayable').textContent=fnMoney(payable);cwEl('fnSettled').textContent=fnMoney(settled);
+ const q=cwText(cwEl('fnSearch').value).toLocaleLowerCase('ar'),ft=cwEl('fnFilterType').value,fs=cwEl('fnFilterStatus').value;
+ const rows=a.filter(x=>(ft==='all'||x.type===ft)&&(fs==='all'||x.status===fs)&&(!q||[fnName(x.companyId),x.title,x.reference,x.notes].join(' ').toLocaleLowerCase('ar').includes(q)));
+ cwEl('fnRows').innerHTML=rows.map(x=>'<tr><td>'+esc(fnName(x.companyId))+(x.sample?' <span class="pill warn">عرض</span>':'')+'</td><td>'+fnTypeName[x.type]+'</td><td>'+esc(x.title)+'<br><small>'+esc(x.reference||'—')+'</small></td><td>'+fnMoney(x.amount)+' ج.م</td><td>'+esc(x.due||'—')+'</td><td>'+fnStatusName[x.status]+'</td><td>'+(x.status==='pending'?'<button class="btn alt" data-fn-settle="'+esc(x.id)+'">تسجيل تسوية</button>':'')+' <button class="btn warn" data-fn-void="'+esc(x.id)+'">إلغاء محلي</button></td></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد حركات مطابقة.</td></tr>';
+ cwEl('fnCount').textContent='عرض '+rows.length+' من '+a.length+' حركة.';
+ cwEl('fnAudit').innerHTML=fnaRead().slice(0,30).map(x=>'<tr><td>'+esc(new Date(x.at).toLocaleString('ar-EG'))+'</td><td>'+esc(x.record)+'</td><td>'+esc(x.action+' — '+x.detail)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">لا توجد أحداث بعد.</td></tr>';
+}
+cwEl('fnAdd').addEventListener('click',()=>{
+ const companyId=cwEl('fnCompany').value,type=cwEl('fnType').value,title=cwText(cwEl('fnTitle').value),amount=Number(cwEl('fnAmount').value),due=cwEl('fnDue').value,status=cwEl('fnStatus').value;
+ if(!companyId||!title||!Number.isFinite(amount)||amount<=0||!due){toast('أكمل الشركة والبيان والمبلغ وتاريخ الاستحقاق');return}
+ const id='fin-'+Date.now(),item={id,companyId,type,title,amount,due,status,reference:cwText(cwEl('fnReference').value),notes:cwText(cwEl('fnNotes').value),sample:false};
+ const a=fnRead();a.unshift(item);fnWrite(a);fnAudit(id,'إنشاء حركة مالية تجريبية',fnTypeName[type]+' بقيمة '+fnMoney(amount)+' جنيه');fnRender();toast('تم الحفظ محليًا فقط — لا توجد فاتورة أو حركة مالية فعلية');
+});
+function fnCalc(){const base=Number(cwEl('fnBase').value||0),rate=Number(cwEl('fnRate').value||0);cwEl('fnCommissionValue').value=Number.isFinite(base)&&Number.isFinite(rate)&&base>=0&&rate>=0&&rate<=100?fnMoney(base*rate/100):'قيمة غير صحيحة'}
+['fnBase','fnRate'].forEach(id=>cwEl(id).addEventListener('input',fnCalc));
+cwEl('fnCreateCommission').addEventListener('click',()=>{
+ const companyId=cwEl('fnCommissionCompany').value,c=cwRead().find(x=>x.id===companyId),base=Number(cwEl('fnBase').value),rate=Number(cwEl('fnRate').value),amount=base*rate/100;
+ if(!c||c.type!=='reseller'){toast('اختر سجل شركة من نوع موزع');return}
+ if(!Number.isFinite(base)||base<=0||!Number.isFinite(rate)||rate<0||rate>100){toast('راجع قيمة الأساس ونسبة العمولة');return}
+ const due=new Date();due.setDate(due.getDate()+7);const id='fin-'+Date.now(),item={id,companyId,type:'commission',title:'عمولة محسوبة على أساس '+fnMoney(base)+' جنيه بنسبة '+rate+'%',amount,due:due.toISOString().slice(0,10),status:'pending',reference:'',notes:'حساب استرشادي؛ يحتاج مراجعة العقد والمبيعات',sample:false};
+ const a=fnRead();a.unshift(item);fnWrite(a);fnAudit(id,'إضافة عمولة محسوبة',fnMoney(amount)+' جنيه — النسبة '+rate+'%');fnRender();toast('أضيفت العمولة كسجل مستحق تجريبي فقط');
+});
+['fnSearch'].forEach(id=>cwEl(id).addEventListener('input',fnRender));['fnFilterType','fnFilterStatus'].forEach(id=>cwEl(id).addEventListener('change',fnRender));
+cwEl('fnRows').addEventListener('click',e=>{
+ const settle=e.target.closest('[data-fn-settle]'),voidBtn=e.target.closest('[data-fn-void]');if(!settle&&!voidBtn)return;
+ const id=settle?settle.dataset.fnSettle:voidBtn.dataset.fnVoid,a=fnRead(),x=a.find(v=>v.id===id);if(!x)return;
+ if(settle){if(!confirm('تسجيل هذه الحركة كسداد/تسوية داخل السجل المحلي فقط؟ هذا لا يثبت وصول الأموال.'))return;x.status='settled';fnAudit(id,'تسجيل سداد / تسوية تجريبي','تم تغيير الحالة يدويًا داخل المتصفح')}
+ if(voidBtn){if(!confirm('إلغاء الحركة في السجل المحلي فقط؟'))return;x.status='void';fnAudit(id,'إلغاء محلي','تم الإلغاء دون حذف سجل التدقيق')}
+ fnWrite(a);fnRender();toast('تم تحديث السجل المحلي فقط — لا يوجد تحويل أو تحصيل');
+});
+cwEl('fnExport').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({ledger:fnRead(),audit:fnaRead()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-finance-ledger-preview.json';a.click();URL.revokeObjectURL(url);toast('تم تجهيز تصدير الدفتر المالي')});
+cwEl('fnReset').addEventListener('click',()=>{if(!confirm('إعادة الدفتر إلى بيانات العرض؟ سيتم حذف الحركات المحلية المضافة وسجل تدقيقها.'))return;fnWrite(fnSeed.map(x=>({...x})));fnaWrite([]);fnRender();toast('تمت إعادة بيانات العرض')});
+if(!localStorage.getItem(FN_KEY))fnWrite(fnSeed.map(x=>({...x})));
+fnRender();fnCalc();
 
 render();
 })();
