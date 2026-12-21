@@ -71,3 +71,64 @@ The existing fail-closed preflight also requires authoritative CREATE TABLE sour
 The repository setup guide also records 34 historical migrations as previously applied, while warning that the complete source history is not present/verified in the current Git tree. This is why the migration replay gate remains blocked even though the owner-read commercial relation sources were found.
 
 No preflight script was executed in this pass: GitHub source inspection is not a local runtime, and no database replay was attempted.
+
+
+## Five-step historical source recovery pass
+
+### Step 1 — Branch inventory
+
+Inspected the repository's available Maaref, release, integration, QA, admin-workspace, and courier-architecture branches. Relevant historical heads included:
+
+- `architecture/courier-admin-organization` — `f0612412957e85625044522b25e19224f47986f3`
+- `integration/maaref-release` — `ccd2212905d72fe74475eeb411c7b591d3ddd19b`
+- `qa/maaref-release-validation` — `dbff828a98fe84d0547f741abd366cfc88ecdda6`
+- `release/maaref-launch-2026-12-19` — `16084de55c2e9139c2c68247c0297b07dcb6899b`
+- `feature/maaref-admin-workspaces` — `4209da8ab1559476178233c9abeb2189bbc82146`
+- `feature/maaref-commercial-platform` — current development branch
+
+The courier-architecture branch has 221 SQL files in its Supabase tree. The release/integration/QA branches contain earlier or narrower snapshots. None of the inspected tree inventories exposed a migration named as the missing platform-courier schema source.
+
+### Step 2 — Original courier DDL recovered
+
+The courier-architecture branch contains authoritative original DDL for the organization-based courier flow:
+
+- `20261201210000_delivery_courier_dispatch.sql`: `delivery_courier_presence`, `delivery_courier_assignments`, `delivery_assignment_events`.
+- `20261201220000_courier_dispatch_accountability.sql`: `delivery_dispatch_attempts`, `courier_reliability_events`, and delivery-company ledger.
+- `20261201240000_courier_leave_wallet_incentives.sql`: `courier_leave_requests`, `courier_wallet_ledger`, `courier_payout_requests`.
+- `20261201250000_courier_hours_compensation_settlement.sql`: `courier_operating_hours` and related compensation/settlement relations.
+
+These are real checked-in source files, not inferred schema. They describe the older company/organization courier workflow.
+
+### Step 3 — Platform-specific migration chain checked
+
+The later platform-specific migrations reference the missing `public.platform_*` relations, but the inspected files alter policies, grants, or functions rather than creating the tables. Examples:
+
+- `20261213114210_secure_platform_courier_profile_self_read_invoker.sql` changes policies and column grants on `platform_courier_profiles` and `platform_courier_presence`.
+- `20261213114800_make_my_platform_courier_hours_invoker.sql` changes policy/grants on `platform_courier_operating_hours`.
+- `20261213115200_make_platform_courier_leave_requests_invoker.sql` changes policy/grants on `platform_courier_leave_requests`.
+- `20261213115800_make_my_platform_courier_payouts_invoker.sql` changes policy/grants on `platform_courier_payout_requests`.
+- `20261213120000_make_my_platform_courier_wallet_entries_invoker.sql` changes policy/grants on `platform_courier_wallet_ledger`.
+- `20261213190000_fix_platform_courier_dispatch_acceptance_sequence.sql` references `platform_delivery_assignments`, `platform_delivery_dispatch_attempts`, and `platform_delivery_events` as existing relations.
+
+### Step 4 — Similar-name comparison and substitution decision
+
+| Missing platform relation | Older checked-in relation | Assessment |
+|---|---|---|
+| `platform_courier_profiles` | No direct profile-table equivalent found | Not recoverable by rename |
+| `platform_courier_presence` | `delivery_courier_presence` | Partial concept only; older row key is organization + user and includes company-courier location |
+| `platform_courier_response_metrics` | `courier_reliability_events` | Event history is not proof of the platform metrics schema |
+| `platform_courier_operating_hours` | `courier_operating_hours` | Similar purpose, but older rows are organization-membership scoped |
+| `platform_courier_leave_requests` | `courier_leave_requests` | Similar purpose, but older table is organization-scoped and has its own workflow constraints |
+| `platform_courier_wallet_ledger` | `courier_wallet_ledger` | Similar purpose, but older ledger includes organization and company compensation semantics |
+| `platform_courier_payout_requests` | `courier_payout_requests` | Similar purpose, but older payout records are organization-scoped |
+| `platform_delivery_assignments` | `delivery_courier_assignments` | Different dispatch lane; older assignment requires a provider organization |
+| `platform_delivery_dispatch_attempts` | `delivery_dispatch_attempts` | Older attempts reference the organization assignment and provider organization |
+| `platform_delivery_events` | `delivery_assignment_events` | Older event rows reference the organization assignment and use a different event payload shape |
+
+Decision: **do not rename, copy, or replay these older table definitions as platform-table replacements**. Doing so would silently change foreign keys, ownership boundaries, row keys, dispatch semantics, and RLS assumptions. The ten platform relations remain unresolved until their exact original DDL is recovered.
+
+### Step 5 — Pull-request/history cross-check and safe disposition
+
+Reviewed the available courier-related PR history (#21, #22, #23). Their recorded changes concern frontend background polling and notification behavior/device activation; the PR descriptions and changed-file lists do not provide the missing platform-courier table creation DDL. They do not authorize or justify schema reconstruction.
+
+No migration was edited, renamed, deleted, reordered, or applied. No branch was merged. No database was contacted. The safe next action is to recover the exact original platform schema migration from repository history or a verified source artifact; if that source cannot be recovered, request an explicit schema-design decision before authoring a new, separately reviewed baseline. The older company-courier tables are retained unchanged.
