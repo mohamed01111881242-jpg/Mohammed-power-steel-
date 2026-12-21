@@ -26,7 +26,7 @@ async function createUser(role, suffix) {
   const login = await api("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });
   const session = await login.json();
   assert.equal(login.status, 200, `Login ${role}: ${JSON.stringify(session)}`);
-  return { id: user.id, token: session.access_token };
+  return { id: user.id, email, token: session.access_token };
 }
 function psql(sql) {
   const r = spawnSync("psql", [DB_URL, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" });
@@ -117,6 +117,27 @@ try {
   assert.equal(productAuditCount, "1", "Product lifecycle mutation must create exactly one audit event.");
   assert.equal(planAuditCount, "1", "Product plan creation must create exactly one audit event.");
   console.log("PASS actual owner dashboard browser writes: product lifecycle and product plan creation persisted with audit events.");
+  // Company onboarding, status changes and policy changes are exercised through the actual dashboard.
+  await page.locator("#ownerWriteTenantName").fill("Browser Tenant " + suffix);
+  await page.locator("#ownerWriteTenantEmail").fill(owner.email);
+  await page.locator("#ownerWriteTenantButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "success");
+  const tenantId = psql("select id::text from commercial.business_tenants where contact_email = '" + owner.email + "' order by created_at desc limit 1;");
+  assert.match(tenantId, /^[0-9a-f-]{36}$/i, "Direct tenant onboarding did not persist.");
+  await page.locator("#ownerWriteTenantId").fill(tenantId);
+  await page.locator("#ownerWriteTenantStatus").selectOption("active");
+  await page.locator("#ownerWriteTenantStatusButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "success");
+  assert.equal(psql("select status from commercial.business_tenants where id = '" + tenantId + "'::uuid;"), "active", "Tenant status update did not persist.");
+  assert.ok(Number(psql("select count(*) from commercial.audit_log where entity_id = '" + tenantId + "'::uuid and entity_table = 'business_tenants';")) >= 2, "Tenant creation/status changes must be audited.");
+  await page.locator("#ownerWritePolicyScope").selectOption("tenant");
+  await page.locator("#ownerWritePolicyCapability").fill("tenant.view_dashboard");
+  await page.locator("#ownerWritePolicyAllowed").selectOption("true");
+  await page.locator("#ownerWritePolicyButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "success");
+  assert.equal(psql("select is_allowed::text from commercial.owner_access_policies where scope_type = 'tenant' and scope_id = '" + tenantId + "'::uuid and capability_key = 'tenant.view_dashboard';"), "true", "Owner policy write did not persist.");
+  assert.equal(psql("select count(*) from commercial.audit_log where entity_id = '" + tenantId + "'::uuid and entity_table = 'owner_access_policies' and action = 'owner_access_policy_changed';"), "1", "Policy write must create exactly one audit event.");
+  console.log("PASS owner browser direct tenant onboarding, tenant activation and access policy write with audit events.");
 
   runtime = { ...runtime, accessToken: nonOwner.token, userId: nonOwner.id };
   await page.reload();
@@ -130,6 +151,19 @@ try {
   assert.equal(await page.locator("#ownerIsolatedWriteWorkbench").getAttribute("data-last-error-code"), "42501");
   assert.equal(psql("select lifecycle_status from commercial.products where id='" + productId + "'::uuid;"), "available", "Rejected non-owner write changed product state.");
   assert.equal(psql("select count(*) from commercial.product_plans where product_id='" + productId + "'::uuid and code='" + planCode + "';"), "1", "Rejected non-owner write changed plan records.");
+  await page.locator("#ownerWriteTenantId").fill(tenantId);
+  await page.locator("#ownerWriteTenantStatus").selectOption("suspended");
+  await page.locator("#ownerWriteTenantStatusButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "error");
+  assert.equal(await page.locator("#ownerIsolatedWriteWorkbench").getAttribute("data-last-error-code"), "42501");
+  assert.equal(psql("select status from commercial.business_tenants where id = '" + tenantId + "'::uuid;"), "active", "Rejected non-owner tenant write changed company state.");
+  await page.locator("#ownerWritePolicyScope").selectOption("tenant");
+  await page.locator("#ownerWritePolicyCapability").fill("tenant.view_dashboard");
+  await page.locator("#ownerWritePolicyAllowed").selectOption("false");
+  await page.locator("#ownerWritePolicyButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "error");
+  assert.equal(await page.locator("#ownerIsolatedWriteWorkbench").getAttribute("data-last-error-code"), "42501");
+  assert.equal(psql("select is_allowed::text from commercial.owner_access_policies where scope_type = 'tenant' and scope_id = '" + tenantId + "'::uuid and capability_key = 'tenant.view_dashboard';"), "true", "Rejected non-owner policy write changed access policy.");
   console.log("PASS browser non-owner denied by live local PostgREST read and write RPCs (42501), with no persisted changes.");
   console.log("PASS real Chromium-to-local-Supabase owner read integration.");
   console.log("PASS actual commercial owner command-center page reads all five panels and executes owner-only writes in isolated mode.");
