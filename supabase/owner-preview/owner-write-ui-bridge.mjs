@@ -54,7 +54,7 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
   grid.append(field("اسم الشركة المباشرة","ownerWriteTenantName"));
   grid.append(field("بريد مالك الشركة المسجل","ownerWriteTenantEmail","email"));
   grid.append(field("هاتف التواصل (اختياري)","ownerWriteTenantPhone","tel"));
-  grid.append(field("معرّف الشركة لتغيير الحالة/الصلاحية","ownerWriteTenantId"));
+  grid.append(field("معرّف الشركة أو الموزع للصلاحية / معرّف الشركة للحالة","ownerWriteTenantId"));
   grid.append(selectField("حالة الشركة","ownerWriteTenantStatus",[["pending","معلقة"],["active","نشطة"],["suspended","موقوفة"],["closed","مغلقة"]]));
   grid.append(selectField("نوع نطاق الصلاحية","ownerWritePolicyScope",[["tenant","شركة مباشرة"],["reseller","موزع"]]));
   grid.append(field("مفتاح الصلاحية","ownerWritePolicyCapability"));
@@ -122,7 +122,10 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
   policyButton.addEventListener("click",()=>run(policyButton,async()=>{
     const scope=read(panel,"ownerWritePolicyScope"),scopeId=requireUuid(read(panel,"ownerWriteTenantId"),"معرّف النطاق");
     const capability=read(panel,"ownerWritePolicyCapability"),allowed=read(panel,"ownerWritePolicyAllowed")==="true";
-    if(!/^[a-z][a-z0-9_.]{2,79}$/.test(capability)) throw new Error("مفتاح الصلاحية غير صالح.");
+    const allowedCapabilities=scope==="tenant"
+      ? new Set(["tenant.view_dashboard","tenant.manage_profile","tenant.manage_members","tenant.manage_branches","tenant.manage_catalog","tenant.manage_orders","tenant.view_finance","tenant.view_reports","tenant.manage_integrations"])
+      : new Set(["reseller.view_companies","reseller.view_grants","reseller.create_companies","reseller.view_finance","reseller.report_collections","reseller.manage_customer_pricing"]);
+    if(!allowedCapabilities.has(capability)) throw new Error("اختر مفتاح صلاحية معتمدًا لهذا النطاق.");
     return supabase.rpc("commercial_owner_set_access_policy",{p_scope_type:scope,p_scope_id:scopeId,p_capability_key:capability,p_is_allowed:allowed});
   },()=>"تم حفظ الصلاحية وتسجيل أثر التدقيق."));
 
