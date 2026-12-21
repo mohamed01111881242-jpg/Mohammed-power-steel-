@@ -30,6 +30,10 @@ test("rejects a production or public Supabase endpoint before any call", () => {
     (e) => e instanceof OwnerReadAdapterError && e.code === "NON_ISOLATED_TARGET");
   assert.throws(() => createOwnerReadAdapter({ supabase: client, supabaseUrl: "https://example.com" }),
     (e) => e.code === "NON_ISOLATED_TARGET");
+  assert.throws(() => createOwnerReadAdapter({ supabase: client, supabaseUrl: "ftp://localhost:54321" }),
+    (e) => e.code === "NON_ISOLATED_TARGET");
+  assert.throws(() => createOwnerReadAdapter({ supabase: client, supabaseUrl: "https://user:secret@localhost:54321" }),
+    (e) => e.code === "NON_ISOLATED_TARGET");
 });
 
 test("requires an authenticated session before invoking any RPC", async () => {
