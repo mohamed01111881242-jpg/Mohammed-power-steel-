@@ -5,7 +5,8 @@ on:
     branches:
       - feature/maaref-commercial-platform
     paths:
-      - "supabase/audits/replay_preflight.py"\n      - "supabase/config.toml"
+      - "supabase/audits/replay_preflight.py"
+      - "supabase/config.toml"
       - "supabase/schema.sql"
       - "supabase/subscriptions.sql"
       - "supabase/migrations/**"
@@ -49,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$/, "", $2); print $2}')"
+          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$|\r/, "", $2); print $2}')"
           if [ -z "$DB_URL" ]; then
             echo "Could not resolve local Supabase DB_URL"
             supabase status
@@ -67,7 +68,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$/, "", $2); print $2}')"
+          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$|\r/, "", $2); print $2}')"
           if [ -z "$DB_URL" ]; then
             echo "Could not resolve local Supabase DB_URL"
             supabase status
