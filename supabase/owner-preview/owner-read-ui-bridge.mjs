@@ -102,14 +102,18 @@ export function connectOwnerReadUi({ supabase, supabaseUrl }) {
   return Object.freeze({ panels: Object.keys(PANELS) });
 }
 
-const runtime = window.MAAREF_OWNER_TEST_RUNTIME;
-if (runtime?.supabase && runtime?.supabaseUrl) {
-  try {
-    connectOwnerReadUi(runtime);
-  } catch (error) {
-    setStatus(`تعذر تهيئة اتصال الاختبار: ${error?.code || "INIT_ERROR"}`, "error");
+if (typeof window !== "undefined") {
+  // Expose only the safe read-only connector; the caller must supply an isolated client.
+  window.maarefConnectOwnerReadUi = connectOwnerReadUi;
+  const runtime = window.MAAREF_OWNER_TEST_RUNTIME;
+  if (runtime?.supabase && runtime?.supabaseUrl) {
+    try {
+      connectOwnerReadUi(runtime);
+    } catch (error) {
+      setStatus(`تعذر تهيئة اتصال الاختبار: ${error?.code || "INIT_ERROR"}`, "error");
+    }
+  } else {
+    setStatus("غير متصل: يلزم إعداد عميل Supabase محلي/اختباري وجلسة مالك اختبار.", "offline");
   }
-} else {
-  setStatus("غير متصل: يلزم إعداد عميل Supabase محلي/اختباري وجلسة مالك اختبار.", "offline");
 }
 
