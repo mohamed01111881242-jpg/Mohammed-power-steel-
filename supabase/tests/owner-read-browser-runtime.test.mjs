@@ -110,10 +110,12 @@ try {
   await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "success");
   const lifecycle = psql("select lifecycle_status from commercial.products where id='" + productId + "'::uuid;");
   const planCount = psql("select count(*) from commercial.product_plans where product_id='" + productId + "'::uuid and code='" + planCode + "';");
-  const auditCount = psql("select count(*) from commercial.audit_log where entity_id='" + productId + "'::uuid and entity_table in ('products','product_plans');");
+  const productAuditCount = psql("select count(*) from commercial.audit_log where entity_id='" + productId + "'::uuid and entity_table='products' and action='products.updated';");
+  const planAuditCount = psql("select count(*) from commercial.audit_log where actor_user_id='" + owner.id + "'::uuid and entity_table='product_plans' and action='product_plans.created';");
   assert.equal(lifecycle, "available", "Owner browser lifecycle mutation did not persist.");
   assert.equal(planCount, "1", "Owner browser plan creation did not persist.");
-  assert.ok(Number(auditCount) >= 2, "Owner browser mutations must create audit events.");
+  assert.equal(productAuditCount, "1", "Product lifecycle mutation must create exactly one audit event.");
+  assert.equal(planAuditCount, "1", "Product plan creation must create exactly one audit event.");
   console.log("PASS actual owner dashboard browser writes: product lifecycle and product plan creation persisted with audit events.");
 
   runtime = { ...runtime, accessToken: nonOwner.token, userId: nonOwner.id };
