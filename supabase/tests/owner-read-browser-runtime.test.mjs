@@ -122,7 +122,11 @@ try {
   await page.locator("#ownerWriteTenantEmail").fill(owner.email);
   await page.locator("#ownerWriteTenantButton").click();
   await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation !== "pending");
-  const tenantId = psql("select id::text from commercial.business_tenants where contact_email = '" + owner.email + "' order by created_at desc limit 1;");
+  const tenantMutation = await page.locator("#ownerIsolatedWriteWorkbench").getAttribute("data-last-mutation");
+  const tenantStatus = await page.locator("#ownerWriteStatus").textContent();
+  assert.equal(tenantMutation, "success", "Direct tenant onboarding RPC failed in browser: " + tenantStatus);
+  console.log("INFO direct tenant onboarding UI: " + tenantStatus);
+  const tenantId = psql("select id::text from commercial.business_tenants where lower(contact_email) = lower('" + owner.email + "') order by created_at desc limit 1;");
   assert.match(tenantId, /^[0-9a-f-]{36}$/i, "Direct tenant onboarding did not persist.");
   await page.locator("#ownerWriteTenantId").fill(tenantId);
   await page.locator("#ownerWriteTenantStatus").selectOption("active");
