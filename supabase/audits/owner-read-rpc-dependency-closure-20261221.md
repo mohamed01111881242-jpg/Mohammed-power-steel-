@@ -157,3 +157,29 @@ The commit-history queries surfaced multiple later consumers and hardening migra
 1. Search repository tags and any additional refs not yet indexed by branch search.
 2. Inspect any verified database schema export or migration backup supplied by the project owner, if one exists.
 3. If no authoritative source is recoverable, prepare a separate schema-design proposal for explicit review. Do not insert a guessed migration into the historical replay chain.
+
+
+## Release-tag and cross-branch snapshot sweep (next recovery pass)
+
+### Release tags
+
+The repository exposes six releases/tags:
+- `maaref-courier-commercial-preview` and `maaref-commercial-role-apks-preview` both point to commit `39f57ec8f4e448d221795fb758e935149adcac57`.
+- `maaref-android-v1.0.368` points to `68fa541fa76d6e09841a8f5d3ab51e7ec9f6bbf1`.
+- `maaref-android-v1.0.365` points to `551633d4005ae3fc9f556b4efcdbbae35a1d9256`.
+- `maaref-android-v1.0.361` and `maaref-android-v1.0.360` both point to `a7e0ae62d71811198410ec2641babfb4e750714a`.
+
+The recursive Git trees for all four distinct release commits were inspected. They contain the later platform-courier policy/hardening migrations and the shared location-history trigger fix, but no separate migration path that creates the ten missing platform courier/dispatch relations. In particular, the 20 December courier APK preview release does not contain a recovered schema migration.
+
+### Branch-head sweep
+
+The repository branch endpoint returned 43 branch heads. A first pass inspected 24 branch trees, including the courier architecture branch, integration/QA/release branches, owner/admin workspaces, role workspaces, and several feature/fix branches. Across the inspected trees, no alternate migration filename was found that appears to be the original DDL for the ten missing relations. Several branches simply carry the same later hardening migrations; the older courier architecture branch contains the organization-scoped delivery-courier tables already documented above.
+
+This pass is a branch-head snapshot check, not a complete traversal of every commit reachable from all 43 branch heads. It narrows the likely recovery locations but does not justify claiming that every branch or historical commit was exhaustively searched.
+
+### Updated recovery decision
+
+- No authoritative CREATE TABLE source has been recovered from the four distinct release snapshots or the 24 inspected branch heads.
+- Do not substitute the older organization-scoped courier schema: its ownership, foreign keys, and dispatch semantics differ.
+- Continue with the remaining branch heads / relevant historical commit trees, then inspect verified external backups if available.
+- If those avenues are exhausted, prepare a new schema proposal as a separately reviewed design, not as a pretend historical migration.
