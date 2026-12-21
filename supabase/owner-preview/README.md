@@ -53,6 +53,6 @@ A successful CI local-runtime test is not the same as a browser test. Until a se
 - The Supabase URL is exactly local HTTP on `localhost:54321` or `127.0.0.1:54321`.
 - An authenticated Supabase client is injected.
 
-The workbench currently exposes only two allowlisted operations for browser integration testing: product lifecycle updates and product-plan creation. It calls guarded owner RPCs only; it does not write tables directly, persist secrets, or use a service-role key. A non-owner identity must be rejected by the database and must leave product and plan state unchanged.
+The workbench exposes five allowlisted operations in isolated mode: product lifecycle updates, product-plan creation, direct-company onboarding for an already registered owner email, tenant status changes, and tenant/reseller access-policy changes. The original two product operations have full Chromium browser integration coverage (including audit and non-owner denial). The three company/access controls have been added to the isolated UI but still require dedicated browser runtime assertions before they can be treated as verified. The bridge calls guarded owner RPCs only; it does not write tables directly, persist secrets, or use a service-role key. Do not expose any of these write controls in the public preview or production.
 
 This is an isolated test workbench, not production CRUD approval. The regular public preview remains offline/local-demo unless a separately approved isolated backend is configured. No production URL or credentials are supported by this bridge.
