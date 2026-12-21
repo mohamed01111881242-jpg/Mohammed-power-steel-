@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 
 class FakeElement {
   constructor() { this.dataset = {}; this.children = []; this.handlers = {}; this.disabled = true; this.textContent = ""; }
@@ -57,4 +60,13 @@ test("owner UI bridge refuses a production endpoint before any RPC", async () =>
   };
   assert.throws(() => connectOwnerReadUi({ supabase, supabaseUrl: "https://llkxjglbxxsrhagjfhqx.supabase.co" }), /isolated|local/i);
   assert.equal(nodes.get("ownerLiveLoad-dashboard").disabled, true);
+});
+
+test("published owner preview references modules included by the Pages packaging workflow", async () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const html = await readFile(resolve(root, "commercial-owner-command-center-preview.html"), "utf8");
+  const workflow = await readFile(resolve(root, ".github/workflows/deploy-commercial-support-preview.yml"), "utf8");
+  assert.match(html, /src="\.\/supabase\/owner-preview\/owner-read-ui-bridge\.mjs"/);
+  assert.match(workflow, /cp commercial-source\/supabase\/owner-preview\/owner-read-adapter\.mjs _site\/preview-commercial\/supabase\/owner-preview\//);
+  assert.match(workflow, /cp commercial-source\/supabase\/owner-preview\/owner-read-ui-bridge\.mjs _site\/preview-commercial\/supabase\/owner-preview\//);
 });
