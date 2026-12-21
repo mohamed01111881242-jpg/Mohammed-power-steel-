@@ -24,8 +24,8 @@ where n.nspname='commercial' and not t.tgisinternal
 group by c.relname
 order by c.relname;
 `);
-assert.match(triggerRows, /tenant_licenses:2/, `Expected duplicate tenant license audit triggers in local replay; got: ${triggerRows}`);
-assert.match(triggerRows, /owner_access_policies:1/, `Expected one generic access-policy audit trigger; got: ${triggerRows}`);
+assert.match(triggerRows, /tenant_licenses:1/, `Expected one remaining tenant license audit trigger after correction; got: ${triggerRows}`);
+assert.match(triggerRows, /owner_access_policies:0/, `Expected explicit-only access-policy audit after correction; got: ${triggerRows}`);
 console.log("PASS local catalog: tenant_licenses currently has two generic audit triggers.");
 
 // Exercise the append-only guards with synthetic rows inside a transaction.
