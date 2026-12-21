@@ -29,6 +29,7 @@ on:
       - "supabase/tests/owner-audit-append-only-runtime.test.mjs"
       - "supabase/tests/owner-audit-corrections-runtime.test.mjs"
       - "supabase/tests/owner-mutation-permission-matrix-runtime.test.mjs"
+      - "supabase/tests/owner-mutation-success-flow-runtime.test.mjs"
       - ".github/workflows/test-owner-read-rpc-runtime.yml"
 
 permissions:
@@ -99,6 +100,9 @@ jobs:
 
       - name: Verify owner-only guards across mutation RPCs
         run: node supabase/tests/owner-mutation-permission-matrix-runtime.test.mjs
+
+      - name: Exercise successful owner reseller, licensing, and finance flows
+        run: node supabase/tests/owner-mutation-success-flow-runtime.test.mjs
 
       - name: Stop disposable local Supabase
         if: always()
