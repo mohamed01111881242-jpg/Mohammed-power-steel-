@@ -164,3 +164,16 @@ Still unresolved after this targeted pass:
 6. CREATE TABLE source for `delivery_handoff_proofs` remains unconfirmed.
 
 This pass narrows the unresolved trigger-function set from five to three. Negative findings are limited to inspected migration candidates; they are not proof of absence from private/external repositories or unavailable historical artifacts. No production change, migration replay, or manual workflow run was performed.
+
+
+## Third follow-up: expanded migration-content scan — 2026-12-21
+
+The development branch tree was fetched recursively again and reported 256 SQL migration files with `truncated=false`. Direct file-content checks were then run against the migration candidates in the 2026-12-01 through 2026-12-06 delivery/courier sequence, including the 2026-12-03/04/05/06 candidate set and the 2026-12-01/02 delivery sequence. Checks searched for the exact three unresolved trigger identifiers and authoritative `CREATE TABLE` statements for the 12 unresolved relations.
+
+Result of this expanded pass:
+- No exact definition/source match was found in the inspected candidate files for `private.capture_courier_geo_monitoring()`, `private.seed_platform_courier_hours()`, or `private.disable_free_courier_when_joining_company()`.
+- No authoritative `CREATE TABLE` statement was found in those inspected candidate files for `courier_monitoring_events`, `delivery_handoff_proofs`, or any of the ten platform courier/platform delivery foundation tables.
+- This does not establish global absence: the scan is limited to the candidate migration files directly fetched in this pass, not every SQL file in all branches, private repositories, external artifacts, or the production migration source archive.
+- The duplicate migration-version issue and the historical baseline gap remain separate replay blockers; this content scan does not resolve them.
+
+No source SQL was reconstructed from live catalog snapshots. No migration was renamed or created. No database was modified, no production SQL was run, and no workflow was manually dispatched. The recovery/replay decision remains **blocked** until authoritative source history and complete dependency closure are available.
