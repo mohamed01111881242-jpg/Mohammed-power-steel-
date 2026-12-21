@@ -177,3 +177,18 @@ Result of this expanded pass:
 - The duplicate migration-version issue and the historical baseline gap remain separate replay blockers; this content scan does not resolve them.
 
 No source SQL was reconstructed from live catalog snapshots. No migration was renamed or created. No database was modified, no production SQL was run, and no workflow was manually dispatched. The recovery/replay decision remains **blocked** until authoritative source history and complete dependency closure are available.
+
+
+## Fourth follow-up: branch comparison and Git commit provenance — 2026-12-21
+
+Additional source-recovery checks were performed after the expanded migration scan:
+
+- Recursive Git trees for `main`, `architecture/courier-admin-organization`, and `feat/complete-notification-event-coverage` were fetched successfully (`truncated=false`). They contain 220, 219, and 220 SQL migration files respectively. Their courier/delivery migration filename sets include the same later administration, attendance, dispatch-zone, and handoff migrations, but do not expose the missing foundational platform-courier migration filenames.
+- Git commit search was run for `courier`, `platform courier`, `free courier`, `platform free courier`, `platform courier profile`, and related SQL/schema terms. It surfaced UI and later administration work, but no commit that supplies the missing foundation DDL.
+- Commit `d3c6ad005adda81dc8f6f29733f4155f6153f87f` ("Track platform courier administration migration") adds `20261204061504_admin_courier_management_controls.sql`. Its function `admin_list_all_couriers()` reads `platform_courier_profiles`, `platform_courier_presence`, and `platform_delivery_assignments`; it does not create those tables.
+- Commit `d68e8bcd1768a81c476a374c594d334d972c1a34` ("Add Maaref free courier registration and task workspace") changes `courier.html` only in the fetched commit diff; it is not a database foundation migration.
+- Commit `6111037175b2fc37268a1784f82e9624ab74db3c` adds admin monitoring/UI integration and likewise does not establish the missing DDL source.
+
+This provides further evidence that the checked repository history does not contain the authoritative platform-courier foundation migration source in the inspected refs. It still does not prove the source is absent from every historical commit, private repository, external artifact, or database backup. The production migration-ledger versions previously identified remain candidates for recovery, but their original SQL bodies have not been recovered.
+
+Decision unchanged: do not synthesize migrations from current production snapshots and do not replay. No production mutation, no `main` update, and no manual workflow dispatch occurred.
