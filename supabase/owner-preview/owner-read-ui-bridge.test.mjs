@@ -23,21 +23,26 @@ function installDom() {
   return nodes;
 }
 
+const fixtures = {
+  commercial_owner_dashboard: { resellers: [{ id: "r1" }], products: [{ id: "p1" }, { id: "p2" }] },
+  commercial_owner_admin_directory: { direct_companies: [{ id: "d1" }], reseller_companies: [], resellers: [{ id: "r1" }], products: [] },
+  commercial_owner_access_targets: { resellers: [], tenants: [{ id: "t1" }], policies: [{ id: "a" }, { id: "b" }] },
+  commercial_owner_financial_dashboard: { invoices: [{ id: "i1" }], collection_reports: [], settlements: [], ledger: [] },
+  commercial_owner_support_dashboard: { staff: [], cases: [{ id: "c1" }], metrics: { open_cases: 1, critical_cases: 0, overdue_cases: 0 } },
+};
+
+function makeSyntheticOwnerClient(calls) {
+  return {
+    auth: { getSession: async () => ({ data: { session: { user: { id: "synthetic-owner" } } }, error: null }) },
+    rpc: async (name) => { calls.push(name); return { data: fixtures[name], error: null }; },
+  };
+}
+
 test("owner UI bridge invokes only the five read RPCs and renders counts", async () => {
   const nodes = installDom();
   const { connectOwnerReadUi } = await import("./owner-read-ui-bridge.mjs?test=1");
   const calls = [];
-  const fixtures = {
-    commercial_owner_dashboard: { resellers: [{ id: "r1" }], products: [{ id: "p1" }, { id: "p2" }] },
-    commercial_owner_admin_directory: { direct_companies: [{ id: "d1" }], reseller_companies: [], resellers: [{ id: "r1" }], products: [] },
-    commercial_owner_access_targets: { resellers: [], tenants: [{ id: "t1" }], policies: [{ id: "a" }, { id: "b" }] },
-    commercial_owner_financial_dashboard: { invoices: [{ id: "i1" }], collection_reports: [], settlements: [], ledger: [] },
-    commercial_owner_support_dashboard: { staff: [], cases: [{ id: "c1" }], metrics: { open_cases: 1, critical_cases: 0, overdue_cases: 0 } },
-  };
-  const supabase = {
-    auth: { getSession: async () => ({ data: { session: { user: { id: "synthetic-owner" } } }, error: null }) },
-    rpc: async (name) => { calls.push(name); return { data: fixtures[name], error: null }; },
-  };
+  const supabase = makeSyntheticOwnerClient(calls);
   const result = connectOwnerReadUi({ supabase, supabaseUrl: "http://127.0.0.1:54321" });
   assert.equal(result.panels.length, 5);
   assert.equal(nodes.get("ownerLiveLoad-dashboard").disabled, false);
@@ -51,13 +56,41 @@ test("owner UI bridge invokes only the five read RPCs and renders counts", async
   assert.equal(nodes.get("ownerLiveStatus").dataset.state, "success");
 });
 
+test("module auto-connects from an in-memory isolated runtime and loads all five panels", async () => {
+  const nodes = installDom();
+  const calls = [];
+  globalThis.window.MAAREF_OWNER_TEST_RUNTIME = {
+    supabase: makeSyntheticOwnerClient(calls),
+    supabaseUrl: "http://localhost:54321",
+  };
+  await import("./owner-read-ui-bridge.mjs?auto-boot-test=1");
+  for (const key of ["dashboard", "directory", "accessTargets", "finance", "support"]) {
+    const button = nodes.get(`ownerLiveLoad-${key}`);
+    assert.equal(button.disabled, false, `${key} should be enabled after isolated runtime injection`);
+    await button.handlers.click();
+    assert.equal(nodes.get(`ownerLiveResult-${key}`).dataset.loaded, "true");
+  }
+  assert.deepEqual(calls, Object.values({
+    dashboard: "commercial_owner_dashboard",
+    directory: "commercial_owner_admin_directory",
+    accessTargets: "commercial_owner_access_targets",
+    finance: "commercial_owner_financial_dashboard",
+    support: "commercial_owner_support_dashboard",
+  }));
+  assert.equal(nodes.get("ownerLiveStatus").dataset.state, "success");
+});
+
+test("module stays offline and leaves controls disabled without runtime injection", async () => {
+  const nodes = installDom();
+  await import("./owner-read-ui-bridge.mjs?offline-boot-test=1");
+  assert.equal(nodes.get("ownerLiveLoad-dashboard").disabled, true);
+  assert.equal(nodes.get("ownerLiveStatus").dataset.state, "offline");
+});
+
 test("owner UI bridge refuses a production endpoint before any RPC", async () => {
   const nodes = installDom();
   const { connectOwnerReadUi } = await import("./owner-read-ui-bridge.mjs?test=2");
-  const supabase = {
-    auth: { getSession: async () => ({ data: { session: { user: { id: "synthetic-owner" } } }, error: null }) },
-    rpc: async () => { throw new Error("must not be called"); },
-  };
+  const supabase = makeSyntheticOwnerClient([]);
   assert.throws(() => connectOwnerReadUi({ supabase, supabaseUrl: "https://llkxjglbxxsrhagjfhqx.supabase.co" }), /isolated|local/i);
   assert.equal(nodes.get("ownerLiveLoad-dashboard").disabled, true);
 });
