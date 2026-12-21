@@ -5,7 +5,7 @@ on:
     branches:
       - feature/maaref-commercial-platform
     paths:
-      - "supabase/config.toml"
+      - "supabase/audits/replay_preflight.py"\n      - "supabase/config.toml"
       - "supabase/schema.sql"
       - "supabase/subscriptions.sql"
       - "supabase/migrations/**"
