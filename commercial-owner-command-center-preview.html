@@ -1175,9 +1175,21 @@ if (localPreviewRequested) {
   if (userLabel) userLabel.textContent = "وضع المعاينة المحلية";
   const badge = document.querySelector(".top .pill");
   if (badge) badge.textContent = "معاينة محلية فقط · بلا اتصال بالإنتاج";
+  const livePanel = document.querySelector(".owner-live-panel");
+  if (livePanel) livePanel.hidden = true;
   const heading = byId("ownerLiveHeading");
   if (heading) heading.textContent = "بيانات الإنتاج غير متصلة في وضع المعاينة";
-  setStatus("أنت في وضع المعاينة المحلية. لا يتم تسجيل الدخول أو قراءة أو تعديل أي بيانات في Supabase. أزرار بيانات الإنتاج تظل معطلة.", "offline");
+  setStatus("أنت في وضع المعاينة المحلية. لا يتم تسجيل الدخول أو قراءة أو تعديل أي بيانات في Supabase. لوحة بيانات الإنتاج مخفية في هذا الوضع.", "offline");
+  const localOnlyMessages = [
+    ["اضغط «تحميل الدليل» في لوحة اتصال الاختبار لعرض السجلات.", "بيانات الشركات غير متاحة في المعاينة المحلية."],
+    ["اضغط زر «تحميل المالية والتحصيل» في لوحة اتصال الاختبار.", "بيانات المالية غير متاحة في المعاينة المحلية."],
+    ["اضغط زر تحميل الدعم في لوحة اتصال الاختبار.", "بيانات الدعم غير متاحة في المعاينة المحلية."]
+  ];
+  for (const [staleText, localText] of localOnlyMessages) {
+    document.querySelectorAll(".owner-live-counts").forEach((node) => {
+      if (node.textContent.trim() === staleText) node.textContent = localText;
+    });
+  }
 } else {
   showLogin();
   supabase.auth.getSession().then(async ({ data, error }) => {
