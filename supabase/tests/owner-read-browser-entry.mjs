@@ -1,4 +1,4 @@
-import { connectOwnerReadUi } from "../owner-preview/owner-read-ui-bridge.mjs";
+import { connectOwnerReadUi } from "/supabase/owner-preview/owner-read-ui-bridge.mjs";
 
 const configResponse = await fetch("/__test/runtime");
 if (!configResponse.ok) throw new Error("Local browser test runtime config unavailable");
