@@ -38,7 +38,7 @@ EXPECTED_BASE_OBJECTS = (
 # Live-catalog inventory confirms these relations exist in production, but a
 # clean-room replay must also have their CREATE TABLE source in the repository.
 # Never synthesize a bootstrap from partial catalog notes.
-EXPECTED_PLATFORM_COURIER_RELATIONS = (
+EXPECTED_COURIER_REPLAY_RELATIONS = (
     "platform_courier_profiles",
     "platform_courier_presence",
     "platform_courier_response_metrics",
@@ -49,6 +49,8 @@ EXPECTED_PLATFORM_COURIER_RELATIONS = (
     "platform_delivery_assignments",
     "platform_delivery_dispatch_attempts",
     "platform_delivery_events",
+    "courier_monitoring_events",
+    "delivery_handoff_proofs",
 )
 
 def fail(message: str) -> None:
@@ -143,12 +145,12 @@ def main() -> int:
                 for match in create_table_pattern.finditer(source_text)
             )
     missing_platform_tables = [
-        name for name in EXPECTED_PLATFORM_COURIER_RELATIONS
+        name for name in EXPECTED_COURIER_REPLAY_RELATIONS
         if name not in created_public_tables
     ]
     if missing_platform_tables:
         blockers.append(
-            "No authoritative CREATE TABLE source was found in bootstrap/migrations for live-catalog platform courier relations: "
+            "No authoritative CREATE TABLE source was found in bootstrap/migrations for live-catalog courier/platform-delivery relations: "
             + ", ".join(missing_platform_tables)
         )
 
