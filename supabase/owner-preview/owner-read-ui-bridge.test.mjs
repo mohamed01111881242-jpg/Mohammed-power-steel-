@@ -18,7 +18,7 @@ function installDom() {
     nodes.set(`ownerLiveResult-${key}`, new FakeElement());
   }
   nodes.set("ownerLiveStatus", new FakeElement());
-  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource"]) nodes.set(id, new FakeElement());
+  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource", "ownerHomeResellers", "ownerHomeProducts", "ownerHomeResellersSource", "ownerHomeProductsSource"]) nodes.set(id, new FakeElement());
   globalThis.document = { getElementById: (id) => nodes.get(id) || null, createElement: () => new FakeElement() };
   globalThis.window = {};
   return nodes;
@@ -55,6 +55,9 @@ test("owner UI bridge invokes only the five read RPCs and renders counts", async
   assert.equal(output.children[0].children[1].textContent, "1");
   assert.deepEqual(calls, ["commercial_owner_dashboard"]);
   assert.equal(nodes.get("ownerLiveStatus").dataset.state, "success");
+  assert.equal(nodes.get("ownerHomeResellers").textContent, "1");
+  assert.equal(nodes.get("ownerHomeProducts").textContent, "2");
+  assert.match(nodes.get("ownerHomeResellersSource").textContent, /قاعدة الاختبار/);
   await nodes.get("ownerLiveLoad-directory").handlers.click();
   assert.equal(nodes.get("ownerHomeDirectCompanies").textContent, "1");
   assert.equal(nodes.get("ownerHomeResellerCompanies").textContent, "0");
