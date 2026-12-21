@@ -3561,3 +3561,43 @@ body:has(#workspace:not(.hidden)) header.top{display:flex!important;position:rel
  close();
 })();
 </script>
+
+
+<style id="maaref-courier-layout-repair-v1-1">
+/* MAAREF COURIER LAYOUT REPAIR V1.1: keep secondary workspaces behind their own menu links */
+#courierOperations .courier-sections>section[hidden]{display:none!important}
+#courierOperations .courier-sections>#courier-status[hidden],
+#courierOperations .courier-sections>#courier-tasks[hidden]{display:block!important}
+</style>
+<script id="maaref-courier-layout-repair-controller-v1-1">
+(()=>{
+ const workspace=document.getElementById('workspace');
+ const ops=document.getElementById('courierOperations');
+ const sections=ops?.querySelector('.courier-sections');
+ const sidebar=document.getElementById('courierSidebar');
+ if(!workspace||!sections||!sidebar)return;
+ ['courier-status','courier-tasks'].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=false;});
+ sidebar.addEventListener('click',e=>{
+  const a=e.target.closest('a[href^="#"]');if(!a)return;
+  const href=a.getAttribute('href');
+  const aliases={
+   '#courier-free-courier':'courier-free-workspace-page',
+   '#courier-jobs':'courier-job-market-page',
+   '#courier-companies':'courier-join-company-page'
+  };
+  if(href==='#courier-conversations'){
+   e.preventDefault();e.stopImmediatePropagation();
+   sidebar.classList.remove('open');document.getElementById('courierSidebarBackdropRepair')?.classList.remove('open');
+   const launcher=document.getElementById('maarefChatLauncher');if(launcher)launcher.click();
+   return;
+  }
+  const id=aliases[href];if(!id)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const page=document.getElementById(id);if(!page)return;
+  sections.querySelectorAll(':scope > section[id$="-page"]').forEach(p=>{p.hidden=p!==page;});
+  page.hidden=false;
+  sidebar.classList.remove('open');document.getElementById('courierSidebarBackdropRepair')?.classList.remove('open');
+  setTimeout(()=>page.scrollIntoView({behavior:'smooth',block:'start'}),60);
+ },true);
+})();
+</script>
