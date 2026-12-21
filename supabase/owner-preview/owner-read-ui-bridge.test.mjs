@@ -18,7 +18,7 @@ function installDom() {
     nodes.set(`ownerLiveResult-${key}`, new FakeElement());
   }
   nodes.set("ownerLiveStatus", new FakeElement());
-  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource", "ownerHomeResellers", "ownerHomeProducts", "ownerHomeResellersSource", "ownerHomeProductsSource", "ownerCompaniesReadOnlyDirectory", "ownerProductsReadOnlyCatalog", "ownerFinanceReadOnlySummary"]) nodes.set(id, new FakeElement());
+  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource", "ownerHomeResellers", "ownerHomeProducts", "ownerHomeResellersSource", "ownerHomeProductsSource", "ownerCompaniesReadOnlyDirectory", "ownerProductsReadOnlyCatalog", "ownerFinanceReadOnlySummary", "ownerSupportReadOnlyCases"]) nodes.set(id, new FakeElement());
   globalThis.document = { getElementById: (id) => nodes.get(id) || null, createElement: () => new FakeElement() };
   globalThis.window = {};
   return nodes;
@@ -29,7 +29,7 @@ const fixtures = {
   commercial_owner_admin_directory: { direct_companies: [{ tenant_id: "d1", display_name: "شركة اختبار مباشرة", status: "active", licenses: [] }], reseller_companies: [{ tenant_id: "rco1", display_name: "شركة اختبار موزع", status: "trialing", reseller_name: "موزع الاختبار", licenses: [{ license_id: "l1" }] }], resellers: [{ id: "r1" }], products: [{ product_id: "p1", code: "MAA-1", name: "نظام اختبار", lifecycle_status: "available", active_licenses: 2, all_licenses: 3 }] },
   commercial_owner_access_targets: { resellers: [], tenants: [{ id: "t1" }], policies: [{ id: "a" }, { id: "b" }] },
   commercial_owner_financial_dashboard: { invoices: [{ id: "i1", status: "issued" }, { id: "i2", status: "paid" }, { id: "i3", status: "issued" }], collection_reports: [{ id: "cr1" }], settlements: [{ id: "s1" }], ledger: [{ id: "l1" }, { id: "l2" }] },
-  commercial_owner_support_dashboard: { staff: [], cases: [{ id: "c1" }], metrics: { open_cases: 1, critical_cases: 0, overdue_cases: 0 } },
+  commercial_owner_support_dashboard: { staff: [], cases: [{ case_id: "c1", company_name: "شركة اختبار الدعم", subject: "مشكلة تسجيل الدخول", priority: "high", status: "open", sla_due_at: "2026-12-22T10:00:00Z" }], metrics: { open_cases: 1, critical_cases: 0, overdue_cases: 0 } },
 };
 
 function makeSyntheticOwnerClient(calls) {
@@ -78,6 +78,12 @@ test("owner UI bridge invokes only the five read RPCs and renders counts", async
   assert.equal(financeRows[0].children[1].textContent, "3");
   assert.match(financeRows[4].children[0].textContent, /حالة الفواتير: issued/);
   assert.equal(financeRows[4].children[1].textContent, "2");
+  await nodes.get("ownerLiveLoad-support").handlers.click();
+  const supportRows = nodes.get("ownerSupportReadOnlyCases").children;
+  assert.equal(supportRows.length, 1);
+  assert.match(supportRows[0].children[0].textContent, /مشكلة تسجيل الدخول/);
+  assert.match(supportRows[0].children[1].textContent, /شركة اختبار الدعم/);
+  assert.match(supportRows[0].children[1].textContent, /الأولوية: high/);
 });
 
 test("module auto-connects from an in-memory isolated runtime and loads all five panels", async () => {
