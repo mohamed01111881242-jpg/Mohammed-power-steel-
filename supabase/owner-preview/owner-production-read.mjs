@@ -1,4 +1,7 @@
-if (window.MAAREF_OWNER_TEST_RUNTIME?.isIsolatedTestRuntime !== true) {
+if (window.MAAREF_OWNER_TEST_RUNTIME?.isIsolatedTestRuntime === true) {
+  document.getElementById("ownerProductionLogin")?.setAttribute("hidden", "");
+  document.getElementById("ownerAppShell")?.removeAttribute("hidden");
+} else {
 const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm");
 
 const SUPABASE_URL = "https://llkxjglbxxsrhagjfhqx.supabase.co";
