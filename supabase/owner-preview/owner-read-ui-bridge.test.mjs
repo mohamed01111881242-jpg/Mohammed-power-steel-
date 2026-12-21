@@ -18,7 +18,7 @@ function installDom() {
     nodes.set(`ownerLiveResult-${key}`, new FakeElement());
   }
   nodes.set("ownerLiveStatus", new FakeElement());
-  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource", "ownerHomeResellers", "ownerHomeProducts", "ownerHomeResellersSource", "ownerHomeProductsSource"]) nodes.set(id, new FakeElement());
+  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource", "ownerHomeResellers", "ownerHomeProducts", "ownerHomeResellersSource", "ownerHomeProductsSource", "ownerCompaniesReadOnlyDirectory"]) nodes.set(id, new FakeElement());
   globalThis.document = { getElementById: (id) => nodes.get(id) || null, createElement: () => new FakeElement() };
   globalThis.window = {};
   return nodes;
@@ -26,7 +26,7 @@ function installDom() {
 
 const fixtures = {
   commercial_owner_dashboard: { resellers: [{ id: "r1" }], products: [{ id: "p1" }, { id: "p2" }] },
-  commercial_owner_admin_directory: { direct_companies: [{ id: "d1" }], reseller_companies: [], resellers: [{ id: "r1" }], products: [] },
+  commercial_owner_admin_directory: { direct_companies: [{ tenant_id: "d1", display_name: "شركة اختبار مباشرة", status: "active", licenses: [] }], reseller_companies: [{ tenant_id: "rco1", display_name: "شركة اختبار موزع", status: "trialing", reseller_name: "موزع الاختبار", licenses: [{ license_id: "l1" }] }], resellers: [{ id: "r1" }], products: [] },
   commercial_owner_access_targets: { resellers: [], tenants: [{ id: "t1" }], policies: [{ id: "a" }, { id: "b" }] },
   commercial_owner_financial_dashboard: { invoices: [{ id: "i1" }], collection_reports: [], settlements: [], ledger: [] },
   commercial_owner_support_dashboard: { staff: [], cases: [{ id: "c1" }], metrics: { open_cases: 1, critical_cases: 0, overdue_cases: 0 } },
@@ -62,6 +62,11 @@ test("owner UI bridge invokes only the five read RPCs and renders counts", async
   assert.equal(nodes.get("ownerHomeDirectCompanies").textContent, "1");
   assert.equal(nodes.get("ownerHomeResellerCompanies").textContent, "0");
   assert.match(nodes.get("ownerHomeDirectCompaniesSource").textContent, /قاعدة الاختبار/);
+  const companyRows = nodes.get("ownerCompaniesReadOnlyDirectory").children;
+  assert.equal(companyRows.length, 2);
+  assert.match(companyRows[0].children[0].textContent, /شركة اختبار مباشرة/);
+  assert.match(companyRows[1].children[0].textContent, /شركة اختبار موزع/);
+  assert.match(companyRows[1].children[1].textContent, /موزع الاختبار/);
 });
 
 test("module auto-connects from an in-memory isolated runtime and loads all five panels", async () => {
