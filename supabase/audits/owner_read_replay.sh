@@ -32,6 +32,8 @@ apply_sql supabase/migrations/20261217250100_commercial_reseller_grant_revocatio
 apply_sql supabase/migrations/20261217240000_commercial_portal_rpcs.sql
 
 apply_sql supabase/migrations/20261217260000_commercial_financial_ledger_and_settlements.sql
+# The financial dashboard selects billing_period_start/end, so its schema extension must precede function creation.
+apply_sql supabase/migrations/20261217350000_commercial_invoice_billing_periods.sql
 apply_sql supabase/migrations/20261217270000_commercial_finance_history_and_dashboards.sql
 apply_sql supabase/migrations/20261217280000_commercial_owner_admin_directory.sql
 apply_sql supabase/migrations/20261217330000_commercial_owner_access_policies.sql
