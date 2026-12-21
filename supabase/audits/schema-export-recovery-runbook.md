@@ -15,11 +15,10 @@ Therefore no schema export has been fabricated from catalog fragments. A real sc
 Run from an authorized workstation or secured CI runner with Supabase CLI authenticated and linked to the existing project:
 
 ```sh
-supabase link --project-ref l lkxjglbxxsrhagjfhqx
+supabase link --project-ref llkxjglbxxsrhagjfhqx
 supabase db dump --remote -f supabase/audits/production-schema-only.sql
 ```
 
-Correct project reference (without spacing): `llkxjglbxxsrhagjfhqx`.
 
 The export is schema-only by default. Do **not** add `--data-only`, and do not export customer/order/business data. Do not put the database password, access token, or connection string in Git, logs, workflow output, or this repository. Use the CLI's secure authentication/secret store.
 
