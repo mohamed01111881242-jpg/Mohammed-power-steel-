@@ -38,5 +38,6 @@ apply_sql supabase/migrations/20261217270000_commercial_finance_history_and_dash
 apply_sql supabase/migrations/20261217280000_commercial_owner_admin_directory.sql
 apply_sql supabase/migrations/20261217330000_commercial_owner_access_policies.sql
 apply_sql supabase/migrations/20261218100000_commercial_company_support_desk.sql
+apply_sql supabase/migrations/20261221140000_commercial_owner_audit_corrections.sql
 
 echo "Isolated owner-read dependency replay completed."
