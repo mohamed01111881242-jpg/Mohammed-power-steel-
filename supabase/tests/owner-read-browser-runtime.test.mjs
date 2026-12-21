@@ -29,7 +29,7 @@ async function createUser(role, suffix) {
   return { id: user.id, token: session.access_token };
 }
 function psql(sql) {
-  const r = spawnSync("psql", [DB_URL, "-X", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" });
+  const r = spawnSync("psql", [DB_URL, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
   return r.stdout.trim();
 }
