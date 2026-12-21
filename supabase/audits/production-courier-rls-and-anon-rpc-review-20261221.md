@@ -100,3 +100,61 @@ Two routines have non-empty search_path settings and should be reviewed before o
 2. `public.submit_delivery_handoff_proof`
 
 The source-text inventory is not a complete dependency graph: dynamic SQL, indirect helper calls, triggers, and extension behavior may add dependencies. It also does not prove runtime behavior under actual JWT roles. Isolated negative tests remain mandatory.
+
+
+## Follow-up: live schema inventory, trigger chain, and migration-source reconciliation
+
+### Catalog inventory recovered
+
+A second read-only catalog pass recovered the live column names/types/defaults, primary and foreign keys, check constraints, indexes, RLS flags, triggers, and trigger-function definitions for the ten platform-courier relations. This is a catalog snapshot only; it is not a canonical replay script and does not preserve all object creation ordering or external dependencies.
+
+All ten relations are ordinary tables owned by the production catalog's table owner context; RLS is enabled and FORCE RLS is false on each.
+
+### Trigger chain observed
+
+The following user-defined triggers were found on the ten relations:
+
+- `platform_courier_profiles`: `audit_courier_admin_change` → `private.audit_courier_admin_table_change()`; `seed_platform_courier_hours` → hours seeding helper.
+- `platform_courier_presence`: `capture_free_courier_location_history` → `public.capture_admin_courier_location_history()`; `trg_capture_platform_courier_geo_monitoring` → `private.capture_courier_geo_monitoring()`; `trg_guard_platform_start_attendance` → `private.guard_courier_start_attendance_before_availability()`.
+- `platform_courier_leave_requests`: `audit_courier_admin_change` → `private.audit_courier_admin_table_change()`.
+- `platform_courier_payout_requests`: `audit_courier_admin_change` → `private.audit_courier_admin_table_change()`.
+- `platform_courier_wallet_ledger`: `audit_courier_admin_change` → `private.audit_courier_admin_table_change()`.
+- `platform_delivery_assignments`: operating-zone enforcement trigger → zone guard helper.
+
+The inspected trigger helpers are SECURITY DEFINER and use an empty search_path. The audit trigger helper writes to `public.platform_admin_audit_log`; the geo-monitoring helper reads/writes `public.courier_monitoring_events`, zone-group membership, and operating-zone tables; the attendance guard reads `public.courier_start_assignments` and `public.courier_start_attendance`. These are additional required baseline dependencies. The location-history trigger writes to `public.admin_courier_location_history`.
+
+### Critical repository-vs-production migration mismatch
+
+The live Supabase migration ledger contains the platform free-courier foundation sequence, including:
+- `20261203232105` — `platform_free_courier_dispatch`
+- `20261203232125` — `platform_courier_profile_and_task_rpcs`
+- `20261203232135` — `prevent_company_and_platform_courier_overlap`
+- `20261203232239` — `secure_platform_courier_data_and_route`
+- `20261203232455` — `prioritize_company_fallback_before_free_courier`
+- `20261203232612` — `free_courier_hours_and_leave_controls`
+- `20261203232745` — `free_courier_wallet_and_payouts`
+- followed by further dispatch, shift, wallet, and courier lifecycle migrations.
+
+However, a recursive Git tree inspection of `feature/maaref-commercial-platform` found only seven files under `supabase/migrations/20261203*`, none of which is the platform free-courier foundation sequence above. No file path in the branch tree matched `platform_courier`, `platform_delivery`, or `free_courier` as a creation migration; the matching paths were audits and later hardening migrations only.
+
+This confirms the source-origin gap is not merely an incomplete local grep: the applied production migration ledger and the development branch's migration directory do not contain a matching recoverable source history for the platform-courier foundation. The catalog can describe the live objects, but it cannot safely recreate their original DDL, grants, policies, trigger order, and function dependencies.
+
+### Decision: replay remains blocked
+
+Do not manufacture a baseline from catalog metadata, and do not enable Supabase migrations or change the preflight guard. The correct next requirement is to recover the authoritative original migration files from the environment/repository that applied the production ledger, or obtain a complete schema-only dump from an authorized source that includes all relevant schemas, functions, triggers, policies, grants, and extensions.
+
+Until that source is recovered:
+- no isolated database replay can be certified;
+- no authenticated/anon impersonation tests can be considered meaningful against an incomplete schema;
+- no owner-console write integration is approved;
+- production remains unchanged.
+
+### Test plan once authoritative source is recovered
+
+Run in a disposable local/free environment only, with synthetic identities and no production rows:
+1. Replay bootstrap and migrations in exact applied order; stop on the first error.
+2. Verify schema object counts and compare table/column/constraint/index/trigger/function signatures with the catalog snapshot.
+3. Test roles: anon, ordinary authenticated, courier-self, unrelated courier, staff lacking permission, staff with read permission, staff with manage permission, platform admin, and service_role.
+4. Test denied paths: cross-courier reads, direct writes to profile review/location/financial columns, expired or foreign courier offer decisions, invalid status transitions, pickup outside geofence, and handoff without valid code/proof.
+5. Test permitted paths: self-only reads, assigned-courier offer decisions, permission-scoped admin reads, and explicitly authorized admin operations.
+6. Capture SQLSTATE and expected/actual outcomes; any unexpected success blocks integration.
