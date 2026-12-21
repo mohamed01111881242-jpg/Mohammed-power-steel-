@@ -33,6 +33,18 @@ Verified in the disposable local database:
 - Anonymous and non-owner attempts to change an owner access policy are rejected; owner succeeds and creates exactly one explicit audit event.
 - All test data is synthetic and the local database was stopped after tests.
 
+
+## Browser integration evidence
+
+GitHub Actions run: `50803610645` — **success**.
+
+Using Chromium against the disposable local Supabase stack:
+
+- The actual `commercial-owner-command-center-preview.html` loaded all five owner read panels successfully.
+- The owner identity could read all five panels.
+- The non-owner identity was denied by the live local PostgREST RPC with SQLSTATE 42501.
+- The local Supabase stack was stopped after the browser run.
+
 ## Remaining release gates
 
 - Complete Chromium test of all five panels on the actual owner command-center HTML page.
