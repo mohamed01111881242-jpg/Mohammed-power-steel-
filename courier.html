@@ -2668,6 +2668,17 @@ button,a,input,select,textarea{outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#courierOperations .task,#courierOperations button{transition:none!important}}
 </style>
 <script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
+
+<style id="maaref-courier-auth-touch-layer-v1">
+/* Keep login and registration controls above any full-screen workspace/map layer. */
+#authCard:not(.hidden){position:relative!important;z-index:13000!important;pointer-events:auto!important;isolation:isolate}
+#authCard:not(.hidden) .field,
+#authCard:not(.hidden) .field label,
+#authCard:not(.hidden) input,
+#authCard:not(.hidden) button{pointer-events:auto!important}
+#authCard:not(.hidden) input{position:relative!important;z-index:13001!important;display:block!important;min-height:48px!important;touch-action:manipulation!important;user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default}
+#authCard:not(.hidden) input:focus{outline:3px solid rgba(23,107,74,.28)!important;border-color:#176b4a!important}
+</style>
 </body></html>
 
 <style id="maaref-courier-map-only-v4">
