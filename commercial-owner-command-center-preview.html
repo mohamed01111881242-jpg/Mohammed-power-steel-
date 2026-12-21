@@ -937,7 +937,15 @@ $('ownerBackupFile').addEventListener('change',async e=>{
   const safety=ownerBackupSnapshot(),blob=new Blob([JSON.stringify(safety,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-owner-before-restore-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
   const previous={};OWNER_BACKUP_KEYS.forEach(([,key])=>previous[key]=localStorage.getItem(key));
   try{for(const [,key] of OWNER_BACKUP_KEYS)localStorage.setItem(key,staged[key])}
-  catch(writeError){for(const [,key] of OWNER_BACKUP_KEYS){if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key])}throw new Error('فشل الحفظ؛ تمت محاولة إعادة البيانات السابقة: '+(writeError.message||'خطأ تخزين'))}
+  catch(writeError){
+   const rollbackErrors=[];
+   for(const [,key] of OWNER_BACKUP_KEYS){
+    try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key])}
+    catch(rollbackError){rollbackErrors.push(key+': '+(rollbackError.message||'خطأ تخزين'))}
+   }
+   if(rollbackErrors.length)throw new Error('فشل الحفظ، وتعذر استرجاع بعض الأقسام القديمة. لا تغلق الصفحة؛ صدّر ما تبقى من البيانات وراجع الأقسام التالية: '+rollbackErrors.join('، '));
+   throw new Error('فشل الحفظ؛ تمت إعادة البيانات السابقة للأقسام السبعة بنجاح: '+(writeError.message||'خطأ تخزين'));
+  }
   ownerBackupStatus.textContent='نجحت الاستعادة المحلية للأقسام السبعة. أعد تحميل الصفحة لتحديث كل العدادات والجداول.';
   if(confirm('اكتملت الاستعادة. هل تريد إعادة تحميل الصفحة الآن؟'))location.reload();
  }catch(error){ownerBackupStatus.textContent='تعذرت الاستعادة: '+error.message;toast('لم تُستعد البيانات؛ راجع سبب الخطأ')}
