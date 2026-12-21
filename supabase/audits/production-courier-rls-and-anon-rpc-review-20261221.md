@@ -313,3 +313,39 @@ Do not change production ACLs based on this review alone. Before any isolated re
 ### Limitations
 
 This pass used SELECT-only catalog queries. No function ACL, schema privilege, trigger, policy, or table was changed. It did not impersonate authenticated sessions, invoke any RPC, or prove runtime authorization. The function-name scan is a targeted inventory heuristic and not a complete dependency graph; PL/pgSQL bodies, indirect calls, dynamic SQL, and extension dependencies still require closure review.
+
+
+## Follow-up: 37-function direct dependency closure inventory
+
+A read-only source-text scan matched all 37 function names in the saved live function snapshot to live `pg_proc` entries (37/37). Their schema-qualified bodies reference 30 distinct public relations, 11 schema-qualified helper/function names, Supabase Auth (`auth.uid()`, `auth.users`), Storage (`storage.objects`), and `extensions.digest`.
+
+A separate dependency report records the full 30-relation inventory and source mapping:
+- `supabase/audits/platform-courier-function-dependency-closure-20261221.md`
+- Commit: `72c9518792e96d5d26c973729c7b788709d248e6`
+- Verified fetched artifact SHA: `9ae302786d832e7103bd34dc00c8e5b365ef20a1`
+
+### Source mappings confirmed
+
+The candidate migration source scan confirmed table creation for:
+- company courier assignments: `20261201210000_delivery_courier_dispatch.sql`;
+- route details: `20261202010000_delivery_routes_and_km_pricing.sql`;
+- handoff details: `20261201200000_secure_delivery_handoff_details.sql`;
+- finance ledger: `20261201270000_delivery_finance_ledger_review.sql`;
+- restaurant external dispatch: `20261202060000_restaurant_external_delivery_dispatch.sql`;
+- courier zones and zone membership: `20261206003428_courier_multi_zone_group_management.sql`;
+- start assignments and attendance: `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql`;
+- company ledger and pickup locations: `20261201220000_courier_dispatch_accountability.sql`;
+- platform admin audit log: `20261203010000_admin_organization_moderation_and_audit.sql`;
+- courier shift requests: `20261206040000_courier_shift_requests.sql`.
+
+### Remaining source gaps
+
+- The ten platform-courier/platform-delivery tables still lack their original creation migration source in the checked branch set; only current live catalog snapshots exist.
+- The targeted candidate source scan did not find CREATE TABLE sources for `courier_monitoring_events` or `delivery_handoff_proofs`.
+- These objects must not be recreated from partial snapshots or inferred from later hardening migrations.
+
+### Decision
+
+The dependency closure is materially improved but remains incomplete. No consolidated recovery migration is authorized yet. The scanner is based on schema-qualified source text and is not a complete dependency graph: dynamic SQL, unqualified names, overload resolution, trigger side effects, and extension internals still need review.
+
+No production objects or permissions were changed; the Supabase queries were SELECT-only. No paid branch, manual workflow, or merge to `main` was used.
