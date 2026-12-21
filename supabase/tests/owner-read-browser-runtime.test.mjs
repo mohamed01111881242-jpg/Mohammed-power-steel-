@@ -31,6 +31,7 @@ async function createUser(role, suffix) {
 function psql(sql) {
   const r = spawnSync("psql", [DB_URL, "-X", "-v", "ON_ERROR_STOP=1", "-c", sql], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(r.stderr || r.stdout);
+  return r.stdout.trim();
 }
 async function deleteUser(id) {
   if (!id) return;
@@ -40,12 +41,16 @@ async function deleteUser(id) {
 
 const suffix = randomUUID().slice(0, 10);
 let owner, nonOwner, server, browser;
+const productId = randomUUID();
+const productCode = `browser_write_${randomUUID().slice(0, 8)}`;
+const planCode = `browser_plan_${randomUUID().slice(0, 8)}`;
 let runtime;
 const root = resolve(".");
 try {
   owner = await createUser("owner", suffix);
   nonOwner = await createUser("nonowner", suffix);
   psql(`insert into public.platform_admins(user_id, note) values ('${owner.id}'::uuid, 'disposable browser integration test') on conflict (user_id) do nothing;`);
+  psql(`insert into commercial.products(id,code,name,description,product_kind,lifecycle_status) values ('${productId}','${productCode}','Browser Write Fixture','Disposable browser mutation fixture','module','in_development');`);
 
   server = createServer(async (req, res) => {
     if (req.url === "/__test/runtime") {
@@ -72,7 +77,7 @@ try {
   await new Promise((resolveListen) => server.listen(4173, "127.0.0.1", resolveListen));
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
-  runtime = { apiUrl: API_URL, anonKey: ANON_KEY, accessToken: owner.token, userId: owner.id };
+  runtime = { apiUrl: API_URL, anonKey: ANON_KEY, accessToken: owner.token, userId: owner.id, productId, isIsolatedTestRuntime: true };
   await page.goto("http://127.0.0.1:4173/");
   for (const key of ["dashboard", "directory", "accessTargets", "finance", "support"]) {
     await page.locator(`#ownerLiveLoad-${key}`).click();
@@ -91,14 +96,41 @@ try {
   }
   assert.match(await page.locator("#ownerLiveStatus").textContent(), /بنجاح/);
 
+  // Exercise actual owner write controls on the full command-center page.
+  await page.locator("#ownerWriteProductId").fill(productId);
+  await page.locator("#ownerWriteLifecycle").selectOption("available");
+  await page.locator("#ownerWriteLifecycleButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "success");
+  assert.match(await page.locator("#ownerWriteStatus").textContent(), /تم تحديث حالة المنتج/);
+  await page.locator("#ownerWritePlanCode").fill(planCode);
+  await page.locator("#ownerWritePlanName").fill("Browser Integration Plan");
+  await page.locator("#ownerWritePlanPrice").fill("25");
+  await page.locator("#ownerWritePlanPeriod").selectOption("monthly");
+  await page.locator("#ownerWritePlanButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "success");
+  const lifecycle = psql("select lifecycle_status from commercial.products where id='" + productId + "'::uuid;");
+  const planCount = psql("select count(*) from commercial.product_plans where product_id='" + productId + "'::uuid and code='" + planCode + "';");
+  const auditCount = psql("select count(*) from commercial.audit_log where entity_id='" + productId + "'::uuid and entity_table in ('products','product_plans');");
+  assert.equal(lifecycle, "available", "Owner browser lifecycle mutation did not persist.");
+  assert.equal(planCount, "1", "Owner browser plan creation did not persist.");
+  assert.ok(Number(auditCount) >= 2, "Owner browser mutations must create audit events.");
+  console.log("PASS actual owner dashboard browser writes: product lifecycle and product plan creation persisted with audit events.");
+
   runtime = { ...runtime, accessToken: nonOwner.token, userId: nonOwner.id };
   await page.reload();
   await page.locator("#ownerLiveLoad-dashboard").click();
   await page.waitForFunction(() => document.getElementById("ownerLiveResult-dashboard")?.dataset.loaded === "false");
   assert.match(await page.locator("#ownerLiveStatus").textContent(), /OWNER_FORBIDDEN/);
-  console.log("PASS browser non-owner denied by live local PostgREST RPC (42501).");
+  await page.locator("#ownerWriteProductId").fill(productId);
+  await page.locator("#ownerWriteLifecycle").selectOption("retired");
+  await page.locator("#ownerWriteLifecycleButton").click();
+  await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation === "error");
+  assert.equal(await page.locator("#ownerIsolatedWriteWorkbench").getAttribute("data-last-error-code"), "42501");
+  assert.equal(psql("select lifecycle_status from commercial.products where id='" + productId + "'::uuid;"), "available", "Rejected non-owner write changed product state.");
+  assert.equal(psql("select count(*) from commercial.product_plans where product_id='" + productId + "'::uuid and code='" + planCode + "';"), "1", "Rejected non-owner write changed plan records.");
+  console.log("PASS browser non-owner denied by live local PostgREST read and write RPCs (42501), with no persisted changes.");
   console.log("PASS real Chromium-to-local-Supabase owner read integration.");
-  console.log("PASS actual commercial owner command-center page reads all five panels in isolated mode.");
+  console.log("PASS actual commercial owner command-center page reads all five panels and executes owner-only writes in isolated mode.");
 } finally {
   if (browser) await browser.close();
   if (server) await new Promise((done) => server.close(done));
