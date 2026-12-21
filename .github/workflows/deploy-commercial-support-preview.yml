@@ -44,6 +44,10 @@ jobs:
           rsync -a production-source/ _site/ --exclude='.git' --exclude='.github' --exclude='_site'
           rsync -a integration-source/ _site/preview/ --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README*' --exclude='WHATSAPP_LOGIN_SETUP*'
           rsync -a commercial-source/ _site/preview-commercial/ --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README*' --exclude='WHATSAPP_LOGIN_SETUP*'
+          # Publish only the reviewed read-only browser modules needed by the owner preview.
+          mkdir -p _site/preview-commercial/supabase/owner-preview
+          cp commercial-source/supabase/owner-preview/owner-read-adapter.mjs _site/preview-commercial/supabase/owner-preview/
+          cp commercial-source/supabase/owner-preview/owner-read-ui-bridge.mjs _site/preview-commercial/supabase/owner-preview/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
