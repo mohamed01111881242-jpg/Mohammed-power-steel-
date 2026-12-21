@@ -59,6 +59,17 @@ const setStatus = (message, state = "neutral") => {
   node.dataset.state = state;
 };
 
+function renderDashboardSummary(data) {
+  const resellers = byId("ownerHomeResellers");
+  const products = byId("ownerHomeProducts");
+  const resellersState = byId("ownerHomeResellersSource");
+  const productsState = byId("ownerHomeProductsSource");
+  if (resellers) resellers.textContent = String(data.resellers.length);
+  if (products) products.textContent = String(data.products.length);
+  if (resellersState) resellersState.textContent = "من قاعدة الاختبار · قراءة فقط";
+  if (productsState) productsState.textContent = "من قاعدة الاختبار · قراءة فقط";
+}
+
 function renderHomeSummary(data) {
   const direct = byId("ownerHomeDirectCompanies");
   const reseller = byId("ownerHomeResellerCompanies");
@@ -99,6 +110,7 @@ export function connectOwnerReadUi({ supabase, supabaseUrl }) {
         const data = await adapter[key]();
         renderCounts(output, panel.counts(data));
         if (key === "directory") renderHomeSummary(data);
+        if (key === "dashboard") renderDashboardSummary(data);
         output.dataset.loaded = "true";
         setStatus(`تمت قراءة ${panel.label} بنجاح من بيئة الاختبار. قراءة فقط.`, "success");
       } catch (error) {
