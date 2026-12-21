@@ -18,7 +18,7 @@ function installDom() {
     nodes.set(`ownerLiveResult-${key}`, new FakeElement());
   }
   nodes.set("ownerLiveStatus", new FakeElement());
-  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource", "ownerHomeResellers", "ownerHomeProducts", "ownerHomeResellersSource", "ownerHomeProductsSource", "ownerCompaniesReadOnlyDirectory", "ownerProductsReadOnlyCatalog"]) nodes.set(id, new FakeElement());
+  for (const id of ["ownerHomeDirectCompanies", "ownerHomeResellerCompanies", "ownerHomeDirectCompaniesSource", "ownerHomeResellerCompaniesSource", "ownerHomeResellers", "ownerHomeProducts", "ownerHomeResellersSource", "ownerHomeProductsSource", "ownerCompaniesReadOnlyDirectory", "ownerProductsReadOnlyCatalog", "ownerFinanceReadOnlySummary"]) nodes.set(id, new FakeElement());
   globalThis.document = { getElementById: (id) => nodes.get(id) || null, createElement: () => new FakeElement() };
   globalThis.window = {};
   return nodes;
@@ -28,7 +28,7 @@ const fixtures = {
   commercial_owner_dashboard: { resellers: [{ id: "r1" }], products: [{ id: "p1" }, { id: "p2" }] },
   commercial_owner_admin_directory: { direct_companies: [{ tenant_id: "d1", display_name: "شركة اختبار مباشرة", status: "active", licenses: [] }], reseller_companies: [{ tenant_id: "rco1", display_name: "شركة اختبار موزع", status: "trialing", reseller_name: "موزع الاختبار", licenses: [{ license_id: "l1" }] }], resellers: [{ id: "r1" }], products: [{ product_id: "p1", code: "MAA-1", name: "نظام اختبار", lifecycle_status: "available", active_licenses: 2, all_licenses: 3 }] },
   commercial_owner_access_targets: { resellers: [], tenants: [{ id: "t1" }], policies: [{ id: "a" }, { id: "b" }] },
-  commercial_owner_financial_dashboard: { invoices: [{ id: "i1" }], collection_reports: [], settlements: [], ledger: [] },
+  commercial_owner_financial_dashboard: { invoices: [{ id: "i1", status: "issued" }, { id: "i2", status: "paid" }, { id: "i3", status: "issued" }], collection_reports: [{ id: "cr1" }], settlements: [{ id: "s1" }], ledger: [{ id: "l1" }, { id: "l2" }] },
   commercial_owner_support_dashboard: { staff: [], cases: [{ id: "c1" }], metrics: { open_cases: 1, critical_cases: 0, overdue_cases: 0 } },
 };
 
@@ -71,6 +71,13 @@ test("owner UI bridge invokes only the five read RPCs and renders counts", async
   assert.equal(catalogRows.length, 1);
   assert.match(catalogRows[0].children[0].textContent, /نظام اختبار/);
   assert.match(catalogRows[0].children[1].textContent, /التراخيص النشطة: 2/);
+  await nodes.get("ownerLiveLoad-finance").handlers.click();
+  const financeRows = nodes.get("ownerFinanceReadOnlySummary").children;
+  assert.equal(financeRows.length, 6);
+  assert.match(financeRows[0].children[0].textContent, /الفواتير/);
+  assert.equal(financeRows[0].children[1].textContent, "3");
+  assert.match(financeRows[5].children[0].textContent, /حالة الفواتير: issued/);
+  assert.equal(financeRows[5].children[1].textContent, "2");
 });
 
 test("module auto-connects from an in-memory isolated runtime and loads all five panels", async () => {
