@@ -40,7 +40,9 @@ function assertIsolatedUrl(url) {
   const local = host === "localhost" || host === "127.0.0.1" || host === "::1";
   const testDomain = host.endsWith(".test");
   const production = host === `${PRODUCTION_PROJECT_REF}.supabase.co`;
-  if (production || (!local && !testDomain)) {
+  const allowedProtocol = local ? parsed.protocol === "http:" : parsed.protocol === "https:";
+  const hasEmbeddedCredentials = Boolean(parsed.username || parsed.password);
+  if (production || (!local && !testDomain) || !allowedProtocol || hasEmbeddedCredentials) {
     throw new OwnerReadAdapterError(
       "NON_ISOLATED_TARGET",
       "Owner preview adapter refuses non-local targets. Use a local Supabase instance or an explicitly isolated .test endpoint."
