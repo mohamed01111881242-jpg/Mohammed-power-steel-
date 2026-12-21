@@ -77,26 +77,20 @@ try {
     p_reseller_id:resellerId,p_commission_type:"percent",p_commission_value:10,p_currency:"EGP"
   });
 
-  // Invoice issuance stays disabled for authenticated callers in the replayed ACL.
-  // Seed two synthetic invoices as the local database owner to exercise downstream
-  // owner payment/review flows without broadening the invoice-issuance grant.
-  const directInvoiceId=randomUUID(),resellerInvoiceId=randomUUID();
-  psql(`
-    insert into commercial.invoices(
-      id,invoice_number,tenant_id,license_id,source_type,collection_mode_snapshot,currency,amount,
-      commission_type_snapshot,commission_value_snapshot,reseller_commission_amount,maaref_due_amount,issued_by
-    ) values
-      ('${directInvoiceId}','D-${suffix}','${directTenantId}','${directLicenseId}','direct','direct','EGP',100,'none',0,0,100,'${owner.id}'),
-      ('${resellerInvoiceId}','R-${suffix}','${resellerTenantId}','${resellerLicenseId}','reseller','reseller','EGP',100,'percent',10,10,90,'${owner.id}');
-    insert into commercial.financial_ledger(invoice_id,reseller_id,tenant_id,event_type,amount,currency,actor_user_id,metadata)
-    values
-      ('${directInvoiceId}',null,'${directTenantId}','invoice_issued',100,'EGP','${owner.id}','{"synthetic":true}'),
-      ('${resellerInvoiceId}','${resellerId}','${resellerTenantId}','invoice_issued',100,'EGP','${owner.id}','{"synthetic":true}');
-  `);
-  const issueBlocked=await api("/rest/v1/rpc/commercial_owner_issue_invoice",{method:"POST",bearer:owner.token,body:{p_license_id:directLicenseId,p_amount:100,p_due_at:null}});
-  const issueBlockedBody=await issueBlocked.json().catch(()=>({}));
-  assert.equal(issueBlocked.status,403,"Invoice issuance RPC must remain ungranted to authenticated callers until separately approved.");
-  assert.equal(issueBlockedBody.code,"42501");
+  const now=new Date();
+  const periodStart=now.toISOString().slice(0,10);
+  const periodEnd=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,0)).toISOString().slice(0,10);
+  const directInvoiceBody={p_license_id:directLicenseId,p_period_start:periodStart,p_period_end:periodEnd,p_amount:100,p_due_at:null};
+  const resellerInvoiceBody={p_license_id:resellerLicenseId,p_period_start:periodStart,p_period_end:periodEnd,p_amount:100,p_due_at:null};
+  const directInvoiceId=await rpc("commercial_owner_issue_invoice_for_period",owner.token,directInvoiceBody);
+  const resellerInvoiceId=await rpc("commercial_owner_issue_invoice_for_period",owner.token,resellerInvoiceBody);
+  const duplicateInvoice=await api("/rest/v1/rpc/commercial_owner_issue_invoice_for_period",{method:"POST",bearer:owner.token,body:directInvoiceBody});
+  const duplicateBody=await duplicateInvoice.json().catch(()=>({}));
+  assert.ok([400,409].includes(duplicateInvoice.status) && duplicateBody.code==="23505","Duplicate invoice for the same billing period must be rejected.");
+  const legacyIssue=await api("/rest/v1/rpc/commercial_owner_issue_invoice",{method:"POST",bearer:owner.token,body:{p_license_id:directLicenseId,p_amount:100,p_due_at:null}});
+  const legacyIssueBody=await legacyIssue.json().catch(()=>({}));
+  assert.equal(legacyIssue.status,403,"Legacy invoice RPC must remain ungranted.");
+  assert.equal(legacyIssueBody.code,"42501");
   await rpc("commercial_owner_confirm_central_payment",owner.token,{
     p_invoice_id:directInvoiceId,p_amount:100,p_payment_reference:"isolated-central-test"
   });
@@ -133,7 +127,7 @@ try {
   assert.equal(checks,"2:7:1:1:1","Owner create/edit/finance/revoke lifecycle did not reach expected persisted state.");
   console.log("PASS owner product lifecycle, plan creation, direct/reseller tenant and license creation.");
   console.log("PASS owner reseller activation, collection-mode edits, product grant and soft revocation.");
-  console.log("PASS owner financial terms, central payment, collection review and remittance confirmation; invoice issuance RPC remains blocked by ACL.");
+  console.log("PASS owner billing-period invoice issuance, duplicate-period rejection, central payment, collection review and remittance confirmation; legacy invoice RPC remains blocked.");
   console.log("PASS expected audit-backed records, seven ledger events, paid invoices and confirmed settlement in disposable local Supabase.");
   console.log("NOTE: this flow tests soft revocation and lifecycle state changes; no hard-delete RPC is exposed.");
 } finally {
