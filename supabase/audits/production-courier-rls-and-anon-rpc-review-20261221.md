@@ -158,3 +158,75 @@ Run in a disposable local/free environment only, with synthetic identities and n
 4. Test denied paths: cross-courier reads, direct writes to profile review/location/financial columns, expired or foreign courier offer decisions, invalid status transitions, pickup outside geofence, and handoff without valid code/proof.
 5. Test permitted paths: self-only reads, assigned-courier offer decisions, permission-scoped admin reads, and explicitly authorized admin operations.
 6. Capture SQLSTATE and expected/actual outcomes; any unexpected success blocks integration.
+
+
+## Follow-up: authoritative production ledger vs every recoverable repository source checked
+
+On 2026-12-21, the production migration ledger was queried directly (read-only) for all `20261203*` entries and all names containing platform/free courier. It returned the full 2026-12-03 platform-courier foundation block, including these key entries:
+
+| Version | Applied migration name |
+|---|---|
+| 20261203232105 | add_platform_free_courier_dispatch |
+| 20261203232125 | platform_courier_profile_and_task_rpcs |
+| 20261203232135 | prevent_company_and_platform_courier_overlap |
+| 20261203232239 | secure_platform_courier_data_and_route |
+| 20261203232455 | prioritize_company_fallback_before_free_courier |
+| 20261203232612 | free_courier_hours_and_leave_controls |
+| 20261203232641 | include_free_courier_leave_in_shift_eligibility |
+| 20261203232649 | allow_free_courier_active_task_after_shift |
+| 20261203232728 | prevent_simultaneous_company_and_free_courier |
+| 20261203232745 | free_courier_wallet_and_payouts |
+| 20261203232908 | limit_free_courier_pending_offers |
+| 20261203232914 | keep_location_for_pending_free_offer |
+| 20261203232950 | admin_monitor_free_courier_assignments |
+| 20261203233020 | count_offered_free_courier_tasks_in_admin |
+| 20261203233053 | require_complete_parcel_route_before_free_dispatch |
+| 20261203233143 | exclude_pending_entries_from_available_wallet_balance |
+| 20261203233207 | require_approved_free_courier_for_shift |
+| 20261203233231 | serialize_free_courier_payout_requests |
+| 20261203233317 | allow_active_task_tracking_during_suspension |
+| 20261203233408 | complete_request_after_free_courier_delivery |
+| 20261203233423 | protect_accepted_free_courier_assignment |
+| 20261203233444 | isolate_free_dispatch_lane_from_company_offers |
+| 20261203233452 | advance_expired_free_courier_offers |
+| 20261203233518 | sync_parcel_destination_city_for_free_courier_matching |
+
+Later applied hardening entries include:
+- 20261206002028 allow_platform_admin_company_courier_invite_codes
+- 20261206004138 platform_dispatch_respects_courier_operating_zones
+- 20261206135450 harden_platform_admin_and_temp_courier_rpc_search_paths
+- 20261213114041 secure_platform_courier_profile_self_read_invoker
+- 20261213114312 make_my_platform_courier_hours_invoker
+- 20261213114449 make_platform_courier_leave_requests_invoker
+- 20261213114620 make_my_platform_courier_payouts_invoker
+- 20261213114633 make_my_platform_courier_wallet_entries_invoker
+- 20261213173201 fix_platform_courier_dispatch_acceptance_sequence
+- 20261214224709 free_courier_first_sequential_dispatch_and_response_score
+- 20261214224753 enforce_free_courier_priority_before_company_acceptance
+
+### Recovery search completed
+
+The repository's recursive Git trees were checked for the development branch, `main`, release branch, QA branch, admin-workspaces branch, and architecture/courier-admin-organization branch. None contains the original 2026-12-03 foundation migration files. The branches that contain courier migrations contain only later hardening/fix migrations.
+
+GitHub code search for the exact applied migration names returned no source-file matches. GitHub commit-history queries for the expected migration file paths also returned no commits, so the original SQL files are not recoverable from the checked repository history under those paths.
+
+One integration branch tree request could not be validated because the supplied branch reference did not resolve to a commit SHA; this does not change the finding for the successfully checked refs.
+
+### What this establishes
+
+The applied migration ledger is authoritative evidence that these migrations were applied in production. It is not a substitute for the SQL bodies. The original DDL cannot be reconstructed safely from migration names, live table metadata, or later patch migrations.
+
+### Recovery route — no paid branch, no production changes
+
+The remaining safe route is to obtain an authorized schema-only export or original migration bundle from the source environment/CI artifact that applied these migrations. It must include at least:
+- table and sequence definitions;
+- all constraints, indexes, generated/default expressions;
+- functions and procedures, including private schema helpers;
+- triggers and trigger functions;
+- RLS policies, table/column grants, function EXECUTE ACLs;
+- required extensions and dependent schemas;
+- exact migration ordering and any non-transactional steps.
+
+A TypeScript type generation or table catalog listing is not an adequate substitute for this SQL source bundle.
+
+No paid Supabase branch was created. No schema export was run against server-side files, no production DDL/DML was executed, and no database settings were changed.
