@@ -959,7 +959,8 @@ const OWNER_BACKUP_KEYS=[
  ['licenseEvents','maaref-owner-license-events-v1','array'],
  ['financeLedger','maaref-owner-finance-ledger-v1','array'],
  ['financeAudit','maaref-owner-finance-audit-v1','array'],
- ['technicalTickets','maaref-owner-tech-support-v1','array']
+ ['technicalTickets','maaref-owner-tech-support-v1','array'],
+ ['notifications','maaref_owner_local_notifications_v1','array']
 ];
 const ownerBackupStatus=$('ownerBackupStatus');
 function ownerBackupSnapshot(){
@@ -967,7 +968,7 @@ function ownerBackupSnapshot(){
  return {format:'maaref-owner-local-backup',version:1,createdAt:new Date().toISOString(),scope:'local-preview-only',data};
 }
 $('ownerBackupDownload').addEventListener('click',()=>{
- try{const backup=ownerBackupSnapshot(),blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-owner-full-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);ownerBackupStatus.textContent='تم تجهيز نسخة موحدة من 7 أقسام. احتفظ بالملف خارج الهاتف أيضًا.';toast('تم تجهيز النسخة الاحتياطية الموحدة')}
+ try{const backup=ownerBackupSnapshot(),blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-owner-full-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);ownerBackupStatus.textContent='تم تجهيز نسخة موحدة من 8 أقسام. احتفظ بالملف خارج الهاتف أيضًا.';toast('تم تجهيز النسخة الاحتياطية الموحدة')}
  catch(error){ownerBackupStatus.textContent='تعذر إنشاء النسخة: '+error.message;toast('فشل إنشاء النسخة الاحتياطية')}
 });
 $('ownerBackupFile').addEventListener('change',async e=>{
