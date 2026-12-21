@@ -99,3 +99,42 @@ The following exact source definitions were confirmed by fetching and inspecting
 
 ### Updated recovery status
 Confirmed source mappings have improved, but no replay-ready recovery package is authorized. Outstanding blockers include the 10 platform courier/platform delivery foundation table origins, the two unresolved handoff/monitoring table/function chains, and the still-unmapped trigger functions listed above. All source findings are limited to the checked development branch; they do not prove the same files match the production migration ledger unless the exact ledger versions and checksums are reconciled.
+
+
+## Follow-up source-file matching — 2026-12-21
+
+A second targeted content scan inspected 18 additional migration files. The following source matches are now verified by exact function-name occurrences in file contents (not inferred from filenames):
+
+| Live trigger/function | Verified source file | Finding |
+|---|---|---|
+| `private.seed_delivery_company_operating_hours()` | `20261204063243_seed_delivery_company_courier_default_hours.sql` | Exact function definition found |
+| `private.seed_delivery_courier_operating_hours()` | `20261204063243_seed_delivery_company_courier_default_hours.sql` | Exact function definition found |
+| `public.capture_admin_courier_location_history()` | `20261204114500_admin_courier_control_center_tracking.sql` | Original table and function found; later revised by `20261205220000_fix_shared_courier_location_history_trigger.sql` and hardened by `20261206050000_restrict_courier_location_trigger_function.sql` |
+| `private.pause_courier_until_start_checkin()` | `20261206001919_courier_start_attendance_required_before_availability.sql` | Exact function definition found; later revised by `20261206002534_invalidate_start_attendance_when_weekly_point_changes.sql` |
+| `private.guard_courier_start_attendance_before_availability()` | `20261206001919_courier_start_attendance_required_before_availability.sql` | Exact function definition found |
+| `private.enforce_courier_operating_zone_assignment()` | `20261206004030_enforce_courier_group_zones_for_delivery_assignment.sql` | Exact function definition found; related group/zone schema is in `20261206003428_courier_multi_zone_group_management.sql` |
+| `private.award_completed_courier_campaigns()` | `20261201240000_courier_leave_wallet_incentives.sql` | Exact function definition and incentive table DDL found |
+| `private.snapshot_delivery_fee_settlement()` | `20261201250000_courier_hours_compensation_settlement.sql` | Exact function definition and settlement/compensation table DDL found |
+| `private.create_delivery_finance_ledger_entries()` | `20261201270000_delivery_finance_ledger_review.sql` | Exact function definition and delivery finance ledger DDL found |
+
+Additional table-origin resolution:
+- `public.admin_courier_location_history` is created in `20261204114500_admin_courier_control_center_tracking.sql`.
+- `public.delivery_finance_ledger` is created in `20261201270000_delivery_finance_ledger_review.sql`.
+- `public.delivery_fee_settlements` and `public.courier_compensation_contracts` are created in `20261201250000_courier_hours_compensation_settlement.sql`.
+- `public.courier_incentive_campaigns` and `public.courier_incentive_awards` are created in `20261201240000_courier_leave_wallet_incentives.sql`.
+- `public.restaurant_external_delivery_dispatch` is created in `20261202060000_restaurant_external_delivery_dispatch.sql`.
+- `public.delivery_courier_presence` and `public.delivery_courier_assignments` are created in `20261201210000_delivery_courier_dispatch.sql`.
+- `public.delivery_request_pickup_locations`, `public.delivery_dispatch_attempts`, `public.delivery_company_ledger`, and `public.courier_reliability_events` are created in `20261201220000_courier_dispatch_accountability.sql`.
+
+Still unresolved after this scan:
+- `private.capture_courier_geo_monitoring()`
+- `private.seed_platform_courier_hours()`
+- `private.disable_free_courier_when_joining_company()`
+- `private.enforce_handoff_proof_customer_geofence()`
+- `private.notify_maaref_courier_assignment()`
+- `public.platform_courier_profiles`, `public.platform_courier_presence`, `public.platform_courier_response_metrics`, `public.platform_courier_operating_hours`, `public.platform_courier_leave_requests`, `public.platform_courier_wallet_ledger`, `public.platform_courier_payout_requests`, `public.platform_delivery_assignments`, `public.platform_delivery_dispatch_attempts`, and `public.platform_delivery_events`: original foundational CREATE TABLE source files remain absent from the repository branches already scanned.
+- `public.courier_monitoring_events` and `public.delivery_handoff_proofs`: creation source not established. The migration `20261206010000_courier_private_handoff_proofs.sql` defines proof access/submission routines but the inspected file does not create `delivery_handoff_proofs`.
+
+Search limitation: GitHub code search for exact identifiers returned no results because it searches the repository default branch, not necessarily the development branch. The positive source matches above come from direct fetches of files on `feature/maaref-commercial-platform`; negative matches are limited to the inspected candidate files and must not be treated as proof of global absence.
+
+No production changes or replay were performed. Recovery remains blocked pending the unresolved source and dependency items above.
