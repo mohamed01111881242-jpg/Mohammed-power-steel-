@@ -77,6 +77,9 @@ try {
   await new Promise((resolveListen) => server.listen(4173, "127.0.0.1", resolveListen));
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
+  // The production auth module must see the isolated-test marker before any module scripts execute.
+  // This bypass is restricted to this local test page; the public page receives no test runtime.
+  await page.addInitScript(() => { window.MAAREF_OWNER_TEST_RUNTIME = { isIsolatedTestRuntime: true }; });
   runtime = { apiUrl: API_URL, anonKey: ANON_KEY, accessToken: owner.token, userId: owner.id, productId, isIsolatedTestRuntime: true };
   await page.goto("http://127.0.0.1:4173/");
   for (const key of ["dashboard", "directory", "accessTargets", "finance", "support"]) {
