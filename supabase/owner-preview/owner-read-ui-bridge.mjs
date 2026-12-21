@@ -81,6 +81,30 @@ function renderHomeSummary(data) {
   if (resellerState) resellerState.textContent = "من قاعدة الاختبار · قراءة فقط";
 }
 
+function renderCompaniesDirectory(data) {
+  const target = byId("ownerCompaniesReadOnlyDirectory");
+  if (!target) return;
+  target.replaceChildren();
+  const rows = [
+    ...data.direct_companies.map((company) => ({ ...company, source: "شركة مباشرة", reseller: "—" })),
+    ...data.reseller_companies.map((company) => ({ ...company, source: "شركة عبر موزع", reseller: company.reseller_name || "—" })),
+  ];
+  if (!rows.length) {
+    target.textContent = "لا توجد شركات مسجلة في قاعدة الاختبار.";
+    return;
+  }
+  for (const company of rows) {
+    const item = document.createElement("div");
+    item.className = "owner-live-count";
+    const label = document.createElement("span");
+    label.textContent = company.display_name || "شركة بلا اسم";
+    const meta = document.createElement("small");
+    meta.textContent = `${company.source} · الحالة: ${company.status || "غير محدد"} · الموزع: ${company.reseller} · التراخيص: ${company.licenses?.length || 0}`;
+    item.append(label, meta);
+    target.append(item);
+  }
+}
+
 function renderCounts(target, rows) {
   target.replaceChildren();
   for (const [label, count] of rows) {
@@ -109,7 +133,7 @@ export function connectOwnerReadUi({ supabase, supabaseUrl }) {
       try {
         const data = await adapter[key]();
         renderCounts(output, panel.counts(data));
-        if (key === "directory") renderHomeSummary(data);
+        if (key === "directory") { renderHomeSummary(data); renderCompaniesDirectory(data); }
         if (key === "dashboard") renderDashboardSummary(data);
         output.dataset.loaded = "true";
         setStatus(`تمت قراءة ${panel.label} بنجاح من بيئة الاختبار. قراءة فقط.`, "success");
