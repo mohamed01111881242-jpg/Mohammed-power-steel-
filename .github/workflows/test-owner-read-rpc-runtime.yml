@@ -24,6 +24,7 @@ on:
       - "supabase/migrations/20261218100000_commercial_company_support_desk.sql"
       - "supabase/audits/owner_read_replay.sh"
       - "supabase/tests/owner-read-rpc-runtime.test.mjs"
+      - "supabase/tests/owner-audit-coverage-characterization.test.mjs"
       - ".github/workflows/test-owner-read-rpc-runtime.yml"
 
 permissions:
@@ -82,6 +83,9 @@ jobs:
 
       - name: Test anonymous, non-owner, and synthetic owner identities
         run: node supabase/tests/owner-read-rpc-runtime.test.mjs
+
+      - name: Characterize owner audit coverage and known gaps
+        run: node --test supabase/tests/owner-audit-coverage-characterization.test.mjs
 
       - name: Stop disposable local Supabase
         if: always()
