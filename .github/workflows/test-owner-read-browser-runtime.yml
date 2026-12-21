@@ -1,0 +1,64 @@
+name: Isolated owner read browser integration
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "supabase/owner-preview/**"
+      - "supabase/tests/owner-read-browser-*"
+      - "supabase/audits/owner_read_replay.sh"
+      - "supabase/schema.sql"
+      - "supabase/subscriptions.sql"
+      - ".github/workflows/test-owner-read-browser-runtime.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owner-read-browser-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start disposable local Supabase
+        run: supabase start --yes
+      - name: Export local-only connection settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS='=' read -r key value; do
+            value="${value%$'\r'}"
+            value="${value#\"}"
+            value="${value%\"}"
+            case "$key" in
+              API_URL|DB_URL|ANON_KEY|SERVICE_ROLE_KEY) echo "$key=$value" >> "$GITHUB_ENV" ;;
+            esac
+          done < <(supabase status -o env)
+          test -n "$(grep '^DB_URL=' "$GITHUB_ENV")"
+          test -n "$(grep '^API_URL=' "$GITHUB_ENV")"
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Replay reviewed owner-read dependency slice
+        run: bash supabase/audits/owner_read_replay.sh
+      - name: Test real browser reads and non-owner denial
+        run: node supabase/tests/owner-read-browser-runtime.test.mjs
+      - name: Stop disposable local Supabase
+        if: always()
+        run: supabase stop --no-backup
