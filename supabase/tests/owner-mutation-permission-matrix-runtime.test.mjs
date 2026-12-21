@@ -32,7 +32,7 @@ const calls=[
  ["commercial_owner_issue_license",{p_tenant_id:t,p_product_id:p,p_plan_id:plan,p_purchased_price:1}],
  ["commercial_owner_set_reseller_status",{p_reseller_id:r,p_status:"suspended"}],
  ["commercial_owner_set_reseller_collection_mode",{p_reseller_id:r,p_collection_mode:"central"}],
- ["commercial_owner_revoke_reseller_product_grant",{p_grant_id:g}],
+ ["commercial_owner_revoke_reseller_product_grant",{p_grant_id:g,p_reason:"permission probe"}],
  ["commercial_owner_set_product_lifecycle",{p_product_id:p,p_lifecycle_status:"retired"}],
  ["commercial_owner_create_product_plan",{p_product_id:p,p_code:"permission_fixture",p_name:"Permission Fixture",p_currency:"EGP",p_price:1,p_billing_period:"monthly",p_is_active:true}],
  ["commercial_owner_set_reseller_financial_terms",{p_reseller_id:r,p_commission_type:"none",p_commission_value:0,p_currency:"EGP"}],
