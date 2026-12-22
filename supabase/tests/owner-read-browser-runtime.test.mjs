@@ -99,6 +99,33 @@ try {
   }
   assert.match(await page.locator("#ownerLiveStatus").textContent(), /بنجاح/);
 
+  // Verify that activity actions open the correct task-specific form, not a generic form.
+  const formCases = [
+    { title: "مراجعة حجز ملعب", group: "الحجوزات", fields: ["booking", "venue", "pitch", "startTime", "endTime"] },
+    { title: "مراجعة تأخير تجهيز مطعم", group: "المطاعم", fields: ["order", "stage", "promised", "elapsed", "recovery"] },
+    { title: "مراجعة ربط طلب الطعام بالتوصيل", group: "المطاعم", fields: ["delivery", "handoffMode", "courierState"] },
+    { title: "مراجعة طلب طعام جديد", group: "المطاعم", fields: ["items", "receivedAt", "acceptance", "prepTime"] },
+    { title: "مراجعة إعداد بطولة", group: "الرياضة", fields: ["competition", "format", "teams", "venues"] },
+    { title: "مراجعة تنفيذ مباراة", group: "الرياضة", fields: ["match", "teams", "score", "officials"] },
+    { title: "مراجعة تحديث مخزون", group: "المخزون والتوافر", fields: ["stockBefore", "movement", "stockAfter"] },
+    { title: "مراجعة إلغاء أو تعديل حجز", group: "الحجوزات", fields: ["policy", "paid", "refundDue"] },
+    { title: "مراجعة تعارض موعد", group: "تقويم الحجوزات", fields: ["bookingA", "bookingB", "resolution"] },
+    { title: "مراجعة ملف ملعب", group: "الملاعب والمنشآت", fields: ["facilities", "capacity", "readiness"] },
+    { title: "مراجعة أهلية لاعب", group: "الأهلية والانتقالات والمشاركة", fields: ["eligibility", "transfer", "documents"] },
+  ];
+  for (const testCase of formCases) {
+    const action = page.locator('[data-action="' + testCase.title + '"][data-group="' + testCase.group + '"]').first();
+    await action.scrollIntoViewIfNeeded();
+    await action.click();
+    await page.waitForFunction(() => document.getElementById("modal")?.classList.contains("open"));
+    for (const field of testCase.fields) {
+      assert.equal(await page.locator('#modalFields [data-field="' + field + '"]').count(), 1,
+        'Wrong form for "' + testCase.title + '": missing field "' + field + '"');
+    }
+    console.log('PASS task-specific form: ' + testCase.title);
+    await page.locator("#close").click();
+  }
+
   // Exercise actual owner write controls on the full command-center page.
   await page.locator("#ownerWriteProductId").fill(productId);
   await page.locator("#ownerWriteLifecycle").selectOption("available");
