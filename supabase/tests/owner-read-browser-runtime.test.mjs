@@ -119,11 +119,34 @@ try {
     assert.ok(pageId, 'Action is not inside a page: ' + testCase.title);
     await page.evaluate((id) => {
       const pageKey = id.replace(/^page-/, "");
-      const navButton = document.querySelector('#nav button[data-page="' + pageKey + '"]');
-      if (!navButton) throw new Error("Owner navigation button is unavailable for " + pageKey);
-      navButton.click();
       const target = document.getElementById(id);
-      if (!target?.classList.contains("active")) throw new Error("Owner page did not become active: " + pageKey);
+      if (!target) throw new Error("Owner page is missing: " + pageKey);
+
+      const navButton = document.querySelector('#nav button[data-page="' + pageKey + '"]');
+      if (navButton) {
+        navButton.click();
+      } else {
+        // Nested pages are intentionally reached from their parent page via data-go,
+        // not duplicated in the primary navigation.
+        const entryButton = document.querySelector('[data-go="' + pageKey + '"]');
+        const parentPage = entryButton?.closest(".page");
+        const parentKey = parentPage?.id.replace(/^page-/, "");
+        const parentNavButton = parentKey
+          ? document.querySelector('#nav button[data-page="' + parentKey + '"]')
+          : null;
+        if (!entryButton || !parentPage || !parentNavButton) {
+          throw new Error("No primary or parent navigation path exists for " + pageKey);
+        }
+        parentNavButton.click();
+        if (!parentPage.classList.contains("active")) {
+          throw new Error("Owner parent page did not become active: " + parentKey);
+        }
+        entryButton.click();
+      }
+
+      if (!target.classList.contains("active")) {
+        throw new Error("Owner page did not become active through its UI path: " + pageKey);
+      }
     }, pageId);
     await action.scrollIntoViewIfNeeded();
     await action.click();
