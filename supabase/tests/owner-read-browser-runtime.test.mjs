@@ -102,6 +102,57 @@ try {
   }
   assert.match(await page.locator("#ownerLiveStatus").textContent(), /بنجاح/);
 
+  // Exercise the seven-step company wizard and make its non-production blockers explicit.
+  await page.locator("#cwAdd").click();
+  const fillWizardField = async (key, value) => {
+    const field = page.locator('#cwWizardBody [data-cw-field="' + key + '"]');
+    if (await field.evaluate((el) => el.tagName === "SELECT")) await field.selectOption({ label: value });
+    else await field.fill(value);
+  };
+  await fillWizardField("name", "شركة اختبار مراجعة المعالج");
+  await fillWizardField("legalName", "شركة اختبار قانونية");
+  await fillWizardField("type", "شركة تابعة لموزع");
+  await fillWizardField("parent", "موزع اختبار غير مربوط");
+  await fillWizardField("manager", "مسؤول الاختبار");
+  await fillWizardField("ownerAccountEmail", "wizard-owner@maaref.test");
+  await fillWizardField("contactEmail", "public-contact@maaref.test");
+  await fillWizardField("phone", "01000000000");
+  await fillWizardField("taxId", "TEST-TAX-001");
+  await page.locator("#cwWizardNext").click();
+  await fillWizardField("activity", "مطاعم وكافيهات");
+  await fillWizardField("serviceDescription", "اختبار مراجعة بيانات النشاط");
+  await fillWizardField("customerType", "أفراد وشركات");
+  await page.locator("#cwWizardNext").click();
+  await fillWizardField("country", "مصر");
+  await fillWizardField("governorate", "القاهرة");
+  await fillWizardField("city", "القاهرة");
+  await fillWizardField("district", "اختبار");
+  await fillWizardField("address", "عنوان اختبار محلي");
+  await fillWizardField("coverage", "نطاق اختبار");
+  await fillWizardField("mapLink", "https://maps.example.test/location");
+  await page.locator("#cwWizardNext").click();
+  await fillWizardField("brandName", "علامة اختبار");
+  await fillWizardField("logoUrl", "https://example.test/logo.png");
+  await page.locator("#cwWizardNext").click();
+  await page.locator("#cwWizardNext").click();
+  await fillWizardField("plan", "تجريبية مجانية أول شهر");
+  await fillWizardField("period", "شهر");
+  await fillWizardField("branchesLimit", "2");
+  await fillWizardField("usersLimit", "5");
+  await fillWizardField("collection", "تحصيل مركزي بواسطة معارف");
+  await page.locator("#cwWizardNext").click();
+  const reviewText = await page.locator("#cwWizardBody").innerText();
+  for (const expected of [
+    "شركة اختبار قانونية", "مسؤول الاختبار", "TEST-TAX-001",
+    "public-contact@maaref.test", "https://maps.example.test/location",
+    "اسم الموزع المكتوب ليس اختيارًا من سجل الموزعين",
+    "هذا المعالج يحفظ مسودة محلية فقط",
+    "الباقة والنشاط المختاران أسماء عرض وليسا معرّفات منتج وخطة معتمدين",
+  ]) assert.ok(reviewText.includes(expected), "Company wizard final review missing: " + expected);
+  assert.match(reviewText, /موانع الإنشاء الإنتاجي/);
+  assert.equal(await page.locator("#companyWizardModal").getAttribute("class").then(v => v.includes("open")), true);
+  console.log("PASS company wizard: all entered details are reviewed and production blockers are explicit; no company creation submitted.");
+
   // Verify that activity actions open the correct task-specific form, not a generic form.
   const formCases = [
     { title: "مراجعة حجز ملعب", group: "الحجوزات", fields: ["booking", "venue", "pitch", "startTime", "endTime"] },
