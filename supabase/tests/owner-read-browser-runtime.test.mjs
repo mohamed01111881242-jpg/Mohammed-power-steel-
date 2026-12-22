@@ -162,13 +162,13 @@ try {
   assert.ok(ineligibleProductOption?.disabled && ineligibleProductOption.text.includes("غير مؤهل") && ineligibleProductOption.text.includes("لا توجد منحة"),
     "Products without a valid lifecycle state or reseller grant must be disabled with reasons.");
   await fillWizardField("product", "Browser Catalog Product — pilot");
-  const selectedProductState = await page.evaluate(() => ({productId:window.cwWizard?.data?.productId, product:document.querySelector('#cwWizardBody [data-cw-field="product"]')?.value}));
+  const selectedProductState = await page.evaluate(() => ({productId:JSON.parse(localStorage.getItem("maaref-company-setup-wizard-v1") || "{}").data?.productId, product:document.querySelector('#cwWizardBody [data-cw-field="product"]')?.value}));
   const planOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="plan"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
   const dashboardCatalogPlans = await page.evaluate((id) => window.maarefOwnerCatalog?.products?.find(p => p.id === id)?.plans || null, catalogProductId);
   const inactivePlanRows = psql("select count(*) from commercial.product_plans where id='" + inactivePlanId + "'::uuid and is_active = false;");
   assert.equal(inactivePlanRows, "1", "The inactive plan fixture must exist in the isolated database.");
   assert.equal(dashboardCatalogPlans?.length, 2, "The owner dashboard RPC must return active and inactive plans for eligibility explanations.");
-  assert.ok(selectedProductState.productId === catalogProductId, "The wizard must retain the selected catalog product ID.");
+  assert.ok(selectedProductState.productId === catalogProductId && selectedProductState.product === catalogProductId, "The wizard must persist the selected catalog product ID in its documented local draft and keep the matching option selected. Actual: " + JSON.stringify(selectedProductState));
   assert.equal(planOptionDiagnostics.length, 3, "The plan selector must show the placeholder and both catalog plans.");
   const inactivePlanOption = planOptionDiagnostics.find(o => o.text.includes("Inactive Browser Plan"));
   assert.ok(inactivePlanOption?.disabled && inactivePlanOption.text.includes("الخطة غير نشطة"),
