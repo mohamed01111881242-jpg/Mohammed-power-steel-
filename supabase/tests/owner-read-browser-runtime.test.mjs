@@ -164,7 +164,11 @@ try {
   await fillWizardField("product", "Browser Catalog Product — pilot");
   const selectedProductState = await page.evaluate(() => ({productId:window.cwWizard?.data?.productId, product:document.querySelector('#cwWizardBody [data-cw-field="product"]')?.value}));
   const planOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="plan"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
+  const dashboardCatalogPlans = await page.evaluate((id) => window.maarefOwnerCatalog?.products?.find(p => p.id === id)?.plans || null, catalogProductId);
+  const inactivePlanRows = psql("select count(*) from commercial.product_plans where id='" + inactivePlanId + "'::uuid and is_active = false;");
   console.log("DEBUG wizard product selection:", JSON.stringify(selectedProductState));
+  console.log("DEBUG inactive plan database rows:", inactivePlanRows);
+  console.log("DEBUG dashboard catalog plans:", JSON.stringify(dashboardCatalogPlans));
   console.log("DEBUG wizard plan options:", JSON.stringify(planOptionDiagnostics));
   const inactivePlanOption = planOptionDiagnostics.find(o => o.text.includes("Inactive Browser Plan"));
   assert.ok(inactivePlanOption?.disabled && inactivePlanOption.text.includes("الخطة غير نشطة"),
