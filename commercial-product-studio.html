@@ -69,7 +69,7 @@ body.company-create-mode .company-create-mode-hidden{display:none!important}
 <div class="row"><h3>خطوات التجهيز الأولى</h3><span class="muted">قائمة إرشادية قابلة للتخصيص</span></div><div id="wizSetupSteps" class="features"></div>
 <div class="row" style="margin-top:12px"><h3>لوحة «شغل النهارده»</h3><span class="tag">أمثلة توضيحية وليست بيانات فعلية</span></div>
 <div id="wizDailyBoard" class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
-<div class="row" style="margin-top:14px"><h3>كتالوج التشغيل الخاص بالنشاط</h3><button type="button" class="secondary" onclick="addActivityConfigRow()">＋ إضافة عنصر تشغيل</button></div>
+<div class="row" style="margin-top:14px"><h3>كتالوج التشغيل الخاص بالنشاط</h3><button type="button" class="secondary" data-add-activity-config>＋ إضافة عنصر تشغيل</button></div>
 <p class="muted">أضف الموارد أو الخدمات أو الأصول التي سيعمل عليها النشاط. تتغير الحقول تلقائيًا حسب نوع الشركة، وتُحفظ ضمن مسودة الإعداد.</p>
 <div id="wizActivityConfig" class="features"></div>
 
@@ -308,7 +308,21 @@ function renderActivityConfig(){
  (template.guard?'<div class="notice">'+escapeHtml(template.guard)+'</div>':'');
 }
 document.addEventListener('input',e=>{if(e.target.matches('[data-activity-row]')){const a=$('wizActivity')?.value,i=Number(e.target.dataset.activityRow),key=e.target.dataset.activityField;activityConfigRows[a]??=[];activityConfigRows[a][i]??={};activityConfigRows[a][i][key]=e.target.value;}});
-function addActivityConfigRow(){const a=$('wizActivity')?.value;if(!activityConfigTemplates[a])return;activityConfigRows[a]??=[];activityConfigRows[a].push({});renderActivityConfig();}
+function addActivityConfigRow(){
+ const activity=$('wizActivity')?.value,template=activityConfigTemplates[activity],host=$('wizActivityConfig');
+ if(!activity||!template||!host){const message='اختر النشاط التفصيلي أولًا حتى نعرض حقول التشغيل المناسبة.';const error=$('companyWizardError');if(error){error.textContent=message;error.hidden=false;}else alert(message);return false;}
+ collectActivityConfig();
+ activityConfigRows[activity]??=[];
+ const row={};template.fields.forEach(([key])=>row[key]='');
+ activityConfigRows[activity].push(row);
+ renderActivityConfig();
+ const rows=host.querySelectorAll('[data-activity-row]');
+ const first=rows.length?rows[rows.length-template.fields.length]:null;
+ (first||host.querySelector('[data-activity-row]'))?.focus();
+ host.scrollIntoView({behavior:'smooth',block:'center'});
+ return true;
+}
+document.addEventListener('click',e=>{const button=e.target.closest('[data-add-activity-config]');if(!button)return;e.preventDefault();addActivityConfigRow();});
 function removeActivityConfigRow(index){const a=$('wizActivity')?.value;if(!activityConfigRows[a])return;activityConfigRows[a].splice(index,1);renderActivityConfig();}
 function collectActivityConfig(){const a=$('wizActivity')?.value,template=activityConfigTemplates[a];if(!template)return [];const rows=(activityConfigRows[a]||[]).map(x=>({...x}));document.querySelectorAll('[data-activity-row]').forEach(el=>{const i=Number(el.dataset.activityRow),key=el.dataset.activityField;rows[i]??={};rows[i][key]=el.value.trim();});activityConfigRows[a]=rows;return rows.filter(row=>Object.values(row).some(v=>String(v||'').trim()));}
 function selectedOperatingMode(){return document.querySelector('input[name="wizOperatingMode"]:checked')?.value||'simple';}
@@ -577,7 +591,14 @@ function buildCompanyCreationWizard(){
   if(index===1){if(!$('wizActivity')?.value)return 'اختر النشاط بالتفصيل.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط.';}
   if(index===2){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
   if(index===3){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
-  if(index===4){if(!productSelect.value)return 'اختر النظام أو المنتج المطلوب.';}
+  if(index===4){
+   if(!productSelect.value)return 'اختر النظام أو المنتج المطلوب.';
+   const featureChoices=[...document.querySelectorAll('[data-wiz-state]')];
+   if(!featureChoices.some(x=>['active','pilot'].includes(x.value)))return 'فعّل ميزة واحدة على الأقل أو اجعلها تجريبية قبل الانتقال.';
+   const catalogRows=collectActivityConfig();
+   const template=activityConfigTemplates[$('wizActivity')?.value];
+   if(template&&!catalogRows.some(row=>String(row[template.fields[0][0]]||'').trim()))return 'أضف عنصر تشغيل واحدًا على الأقل واكتب اسمه قبل الانتقال.';
+  }
   return '';
  }
  function updateReview(){
