@@ -133,7 +133,9 @@ try {
         'Wrong form for "' + testCase.title + '": missing field "' + field + '"');
     }
     console.log('PASS task-specific form: ' + testCase.title);
-    await page.locator("#close").click();
+    await page.locator("#close").evaluate((el) => el.click());
+    await page.waitForFunction(() => !document.getElementById("modal")?.classList.contains("open"));
+    assert.equal(await page.locator("#modal").evaluate((el) => el.classList.contains("open")), false, "Previous action modal must close before the next action is clicked.");
   }
 
   // Exercise the guided company onboarding journey and its activity-dependent feature selection.
