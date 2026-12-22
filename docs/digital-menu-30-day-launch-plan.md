@@ -1,6 +1,6 @@
 # Digital Menu — 30-Day Commercial Launch Plan
 
-Status: launch plan and pricing hypotheses only. The digital-menu product is NOT implemented or ready for sale yet.
+Status: partial feature-branch implementation exists; the digital-menu product is NOT end-to-end tested or ready for sale.
 Branch: feature/maaref-commercial-platform
 Production: main must remain unchanged.
 
