@@ -584,7 +584,7 @@
  <tr><td>سجل القرار</td><td>سبب القرار والمسؤول والتاريخ والأثر المتوقع</td><td>الإدارة</td><td><button class="btn" data-action="توثيق قرار — صلاحيات فريق الدعم" data-group="التدقيق">توثيق</button></td></tr>
  </tbody></table></div></div><div class="panel subpage-launch"><div class="head"><div><h2>صفحات العمل المتخصصة</h2><p>اختر مساحة تفصيلية مرتبطة بهذه الوحدة.</p></div><span class="pill">صفحتان فرعيتان</span></div><div class="tiles"><div class="tile"><b>أدوار موظفي الدعم</b><small>مراجعة الأدوار المسموحة ومهام كل مستوى دعم.</small><button class="btn" data-go="support-permissions-detail-1">فتح الصفحة</button></div><div class="tile"><b>نطاق الشركات والوصول المؤقت</b><small>مراجعة الشركات المسموح بها ومدة التفويض وسجل الوصول.</small><button class="btn" data-go="support-permissions-detail-2">فتح الصفحة</button></div></div></div></section><section class="page" id="page-notifications"><div class="banner"><h1>الإشعارات والقوالب</h1><p>قوالب التنبيهات وقنوات الإرسال وأحداث الإشعار وسجل التسليم.</p><span class="pill warn">صفحة إدارية تجريبية · لا توجد بيانات حية</span></div>
  <div class="stats"><div class="card"><small>قوالب معتمدة للمراجعة</small><b>—</b><small>بانتظار ربط مصدر البيانات</small></div><div class="card"><small>قوالب تحتاج تحديث</small><b>—</b><small>لا توجد قراءة مباشرة</small></div><div class="card"><small>أحداث فشل الإرسال</small><b>—</b><small>مؤشر توضيحي فقط</small></div><div class="card"><small>حالة الصفحة</small><b style="font-size:17px">معاينة</b><small>مسودات محلية فقط</small></div></div>
- <div class="notice">لا تنفذ هذه الصفحة أي تغيير على حسابات أو طلبات أو أموال حقيقية. استخدم أزرار المراجعة لإنشاء مسودة داخل هذا المتصفح فقط.</div><div class="panel" id="ownerLocalNotifications"><div class="head"><div><h2>مركز إشعارات المالك</h2><p>تنبيهات محلية على هذا الجهاز عند حفظ إجراء أو مسودة.</p></div><span class="pill" id="ownerNotificationSummary">لا توجد إشعارات</span></div><div id="ownerNotificationList" class="empty">لا توجد إشعارات حتى الآن.</div><div class="actions"><button class="btn alt" type="button" id="ownerMarkNotificationsRead">تحديد الكل كمقروء</button></div></div>
+ <div class="notice">لا تنفذ هذه الصفحة أي تغيير على حسابات أو طلبات أو أموال حقيقية. استخدم أزرار المراجعة لإنشاء مسودة داخل هذا المتصفح فقط.</div><div class="panel" id="ownerLocalNotifications"><div class="head"><div><h2>مركز إشعارات المالك</h2><p>تنبيهات محلية على هذا الجهاز عند حفظ إجراء أو مسودة.</p></div><span class="pill" id="ownerNotificationSummary">لا توجد إشعارات</span></div><div id="ownerNotificationList" class="empty">لا توجد إشعارات حتى الآن.</div><div id="ownerNotificationDetailsHost" aria-live="polite"></div><div class="actions"><button class="btn alt" type="button" id="ownerMarkNotificationsRead">تحديد الكل كمقروء</button></div></div>
  <div class="panel"><div class="head"><div><h2>إجراءات الإشعارات والقوالب</h2><p>كل إجراء يتطلب مراجعة وتوثيقًا قبل أي ربط تشغيلي.</p></div></div><div class="tiles">
  <div class="tile"><b>مراجعة قالب إشعار</b><small>تجميع البيانات والتحقق من اكتمالها وتحديد المسؤول.</small><button class="btn" data-action="مراجعة قالب إشعار" data-group="الإشعارات والقوالب">إعداد مراجعة</button></div>
  <div class="tile"><b>مراجعة حدث تنبيه</b><small>فحص الحالة والاستثناءات والأثر على المستخدمين.</small><button class="btn alt" data-action="مراجعة حدث تنبيه" data-group="الإشعارات والقوالب">فتح نموذج</button></div>
@@ -651,6 +651,7 @@ function renderNotifications(){
  if(count)count.textContent=String(unread);
  if(summary)summary.textContent=unread+' غير مقروء · '+items.length+' إجمالي';
  if(list){
+  list.classList.toggle('empty',items.length===0);
   list.innerHTML=items.length?items.map(n=>'<div class="tile" id="notice-card-'+esc(n.id)+'" style="margin:8px 0"><b>'+esc(n.title)+'</b><small>'+esc(n.message)+'</small><small>'+new Date(n.at).toLocaleString('ar-EG')+' · '+(n.read?'مقروء':'جديد')+'</small><button class="btn alt" type="button" data-notification-open="'+esc(n.id)+'">عرض الإشعار وتفاصيله</button></div>').join(''):'<div class="empty">لا توجد إشعارات حتى الآن.</div>';
   list.querySelectorAll('[data-notification-open]').forEach(button=>{
    button.addEventListener('click',event=>{
@@ -713,7 +714,7 @@ function showNotificationDetails(id){
  const notice=notifyRead().find(x=>x.id===id);
  if(!notice){toast('الإشعار غير موجود في السجل المحلي');return}
  const draft=read().find(x=>x.id===notice.draftId);
- const host=$('ownerNotificationList');
+ const host=$('ownerNotificationDetailsHost');
  if(!host){toast('تعذر العثور على مساحة عرض تفاصيل الإشعار');return}
  const old=$('ownerNotificationDetails');if(old)old.remove();
  const panel=document.createElement('section');
@@ -739,8 +740,9 @@ function showNotificationDetails(id){
  }else{
   const empty=document.createElement('p');empty.textContent='لا توجد تفاصيل مسودة مرتبطة بهذا الإشعار.';panel.append(empty);
  }
- panel.append(closeBtn);host.append(panel);
- closeBtn.addEventListener('click',()=>panel.remove());
+ panel.append(closeBtn);host.replaceChildren(panel);
+ panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+ closeBtn.addEventListener('click',()=>{panel.remove();host.replaceChildren()});
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);
