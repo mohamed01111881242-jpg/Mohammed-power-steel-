@@ -619,6 +619,11 @@ function buildCompanyCreationWizard(){
  }
  function show(index){
   current=Math.max(0,Math.min(6,index));
+  if(current===5&&featurePanel){
+   company.insertBefore(featurePanel,company.firstChild);
+   featurePanel.classList.remove('hidden');
+   if(!featurePanel.querySelector('[data-wiz-state]'))renderCompanyWizardFeatures();
+  }
   steps.forEach((step,i)=>step.classList.toggle('active',i===current));
   progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+Object.values(labels)[current];
   $('companyWizardBack').disabled=current===0;
