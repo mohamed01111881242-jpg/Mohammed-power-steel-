@@ -77,6 +77,9 @@ try {
   await new Promise((resolveListen) => server.listen(4173, "127.0.0.1", resolveListen));
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
+  const browserErrors = [];
+  page.on("pageerror", (error) => browserErrors.push("pageerror: " + error.message));
+  page.on("console", (message) => { if (message.type() === "error") browserErrors.push("console: " + message.text()); });
   // The production auth module must see the isolated-test marker before any module scripts execute.
   // This bypass is restricted to this local test page; the public page receives no test runtime.
   await page.addInitScript(() => { window.MAAREF_OWNER_TEST_RUNTIME = { isIsolatedTestRuntime: true }; });
@@ -184,8 +187,17 @@ try {
 
   // Exercise the guided company onboarding journey and its activity-dependent feature selection.
   await page.locator('#nav button[data-page="companies"]').evaluate((el) => el.click());
-  await page.locator('[data-action="إضافة شركة مباشرة"][data-group="الشركات"]').click();
-  await page.waitForFunction(() => document.getElementById("companyWizardModal")?.classList.contains("open"));
+  const companyButton = page.locator('[data-action="إضافة شركة مباشرة"][data-group="الشركات"]');
+  await companyButton.click();
+  await page.waitForTimeout(1000);
+  const wizardState = await page.evaluate(() => ({
+    modalExists: Boolean(document.getElementById("companyWizardModal")),
+    modalOpen: document.getElementById("companyWizardModal")?.classList.contains("open") ?? false,
+    addButtonExists: Boolean(document.getElementById("cwAdd")),
+    buttonDisabled: document.querySelector('[data-action="إضافة شركة مباشرة"][data-group="الشركات"]')?.disabled ?? null,
+    pageActive: document.getElementById("page-companies")?.classList.contains("active") ?? false,
+  }));
+  assert.ok(wizardState.modalOpen, "Company wizard did not open. State=" + JSON.stringify(wizardState) + "; browserErrors=" + browserErrors.join(" | "));
   assert.equal(await page.locator("#cwWizardProgress span").count(), 7, "Company setup must expose seven ordered steps.");
   await page.locator('#cwWizardBody [data-cw-field="name"]').fill("شركة اختبار المعالج " + suffix);
   await page.locator('#cwWizardBody [data-cw-field="manager"]').fill("مسؤول الاختبار");
