@@ -235,7 +235,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <section class="card hidden" id="providerSetup">
 <h2>سجّل نشاطك على معارف</h2>
 <p class="muted">مقدم الخدمة هو الاسم العام لكل من يقدم خدمة على معارف. اختر نوع نشاطك بدقة: «مهني / صنايعي» يعني فردًا يعمل بنفسه، أما الورشة أو الشركة أو المصنع فهي كيان يقدم الخدمة بفريق أو مقر. بعد تسجيل النشاط، تظهر لك الطلبات المطابقة لتخصصك ومناطق خدمتك.</p>
-<form id="providerSetupForm" class="formgrid">
+<form id="providerSetupForm" class="formgrid" data-maaref-step-flow="provider-onboarding">
 <div class="field"><label>اسم النشاط</label><input name="name" required maxlength="120" placeholder="مثال: ورشة محمد للأعمال المعدنية"></div>
 <div class="field"><label>نوع النشاط</label><select name="account_type" required><option value="">اختر النشاط</option><option value="professional">صنايعي / مهني</option><option value="workshop">ورشة</option><option value="company">شركة</option><option value="contractor">مقاول</option><option value="factory">مصنع</option><option value="supplier">مورد خامات</option><option value="restaurant">مطعم</option><option value="delivery_company">شركة توصيل</option></select></div>
 <div class="field"><label>المدينة / المنطقة</label><input name="city" required maxlength="120" placeholder="مثال: العبور"></div>
@@ -342,6 +342,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
     <small>الحركة توضح حالة الطلب فقط؛ ولا يتم اعتماد اتفاق أو تنفيذ إجراء مهم دون موافقتك.</small>
   </section>
 </div>
+<script src="./maaref-step-flow.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
