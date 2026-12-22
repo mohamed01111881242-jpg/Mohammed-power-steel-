@@ -1080,8 +1080,8 @@ function cwCatalogDateReason(value,label,now=Date.now()){
  if(!value)return '';
  const time=Date.parse(value);
  if(!Number.isFinite(time))return label+' غير صالح أو غير معروف';
- if(label.includes('البداية')&&time>now)return label+' لم يبدأ بعد';
- if(label.includes('النهاية')&&time<=now)return label+' انتهى';
+ if(label.startsWith('بداية')&&time>now)return label+' لم يبدأ بعد';
+ if(label.startsWith('نهاية')&&time<=now)return label+' انتهى';
  return '';
 }
 function cwWizardResellerReasons(r){
