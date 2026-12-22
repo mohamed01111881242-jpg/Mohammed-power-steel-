@@ -205,6 +205,7 @@ try {
   await page.locator('#cwWizardBody [data-cw-field="phone"]').fill("01000000000");
   await page.locator("#cwWizardNext").click();
   await page.locator('#cwWizardBody [data-cw-field="activity"]').selectOption({ label: "مطاعم وكافيهات" });
+  await page.locator('#cwWizardBody [data-cw-field="customerType"]').selectOption({ label: "أفراد وشركات" });
   await page.locator("#cwWizardNext").click();
   await page.locator('#cwWizardBody [data-cw-field="governorate"]').fill("القاهرة");
   await page.locator('#cwWizardBody [data-cw-field="city"]').fill("القاهرة الجديدة");
