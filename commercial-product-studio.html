@@ -40,13 +40,13 @@ body.company-create-mode .company-create-mode-hidden{display:none!important}
 <label class="stats">النشاط التفصيلي<select id="wizActivity" disabled><option value="">اختر نوع الخدمة أولًا</option></select></label>
 </div>
 <div id="wizFeaturePanel" class="hidden" style="margin-top:14px"><div class="row"><h3 id="wizFeatureTitle">مميزات النشاط</h3><span class="muted">حدد حالة كل ميزة بصورة مستقلة</span></div><div class="notice">active = مفعّلة · pilot = تجريبية · deferred = مؤجلة · not_included = غير مشمولة · suspended = موقوفة.</div><div class="tablewrap"><table><thead><tr><th>الميزة</th><th>حالة المنح</th><th>ملاحظة المالك</th></tr></thead><tbody id="wizFeatureRows"></tbody></table></div>
-<div class="actions"><button onclick="saveCompanyConfiguration()">حفظ إعداد الشركة كمسودة</button><button class="bluebtn" onclick="sendCompanyDraftToLicense()">نقل الإعداد إلى طلب الترخيص ←</button><button class="secondary" onclick="resetCompanyWizard()">بدء شركة أخرى</button></div><div id="wizResult" class="notice hidden"></div>
+<div class="actions"><button type="button" data-company-action="save">حفظ إعداد الشركة كمسودة</button><button type="button" class="bluebtn" data-company-action="license">نقل الإعداد إلى طلب الترخيص ←</button><button type="button" class="secondary" data-company-action="reset">بدء شركة أخرى</button></div><div id="wizResult" class="notice hidden"></div>
 <div id="wizLinksPanel" class="panel hidden" style="margin:14px 0;border:2px solid #9bc8c5">
  <div class="row"><div><h3>روابط الشركة حسب النشاط والأدوار</h3><p class="muted">تُنشأ الروابط من النشاط والأدوار التي أعددتها لهذه الشركة، ولا نعرض دورًا غير موجود في إعدادها.</p></div><span class="tag">روابط معاينة</span></div>
  <div id="wizLinksCompany" style="font-weight:bold;margin:8px 0"></div>
  <div id="wizRoleLinks" class="features" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))"></div>
  <div class="notice">هذه روابط معاينة مرتبطة بمعرّف الشركة وتفتح واجهة الدور المحدد. لا يوجد حتى الآن تسجيل دخول أو حماية صلاحيات خادمية؛ لا تشاركها كروابط تشغيل فعلية ولا تُدخل بيانات حقيقية قبل استكمال الربط الآمن.</div>
- <div class="actions"><button type="button" class="bluebtn" onclick="openCompanyCatalog()">كتالوج مميزات الشركة وخدماتها وإضافاتها</button></div>
+ <div class="actions"><button type="button" class="bluebtn" data-company-action="catalog">كتالوج مميزات الشركة وخدماتها وإضافاتها</button></div>
 </div>
 <section id="companyCatalogPanel" class="panel hidden" style="margin:14px 0;border:2px solid #b8d9c5">
  <div class="row"><div><h3>مميزات الشركة وخدماتها وإضافاتها</h3><p class="muted">راجع الميزات الأساسية، وحدد الخدمات والإضافات الاختيارية واحفظها في مسودة الشركة.</p></div><span class="tag">تخصيص المسودة</span></div>
@@ -301,10 +301,12 @@ contractors:{title:'الخدمات وفرق التنفيذ',fields:[['name','ا�
 let activityConfigRows={};
 function renderActivityConfig(){
  const activity=$('wizActivity')?.value,template=activityConfigTemplates[activity],host=$('wizActivityConfig');if(!host)return;
- if(!template){host.innerHTML='<p class="muted">اختر نشاطًا تفصيليًا لعرض كتالوج التشغيل المناسب.</p>';return;}
+ if(host.querySelector('[data-activity-row]'))collectActivityConfig();
+ if(!template){host.innerHTML='<div class="notice">اختر النشاط التفصيلي أولًا لعرض إعداد تشغيله.</div>';host.dataset.activity='';return;}
  activityConfigRows[activity]??=[{}];
- host.innerHTML='<div class="notice">'+escapeHtml(template.title)+' — بيانات تعريفية أولية للمسودة فقط.</div>'+
- activityConfigRows[activity].map((row,i)=>'<div class="wiz-branch" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;align-items:end">'+template.fields.map(([key,label])=>'<label>'+escapeHtml(label)+'<input data-activity-row="'+i+'" data-activity-field="'+key+'" value="'+escapeHtml(row[key]||'')+'" placeholder="'+escapeHtml(label)+'"></label>').join('')+'<button type="button" class="danger" data-wiz-remove-activity="'+i+'">حذف</button></div>').join('')+
+ host.dataset.activity=activity;
+ host.innerHTML='<div class="notice"><b>'+escapeHtml(template.title)+'</b><br>إعداد مستقل لنشاط '+escapeHtml(wizardNames[activity]||activity)+'. الحقول التالية تحفظ كعناصر تشغيل في مسودة هذه الشركة.</div>'+
+ activityConfigRows[activity].map((row,i)=>'<div class="wiz-branch activity-config-card activity-config-'+escapeHtml(activity)+'" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;align-items:end">'+template.fields.map(([key,label])=>'<label>'+escapeHtml(label)+'<input data-activity-row="'+i+'" data-activity-field="'+key+'" value="'+escapeHtml(row[key]||'')+'" placeholder="'+escapeHtml(label)+'"></label>').join('')+'<button type="button" class="danger" data-wiz-remove-activity="'+i+'">حذف العنصر</button></div>').join('')+
  (template.guard?'<div class="notice">'+escapeHtml(template.guard)+'</div>':'');
 }
 document.addEventListener('input',e=>{if(e.target.matches('[data-activity-row]')){const a=$('wizActivity')?.value,i=Number(e.target.dataset.activityRow),key=e.target.dataset.activityField;activityConfigRows[a]??=[];activityConfigRows[a][i]??={};activityConfigRows[a][i][key]=e.target.value;}});
@@ -322,13 +324,28 @@ function addActivityConfigRow(){
  host.scrollIntoView({behavior:'smooth',block:'center'});
  return true;
 }
-document.addEventListener('click',e=>{const button=e.target.closest('[data-add-activity-config]');if(button){e.preventDefault();addActivityConfigRow();return;}if(e.target.closest('[data-wiz-action="add-staff"]')){e.preventDefault();addWizardStaff();return;}const staff=e.target.closest('[data-wiz-remove-staff]');if(staff){e.preventDefault();removeWizardStaff(Number(staff.dataset.wizRemoveStaff));return;}const activity=e.target.closest('[data-wiz-remove-activity]');if(activity){e.preventDefault();removeActivityConfigRow(Number(activity.dataset.wizRemoveActivity));return;}});
+document.addEventListener('click',e=>{
+ const target=e.target instanceof Element?e.target:null;if(!target)return;
+ const actionButton=target.closest('[data-company-action]');
+ if(actionButton){e.preventDefault();const action=actionButton.dataset.companyAction;
+  if(action==='save')saveCompanyConfiguration();
+  else if(action==='license')sendCompanyDraftToLicense();
+  else if(action==='reset')resetCompanyWizard();
+  else if(action==='catalog')openCompanyCatalog();
+  return;
+ }
+ const button=target.closest('[data-add-activity-config]');if(button){e.preventDefault();addActivityConfigRow();return;}
+ if(target.closest('[data-wiz-action="add-staff"]')){e.preventDefault();addWizardStaff();return;}
+ const staff=target.closest('[data-wiz-remove-staff]');if(staff){e.preventDefault();removeWizardStaff(Number(staff.dataset.wizRemoveStaff));return;}
+ const activity=target.closest('[data-wiz-remove-activity]');if(activity){e.preventDefault();removeActivityConfigRow(Number(activity.dataset.wizRemoveActivity));return;}
+});
 function removeActivityConfigRow(index){const a=$('wizActivity')?.value;if(!activityConfigRows[a])return;activityConfigRows[a].splice(index,1);renderActivityConfig();}
 function collectActivityConfig(){const a=$('wizActivity')?.value,template=activityConfigTemplates[a];if(!template)return [];const rows=(activityConfigRows[a]||[]).map(x=>({...x}));document.querySelectorAll('[data-activity-row]').forEach(el=>{const i=Number(el.dataset.activityRow),key=el.dataset.activityField;rows[i]??={};rows[i][key]=el.value.trim();});activityConfigRows[a]=rows;return rows.filter(row=>Object.values(row).some(v=>String(v||'').trim()));}
 function selectedOperatingMode(){return document.querySelector('input[name="wizOperatingMode"]:checked')?.value||'simple';}
 function renderOperatingWorkspace(){
  const activity=$('wizActivity')?.value,profile=operatingProfiles[activity];if(!profile)return;
  const mode=selectedOperatingMode(),labels={simple:'بسيط',professional:'احترافي',advanced:'متقدم'};
+ $('wizWorkspaceTitle').textContent='إعداد تشغيل مخصص: '+(wizardNames[activity]||'النشاط');
  renderActivityConfig();
  $('wizModeGuidance').textContent=mode==='simple'?'ابدأ بالبيانات الأساسية واستقبل الحجوزات أو الطلبات من شاشة واحدة.':mode==='professional'?'أضف الفريق والورديات والموافقات والتقارير اليومية عندما يزيد حجم العمل.':'فعّل إدارة الفروع والمؤشرات التفصيلية والتوزيع المتقدم بعد استقرار التشغيل.';
  $('wizSetupSteps').innerHTML=profile.steps.map((x,i)=>'<div class="ops-step"><b>'+(i+1)+'. '+escapeHtml(x)+'</b></div>').join('');
@@ -623,6 +640,8 @@ function buildCompanyCreationWizard(){
    company.insertBefore(featurePanel,company.firstChild);
    featurePanel.classList.remove('hidden');
    if(!featurePanel.querySelector('[data-wiz-state]'))renderCompanyWizardFeatures();
+   $('wizCompanyProfile')?.classList.remove('hidden');
+   if($('wizActivity')?.value)renderWizardStructure();
   }
   steps.forEach((step,i)=>step.classList.toggle('active',i===current));
   // Keep validation feedback inside the currently visible step, never as a floating
