@@ -45,6 +45,7 @@ body.company-create-mode .company-create-mode-hidden{display:none!important}
  <div class="row"><div><h3>روابط الشركة حسب النشاط والأدوار</h3><p class="muted">تُنشأ الروابط من النشاط والأدوار التي أعددتها لهذه الشركة، ولا نعرض دورًا غير موجود في إعدادها.</p></div><span class="tag">روابط معاينة</span></div>
  <div id="wizLinksCompany" style="font-weight:bold;margin:8px 0"></div>
  <div id="wizRoleLinks" class="features" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))"></div>
+ <section id="companySetupCompletion" class="panel hidden" style="margin-top:14px;border:2px solid #9bc8c5"></section>
  <div class="notice">هذه روابط معاينة مرتبطة بمعرّف الشركة وتفتح واجهة الدور المحدد. لا يوجد حتى الآن تسجيل دخول أو حماية صلاحيات خادمية؛ لا تشاركها كروابط تشغيل فعلية ولا تُدخل بيانات حقيقية قبل استكمال الربط الآمن.</div>
  <div class="actions"><button type="button" class="bluebtn" data-company-action="catalog">كتالوج مميزات الشركة وخدماتها وإضافاتها</button></div>
 </div>
@@ -53,7 +54,8 @@ body.company-create-mode .company-create-mode-hidden{display:none!important}
  <div id="companyCatalogRows" class="features"></div>
  <div class="row" style="margin-top:12px"><h3>إضافات خاصة بالشركة</h3><button type="button" class="secondary" onclick="addCompanyCatalogExtra()">＋ إضافة خدمة أو ميزة</button></div>
  <div id="companyCatalogExtras" class="features"></div>
- <div class="actions"><button type="button" class="bluebtn" onclick="saveCompanyCatalog()">مراجعة وحفظ الكتالوج</button><button type="button" class="secondary" onclick="closeCompanyCatalog()">رجوع للروابط</button></div>
+ <div class="actions"><button type="button" class="bluebtn" onclick="reviewCompanyCatalog()">مراجعة الكتالوج ←</button><button type="button" class="secondary" onclick="closeCompanyCatalog()">رجوع للروابط</button></div>
+ <section id="companyCatalogReview" class="panel hidden" style="margin-top:12px"><h3>مراجعة نهائية للكتالوج</h3><p class="muted">راجع الحالات والخدمات والإضافات قبل تأكيد الحفظ في المسودة المحلية.</p><div id="companyCatalogReviewRows" class="features"></div><div class="actions"><button type="button" class="bluebtn" onclick="saveCompanyCatalog()">تأكيد حفظ الكتالوج</button><button type="button" class="secondary" onclick="editCompanyCatalog()">رجوع للتعديل</button></div></section>
  <div id="companyCatalogResult" class="notice hidden"></div>
 </section>
 <section id="wizCompanyProfile" class="panel hidden" style="margin:14px 0;border:2px solid #c8d9e9">
@@ -450,20 +452,44 @@ function renderCompanyCatalogExtras(){
 }
 function addCompanyCatalogExtra(){companyCatalogExtras.push({name:'',description:'',kind:'addon',status:'active'});renderCompanyCatalogExtras();}
 function closeCompanyCatalog(){$('companyCatalogPanel').classList.add('hidden');}
+function collectCompanyCatalogEdits(){
+ const record=getCompanyDraftById(window.maarefCurrentCompanyId);
+ if(!record)return null;
+ const entitlements={...(record.entitlements||{})};
+ document.querySelectorAll('[data-catalog-key]').forEach(el=>{const k=el.dataset.catalogKey;entitlements[k]={...(entitlements[k]||{}),status:el.value,note:document.querySelector('[data-catalog-note="'+k+'"]')?.value.trim()||''};});
+ const extras=companyCatalogExtras.map((x,i)=>({...x,name:document.querySelector('[data-extra-name="'+i+'"]')?.value.trim()||'',description:document.querySelector('[data-extra-desc="'+i+'"]')?.value.trim()||'',kind:document.querySelector('[data-extra-kind="'+i+'"]')?.value||'addon',status:document.querySelector('[data-extra-status="'+i+'"]')?.value||'active'}));
+ if(extras.some(x=>!x.name&&(x.description||x.kind!=='service'||x.status!=='active'))){alert('اكتب اسم كل خدمة أو إضافة بدأت تخصيصها، أو احذف السطر الفارغ.');return null;}
+ return {record,entitlements,extras:extras.filter(x=>x.name)};
+}
+function reviewCompanyCatalog(){
+ const edits=collectCompanyCatalogEdits();if(!edits)return;
+ const labels={active:'مفعّلة',pilot:'تجريبية',deferred:'مؤجلة',not_included:'غير مشمولة',suspended:'موقوفة'};
+ const rows=$('companyCatalogReviewRows');rows.innerHTML='';
+ const active=Object.values(edits.entitlements).filter(x=>['active','pilot'].includes(x.status)).length;
+ const summary=[['الشركة',edits.record.company],['النشاط',edits.record.activity_name||edits.record.activity],['المميزات النشطة أو التجريبية',String(active)],['إجمالي المميزات الأساسية',String(Object.keys(edits.entitlements).length)],['الخدمات والإضافات الخاصة',String(edits.extras.length)]];
+ summary.forEach(([k,v])=>{const card=document.createElement('div');card.className='feature';const b=document.createElement('b');b.textContent=k;const p=document.createElement('div');p.textContent=v;card.append(b,p);rows.append(card);});
+ Object.entries(edits.entitlements).forEach(([key,item])=>{const card=document.createElement('div');card.className='feature';const b=document.createElement('b');b.textContent=(wizardFeatureSets[edits.record.activity]||[]).find(x=>x[0]===key)?.[1]||key;const p=document.createElement('div');p.textContent=labels[item.status]||'لم تحدد';card.append(b,p);rows.append(card);});
+ edits.extras.forEach(x=>{const card=document.createElement('div');card.className='feature';const b=document.createElement('b');b.textContent=x.name;const p=document.createElement('div');p.textContent=(x.kind==='service'?'خدمة':x.kind==='feature'?'ميزة':'إضافة')+' · '+(labels[x.status]||x.status)+(x.description?' · '+x.description:'');card.append(b,p);rows.append(card);});
+ $('companyCatalogReview').classList.remove('hidden');$('companyCatalogReview').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function editCompanyCatalog(){$('companyCatalogReview').classList.add('hidden');$('companyCatalogRows').scrollIntoView({behavior:'smooth',block:'nearest'});}
 function saveCompanyCatalog(){
- const id=window.maarefCurrentCompanyId||$('wizLinksCompany')?.textContent.match(/CMP-[A-Z0-9]+/)?.[0],key='maaref_commercial_company_setup_drafts';
- if(!id){alert('تعذر تحديد مسودة الشركة.');return;}
- let list;try{list=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){alert('تعذر قراءة المسودات.');return;}
- const index=list.findIndex(x=>x.id===id);if(index<0){alert('مسودة الشركة غير موجودة على هذا الجهاز.');return;}
- const record=list[index];record.entitlements=record.entitlements||{};
- document.querySelectorAll('[data-catalog-key]').forEach(el=>{const k=el.dataset.catalogKey;record.entitlements[k]={...(record.entitlements[k]||{}),status:el.value,note:document.querySelector('[data-catalog-note="'+k+'"]')?.value.trim()||''};});
- companyCatalogExtras=companyCatalogExtras.map((x,i)=>({...x,name:document.querySelector('[data-extra-name="'+i+'"]')?.value.trim()||'',description:document.querySelector('[data-extra-desc="'+i+'"]')?.value.trim()||'',kind:document.querySelector('[data-extra-kind="'+i+'"]')?.value||'addon',status:document.querySelector('[data-extra-status="'+i+'"]')?.value||'active'}));
- if(companyCatalogExtras.some(x=>!x.name&&(x.description||x.kind!=='service'||x.status!=='active'))){alert('اكتب اسم كل خدمة أو إضافة بدأت تخصيصها، أو احذف السطر الفارغ.');return;}companyCatalogExtras=companyCatalogExtras.filter(x=>x.name);
- record.profile=record.profile||{};record.profile.catalog_extras=companyCatalogExtras;record.updated_at=new Date().toISOString();
- try{localStorage.setItem(key,JSON.stringify(list));const check=JSON.parse(localStorage.getItem(key)||'[]').find(x=>x.id===id);if(!check||!check.profile?.catalog_extras)throw new Error('verify');}
- catch(e){alert('لم يتم تأكيد حفظ الكتالوج.');return;}
- $('companyCatalogResult').textContent='تم حفظ '+Object.keys(record.entitlements).length+' ميزة أساسية و'+companyCatalogExtras.length+' إضافة في مسودة '+record.company+'. روابط المعاينة محدثة بالأسفل.';$('companyCatalogResult').classList.remove('hidden');
- renderCompanyPortalLinks(record);$('companyCatalogPanel').classList.add('hidden');$('wizLinksPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+ const edits=collectCompanyCatalogEdits();if(!edits)return;
+ const key='maaref_commercial_company_setup_drafts';
+ let list;try{list=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(list))throw new Error('invalid drafts');}catch(e){alert('تعذر قراءة المسودات. لم يتم حفظ الكتالوج.');return;}
+ const index=list.findIndex(x=>x.id===edits.record.id);if(index<0){alert('مسودة الشركة غير موجودة على هذا الجهاز.');return;}
+ const record=list[index];record.entitlements=edits.entitlements;record.profile=record.profile||{};record.profile.catalog_extras=edits.extras;record.updated_at=new Date().toISOString();record.setup_progress={...(record.setup_progress||{}),company_profile:'saved',catalog:'saved'};
+ try{localStorage.setItem(key,JSON.stringify(list));const check=JSON.parse(localStorage.getItem(key)||'[]').find(x=>x.id===record.id);if(!check||check.profile?.catalog_extras?.length!==edits.extras.length||check.setup_progress?.catalog!=='saved')throw new Error('verify');}
+ catch(e){alert('لم يتم تأكيد حفظ الكتالوج. لم يتم اعتماد النتيجة.');return;}
+ $('companyCatalogResult').textContent='تم تأكيد حفظ '+Object.keys(record.entitlements).length+' ميزة أساسية و'+edits.extras.length+' خدمة أو إضافة في مسودة '+record.company+'.';$('companyCatalogResult').classList.remove('hidden');
+ $('companyCatalogReview').classList.add('hidden');$('companyCatalogPanel').classList.add('hidden');
+ renderCompanyPortalLinks(record);
+ const root=$('companySetupCompletion');if(root){root.innerHTML='';const heading=document.createElement('h3');heading.textContent='ملخص تجهيز الشركة';const note=document.createElement('p');note.className='muted';note.textContent='هذه نتيجة تجهيز محلية للمعاينة فقط؛ لا يوجد ترخيص فعلي أو تسجيل دخول أو صلاحيات خادمية مفعّلة.';root.append(heading,note);
+ const roles=$('wizRoleLinks')?.querySelectorAll('.feature').length||0;
+ const facts=[['ملف الشركة','محفوظ كمسودة محلية'],['كتالوج المميزات','تمت مراجعته وحفظه'],['عناصر التشغيل',String(record.profile?.activity_items?.length||collectActivityConfig().length)],['روابط الأدوار',String(roles)],['حالة التشغيل','معاينة فقط — غير مفعّلة']];
+ facts.forEach(([k,v])=>{const card=document.createElement('div');card.className='feature';const b=document.createElement('b');b.textContent=k;const p=document.createElement('div');p.textContent=v;card.append(b,p);root.append(card);});
+ const actions=document.createElement('p');actions.className='notice';actions.textContent='افتح روابط الأدوار بالأسفل لمعاينة كل واجهة على حدة. لا تستخدمها لتشغيل شركة حقيقية قبل استكمال تسجيل الدخول والصلاحيات والربط الآمن.';root.append(actions);root.classList.remove('hidden');}
+ $('wizLinksPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function copyCompanyPortalLink(id){const el=$(id);if(!el)return;el.select();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value).then(()=>alert('تم نسخ الرابط.')).catch(()=>alert('حدد الرابط وانسخه يدويًا.'));else alert('حدد الرابط وانسخه يدويًا.');}
 function saveCompanyConfiguration(){
@@ -482,7 +508,7 @@ function saveCompanyConfiguration(){
  try{localStorage.setItem(key,JSON.stringify(list));const verify=JSON.parse(localStorage.getItem(key)||'[]');if(!verify.some(x=>x.id===record.id))throw new Error('verify failed');}
  catch(e){alert('لم يتم تأكيد حفظ المسودة على هذا الجهاز. تحقق من مساحة التخزين وحاول مرة أخرى.');return;}
  $('wizResult').textContent='تم حفظ مسودة إعداد '+name+' على هذا الجهاز فقط. المالك: '+owner+' · '+record.profile.branches.length+' فرع · '+record.profile.roles.length+' أدوار مقترحة. لم يتم إنشاء شركة فعلية أو إصدار ترخيص.';
- $('wizResult').classList.remove('hidden');renderCompanyPortalLinks(record);openCompanyCatalog();$('companyCatalogPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+ record.setup_progress={...(record.setup_progress||{}),company_profile:'saved',catalog:'pending',roles:'pending'};try{localStorage.setItem(key,JSON.stringify(list));}catch(e){alert('تم حفظ المسودة لكن تعذر تحديث حالة التجهيز.');return;}$('wizResult').classList.remove('hidden');renderCompanyPortalLinks(record);openCompanyCatalog();$('companyCatalogPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function sendCompanyDraftToLicense(){const name=$('wizCompany').value.trim(),owner=$('wizOwnerName')?.value.trim()||'',phone=$('wizPhone')?.value.trim()||'',email=$('wizEmail')?.value.trim()||'',category=$('wizCategory').value,activity=$('wizActivity').value;if(!name||!owner||(!phone&&!email)||!category||!activity||!$('wizOperatingProduct')?.value){alert('أكمل البيانات الأساسية والنشاط والنظام ووسيلة تواصل واحدة على الأقل.');return;}if(![...document.querySelectorAll('[data-wiz-state]')].some(x=>['active','pilot'].includes(x.value))){alert('فعّل ميزة واحدة على الأقل في خطوة المميزات وعناصر التشغيل.');return;}const operatingTemplate=activityConfigTemplates[activity],operatingRows=collectActivityConfig();if(operatingTemplate&&!operatingRows.some(row=>String(row[operatingTemplate.fields[0][0]]||'').trim())){alert('أضف عنصر تشغيل واحدًا على الأقل واكتب اسمه.');return;}const profile=wizardProfile();const entitlements={};document.querySelectorAll('[data-wiz-state]').forEach(x=>entitlements[x.dataset.wizState]={status:x.value,note:document.querySelector('[data-wiz-note="'+x.dataset.wizState+'"]').value.trim()});const productNames={sports:'محرك الحجوزات — الملاعب والأندية',salon:'محرك الحجوزات — الصالونات والسبا',medical:'معارف الطبي الإداري',property:'محرك الحجوزات — العقارات والمعاينات',hotel:'محرك الحجوزات — الفنادق والشقق',venue:'محرك الحجوزات — القاعات والمناسبات',rental:'محرك الحجوزات — التأجير',restaurant:'إدارة المطاعم والطلبات',delivery:'مرسال معارف — التوصيل عند الطلب',menu:'المنيو الإلكتروني المستقل',pharmacy:'تنفيذ الروشتات والصيدليات',transport:'النقل والباصات',education:'التعليم والتدريب',contractors:'شركات الخدمات والمقاولات'};const product=productNames[activity]||wizardNames[activity];$('licTenant').value=name;const opt=[...$('licProduct').options].find(o=>o.value===product||o.text===product);if(!opt)$('licProduct').add(new Option(product,product));$('licProduct').value=product;$('licStatus').value='pilot';$('licChannel').value=profile.channel;$('licReason').value='طلب ترخيص مبدئي من معالج إنشاء الشركة؛ مالك الشركة: '+owner+'. التواصل: '+(phone||email)+'. النظام المختار: '+product+'. النشاط: '+wizardNames[activity]+'. الفروع: '+profile.branches.length+'؛ الأدوار المقترحة: '+profile.roles.length+'؛ وصف الشركة: '+profile.description+'. راجع الميزات والحدود والتواريخ قبل الإرسال.';$('licFeatureRows').innerHTML=Object.entries(entitlements).map(([key,v])=>'<tr><td>'+escapeHtml((wizardFeatureSets[activity]||[]).find(x=>x[0]===key)?.[1]||key)+'</td><td><select data-entitlement="'+escapeHtml(key)+'"><option value="active">active</option><option value="deferred">deferred</option><option value="pilot">pilot</option><option value="not_included">not_included</option><option value="suspended">suspended</option></select></td><td><input data-reason="'+escapeHtml(key)+'" placeholder="سبب / ملاحظة"></td></tr>').join('');Object.entries(entitlements).forEach(([key,v])=>{const sel=document.querySelector('[data-entitlement="'+key+'"]'),note=document.querySelector('[data-reason="'+key+'"]');if(sel)sel.value=v.status;if(note)note.value=v.note||'';});const draftKey='maaref_commercial_company_setup_drafts',drafts=JSON.parse(localStorage.getItem(draftKey)||'[]');drafts.push({id:'company-draft-'+Date.now(),company:name,owner_name:owner,phone,email,product,category,activity,activity_name:wizardNames[activity],entitlements,profile,created_at:new Date().toISOString(),status:'license-preparation',mode:'local-preview'});localStorage.setItem(draftKey,JSON.stringify(drafts));showTab('licenses');$('licResult').classList.remove('hidden');$('licResult').textContent='تم نقل إعداد '+name+' إلى نموذج الترخيص. راجع المميزات والتواريخ والحدود، ثم احفظ الطلب لإرساله للمراجعة.';document.getElementById('licenses').scrollIntoView({behavior:'smooth',block:'start'});}
 function loadSportsFacilityPilotPreset(){
