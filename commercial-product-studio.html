@@ -411,7 +411,8 @@ function buildCompanyCreationWizard(){
  function refreshProduct(){
   const current=productSelect.value,activityKey=$('wizActivity')?.value;
   const categoryKey=$('wizCategory')?.value;
-  const candidates=categoryKey==='booking'?['sports','salon','medical','property','hotel','venue','rental']:categoryKey==='restaurant'?['restaurant']:categoryKey==='delivery'?['delivery']:categoryKey==='menu'?['menu']:categoryKey==='pharmacy'?['pharmacy']:categoryKey==='transport'?['transport']:categoryKey==='education'?['education']:categoryKey==='contractors'?['contractors']:[];
+  const allowed={booking:['sports','salon','medical','property','hotel','venue','rental'],restaurant:['restaurant'],delivery:['delivery'],menu:['menu'],pharmacy:['pharmacy'],transport:['transport'],education:['education'],contractors:['contractors']}[categoryKey]||[];
+  const candidates=activityKey&&allowed.includes(activityKey)?[activityKey]:[];
   productSelect.innerHTML='<option value="">اختر النظام</option>'+candidates.map(k=>'<option value="'+k+'">'+productByActivity[k]+'</option>').join('');
   if(candidates.includes(activityKey))productSelect.value=activityKey;else if(candidates.includes(current))productSelect.value=current;
  }
