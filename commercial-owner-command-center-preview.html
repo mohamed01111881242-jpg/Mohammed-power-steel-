@@ -1048,12 +1048,12 @@ directCompanyButton?.addEventListener('click',e=>{e.preventDefault();e.stopPropa
 
 const CW_WIZARD_KEY='maaref-company-setup-wizard-v1';
 const cwWizardSteps=[
- {title:'بيانات الشركة',help:'بيانات التعريف والتواصل والمسؤول الرئيسي.',fields:[['name','اسم الشركة التجاري','text',true],['legalName','الاسم القانوني','text',false],['type','نوع الشركة','select',['شركة مباشرة','شركة تابعة لموزع']],['parent','اسم الموزع المسؤول','text',false],['manager','اسم المسؤول الرئيسي','text',true],['ownerAccountEmail','بريد حساب مالك الشركة المسجل في معارف','email',true],['contactEmail','بريد التواصل العام للشركة (اختياري)','email',false],['phone','رقم الهاتف وواتساب','tel',true],['taxId','الرقم الضريبي أو السجل التجاري','text',false]]},
+ {title:'بيانات الشركة',help:'بيانات التعريف والتواصل والمسؤول الرئيسي.',fields:[['name','اسم الشركة التجاري','text',true],['legalName','الاسم القانوني','text',false],['type','نوع الشركة','select',['شركة مباشرة','شركة تابعة لموزع']],['parent','الموزع المسؤول من سجل معارف','select',[]],['manager','اسم المسؤول الرئيسي','text',true],['ownerAccountEmail','بريد حساب مالك الشركة المسجل في معارف','email',true],['contactEmail','بريد التواصل العام للشركة (اختياري)','email',false],['phone','رقم الهاتف وواتساب','tel',true],['taxId','الرقم الضريبي أو السجل التجاري','text',false]]},
  {title:'النشاط ونوع الخدمة',help:'اختَر النشاط الأساسي والأنشطة الإضافية؛ ستتغير المميزات المقترحة وفق اختياراتك.',fields:[['activity','النشاط الأساسي','select',['مطاعم وكافيهات','حجوزات ومواعيد','رياضة وملاعب وبطولات','توصيل وطلبات','خدمات وشركات','طب وعيادات','تعليم وتدريب','عقارات','فنادق وشقق فندقية','صالونات وسبا','تأجير سيارات ومعدات','متاجر وتجارة إلكترونية']],['serviceDescription','وصف الخدمات المقدمة','textarea',false],['customerType','نوع العملاء','select',['أفراد','شركات','أفراد وشركات']]]},
  {title:'الموقع ونطاق الخدمة',help:'حدد المقر الرئيسي ومناطق التغطية. يمكن إضافة فروع ومواقع أخرى بعد تأسيس ملف الشركة.',fields:[['country','الدولة','text',true],['governorate','المحافظة','text',true],['city','المدينة أو المركز','text',true],['district','الحي أو المنطقة','text',true],['address','العنوان التفصيلي','textarea',true],['coverage','مناطق ونطاق التغطية','textarea',true],['mapLink','رابط الموقع على الخريطة','url',false]]},
  {title:'هوية الشركة والألوان',help:'خصص شكل واجهة الشركة. يمكن استكمال الشعار والدومين لاحقًا.',fields:[['brandName','الاسم الظاهر للعملاء','text',false],['logoUrl','رابط الشعار','url',false],['primaryColor','اللون الأساسي','color',true],['secondaryColor','اللون الثانوي','color',true],['theme','نمط الواجهة','select',['فاتح','داكن','حسب جهاز المستخدم']],['domain','النطاق المخصص','text',false]]},
  {title:'الأنظمة والمميزات والإضافات',help:'اختَر الوظائف التي تحتاجها الشركة. القائمة تتغير بحسب النشاط المحدد.',fields:[]},
- {title:'الباقة والاشتراك',help:'حدد الباقة والمدة وحدود الاستخدام وطريقة التحصيل؛ لا يتم تنفيذ دفع في هذه المعاينة.',fields:[['plan','الباقة','select',['تجريبية مجانية أول شهر','أساسية','احترافية','مؤسسات']],['period','مدة الاشتراك','select',['شهر','3 أشهر','6 أشهر','سنة']],['startDate','تاريخ بداية الاشتراك','date',false],['branchesLimit','عدد الفروع المسموح','number',true],['usersLimit','عدد المستخدمين المسموح','number',true],['collection','طريقة التحصيل','select',['تحصيل مركزي بواسطة معارف','تحصيل بواسطة الموزع','اتفاق مباشر مع الشركة']],['billingNotes','ملاحظات التسعير والتحصيل','textarea',false]]},
+ {title:'الباقة والاشتراك',help:'حدد الباقة والمدة وحدود الاستخدام وطريقة التحصيل؛ لا يتم تنفيذ دفع في هذه المعاينة.',fields:[['plan','المنتج والخطة المعتمدة (اختيار اختياري للمسودة)','select',[]],['period','مدة الاشتراك','select',['شهر','3 أشهر','6 أشهر','سنة']],['startDate','تاريخ بداية الاشتراك','date',false],['branchesLimit','عدد الفروع المسموح','number',true],['usersLimit','عدد المستخدمين المسموح','number',true],['collection','طريقة التحصيل','select',['تحصيل مركزي بواسطة معارف','تحصيل بواسطة الموزع','اتفاق مباشر مع الشركة']],['billingNotes','ملاحظات التسعير والتحصيل','textarea',false]]},
  {title:'مراجعة وإتمام الإعداد',help:'راجع البيانات والمميزات قبل حفظ ملف الشركة.',fields:[]}
 ];
 let cwWizard={step:0,data:{country:'مصر',primaryColor:'#16724e',secondaryColor:'#d5a84d',theme:'فاتح',plan:'تجريبية مجانية أول شهر',period:'شهر',branchesLimit:'1',usersLimit:'5',type:'شركة مباشرة'}};
@@ -1076,7 +1076,37 @@ function cwWizardPersist(){return window.maarefSafeSetItem(CW_WIZARD_KEY,JSON.st
 function cwWizardEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cwWizardSelected(){const a=cwWizard.data.activity||'';return [...new Set([a,...(cwWizard.data.activities||[])].filter(Boolean))]}
 function cwWizardModules(){const acts=cwWizardSelected();const modules=[...new Set(acts.flatMap(a=>cwWizardActivities[a]||[]))];return [...modules,'لوحة تقارير ومؤشرات','إدارة المستخدمين والصلاحيات','إشعارات داخل النظام','دعم فني وتذاكر','تقييمات وملاحظات العملاء','تعدد الفروع','تخصيص الهوية والدومين'].filter((v,i,a)=>a.indexOf(v)===i)}
-function cwWizardField(field){const [key,label,type,extra,required]=field;const value=cwWizard.data[key]??'';const isRequired=type==='select'||extra===true||required===true;const req=isRequired?'required':'';const placeholder=typeof extra==='string'?extra:'';if(type==='select')return '<label class="field">'+label+(req?' *':'')+'<select data-cw-field="'+key+'" '+req+'><option value="">— اختر —</option>'+extra.map(v=>'<option '+(value===v?'selected':'')+'>'+cwWizardEsc(v)+'</option>').join('')+'</select></label>';if(type==='textarea')return '<label class="field full">'+label+(req?' *':'')+'<textarea data-cw-field="'+key+'" '+req+'>'+cwWizardEsc(value)+'</textarea></label>';if(type==='color')return '<label class="field">'+label+'<span class="cw-color-row"><input type="color" data-cw-field="'+key+'" value="'+cwWizardEsc(value||'#16724e')+'"><small>'+cwWizardEsc(value||'#16724e')+'</small></span></label>';return '<label class="field">'+label+(req?' *':'')+'<input type="'+type+'" data-cw-field="'+key+'" value="'+cwWizardEsc(value)+'" placeholder="'+cwWizardEsc(placeholder)+'" '+req+'></label>'}
+function cwWizardField(field){
+ const [key,label,type,extra,required]=field;const value=cwWizard.data[key]??'';
+ const isRequired=(type==='select'&&key!=='parent'&&key!=='plan')||extra===true||required===true;
+ const req=isRequired?'required':'';
+ const placeholder=typeof extra==='string'?extra:'';
+ if(type==='select'&&key==='parent'){
+  const resellers=(window.maarefOwnerCatalog?.resellers||[]).filter(x=>x.status==='active');
+  const options=resellers.map(x=>'<option value="'+cwWizardEsc(x.id)+'" '+(value===x.id?'selected':'')+'>'+cwWizardEsc(x.legal_name)+'</option>').join('');
+  return '<label class="field">'+label+'<select data-cw-field="parent"><option value="">— اختر موزعًا نشطًا —</option>'+options+'</select><small class="muted">'+(resellers.length?'الاختيار من سجل الموزعين النشطين فقط.':'لا توجد بيانات موزعين نشطين محمّلة من سجل المالك.')+'</small></label>';
+ }
+ if(type==='select'&&key==='plan'){
+  const catalog=window.maarefOwnerCatalog||{};
+  const products=(catalog.products||[]).filter(p=>['pilot','available'].includes(p.lifecycle_status));
+  const resellers=(catalog.resellers||[]);
+  const reseller=resellers.find(x=>x.id===cwWizard.data.parent&&x.status==='active');
+  const plans=products.flatMap(p=>(p.plans||[]).filter(pl=>pl.is_active).filter(pl=>{
+   if(cwWizard.data.type!=='شركة تابعة لموزع')return true;
+   const grant=(reseller?.grants||[]).find(g=>g.product_id===p.id&&!g.revoked_at&&g.product_status!=='retired');
+   if(!grant)return false;
+   const now=Date.now(),from=Date.parse(grant.valid_from||0),until=grant.valid_until?Date.parse(grant.valid_until):Infinity;
+   return (!Number.isFinite(from)||from<=now)&&until>now;
+  }).map(pl=>({product:p,plan:pl})));
+  const options=plans.map(x=>{
+   const keyValue=x.product.id+'|'+x.plan.id;
+   const labelText=x.product.name+' — '+x.plan.name+' ('+x.plan.price+' '+x.plan.currency+')';
+   return '<option value="'+cwWizardEsc(keyValue)+'" '+(value===keyValue?'selected':'')+'>'+cwWizardEsc(labelText)+'</option>';
+  }).join('');
+  const empty=plans.length?'— بدون اختيار؛ المسودة لا تصدر ترخيصًا —':(catalog.products?'لا توجد خطط نشطة لمنتجات تجريبية أو متاحة'+(cwWizard.data.type==='شركة تابعة لموزع'?' وممنوحة للموزع':''):'حمّل بيانات المالك أولًا');
+  return '<label class="field">'+label+'<select data-cw-field="plan"><option value="">'+empty+'</option>'+options+'</select><small class="muted">المصدر: كتالوج المالك للقراءة فقط. لا يتم إصدار ترخيص من هذه الخطوة.</small></label>';
+ }
+ if(type==='select')return '<label class="field">'+label+(req?' *':'')+'<select data-cw-field="'+key+'" '+req+'><option value="">— اختر —</option>'+extra.map(v=>'<option '+(value===v?'selected':'')+'>'+cwWizardEsc(v)+'</option>').join('')+'</select></label>';if(type==='textarea')return '<label class="field full">'+label+(req?' *':'')+'<textarea data-cw-field="'+key+'" '+req+'>'+cwWizardEsc(value)+'</textarea></label>';if(type==='color')return '<label class="field">'+label+'<span class="cw-color-row"><input type="color" data-cw-field="'+key+'" value="'+cwWizardEsc(value||'#16724e')+'"><small>'+cwWizardEsc(value||'#16724e')+'</small></span></label>';return '<label class="field">'+label+(req?' *':'')+'<input type="'+type+'" data-cw-field="'+key+'" value="'+cwWizardEsc(value)+'" placeholder="'+cwWizardEsc(placeholder)+'" '+req+'></label>'}
 function cwWizardRender(){
  const step=cwWizard.step,meta=cwWizardSteps[step];$('cwWizardProgress').innerHTML=cwWizardSteps.map((x,i)=>'<span class="'+(i===step?'active':i<step?'done':'')+'">'+(i+1)+'. '+x.title+'</span>').join('');
  $('cwWizardHeading').textContent='إعداد شركة جديدة';$('cwWizardSubtitle').textContent='الخطوة '+(step+1)+' من '+cwWizardSteps.length+' · يتم الاحتفاظ بالمسودة على هذا الجهاز.';
@@ -1093,8 +1123,8 @@ function cwWizardRender(){
    ['التغطية',d.coverage],
    ['الهوية',[d.brandName,d.logoUrl,d.primaryColor,d.secondaryColor,d.theme,d.domain].filter(Boolean).join(' · ')],
    ['الأنظمة والمميزات',[...(d.modules||[]),d.customFeatures].filter(Boolean).join('، ')],
-   ['الباقة والاشتراك',[d.plan,d.period,d.startDate,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection,d.billingNotes].filter(Boolean).join(' · ')],
-   ['الموزع المرتبط',d.type==='شركة تابعة لموزع'?(d.parent||'لم يحدد'):'لا يوجد — شركة مباشرة']
+   ['المنتج والخطة المعتمدة',[d.planLabel,d.period,d.startDate,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection,d.billingNotes].filter(Boolean).join(' · ')],
+   ['الموزع المرتبط',d.type==='شركة تابعة لموزع'?(d.parentName||'لم يحدد'):'لا يوجد — شركة مباشرة']
   ];
   const blockers=[
    'هذا المعالج يحفظ مسودة محلية فقط؛ لم يتم ربط زر الإتمام بعملية إنشاء شركة في قاعدة البيانات.',
@@ -1104,7 +1134,8 @@ function cwWizardRender(){
    'الهوية البصرية تُحفظ عبر مسار مستقل يتطلب شركة نشطة وعضوية مالك وصلاحية tenant.manage_profile.',
    'الفروع والمطاعم ووحدات التشغيل لا تُنشأ قبل الترخيص النشط والاستحقاقات والصلاحيات المناسبة.'
   ];
-  if(d.type==='شركة تابعة لموزع')blockers.splice(2,0,'اسم الموزع المكتوب ليس اختيارًا من سجل الموزعين؛ يلزم معرّف موزع نشط وتحقق من العقد قبل الإسناد.');
+  if(d.type==='شركة تابعة لموزع'&&!d.parent)blockers.splice(2,0,'لم يتم اختيار موزع نشط من سجل معارف؛ لا يمكن تأسيس شركة تابعة دون ارتباط موثق.');
+   if(!d.productId||!d.planId)blockers.splice(3,0,'لم يتم اختيار منتج وخطة نشطين من الكتالوج؛ لا يمكن إصدار ترخيص حتى اختيار خطة مؤهلة.');
   blockers.push('الاسم القانوني واسم المسؤول والرقم الضريبي والعنوان التفصيلي والخدمات الإضافية تبقى ضمن المسودة؛ لم نثبت وجود أعمدة إنتاجية مخصصة لكل هذه البيانات.');
   body+='<div class="cw-review">'+rows.map(([k,v])=>'<article><b>'+k+'</b><p>'+cwWizardEsc(v||'لم يتم إدخال بيانات')+'</p></article>').join('')+'</div>';
   body+='<div class="notice warn"><b>موانع الإنشاء الإنتاجي — لا تعتبر هذه الشركة منشأة فعليًا</b><ul>'+blockers.map(x=>'<li>'+cwWizardEsc(x)+'</li>').join('')+'</ul></div>';
@@ -1113,13 +1144,21 @@ function cwWizardRender(){
  $('cwWizardBody').innerHTML=body;$('cwWizardBack').style.display=step===0?'none':'inline-block';$('cwWizardNext').textContent=step===6?'حفظ وإتمام إعداد الشركة':'التالي';$('cwWizardMessage').textContent='';
 }
 function cwWizardActivitiesList(){return Object.keys(cwWizardActivities)}
-function cwWizardCollect(){document.querySelectorAll('#cwWizardBody [data-cw-field]').forEach(el=>cwWizard.data[el.dataset.cwField]=el.value.trim());const activities=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-activity]:checked')).map(el=>el.dataset.cwActivity);if(activities.length||cwWizard.step===1)cwWizard.data.activities=activities;const modules=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-module]:checked')).map(el=>el.dataset.cwModule);if(cwWizard.step===4)cwWizard.data.modules=modules}
+function cwWizardCollect(){document.querySelectorAll('#cwWizardBody [data-cw-field]').forEach(el=>{
+ const key=el.dataset.cwField,value=el.value.trim();
+ if(key==='parent'){cwWizard.data.parent=value;cwWizard.data.parentName=el.selectedOptions[0]?.textContent||''}
+ else if(key==='plan'){
+  cwWizard.data.planSelection=value;
+  if(value.includes('|')){const [productId,planId]=value.split('|');const catalog=window.maarefOwnerCatalog||{};const product=(catalog.products||[]).find(x=>x.id===productId);const plan=(product?.plans||[]).find(x=>x.id===planId);cwWizard.data.productId=productId;cwWizard.data.planId=planId;cwWizard.data.productName=product?.name||'';cwWizard.data.planName=plan?.name||'';cwWizard.data.planLabel=product?.name+' — '+plan?.name}
+  else{cwWizard.data.productId='';cwWizard.data.planId='';cwWizard.data.productName='';cwWizard.data.planName='';cwWizard.data.planLabel=''}
+ }else cwWizard.data[key]=value;
+ });const activities=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-activity]:checked')).map(el=>el.dataset.cwActivity);if(activities.length||cwWizard.step===1)cwWizard.data.activities=activities;const modules=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-module]:checked')).map(el=>el.dataset.cwModule);if(cwWizard.step===4)cwWizard.data.modules=modules}
 function cwWizardValidate(){
  const step=cwWizard.step,required=cwWizardSteps[step].fields.filter(f=>f[3]===true||f[2]==='select');
  for(const f of required){const value=String(cwWizard.data[f[0]]||'').trim();if(!value){const el=document.querySelector('#cwWizardBody [data-cw-field="'+f[0]+'"]');el?.focus();$('cwWizardMessage').textContent='أكمل الحقول الإلزامية قبل الانتقال.';return false}}
  const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  if(step===0){
-  if(cwWizard.data.type==='شركة تابعة لموزع'&&!cwWizard.data.parent){$('cwWizardMessage').textContent='حدد اسم الموزع المسؤول عن الشركة التابعة.';return false}
+  if(cwWizard.data.type==='شركة تابعة لموزع'){const reseller=(window.maarefOwnerCatalog?.resellers||[]).find(x=>x.id===cwWizard.data.parent&&x.status==='active');if(!reseller){$('cwWizardMessage').textContent='اختر موزعًا نشطًا من سجل معارف؛ لا يمكن ربط شركة باسم مكتوب يدويًا.';return false}}
   if(!emailPattern.test(String(cwWizard.data.ownerAccountEmail||'').trim())){document.querySelector('#cwWizardBody [data-cw-field="ownerAccountEmail"]')?.focus();$('cwWizardMessage').textContent='أدخل بريد حساب المالك المسجل في معارف بصيغة صحيحة.';return false}
   const contactEmail=String(cwWizard.data.contactEmail||'').trim();
   if(contactEmail&&!emailPattern.test(contactEmail)){document.querySelector('#cwWizardBody [data-cw-field="contactEmail"]')?.focus();$('cwWizardMessage').textContent='بريد التواصل العام غير صحيح؛ صححه أو اتركه فارغًا.';return false}
