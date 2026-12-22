@@ -16,7 +16,7 @@ function fieldGroup(wrap){
 }
 function init(form){
  if(form.dataset.maarefStepReady==='true')return;
- const wrappers=[...form.children].filter(el=>el.classList?.contains('field'));
+ const wrappers=[...form.querySelectorAll('.field')].filter(el=>!el.parentElement.closest('.field'));
  if(wrappers.length<3)return;
  form.dataset.maarefStepReady='true';form.noValidate=true;
  const actions=wrappers.filter(w=>w.querySelector('button[type="submit"],input[type="submit"]'));
