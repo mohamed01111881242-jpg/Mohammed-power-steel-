@@ -332,6 +332,13 @@ try {
   await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation !== "pending");
   assert.equal(psql("select is_allowed::text from commercial.owner_access_policies where scope_type = 'tenant' and scope_id = '" + tenantId + "'::uuid and capability_key = 'tenant.view_dashboard';"), "true", "Owner policy write did not persist.");
   assert.equal(psql("select count(*) from commercial.audit_log where entity_id = '" + tenantId + "'::uuid and entity_table = 'owner_access_policies' and action = 'owner_access_policy_changed';"), "1", "Policy write must create exactly one audit event.");
+  for (const capability of ["tenant.manage_restaurants","tenant.manage_delivery"]) {
+    await page.locator("#ownerWritePolicyCapability").fill(capability);
+    await page.locator("#ownerWritePolicyButton").click();
+    await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation !== "pending");
+    assert.equal(await page.locator("#ownerIsolatedWriteWorkbench").getAttribute("data-last-mutation"), "success", "Approved tenant capability was rejected by owner UI: " + capability);
+    assert.equal(psql("select is_allowed::text from commercial.owner_access_policies where scope_type = 'tenant' and scope_id = '" + tenantId + "'::uuid and capability_key = '" + capability + "';"), "true", "Approved tenant capability was not persisted: " + capability);
+  }
   console.log("PASS owner browser direct tenant onboarding, tenant activation and access policy write with audit events.");
 
   runtime = { ...runtime, accessToken: nonOwner.token, userId: nonOwner.id };
