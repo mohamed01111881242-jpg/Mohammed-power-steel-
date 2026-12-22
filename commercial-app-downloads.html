@@ -13,6 +13,7 @@ main{max-width:1120px;margin:auto;padding:16px}.hero{background:linear-gradient(
 .filters{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.filter{border:1px solid var(--line);background:#f6f9f7;color:var(--ink);padding:7px 11px;border-radius:20px;font:inherit;cursor:pointer}.filter.active{background:var(--dark);color:white}
 .group{margin-top:18px}.group h2{font-size:18px;margin:0 0 4px}.group>p{color:var(--muted);font-size:12px;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.app{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdfb;display:flex;flex-direction:column;min-width:0}
+.app.selected{border:2px solid var(--green);box-shadow:0 0 0 3px #e5f2e9}
 .app h3{margin:0 0 4px;font-size:16px}.app p{margin:5px 0;color:var(--muted);font-size:12px}.app .meta{font-size:11px;direction:ltr;text-align:right;overflow-wrap:anywhere;color:#506258}
 .app .roles{font-size:12px;color:var(--ink);margin:7px 0}.app .actions{margin-top:auto;padding-top:8px;display:flex;gap:7px;flex-wrap:wrap}
 .btn{display:inline-block;text-decoration:none;background:var(--green);color:white;padding:8px 11px;border-radius:9px;font-weight:bold}.btn.disabled{background:#e9eeeb;color:#66736b;pointer-events:none}
@@ -85,8 +86,9 @@ const apps=[
 ];
 const groups=['customer','operations','admin','legacy'];
 function card(app){
- const el=document.createElement('article');el.className='app';el.dataset.search=[app.name,app.tag,app.desc,app.roles,app.pkg].join(' ').toLowerCase();el.dataset.appGroup=app.group;
+ const el=document.createElement('article');el.className='app';if(app.id===role)el.classList.add('selected');el.dataset.search=[app.name,app.tag,app.desc,app.roles,app.pkg].join(' ').toLowerCase();el.dataset.appGroup=app.group;
  const n=document.createElement('span');n.className='tag '+(app.kind==='legacy'?'gold':app.kind==='internal'?'blue':'');n.textContent=app.number+' · '+app.tag;
+ if(app.id===role){const selected=document.createElement('span');selected.className='tag';selected.textContent='التطبيق المحدد لهذا الدور';el.append(selected)}
  const h=document.createElement('h3');h.textContent=app.name;
  const p=document.createElement('p');p.textContent=app.desc;
  const r=document.createElement('div');r.className='roles';r.textContent='الأدوار: '+app.roles;
