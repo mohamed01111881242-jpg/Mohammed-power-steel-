@@ -595,12 +595,13 @@ function buildCompanyCreationWizard(){
  if(profile){
   const children=[...profile.children];
   children.forEach((node,index)=>{
-   if(index===0){operations.appendChild(node);return;}
-   const heading=node.querySelector?.('h2,h3,h4')?.textContent||'';
-   const ids=[...node.querySelectorAll?.('[id]')||[]].map(x=>x.id);
-   const textContent=(heading+' '+(node.textContent||'').slice(0,160)).trim();
-   if(node.id==='wizDescription'||node.id==='wizBranches'||ids.includes('wizBranches')||textContent.includes('الفروع')) location.appendChild(node);
-   else operations.appendChild(node);
+   // Route only the dedicated branch heading and branch list to the location step.
+   // Do not classify whole panels by text: quota panels also mention "الفروع".
+   if(node===branchHeading||node===branches||node.id==='wizBranches'){
+    location.appendChild(node);
+    return;
+   }
+   operations.appendChild(node);
   });
   profile.classList.remove('hidden');profile.style.display='none';
  }
@@ -708,12 +709,12 @@ function buildCompanyCreationWizard(){
  });
  $('companyWizardSave').addEventListener('click',()=>{
   const requiredSteps=['category','activity','basic','location','features','operations'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
-  if(failedKey!==undefined){const failedIndex=steps.findIndex(step=>step.dataset.companyStep===failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
+  if(failedKey!==undefined){const failedIndex=stepKeys.indexOf(failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   saveCompanyConfiguration();
  });
  $('companyWizardLicense').addEventListener('click',()=>{
   const requiredSteps=['category','activity','basic','location','features','operations'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
-  if(failedKey!==undefined){const failedIndex=steps.findIndex(step=>step.dataset.companyStep===failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
+  if(failedKey!==undefined){const failedIndex=stepKeys.indexOf(failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   if(document.body.classList.contains('company-create-mode')){
    document.body.classList.remove('company-create-mode');
    document.querySelectorAll('.company-create-mode-hidden').forEach(node=>node.classList.remove('company-create-mode-hidden'));
