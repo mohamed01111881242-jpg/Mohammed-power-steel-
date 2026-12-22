@@ -690,20 +690,43 @@ $('ownerQuickReports').addEventListener('click',()=>go('reports'));
 $('ownerQuickTech').addEventListener('click',()=>go('tech-support'));
 $('ownerQuickNotifications').addEventListener('click',()=>go('notifications'));
 function showNotificationDetails(id){
- const notice=notifyRead().find(x=>x.id===id);if(!notice){toast('الإشعار غير موجود في السجل المحلي');return}
+ const notice=notifyRead().find(x=>x.id===id);
+ if(!notice){toast('الإشعار غير موجود في السجل المحلي');return}
  const draft=read().find(x=>x.id===notice.draftId);
- let panel=$('ownerNotificationDetails');if(panel)panel.remove();
- panel=document.createElement('div');panel.id='ownerNotificationDetails';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','ownerNotificationDetailsTitle');
- panel.style.cssText='position:fixed;inset:0;z-index:100001;background:#07152599;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
- const rows=draft&&draft.fields?Object.entries(draft.fields).filter(([,v])=>String(v||'').trim()).map(([k,v])=>'<div style="padding:9px 0;border-bottom:1px solid #e5eaf0"><b>'+esc(k)+'</b><div style="white-space:pre-wrap;margin-top:4px">'+esc(v)+'</div></div>').join(''):'<p class="muted">لا توجد تفاصيل مسودة مرتبطة بهذا الإشعار.</p>';
- panel.innerHTML='<section style="background:#fff;color:#172334;width:min(620px,100%);max-height:85vh;overflow:auto;border-radius:16px;padding:18px;box-shadow:0 16px 48px #0005"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><h2 id="ownerNotificationDetailsTitle" style="margin:0;font-size:19px">تفاصيل الإشعار</h2><button type="button" class="btn alt" id="ownerCloseNotificationDetails">إغلاق</button></div><h3 style="margin:18px 0 8px">'+esc(notice.title)+'</h3><p>'+esc(notice.message)+'</p><p class="muted" style="font-size:12px">'+new Date(notice.at).toLocaleString('ar-EG')+' · '+(notice.read?'مقروء':'جديد')+'</p><div style="border-top:1px solid #e5eaf0;margin-top:12px;padding-top:8px"><b>تفاصيل الإجراء المرتبط</b>'+rows+'</div><div class="actions" style="margin-top:16px"><button type="button" class="btn" id="ownerCloseNotificationDetailsBottom">تم</button></div></section>';
- document.body.appendChild(panel);
- const close=()=>panel.remove();$('ownerCloseNotificationDetails').addEventListener('click',close);$('ownerCloseNotificationDetailsBottom').addEventListener('click',close);panel.addEventListener('click',e=>{if(e.target===panel)close()});
+ const old=$('ownerNotificationDetails');if(old)old.remove();
+ const panel=document.createElement('div');
+ panel.id='ownerNotificationDetails';
+ panel.setAttribute('role','dialog');
+ panel.setAttribute('aria-modal','true');
+ panel.style.position='fixed';panel.style.inset='0';panel.style.zIndex='2147483000';
+ panel.style.background='rgba(7,21,37,.78)';panel.style.display='block';
+ panel.style.overflowY='auto';panel.style.padding='16px';panel.style.boxSizing='border-box';
+ const card=document.createElement('section');
+ card.style.cssText='background:#fff;color:#172334;width:100%;max-width:620px;margin:24px auto;border-radius:16px;padding:18px;box-sizing:border-box;box-shadow:0 16px 48px rgba(0,0,0,.35);font-family:Tahoma,Arial,sans-serif';
+ const heading=document.createElement('h2');heading.textContent='تفاصيل الإشعار';heading.style.margin='0 0 16px';
+ const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.className='btn alt';closeBtn.textContent='إغلاق';closeBtn.style.marginBottom='12px';
+ const title=document.createElement('h3');title.textContent=notice.title||'إشعار';title.style.margin='8px 0';
+ const message=document.createElement('p');message.textContent=notice.message||'لا يوجد نص إضافي للإشعار.';
+ const meta=document.createElement('p');meta.textContent=(notice.at?new Date(notice.at).toLocaleString('ar-EG'):'تاريخ غير متاح')+' · '+(notice.read?'مقروء':'جديد');meta.style.cssText='color:#64748b;font-size:12px';
+ const sub=document.createElement('h3');sub.textContent='تفاصيل الإجراء المرتبط';sub.style.cssText='border-top:1px solid #e5eaf0;padding-top:14px;margin-top:14px';
+ card.append(heading,closeBtn,title,message,meta,sub);
+ const fields=draft&&draft.fields?Object.entries(draft.fields).filter(([,v])=>String(v??'').trim()):[];
+ if(fields.length){
+  fields.forEach(([key,value])=>{const row=document.createElement('div');row.style.cssText='padding:9px 0;border-bottom:1px solid #e5eaf0';const name=document.createElement('b');name.textContent=key;const val=document.createElement('div');val.textContent=String(value);val.style.cssText='white-space:pre-wrap;margin-top:4px';row.append(name,val);card.append(row)});
+ }else{
+  const empty=document.createElement('p');empty.textContent='لا توجد تفاصيل مسودة مرتبطة بهذا الإشعار.';card.append(empty);
+ }
+ const done=document.createElement('button');done.type='button';done.className='btn';done.textContent='تم';done.style.marginTop='16px';card.append(done);
+ panel.append(card);document.body.append(panel);
+ const close=()=>{if(panel.parentNode)panel.parentNode.removeChild(panel)};
+ closeBtn.addEventListener('click',close);done.addEventListener('click',close);
+ panel.addEventListener('click',e=>{if(e.target===panel)close()});
 }
+
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);
  const a=e.target.closest('[data-action]');if(a)open(a.dataset.action,a.dataset.group);
- const n=e.target.closest('[data-notification-open]');if(n){const id=n.dataset.notificationOpen;notifyWrite(notifyRead().map(x=>x.id===id?({...x,read:true}):x));renderNotifications();go('notifications');requestAnimationFrame(()=>{const card=$('notice-card-'+id);if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.style.outline='3px solid #2d78bb';card.style.borderRadius='12px'}showNotificationDetails(id)})}
+ const n=e.target.closest('[data-notification-open]');if(n){e.preventDefault();e.stopPropagation();const id=n.dataset.notificationOpen;notifyWrite(notifyRead().map(x=>x.id===id?({...x,read:true}):x));renderNotifications();go('notifications');const card=$('notice-card-'+id);if(card){card.style.outline='3px solid #2d78bb';card.style.borderRadius='12px'}try{showNotificationDetails(id)}catch(err){console.error('Notification details error:',err);toast('تعذر فتح التفاصيل؛ تم الاحتفاظ بالإشعار في السجل المحلي')}}
 });
 $('ownerMarkNotificationsRead').addEventListener('click',()=>{notifyWrite(notifyRead().map(x=>({...x,read:true})));renderNotifications();toast('تم تحديد الإشعارات كمقروءة محليًا')});
 function open(title,group,values={}){current={title,group};editing=null;$('modalTitle').textContent=title;renderFields(values);$('modalMsg').textContent='';$('modal').classList.add('open')}
