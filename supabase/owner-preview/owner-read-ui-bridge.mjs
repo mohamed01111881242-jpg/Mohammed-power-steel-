@@ -209,6 +209,7 @@ export function connectOwnerReadUi({ supabase, supabaseUrl }) {
       setStatus(`جارٍ قراءة ${panel.rpc} من بيئة الاختبار...`, "loading");
       try {
         const data = await adapter[key]();
+        if (key === "dashboard") window.maarefOwnerCatalog = { resellers: data.resellers, products: data.products, loadedAt: new Date().toISOString() };
         renderCounts(output, panel.counts(data));
         if (key === "directory") { renderHomeSummary(data); renderCompaniesDirectory(data); renderProductsCatalog(data); }
         if (key === "dashboard") renderDashboardSummary(data);
