@@ -562,7 +562,8 @@ function buildCompanyCreationWizard(){
  if(header&&header.parentNode===root)header.after(start);else root.prepend(start);
  const host=document.createElement('div');host.id='companyWizardHost';host.classList.add('hidden');start.after(host);
  const labels={category:'نوع النشاط',activity:'النشاط بالتفصيل',basic:'بيانات الشركة',location:'المقر والفروع',system:'النظام المطلوب',company:'المميزات وعناصر التشغيل وإعدادات الشركة',review:'مراجعة نهائية وحفظ'};
- const steps=Object.entries(labels).map(([key,label],i)=>{
+ const stepKeys=['category','activity','basic','location','system','company','review'];
+ const steps=stepKeys.map((key,i)=>{const label=labels[key];
   const section=document.createElement('section');section.className='company-wizard-step';section.dataset.companyStep=key;
   section.innerHTML='<div class="row"><h3>'+(i+1)+'. '+label+'</h3><span class="muted">الخطوة '+(i+1)+' من 7</span></div>';
   host.appendChild(section);return section;
@@ -676,7 +677,8 @@ function buildCompanyCreationWizard(){
   // Keep validation feedback inside the currently visible step, never as a floating
   // wizard-level message that can appear beneath an unrelated step.
   steps[current].appendChild(error);
-  progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+labels[steps[current].dataset.companyStep];
+  steps[current].dataset.companyStep=stepKeys[current];
+  progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+labels[stepKeys[current]];
   $('companyWizardBack').disabled=current===0;
   $('companyWizardNext').classList.toggle('hidden',current===6);
   $('companyWizardCounter').textContent='الخطوة '+(current+1)+' من 7';
@@ -687,7 +689,8 @@ function buildCompanyCreationWizard(){
  $('companyWizardBack').addEventListener('click',()=>{if(current===0){host.classList.add('hidden');start.classList.remove('hidden');return;}show(current-1);});
  $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
  $('companyWizardNext').addEventListener('click',()=>{
-  const activeStepKey=steps[current].dataset.companyStep;
+  const activeStepKey=stepKeys[current];
+  steps[current].dataset.companyStep=activeStepKey;
   const message=validate(activeStepKey);
   if(message){error.textContent=message;error.hidden=false;return;}
   if(activeStepKey==='company'){updateReview();}
