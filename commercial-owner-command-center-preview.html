@@ -1082,7 +1082,33 @@ function cwWizardRender(){
  $('cwWizardHeading').textContent='إعداد شركة جديدة';$('cwWizardSubtitle').textContent='الخطوة '+(step+1)+' من '+cwWizardSteps.length+' · يتم الاحتفاظ بالمسودة على هذا الجهاز.';
  let body='<h3 class="cw-step-title">'+meta.title+'</h3><p class="cw-step-help">'+meta.help+'</p>';
  if(step===4){const modules=cwWizardModules(),selected=cwWizard.data.modules||[];body+='<div class="notice">النشاط الأساسي: <b>'+cwWizardEsc(cwWizard.data.activity||'لم يتم الاختيار')+'</b> · يمكن تحديد أكثر من نظام وإضافة مميزات مشتركة.</div><div class="cw-checks">'+modules.map(m=>'<label class="cw-check"><input type="checkbox" data-cw-module="'+cwWizardEsc(m)+'" '+(selected.includes(m)?'checked':'')+'><span>'+cwWizardEsc(m)+'</span></label>').join('')+'</div><label class="field full" style="margin-top:10px">إضافات أو مميزات خاصة أخرى<textarea data-cw-field="customFeatures">'+cwWizardEsc(cwWizard.data.customFeatures||'')+'</textarea></label>'}
- else if(step===6){const d=cwWizard.data;const rows=[['بيانات الشركة',[d.name,d.legalName,d.type,d.manager].filter(Boolean).join(' · ')],['حساب مالك الشركة في معارف',d.ownerAccountEmail],['بيانات التواصل العامة',[d.contactEmail,d.phone].filter(Boolean).join(' · ')],['النشاط',cwWizardSelected().join('، ')],['الموقع',[d.country,d.governorate,d.city,d.district,d.address].filter(Boolean).join(' · ')],['التغطية',d.coverage],['الهوية',[d.brandName,d.primaryColor,d.secondaryColor,d.theme,d.domain].filter(Boolean).join(' · ')],['الأنظمة والمميزات',(d.modules||[]).join('، ')],['الباقة والاشتراك',[d.plan,d.period,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection].filter(Boolean).join(' · ')]];body+='<div class="cw-review">'+rows.map(([k,v])=>'<article><b>'+k+'</b><p>'+cwWizardEsc(v||'لم يتم إدخال بيانات')+'</p></article>').join('')+'</div><div class="notice">بعد الإتمام سيظهر سجل الشركة في قائمة المعاينة بحالة «مسودة إعداد»؛ لن يتم إنشاء حسابات أو تفعيل اشتراك إنتاجي.</div>'}
+ else if(step===6){
+  const d=cwWizard.data;
+  const rows=[
+   ['بيانات الشركة',[d.name,d.legalName,d.type,d.manager,d.taxId].filter(Boolean).join(' · ')],
+   ['حساب مالك الشركة في معارف',d.ownerAccountEmail],
+   ['بيانات التواصل العامة',[d.contactEmail,d.phone].filter(Boolean).join(' · ')],
+   ['النشاط والخدمات',[...cwWizardSelected(),d.serviceDescription,d.customerType].filter(Boolean).join(' · ')],
+   ['الموقع',[d.country,d.governorate,d.city,d.district,d.address,d.mapLink].filter(Boolean).join(' · ')],
+   ['التغطية',d.coverage],
+   ['الهوية',[d.brandName,d.logoUrl,d.primaryColor,d.secondaryColor,d.theme,d.domain].filter(Boolean).join(' · ')],
+   ['الأنظمة والمميزات',[...(d.modules||[]),d.customFeatures].filter(Boolean).join('، ')],
+   ['الباقة والاشتراك',[d.plan,d.period,d.startDate,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection,d.billingNotes].filter(Boolean).join(' · ')],
+   ['الموزع المرتبط',d.type==='شركة تابعة لموزع'?(d.parent||'لم يحدد'):'لا يوجد — شركة مباشرة']
+  ];
+  const blockers=[
+   'هذا المعالج يحفظ مسودة محلية فقط؛ لم يتم ربط زر الإتمام بعملية إنشاء شركة في قاعدة البيانات.',
+   'بريد المالك يحتاج إلى تحقق خادمي من وجود حساب معارف قبل إنشاء العضوية.',
+   'الباقة والنشاط المختاران أسماء عرض وليسا معرّفات منتج وخطة معتمدين؛ لن يصدر ترخيص تلقائيًا.',
+   'تفعيل الشركة وإصدار الترخيص ومنح الاستحقاقات مراحل منفصلة تتطلب مراجعة واعتمادًا.',
+   'الهوية البصرية تُحفظ عبر مسار مستقل يتطلب شركة نشطة وعضوية مالك وصلاحية tenant.manage_profile.',
+   'الفروع والمطاعم ووحدات التشغيل لا تُنشأ قبل الترخيص النشط والاستحقاقات والصلاحيات المناسبة.'
+  ];
+  if(d.type==='شركة تابعة لموزع')blockers.splice(2,0,'اسم الموزع المكتوب ليس اختيارًا من سجل الموزعين؛ يلزم معرّف موزع نشط وتحقق من العقد قبل الإسناد.');
+  blockers.push('الاسم القانوني واسم المسؤول والرقم الضريبي والعنوان التفصيلي والخدمات الإضافية تبقى ضمن المسودة؛ لم نثبت وجود أعمدة إنتاجية مخصصة لكل هذه البيانات.');
+  body+='<div class="cw-review">'+rows.map(([k,v])=>'<article><b>'+k+'</b><p>'+cwWizardEsc(v||'لم يتم إدخال بيانات')+'</p></article>').join('')+'</div>';
+  body+='<div class="notice warn"><b>موانع الإنشاء الإنتاجي — لا تعتبر هذه الشركة منشأة فعليًا</b><ul>'+blockers.map(x=>'<li>'+cwWizardEsc(x)+'</li>').join('')+'</ul></div>';
+ }
  else {body+='<div class="cw-step-fields">'+meta.fields.map(cwWizardField).join('');if(step===1)body+='<label class="field full">أنشطة إضافية (اختياري)<div class="cw-checks">'+cwWizardActivitiesList().filter(x=>x!==cwWizard.data.activity).map(a=>'<label class="cw-check"><input type="checkbox" data-cw-activity="'+cwWizardEsc(a)+'" '+((cwWizard.data.activities||[]).includes(a)?'checked':'')+'><span>'+cwWizardEsc(a)+'</span></label>').join('')+'</div></label>';body+='</div>'}
  $('cwWizardBody').innerHTML=body;$('cwWizardBack').style.display=step===0?'none':'inline-block';$('cwWizardNext').textContent=step===6?'حفظ وإتمام إعداد الشركة':'التالي';$('cwWizardMessage').textContent='';
 }
