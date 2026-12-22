@@ -676,12 +676,20 @@ function updateReview(){
  $('companyWizardBack').addEventListener('click',()=>{if(current===0){host.classList.add('hidden');start.classList.remove('hidden');return;}show(current-1);});
  $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
  $('companyWizardNext').addEventListener('click',()=>{
-  const activeStepKey=stepKeys[current];
-  steps[current].dataset.companyStep=activeStepKey;
+  // Derive the step from the visibly active panel, not a potentially stale index.
+  const visibleIndex=steps.findIndex(step=>step.classList.contains('active'));
+  if(visibleIndex<0)return;
+  current=visibleIndex;
+  const activeStepKey=steps[visibleIndex].dataset.companyStep||stepKeys[visibleIndex];
+  error.textContent='';error.hidden=true;
   const message=validate(activeStepKey);
-  if(message){error.textContent=message;error.hidden=false;return;}
-  if(activeStepKey==='setup'){updateReview();}
-  show(current+1);
+  if(message){
+   steps[visibleIndex].appendChild(error);
+   error.textContent=message;error.hidden=false;
+   return;
+  }
+  if(activeStepKey==='setup')updateReview();
+  show(visibleIndex+1);
  });
  $('companyWizardSave').addEventListener('click',()=>{
   const requiredSteps=['activity','basic','location','setup'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
