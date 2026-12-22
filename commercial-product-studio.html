@@ -561,7 +561,8 @@ function buildCompanyCreationWizard(){
  start.innerHTML='<div class="company-wizard-start-icon">🏢</div><h3>ابدأ إنشاء شركتك</h3><p>اضغط على الزر، ثم اختر نوع النشاط وأكمل البيانات بالترتيب.</p><button type="button" id="companyWizardStartButton">＋ إنشاء شركة</button>';
  if(header&&header.parentNode===root)header.after(start);else root.prepend(start);
  const host=document.createElement('div');host.id='companyWizardHost';host.classList.add('hidden');start.after(host);
- const labels={activity:'النشاط والخدمات والنظام المناسب',basic:'بيانات الشركة والمالك',location:'المقر والفروع',setup:'المميزات والتشغيل والفريق والصلاحيات',review:'المراجعة النهائية والحفظ'};\n const stepKeys=['activity','basic','location','setup','review'];
+ const labels={activity:'النشاط والخدمات والنظام المناسب',basic:'بيانات الشركة والمالك',location:'المقر والفروع',setup:'المميزات والتشغيل والفريق والصلاحيات',review:'المراجعة النهائية والحفظ'};
+ const stepKeys=['activity','basic','location','setup','review'];
  const steps=stepKeys.map((key,i)=>{const label=labels[key];
   const section=document.createElement('section');section.className='company-wizard-step';section.dataset.companyStep=key;
   section.innerHTML='<div class="row"><h3>'+(i+1)+'. '+label+'</h3><span class="muted">الصفحة '+(i+1)+' من 5</span></div>';
@@ -571,7 +572,10 @@ function buildCompanyCreationWizard(){
  const move=(node,target)=>{if(node&&target)target.appendChild(node);};
  const nameLabel=companyInput.closest('label');
  const topGrid=nameLabel?.parentElement;
- const categoryLabel=$('wizCategory')?.closest('label');\n const activityLabel=$('wizActivity')?.closest('label');\n const descriptionLabel=$('wizDescription')?.closest('label');\n move(categoryLabel,activity);move(activityLabel,activity);move(descriptionLabel,activity);
+ const categoryLabel=$('wizCategory')?.closest('label');
+ const activityLabel=$('wizActivity')?.closest('label');
+ const descriptionLabel=$('wizDescription')?.closest('label');
+ move(categoryLabel,activity);move(activityLabel,activity);move(descriptionLabel,activity);
  move(nameLabel,basic);
  if(topGrid)topGrid.classList.add('hidden');
  const ownerLabel=document.createElement('label');ownerLabel.className='stats';ownerLabel.innerHTML='اسم مالك الشركة <input id="wizOwnerName" autocomplete="name" placeholder="الاسم المسؤول عن الشركة" required>';
@@ -579,13 +583,15 @@ function buildCompanyCreationWizard(){
  const profile=$('wizCompanyProfile');
  const phoneLabel=$('wizPhone')?.closest('label');
  const emailLabel=$('wizEmail')?.closest('label');
- move(phoneLabel,basic);move(emailLabel,basic);\n const channelLabel=$('wizChannel')?.closest('label');move(channelLabel,basic);
+ move(phoneLabel,basic);move(emailLabel,basic);
+ const channelLabel=$('wizChannel')?.closest('label');move(channelLabel,basic);
  const contactHint=document.createElement('p');contactHint.className='muted';contactHint.textContent='أدخل رقم هاتف أو بريدًا إلكترونيًا واحدًا على الأقل للتواصل.';basic.appendChild(contactHint);
  const branchHeading=[...(profile?.children||[])].find(x=>x.classList?.contains('row')&&x.querySelector('h3')?.textContent.trim()==='الفروع');
  const branches=$('wizBranches');
  move(branchHeading,location);move(branches,location);
  const branchHint=document.createElement('p');branchHint.className='muted';branchHint.textContent='أضف الفرع الرئيسي على الأقل، وحدد المدينة/المنطقة والعنوان قبل مراجعة الملف.';location.appendChild(branchHint);
- const featurePanel=$('wizFeaturePanel');move(featurePanel,setup);\n featurePanel?.querySelector('.actions')?.classList.add('hidden');move(channelLabel,basic);
+ const featurePanel=$('wizFeaturePanel');move(featurePanel,setup);
+ featurePanel?.querySelector('.actions')?.classList.add('hidden');move(channelLabel,basic);
  if(profile){
   const children=[...profile.children];
   children.forEach((node,index)=>{
