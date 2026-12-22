@@ -167,6 +167,9 @@ try {
   assert.match(reviewText, /موانع الإنشاء الإنتاجي/);
   assert.equal(await page.locator("#companyWizardModal").getAttribute("class").then(v => v.includes("open")), true);
   console.log("PASS company wizard: all entered details are reviewed and production blockers are explicit; no company creation submitted.");
+  // Close the modal before exercising the remaining owner action forms.
+  await page.locator("#cwWizardClose").click();
+  await page.waitForFunction(() => !document.getElementById("companyWizardModal")?.classList.contains("open"));
 
   // Verify that activity actions open the correct task-specific form, not a generic form.
   const formCases = [
