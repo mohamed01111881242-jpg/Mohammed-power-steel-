@@ -119,11 +119,11 @@ try {
     assert.ok(pageId, 'Action is not inside a page: ' + testCase.title);
     await page.evaluate((id) => {
       const pageKey = id.replace(/^page-/, "");
-      assertPageNavigation(pageKey);
-      function assertPageNavigation(key) {
-        if (typeof window.go !== "function") throw new Error("Owner page navigation function is unavailable");
-        window.go(key);
-      }
+      const navButton = document.querySelector('#nav button[data-page="' + pageKey + '"]');
+      if (!navButton) throw new Error("Owner navigation button is unavailable for " + pageKey);
+      navButton.click();
+      const target = document.getElementById(id);
+      if (!target?.classList.contains("active")) throw new Error("Owner page did not become active: " + pageKey);
     }, pageId);
     await action.scrollIntoViewIfNeeded();
     await action.click();
@@ -135,6 +135,38 @@ try {
     console.log('PASS task-specific form: ' + testCase.title);
     await page.locator("#close").click();
   }
+
+  // Exercise the guided company onboarding journey and its activity-dependent feature selection.
+  await page.locator('[data-action="إضافة شركة مباشرة"][data-group="الشركات"]').click();
+  await page.waitForFunction(() => document.getElementById("companyWizardModal")?.classList.contains("open"));
+  assert.equal(await page.locator("#cwWizardProgress span").count(), 7, "Company setup must expose seven ordered steps.");
+  await page.locator('#cwWizardBody [data-cw-field="name"]').fill("شركة اختبار المعالج " + suffix);
+  await page.locator('#cwWizardBody [data-cw-field="manager"]').fill("مسؤول الاختبار");
+  await page.locator('#cwWizardBody [data-cw-field="email"]').fill(owner.email);
+  await page.locator('#cwWizardBody [data-cw-field="phone"]').fill("01000000000");
+  await page.locator("#cwWizardNext").click();
+  await page.locator('#cwWizardBody [data-cw-field="activity"]').selectOption({ label: "مطاعم وكافيهات" });
+  await page.locator("#cwWizardNext").click();
+  await page.locator('#cwWizardBody [data-cw-field="governorate"]').fill("القاهرة");
+  await page.locator('#cwWizardBody [data-cw-field="city"]').fill("القاهرة الجديدة");
+  await page.locator('#cwWizardBody [data-cw-field="district"]').fill("التجمع");
+  await page.locator('#cwWizardBody [data-cw-field="address"]').fill("عنوان اختبار داخل بيئة معزولة");
+  await page.locator('#cwWizardBody [data-cw-field="coverage"]').fill("القاهرة الجديدة");
+  await page.locator("#cwWizardNext").click();
+  await page.locator("#cwWizardNext").click();
+  assert.ok(await page.locator('#cwWizardBody [data-cw-module="منيو إلكتروني وأقسام وأصناف"]').isVisible(),
+    "Restaurant activity must offer restaurant menu modules.");
+  await page.locator('#cwWizardBody [data-cw-module="منيو إلكتروني وأقسام وأصناف"]').check();
+  await page.locator("#cwWizardNext").click();
+  await page.locator('#cwWizardBody [data-cw-field="collection"]').selectOption({ label: "تحصيل مركزي بواسطة معارف" });
+  await page.locator("#cwWizardNext").click();
+  assert.match(await page.locator("#cwWizardBody").textContent(), /مطاعم وكافيهات/);
+  assert.match(await page.locator("#cwWizardBody").textContent(), /منيو إلكتروني/);
+  await page.locator("#cwWizardNext").click();
+  assert.equal(await page.locator("#companyWizardModal").isVisible(), false);
+  assert.ok(await page.locator("#cwRows").getByText("شركة اختبار المعالج " + suffix).count(),
+    "Completed company wizard must add a local company setup draft to the registry.");
+  console.log("PASS guided company setup: seven steps, activity-based modules, review and local draft.");
 
   // Exercise actual owner write controls on the full command-center page.
   await page.locator("#ownerWriteProductId").fill(productId);
