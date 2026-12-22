@@ -407,7 +407,7 @@ function renderActionWizard(){
   fields.forEach(el=>{const card=document.createElement('article');card.className='action-review-item';const label=document.createElement('b');label.textContent=el.dataset.field;const value=document.createElement('span');value.textContent=el.value.trim()||'لم يتم إدخال قيمة';card.append(label,value);summary.append(card)});
  }
  document.getElementById('actionStepBack').disabled=actionWizardState.step===0;
- document.getElementById('actionStepNext').textContent=isReview?'إعادة مراجعة البيانات':'التالي';
+ document.getElementById('actionStepNext').textContent=isReview?'اكتملت الخطوات':'التالي';document.getElementById('actionStepNext').disabled=isReview;
 }
 function buildActionWizard(){
  const host=document.getElementById('actionFields'),groups=new Set();
