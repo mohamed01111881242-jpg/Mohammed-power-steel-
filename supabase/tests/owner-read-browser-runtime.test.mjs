@@ -171,6 +171,39 @@ try {
     "Completed company wizard must add a local company setup draft to the registry.");
   console.log("PASS guided company setup: seven steps, activity-based modules, review and local draft.");
 
+  // Exercise the reusable sequential workflow engine on company, staff and booking administration actions.
+  await page.goto("http://127.0.0.1:4173/commercial-admin-preview.html");
+  for (const actionIndex of [2, 8, 21, 23]) {
+    await page.evaluate((index) => window.openAction(index), actionIndex);
+    await page.waitForFunction(() => !document.getElementById("actionModal")?.classList.contains("hidden"));
+    assert.ok(await page.locator("#actionStepProgress .action-step-chip").count() >= 2,
+      "Every administrative action must expose sequential steps and a final review.");
+    let guard = 0;
+    while (await page.locator("#actionStepNext").textContent() !== "إعادة مراجعة البيانات" && guard++ < 8) {
+      await page.locator("#actionFields .control-field:not(.action-step-hidden) [data-field]").evaluateAll((els) => {
+        for (const el of els) {
+          if (el.tagName === "SELECT") el.value = [...el.options].find(o => o.value)?.value || "";
+          else if (el.type === "number") el.value = "1";
+          else if (el.type === "date") el.value = "2026-12-23";
+          else if (el.type === "datetime-local") el.value = "2026-12-23T10:00";
+          else if (el.type === "time") el.value = "10:00";
+          else if (el.type === "email") el.value = "workflow-test@maaref.test";
+          else if (el.type === "url") el.value = "https://example.com";
+          else el.value = "قيمة اختبار";
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+      await page.locator("#actionStepNext").click();
+    }
+    assert.ok(guard < 8, "Sequential action wizard did not reach final review.");
+    assert.ok(await page.locator("#actionReviewSummary .action-review-item").count() > 0,
+      "Final review must summarize the entered fields.");
+    console.log("PASS sequential admin workflow: " + actionIndex);
+    await page.evaluate(() => window.closeAction());
+    await page.waitForFunction(() => document.getElementById("actionModal")?.classList.contains("hidden"));
+  }
+
   // Exercise actual owner write controls on the full command-center page.
   await page.locator("#ownerWriteProductId").fill(productId);
   await page.locator("#ownerWriteLifecycle").selectOption("available");
