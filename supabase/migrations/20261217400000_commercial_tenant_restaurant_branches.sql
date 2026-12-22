@@ -37,8 +37,9 @@ begin
   and m.member_role in ('owner','admin')
  limit 1 for update of m;
  if v_role is null then raise exception 'active company owner or administrator membership required' using errcode='42501'; end if;
- if not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_restaurants') then
-  raise exception 'restaurant and branch management has not been delegated' using errcode='42501';
+ if not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_restaurants')
+     or not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_branches') then
+  raise exception 'restaurant and branch management permissions have not both been delegated' using errcode='42501';
  end if;
  perform 1 from commercial.business_tenants t where t.id=p_tenant_id for update;
  if not exists(
@@ -117,7 +118,9 @@ begin
   and m.membership_status='active' and t.status='active'
   and m.member_role in ('owner','admin')
  limit 1;
- if v_role is null or not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_restaurants') then
+ if v_role is null
+     or not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_restaurants')
+     or not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_branches') then
   raise exception 'company branch management permission required' using errcode='42501';
  end if;
  if not exists(select 1 from commercial.tenant_organization_links x
