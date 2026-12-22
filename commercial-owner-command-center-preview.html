@@ -1183,7 +1183,7 @@ function cwWizardCollect(){document.querySelectorAll('#cwWizardBody [data-cw-fie
  else if(key==='plan'){const catalog=window.maarefOwnerCatalog||{},product=(catalog.products||[]).find(x=>x.id===cwWizard.data.productId),plan=(product?.plans||[]).find(x=>x.id===value);cwWizard.data.planId=value;cwWizard.data.planName=plan?.name||'';cwWizard.data.planLabel=product?.name&&plan?.name?product.name+' — '+plan.name:''}else cwWizard.data[key]=value;
  });const activities=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-activity]:checked')).map(el=>el.dataset.cwActivity);if(activities.length||cwWizard.step===1)cwWizard.data.activities=activities;const modules=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-module]:checked')).map(el=>el.dataset.cwModule);if(cwWizard.step===4)cwWizard.data.modules=modules}
 function cwWizardValidate(){
- const step=cwWizard.step,required=cwWizardSteps[step].fields.filter(f=>f[3]===true||f[2]==='select');
+ const step=cwWizard.step,required=cwWizardSteps[step].fields.filter(f=>(f[3]===true||f[2]==='select')&&!['parent','product','plan'].includes(f[0]));
  for(const f of required){const value=String(cwWizard.data[f[0]]||'').trim();if(!value){const el=document.querySelector('#cwWizardBody [data-cw-field="'+f[0]+'"]');el?.focus();$('cwWizardMessage').textContent='أكمل الحقول الإلزامية قبل الانتقال.';return false}}
  const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  if(step===0){
@@ -1196,6 +1196,14 @@ function cwWizardValidate(){
  }
  if(step===1&&!cwWizard.data.activity){$('cwWizardMessage').textContent='اختر النشاط الأساسي للشركة.';return false}
  if(step===2&&cwWizard.data.mapLink&&!/^https?:\/\//i.test(cwWizard.data.mapLink)){document.querySelector('#cwWizardBody [data-cw-field="mapLink"]')?.focus();$('cwWizardMessage').textContent='رابط الخريطة يجب أن يبدأ بـ https:// أو http://.';return false}
+ if(step===5&&cwWizard.data.productId){
+  const catalog=window.maarefOwnerCatalog||{},product=(catalog.products||[]).find(p=>p.id===cwWizard.data.productId),reseller=(catalog.resellers||[]).find(x=>x.id===cwWizard.data.parent);
+  const reasons=product?cwWizardProductReasons(product,reseller):['المنتج المختار غير موجود في الكتالوج'];
+  const plan=(product?.plans||[]).find(p=>p.id===cwWizard.data.planId);
+  if(!cwWizard.data.planId||!plan){$('cwWizardMessage').textContent='اختر خطة مرتبطة بالمنتج المحدد.';return false}
+  if(!plan.is_active)reasons.push('الخطة غير نشطة');
+  if(reasons.length){$('cwWizardMessage').textContent='لا يمكن اعتماد هذا الاختيار: '+reasons.join('؛ ');return false}
+ }
  if(step===5){
   for(const key of ['branchesLimit','usersLimit']){const n=Number(cwWizard.data[key]);if(!Number.isSafeInteger(n)||n<1){document.querySelector('#cwWizardBody [data-cw-field="'+key+'"]')?.focus();$('cwWizardMessage').textContent='عدد الفروع والمستخدمين يجب أن يكون رقمًا صحيحًا موجبًا.';return false}}
  }
