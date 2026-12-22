@@ -356,9 +356,10 @@ function renderCompanyPortalLinks(record){
  roleMap.set('customer',{key:'customer',label:'العميل',icon:'🛍️',desc:'تصفح خدمات الشركة وإرسال طلب أو حجز.'});
  const rolePermissions=record.profile?.role_permissions||{};
  const enabledPages=new Set((record.profile?.dashboard||[]).filter(x=>x.enabled).map(x=>x.page));
- const labels=Object.keys(rolePermissions).length
+ const hasEnabledEntitlement=Object.values(record.entitlements||{}).some(x=>['active','pilot'].includes(x?.status));
+ const labels=!hasEnabledEntitlement?[]:(Object.keys(rolePermissions).length
   ? Object.entries(rolePermissions).filter(([label,pages])=>Object.entries(pages||{}).some(([page,actions])=>enabledPages.has(page)&&Array.isArray(actions)&&actions.length>0)).map(([label])=>label)
-  : (record.profile?.roles||[]).map(x=>typeof x==='string'?x:x.role).filter(Boolean);
+  : (record.profile?.roles||[]).map(x=>typeof x==='string'?x:x.role).filter(Boolean));
  labels.forEach(label=>{
   const key=companyRoleRoute(label);
   if(!roleMap.has(key))roleMap.set(key,{key,label,icon:'👤',desc:'واجهة الدور المخصصة لنشاط '+(record.activity_name||'الشركة')+'.'});
