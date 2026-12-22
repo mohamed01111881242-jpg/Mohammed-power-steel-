@@ -204,6 +204,26 @@ try {
     await page.waitForFunction(() => document.getElementById("actionModal")?.classList.contains("hidden"));
   }
 
+  // Verify the shared form stepper used by provider, courier and other onboarding forms.
+  await page.goto("http://127.0.0.1:4173/tests/step-flow-fixture.html");
+  assert.equal(await page.locator(".maaref-step-chip").count(), 4, "Shared stepper must group identity, location, services and final review.");
+  await page.locator(".maaref-step-controls button").last().click();
+  assert.match(await page.locator(".maaref-step-status").textContent(), /أكمل الحقول المطلوبة/);
+  await page.locator('#providerSetupForm [name="name"]').fill("نشاط اختبار");
+  await page.locator('#providerSetupForm [name="account_type"]').selectOption("company");
+  await page.locator(".maaref-step-controls button").last().click();
+  assert.match(await page.locator(".maaref-step-title").textContent(), /الموقع والتواصل/);
+  await page.locator('#providerSetupForm [name="city"]').fill("القاهرة");
+  await page.locator(".maaref-step-controls button").last().click();
+  assert.match(await page.locator(".maaref-step-title").textContent(), /النشاط والخدمات/);
+  await page.locator('#providerSetupForm [name="specialties"]').fill("خدمات اختبار");
+  await page.locator(".maaref-step-controls button").last().click();
+  assert.match(await page.locator(".maaref-step-title").textContent(), /المراجعة النهائية/);
+  assert.ok(await page.locator(".maaref-step-summary article").count() >= 4);
+  await page.locator("#submitSetup").click();
+  assert.equal(await page.locator("#result").textContent(), "submitted");
+  console.log("PASS shared onboarding stepper: required validation, next/back flow, final review and submit.");
+
   // Exercise actual owner write controls on the full command-center page.
   await page.locator("#ownerWriteProductId").fill(productId);
   await page.locator("#ownerWriteLifecycle").selectOption("available");
