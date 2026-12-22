@@ -53,6 +53,7 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
   grid.append(selectField("دورة الفوترة","ownerWritePlanPeriod",[["monthly","شهري"],["quarterly","ربع سنوي"],["yearly","سنوي"],["one_time","مرة واحدة"]]));
   grid.append(field("اسم الشركة المباشرة","ownerWriteTenantName"));
   grid.append(field("بريد مالك الشركة المسجل","ownerWriteTenantEmail","email"));
+  grid.append(field("بريد التواصل العام (اختياري)","ownerWriteTenantContactEmail","email"));
   grid.append(field("هاتف التواصل (اختياري)","ownerWriteTenantPhone","tel"));
   grid.append(field("معرّف الشركة أو الموزع للصلاحية / معرّف الشركة للحالة","ownerWriteTenantId"));
   grid.append(selectField("حالة الشركة","ownerWriteTenantStatus",[["pending","معلقة"],["active","نشطة"],["suspended","موقوفة"],["closed","مغلقة"]]));
@@ -106,10 +107,11 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
   },(id)=>"تم إنشاء الباقة بنجاح. المعرّف: "+String(id||"تم الحفظ")+"." ));
 
   tenantButton.addEventListener("click",()=>run(tenantButton,async()=>{
-    const name=read(panel,"ownerWriteTenantName"),email=read(panel,"ownerWriteTenantEmail"),phone=read(panel,"ownerWriteTenantPhone");
+    const name=read(panel,"ownerWriteTenantName"),email=read(panel,"ownerWriteTenantEmail"),contactEmail=read(panel,"ownerWriteTenantContactEmail"),phone=read(panel,"ownerWriteTenantPhone");
     if(name.length<2||name.length>180) throw new Error("اسم الشركة مطلوب (2–180 حرفًا).");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("أدخل بريد مالك مسجلًا وصحيحًا.");
-    return supabase.rpc("commercial_owner_create_direct_tenant_for_email",{p_display_name:name,p_owner_email:email,p_contact_phone:phone||null});
+    if(contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw new Error("بريد التواصل العام غير صحيح.");
+    return supabase.rpc("commercial_owner_create_direct_tenant_for_email",{p_display_name:name,p_owner_email:email,p_contact_email:contactEmail||null,p_contact_phone:phone||null});
   },(id)=>"تم إنشاء الشركة المباشرة. معرّف الشركة: "+String(id||"غير متاح")+"." ));
 
   tenantStatusButton.addEventListener("click",()=>run(tenantStatusButton,async()=>{
