@@ -387,10 +387,9 @@ function buildCompanyCreationWizard(){
  const ownerLabel=document.createElement('label');ownerLabel.className='stats';ownerLabel.innerHTML='اسم مالك الشركة <input id="wizOwnerName" autocomplete="name" placeholder="الاسم المسؤول عن الشركة" required>';
  basic.appendChild(ownerLabel);
  const profile=$('wizCompanyProfile');
- const profileGrid=profile?.querySelector('.grid');
- const phoneLabel=profileGrid?.querySelector('#wizPhone')?.closest('label');
- const emailLabel=profileGrid?.querySelector('#wizEmail')?.closest('label');
- const descriptionLabel=profileGrid?.querySelector('#wizDescription')?.closest('label');
+ const phoneLabel=$('wizPhone')?.closest('label');
+ const emailLabel=$('wizEmail')?.closest('label');
+ const descriptionLabel=$('wizDescription')?.closest('label');
  move(phoneLabel,basic);move(emailLabel,basic);
  const contactHint=document.createElement('p');contactHint.className='muted';contactHint.textContent='أدخل رقم هاتف أو بريدًا إلكترونيًا واحدًا على الأقل للتواصل.';basic.appendChild(contactHint);
  const categoryLabel=$('wizCategory')?.closest('label');
@@ -401,7 +400,7 @@ function buildCompanyCreationWizard(){
  move(branchHeading,location);move(branches,location);
  const branchHint=document.createElement('p');branchHint.className='muted';branchHint.textContent='أضف الفرع الرئيسي على الأقل، وحدد المدينة/المنطقة والعنوان قبل مراجعة الملف.';location.appendChild(branchHint);
  const featurePanel=$('wizFeaturePanel');move(featurePanel,system);
- const channelLabel=profileGrid?.querySelector('#wizChannel')?.closest('label');move(channelLabel,system);
+ const channelLabel=$('wizChannel')?.closest('label');move(channelLabel,system);
  const productWrap=document.createElement('label');productWrap.className='stats';productWrap.innerHTML='النظام / المنتج المطلوب <select id="wizOperatingProduct" required><option value="">اختر النظام</option></select><span class="muted">يُقترح النظام المناسب حسب النشاط، ويمكنك تأكيد الاختيار هنا.</span>';
  system.insertBefore(productWrap,system.firstChild);
  const productSelect=$('wizOperatingProduct');
