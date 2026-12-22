@@ -15,7 +15,7 @@ begin
   select pg_get_functiondef(v_signature) into v_definition;
   v_patched := regexp_replace(
     v_definition,
-    'o\\.account_type[[:space:]]*=[[:space:]]*''restaurant''',
+    'o[.]account_type[[:space:]]*=[[:space:]]*''restaurant''',
     'o.account_type in (''company'', ''restaurant'')',
     'g'
   );
@@ -28,13 +28,13 @@ begin
   select pg_get_functiondef(v_signature) into v_definition;
   v_patched := regexp_replace(
     v_definition,
-    'o\\.account_type[[:space:]]*=[[:space:]]*''restaurant''',
+    'o[.]account_type[[:space:]]*=[[:space:]]*''restaurant''',
     'o.account_type in (''company'', ''restaurant'')',
     'g'
   );
   v_patched := regexp_replace(
     v_patched,
-    'and[[:space:]]+o\\.is_listed[[:space:]]*=[[:space:]]*true',
+    'and[[:space:]]+o[.]is_listed[[:space:]]*=[[:space:]]*true',
     '',
     'gi'
   );
@@ -47,13 +47,13 @@ begin
   select pg_get_functiondef(v_signature) into v_definition;
   v_patched := regexp_replace(
     v_definition,
-    'o\\.account_type[[:space:]]*=[[:space:]]*''restaurant''',
+    'o[.]account_type[[:space:]]*=[[:space:]]*''restaurant''',
     'o.account_type in (''company'', ''restaurant'')',
     'g'
   );
   v_patched := regexp_replace(
     v_patched,
-    'and[[:space:]]+o\\.is_listed[[:space:]]*=[[:space:]]*true',
+    'and[[:space:]]+o[.]is_listed[[:space:]]*=[[:space:]]*true',
     '',
     'gi'
   );
