@@ -10,6 +10,7 @@ on:
       - "supabase/tests/owner-preview-browser-entry.mjs"
       - "commercial-owner-command-center-preview.html"
       - "supabase/audits/owner_read_replay.sh"
+      - "supabase/migrations/**"
       - "supabase/schema.sql"
       - "supabase/subscriptions.sql"
       - ".github/workflows/test-owner-read-browser-runtime.yml"
