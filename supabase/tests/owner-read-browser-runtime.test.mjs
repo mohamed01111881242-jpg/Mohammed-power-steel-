@@ -162,7 +162,10 @@ try {
   assert.ok(ineligibleProductOption?.disabled && ineligibleProductOption.text.includes("غير مؤهل") && ineligibleProductOption.text.includes("لا توجد منحة"),
     "Products without a valid lifecycle state or reseller grant must be disabled with reasons.");
   await fillWizardField("product", "Browser Catalog Product — pilot");
+  const selectedProductState = await page.evaluate(() => ({productId:window.cwWizard?.data?.productId, product:document.querySelector('#cwWizardBody [data-cw-field="product"]')?.value}));
   const planOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="plan"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
+  console.log("DEBUG wizard product selection:", JSON.stringify(selectedProductState));
+  console.log("DEBUG wizard plan options:", JSON.stringify(planOptionDiagnostics));
   const inactivePlanOption = planOptionDiagnostics.find(o => o.text.includes("Inactive Browser Plan"));
   assert.ok(inactivePlanOption?.disabled && inactivePlanOption.text.includes("الخطة غير نشطة"),
     "Inactive plans must be disabled with an explicit reason. Rendered plan options: " + JSON.stringify(planOptionDiagnostics));
