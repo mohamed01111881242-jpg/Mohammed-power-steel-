@@ -284,9 +284,15 @@ try {
 
   // Exercise the guided company onboarding journey and its activity-dependent feature selection.
   await page.locator('#nav button[data-page="companies"]').evaluate((el) => el.click());
-  const companyButton = page.locator('[data-action="إضافة شركة مباشرة"][data-group="الشركات"]');
+  // Use the dedicated company-page action, not a same-label action elsewhere in the dashboard.
+  const companyButton = page.locator('#page-companies [data-action="إضافة شركة مباشرة"][data-group="الشركات"]');
+  assert.equal(await companyButton.count(), 1, "The companies page must expose exactly one direct-company wizard action.");
   await companyButton.click();
-  await page.waitForTimeout(1000);
+  await page.waitForFunction(() => {
+    const body = document.querySelector("#cwWizardBody");
+    return document.getElementById("companyWizardModal")?.classList.contains("open")
+      && Boolean(body?.querySelector('[data-cw-field="name"]'));
+  }, null, { timeout: 10000 });
   const wizardState = await page.evaluate(() => ({
     modalExists: Boolean(document.getElementById("companyWizardModal")),
     modalOpen: document.getElementById("companyWizardModal")?.classList.contains("open") ?? false,
