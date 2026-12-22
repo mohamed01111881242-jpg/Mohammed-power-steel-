@@ -11,7 +11,7 @@
 <div id="resellerSummary" class="cards"></div>
 <section class="panel"><h2>تفويضات المنتجات</h2><div id="grantList"></div><p class="muted">المنتجات التي لم تصل إلى حالة تجريبية أو متاحة لن يمكن إصدار تراخيص لها.</p></section>
 <section class="panel"><h2>إضافة شركة تابعة وإصدار ترخيص</h2><p class="muted">يشترط أن يكون مالك الشركة قد أنشأ حسابًا في معارف. ستُرسل له دعوة معلّقة لقبول ملكية الشركة.</p>
-<form id="tenantForm" class="grid">
+<form id="tenantForm" class="grid" data-maaref-step-flow="tenantForm">
 <div class="field"><label>اسم الشركة / النشاط</label><input id="tenantName" minlength="2" maxlength="180" required></div>
 <div class="field"><label>بريد مالك الشركة المسجل في معارف</label><input id="tenantOwnerEmail" type="email" required></div>
 <div class="field"><label>رقم التواصل (اختياري)</label><input id="tenantPhone" type="tel"></div>
@@ -23,4 +23,5 @@
 <section class="panel"><h2>الفواتير والتحصيل والتسويات</h2><p class="muted">في التحصيل عن طريق الموزع، سجّل المبالغ التي استلمتها من العميل ثم سجّل تحويل مستحقات معارف. البلاغات تظل معلّقة حتى مراجعة مالك المنصة.</p><div id="resellerFinance"></div><div id="financeStatus" class="status hidden"></div></section><section class="panel"><h2>الشركات التابعة</h2><div id="tenantList"></div></section>
 <div id="appStatus" class="status hidden"></div>
 </section></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./commercial-reseller.js?v=2"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./commercial-reseller.js?v=2"></script><script src="./maaref-step-flow.js" defer></script>
+</body></html>
