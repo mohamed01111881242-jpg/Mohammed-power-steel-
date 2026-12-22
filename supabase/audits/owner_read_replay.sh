@@ -39,6 +39,7 @@ apply_sql supabase/migrations/20261217280000_commercial_owner_admin_directory.sq
 # Company onboarding/status RPCs are required by the isolated owner browser write checks.
 apply_sql supabase/migrations/20261217290000_commercial_owner_company_management.sql
 apply_sql supabase/migrations/20261217330000_commercial_owner_access_policies.sql
+apply_sql supabase/migrations/20261222100000_commercial_owner_restaurant_delivery_capabilities.sql
 apply_sql supabase/migrations/20261218100000_commercial_company_support_desk.sql
 apply_sql supabase/migrations/20261221140000_commercial_owner_audit_corrections.sql
 
