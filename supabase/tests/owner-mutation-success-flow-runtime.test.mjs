@@ -56,6 +56,29 @@ try {
   });
   assert.ok(directLicenseId,"Owner direct-license RPC did not return an ID.");
 
+  // A tenant starts pending. Activation and profile capability are explicit owner-only decisions.
+  await rpc("commercial_owner_set_tenant_status",owner.token,{p_tenant_id:directTenantId,p_status:"active"});
+  await rpc("commercial_owner_set_access_policy",owner.token,{
+    p_scope_type:"tenant",p_scope_id:directTenantId,p_capability_key:"tenant.manage_profile",p_is_allowed:true
+  });
+  const brandSlug=`brand-${suffix}`;
+  await rpc("commercial_tenant_update_branding",resellerUser.token,{
+    p_tenant_id:directTenantId,p_brand_name:"Direct Fixture Brand",p_logo_url:null,
+    p_primary_color:"#123456",p_accent_color:"#abcdef",p_public_slug:brandSlug,p_custom_domain:null
+  });
+  const brandingState=psql("select t.status || '|' || b.brand_name || '|' || b.primary_color || '|' || b.accent_color || '|' || b.public_slug || '|' || b.public_enabled::text from commercial.business_tenants t join commercial.tenant_branding b on b.tenant_id=t.id where t.id='"+directTenantId+"'::uuid");
+  assert.equal(brandingState,"active|Direct Fixture Brand|#123456|#abcdef|"+brandSlug+"|false",
+    "Tenant activation and owner branding must persist while public publishing remains disabled.");
+  const nonMemberBranding=await api("/rest/v1/rpc/commercial_tenant_update_branding",{
+    method:"POST",bearer:owner.token,body:{
+      p_tenant_id:directTenantId,p_brand_name:"Unauthorized Change",p_logo_url:null,
+      p_primary_color:"#123456",p_accent_color:"#abcdef",p_public_slug:null,p_custom_domain:null
+    }
+  });
+  assert.equal(nonMemberBranding.status,403,"A platform admin without tenant membership must not mutate tenant branding through the tenant RPC.");
+  const brandingAudit=psql("select count(*)::text from commercial.audit_log where action='tenant_branding_updated' and entity_table='business_tenants' and entity_id='"+directTenantId+"'::uuid");
+  assert.equal(brandingAudit,"1","Tenant branding update must emit its audit event.");
+
   const resellerId=await rpc("commercial_owner_create_reseller",owner.token,{
     p_owner_user_id:resellerUser.id,p_legal_name:"Isolated Success Flow Reseller",p_collection_mode:"reseller",
     p_contract_starts_at:null,p_contract_ends_at:null
