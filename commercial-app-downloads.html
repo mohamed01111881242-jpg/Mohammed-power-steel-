@@ -71,7 +71,7 @@ const q=new URLSearchParams(location.search),role=q.get('role')||'customer',tena
 document.getElementById('company').textContent=company;
 document.getElementById('context').textContent='معرّف الشركة: '+(tenant||'غير محدد')+' · النشاط: '+(activity||'غير محدد')+(unit?' · الحساب التابع: '+unit:'');
 const release='https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/releases/download/maaref-commercial-role-apks-preview/';
-const courierRelease='https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/releases/download/maaref-courier-commercial-preview/maaref-courier.apk';
+const courierRelease=release+'maaref-courier.apk';
 const apps=[
 {id:'customer',group:'customer',number:'01',name:'معارف العميل',tag:'Customer',desc:'بدء الطلبات والحجوزات ومتابعتها والتواصل مع مقدم الخدمة والدعم.',roles:'العميل · صاحب الطلب أو الحجز',pkg:'com.maaref.commercial.customer',file:'maaref-customer.apk',url:release+'maaref-customer.apk',status:'حزمة معاينة ضمن البناء',kind:'main'},
 {id:'work',group:'operations',number:'02',name:'معارف الأعمال والتشغيل',tag:'Work',desc:'صندوق موحد لاستقبال الطلبات والحجوزات وإدارة الفروع والفرق حسب النشاط.',roles:'مالك الشركة · مدير الفرع · الاستقبال · المطعم · مقدم الخدمة · المورد',pkg:'com.maaref.commercial.work',file:'maaref-work.apk',url:release+'maaref-work.apk',status:'حزمة معاينة ضمن البناء',kind:'main'},
