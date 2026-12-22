@@ -318,6 +318,7 @@ try {
   console.log("INFO direct tenant onboarding UI: " + tenantStatus);
   const tenantId = psql("select id::text from commercial.business_tenants where lower(contact_email) = lower('" + owner.email + "') order by created_at desc limit 1;");
   assert.match(tenantId, /^[0-9a-f-]{36}$/i, "Direct tenant onboarding did not persist.");
+  assert.equal(psql("select count(*) from commercial.tenant_memberships where tenant_id = '" + tenantId + "'::uuid and user_id = '" + owner.id + "'::uuid and member_role = 'owner' and membership_status = 'active' and activated_at is not null;"), "1", "Direct tenant onboarding must activate exactly the registered owner membership.");
   await page.locator("#ownerWriteTenantId").fill(tenantId);
   await page.locator("#ownerWriteTenantStatus").selectOption("active");
   await page.locator("#ownerWriteTenantStatusButton").click();
