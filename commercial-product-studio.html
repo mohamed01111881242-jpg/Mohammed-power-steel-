@@ -585,7 +585,7 @@ function buildCompanyCreationWizard(){
  const branches=$('wizBranches');
  move(branchHeading,location);move(branches,location);
  const branchHint=document.createElement('p');branchHint.className='muted';branchHint.textContent='أضف الفرع الرئيسي على الأقل، وحدد المدينة/المنطقة والعنوان قبل مراجعة الملف.';location.appendChild(branchHint);
- const featurePanel=$('wizFeaturePanel');move(featurePanel,setup);\n featurePanel?.querySelector('.actions')?.classList.add('hidden');move(channelLabel,operations);
+ const featurePanel=$('wizFeaturePanel');move(featurePanel,setup);\n featurePanel?.querySelector('.actions')?.classList.add('hidden');move(channelLabel,basic);
  if(profile){
   const children=[...profile.children];
   children.forEach((node,index)=>{
@@ -629,10 +629,10 @@ function buildCompanyCreationWizard(){
  const reviewHint=document.createElement('p');reviewHint.className='notice';reviewHint.textContent='راجع البيانات. يمكنك الرجوع لأي خطوة وتعديلها قبل حفظ المسودة.';review.appendChild(reviewHint);
  const error=document.createElement('div');error.id='companyWizardError';error.className='company-wizard-error';error.hidden=true;host.appendChild(error);
  const progress=document.createElement('div');progress.className='company-wizard-progress';progress.id='companyWizardProgress';
- const progressLabel=document.createElement('span');progressLabel.textContent='الخطوة 1 من 7';progress.appendChild(progressLabel);
+ const progressLabel=document.createElement('span');progressLabel.textContent='الصفحة 1 من 5';progress.appendChild(progressLabel);
  host.insertBefore(progress,host.firstChild);
  const nav=document.createElement('div');nav.className='company-wizard-nav';
- nav.innerHTML='<button type="button" class="secondary" id="companyWizardBack">← السابق</button><span class="muted" id="companyWizardCounter">الخطوة 1 من 7</span><button type="button" id="companyWizardNext">التالي ←</button>';
+ nav.innerHTML='<button type="button" class="secondary" id="companyWizardBack">← السابق</button><span class="muted" id="companyWizardCounter">الصفحة 1 من 5</span><button type="button" id="companyWizardNext">التالي ←</button>';
  host.appendChild(nav);
  const finalActions=document.createElement('div');finalActions.className='actions';finalActions.id='companyWizardFinalActions';
  finalActions.innerHTML='<button type="button" id="companyWizardSave">حفظ المسودة محليًا</button><button type="button" class="bluebtn" id="companyWizardLicense">مراجعة طلب الترخيص ←</button>';
