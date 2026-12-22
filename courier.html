@@ -2716,6 +2716,7 @@ button.addEventListener('click',e=>{
  if(!validate())return;step++;render();
 },true);
 $('courierSignupBack').addEventListener('click',()=>{if(step>0){step--;render()}});
+$('signInCourier').addEventListener('click',()=>{if(!active)return;active=false;step=0;flow.classList.add('hidden');for(const id of ['courierInviteCode','courierAccountPhone','email','password'])$(id).closest('.field').classList.remove('hidden');button.textContent='إنشاء حساب مندوب جديد'},true);
 $('courierSignupCancel').addEventListener('click',()=>{active=false;step=0;allowSubmit=false;flow.classList.add('hidden');for(const id of ['courierInviteCode','courierAccountPhone','email','password'])$(id).closest('.field').classList.remove('hidden');button.textContent='إنشاء حساب مندوب جديد';$('authStatus').textContent='تم إلغاء خطوات التسجيل. يمكنك البدء من جديد.'});
 })();
 </script>
