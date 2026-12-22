@@ -12,6 +12,7 @@ begin
  end if;
  select pg_get_functiondef('public.commercial_tenant_create_branch(uuid,uuid,text,text,text)'::regprocedure) into v_def;
  if v_def not like '%tenant.manage_restaurants%'
+  or v_def not like '%tenant.manage_branches%'
   or v_def not like '%branches.max%'
   or v_def not like '%tenant_organization_links%'
   or v_def not like '%restaurant_menu_items%'
@@ -21,6 +22,7 @@ begin
  end if;
  select pg_get_functiondef('public.commercial_tenant_branch_dashboard(uuid,uuid)'::regprocedure) into v_def;
  if v_def not like '%tenant.manage_restaurants%'
+  or v_def not like '%tenant.manage_branches%'
   or v_def not like '%branches.max%'
   or v_def not like '%tenant_branches%' then
   raise exception 'branch dashboard must enforce tenant permissions and branch quotas';
