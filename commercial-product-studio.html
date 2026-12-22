@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f24"><title>استوديو المنتجات | معارف التجارية</title>
 <style>
+.company-wizard-start{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 18px;text-align:center;max-width:560px;margin:18px auto}.company-wizard-start-icon{font-size:38px}.company-wizard-start h3{margin:8px 0 2px;font-size:21px}.company-wizard-start p{color:var(--muted);margin:4px 0 18px}.company-wizard-start button{min-width:190px;padding:13px 24px;font-size:16px}.company-wizard-progress{justify-content:center}.company-wizard-progress span{background:#eaf3ed;color:#176b4a;font-weight:bold;padding:8px 16px}
 :root{--dark:#102f24;--green:#176b4a;--bg:#f3f7f4;--ink:#1d3026;--muted:#6d7d73;--line:#dfe9e2;--gold:#a97920;--blue:#245d83}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}.wrap{max-width:1320px;margin:auto;padding:16px}.hero{background:linear-gradient(115deg,#102f24,#1c6548);color:white;border-radius:18px;padding:20px}.hero p{color:#d6e8dc;margin:4px 0}.top,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;margin-top:14px}.side,.panel,.product{background:white;border:1px solid var(--line);border-radius:15px;padding:15px}.side{align-self:start;position:sticky;top:12px}.side a{display:block;text-decoration:none;color:var(--ink);padding:9px;border-radius:9px;margin:3px 0}.side a.active,.side a:hover{background:#e9f3ed;color:var(--green)}.muted{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stats{background:#f8fbf9;border:1px solid var(--line);padding:12px;border-radius:12px}.stats b{display:block;font-size:23px;color:var(--green)}.product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product{padding:0;overflow:hidden}.product-head{padding:16px;background:#f8fbf9;border-bottom:1px solid var(--line)}.product.delivery .product-head{background:#f0f6fb}.tag{display:inline-block;padding:3px 9px;border-radius:20px;background:#eaf3ed;color:var(--green);font-size:11px;font-weight:bold}.tag.blue{background:#eaf2f8;color:var(--blue)}.body{padding:15px}.features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.feature{background:#f8fbf9;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}button,select,input{font:inherit;border-radius:9px;padding:9px;border:1px solid var(--line)}button{border:0;background:var(--green);color:white;font-weight:bold;cursor:pointer}.secondary{background:#eaf3ed;color:var(--green)}.bluebtn{background:var(--blue)}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tab{background:white;color:var(--ink);border:1px solid var(--line)}.tab.active{background:var(--green);color:white}.hidden{display:none!important}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line)}th{background:#f8fbf9}.switch{display:flex;gap:8px;align-items:center}.switch input{width:18px;height:18px;accent-color:var(--green)}.notice{background:#fff7e6;border:1px solid #f0d69a;color:#72521b;padding:10px;border-radius:10px;margin:10px 0}.section{margin-top:14px}.status{font-weight:bold;color:var(--green)}.wiz-branch{background:#f8fbf9;border:1px solid var(--line);padding:10px;border-radius:10px}.wiz-branch label{display:block;margin:5px 0}.wiz-branch input,.wiz-branch select{width:100%;margin-top:3px}.ops-mode{border:1px solid var(--line);border-radius:12px;padding:12px;background:#f8fbf9}.ops-step{border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff}.ops-kpi{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.ops-kpi b{display:block;font-size:20px;color:var(--green)}@media(max-width:850px){.layout{grid-template-columns:1fr}.side{position:static}.side nav{display:flex;flex-wrap:wrap}.side a{font-size:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.wrap{padding:9px}.product-grid,.grid{grid-template-columns:1fr}.features{grid-template-columns:1fr}.hero{padding:15px}}
 
 /* Company creation wizard */
@@ -363,7 +364,7 @@ function loadSportsFacilityPilotPreset(){
  $('wizLinksPanel').classList.add('hidden');
  $('wizCompanyProfile').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function resetCompanyWizard(){$('wizCompany').value='';if($('wizOwnerName'))$('wizOwnerName').value='';$('wizPhone').value='';$('wizEmail').value='';$('wizDescription').value='';$('wizCategory').value='';renderCompanyWizardActivities();if($('wizOperatingProduct'))$('wizOperatingProduct').value='';$('wizResult').classList.add('hidden');$('wizLinksPanel').classList.add('hidden');}
+function resetCompanyWizard(){$('wizCompany').value='';if($('wizOwnerName'))$('wizOwnerName').value='';$('wizPhone').value='';$('wizEmail').value='';$('wizDescription').value='';$('wizCategory').value='';renderCompanyWizardActivities();if($('wizOperatingProduct'))$('wizOperatingProduct').value='';$('wizResult').classList.add('hidden');$('wizLinksPanel').classList.add('hidden');$('companyWizardHost')?.classList.add('hidden');$('companyWizardStart')?.classList.remove('hidden');}
 
 function buildCompanyCreationWizard(){
  const companyInput=$('wizCompany');
@@ -371,19 +372,26 @@ function buildCompanyCreationWizard(){
  const root=companyInput.closest('section.panel');
  if(!root)return;
  const header=root.firstElementChild;
- const host=document.createElement('div');host.id='companyWizardHost';
- if(header&&header.parentNode===root)header.after(host);else root.prepend(host);
- const labels={basic:'البيانات الأساسية',category:'نوع الخدمة',activity:'النشاط التفصيلي',location:'المقر والفروع',system:'نظام التشغيل',company:'إعداد الشركة والفريق',review:'المراجعة النهائية'};
+ if(header)header.innerHTML='<div><h2 style="margin:0">إنشاء شركة جديدة</h2><p class="muted">سنمشي معك خطوة خطوة، ولن تظهر لك إلا الخطوة الحالية.</p></div>';
+ const start=document.createElement('div');start.id='companyWizardStart';start.className='company-wizard-start';
+ start.innerHTML='<div class="company-wizard-start-icon">🏢</div><h3>ابدأ إنشاء شركتك</h3><p>اضغط على الزر، ثم اختر نوع النشاط وأكمل البيانات بالترتيب.</p><button type="button" id="companyWizardStartButton">＋ إنشاء شركة</button>';
+ if(header&&header.parentNode===root)header.after(start);else root.prepend(start);
+ const host=document.createElement('div');host.id='companyWizardHost';host.classList.add('hidden');start.after(host);
+ const labels={category:'نوع النشاط',activity:'النشاط بالتفصيل',basic:'بيانات الشركة',location:'المقر والفروع',system:'النظام المطلوب',company:'إعدادات الشركة',review:'مراجعة البيانات'};
  const steps=Object.entries(labels).map(([key,label],i)=>{
   const section=document.createElement('section');section.className='company-wizard-step';section.dataset.companyStep=key;
   section.innerHTML='<div class="row"><h3>'+(i+1)+'. '+label+'</h3><span class="muted">الخطوة '+(i+1)+' من 7</span></div>';
   host.appendChild(section);return section;
  });
- const [basic,category,activity,location,system,company,review]=steps;
+ const [category,activity,basic,location,system,company,review]=steps;
  const move=(node,target)=>{if(node&&target)target.appendChild(node);};
  const nameLabel=companyInput.closest('label');
  const topGrid=nameLabel?.parentElement;
+ const categoryLabel=$('wizCategory')?.closest('label');
+ const activityLabel=$('wizActivity')?.closest('label');
+ move(categoryLabel,category);move(activityLabel,activity);
  move(nameLabel,basic);
+ if(topGrid)topGrid.classList.add('hidden');
  const ownerLabel=document.createElement('label');ownerLabel.className='stats';ownerLabel.innerHTML='اسم مالك الشركة <input id="wizOwnerName" autocomplete="name" placeholder="الاسم المسؤول عن الشركة" required>';
  basic.appendChild(ownerLabel);
  const profile=$('wizCompanyProfile');
@@ -392,9 +400,7 @@ function buildCompanyCreationWizard(){
  const descriptionLabel=$('wizDescription')?.closest('label');
  move(phoneLabel,basic);move(emailLabel,basic);
  const contactHint=document.createElement('p');contactHint.className='muted';contactHint.textContent='أدخل رقم هاتف أو بريدًا إلكترونيًا واحدًا على الأقل للتواصل.';basic.appendChild(contactHint);
- const categoryLabel=$('wizCategory')?.closest('label');
- const activityLabel=$('wizActivity')?.closest('label');
- move(categoryLabel,category);move(activityLabel,activity);move(descriptionLabel,activity);
+ move(descriptionLabel,activity);
  const branchHeading=[...(profile?.children||[])].find(x=>x.classList?.contains('row')&&x.textContent.includes('الفروع'));
  const branches=$('wizBranches');
  move(branchHeading,location);move(branches,location);
@@ -433,7 +439,7 @@ function buildCompanyCreationWizard(){
  const reviewHint=document.createElement('p');reviewHint.className='notice';reviewHint.textContent='راجع البيانات. يمكنك الرجوع لأي خطوة وتعديلها قبل حفظ المسودة.';review.appendChild(reviewHint);
  const error=document.createElement('div');error.id='companyWizardError';error.className='company-wizard-error';error.hidden=true;host.appendChild(error);
  const progress=document.createElement('div');progress.className='company-wizard-progress';progress.id='companyWizardProgress';
- Object.values(labels).forEach((label,i)=>{const chip=document.createElement('span');chip.textContent=(i+1)+'. '+label;progress.appendChild(chip);});
+ const progressLabel=document.createElement('span');progressLabel.textContent='الخطوة 1 من 7';progress.appendChild(progressLabel);
  host.insertBefore(progress,host.firstChild);
  const nav=document.createElement('div');nav.className='company-wizard-nav';
  nav.innerHTML='<button type="button" class="secondary" id="companyWizardBack">← السابق</button><span class="muted" id="companyWizardCounter">الخطوة 1 من 7</span><button type="button" id="companyWizardNext">التالي ←</button>';
@@ -446,9 +452,9 @@ function buildCompanyCreationWizard(){
  function branchRows(){return [...(branches?.querySelectorAll('.wiz-branch')||[])];}
  function validate(index){
   const name=$('wizCompany')?.value.trim(),owner=$('wizOwnerName')?.value.trim(),phone=$('wizPhone')?.value.trim(),email=$('wizEmail')?.value.trim();
-  if(index===0){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
-  if(index===1){if(!$('wizCategory')?.value)return 'اختر نوع الخدمة.';}
-  if(index===2){if(!$('wizActivity')?.value)return 'اختر النشاط التفصيلي.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للشركة وخدماتها.';}
+  if(index===0){if(!$('wizCategory')?.value)return 'اختر نوع النشاط.';}
+  if(index===1){if(!$('wizActivity')?.value)return 'اختر النشاط بالتفصيل.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط.';}
+  if(index===2){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
   if(index===3){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
   if(index===4){if(!productSelect.value)return 'اختر النظام أو المنتج المطلوب.';}
   return '';
@@ -469,7 +475,7 @@ function buildCompanyCreationWizard(){
  function show(index){
   current=Math.max(0,Math.min(6,index));
   steps.forEach((step,i)=>step.classList.toggle('active',i===current));
-  [...progress.children].forEach((chip,i)=>chip.classList.toggle('active',i===current));
+  progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+Object.values(labels)[current];
   $('companyWizardBack').disabled=current===0;
   $('companyWizardNext').classList.toggle('hidden',current===6);
   $('companyWizardCounter').textContent='الخطوة '+(current+1)+' من 7';
@@ -477,11 +483,11 @@ function buildCompanyCreationWizard(){
   if(current===6)updateReview();
   nav.scrollIntoView({block:'nearest',behavior:'smooth'});
  }
- $('companyWizardBack').addEventListener('click',()=>show(current-1));
+ $('companyWizardBack').addEventListener('click',()=>{if(current===0){host.classList.add('hidden');start.classList.remove('hidden');return;}show(current-1);});
+ $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
  $('companyWizardNext').addEventListener('click',()=>{
   const message=validate(current);
   if(message){error.textContent=message;error.hidden=false;return;}
-  if(current===2){refreshProduct();}
   if(current===5){updateReview();}
   show(current+1);
  });
@@ -499,7 +505,7 @@ function buildCompanyCreationWizard(){
  $('wizActivity')?.addEventListener('change',refreshProduct);
  root.addEventListener('input',()=>{if(current===6)updateReview();});
  root.addEventListener('change',()=>{if(current===6)updateReview();});
- refreshProduct();show(0);
+ refreshProduct();
 }
 
 buildCompanyCreationWizard();
