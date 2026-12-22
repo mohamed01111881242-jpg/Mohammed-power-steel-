@@ -650,7 +650,15 @@ function renderNotifications(){
  const count=$('ownerNotificationCount'),summary=$('ownerNotificationSummary'),list=$('ownerNotificationList');
  if(count)count.textContent=String(unread);
  if(summary)summary.textContent=unread+' غير مقروء · '+items.length+' إجمالي';
- if(list)list.innerHTML=items.length?items.map(n=>'<div class="tile" id="notice-card-'+esc(n.id)+'" style="margin:8px 0"><b>'+esc(n.title)+'</b><small>'+esc(n.message)+'</small><small>'+new Date(n.at).toLocaleString('ar-EG')+' · '+(n.read?'مقروء':'جديد')+'</small><button class="btn alt" type="button" data-notification-open="'+esc(n.id)+'">عرض الإشعار وتفاصيله</button></div>').join(''):'<div class="empty">لا توجد إشعارات حتى الآن.</div>';
+ if(list){
+  list.innerHTML=items.length?items.map(n=>'<div class="tile" id="notice-card-'+esc(n.id)+'" style="margin:8px 0"><b>'+esc(n.title)+'</b><small>'+esc(n.message)+'</small><small>'+new Date(n.at).toLocaleString('ar-EG')+' · '+(n.read?'مقروء':'جديد')+'</small><button class="btn alt" type="button" data-notification-open="'+esc(n.id)+'">عرض الإشعار وتفاصيله</button></div>').join(''):'<div class="empty">لا توجد إشعارات حتى الآن.</div>';
+  list.querySelectorAll('[data-notification-open]').forEach(button=>{
+   button.addEventListener('click',event=>{
+    event.preventDefault();event.stopPropagation();
+    openNotificationDetails(button.dataset.notificationOpen);
+   });
+  });
+ }
 }
 function addLocalNotification(item){
  const items=notifyRead();items.unshift({id:'notice-'+Date.now(),title:'تم حفظ '+item.title,message:(item.entity||item.group||'إجراء المالك')+' — '+(item.status==='reviewed'?'تمت المراجعة محليًا':'حُفظت مسودة محلية'),at:item.updatedAt,read:false,draftId:item.id});
@@ -689,6 +697,18 @@ $('ownerQuickNew').addEventListener('click',()=>open('إجراء جديد','إج
 $('ownerQuickReports').addEventListener('click',()=>go('reports'));
 $('ownerQuickTech').addEventListener('click',()=>go('tech-support'));
 $('ownerQuickNotifications').addEventListener('click',()=>go('notifications'));
+function openNotificationDetails(id){
+ try{
+  const items=notifyRead(),notice=items.find(x=>x.id===id);
+  if(!notice){toast('الإشعار غير موجود في السجل المحلي');return}
+  notifyWrite(items.map(x=>x.id===id?({...x,read:true}):x));
+  renderNotifications();
+  showNotificationDetails(id);
+ }catch(error){
+  console.error('Open notification details failed:',error);
+  toast('تعذر فتح تفاصيل الإشعار. لم يتم حذف الإشعار من السجل.');
+ }
+}
 function showNotificationDetails(id){
  const notice=notifyRead().find(x=>x.id===id);
  if(!notice){toast('الإشعار غير موجود في السجل المحلي');return}
@@ -726,7 +746,7 @@ function showNotificationDetails(id){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);
  const a=e.target.closest('[data-action]');if(a)open(a.dataset.action,a.dataset.group);
- const n=e.target.closest('[data-notification-open]');if(n){e.preventDefault();e.stopPropagation();const id=n.dataset.notificationOpen;notifyWrite(notifyRead().map(x=>x.id===id?({...x,read:true}):x));renderNotifications();go('notifications');const card=$('notice-card-'+id);if(card){card.style.outline='3px solid #2d78bb';card.style.borderRadius='12px'}try{showNotificationDetails(id)}catch(err){console.error('Notification details error:',err);toast('تعذر فتح التفاصيل؛ تم الاحتفاظ بالإشعار في السجل المحلي')}}
+
 });
 $('ownerMarkNotificationsRead').addEventListener('click',()=>{notifyWrite(notifyRead().map(x=>({...x,read:true})));renderNotifications();toast('تم تحديد الإشعارات كمقروءة محليًا')});
 function open(title,group,values={}){current={title,group};editing=null;$('modalTitle').textContent=title;renderFields(values);$('modalMsg').textContent='';$('modal').classList.add('open')}
