@@ -281,6 +281,11 @@ try {
   assert.equal(await page.locator("#result").textContent(), "submitted");
   console.log("PASS shared onboarding stepper: required validation, next/back flow, final review and submit.");
 
+  // Return from the step-flow fixture to the actual owner command center before testing its isolated write workbench.
+  runtime = { ...runtime, accessToken: owner.token, userId: owner.id };
+  await page.goto("http://127.0.0.1:4173/owner-preview");
+  await page.waitForSelector("#ownerIsolatedWriteWorkbench");
+
   // Exercise actual owner write controls on the full command-center page.
   await page.locator("#ownerWriteProductId").fill(productId);
   await page.locator("#ownerWriteLifecycle").selectOption("available");
