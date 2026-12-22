@@ -427,7 +427,7 @@ function saveCompanyCatalog(){
  const record=list[index];record.entitlements=record.entitlements||{};
  document.querySelectorAll('[data-catalog-key]').forEach(el=>{const k=el.dataset.catalogKey;record.entitlements[k]={...(record.entitlements[k]||{}),status:el.value,note:document.querySelector('[data-catalog-note="'+k+'"]')?.value.trim()||''};});
  companyCatalogExtras=companyCatalogExtras.map((x,i)=>({...x,name:document.querySelector('[data-extra-name="'+i+'"]')?.value.trim()||'',description:document.querySelector('[data-extra-desc="'+i+'"]')?.value.trim()||'',kind:document.querySelector('[data-extra-kind="'+i+'"]')?.value||'addon',status:document.querySelector('[data-extra-status="'+i+'"]')?.value||'active'}));
- if(companyCatalogExtras.some(x=>!x.name)){alert('اكتب اسم كل خدمة أو إضافة بدأت إضافتها، أو احذف السطر الفارغ.');return;}
+ if(companyCatalogExtras.some(x=>!x.name&&(x.description||x.kind!=='service'||x.status!=='active'))){alert('اكتب اسم كل خدمة أو إضافة بدأت تخصيصها، أو احذف السطر الفارغ.');return;}companyCatalogExtras=companyCatalogExtras.filter(x=>x.name);
  record.profile=record.profile||{};record.profile.catalog_extras=companyCatalogExtras;record.updated_at=new Date().toISOString();
  try{localStorage.setItem(key,JSON.stringify(list));const check=JSON.parse(localStorage.getItem(key)||'[]').find(x=>x.id===id);if(!check||!check.profile?.catalog_extras)throw new Error('verify');}
  catch(e){alert('لم يتم تأكيد حفظ الكتالوج.');return;}
