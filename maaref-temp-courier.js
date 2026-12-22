@@ -88,7 +88,12 @@ async function manageLiveTracking(){
  if(active.length&&navigator.geolocation&&liveWatchId===null){
   liveWatchId=navigator.geolocation.watchPosition(function(pos){
    var now=Date.now();if(now-lastLiveSent<25000)return;lastLiveSent=now;
-   bookings.filter(function(b){return b.status==='active';}).forEach(function(b){rpc('update_temp_courier_live_location',{p_booking_id:b.booking_id,p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy}).catch(function(){});});
+   active.forEach(function(b){
+    rpc('update_temp_courier_live_location',{p_booking_id:b.booking_id,p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_accuracy_m:pos.coords.accuracy}).catch(function(error){
+     console.error('Maaref temporary courier location update failed.',error);
+     note('تعذر تحديث موقع المندوب لأحد الحجوزات. تحقق من الاتصال وحاول مرة أخرى.',true);
+    });
+   });
   },function(){}, {enableHighAccuracy:true,maximumAge:10000,timeout:20000});
  }else if(!active.length&&liveWatchId!==null){navigator.geolocation.clearWatch(liveWatchId);liveWatchId=null;lastLiveSent=0;}
 }
