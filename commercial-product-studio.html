@@ -561,20 +561,17 @@ function buildCompanyCreationWizard(){
  start.innerHTML='<div class="company-wizard-start-icon">🏢</div><h3>ابدأ إنشاء شركتك</h3><p>اضغط على الزر، ثم اختر نوع النشاط وأكمل البيانات بالترتيب.</p><button type="button" id="companyWizardStartButton">＋ إنشاء شركة</button>';
  if(header&&header.parentNode===root)header.after(start);else root.prepend(start);
  const host=document.createElement('div');host.id='companyWizardHost';host.classList.add('hidden');start.after(host);
- const labels={category:'نوع النشاط',activity:'النشاط والخدمات والنظام المقترح',basic:'بيانات الشركة والمالك',location:'المقر والفروع',features:'المميزات المناسبة للنشاط',operations:'التشغيل والفريق والصلاحيات',review:'مراجعة نهائية وحفظ'};
- const stepKeys=['category','activity','basic','location','features','operations','review'];
+ const labels={activity:'النشاط والخدمات والنظام المناسب',basic:'بيانات الشركة والمالك',location:'المقر والفروع',setup:'المميزات والتشغيل والفريق والصلاحيات',review:'المراجعة النهائية والحفظ'};\n const stepKeys=['activity','basic','location','setup','review'];
  const steps=stepKeys.map((key,i)=>{const label=labels[key];
   const section=document.createElement('section');section.className='company-wizard-step';section.dataset.companyStep=key;
-  section.innerHTML='<div class="row"><h3>'+(i+1)+'. '+label+'</h3><span class="muted">الخطوة '+(i+1)+' من 7</span></div>';
+  section.innerHTML='<div class="row"><h3>'+(i+1)+'. '+label+'</h3><span class="muted">الصفحة '+(i+1)+' من 5</span></div>';
   host.appendChild(section);return section;
  });
- const [category,activity,basic,location,features,operations,review]=steps;
+ const [activity,basic,location,setup,review]=steps;
  const move=(node,target)=>{if(node&&target)target.appendChild(node);};
  const nameLabel=companyInput.closest('label');
  const topGrid=nameLabel?.parentElement;
- const categoryLabel=$('wizCategory')?.closest('label');
- const activityLabel=$('wizActivity')?.closest('label');
- move(categoryLabel,category);move(activityLabel,activity);
+ const categoryLabel=$('wizCategory')?.closest('label');\n const activityLabel=$('wizActivity')?.closest('label');\n const descriptionLabel=$('wizDescription')?.closest('label');\n move(categoryLabel,activity);move(activityLabel,activity);move(descriptionLabel,activity);
  move(nameLabel,basic);
  if(topGrid)topGrid.classList.add('hidden');
  const ownerLabel=document.createElement('label');ownerLabel.className='stats';ownerLabel.innerHTML='اسم مالك الشركة <input id="wizOwnerName" autocomplete="name" placeholder="الاسم المسؤول عن الشركة" required>';
@@ -582,16 +579,13 @@ function buildCompanyCreationWizard(){
  const profile=$('wizCompanyProfile');
  const phoneLabel=$('wizPhone')?.closest('label');
  const emailLabel=$('wizEmail')?.closest('label');
- const descriptionLabel=$('wizDescription')?.closest('label');
- move(phoneLabel,basic);move(emailLabel,basic);
+ move(phoneLabel,basic);move(emailLabel,basic);\n const channelLabel=$('wizChannel')?.closest('label');move(channelLabel,basic);
  const contactHint=document.createElement('p');contactHint.className='muted';contactHint.textContent='أدخل رقم هاتف أو بريدًا إلكترونيًا واحدًا على الأقل للتواصل.';basic.appendChild(contactHint);
- move(descriptionLabel,activity);
- const branchHeading=[...(profile?.children||[])].find(x=>x.classList?.contains('row')&&x.textContent.includes('الفروع'));
+ const branchHeading=[...(profile?.children||[])].find(x=>x.classList?.contains('row')&&x.querySelector('h3')?.textContent.trim()==='الفروع');
  const branches=$('wizBranches');
  move(branchHeading,location);move(branches,location);
  const branchHint=document.createElement('p');branchHint.className='muted';branchHint.textContent='أضف الفرع الرئيسي على الأقل، وحدد المدينة/المنطقة والعنوان قبل مراجعة الملف.';location.appendChild(branchHint);
- const featurePanel=$('wizFeaturePanel');move(featurePanel,features);
- const channelLabel=$('wizChannel')?.closest('label');move(channelLabel,operations);
+ const featurePanel=$('wizFeaturePanel');move(featurePanel,setup);\n featurePanel?.querySelector('.actions')?.classList.add('hidden');move(channelLabel,operations);
  if(profile){
   const children=[...profile.children];
   children.forEach((node,index)=>{
@@ -601,7 +595,7 @@ function buildCompanyCreationWizard(){
     location.appendChild(node);
     return;
    }
-   operations.appendChild(node);
+   setup.appendChild(node);
   });
   profile.classList.remove('hidden');profile.style.display='none';
  }
@@ -647,23 +641,14 @@ function buildCompanyCreationWizard(){
  let current=0;
  function branchRows(){return [...(branches?.querySelectorAll('.wiz-branch')||[])];}
  function validate(stepKey){
-  const name=$('wizCompany')?.value.trim(),owner=$('wizOwnerName')?.value.trim(),phone=$('wizPhone')?.value.trim(),email=$('wizEmail')?.value.trim();
-  if(stepKey==='category'&&!$('wizCategory')?.value)return 'اختر نوع النشاط.';
-  if(stepKey==='activity'){if(!$('wizActivity')?.value)return 'اختر النشاط بالتفصيل.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط.';}
-  if(stepKey==='basic'){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
-  if(stepKey==='location'){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
-  if(stepKey==='features'){
-   const featureChoices=[...features.querySelectorAll('[data-wiz-state]')];
-   if(!featureChoices.some(x=>['active','pilot'].includes(x.value)))return 'اختر ميزة واحدة على الأقل لتفعيلها أو وضعها في الوضع التجريبي.';
-  }
-  if(stepKey==='operations'){
-   const catalogRows=collectActivityConfig();
-   const template=activityConfigTemplates[$('wizActivity')?.value];
-   if(template&&!catalogRows.some(row=>String(row[template.fields[0][0]]||'').trim()))return 'أضف عنصر تشغيل واحدًا على الأقل واكتب اسمه.';
-  }
-  return '';
- }
- function updateReview(){
+ const name=$('wizCompany')?.value.trim(),owner=$('wizOwnerName')?.value.trim(),phone=$('wizPhone')?.value.trim(),email=$('wizEmail')?.value.trim();
+ if(stepKey==='activity'){if(!$('wizCategory')?.value)return 'اختر نوع الخدمة أولًا.';if(!$('wizActivity')?.value)return 'اختر النشاط التفصيلي.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط والخدمات.';if(!productSelect.value)return 'لم يتم تحديد النظام المناسب؛ راجع نوع الخدمة والنشاط.';}
+ if(stepKey==='basic'){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
+ if(stepKey==='location'){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';for(let i=1;i<rows.length;i++){const row=rows[i],partial=['[data-branch-name]','[data-branch-region]','[data-branch-address]'].some(q=>row.querySelector(q)?.value.trim());if(partial&&(!row.querySelector('[data-branch-name]')?.value.trim()||!row.querySelector('[data-branch-region]')?.value.trim()||!row.querySelector('[data-branch-address]')?.value.trim()))return 'أكمل بيانات الفرع رقم '+(i+1)+' أو احذفه.';}}
+ if(stepKey==='setup'){const choices=[...setup.querySelectorAll('[data-wiz-state]')];if(!choices.some(x=>['active','pilot'].includes(x.value)))return 'اختر ميزة واحدة على الأقل لتفعيلها أو وضعها في الوضع التجريبي.';const template=activityConfigTemplates[$('wizActivity')?.value],rows=collectActivityConfig();if(template&&!rows.some(row=>String(row[template.fields[0][0]]||'').trim()))return 'أضف عنصر تشغيل واحدًا على الأقل واكتب اسمه.';}
+ return '';
+}
+function updateReview(){
   const branchesData=branchRows().map((el,i)=>({name:el.querySelector('[data-branch-name]')?.value||('فرع '+(i+1)),region:el.querySelector('[data-branch-region]')?.value||'—',address:el.querySelector('[data-branch-address]')?.value||'—'}));
   const features=[...document.querySelectorAll('[data-wiz-state]')].filter(x=>['active','pilot'].includes(x.value)).length;
   const items=[
@@ -677,26 +662,11 @@ function buildCompanyCreationWizard(){
    branchesData.map((b,i)=>'<div class="feature"><b>الفرع '+(i+1)+'</b><div>'+[b.name,b.region,b.address].join(' · ').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div></div>').join('');
  }
  function show(index){
-  current=Math.max(0,Math.min(6,index));
-  error.hidden=true;error.textContent='';
-  if(current===4){renderCompanyWizardFeatures();}
-  if(current===5){
-   $('wizCompanyProfile')?.classList.remove('hidden');
-   if($('wizActivity')?.value)renderWizardStructure();
-  }
-  steps.forEach((step,i)=>step.classList.toggle('active',i===current));
-  // Keep validation feedback inside the currently visible step, never as a floating
-  // wizard-level message that can appear beneath an unrelated step.
-  steps[current].appendChild(error);
-  steps[current].dataset.companyStep=stepKeys[current];
-  progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+labels[stepKeys[current]];
-  $('companyWizardBack').disabled=current===0;
-  $('companyWizardNext').classList.toggle('hidden',current===6);
-  $('companyWizardCounter').textContent='الخطوة '+(current+1)+' من 7';
-  error.hidden=true;
-  if(current===6)updateReview();
-  nav.scrollIntoView({block:'nearest',behavior:'smooth'});
- }
+ current=Math.max(0,Math.min(stepKeys.length-1,index));error.hidden=true;error.textContent='';
+ if(current===3){renderCompanyWizardFeatures();$('wizCompanyProfile')?.classList.remove('hidden');if($('wizActivity')?.value)renderWizardStructure();}
+ steps.forEach((step,i)=>step.classList.toggle('active',i===current));steps[current].appendChild(error);steps[current].dataset.companyStep=stepKeys[current];
+ progressLabel.textContent='الصفحة '+(current+1)+' من 5 — '+labels[stepKeys[current]];$('companyWizardBack').disabled=current===0;$('companyWizardNext').classList.toggle('hidden',current===stepKeys.length-1);$('companyWizardCounter').textContent='الصفحة '+(current+1)+' من 5';error.hidden=true;if(current===stepKeys.length-1)updateReview();nav.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
  $('companyWizardBack').addEventListener('click',()=>{if(current===0){host.classList.add('hidden');start.classList.remove('hidden');return;}show(current-1);});
  $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
  $('companyWizardNext').addEventListener('click',()=>{
@@ -704,16 +674,16 @@ function buildCompanyCreationWizard(){
   steps[current].dataset.companyStep=activeStepKey;
   const message=validate(activeStepKey);
   if(message){error.textContent=message;error.hidden=false;return;}
-  if(activeStepKey==='operations'){updateReview();}
+  if(activeStepKey==='setup'){updateReview();}
   show(current+1);
  });
  $('companyWizardSave').addEventListener('click',()=>{
-  const requiredSteps=['category','activity','basic','location','features','operations'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
+  const requiredSteps=['activity','basic','location','setup'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
   if(failedKey!==undefined){const failedIndex=stepKeys.indexOf(failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   saveCompanyConfiguration();
  });
  $('companyWizardLicense').addEventListener('click',()=>{
-  const requiredSteps=['category','activity','basic','location','features','operations'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
+  const requiredSteps=['activity','basic','location','setup'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
   if(failedKey!==undefined){const failedIndex=stepKeys.indexOf(failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   if(document.body.classList.contains('company-create-mode')){
    document.body.classList.remove('company-create-mode');
@@ -724,7 +694,7 @@ function buildCompanyCreationWizard(){
  });
  $('wizCategory')?.addEventListener('change',refreshProduct);
  $('wizActivity')?.addEventListener('change',refreshProduct);
- root.addEventListener('input',()=>{if(current===6)updateReview();});
+ root.addEventListener('input',()=>{if(current===stepKeys.length-1)updateReview();});
  root.addEventListener('change',()=>{if(current===6)updateReview();});
  refreshProduct();
 }
