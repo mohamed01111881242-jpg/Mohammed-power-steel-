@@ -149,7 +149,8 @@ try {
   await fillWizardField("logoUrl", "https://example.test/logo.png");
   await page.locator("#cwWizardNext").click();
   await page.locator("#cwWizardNext").click();
-  await fillWizardField("plan", "Browser Catalog Product — Browser Trial Plan (0 EGP)");
+  await fillWizardField("product", "Browser Catalog Product — pilot");
+  await fillWizardField("plan", "Browser Trial Plan (0 EGP)");
   await fillWizardField("period", "شهر");
   await fillWizardField("branchesLimit", "2");
   await fillWizardField("usersLimit", "5");
