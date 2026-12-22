@@ -187,6 +187,8 @@ try {
     "public-contact@maaref.test", "https://maps.example.test/location",
     "Browser Reseller Fixture",
     "Browser Catalog Product", "Browser Trial Plan",
+    "المنتج والخطة المختاران من الكتالوج",
+    "الرقم الضريبي لا يُحفظ في المسودة المحلية",
     "هذا المعالج يحفظ مسودة محلية فقط",
     "اختيارات النشاط والمميزات لا تمنح استحقاقات تلقائيًا",
   ]) assert.ok(reviewText.includes(expected), "Company wizard final review missing: " + expected);
