@@ -605,15 +605,15 @@ function buildCompanyCreationWizard(){
  root.querySelectorAll('button[onclick="saveCompanyConfiguration()"],button[onclick="sendCompanyDraftToLicense()"]').forEach(b=>{const wrap=b.closest('.actions');if(wrap)wrap.classList.add('hidden');});
  let current=0;
  function branchRows(){return [...(branches?.querySelectorAll('.wiz-branch')||[])];}
- function validate(index){
+ function validate(stepKey){
   const name=$('wizCompany')?.value.trim(),owner=$('wizOwnerName')?.value.trim(),phone=$('wizPhone')?.value.trim(),email=$('wizEmail')?.value.trim();
-  if(index===0){if(!$('wizCategory')?.value)return 'اختر نوع النشاط.';}
-  if(index===1){if(!$('wizActivity')?.value)return 'اختر النشاط بالتفصيل.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط.';}
-  if(index===2){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
-  if(index===3){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
-  if(index===4){if(!productSelect.value)return 'اختر النظام أو المنتج المطلوب.';}
-  if(index===5){
-   const featureChoices=[...document.querySelectorAll('[data-wiz-state]')];
+  if(stepKey==='category'&&!$('wizCategory')?.value)return 'اختر نوع النشاط.';
+  if(stepKey==='activity'){if(!$('wizActivity')?.value)return 'اختر النشاط بالتفصيل.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط.';}
+  if(stepKey==='basic'){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
+  if(stepKey==='location'){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
+  if(stepKey==='system'&&!productSelect.value)return 'اختر النظام أو المنتج المطلوب.';
+  if(stepKey==='company'){
+   const featureChoices=[...company.querySelectorAll('[data-wiz-state]')];
    if(!featureChoices.some(x=>['active','pilot'].includes(x.value)))return 'فعّل ميزة واحدة على الأقل أو اجعلها تجريبية.';
    const catalogRows=collectActivityConfig();
    const template=activityConfigTemplates[$('wizActivity')?.value];
@@ -636,6 +636,7 @@ function buildCompanyCreationWizard(){
  }
  function show(index){
   current=Math.max(0,Math.min(6,index));
+  error.hidden=true;error.textContent='';
   if(current===5&&featurePanel){
    company.insertBefore(featurePanel,company.firstChild);
    featurePanel.classList.remove('hidden');
@@ -647,7 +648,7 @@ function buildCompanyCreationWizard(){
   // Keep validation feedback inside the currently visible step, never as a floating
   // wizard-level message that can appear beneath an unrelated step.
   steps[current].appendChild(error);
-  progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+Object.values(labels)[current];
+  progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+labels[steps[current].dataset.companyStep];
   $('companyWizardBack').disabled=current===0;
   $('companyWizardNext').classList.toggle('hidden',current===6);
   $('companyWizardCounter').textContent='الخطوة '+(current+1)+' من 7';
@@ -658,19 +659,20 @@ function buildCompanyCreationWizard(){
  $('companyWizardBack').addEventListener('click',()=>{if(current===0){host.classList.add('hidden');start.classList.remove('hidden');return;}show(current-1);});
  $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
  $('companyWizardNext').addEventListener('click',()=>{
-  const message=validate(current);
+  const activeStepKey=steps[current].dataset.companyStep;
+  const message=validate(activeStepKey);
   if(message){error.textContent=message;error.hidden=false;return;}
-  if(current===5){updateReview();}
+  if(activeStepKey==='company'){updateReview();}
   show(current+1);
  });
  $('companyWizardSave').addEventListener('click',()=>{
-  const requiredSteps=[0,1,2,3,4,5];const failedIndex=requiredSteps.find(i=>validate(i)!=='');
-  if(failedIndex!==undefined){const message=validate(failedIndex);show(failedIndex);error.textContent=message;error.hidden=false;return;}
+  const requiredSteps=['category','activity','basic','location','system','company'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
+  if(failedKey!==undefined){const failedIndex=steps.findIndex(step=>step.dataset.companyStep===failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   saveCompanyConfiguration();
  });
  $('companyWizardLicense').addEventListener('click',()=>{
-  const requiredSteps=[0,1,2,3,4,5];const failedIndex=requiredSteps.find(i=>validate(i)!=='');
-  if(failedIndex!==undefined){const message=validate(failedIndex);show(failedIndex);error.textContent=message;error.hidden=false;return;}
+  const requiredSteps=['category','activity','basic','location','system','company'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
+  if(failedKey!==undefined){const failedIndex=steps.findIndex(step=>step.dataset.companyStep===failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   if(document.body.classList.contains('company-create-mode')){
    document.body.classList.remove('company-create-mode');
    document.querySelectorAll('.company-create-mode-hidden').forEach(node=>node.classList.remove('company-create-mode-hidden'));
