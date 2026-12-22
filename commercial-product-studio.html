@@ -625,6 +625,9 @@ function buildCompanyCreationWizard(){
    if(!featurePanel.querySelector('[data-wiz-state]'))renderCompanyWizardFeatures();
   }
   steps.forEach((step,i)=>step.classList.toggle('active',i===current));
+  // Keep validation feedback inside the currently visible step, never as a floating
+  // wizard-level message that can appear beneath an unrelated step.
+  steps[current].appendChild(error);
   progressLabel.textContent='الخطوة '+(current+1)+' من 7 — '+Object.values(labels)[current];
   $('companyWizardBack').disabled=current===0;
   $('companyWizardNext').classList.toggle('hidden',current===6);
@@ -642,13 +645,13 @@ function buildCompanyCreationWizard(){
   show(current+1);
  });
  $('companyWizardSave').addEventListener('click',()=>{
-  const requiredSteps=[0,1,2,3,4,5];const failed=requiredSteps.map(validate).find(Boolean);
-  if(failed){error.textContent=failed;error.hidden=false;const idx=requiredSteps.findIndex(i=>validate(i));show(idx);error.hidden=false;return;}
+  const requiredSteps=[0,1,2,3,4,5];const failedIndex=requiredSteps.find(i=>validate(i)!=='');
+  if(failedIndex!==undefined){const message=validate(failedIndex);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   saveCompanyConfiguration();
  });
  $('companyWizardLicense').addEventListener('click',()=>{
-  const requiredSteps=[0,1,2,3,4,5];const failed=requiredSteps.map(validate).find(Boolean);
-  if(failed){error.textContent=failed;error.hidden=false;const idx=requiredSteps.findIndex(i=>validate(i));show(idx);error.hidden=false;return;}
+  const requiredSteps=[0,1,2,3,4,5];const failedIndex=requiredSteps.find(i=>validate(i)!=='');
+  if(failedIndex!==undefined){const message=validate(failedIndex);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   if(document.body.classList.contains('company-create-mode')){
    document.body.classList.remove('company-create-mode');
    document.querySelectorAll('.company-create-mode-hidden').forEach(node=>node.classList.remove('company-create-mode-hidden'));
