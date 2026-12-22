@@ -1155,7 +1155,7 @@ function cwWizardRender(){
    ['التغطية',d.coverage],
    ['الهوية',[d.brandName,d.logoUrl,d.primaryColor,d.secondaryColor,d.theme,d.domain].filter(Boolean).join(' · ')],
    ['الأنظمة والمميزات',[...(d.modules||[]),d.customFeatures].filter(Boolean).join('، ')],
-   ['المنتج والخطة المعتمدة',[d.productName,d.planName,d.period,d.startDate,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection,d.billingNotes].filter(Boolean).join(' · ')],
+   ['المنتج والخطة المختاران من الكتالوج',[d.productName,d.planName,d.period,d.startDate,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection,d.billingNotes].filter(Boolean).join(' · ')],
    ['الموزع المرتبط',d.type==='شركة تابعة لموزع'?(d.parentName||'لم يحدد'):'لا يوجد — شركة مباشرة']
   ];
   const blockers=[
@@ -1168,7 +1168,7 @@ function cwWizardRender(){
   ];
   if(d.type==='شركة تابعة لموزع'&&!d.parent)blockers.splice(2,0,'لم يتم اختيار موزع نشط من سجل معارف؛ لا يمكن تأسيس شركة تابعة دون ارتباط موثق.');
    if(!d.productId||!d.planId)blockers.splice(3,0,'لم يتم اختيار منتج وخطة مؤهلين بمعرفاتهما الفعلية من الكتالوج؛ لا يمكن إصدار ترخيص حتى اختيار خطة مؤهلة.');
-  blockers.push('الاسم القانوني واسم المسؤول والرقم الضريبي والعنوان التفصيلي والخدمات الإضافية تبقى ضمن المسودة؛ لم نثبت وجود أعمدة إنتاجية مخصصة لكل هذه البيانات.');
+  blockers.push('الاسم القانوني واسم المسؤول والعنوان التفصيلي والخدمات الإضافية تبقى ضمن المسودة المحلية غير التشغيلية لعدم ثبوت مخزن إنتاجي مخصص لها. الرقم الضريبي لا يُحفظ في المسودة المحلية؛ يظهر للمراجعة داخل الجلسة الحالية فقط.');
   body+='<div class="cw-review">'+rows.map(([k,v])=>'<article><b>'+k+'</b><p>'+cwWizardEsc(v||'لم يتم إدخال بيانات')+'</p></article>').join('')+'</div>';
   body+='<div class="notice warn"><b>موانع الإنشاء الإنتاجي — لا تعتبر هذه الشركة منشأة فعليًا</b><ul>'+blockers.map(x=>'<li>'+cwWizardEsc(x)+'</li>').join('')+'</ul></div>';
  }
