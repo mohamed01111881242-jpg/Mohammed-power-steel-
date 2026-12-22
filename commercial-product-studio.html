@@ -652,12 +652,7 @@ function buildCompanyCreationWizard(){
   if(stepKey==='activity'){if(!$('wizActivity')?.value)return 'اختر النشاط بالتفصيل.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط.';}
   if(stepKey==='basic'){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
   if(stepKey==='location'){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
-  if(stepKey==='system'){
-   const expected=expectedProductKey();
-   if(!expected)return 'لم يُحدد نظام مناسب لهذا النشاط بعد. ارجع إلى خطوة النشاط أو اختر نشاطًا مدعومًا.';
-   refreshProduct();
-   if(productSelect.value!==expected)return 'تعذر تأكيد النظام المقترح. أعد اختيار النشاط في الخطوة الثانية ثم حاول مرة أخرى.';
-  }
+  // الخطوة الخامسة معلوماتية: النظام مشتق تلقائيًا من النشاط ولا يحتاج تأكيدًا.
   if(stepKey==='company'){
    const featureChoices=[...company.querySelectorAll('[data-wiz-state]')];
    if(!featureChoices.some(x=>['active','pilot'].includes(x.value)))return 'فعّل ميزة واحدة على الأقل أو اجعلها تجريبية.';
@@ -714,7 +709,7 @@ function buildCompanyCreationWizard(){
   show(current+1);
  });
  $('companyWizardSave').addEventListener('click',()=>{
-  const requiredSteps=['category','activity','basic','location','system','company'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
+  const requiredSteps=['category','activity','basic','location','company'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
   if(failedKey!==undefined){const failedIndex=steps.findIndex(step=>step.dataset.companyStep===failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   saveCompanyConfiguration();
  });
