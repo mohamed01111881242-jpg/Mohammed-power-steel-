@@ -439,7 +439,7 @@ function saveCompanyConfiguration(){
  const key='maaref_commercial_company_setup_drafts';
  let list=[];try{list=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(list))list=[];}catch(e){alert('تعذر قراءة المسودات المحلية. لم يتم حفظ أي تغيير.');return;}
  const existing=list.find(x=>x.company===name&&x.activity===activity&&x.status==='draft');
- const record={...(existing||{}),id:existing?.id||'CMP-'+Date.now().toString(36).toUpperCase(),company:name,owner_name:owner,phone,email,product,category,activity,activity_name:wizardNames[activity],entitlements,profile:wizardProfile(),created_at:existing?.created_at||new Date().toISOString(),updated_at:new Date().toISOString(),status:'draft',mode:'local-preview'};
+ const profile=wizardProfile();if(existing?.profile?.catalog_extras)profile.catalog_extras=existing.profile.catalog_extras;const record={...(existing||{}),id:existing?.id||'CMP-'+Date.now().toString(36).toUpperCase(),company:name,owner_name:owner,phone,email,product,category,activity,activity_name:wizardNames[activity],entitlements,profile,created_at:existing?.created_at||new Date().toISOString(),updated_at:new Date().toISOString(),status:'draft',mode:'local-preview'};
  if(existing){const idx=list.findIndex(x=>x.id===existing.id);list[idx]=record;}else list.push(record);
  try{localStorage.setItem(key,JSON.stringify(list));const verify=JSON.parse(localStorage.getItem(key)||'[]');if(!verify.some(x=>x.id===record.id))throw new Error('verify failed');}
  catch(e){alert('لم يتم تأكيد حفظ المسودة على هذا الجهاز. تحقق من مساحة التخزين وحاول مرة أخرى.');return;}
