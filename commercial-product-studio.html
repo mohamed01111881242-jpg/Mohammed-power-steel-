@@ -317,6 +317,7 @@ function renderWizardStructure(){renderOperatingWorkspace();const active=[...doc
 function companyPortalBase(){return location.origin+location.pathname.replace('commercial-product-studio.html','commercial-tenant-portal-preview.html');}
 function companyRoleRoute(label){
  const n=String(label||'').replace(/[ـًٌٍَُِّْ]/g,'').trim();
+ if(/مالك الأصل|مالك العقار/.test(n))return 'assetOwner';
  if(/مالك/.test(n))return 'owner';
  if(/عميل|مستفيد|زائر/.test(n))return 'customer';
  if(/منظم|بطول|فعاليات/.test(n))return 'organizer';
@@ -344,8 +345,11 @@ function renderCompanyPortalLinks(record){
  const roleMap=new Map();
  roleMap.set('owner',{key:'owner',label:'المالك',icon:'👑',desc:'إدارة الشركة والفروع والفريق والإعدادات.'});
  roleMap.set('customer',{key:'customer',label:'العميل',icon:'🛍️',desc:'تصفح خدمات الشركة وإرسال طلب أو حجز.'});
- const configured=Object.keys(record.profile?.role_permissions||{});
- const labels=configured.length?configured:(record.profile?.roles||[]).map(x=>typeof x==='string'?x:x.role).filter(Boolean);
+ const rolePermissions=record.profile?.role_permissions||{};
+ const enabledPages=new Set((record.profile?.dashboard||[]).filter(x=>x.enabled).map(x=>x.page));
+ const labels=Object.keys(rolePermissions).length
+  ? Object.entries(rolePermissions).filter(([label,pages])=>Object.entries(pages||{}).some(([page,actions])=>enabledPages.has(page)&&Array.isArray(actions)&&actions.length>0)).map(([label])=>label)
+  : (record.profile?.roles||[]).map(x=>typeof x==='string'?x:x.role).filter(Boolean);
  labels.forEach(label=>{
   const key=companyRoleRoute(label);
   if(!roleMap.has(key))roleMap.set(key,{key,label,icon:'👤',desc:'واجهة الدور المخصصة لنشاط '+(record.activity_name||'الشركة')+'.'});
