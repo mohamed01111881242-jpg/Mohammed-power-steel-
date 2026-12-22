@@ -11,6 +11,7 @@ on:
       - "supabase/subscriptions.sql"
       - "supabase/migrations/**"
       - "supabase/tests/commercial-reseller-*.sql"
+      - "supabase/tests/commercial-public-tenant-storefront-checks.sql"
       - "supabase/proposed/20261220_reseller_access_security_checks.sql"
       - ".github/workflows/test-commercial-reseller-isolated.yml"
 
@@ -77,6 +78,7 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-reseller-operations-structural-checks.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-reseller-permissions-checks.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-finance-structural-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-public-tenant-storefront-checks.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/proposed/20261220_reseller_access_security_checks.sql
 
       - name: Stop local Supabase stack
