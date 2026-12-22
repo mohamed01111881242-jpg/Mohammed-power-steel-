@@ -388,9 +388,10 @@ function openCompanyCatalog(){
  companyCatalogExtras=Array.isArray(record.profile?.catalog_extras)?record.profile.catalog_extras.map(x=>({...x})):[];
  const root=$('companyCatalogRows');root.innerHTML='';
  const labels={active:'مفعّلة',pilot:'تجريبية',deferred:'مؤجلة',not_included:'غير مشمولة',suspended:'موقوفة'};
+ const featureLabels=new Map((wizardFeatureSets[record.activity]||[]).map(([key,label])=>[key,label]));
  Object.entries(record.entitlements||{}).forEach(([key,item])=>{
   const card=document.createElement('div');card.className='feature';
-  const name=document.createElement('b');name.textContent=key;
+  const name=document.createElement('b');name.textContent=featureLabels.get(key)||key;
   const status=document.createElement('select');status.dataset.catalogKey=key;
   Object.entries(labels).forEach(([v,t])=>status.add(new Option(t,v)));
   status.value=item.status||'not_included';
