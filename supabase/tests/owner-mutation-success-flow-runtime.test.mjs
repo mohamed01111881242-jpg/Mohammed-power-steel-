@@ -16,13 +16,19 @@ async function createUser(label,suffix) {
   const user=await created.json(); assert.equal(created.status,200,`Create ${label}: ${JSON.stringify(user)}`);
   const login=await api("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});
   const session=await login.json(); assert.equal(login.status,200,`Login ${label}: ${JSON.stringify(session)}`);
-  return {id:user.id,token:session.access_token};
+  return {id:user.id,email,token:session.access_token};
 }
 async function rpc(name,token,body) {
   const response=await api(`/rest/v1/rpc/${name}`,{method:"POST",bearer:token,body});
   const raw=await response.text();
   assert.ok([200,201,204].includes(response.status),`Owner RPC ${name} failed: HTTP ${response.status} ${raw}`);
   return raw ? JSON.parse(raw) : null;
+}
+async function rpcRejected(name,token,body) {
+  const response=await api(`/rest/v1/rpc/${name}`,{method:"POST",bearer:token,body});
+  const raw=await response.text();
+  assert.ok(![200,201,204].includes(response.status),`Expected RPC ${name} to reject, but it succeeded: ${raw}`);
+  return raw;
 }
 function psql(sql) {
   const r=spawnSync("psql",[DB_URL,"-X","-At","-v","ON_ERROR_STOP=1","-c",sql],{encoding:"utf8"});
@@ -48,7 +54,36 @@ try {
   });
   assert.ok(directTenantId,"Owner direct-tenant RPC did not return an ID.");
   const directTenantContract=psql("select bt.contact_email || '|' || tm.user_id::text || '|' || tm.member_role || '|' || tm.membership_status from commercial.business_tenants bt join commercial.tenant_memberships tm on tm.tenant_id=bt.id where bt.id='" + directTenantId + "'::uuid and tm.user_id='" + resellerUser.id + "'::uuid");
-  assert.equal(directTenantContract,directContactEmail+"|"+resellerUser.id+"|owner|active","Direct tenant must persist public contact email separately and activate the intended owner membership.");
+    assert.equal(directTenantContract,directContactEmail+"|"+resellerUser.id+"|owner|active","Direct tenant must persist public contact email separately and activate the intended owner membership.");
+
+  // Email-based direct onboarding resolves the account UUID inside the trusted RPC,
+  // while storing the public contact email independently.
+  const emailTenantId=await rpc("commercial_owner_create_direct_tenant_for_email",owner.token,{
+    p_display_name:"Email Resolver Fixture Tenant",p_owner_email:resellerUser.email,
+    p_contact_email:directContactEmail,p_contact_phone:"+201000000003"
+  });
+  assert.ok(emailTenantId,"Email-based direct tenant RPC did not return an ID.");
+  const emailTenantState=psql("select bt.contact_email || '|' || tm.user_id::text || '|' || tm.member_role || '|' || tm.membership_status from commercial.business_tenants bt join commercial.tenant_memberships tm on tm.tenant_id=bt.id where bt.id='"+emailTenantId+"'::uuid and tm.user_id='"+resellerUser.id+"'::uuid");
+  assert.equal(emailTenantState,directContactEmail+"|"+resellerUser.id+"|owner|active","Email resolver must keep public contact email separate and create the registered account's active owner membership.");
+  const emailTenantAudit=psql("select count(*)::text from commercial.audit_log where entity_table='business_tenants' and entity_id='"+emailTenantId+"'::uuid");
+  assert.equal(emailTenantAudit,"1","Email-based direct tenant creation must emit its tenant audit event.");
+
+  await rpcRejected("commercial_owner_create_direct_tenant_for_email",resellerUser.token,{
+    p_display_name:"Unauthorized Fixture Tenant",p_owner_email:resellerUser.email,
+    p_contact_email:directContactEmail,p_contact_phone:null
+  });
+  await rpcRejected("commercial_owner_create_direct_tenant_for_email",owner.token,{
+    p_display_name:"Unregistered Fixture Tenant",p_owner_email:`missing-${suffix}@company.test`,
+    p_contact_email:directContactEmail,p_contact_phone:null
+  });
+
+  // The legacy 3-argument signature remains callable and keeps its old fallback behavior.
+  const legacyEmailTenantId=await rpc("commercial_owner_create_direct_tenant_for_email",owner.token,{
+    p_display_name:"Legacy Email Resolver Fixture",p_owner_email:resellerUser.email,p_contact_phone:"+201000000004"
+  });
+  const legacyEmailState=psql("select contact_email from commercial.business_tenants where id='"+legacyEmailTenantId+"'::uuid");
+  assert.equal(legacyEmailState,resellerUser.email,"Legacy 3-argument RPC must preserve the old owner-email contact fallback.");
+  console.log("PASS email-based direct tenant onboarding: separate contact email, registered owner membership, audit event, non-owner and unregistered-email denial; legacy signature preserved.");
 
   const directLicenseId=await rpc("commercial_owner_issue_license",owner.token,{
     p_tenant_id:directTenantId,p_product_id:productId,p_plan_id:planId,p_purchased_price:100,
