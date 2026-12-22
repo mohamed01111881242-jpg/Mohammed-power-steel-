@@ -111,6 +111,9 @@ try {
   }
   assert.match(await page.locator("#ownerLiveStatus").textContent(), /بنجاح/);
 
+  // Open the companies workspace first; the wizard launcher is intentionally hidden on other pages.
+  await page.locator('#nav button[data-page="companies"]').click();
+  await page.waitForFunction(() => document.getElementById("page-companies")?.classList.contains("active"));
   // Exercise the seven-step company wizard and make its non-production blockers explicit.
   await page.locator("#cwAdd").click();
   const fillWizardField = async (key, value) => {
