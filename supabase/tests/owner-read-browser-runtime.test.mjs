@@ -166,10 +166,10 @@ try {
   const planOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="plan"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
   const dashboardCatalogPlans = await page.evaluate((id) => window.maarefOwnerCatalog?.products?.find(p => p.id === id)?.plans || null, catalogProductId);
   const inactivePlanRows = psql("select count(*) from commercial.product_plans where id='" + inactivePlanId + "'::uuid and is_active = false;");
-  console.log("DEBUG wizard product selection:", JSON.stringify(selectedProductState));
-  console.log("DEBUG inactive plan database rows:", inactivePlanRows);
-  console.log("DEBUG dashboard catalog plans:", JSON.stringify(dashboardCatalogPlans));
-  console.log("DEBUG wizard plan options:", JSON.stringify(planOptionDiagnostics));
+  assert.equal(inactivePlanRows, "1", "The inactive plan fixture must exist in the isolated database.");
+  assert.equal(dashboardCatalogPlans?.length, 2, "The owner dashboard RPC must return active and inactive plans for eligibility explanations.");
+  assert.ok(selectedProductState.productId === catalogProductId, "The wizard must retain the selected catalog product ID.");
+  assert.equal(planOptionDiagnostics.length, 3, "The plan selector must show the placeholder and both catalog plans.");
   const inactivePlanOption = planOptionDiagnostics.find(o => o.text.includes("Inactive Browser Plan"));
   assert.ok(inactivePlanOption?.disabled && inactivePlanOption.text.includes("الخطة غير نشطة"),
     "Inactive plans must be disabled with an explicit reason. Rendered plan options: " + JSON.stringify(planOptionDiagnostics));
