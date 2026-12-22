@@ -132,6 +132,27 @@ try {
       assert.equal(await page.locator('#modalFields [data-field="' + field + '"]').count(), 1,
         'Wrong form for "' + testCase.title + '": missing field "' + field + '"');
     }
+    if (testCase.title === "مراجعة حجز ملعب") {
+      assert.ok(await page.locator("#ownerActionWizardProgress .owner-action-chip").count() >= 2,
+        "Owner action forms must use the shared sequential stepper.");
+      let wizardGuard = 0;
+      while (!(await page.locator("#ownerActionWizardNext").isDisabled()) && wizardGuard++ < 8) {
+        await page.locator("#modalFields .field:not(.owner-action-field-hidden) [data-field]").evaluateAll((els) => {
+          for (const el of els) {
+            if (el.tagName === "SELECT") el.value = [...el.options].find(o => o.value)?.value || "";
+            else if (el.type === "number") el.value = "1";
+            else if (el.type === "date") el.value = "2026-12-23";
+            else if (el.type === "datetime-local") el.value = "2026-12-23T10:00";
+            else if (el.type === "time") el.value = "10:00";
+            else if (el.type === "email") el.value = "owner-flow@maaref.test";
+            else el.value = "قيمة اختبار";
+          }
+        });
+        await page.locator("#ownerActionWizardNext").click();
+      }
+      assert.ok(wizardGuard < 8, "Owner action wizard did not reach final review.");
+      assert.ok(await page.locator("#ownerActionWizardSummary article").count() > 0);
+    }
     console.log('PASS task-specific form: ' + testCase.title);
     await page.locator("#close").evaluate((el) => el.click());
     await page.waitForFunction(() => !document.getElementById("modal")?.classList.contains("open"));
