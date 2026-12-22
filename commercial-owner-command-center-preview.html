@@ -1040,7 +1040,7 @@ function cwRender(){
  cwEl('cwRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.name)+'</b>'+(x.sample?' <span class="pill warn">بيانات عرض</span>':'')+'</td><td>'+ (x.type==='direct'?'مباشرة':'عبر موزع')+'</td><td>'+esc(x.product||'—')+'</td><td>'+esc(x.region||'—')+'</td><td>'+esc(x.parent||'—')+'</td><td>'+esc(x.commission??0)+'%</td><td>'+esc(x.branches??0)+'</td><td>'+(x.status==='reviewed'?'<span class="pill">مكتمل التدقيق</span>':'<span class="pill warn">قيد المراجعة</span>')+'</td><td><button class="btn" data-cw-detail="'+esc(x.id)+'">ملف الشركة</button> <button class="btn alt" data-cw-review="'+esc(x.id)+'">'+(x.status==='reviewed'?'إعادة للمراجعة':'استكمال التدقيق')+'</button> <button class="btn warn" data-cw-delete="'+esc(x.id)+'">حذف</button></td></tr>').join('')||'<tr><td colspan="9" class="empty">لا توجد شركات مطابقة للفلاتر.</td></tr>';
  cwEl('cwResultCount').textContent='عرض '+rows.length+' من '+all.length+' سجل محلي.';
 }
-cwEl('cwAdd').addEventListener('click',openCompanyWizard);
+cwEl('cwAdd')?.addEventListener('click',openCompanyWizard);
 const directCompanyButton=document.querySelector('#page-companies [data-action="إضافة شركة مباشرة"][data-group="الشركات"]');
 directCompanyButton?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openCompanyWizard()});
 
