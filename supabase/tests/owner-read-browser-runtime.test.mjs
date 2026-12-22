@@ -137,6 +137,7 @@ try {
   }
 
   // Exercise the guided company onboarding journey and its activity-dependent feature selection.
+  await page.locator('#nav button[data-page="companies"]').evaluate((el) => el.click());
   await page.locator('[data-action="إضافة شركة مباشرة"][data-group="الشركات"]').click();
   await page.waitForFunction(() => document.getElementById("companyWizardModal")?.classList.contains("open"));
   assert.equal(await page.locator("#cwWizardProgress span").count(), 7, "Company setup must expose seven ordered steps.");
