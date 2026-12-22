@@ -30,6 +30,7 @@ function psql(sql) {
   return r.stdout.trim();
 }
 const suffix=randomUUID().slice(0,8), productId=randomUUID();
+const directContactEmail=`public-contact-${suffix}@company.test`;
 let owner,resellerUser;
 try {
   owner=await createUser("platform-owner",suffix);
@@ -43,9 +44,12 @@ try {
 
   const directTenantId=await rpc("commercial_owner_create_tenant",owner.token,{
     p_display_name:"Direct Fixture Tenant",p_source_type:"direct",p_tenant_owner_user_id:resellerUser.id,
-    p_reseller_id:null,p_contact_email:null,p_contact_phone:null,p_mapped_organization_id:null
+    p_reseller_id:null,p_contact_email:directContactEmail,p_contact_phone:'+201000000001',p_mapped_organization_id:null
   });
   assert.ok(directTenantId,"Owner direct-tenant RPC did not return an ID.");
+  const directTenantContract=psql("select bt.contact_email || '|' || tm.user_id::text || '|' || tm.member_role || '|' || tm.membership_status from commercial.business_tenants bt join commercial.tenant_memberships tm on tm.tenant_id=bt.id where bt.id='" + directTenantId + "'::uuid and tm.user_id='" + resellerUser.id + "'::uuid");
+  assert.equal(directTenantContract,directContactEmail+"|"+resellerUser.id+"|owner|active","Direct tenant must persist public contact email separately and activate the intended owner membership.");
+
   const directLicenseId=await rpc("commercial_owner_issue_license",owner.token,{
     p_tenant_id:directTenantId,p_product_id:productId,p_plan_id:planId,p_purchased_price:100,
     p_status:"active",p_starts_at:null,p_ends_at:null,p_grace_ends_at:null
@@ -74,7 +78,7 @@ try {
   assert.ok(grantId,"Owner grant-product RPC did not return an ID.");
   const resellerTenantId=await rpc("commercial_owner_create_tenant",owner.token,{
     p_display_name:"Reseller Fixture Tenant",p_source_type:"reseller",p_tenant_owner_user_id:resellerUser.id,
-    p_reseller_id:resellerId,p_contact_email:null,p_contact_phone:null,p_mapped_organization_id:null
+    p_reseller_id:resellerId,p_contact_email:`reseller-contact-${suffix}@company.test`,p_contact_phone:'+201000000002',p_mapped_organization_id:null
   });
   const resellerLicenseId=await rpc("commercial_owner_issue_license",owner.token,{
     p_tenant_id:resellerTenantId,p_product_id:productId,p_plan_id:planId,p_purchased_price:100,
