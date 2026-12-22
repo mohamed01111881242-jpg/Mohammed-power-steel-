@@ -677,7 +677,7 @@ function updateReview(){
  $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
  // Capture the navigation click at the nav container so child handlers cannot swallow it.
  // Any runtime exception is shown in the wizard instead of leaving the button silent.
- nav.addEventListener('click',(event)=>{
+ document.addEventListener('click',(event)=>{
   const target=event.target instanceof Element?event.target:null;
   const nextButton=target?.closest('#companyWizardNext');
   if(!nextButton)return;
