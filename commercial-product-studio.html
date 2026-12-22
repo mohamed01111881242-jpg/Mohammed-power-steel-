@@ -695,7 +695,7 @@ function updateReview(){
  $('wizCategory')?.addEventListener('change',refreshProduct);
  $('wizActivity')?.addEventListener('change',refreshProduct);
  root.addEventListener('input',()=>{if(current===stepKeys.length-1)updateReview();});
- root.addEventListener('change',()=>{if(current===6)updateReview();});
+ root.addEventListener('change',()=>{if(current===stepKeys.length-1)updateReview();});
  refreshProduct();
 }
 
