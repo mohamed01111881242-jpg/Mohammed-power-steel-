@@ -154,8 +154,8 @@ try {
       assert.ok(await page.locator("#ownerActionWizardSummary article").count() > 0);
     }
     console.log('PASS task-specific form: ' + testCase.title);
-    await page.locator("#close").evaluate((el) => el.click());
-    await page.waitForFunction(() => !document.getElementById("modal")?.classList.contains("open"));
+    await page.locator("#close").click();
+    await page.locator("#modal").waitFor({ state: "hidden" });
     assert.equal(await page.locator("#modal").evaluate((el) => el.classList.contains("open")), false, "Previous action modal must close before the next action is clicked.");
   }
 
