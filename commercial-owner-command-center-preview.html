@@ -1013,7 +1013,7 @@ $('allDrafts').addEventListener('click',e=>{const edit=e.target.closest('[data-e
 $('save').addEventListener('click',()=>save('draft'));$('review').addEventListener('click',()=>save('reviewed'));$('close').addEventListener('click',()=>$('modal').classList.remove('open'));$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open')});
 $('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='maaref-owner-drafts.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('تم تجهيز ملف المسودات')});$('clear').addEventListener('click',()=>{if(confirm('مسح كل المسودات المحلية من هذا المتصفح؟')){write([]);render();toast('تم مسح المسودات المحلية')}});
 const searchInput=$('globalSearch'),searchResults=$('globalSearchResults');
-const normalizeSearch=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\\u064B-\\u065F\\u0670]/g,'').replace(/ـ/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىي]/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\\p{L}\\p{N}\\s-]/gu,' ').replace(/\\s+/g,' ').trim();
+const normalizeSearch=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\\u064B-\\u065F\\u0670]/g,'').replace(/ـ/g,'').replace(/[أإآٱ]/g,'ا').replace(/[ىي]/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\\p{L}\\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim();
 const searchIndex=Array.from(document.querySelectorAll('.page')).map(p=>{const title=p.querySelector('.banner h1,.head h2,h1,h2')?.textContent?.trim()||p.id.replace(/^page-/,'');const actions=Array.from(p.querySelectorAll('[data-action]')).map(x=>x.dataset.action);const text=normalizeSearch([p.id.replace(/^page-/,'').replace(/-/g,' '),title,p.innerText,actions.join(' ')].join(' '));return {id:p.id.replace(/^page-/,''),title,text,actions:actions.slice(0,4)}});
 let searchActive=-1,searchMatches=[];
 function closeSearch(){searchResults.hidden=true;searchInput.setAttribute('aria-expanded','false');searchActive=-1}
@@ -1091,17 +1091,17 @@ function cwWizardCollect(){document.querySelectorAll('#cwWizardBody [data-cw-fie
 function cwWizardValidate(){
  const step=cwWizard.step,required=cwWizardSteps[step].fields.filter(f=>f[3]===true||f[2]==='select');
  for(const f of required){const value=String(cwWizard.data[f[0]]||'').trim();if(!value){const el=document.querySelector('#cwWizardBody [data-cw-field="'+f[0]+'"]');el?.focus();$('cwWizardMessage').textContent='أكمل الحقول الإلزامية قبل الانتقال.';return false}}
- const emailPattern=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+ const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  if(step===0){
   if(cwWizard.data.type==='شركة تابعة لموزع'&&!cwWizard.data.parent){$('cwWizardMessage').textContent='حدد اسم الموزع المسؤول عن الشركة التابعة.';return false}
   if(!emailPattern.test(String(cwWizard.data.ownerAccountEmail||'').trim())){document.querySelector('#cwWizardBody [data-cw-field="ownerAccountEmail"]')?.focus();$('cwWizardMessage').textContent='أدخل بريد حساب المالك المسجل في معارف بصيغة صحيحة.';return false}
   const contactEmail=String(cwWizard.data.contactEmail||'').trim();
   if(contactEmail&&!emailPattern.test(contactEmail)){document.querySelector('#cwWizardBody [data-cw-field="contactEmail"]')?.focus();$('cwWizardMessage').textContent='بريد التواصل العام غير صحيح؛ صححه أو اتركه فارغًا.';return false}
-  const phone=String(cwWizard.data.phone||'').replace(/[\\s()+.-]/g,'');
-  if(phone.length<7||!/^\\d+$/.test(phone)){document.querySelector('#cwWizardBody [data-cw-field="phone"]')?.focus();$('cwWizardMessage').textContent='أدخل رقم هاتف صحيحًا من 7 أرقام على الأقل.';return false}
+  const phone=String(cwWizard.data.phone||'').replace(/[\s()+.-]/g,'');
+  if(phone.length<7||!/^\d+$/.test(phone)){document.querySelector('#cwWizardBody [data-cw-field="phone"]')?.focus();$('cwWizardMessage').textContent='أدخل رقم هاتف صحيحًا من 7 أرقام على الأقل.';return false}
  }
  if(step===1&&!cwWizard.data.activity){$('cwWizardMessage').textContent='اختر النشاط الأساسي للشركة.';return false}
- if(step===2&&cwWizard.data.mapLink&&!/^https?:\\/\\//i.test(cwWizard.data.mapLink)){document.querySelector('#cwWizardBody [data-cw-field="mapLink"]')?.focus();$('cwWizardMessage').textContent='رابط الخريطة يجب أن يبدأ بـ https:// أو http://.';return false}
+ if(step===2&&cwWizard.data.mapLink&&!/^https?:\/\//i.test(cwWizard.data.mapLink)){document.querySelector('#cwWizardBody [data-cw-field="mapLink"]')?.focus();$('cwWizardMessage').textContent='رابط الخريطة يجب أن يبدأ بـ https:// أو http://.';return false}
  if(step===5){
   for(const key of ['branchesLimit','usersLimit']){const n=Number(cwWizard.data[key]);if(!Number.isSafeInteger(n)||n<1){document.querySelector('#cwWizardBody [data-cw-field="'+key+'"]')?.focus();$('cwWizardMessage').textContent='عدد الفروع والمستخدمين يجب أن يكون رقمًا صحيحًا موجبًا.';return false}}
  }
