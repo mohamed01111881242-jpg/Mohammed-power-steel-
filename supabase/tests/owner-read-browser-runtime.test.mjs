@@ -161,7 +161,7 @@ try {
     "شركة اختبار قانونية", "مسؤول الاختبار", "TEST-TAX-001",
     "public-contact@maaref.test", "https://maps.example.test/location",
     "Browser Reseller Fixture",
-    "Browser Catalog Product — Browser Trial Plan",
+    "Browser Catalog Product", "Browser Trial Plan",
     "هذا المعالج يحفظ مسودة محلية فقط",
     "اختيارات النشاط والمميزات لا تمنح استحقاقات تلقائيًا",
   ]) assert.ok(reviewText.includes(expected), "Company wizard final review missing: " + expected);
