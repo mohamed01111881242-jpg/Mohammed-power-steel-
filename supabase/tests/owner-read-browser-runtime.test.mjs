@@ -165,7 +165,7 @@ try {
   const planOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="plan"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
   const inactivePlanOption = planOptionDiagnostics.find(o => o.text.includes("Inactive Browser Plan"));
   assert.ok(inactivePlanOption?.disabled && inactivePlanOption.text.includes("الخطة غير نشطة"),
-    "Inactive plans must be disabled with an explicit reason.");
+    "Inactive plans must be disabled with an explicit reason. Rendered plan options: " + JSON.stringify(planOptionDiagnostics));
   await fillWizardField("plan", "Browser Trial Plan (0 EGP)");
   await fillWizardField("period", "شهر");
   await fillWizardField("branchesLimit", "2");
