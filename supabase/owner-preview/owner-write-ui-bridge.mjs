@@ -123,7 +123,7 @@ export function connectOwnerWriteUi({supabase,supabaseUrl,isIsolatedTestRuntime=
     const scope=read(panel,"ownerWritePolicyScope"),scopeId=requireUuid(read(panel,"ownerWriteTenantId"),"معرّف النطاق");
     const capability=read(panel,"ownerWritePolicyCapability"),allowed=read(panel,"ownerWritePolicyAllowed")==="true";
     const allowedCapabilities=scope==="tenant"
-      ? new Set(["tenant.view_dashboard","tenant.manage_profile","tenant.manage_members","tenant.manage_branches","tenant.manage_catalog","tenant.manage_orders","tenant.view_finance","tenant.view_reports","tenant.manage_integrations"])
+      ? new Set(["tenant.view_dashboard","tenant.manage_profile","tenant.manage_members","tenant.manage_branches","tenant.manage_catalog","tenant.manage_orders","tenant.view_finance","tenant.view_reports","tenant.manage_integrations","tenant.manage_restaurants","tenant.manage_delivery"])
       : new Set(["reseller.view_companies","reseller.view_grants","reseller.create_companies","reseller.view_finance","reseller.report_collections","reseller.manage_customer_pricing"]);
     if(!allowedCapabilities.has(capability)) throw new Error("اختر مفتاح صلاحية معتمدًا لهذا النطاق.");
     return supabase.rpc("commercial_owner_set_access_policy",{p_scope_type:scope,p_scope_id:scopeId,p_capability_key:capability,p_is_allowed:allowed});
