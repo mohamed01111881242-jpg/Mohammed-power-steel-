@@ -320,15 +320,18 @@ try {
   // Company onboarding, status changes and policy changes are exercised through the actual dashboard.
   await page.locator("#ownerWriteTenantName").fill("Browser Tenant " + suffix);
   await page.locator("#ownerWriteTenantEmail").fill(owner.email);
+  await page.locator("#ownerWriteTenantContactEmail").fill("public-contact-" + suffix + "@maaref.test");
   await page.locator("#ownerWriteTenantButton").click();
   await page.waitForFunction(() => document.getElementById("ownerIsolatedWriteWorkbench")?.dataset.lastMutation !== "pending");
   const tenantMutation = await page.locator("#ownerIsolatedWriteWorkbench").getAttribute("data-last-mutation");
   const tenantStatus = await page.locator("#ownerWriteStatus").textContent();
   assert.equal(tenantMutation, "success", "Direct tenant onboarding RPC failed in browser: " + tenantStatus);
   console.log("INFO direct tenant onboarding UI: " + tenantStatus);
-  const tenantId = psql("select id::text from commercial.business_tenants where lower(contact_email) = lower('" + owner.email + "') order by created_at desc limit 1;");
+  const tenantId = psql("select id::text from commercial.business_tenants where display_name = 'Browser Tenant " + suffix + "' and lower(contact_email) = lower('public-contact-" + suffix + "@maaref.test') order by created_at desc limit 1;");
   assert.match(tenantId, /^[0-9a-f-]{36}$/i, "Direct tenant onboarding did not persist.");
   assert.equal(psql("select count(*) from commercial.tenant_memberships where tenant_id = '" + tenantId + "'::uuid and user_id = '" + owner.id + "'::uuid and member_role = 'owner' and membership_status = 'active' and activated_at is not null;"), "1", "Direct tenant onboarding must activate exactly the registered owner membership.");
+  assert.equal(psql("select contact_email from commercial.business_tenants where id = '" + tenantId + "'::uuid;"), "public-contact-" + suffix + "@maaref.test", "Public contact email must not be replaced with the owner's account email.");
+  console.log("PASS isolated owner browser company creation keeps owner account email and public contact email separate.");
   await page.locator("#ownerWriteTenantId").fill(tenantId);
   await page.locator("#ownerWriteTenantStatus").selectOption("active");
   await page.locator("#ownerWriteTenantStatusButton").click();
