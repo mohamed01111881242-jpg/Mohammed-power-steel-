@@ -79,6 +79,106 @@ try {
   const brandingAudit=psql("select count(*)::text from commercial.audit_log where action='tenant_branding_updated' and entity_table='business_tenants' and entity_id='"+directTenantId+"'::uuid");
   assert.equal(brandingAudit,"1","Tenant branding update must emit its audit event.");
 
+  // Exercise licensed restaurant and delivery operating units against the real local RPC.
+  const restaurantProductId=psql("select id::text from commercial.products where code='maaref_core'");
+  assert.ok(restaurantProductId,"Seeded maaref_core catalog product is required.");
+  await rpc("commercial_owner_set_product_lifecycle",owner.token,{p_product_id:restaurantProductId,p_lifecycle_status:"available"});
+
+  const zeroRestaurantPlan=await rpc("commercial_owner_create_product_plan",owner.token,{
+    p_product_id:restaurantProductId,p_code:`zero_restaurants_${suffix}`,p_name:"Zero Restaurant Fixture",
+    p_currency:"EGP",p_price:0,p_billing_period:"monthly",p_is_active:true
+  });
+  await rpc("commercial_owner_set_plan_entitlement",owner.token,{
+    p_plan_id:zeroRestaurantPlan,p_entitlement_key:"restaurants.max",p_entitlement_value:0
+  });
+  const noRestaurantLicense=await rpc("commercial_owner_issue_license",owner.token,{
+    p_tenant_id:directTenantId,p_product_id:restaurantProductId,p_plan_id:zeroRestaurantPlan,
+    p_purchased_price:0,p_status:"active",p_starts_at:null,p_ends_at:null,p_grace_ends_at:null
+  });
+  const noRestaurantAttempt=await api("/rest/v1/rpc/commercial_tenant_create_operating_unit",{
+    method:"POST",bearer:resellerUser.token,body:{
+      p_tenant_id:directTenantId,p_unit_type:"restaurant",p_name:"Must Be Denied",
+      p_description:null,p_city:"القاهرة",p_phone:null,p_whatsapp_phone:null
+    }
+  });
+  assert.equal(noRestaurantAttempt.status,403,"A license with restaurants.max=0 must not create a restaurant.");
+  const deniedRestaurantBody=await noRestaurantAttempt.json().catch(()=>({}));
+  assert.equal(deniedRestaurantBody.code,"42501","Missing restaurant entitlement must be denied by the operating-unit RPC.");
+  assert.equal(psql("select count(*)::text from commercial.tenant_organization_links where tenant_id='"+directTenantId+"'::uuid and unit_type='restaurant'"),"0",
+    "Denied restaurant creation must not leave an organization link.");
+
+  const restaurantPlan=await rpc("commercial_owner_create_product_plan",owner.token,{
+    p_product_id:restaurantProductId,p_code:`restaurants_${suffix}`,p_name:"Restaurant Fixture Plan",
+    p_currency:"EGP",p_price:100,p_billing_period:"monthly",p_is_active:true
+  });
+  await rpc("commercial_owner_set_plan_entitlement",owner.token,{
+    p_plan_id:restaurantPlan,p_entitlement_key:"restaurants.max",p_entitlement_value:2
+  });
+  const restaurantLicense=await rpc("commercial_owner_issue_license",owner.token,{
+    p_tenant_id:directTenantId,p_product_id:restaurantProductId,p_plan_id:restaurantPlan,
+    p_purchased_price:100,p_status:"active",p_starts_at:null,p_ends_at:null,p_grace_ends_at:null
+  });
+  await rpc("commercial_owner_set_access_policy",owner.token,{
+    p_scope_type:"tenant",p_scope_id:directTenantId,p_capability_key:"tenant.manage_restaurants",p_is_allowed:true
+  });
+  const restaurantOne=await rpc("commercial_tenant_create_operating_unit",resellerUser.token,{
+    p_tenant_id:directTenantId,p_unit_type:"restaurant",p_name:"Restaurant Fixture One",
+    p_description:"synthetic test",p_city:"القاهرة",p_phone:"+201000000003",p_whatsapp_phone:null
+  });
+  const restaurantTwo=await rpc("commercial_tenant_create_operating_unit",resellerUser.token,{
+    p_tenant_id:directTenantId,p_unit_type:"restaurant",p_name:"Restaurant Fixture Two",
+    p_description:null,p_city:"الجيزة",p_phone:null,p_whatsapp_phone:null
+  });
+  assert.ok(restaurantOne && restaurantTwo && restaurantOne!==restaurantTwo,"Licensed restaurant units must be created with distinct organization IDs.");
+  const overRestaurantLimit=await api("/rest/v1/rpc/commercial_tenant_create_operating_unit",{
+    method:"POST",bearer:resellerUser.token,body:{
+      p_tenant_id:directTenantId,p_unit_type:"restaurant",p_name:"Restaurant Fixture Three",
+      p_description:null,p_city:null,p_phone:null,p_whatsapp_phone:null
+    }
+  });
+  assert.equal(overRestaurantLimit.status,400,"The third restaurant must exceed restaurants.max=2.");
+  const limitBody=await overRestaurantLimit.json().catch(()=>({}));
+  assert.equal(limitBody.code,"22023","Restaurant quota overflow must return a validation error.");
+  const nonMemberUnit=await api("/rest/v1/rpc/commercial_tenant_create_operating_unit",{
+    method:"POST",bearer:owner.token,body:{
+      p_tenant_id:directTenantId,p_unit_type:"restaurant",p_name:"Unauthorized Restaurant",
+      p_description:null,p_city:null,p_phone:null,p_whatsapp_phone:null
+    }
+  });
+  assert.equal(nonMemberUnit.status,403,"Platform owner without tenant membership must not create tenant operating units.");
+
+  const deliveryProductId=psql("select id::text from commercial.products where code='private_delivery_ops'");
+  assert.ok(deliveryProductId,"Seeded private_delivery_ops catalog product is required.");
+  await rpc("commercial_owner_set_product_lifecycle",owner.token,{p_product_id:deliveryProductId,p_lifecycle_status:"pilot"});
+  const deliveryPlan=await rpc("commercial_owner_create_product_plan",owner.token,{
+    p_product_id:deliveryProductId,p_code:`delivery_${suffix}`,p_name:"Delivery Fixture Plan",
+    p_currency:"EGP",p_price:100,p_billing_period:"monthly",p_is_active:true
+  });
+  await rpc("commercial_owner_set_plan_entitlement",owner.token,{
+    p_plan_id:deliveryPlan,p_entitlement_key:"delivery_companies.max",p_entitlement_value:1
+  });
+  const deliveryLicense=await rpc("commercial_owner_issue_license",owner.token,{
+    p_tenant_id:directTenantId,p_product_id:deliveryProductId,p_plan_id:deliveryPlan,
+    p_purchased_price:100,p_status:"active",p_starts_at:null,p_ends_at:null,p_grace_ends_at:null
+  });
+  await rpc("commercial_owner_set_access_policy",owner.token,{
+    p_scope_type:"tenant",p_scope_id:directTenantId,p_capability_key:"tenant.manage_delivery",p_is_allowed:true
+  });
+  const deliveryUnit=await rpc("commercial_tenant_create_operating_unit",resellerUser.token,{
+    p_tenant_id:directTenantId,p_unit_type:"delivery_company",p_name:"Delivery Fixture Company",
+    p_description:"synthetic test",p_city:"القاهرة",p_phone:null,p_whatsapp_phone:null
+  });
+  assert.ok(deliveryUnit,"Licensed delivery company operating unit must be created.");
+  const unitState=psql("select count(*)::text || ':' || count(*) filter(where unit_type='restaurant')::text || ':' || count(*) filter(where unit_type='delivery_company')::text from commercial.tenant_organization_links where tenant_id='"+directTenantId+"'::uuid and status='active'");
+  assert.equal(unitState,"3:2:1","Tenant should have exactly two licensed restaurants and one licensed delivery company.");
+  const unitAudit=psql("select count(*)::text from commercial.audit_log where action='tenant_operating_unit_created' and entity_table='tenant_organization_links' and entity_id in ('"+restaurantOne+"'::uuid,'"+restaurantTwo+"'::uuid,'"+deliveryUnit+"'::uuid)");
+  assert.equal(unitAudit,"3","Each successful operating-unit creation must emit an audit event.");
+  const entitlementCopies=psql("select count(*)::text from commercial.license_entitlements where (license_id='"+restaurantLicense+"'::uuid and entitlement_key='restaurants.max' and entitlement_value='2'::jsonb) or (license_id='"+deliveryLicense+"'::uuid and entitlement_key='delivery_companies.max' and entitlement_value='1'::jsonb)");
+  assert.equal(entitlementCopies,"2","Issued licenses must snapshot the plan's operating-unit entitlements.");
+  console.log("PASS operating-unit authorization: zero entitlement denied without creating rows; tenant membership and delegated capability required.");
+  console.log("PASS licensed restaurant creation, two-unit quota, over-limit rejection and audit trail.");
+  console.log("PASS licensed delivery-company creation and license entitlement snapshot.");
+
   const resellerId=await rpc("commercial_owner_create_reseller",owner.token,{
     p_owner_user_id:resellerUser.id,p_legal_name:"Isolated Success Flow Reseller",p_collection_mode:"reseller",
     p_contract_starts_at:null,p_contract_ends_at:null
