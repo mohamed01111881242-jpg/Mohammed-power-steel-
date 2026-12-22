@@ -112,11 +112,13 @@ begin
   if p_unit_type='restaurant' then
     v_capability:='tenant.manage_restaurants';
     v_entitlement:='restaurants.max';
-    v_account_type:='restaurant';
+    -- public.organizations.account_type has a constrained legacy vocabulary; the commercial link retains the precise restaurant unit_type.
+    v_account_type:='company';
   else
     v_capability:='tenant.manage_delivery';
     v_entitlement:='delivery_companies.max';
-    v_account_type:='delivery_company';
+    -- Keep the organization account type valid; delivery_company is recorded in commercial.tenant_organization_links.unit_type.
+    v_account_type:='company';
   end if;
   if not private.commercial_scope_access_allowed('tenant',p_tenant_id,v_capability) then
     raise exception 'platform owner has not enabled this operating unit type' using errcode='42501';
