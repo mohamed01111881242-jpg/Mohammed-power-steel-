@@ -111,7 +111,9 @@ try {
   }
   assert.match(await page.locator("#ownerLiveStatus").textContent(), /بنجاح/);
 
-  // Open the companies workspace first; the wizard launcher is intentionally hidden on other pages.
+  // Open the companies navigation group before selecting its hidden child page.
+  const companiesGroup = page.locator('#nav details.nav-group').filter({ hasText: '2 · إدارة الشركات والفروع' });
+  if (!(await companiesGroup.evaluate((el) => el.open))) await companiesGroup.locator('summary').click();
   await page.locator('#nav button[data-page="companies"]').click();
   await page.waitForFunction(() => document.getElementById("page-companies")?.classList.contains("active"));
   // Exercise the seven-step company wizard and make its non-production blockers explicit.
