@@ -35,3 +35,31 @@ begin
   raise exception 'public execution grants are incorrect';
  end if;
 end $$;
+
+
+-- Commercial restaurant units use account_type='company' and are typed by their
+-- tenant-scoped operating-unit link. Public menu publication must not depend on
+-- the legacy public-directory listing flag.
+do $$
+declare
+ v_def text;
+begin
+ select pg_get_functiondef('public.commercial_tenant_create_branch(uuid,uuid,text,text,text)'::regprocedure) into v_def;
+ if v_def not like '%account_type in (''company'', ''restaurant'')%' then
+  raise exception 'branch creation must accept a linked commercial restaurant unit stored as company';
+ end if;
+
+ select pg_get_functiondef('public.commercial_tenant_set_publication(uuid,boolean)'::regprocedure) into v_def;
+ if v_def not like '%account_type in (''company'', ''restaurant'')%'
+  or v_def like '%is_listed%' then
+  raise exception 'publication must recognize commercial restaurant units without requiring public directory listing';
+ end if;
+
+ select pg_get_functiondef('public.commercial_public_tenant_storefront(text,text)'::regprocedure) into v_def;
+ if v_def not like '%account_type in (''company'', ''restaurant'')%'
+  or v_def like '%is_listed%'
+  or v_def not like '%unit_type = ''restaurant''%'
+  or v_def not like '%branch_status = ''active''%' then
+  raise exception 'public storefront must expose only active tenant-linked restaurant units and active branches after publication';
+ end if;
+end $$;
