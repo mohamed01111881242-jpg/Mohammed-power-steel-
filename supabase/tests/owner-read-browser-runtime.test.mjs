@@ -115,6 +115,16 @@ try {
   ];
   for (const testCase of formCases) {
     const action = page.locator('[data-action="' + testCase.title + '"][data-group="' + testCase.group + '"]').first();
+    const pageId = await action.evaluate((el) => el.closest(".page")?.id);
+    assert.ok(pageId, 'Action is not inside a page: ' + testCase.title);
+    await page.evaluate((id) => {
+      const pageKey = id.replace(/^page-/, "");
+      assertPageNavigation(pageKey);
+      function assertPageNavigation(key) {
+        if (typeof window.go !== "function") throw new Error("Owner page navigation function is unavailable");
+        window.go(key);
+      }
+    }, pageId);
     await action.scrollIntoViewIfNeeded();
     await action.click();
     await page.waitForFunction(() => document.getElementById("modal")?.classList.contains("open"));
