@@ -157,6 +157,8 @@ try {
   await fillWizardField("collection", "تحصيل مركزي بواسطة معارف");
   await page.locator("#cwWizardNext").click();
   const reviewText = await page.locator("#cwWizardBody").innerText();
+  const persistedWizard = await page.evaluate(() => JSON.parse(localStorage.getItem("maaref-company-setup-wizard-v1") || "{}"));
+  assert.equal(persistedWizard.data?.taxId, undefined, "Tax identifiers must not be persisted in browser local storage.");
   for (const expected of [
     "شركة اختبار قانونية", "مسؤول الاختبار", "TEST-TAX-001",
     "public-contact@maaref.test", "https://maps.example.test/location",
