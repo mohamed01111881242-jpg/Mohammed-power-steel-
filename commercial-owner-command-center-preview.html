@@ -1053,7 +1053,7 @@ const cwWizardSteps=[
  {title:'الموقع ونطاق الخدمة',help:'حدد المقر الرئيسي ومناطق التغطية. يمكن إضافة فروع ومواقع أخرى بعد تأسيس ملف الشركة.',fields:[['country','الدولة','text',true],['governorate','المحافظة','text',true],['city','المدينة أو المركز','text',true],['district','الحي أو المنطقة','text',true],['address','العنوان التفصيلي','textarea',true],['coverage','مناطق ونطاق التغطية','textarea',true],['mapLink','رابط الموقع على الخريطة','url',false]]},
  {title:'هوية الشركة والألوان',help:'خصص شكل واجهة الشركة. يمكن استكمال الشعار والدومين لاحقًا.',fields:[['brandName','الاسم الظاهر للعملاء','text',false],['logoUrl','رابط الشعار','url',false],['primaryColor','اللون الأساسي','color',true],['secondaryColor','اللون الثانوي','color',true],['theme','نمط الواجهة','select',['فاتح','داكن','حسب جهاز المستخدم']],['domain','النطاق المخصص','text',false]]},
  {title:'الأنظمة والمميزات والإضافات',help:'اختَر الوظائف التي تحتاجها الشركة. القائمة تتغير بحسب النشاط المحدد.',fields:[]},
- {title:'الباقة والاشتراك',help:'حدد الباقة والمدة وحدود الاستخدام وطريقة التحصيل؛ لا يتم تنفيذ دفع في هذه المعاينة.',fields:[['plan','المنتج والخطة المعتمدة (اختيار اختياري للمسودة)','select',[]],['period','مدة الاشتراك','select',['شهر','3 أشهر','6 أشهر','سنة']],['startDate','تاريخ بداية الاشتراك','date',false],['branchesLimit','عدد الفروع المسموح','number',true],['usersLimit','عدد المستخدمين المسموح','number',true],['collection','طريقة التحصيل','select',['تحصيل مركزي بواسطة معارف','تحصيل بواسطة الموزع','اتفاق مباشر مع الشركة']],['billingNotes','ملاحظات التسعير والتحصيل','textarea',false]]},
+ {title:'الباقة والاشتراك',help:'حدد الباقة والمدة وحدود الاستخدام وطريقة التحصيل؛ لا يتم تنفيذ دفع في هذه المعاينة.',fields:[['product','المنتج من كتالوج معارف (اختياري للمسودة)','select',[]],['plan','الخطة المرتبطة بالمنتج (اختياري للمسودة)','select',[]],['period','مدة الاشتراك','select',['شهر','3 أشهر','6 أشهر','سنة']],['startDate','تاريخ بداية الاشتراك','date',false],['branchesLimit','عدد الفروع المسموح','number',true],['usersLimit','عدد المستخدمين المسموح','number',true],['collection','طريقة التحصيل','select',['تحصيل مركزي بواسطة معارف','تحصيل بواسطة الموزع','اتفاق مباشر مع الشركة']],['billingNotes','ملاحظات التسعير والتحصيل','textarea',false]]},
  {title:'مراجعة وإتمام الإعداد',help:'راجع البيانات والمميزات قبل حفظ ملف الشركة.',fields:[]}
 ];
 let cwWizard={step:0,data:{country:'مصر',primaryColor:'#16724e',secondaryColor:'#d5a84d',theme:'فاتح',plan:'تجريبية مجانية أول شهر',period:'شهر',branchesLimit:'1',usersLimit:'5',type:'شركة مباشرة'}};
@@ -1076,37 +1076,69 @@ function cwWizardPersist(){return window.maarefSafeSetItem(CW_WIZARD_KEY,JSON.st
 function cwWizardEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function cwWizardSelected(){const a=cwWizard.data.activity||'';return [...new Set([a,...(cwWizard.data.activities||[])].filter(Boolean))]}
 function cwWizardModules(){const acts=cwWizardSelected();const modules=[...new Set(acts.flatMap(a=>cwWizardActivities[a]||[]))];return [...modules,'لوحة تقارير ومؤشرات','إدارة المستخدمين والصلاحيات','إشعارات داخل النظام','دعم فني وتذاكر','تقييمات وملاحظات العملاء','تعدد الفروع','تخصيص الهوية والدومين'].filter((v,i,a)=>a.indexOf(v)===i)}
+function cwCatalogDateReason(value,label,now=Date.now()){
+ if(!value)return '';
+ const time=Date.parse(value);
+ if(!Number.isFinite(time))return label+' غير صالح أو غير معروف';
+ if(label.includes('البداية')&&time>now)return label+' لم يبدأ بعد';
+ if(label.includes('النهاية')&&time<=now)return label+' انتهى';
+ return '';
+}
+function cwWizardResellerReasons(r){
+ const reasons=[];
+ if(r.status!=='active')reasons.push('حالة الموزع ليست نشطة');
+ const start=cwCatalogDateReason(r.contract_starts_at,'بداية العقد');
+ const end=cwCatalogDateReason(r.contract_ends_at,'نهاية العقد');
+ if(start)reasons.push(start);if(end)reasons.push(end);
+ return reasons;
+}
+function cwWizardProductReasons(p,reseller){
+ const reasons=[];
+ if(!['pilot','available'].includes(p.lifecycle_status))reasons.push('المنتج '+(p.lifecycle_status||'بلا حالة')+' وليس تجريبيًا أو متاحًا');
+ if(cwWizard.data.type==='شركة تابعة لموزع'){
+  if(!reseller)reasons.push('اختر موزعًا مؤهلًا أولًا');
+  else{
+   const grant=(reseller.grants||[]).find(g=>g.product_id===p.id);
+   if(!grant)reasons.push('لا توجد منحة لهذا المنتج لدى الموزع');
+   else{
+    if(grant.revoked_at)reasons.push('منحة المنتج ملغاة');
+    const from=cwCatalogDateReason(grant.valid_from,'بداية المنحة');
+    const until=cwCatalogDateReason(grant.valid_until,'نهاية المنحة');
+    if(from)reasons.push(from);if(until)reasons.push(until);
+    if(Number(grant.max_business_tenants||0)<=Number(reseller.tenant_count||0))reasons.push('تم استنفاد حد الشركات المسموح للموزع');
+    if(grant.product_status&&!['pilot','available'].includes(grant.product_status))reasons.push('حالة المنتج في المنحة غير مؤهلة: '+grant.product_status);
+   }
+   const resellerReasons=cwWizardResellerReasons(reseller);
+   if(resellerReasons.length)reasons.push(...resellerReasons);
+  }
+ }
+ return [...new Set(reasons)];
+}
 function cwWizardField(field){
  const [key,label,type,extra,required]=field;const value=cwWizard.data[key]??'';
  const isRequired=(type==='select'&&key!=='parent'&&key!=='plan')||extra===true||required===true;
  const req=isRequired?'required':'';
  const placeholder=typeof extra==='string'?extra:'';
  if(type==='select'&&key==='parent'){
-  const now=Date.now();const resellers=(window.maarefOwnerCatalog?.resellers||[]).filter(x=>x.status==='active'&&(!x.contract_starts_at||Date.parse(x.contract_starts_at)<=now)&&(!x.contract_ends_at||Date.parse(x.contract_ends_at)>now));
-  const options=resellers.map(x=>'<option value="'+cwWizardEsc(x.id)+'" '+(value===x.id?'selected':'')+'>'+cwWizardEsc(x.legal_name)+'</option>').join('');
-  return '<label class="field">'+label+'<select data-cw-field="parent"><option value="">— اختر موزعًا نشطًا —</option>'+options+'</select><small class="muted">'+(resellers.length?'الاختيار من سجل الموزعين النشطين فقط.':'لا توجد بيانات موزعين نشطين محمّلة من سجل المالك.')+'</small></label>';
- }
- if(type==='select'&&key==='plan'){
-  const catalog=window.maarefOwnerCatalog||{};
-  const products=(catalog.products||[]).filter(p=>['pilot','available'].includes(p.lifecycle_status));
-  const resellers=(catalog.resellers||[]);
-  const now=Date.now();const reseller=resellers.find(x=>x.id===cwWizard.data.parent&&x.status==='active'&&(!x.contract_starts_at||Date.parse(x.contract_starts_at)<=now)&&(!x.contract_ends_at||Date.parse(x.contract_ends_at)>now));
-  const plans=products.flatMap(p=>(p.plans||[]).filter(pl=>pl.is_active).filter(pl=>{
-   if(cwWizard.data.type!=='شركة تابعة لموزع')return true;
-   const grant=(reseller?.grants||[]).find(g=>g.product_id===p.id&&!g.revoked_at&&g.product_status!=='retired');
-   if(!grant)return false;
-   const now=Date.now(),from=Date.parse(grant.valid_from||0),until=grant.valid_until?Date.parse(grant.valid_until):Infinity;
-   return (!Number.isFinite(from)||from<=now)&&until>now&&Number(grant.max_business_tenants||0)>Number(reseller?.tenant_count||0);
-  }).map(pl=>({product:p,plan:pl})));
-  const options=plans.map(x=>{
-   const keyValue=x.product.id+'|'+x.plan.id;
-   const labelText=x.product.name+' — '+x.plan.name+' ('+x.plan.price+' '+x.plan.currency+')';
-   return '<option value="'+cwWizardEsc(keyValue)+'" '+(value===keyValue?'selected':'')+'>'+cwWizardEsc(labelText)+'</option>';
-  }).join('');
-  const empty=plans.length?'— بدون اختيار؛ المسودة لا تصدر ترخيصًا —':(catalog.products?'لا توجد خطط نشطة لمنتجات تجريبية أو متاحة'+(cwWizard.data.type==='شركة تابعة لموزع'?' وممنوحة للموزع':''):'حمّل بيانات المالك أولًا');
-  return '<label class="field">'+label+'<select data-cw-field="plan"><option value="">'+empty+'</option>'+options+'</select><small class="muted">المصدر: كتالوج المالك للقراءة فقط. لا يتم إصدار ترخيص من هذه الخطوة.</small></label>';
- }
- if(type==='select')return '<label class="field">'+label+(req?' *':'')+'<select data-cw-field="'+key+'" '+req+'><option value="">— اختر —</option>'+extra.map(v=>'<option '+(value===v?'selected':'')+'>'+cwWizardEsc(v)+'</option>').join('')+'</select></label>';if(type==='textarea')return '<label class="field full">'+label+(req?' *':'')+'<textarea data-cw-field="'+key+'" '+req+'>'+cwWizardEsc(value)+'</textarea></label>';if(type==='color')return '<label class="field">'+label+'<span class="cw-color-row"><input type="color" data-cw-field="'+key+'" value="'+cwWizardEsc(value||'#16724e')+'"><small>'+cwWizardEsc(value||'#16724e')+'</small></span></label>';return '<label class="field">'+label+(req?' *':'')+'<input type="'+type+'" data-cw-field="'+key+'" value="'+cwWizardEsc(value)+'" placeholder="'+cwWizardEsc(placeholder)+'" '+req+'></label>'}
+   const catalog=window.maarefOwnerCatalog||{},resellers=catalog.resellers||[];
+   const options=resellers.map(x=>{const reasons=cwWizardResellerReasons(x),ok=!reasons.length;const title=(x.legal_name||'موزع بدون اسم')+(ok?'':' — غير مؤهل: '+reasons.join('؛ '));return '<option value="'+cwWizardEsc(x.id)+'" '+(value===x.id?'selected':'')+' '+(ok?'':'disabled')+'>'+cwWizardEsc(title)+'</option>'}).join('');
+   const details=resellers.map(x=>{const reasons=cwWizardResellerReasons(x);return reasons.length?'<li>'+cwWizardEsc((x.legal_name||'موزع')+': '+reasons.join('؛ '))+'</li>':''}).filter(Boolean).join('');
+   return '<label class="field">'+label+'<select data-cw-field="parent"><option value="">— اختر موزعًا مؤهلًا —</option>'+options+'</select><small class="muted">'+(catalog.resellers?'المصدر: سجل الموزعين والعقود. الخيارات غير المؤهلة معطلة ويظهر سببها.':'بيانات الموزعين لم تُحمّل؛ سجّل الدخول بحساب المالك.')+'</small>'+(details?'<small class="muted"><b>أسباب عدم الأهلية:</b><ul>'+details+'</ul></small>':'')+'</label>';
+  }
+  if(type==='select'&&key==='product'){
+   const catalog=window.maarefOwnerCatalog||{},products=catalog.products||[],reseller=(catalog.resellers||[]).find(x=>x.id===cwWizard.data.parent);
+   const options=products.map(p=>{const reasons=cwWizardProductReasons(p,reseller),ok=!reasons.length,title=(p.name||p.code||'منتج')+' — '+(p.lifecycle_status||'بلا حالة')+(ok?'':' — غير مؤهل: '+reasons.join('؛ '));return '<option value="'+cwWizardEsc(p.id)+'" '+(value===p.id?'selected':'')+' '+(ok?'':'disabled')+'>'+cwWizardEsc(title)+'</option>'}).join('');
+   const details=products.map(p=>{const reasons=cwWizardProductReasons(p,reseller);return reasons.length?'<li>'+cwWizardEsc((p.name||p.code||'منتج')+': '+reasons.join('؛ '))+'</li>':''}).filter(Boolean).join('');
+   return '<label class="field">'+label+'<select data-cw-field="product"><option value="">— اختر منتجًا مؤهلًا —</option>'+options+'</select><small class="muted">'+(catalog.products?'المصدر: كتالوج المنتجات الفعلي. الاختيارات غير المؤهلة معطلة مع توضيح السبب.':'بيانات الكتالوج لم تُحمّل؛ سجّل الدخول بحساب المالك.')+'</small>'+(details?'<small class="muted"><b>أسباب عدم أهلية المنتجات:</b><ul>'+details+'</ul></small>':'')+'</label>';
+  }
+  if(type==='select'&&key==='plan'){
+   const catalog=window.maarefOwnerCatalog||{},product=(catalog.products||[]).find(p=>p.id===cwWizard.data.productId),plans=product?.plans||[],productReasons=product?cwWizardProductReasons(product,(catalog.resellers||[]).find(x=>x.id===cwWizard.data.parent)):[];
+   const options=plans.map(pl=>{const reasons=[...productReasons,...(!pl.is_active?['الخطة غير نشطة']:[])],ok=!reasons.length,title=(pl.name||pl.code||'خطة')+' ('+pl.price+' '+pl.currency+')'+(ok?'':' — غير مؤهلة: '+reasons.join('؛ '));return '<option value="'+cwWizardEsc(pl.id)+'" '+(value===pl.id?'selected':'')+' '+(ok?'':'disabled')+'>'+cwWizardEsc(title)+'</option>'}).join('');
+   const details=plans.map(pl=>{const reasons=[...productReasons,...(!pl.is_active?['الخطة غير نشطة']:[])];return reasons.length?'<li>'+cwWizardEsc((pl.name||pl.code||'خطة')+': '+reasons.join('؛ '))+'</li>':''}).filter(Boolean).join('');
+   const empty=!product?'اختر المنتج أولًا':plans.length?'— اختر خطة نشطة —':'لا توجد خطط معرفة لهذا المنتج';
+   return '<label class="field">'+label+'<select data-cw-field="plan" '+(!product?'disabled':'')+'><option value="">'+empty+'</option>'+options+'</select><small class="muted">الخطة مرتبطة بمعرف المنتج المختار. لا يصدر هذا الاختيار ترخيصًا.</small>'+(details?'<small class="muted"><b>أسباب عدم أهلية الخطط:</b><ul>'+details+'</ul></small>':'')+'</label>';
+  }
+  if(type==='select')return '<label class="field">'+label+(req?' *':'')+'<select data-cw-field="'+key+'" '+req+'><option value="">— اختر —</option>'+extra.map(v=>'<option '+(value===v?'selected':'')+'>'+cwWizardEsc(v)+'</option>').join('')+'</select></label>';if(type==='textarea')return '<label class="field full">'+label+(req?' *':'')+'<textarea data-cw-field="'+key+'" '+req+'>'+cwWizardEsc(value)+'</textarea></label>';if(type==='color')return '<label class="field">'+label+'<span class="cw-color-row"><input type="color" data-cw-field="'+key+'" value="'+cwWizardEsc(value||'#16724e')+'"><small>'+cwWizardEsc(value||'#16724e')+'</small></span></label>';return '<label class="field">'+label+(req?' *':'')+'<input type="'+type+'" data-cw-field="'+key+'" value="'+cwWizardEsc(value)+'" placeholder="'+cwWizardEsc(placeholder)+'" '+req+'></label>'}
 function cwWizardRender(){
  const step=cwWizard.step,meta=cwWizardSteps[step];$('cwWizardProgress').innerHTML=cwWizardSteps.map((x,i)=>'<span class="'+(i===step?'active':i<step?'done':'')+'">'+(i+1)+'. '+x.title+'</span>').join('');
  $('cwWizardHeading').textContent='إعداد شركة جديدة';$('cwWizardSubtitle').textContent='الخطوة '+(step+1)+' من '+cwWizardSteps.length+' · يتم الاحتفاظ بالمسودة على هذا الجهاز.';
@@ -1123,7 +1155,7 @@ function cwWizardRender(){
    ['التغطية',d.coverage],
    ['الهوية',[d.brandName,d.logoUrl,d.primaryColor,d.secondaryColor,d.theme,d.domain].filter(Boolean).join(' · ')],
    ['الأنظمة والمميزات',[...(d.modules||[]),d.customFeatures].filter(Boolean).join('، ')],
-   ['المنتج والخطة المعتمدة',[d.planLabel,d.period,d.startDate,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection,d.billingNotes].filter(Boolean).join(' · ')],
+   ['المنتج والخطة المعتمدة',[d.productName,d.planName,d.period,d.startDate,d.branchesLimit+' فروع',d.usersLimit+' مستخدمين',d.collection,d.billingNotes].filter(Boolean).join(' · ')],
    ['الموزع المرتبط',d.type==='شركة تابعة لموزع'?(d.parentName||'لم يحدد'):'لا يوجد — شركة مباشرة']
   ];
   const blockers=[
@@ -1135,7 +1167,7 @@ function cwWizardRender(){
    'الفروع والمطاعم ووحدات التشغيل لا تُنشأ قبل الترخيص النشط والاستحقاقات والصلاحيات المناسبة.'
   ];
   if(d.type==='شركة تابعة لموزع'&&!d.parent)blockers.splice(2,0,'لم يتم اختيار موزع نشط من سجل معارف؛ لا يمكن تأسيس شركة تابعة دون ارتباط موثق.');
-   if(!d.productId||!d.planId)blockers.splice(3,0,'لم يتم اختيار منتج وخطة نشطين من الكتالوج؛ لا يمكن إصدار ترخيص حتى اختيار خطة مؤهلة.');
+   if(!d.productId||!d.planId)blockers.splice(3,0,'لم يتم اختيار منتج وخطة مؤهلين بمعرفاتهما الفعلية من الكتالوج؛ لا يمكن إصدار ترخيص حتى اختيار خطة مؤهلة.');
   blockers.push('الاسم القانوني واسم المسؤول والرقم الضريبي والعنوان التفصيلي والخدمات الإضافية تبقى ضمن المسودة؛ لم نثبت وجود أعمدة إنتاجية مخصصة لكل هذه البيانات.');
   body+='<div class="cw-review">'+rows.map(([k,v])=>'<article><b>'+k+'</b><p>'+cwWizardEsc(v||'لم يتم إدخال بيانات')+'</p></article>').join('')+'</div>';
   body+='<div class="notice warn"><b>موانع الإنشاء الإنتاجي — لا تعتبر هذه الشركة منشأة فعليًا</b><ul>'+blockers.map(x=>'<li>'+cwWizardEsc(x)+'</li>').join('')+'</ul></div>';
@@ -1146,12 +1178,9 @@ function cwWizardRender(){
 function cwWizardActivitiesList(){return Object.keys(cwWizardActivities)}
 function cwWizardCollect(){document.querySelectorAll('#cwWizardBody [data-cw-field]').forEach(el=>{
  const key=el.dataset.cwField,value=el.value.trim();
- if(key==='parent'){cwWizard.data.parent=value;cwWizard.data.parentName=el.selectedOptions[0]?.textContent||''}
- else if(key==='plan'){
-  cwWizard.data.planSelection=value;
-  if(value.includes('|')){const [productId,planId]=value.split('|');const catalog=window.maarefOwnerCatalog||{};const product=(catalog.products||[]).find(x=>x.id===productId);const plan=(product?.plans||[]).find(x=>x.id===planId);cwWizard.data.productId=productId;cwWizard.data.planId=planId;cwWizard.data.productName=product?.name||'';cwWizard.data.planName=plan?.name||'';cwWizard.data.planLabel=product?.name+' — '+plan?.name}
-  else{cwWizard.data.productId='';cwWizard.data.planId='';cwWizard.data.productName='';cwWizard.data.planName='';cwWizard.data.planLabel=''}
- }else cwWizard.data[key]=value;
+ if(key==='parent'){cwWizard.data.parent=value;cwWizard.data.parentName=el.selectedOptions[0]?.textContent||'';cwWizard.data.productId='';cwWizard.data.planId='';cwWizard.data.productName='';cwWizard.data.planName='';cwWizard.data.planLabel=''}
+ else if(key==='product'){const catalog=window.maarefOwnerCatalog||{},product=(catalog.products||[]).find(x=>x.id===value);cwWizard.data.productId=value;cwWizard.data.productName=product?.name||'';cwWizard.data.planId='';cwWizard.data.planName='';cwWizard.data.planLabel=product?.name||''}
+ else if(key==='plan'){const catalog=window.maarefOwnerCatalog||{},product=(catalog.products||[]).find(x=>x.id===cwWizard.data.productId),plan=(product?.plans||[]).find(x=>x.id===value);cwWizard.data.planId=value;cwWizard.data.planName=plan?.name||'';cwWizard.data.planLabel=product?.name&&plan?.name?product.name+' — '+plan.name:''}else cwWizard.data[key]=value;
  });const activities=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-activity]:checked')).map(el=>el.dataset.cwActivity);if(activities.length||cwWizard.step===1)cwWizard.data.activities=activities;const modules=Array.from(document.querySelectorAll('#cwWizardBody [data-cw-module]:checked')).map(el=>el.dataset.cwModule);if(cwWizard.step===4)cwWizard.data.modules=modules}
 function cwWizardValidate(){
  const step=cwWizard.step,required=cwWizardSteps[step].fields.filter(f=>f[3]===true||f[2]==='select');
@@ -1177,7 +1206,7 @@ function cwWizardClose(){cwWizardCollect();cwWizardPersist();$('companyWizardMod
 $('cwWizardClose').addEventListener('click',cwWizardClose);
 $('companyWizardModal').addEventListener('click',e=>{if(e.target.id==='companyWizardModal')cwWizardClose()});
 $('cwWizardBody').addEventListener('input',()=>{cwWizardCollect();cwWizardPersist()});
-$('cwWizardBody').addEventListener('change',e=>{cwWizardCollect();cwWizardPersist();if(cwWizard.step===1&&e.target.matches('[data-cw-field="activity"]'))cwWizardRender()});
+$('cwWizardBody').addEventListener('change',e=>{cwWizardCollect();cwWizardPersist();if((cwWizard.step===1&&e.target.matches('[data-cw-field="activity"]'))||(cwWizard.step===0&&e.target.matches('[data-cw-field="type"],[data-cw-field="parent"]'))||(cwWizard.step===5&&e.target.matches('[data-cw-field="product"]')))cwWizardRender()});
 $('cwWizardBack').addEventListener('click',()=>{cwWizardCollect();cwWizard.step=Math.max(0,cwWizard.step-1);cwWizardPersist();cwWizardRender()});
 $('cwWizardSaveDraft').addEventListener('click',()=>{cwWizardCollect();if(!cwWizardPersist()){$('cwWizardMessage').textContent='تعذر حفظ المسودة على هذا الجهاز.';return}$('cwWizardMessage').textContent='تم حفظ تقدمك محليًا. يمكنك العودة واستكماله لاحقًا.';toast('تم حفظ مسودة إعداد الشركة')});
 $('cwWizardNext').addEventListener('click',()=>{cwWizardCollect();if(!cwWizardValidate())return;if(cwWizard.step<6){cwWizard.step++;cwWizardPersist();cwWizardRender();return}const d=cwWizard.data;if(!d.name||!d.activity){$('cwWizardMessage').textContent='بيانات أساسية ناقصة؛ ارجع للخطوة المناسبة.';return}const all=cwRead();all.unshift({id:'local-company-'+Date.now(),name:d.name,type:d.type==='شركة تابعة لموزع'?'reseller':'direct',product:cwWizardSelected().join('، '),region:[d.governorate,d.city,d.district].filter(Boolean).join(' - '),parent:d.parent||'',commission:0,branches:Number(d.branchesLimit)||1,status:'pending',setupStatus:'draft_setup',setup:d,sample:false,createdAt:new Date().toISOString()});if(!cwWrite(all)){$('cwWizardMessage').textContent='فشل حفظ الشركة محليًا؛ لم يتم تأكيد الإتمام.';return}cwRender();localStorage.removeItem(CW_WIZARD_KEY);$('companyWizardModal').classList.remove('open');toast('تم حفظ ملف الشركة كمسودة إعداد محلية؛ لا يوجد إنشاء إنتاجي');});
