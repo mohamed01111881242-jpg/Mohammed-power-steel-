@@ -658,7 +658,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
-<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">لإنشاء حساب جديد أدخل كود الدعوة ورقم الهاتف والبريد الإلكتروني وكلمة المرور فقط. بعد التسجيل ستفتح لك واجهة المندوب.</p><div class="grid"><div class="field"><label>كود التسجيل من الإدارة أو الشركة</label><input id="courierInviteCode" type="text" inputmode="text" autocomplete="off" maxlength="32" placeholder="MRF-A1B2C3D4E5F607182930"></div><div class="field"><label>رقم الهاتف</label><input id="courierAccountPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" required></div><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button><button id="forgotCourierPassword" class="light" type="button">نسيت كلمة المرور؟</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
+<section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">لإنشاء حساب جديد أدخل كود الدعوة ورقم الهاتف والبريد الإلكتروني وكلمة المرور فقط. بعد التسجيل ستفتح لك واجهة المندوب.</p><div class="grid"><div class="field"><label>كود التسجيل من الإدارة أو الشركة</label><input id="courierInviteCode" type="text" inputmode="text" autocomplete="off" maxlength="32" placeholder="MRF-A1B2C3D4E5F607182930"></div><div class="field"><label>رقم الهاتف</label><input id="courierAccountPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" required></div><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div></div><div id="courierSignupWizard" class="card hidden" style="margin:12px 0;background:#f6faf7"><div id="courierSignupProgress" class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"></div><h4 id="courierSignupTitle">بيانات الانضمام</h4><p id="courierSignupHint" class="muted">ابدأ ببيانات الدعوة والتواصل.</p><div id="courierSignupSummary" class="hidden"></div><div class="actions"><button id="courierSignupBack" class="light" type="button">السابق</button><button id="courierSignupCancel" class="light" type="button">إلغاء التسجيل</button></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button><button id="forgotCourierPassword" class="light" type="button">نسيت كلمة المرور؟</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
 <section id="courierRecoveryCard" class="card hidden"><h3>تعيين كلمة مرور جديدة</h3><p class="muted">أدخل كلمة مرور جديدة لحساب المندوب بعد فتح رابط الاستعادة المرسل إلى بريدك.</p><div class="grid"><label class="field">كلمة المرور الجديدة<input id="recoveryPassword" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل"></label><label class="field">تأكيد كلمة المرور<input id="recoveryPasswordConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور"></label></div><div class="actions"><button id="saveCourierPassword" type="button">حفظ كلمة المرور الجديدة</button></div><p id="recoveryStatus" class="notice">لا تشارك رابط الاستعادة مع أي شخص.</p></section>
 <div id="workspace" class="hidden">
 <section class="card" id="jobOrganizationsPanel">
@@ -2682,6 +2682,43 @@ button,a,input,select,textarea{outline-offset:3px}
 #authCard:not(.hidden) input{position:relative!important;z-index:13001!important;display:block!important;min-height:48px!important;touch-action:manipulation!important;user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default}
 #authCard:not(.hidden) input:focus{outline:3px solid rgba(23,107,74,.28)!important;border-color:#176b4a!important}
 </style>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),button=$('signUpCourier'),flow=$('courierSignupWizard');
+if(!button||!flow)return;
+let active=false,step=0,allowSubmit=false;
+const groups=[
+ {title:'بيانات الانضمام',hint:'أدخل كود الدعوة ورقم الهاتف المرتبط بطلب الانضمام.',ids:['courierInviteCode','courierAccountPhone']},
+ {title:'بيانات الحساب',hint:'أدخل بريدك الإلكتروني وكلمة مرور آمنة للحساب.',ids:['email','password']},
+ {title:'مراجعة التسجيل',hint:'تأكد من بيانات الانضمام والحساب قبل إنشاء الحساب.',ids:[]}
+];
+function render(){
+ const item=groups[step];
+ $('courierSignupTitle').textContent=item.title;$('courierSignupHint').textContent=item.hint;
+ $('courierSignupProgress').innerHTML=groups.map((x,i)=>'<div style="padding:7px 4px;text-align:center;border-radius:8px;font-size:11px;background:'+(i===step?'#176b4a':i<step?'#dceee3':'#e9efeb')+';color:'+(i===step?'#fff':'#53665b')+'">'+(i+1)+'. '+x.title+'</div>').join('');
+ for(const id of ['courierInviteCode','courierAccountPhone','email','password'])$(id).closest('.field').classList.toggle('hidden',step===2||!item.ids.includes(id));
+ $('courierSignupSummary').classList.toggle('hidden',step!==2);
+ if(step===2){$('courierSignupSummary').textContent='كود الدعوة: '+$('courierInviteCode').value.trim()+' · الهاتف: '+$('courierAccountPhone').value.trim()+' · البريد: '+$('email').value.trim()+' · كلمة المرور: محفوظة دون عرض';}
+ $('courierSignupBack').style.display=step===0?'none':'inline-block';
+ button.textContent=step===2?'إنشاء حساب مندوب جديد':'التالي';
+ $('authStatus').textContent='خطوة '+(step+1)+' من 3: '+item.hint;
+}
+function validate(){
+ const ids=groups[step].ids;
+ for(const id of ids){const el=$(id);if(!el.value.trim()||(id==='email'&&!el.checkValidity())||(id==='password'&&el.value.length<8)){el.focus();$('authStatus').textContent=id==='password'?'كلمة المرور يجب ألا تقل عن 8 أحرف.':'أكمل البيانات المطلوبة بصورة صحيحة.';return false}}
+ return true;
+}
+button.addEventListener('click',e=>{
+ if(allowSubmit)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(!active){active=true;flow.classList.remove('hidden');step=0;render();return}
+ if(step===2){allowSubmit=true;button.click();allowSubmit=false;return}
+ if(!validate())return;step++;render();
+},true);
+$('courierSignupBack').addEventListener('click',()=>{if(step>0){step--;render()}});
+$('courierSignupCancel').addEventListener('click',()=>{active=false;step=0;allowSubmit=false;flow.classList.add('hidden');for(const id of ['courierInviteCode','courierAccountPhone','email','password'])$(id).closest('.field').classList.remove('hidden');button.textContent='إنشاء حساب مندوب جديد';$('authStatus').textContent='تم إلغاء خطوات التسجيل. يمكنك البدء من جديد.'});
+})();
+</script>
 </body></html>
 
 <style id="maaref-courier-map-only-v4">
