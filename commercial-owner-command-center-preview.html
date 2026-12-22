@@ -1129,7 +1129,7 @@ function cwWizardRender(){
   const blockers=[
    'هذا المعالج يحفظ مسودة محلية فقط؛ لم يتم ربط زر الإتمام بعملية إنشاء شركة في قاعدة البيانات.',
    'بريد المالك يحتاج إلى تحقق خادمي من وجود حساب معارف قبل إنشاء العضوية.',
-   'الباقة والنشاط المختاران أسماء عرض وليسا معرّفات منتج وخطة معتمدين؛ لن يصدر ترخيص تلقائيًا.',
+   'اختيارات النشاط والمميزات لا تمنح استحقاقات تلقائيًا؛ يجب أن تطابق الخطة المعتمدة واستحقاقاتها قبل التفعيل.',
    'تفعيل الشركة وإصدار الترخيص ومنح الاستحقاقات مراحل منفصلة تتطلب مراجعة واعتمادًا.',
    'الهوية البصرية تُحفظ عبر مسار مستقل يتطلب شركة نشطة وعضوية مالك وصلاحية tenant.manage_profile.',
    'الفروع والمطاعم ووحدات التشغيل لا تُنشأ قبل الترخيص النشط والاستحقاقات والصلاحيات المناسبة.'
@@ -1606,6 +1606,7 @@ async function loadPanel(kind, button) {
 }
 function connectReadOnlyUi(dashboardData) {
   if (connected) return;
+  window.maarefOwnerCatalog = { resellers: dashboardData.resellers, products: dashboardData.products, loadedAt: new Date().toISOString() };
   connected = true;
   renderHomeDashboard(dashboardData);
   for (const kind of Object.keys(RPC)) {
