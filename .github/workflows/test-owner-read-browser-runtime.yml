@@ -38,7 +38,7 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Start disposable local Supabase
-        run: supabase start --yes
+        run: supabase start --yes --exclude inbucket
       - name: Export local-only connection settings
         shell: bash
         run: |
