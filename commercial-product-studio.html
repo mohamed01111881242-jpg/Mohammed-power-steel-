@@ -605,8 +605,10 @@ function buildCompanyCreationWizard(){
   });
   profile.classList.remove('hidden');profile.style.display='none';
  }
- const productWrap=document.createElement('label');productWrap.className='stats';productWrap.innerHTML='النظام / المنتج المطلوب <select id="wizOperatingProduct" required><option value="">اختر النظام</option></select><span class="muted">يُقترح النظام المناسب حسب النشاط، ويمكنك تأكيد الاختيار هنا.</span>';
+ const productWrap=document.createElement('label');productWrap.className='stats';productWrap.innerHTML='النظام المقترح لنشاطك <select id="wizOperatingProduct"><option value="">سيظهر النظام المناسب بعد تحديد النشاط</option></select><span class="muted">النظام يُختار تلقائيًا حسب نشاط الشركة. راجع الاسم وأكّد الاختيار فقط؛ إعداد المميزات والتشغيل في الخطوة التالية.</span>';
  system.insertBefore(productWrap,system.firstChild);
+ const systemHint=document.createElement('p');systemHint.className='notice';systemHint.textContent='هذه الخطوة لتحديد منتج معارف الذي ستعمل عليه الشركة فقط، ولا تتطلب تفعيل أي ميزة أو إضافة عناصر تشغيل.';
+ productWrap.after(systemHint);
  const productSelect=$('wizOperatingProduct');
  const productByActivity={
   sports:'نظام الحجوزات وإدارة الملاعب والأندية',salon:'نظام الصالونات والسبا',medical:'نظام معارف الطبي الإداري',property:'نظام إدارة العقارات والمعاينات',hotel:'نظام الفنادق والشقق الفندقية',venue:'نظام القاعات والمناسبات',rental:'نظام تأجير السيارات والمعدات',restaurant:'نظام إدارة المطاعم والطلبات',delivery:'نظام مرسال معارف للتوصيل عند الطلب',menu:'نظام المنيو الإلكتروني المستقل',pharmacy:'نظام الصيدليات وتنفيذ الروشتات',transport:'نظام النقل والباصات والرحلات',education:'نظام التعليم والتدريب',contractors:'نظام شركات الخدمات والمقاولات'
@@ -616,8 +618,12 @@ function buildCompanyCreationWizard(){
   const categoryKey=$('wizCategory')?.value;
   const allowed={booking:['sports','salon','medical','property','hotel','venue','rental'],restaurant:['restaurant'],delivery:['delivery'],menu:['menu'],pharmacy:['pharmacy'],transport:['transport'],education:['education'],contractors:['contractors']}[categoryKey]||[];
   const candidates=activityKey&&allowed.includes(activityKey)?[activityKey]:[];
-  productSelect.innerHTML='<option value="">اختر النظام</option>'+candidates.map(k=>'<option value="'+k+'">'+productByActivity[k]+'</option>').join('');
-  if(candidates.includes(activityKey))productSelect.value=activityKey;else if(candidates.includes(current))productSelect.value=current;
+  productSelect.innerHTML=candidates.length
+   ? candidates.map(k=>'<option value="'+k+'">'+productByActivity[k]+'</option>').join('')
+   : '<option value="">لا يوجد نظام مقترح لهذا النشاط بعد</option>';
+  if(candidates.includes(current))productSelect.value=current;
+  else if(candidates.includes(activityKey))productSelect.value=activityKey;
+  else productSelect.value='';
  }
  const summary=document.createElement('div');summary.className='company-wizard-review';summary.id='companyWizardReview';
  review.appendChild(summary);
@@ -641,7 +647,10 @@ function buildCompanyCreationWizard(){
   if(stepKey==='activity'){if(!$('wizActivity')?.value)return 'اختر النشاط بالتفصيل.';if(!$('wizDescription')?.value.trim())return 'اكتب وصفًا مختصرًا للنشاط.';}
   if(stepKey==='basic'){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
   if(stepKey==='location'){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
-  if(stepKey==='system'&&!productSelect.value)return 'اختر النظام أو المنتج المطلوب.';
+  if(stepKey==='system'){
+   if(!productSelect.value)refreshProduct();
+   if(!productSelect.value)return 'لم يُحدد نظام مناسب لهذا النشاط بعد. ارجع إلى خطوة النشاط أو اختر نشاطًا مدعومًا.';
+  }
   if(stepKey==='company'){
    const featureChoices=[...company.querySelectorAll('[data-wiz-state]')];
    if(!featureChoices.some(x=>['active','pilot'].includes(x.value)))return 'فعّل ميزة واحدة على الأقل أو اجعلها تجريبية.';
@@ -683,6 +692,7 @@ function buildCompanyCreationWizard(){
   $('companyWizardNext').classList.toggle('hidden',current===6);
   $('companyWizardCounter').textContent='الخطوة '+(current+1)+' من 7';
   error.hidden=true;
+  if(current===4)refreshProduct();
   if(current===6)updateReview();
   nav.scrollIntoView({block:'nearest',behavior:'smooth'});
  }
