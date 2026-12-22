@@ -995,7 +995,7 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('[data-action]');if(a){if(a.dataset.action==='إضافة شركة مباشرة')openCompanyWizard();else open(a.dataset.action,a.dataset.group)}
 
 });
-$('ownerMarkNotificationsRead').addEventListener('click',()=>{notifyWrite(notifyRead().map(x=>({...x,read:true})));renderNotifications();toast('تم تحديد الإشعارات كمقروءة محليًا')});
+$('ownerMarkNotificationsRead')?.addEventListener('click',()=>{notifyWrite(notifyRead().map(x=>({...x,read:true})));renderNotifications();toast('تم تحديد الإشعارات كمقروءة محليًا')});
 function open(title,group,values={}){if(title==='إضافة شركة مباشرة'||title==='إضافة شركة جديدة'||title==='إنشاء شركة جديدة'){openCompanyWizard();return}current={title,group};editing=null;$('modalTitle').textContent=title;renderFields(values);buildOwnerActionWizard();$('modalMsg').textContent='';$('modal').classList.add('open')}
 function save(status){
  const invalid=Array.from($('modalFields').querySelectorAll('[required]')).find(el=>!String(el.value||'').trim());if(invalid){invalid.focus();$('modalMsg').textContent='أكمل الحقول الإلزامية المحددة بعلامة * قبل الحفظ.';return}
