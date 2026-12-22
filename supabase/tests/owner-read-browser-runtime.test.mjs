@@ -201,8 +201,18 @@ try {
   assert.equal(await page.locator("#cwWizardProgress span").count(), 7, "Company setup must expose seven ordered steps.");
   await page.locator('#cwWizardBody [data-cw-field="name"]').fill("شركة اختبار المعالج " + suffix);
   await page.locator('#cwWizardBody [data-cw-field="manager"]').fill("مسؤول الاختبار");
-  await page.locator('#cwWizardBody [data-cw-field="email"]').fill(owner.email);
+  const ownerAccountEmail = page.locator('#cwWizardBody [data-cw-field="ownerAccountEmail"]');
+  const contactEmail = page.locator('#cwWizardBody [data-cw-field="contactEmail"]');
+  assert.equal(await ownerAccountEmail.count(), 1, "Company owner account email must be a distinct required field.");
+  assert.equal(await contactEmail.count(), 1, "Company public contact email must be a separate optional field.");
+  await ownerAccountEmail.fill("not-an-email");
   await page.locator('#cwWizardBody [data-cw-field="phone"]').fill("01000000000");
+  await page.locator("#cwWizardNext").click();
+  assert.equal(await page.locator("#cwWizardProgress span.active").textContent(), "بيانات الشركة",
+    "Invalid owner account email must block progression.");
+  assert.match(await page.locator("#cwWizardMessage").textContent(), /بريد حساب المالك/);
+  await ownerAccountEmail.fill(owner.email);
+  await contactEmail.fill("contact@maaref.test");
   await page.locator("#cwWizardNext").click();
   await page.locator('#cwWizardBody [data-cw-field="activity"]').selectOption({ label: "مطاعم وكافيهات" });
   await page.locator('#cwWizardBody [data-cw-field="customerType"]').selectOption({ label: "أفراد وشركات" });
