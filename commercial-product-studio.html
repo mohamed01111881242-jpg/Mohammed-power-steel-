@@ -675,12 +675,19 @@ function updateReview(){
 }
  $('companyWizardBack').addEventListener('click',()=>{if(current===0){host.classList.add('hidden');start.classList.remove('hidden');return;}show(current-1);});
  $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
- $('companyWizardNext').addEventListener('click',()=>{
-  // Derive the step from the visibly active panel, not a potentially stale index.
-  const visibleIndex=steps.findIndex(step=>step.classList.contains('active'));
-  if(visibleIndex<0)return;
+ $('companyWizardNext').addEventListener('click',(event)=>{
+  event.preventDefault();
+  // Prefer the visible panel; fall back to the wizard's tracked index if the active marker was lost.
+  const detectedIndex=steps.findIndex(step=>step.classList.contains('active'));
+  const visibleIndex=detectedIndex>=0?detectedIndex:current;
+  if(!Number.isInteger(visibleIndex)||visibleIndex<0||visibleIndex>=stepKeys.length){
+   error.textContent='تعذر تحديد الصفحة الحالية. أغلق نموذج الإنشاء وافتحه مرة أخرى.';
+   error.hidden=false;
+   host.insertBefore(error,nav);
+   return;
+  }
   current=visibleIndex;
-  const activeStepKey=steps[visibleIndex].dataset.companyStep||stepKeys[visibleIndex];
+  const activeStepKey=stepKeys[visibleIndex];
   error.textContent='';error.hidden=true;
   const message=validate(activeStepKey);
   if(message){
