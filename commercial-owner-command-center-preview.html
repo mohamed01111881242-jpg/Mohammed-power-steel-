@@ -991,7 +991,8 @@ function showNotificationDetails(id){
  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
  closeBtn.addEventListener('click',()=>{panel.remove();host.replaceChildren()});
 }
-$('ownerCompanyCreateTop')?.addEventListener('click',()=>openCompanyWizard());\ndocument.addEventListener('click',e=>{
+$('ownerCompanyCreateTop')?.addEventListener('click',()=>openCompanyWizard());
+document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);
  const a=e.target.closest('[data-action]');if(a){if(a.dataset.action==='إضافة شركة مباشرة')openCompanyWizard();else open(a.dataset.action,a.dataset.group)}
 
