@@ -714,7 +714,7 @@ function buildCompanyCreationWizard(){
   saveCompanyConfiguration();
  });
  $('companyWizardLicense').addEventListener('click',()=>{
-  const requiredSteps=['category','activity','basic','location','system','company'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
+  const requiredSteps=['category','activity','basic','location','company'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
   if(failedKey!==undefined){const failedIndex=steps.findIndex(step=>step.dataset.companyStep===failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
   if(document.body.classList.contains('company-create-mode')){
    document.body.classList.remove('company-create-mode');
