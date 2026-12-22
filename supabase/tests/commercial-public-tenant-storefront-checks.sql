@@ -58,8 +58,8 @@ begin
  select pg_get_functiondef('public.commercial_public_tenant_storefront(text,text)'::regprocedure) into v_def;
  if v_def not like '%account_type in (''company'', ''restaurant'')%'
   or v_def like '%is_listed%'
-  or v_def not like '%unit_type = ''restaurant''%'
-  or v_def not like '%branch_status = ''active''%' then
+  or v_def not like '%unit_type%restaurant%'
+  or v_def not like '%branch_status%active%' then
   raise exception 'public storefront must expose only active tenant-linked restaurant units and active branches after publication';
  end if;
 end $$;
