@@ -173,13 +173,13 @@ try {
 
   // Exercise the reusable sequential workflow engine on company, staff and booking administration actions.
   await page.goto("http://127.0.0.1:4173/commercial-admin-preview.html");
-  for (const actionIndex of [2, 8, 21, 23]) {
+  for (const actionIndex of [2, 8, 21, 23, 46, 47, 48]) {
     await page.evaluate((index) => window.openAction(index), actionIndex);
     await page.waitForFunction(() => !document.getElementById("actionModal")?.classList.contains("hidden"));
     assert.ok(await page.locator("#actionStepProgress .action-step-chip").count() >= 2,
       "Every administrative action must expose sequential steps and a final review.");
     let guard = 0;
-    while (await page.locator("#actionStepNext").textContent() !== "إعادة مراجعة البيانات" && guard++ < 8) {
+    while (!(await page.locator("#actionStepNext").isDisabled()) && guard++ < 8) {
       await page.locator("#actionFields .control-field:not(.action-step-hidden) [data-field]").evaluateAll((els) => {
         for (const el of els) {
           if (el.tagName === "SELECT") el.value = [...el.options].find(o => o.value)?.value || "";
