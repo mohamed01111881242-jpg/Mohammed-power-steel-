@@ -1082,7 +1082,7 @@ function cwWizardField(field){
  const req=isRequired?'required':'';
  const placeholder=typeof extra==='string'?extra:'';
  if(type==='select'&&key==='parent'){
-  const resellers=(window.maarefOwnerCatalog?.resellers||[]).filter(x=>x.status==='active');
+  const now=Date.now();const resellers=(window.maarefOwnerCatalog?.resellers||[]).filter(x=>x.status==='active'&&(!x.contract_starts_at||Date.parse(x.contract_starts_at)<=now)&&(!x.contract_ends_at||Date.parse(x.contract_ends_at)>now));
   const options=resellers.map(x=>'<option value="'+cwWizardEsc(x.id)+'" '+(value===x.id?'selected':'')+'>'+cwWizardEsc(x.legal_name)+'</option>').join('');
   return '<label class="field">'+label+'<select data-cw-field="parent"><option value="">— اختر موزعًا نشطًا —</option>'+options+'</select><small class="muted">'+(resellers.length?'الاختيار من سجل الموزعين النشطين فقط.':'لا توجد بيانات موزعين نشطين محمّلة من سجل المالك.')+'</small></label>';
  }
@@ -1090,13 +1090,13 @@ function cwWizardField(field){
   const catalog=window.maarefOwnerCatalog||{};
   const products=(catalog.products||[]).filter(p=>['pilot','available'].includes(p.lifecycle_status));
   const resellers=(catalog.resellers||[]);
-  const reseller=resellers.find(x=>x.id===cwWizard.data.parent&&x.status==='active');
+  const now=Date.now();const reseller=resellers.find(x=>x.id===cwWizard.data.parent&&x.status==='active'&&(!x.contract_starts_at||Date.parse(x.contract_starts_at)<=now)&&(!x.contract_ends_at||Date.parse(x.contract_ends_at)>now));
   const plans=products.flatMap(p=>(p.plans||[]).filter(pl=>pl.is_active).filter(pl=>{
    if(cwWizard.data.type!=='شركة تابعة لموزع')return true;
    const grant=(reseller?.grants||[]).find(g=>g.product_id===p.id&&!g.revoked_at&&g.product_status!=='retired');
    if(!grant)return false;
    const now=Date.now(),from=Date.parse(grant.valid_from||0),until=grant.valid_until?Date.parse(grant.valid_until):Infinity;
-   return (!Number.isFinite(from)||from<=now)&&until>now;
+   return (!Number.isFinite(from)||from<=now)&&until>now&&Number(grant.max_business_tenants||0)>Number(reseller?.tenant_count||0);
   }).map(pl=>({product:p,plan:pl})));
   const options=plans.map(x=>{
    const keyValue=x.product.id+'|'+x.plan.id;
@@ -1158,7 +1158,7 @@ function cwWizardValidate(){
  for(const f of required){const value=String(cwWizard.data[f[0]]||'').trim();if(!value){const el=document.querySelector('#cwWizardBody [data-cw-field="'+f[0]+'"]');el?.focus();$('cwWizardMessage').textContent='أكمل الحقول الإلزامية قبل الانتقال.';return false}}
  const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  if(step===0){
-  if(cwWizard.data.type==='شركة تابعة لموزع'){const reseller=(window.maarefOwnerCatalog?.resellers||[]).find(x=>x.id===cwWizard.data.parent&&x.status==='active');if(!reseller){$('cwWizardMessage').textContent='اختر موزعًا نشطًا من سجل معارف؛ لا يمكن ربط شركة باسم مكتوب يدويًا.';return false}}
+  if(cwWizard.data.type==='شركة تابعة لموزع'){const now=Date.now();const reseller=(window.maarefOwnerCatalog?.resellers||[]).find(x=>x.id===cwWizard.data.parent&&x.status==='active'&&(!x.contract_starts_at||Date.parse(x.contract_starts_at)<=now)&&(!x.contract_ends_at||Date.parse(x.contract_ends_at)>now));if(!reseller){$('cwWizardMessage').textContent='اختر موزعًا نشطًا من سجل معارف؛ لا يمكن ربط شركة باسم مكتوب يدويًا.';return false}}
   if(!emailPattern.test(String(cwWizard.data.ownerAccountEmail||'').trim())){document.querySelector('#cwWizardBody [data-cw-field="ownerAccountEmail"]')?.focus();$('cwWizardMessage').textContent='أدخل بريد حساب المالك المسجل في معارف بصيغة صحيحة.';return false}
   const contactEmail=String(cwWizard.data.contactEmail||'').trim();
   if(contactEmail&&!emailPattern.test(contactEmail)){document.querySelector('#cwWizardBody [data-cw-field="contactEmail"]')?.focus();$('cwWizardMessage').textContent='بريد التواصل العام غير صحيح؛ صححه أو اتركه فارغًا.';return false}
