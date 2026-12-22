@@ -613,17 +613,22 @@ function buildCompanyCreationWizard(){
  const productByActivity={
   sports:'نظام الحجوزات وإدارة الملاعب والأندية',salon:'نظام الصالونات والسبا',medical:'نظام معارف الطبي الإداري',property:'نظام إدارة العقارات والمعاينات',hotel:'نظام الفنادق والشقق الفندقية',venue:'نظام القاعات والمناسبات',rental:'نظام تأجير السيارات والمعدات',restaurant:'نظام إدارة المطاعم والطلبات',delivery:'نظام مرسال معارف للتوصيل عند الطلب',menu:'نظام المنيو الإلكتروني المستقل',pharmacy:'نظام الصيدليات وتنفيذ الروشتات',transport:'نظام النقل والباصات والرحلات',education:'نظام التعليم والتدريب',contractors:'نظام شركات الخدمات والمقاولات'
  };
- function refreshProduct(){
-  const current=productSelect.value,activityKey=$('wizActivity')?.value;
-  const categoryKey=$('wizCategory')?.value;
+ function expectedProductKey(){
+  const categoryKey=$('wizCategory')?.value||'';
+  const activityKey=$('wizActivity')?.value||'';
   const allowed={booking:['sports','salon','medical','property','hotel','venue','rental'],restaurant:['restaurant'],delivery:['delivery'],menu:['menu'],pharmacy:['pharmacy'],transport:['transport'],education:['education'],contractors:['contractors']}[categoryKey]||[];
-  const candidates=activityKey&&allowed.includes(activityKey)?[activityKey]:[];
-  productSelect.innerHTML=candidates.length
-   ? candidates.map(k=>'<option value="'+k+'">'+productByActivity[k]+'</option>').join('')
-   : '<option value="">لا يوجد نظام مقترح لهذا النشاط بعد</option>';
-  if(candidates.includes(current))productSelect.value=current;
-  else if(candidates.includes(activityKey))productSelect.value=activityKey;
-  else productSelect.value='';
+  return allowed.includes(activityKey)?activityKey:'';
+ }
+ function refreshProduct(){
+  const expected=expectedProductKey();
+  productSelect.replaceChildren();
+  if(!expected){
+   productSelect.add(new Option('لا يوجد نظام مقترح لهذا النشاط بعد',''));
+   productSelect.value='';
+   return;
+  }
+  productSelect.add(new Option(productByActivity[expected],expected,true,true));
+  productSelect.value=expected;
  }
  const summary=document.createElement('div');summary.className='company-wizard-review';summary.id='companyWizardReview';
  review.appendChild(summary);
@@ -648,8 +653,10 @@ function buildCompanyCreationWizard(){
   if(stepKey==='basic'){if(!name)return 'اكتب اسم الشركة.';if(!owner)return 'اكتب اسم مالك الشركة.';if(!phone&&!email)return 'أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل.';if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return 'راجع صيغة البريد الإلكتروني.';}
   if(stepKey==='location'){const rows=branchRows();if(!rows.length)return 'أضف الفرع الرئيسي على الأقل.';const first=rows[0];if(!first.querySelector('[data-branch-name]')?.value.trim())return 'اكتب اسم الفرع الرئيسي.';if(!first.querySelector('[data-branch-region]')?.value.trim())return 'حدد المدينة أو المنطقة للفرع الرئيسي.';if(!first.querySelector('[data-branch-address]')?.value.trim())return 'اكتب عنوان الفرع الرئيسي.';}
   if(stepKey==='system'){
-   if(!productSelect.value)refreshProduct();
-   if(!productSelect.value)return 'لم يُحدد نظام مناسب لهذا النشاط بعد. ارجع إلى خطوة النشاط أو اختر نشاطًا مدعومًا.';
+   const expected=expectedProductKey();
+   if(!expected)return 'لم يُحدد نظام مناسب لهذا النشاط بعد. ارجع إلى خطوة النشاط أو اختر نشاطًا مدعومًا.';
+   refreshProduct();
+   if(productSelect.value!==expected)return 'تعذر تأكيد النظام المقترح. أعد اختيار النشاط في الخطوة الثانية ثم حاول مرة أخرى.';
   }
   if(stepKey==='company'){
    const featureChoices=[...company.querySelectorAll('[data-wiz-state]')];
