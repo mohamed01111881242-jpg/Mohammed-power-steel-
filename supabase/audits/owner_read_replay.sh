@@ -38,6 +38,9 @@ apply_sql supabase/migrations/20261217270000_commercial_finance_history_and_dash
 apply_sql supabase/migrations/20261217280000_commercial_owner_admin_directory.sql
 # Company onboarding/status RPCs are required by the isolated owner browser write checks.
 apply_sql supabase/migrations/20261217290000_commercial_owner_company_management.sql
+# The owner catalog migration replaces the portal RPC and deliberately returns inactive plans too,
+# so the company wizard can display them with explicit ineligibility reasons.
+apply_sql supabase/migrations/20261217300000_commercial_owner_catalog_management.sql
 apply_sql supabase/migrations/20261223100000_commercial_owner_direct_tenant_contact_email.sql
 apply_sql supabase/migrations/20261217330000_commercial_owner_access_policies.sql
 apply_sql supabase/migrations/20261222100000_commercial_owner_restaurant_delivery_capabilities.sql
