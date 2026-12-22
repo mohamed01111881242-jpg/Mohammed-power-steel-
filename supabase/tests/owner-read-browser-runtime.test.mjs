@@ -44,13 +44,22 @@ let owner, nonOwner, server, browser;
 const productId = randomUUID();
 const productCode = `browser_write_${randomUUID().slice(0, 8)}`;
 const planCode = `browser_plan_${randomUUID().slice(0, 8)}`;
+const catalogProductId = randomUUID();
+const catalogPlanId = randomUUID();
+const catalogResellerId = randomUUID();
+const catalogProductCode = `browser_catalog_${randomUUID().slice(0, 8)}`;
+const catalogPlanCode = `browser_catalog_plan_${randomUUID().slice(0, 8)}`;
 let runtime;
 const root = resolve(".");
 try {
   owner = await createUser("owner", suffix);
   nonOwner = await createUser("nonowner", suffix);
   psql(`insert into public.platform_admins(user_id, note) values ('${owner.id}'::uuid, 'disposable browser integration test') on conflict (user_id) do nothing;`);
-  psql(`insert into commercial.products(id,code,name,description,product_kind,lifecycle_status) values ('${productId}','${productCode}','Browser Write Fixture','Disposable browser mutation fixture','module','in_development');`);
+  psql(`insert into commercial.products(id,code,name,description,product_kind,lifecycle_status) values ('${productId}','${productCode}','Browser Write Fixture','Disposable browser mutation fixture','module','in_development');
+    insert into commercial.products(id,code,name,description,product_kind,lifecycle_status) values ('${catalogProductId}','${catalogProductCode}','Browser Catalog Product','Disposable catalog choice fixture','module','pilot');
+    insert into commercial.product_plans(id,product_id,code,name,currency,price,billing_period,is_active) values ('${catalogPlanId}','${catalogProductId}','${catalogPlanCode}','Browser Trial Plan','EGP',0,'monthly',true);
+    insert into commercial.resellers(id,owner_user_id,legal_name,status,collection_mode,contract_starts_at,contract_ends_at) values ('${catalogResellerId}','${owner.id}','Browser Reseller Fixture','active','central',now()-interval '1 day',now()+interval '1 year');
+    insert into commercial.reseller_product_grants(reseller_id,product_id,max_business_tenants,granted_by,valid_from,valid_until) values ('${catalogResellerId}','${catalogProductId}',10,'${owner.id}',now()-interval '1 day',now()+interval '1 year');`);
 
   server = createServer(async (req, res) => {
     if (req.url === "/__test/runtime") {
@@ -112,7 +121,7 @@ try {
   await fillWizardField("name", "شركة اختبار مراجعة المعالج");
   await fillWizardField("legalName", "شركة اختبار قانونية");
   await fillWizardField("type", "شركة تابعة لموزع");
-  await fillWizardField("parent", "موزع اختبار غير مربوط");
+  await fillWizardField("parent", "Browser Reseller Fixture");
   await fillWizardField("manager", "مسؤول الاختبار");
   await fillWizardField("ownerAccountEmail", "wizard-owner@maaref.test");
   await fillWizardField("contactEmail", "public-contact@maaref.test");
@@ -135,7 +144,7 @@ try {
   await fillWizardField("logoUrl", "https://example.test/logo.png");
   await page.locator("#cwWizardNext").click();
   await page.locator("#cwWizardNext").click();
-  await fillWizardField("plan", "تجريبية مجانية أول شهر");
+  await fillWizardField("plan", "Browser Catalog Product — Browser Trial Plan (0 EGP)");
   await fillWizardField("period", "شهر");
   await fillWizardField("branchesLimit", "2");
   await fillWizardField("usersLimit", "5");
@@ -145,9 +154,10 @@ try {
   for (const expected of [
     "شركة اختبار قانونية", "مسؤول الاختبار", "TEST-TAX-001",
     "public-contact@maaref.test", "https://maps.example.test/location",
-    "اسم الموزع المكتوب ليس اختيارًا من سجل الموزعين",
+    "Browser Reseller Fixture",
+    "Browser Catalog Product — Browser Trial Plan",
     "هذا المعالج يحفظ مسودة محلية فقط",
-    "الباقة والنشاط المختاران أسماء عرض وليسا معرّفات منتج وخطة معتمدين",
+    "اختيارات النشاط والمميزات لا تمنح استحقاقات تلقائيًا",
   ]) assert.ok(reviewText.includes(expected), "Company wizard final review missing: " + expected);
   assert.match(reviewText, /موانع الإنشاء الإنتاجي/);
   assert.equal(await page.locator("#companyWizardModal").getAttribute("class").then(v => v.includes("open")), true);
