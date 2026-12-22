@@ -208,7 +208,7 @@ try {
   await ownerAccountEmail.fill("not-an-email");
   await page.locator('#cwWizardBody [data-cw-field="phone"]').fill("01000000000");
   await page.locator("#cwWizardNext").click();
-  assert.equal(await page.locator("#cwWizardProgress span.active").textContent(), "بيانات الشركة",
+  assert.match(await page.locator("#cwWizardProgress span.active").textContent(), /بيانات الشركة$/,
     "Invalid owner account email must block progression.");
   assert.match(await page.locator("#cwWizardMessage").textContent(), /بريد حساب المالك/);
   await ownerAccountEmail.fill(owner.email);
