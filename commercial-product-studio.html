@@ -675,29 +675,42 @@ function updateReview(){
 }
  $('companyWizardBack').addEventListener('click',()=>{if(current===0){host.classList.add('hidden');start.classList.remove('hidden');return;}show(current-1);});
  $('companyWizardStartButton').addEventListener('click',()=>{start.classList.add('hidden');host.classList.remove('hidden');show(0);});
- $('companyWizardNext').addEventListener('click',(event)=>{
+ // Capture the navigation click at the nav container so child handlers cannot swallow it.
+ // Any runtime exception is shown in the wizard instead of leaving the button silent.
+ nav.addEventListener('click',(event)=>{
+  const target=event.target instanceof Element?event.target:null;
+  const nextButton=target?.closest('#companyWizardNext');
+  if(!nextButton)return;
   event.preventDefault();
-  // Prefer the visible panel; fall back to the wizard's tracked index if the active marker was lost.
-  const detectedIndex=steps.findIndex(step=>step.classList.contains('active'));
-  const visibleIndex=detectedIndex>=0?detectedIndex:current;
-  if(!Number.isInteger(visibleIndex)||visibleIndex<0||visibleIndex>=stepKeys.length){
-   error.textContent='تعذر تحديد الصفحة الحالية. أغلق نموذج الإنشاء وافتحه مرة أخرى.';
+  event.stopImmediatePropagation();
+  try{
+   const detectedIndex=steps.findIndex(step=>step.classList.contains('active'));
+   const visibleIndex=detectedIndex>=0?detectedIndex:current;
+   if(!Number.isInteger(visibleIndex)||visibleIndex<0||visibleIndex>=stepKeys.length){
+    error.textContent='تعذر تحديد الصفحة الحالية. ارجع إلى بداية إنشاء الشركة وافتح النموذج مرة أخرى.';
+    error.hidden=false;
+    host.insertBefore(error,nav);
+    return;
+   }
+   current=visibleIndex;
+   const activeStepKey=stepKeys[visibleIndex];
+   error.textContent='';error.hidden=true;
+   const message=validate(activeStepKey);
+   if(message){
+    steps[visibleIndex].appendChild(error);
+    error.textContent=message;error.hidden=false;
+    return;
+   }
+   if(activeStepKey==='setup')updateReview();
+   show(visibleIndex+1);
+  }catch(exception){
+   const detail=String(exception?.message||exception||'خطأ غير معروف').slice(0,180);
+   error.textContent='تعذر الانتقال بسبب خطأ أثناء تشغيل النموذج: '+detail;
    error.hidden=false;
-   host.insertBefore(error,nav);
-   return;
+   const active=steps.find(step=>step.classList.contains('active'))||steps[current];
+   (active||host).appendChild(error);
   }
-  current=visibleIndex;
-  const activeStepKey=stepKeys[visibleIndex];
-  error.textContent='';error.hidden=true;
-  const message=validate(activeStepKey);
-  if(message){
-   steps[visibleIndex].appendChild(error);
-   error.textContent=message;error.hidden=false;
-   return;
-  }
-  if(activeStepKey==='setup')updateReview();
-  show(visibleIndex+1);
- });
+ },true);
  $('companyWizardSave').addEventListener('click',()=>{
   const requiredSteps=['activity','basic','location','setup'];const failedKey=requiredSteps.find(key=>validate(key)!=='');
   if(failedKey!==undefined){const failedIndex=stepKeys.indexOf(failedKey);const message=validate(failedKey);show(failedIndex);error.textContent=message;error.hidden=false;return;}
