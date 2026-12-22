@@ -46,7 +46,9 @@ const productCode = `browser_write_${randomUUID().slice(0, 8)}`;
 const planCode = `browser_plan_${randomUUID().slice(0, 8)}`;
 const catalogProductId = randomUUID();
 const catalogPlanId = randomUUID();
+const inactivePlanId = randomUUID();
 const catalogResellerId = randomUUID();
+const ineligibleResellerId = randomUUID();
 const catalogProductCode = `browser_catalog_${randomUUID().slice(0, 8)}`;
 const catalogPlanCode = `browser_catalog_plan_${randomUUID().slice(0, 8)}`;
 let runtime;
@@ -58,7 +60,9 @@ try {
   psql(`insert into commercial.products(id,code,name,description,product_kind,lifecycle_status) values ('${productId}','${productCode}','Browser Write Fixture','Disposable browser mutation fixture','module','in_development');
     insert into commercial.products(id,code,name,description,product_kind,lifecycle_status) values ('${catalogProductId}','${catalogProductCode}','Browser Catalog Product','Disposable catalog choice fixture','module','pilot');
     insert into commercial.product_plans(id,product_id,code,name,currency,price,billing_period,is_active) values ('${catalogPlanId}','${catalogProductId}','${catalogPlanCode}','Browser Trial Plan','EGP',0,'monthly',true);
+    insert into commercial.product_plans(id,product_id,code,name,currency,price,billing_period,is_active) values ('${inactivePlanId}','${catalogProductId}','inactive_${catalogPlanCode}','Inactive Browser Plan','EGP',50,'monthly',false);
     insert into commercial.resellers(id,owner_user_id,legal_name,status,collection_mode,contract_starts_at,contract_ends_at) values ('${catalogResellerId}','${owner.id}','Browser Reseller Fixture','active','central',now()-interval '1 day',now()+interval '1 year');
+    insert into commercial.resellers(id,owner_user_id,legal_name,status,collection_mode,contract_starts_at,contract_ends_at) values ('${ineligibleResellerId}','${owner.id}','Expired Pending Reseller Fixture','pending','central',now()-interval '2 days',now()-interval '1 day');
     insert into commercial.reseller_product_grants(reseller_id,product_id,max_business_tenants,granted_by,valid_from,valid_until) values ('${catalogResellerId}','${catalogProductId}',10,'${owner.id}',now()-interval '1 day',now()+interval '1 year');`);
 
   server = createServer(async (req, res) => {
@@ -118,6 +122,10 @@ try {
   await page.waitForFunction(() => document.getElementById("page-companies")?.classList.contains("active"));
   // Exercise the seven-step company wizard and make its non-production blockers explicit.
   await page.locator("#cwAdd").click();
+  const resellerOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="parent"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
+  const ineligibleResellerOption = resellerOptionDiagnostics.find(o => o.text.includes("Expired Pending Reseller Fixture"));
+  assert.ok(ineligibleResellerOption?.disabled && ineligibleResellerOption.text.includes("غير مؤهل") && ineligibleResellerOption.text.includes("حالة الموزع ليست نشطة"),
+    "Inactive or expired resellers must be disabled with explicit eligibility reasons.");
   const fillWizardField = async (key, value) => {
     const field = page.locator('#cwWizardBody [data-cw-field="' + key + '"]');
     if (await field.evaluate((el) => el.tagName === "SELECT")) await field.selectOption({ label: value });
@@ -149,7 +157,15 @@ try {
   await fillWizardField("logoUrl", "https://example.test/logo.png");
   await page.locator("#cwWizardNext").click();
   await page.locator("#cwWizardNext").click();
+  const productOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="product"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
+  const ineligibleProductOption = productOptionDiagnostics.find(o => o.text.includes("Browser Write Fixture"));
+  assert.ok(ineligibleProductOption?.disabled && ineligibleProductOption.text.includes("غير مؤهل") && ineligibleProductOption.text.includes("لا توجد منحة"),
+    "Products without a valid lifecycle state or reseller grant must be disabled with reasons.");
   await fillWizardField("product", "Browser Catalog Product — pilot");
+  const planOptionDiagnostics = await page.locator('#cwWizardBody [data-cw-field="plan"] option').evaluateAll(options => options.map(o => ({text:o.textContent,disabled:o.disabled})));
+  const inactivePlanOption = planOptionDiagnostics.find(o => o.text.includes("Inactive Browser Plan"));
+  assert.ok(inactivePlanOption?.disabled && inactivePlanOption.text.includes("الخطة غير نشطة"),
+    "Inactive plans must be disabled with an explicit reason.");
   await fillWizardField("plan", "Browser Trial Plan (0 EGP)");
   await fillWizardField("period", "شهر");
   await fillWizardField("branchesLimit", "2");
