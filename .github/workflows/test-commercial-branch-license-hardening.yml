@@ -24,7 +24,7 @@ on:
       - "supabase/tests/commercial-reseller-operations-structural-checks.sql"
       - "supabase/tests/commercial-reseller-permissions-checks.sql"
       # Keep this workflow path-triggered for isolated owner/reseller release checks.
-      # Re-run the full isolated license matrix whenever its runtime assertions change.
+      # Re-run the full isolated license and add-on request matrix whenever runtime assertions change.
       - "docs/digital-menu-entitlement-enforcement-audit-20261223.md"
       - ".github/workflows/test-commercial-branch-license-hardening.yml"
 
