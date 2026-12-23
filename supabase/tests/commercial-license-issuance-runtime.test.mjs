@@ -99,7 +99,7 @@ try {
     values ('${resellerTenantId}'::uuid,'Reseller License Fixture ${suffix}','reseller',
       '${resellerId}'::uuid,'${owner.id}'::uuid,'pending');
 
-    insert into commercial.reseller_product_grants(id,reseller_id,product_id,max_business_tenants,granted_by,valid_from,valid_until,revoked_at)
+    insert into commercial.reseller_product_grants(id,reseller_id,product_id,max_business_tenants,granted_by,valid_from,valid_until,revoked_at,revoked_by)
     values ('${grantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,5,'${owner.id}'::uuid,
       now()-interval '1 day',now()+interval '1 year',now(),'${owner.id}'::uuid);
   `);
