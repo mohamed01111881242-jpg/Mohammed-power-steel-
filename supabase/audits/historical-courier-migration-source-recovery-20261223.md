@@ -60,3 +60,28 @@ Not run. The existing preflight remains fail-closed and the known historical SET
 ## Result
 
 Seven original migration files were confirmed present in the development branch. This is partial source recovery, not full recovery of the 12 missing platform-courier relation definitions, and not a replay pass.
+
+
+## Second-pass cross-branch and exact-name search
+
+A second search pass covered the repository branches (including `architecture/courier-admin-organization`, `integration/maaref-release`, `release/maaref-launch-2026-12-19`, `qa/maaref-release-validation`, and `main`) and searched commit history for each of the 12 expected relation names. GitHub commit search returned no matching commits for any exact relation name.
+
+The following additional original migration sources were confirmed present on the development branch and checked against other available branches:
+
+- `20261201240000_courier_leave_wallet_incentives.sql` — creates legacy-named courier leave/wallet/payout foundations; it does not create the expected `platform_courier_*` names.
+- `20261202040000_delivery_courier_schedule_guard.sql` — defines the schedule/leave dispatch guard; not a CREATE TABLE source for the expected platform relation set.
+- `20261204063243_seed_delivery_company_courier_default_hours.sql` — seeds operating hours and depends on `public.courier_operating_hours`; it does not create that table.
+- `20261213151200_protect_submitted_courier_handoff_proof_files.sql` — a storage deletion policy references `public.delivery_handoff_proofs`, but this policy migration is not the table's CREATE TABLE source.
+
+The same leave/wallet migration and handoff-proof storage policy were found on other branches, including the architecture branch and main. This confirms those branches do not currently supply a missing original CREATE TABLE source by simply copying their version of these files.
+
+## Updated recovery conclusion
+
+No authoritative CREATE TABLE source for the exact 12 expected `platform_*`/monitoring/handoff relations was recovered in this pass. There is evidence of a legacy-named courier schema and later policies/functions that depend on some relations, but no evidence establishing that those legacy tables are equivalent to the platform-prefixed catalog relations.
+
+Do not rename tables, synthesize migrations, or relax the preflight based on this evidence. The remaining valid paths are:
+1. Recover the authoritative migration archive/source branch or original commit that introduced the platform-prefixed schema.
+2. Obtain an approved schema-history artifact that explicitly maps each expected relation to its canonical CREATE TABLE source and migration version.
+3. If the preflight inventory itself was generated from a different subsystem, have the schema owner approve a corrected inventory with traceable provenance before changing the gate.
+
+The exact-name search returned no commit matches; this is a bounded GitHub history search, not proof that no external backup or unindexed source exists.
