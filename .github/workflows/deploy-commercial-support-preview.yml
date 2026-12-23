@@ -76,3 +76,8 @@ jobs:
           echo "### Maaref commercial support preview" >> "$GITHUB_STEP_SUMMARY"
           echo "[Owner and support staff console](${{ steps.deployment.outputs.page_url }}preview-commercial/commercial-support.html)" >> "$GITHUB_STEP_SUMMARY"
           echo "[Company and reseller support portal](${{ steps.deployment.outputs.page_url }}preview-commercial/commercial-company-support.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Digital menu preview (feature branch)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Digital menu company manager](${{ steps.deployment.outputs.page_url }}preview-commercial/digital-menu-manager.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Restaurant operations and menu editor](${{ steps.deployment.outputs.page_url }}preview-commercial/restaurant.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Public storefront shell](${{ steps.deployment.outputs.page_url }}preview-commercial/storefront.html)" >> "$GITHUB_STEP_SUMMARY"
