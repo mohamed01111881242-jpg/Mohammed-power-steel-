@@ -82,3 +82,19 @@ Read-only metadata inspection confirmed:
 - The `create_delivery_request_after_food_order` trigger exists, but its current trigger function is a no-op. This is consistent with the later ready-state workflow: the restaurant UI invokes `create_restaurant_food_order_delivery_request` after an order is marked ready. That RPC validates restaurant manager role, ready state, existing items/handoff, accurate pickup GPS (100m or better), then creates or reuses the child delivery request and dispatches it. Do not move delivery creation into customer checkout.
 
 The frontend add-on cap fix is committed on the development branch; its static regression workflow passed in run `51313017413`.
+
+
+## Ready-state delivery lifecycle — production metadata recheck
+
+A subsequent read-only metadata inspection confirmed the production lifecycle contract:
+
+- The public `create_restaurant_food_order_delivery_request` RPC delegates to a private SECURITY DEFINER implementation.
+- The implementation requires an authenticated restaurant owner/admin/manager, verifies the selected restaurant owns the food order, requires the restaurant operation state to be `ready`, requires at least one saved order item and an existing customer handoff record, and validates pickup GPS accuracy at 100 metres or better.
+- It creates or reuses the child delivery request, copies the authorized customer handoff into delivery-specific records, updates route details, and calls the ready-order dispatch routine.
+- `update_restaurant_order_stage` permits only the forward sequence `confirmed → preparing → ready`; the restaurant page calls the delivery-task RPC only after a successful `ready` transition.
+- The trigger function `private.create_delivery_request_for_food_order()` currently returns `NEW` without creating a delivery task. This is intentional for the ready-state flow; do not restore automatic child-delivery creation at checkout.
+- The private implementation's defining migration/source file was not found among the current development branch's migration files. This is a separate migration-history recovery item; do not recreate it from the live function definition without recovering its reviewed original source.
+
+### Checkout release implications
+
+Customer checkout still performs three independent writes: parent `service_requests`, `restaurant_order_items`, and `save_food_order_handoff`. The browser session marker is a useful local duplicate-submit guard but is not server idempotency and cannot guarantee atomic rollback after a network interruption. The release blocker remains an authenticated server transaction that claims a customer-scoped idempotency key and writes the parent request, immutable item snapshots, and handoff together. Delivery dispatch remains a later restaurant-ready action.
