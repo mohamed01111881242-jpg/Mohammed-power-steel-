@@ -28,6 +28,8 @@ const checks = [
     page.includes("commercial_tenant_list_addon_catalog") && page.includes("commercial_tenant_list_addon_requests")],
   ['add-on requests use a fresh idempotency key and do not activate a license in the browser',
     page.includes("p_idempotency_key:crypto.randomUUID()") && page.includes("commercial_tenant_submit_addon_request") && !page.includes("commercial_owner_issue_license")],
+  ['add-on catalog network failures do not block the core company manager',
+    page.includes('باقي لوحة المنيو تعمل بشكل مستقل') && page.includes('catch(e){catalog.innerHTML=')],
   ['an empty add-on catalog is explained without inventing plans or prices',
     page.includes('لا توجد إضافات اختيارية مطروحة حاليًا من معارف') && page.includes('لن نعرض أسعارًا أو مزايا غير معتمدة')],
   ['the manager does not simulate licenses or addons in browser storage',
