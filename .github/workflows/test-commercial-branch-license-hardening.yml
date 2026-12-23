@@ -18,6 +18,7 @@ on:
       - "supabase/tests/commercial-tenant-restaurant-branch-checks.sql"
       - "supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs"
       - "supabase/tests/commercial-license-and-branch-release-hardening-checks.sql"
+      - "supabase/tests/commercial-license-issuance-runtime.test.mjs"
       - "docs/digital-menu-entitlement-enforcement-audit-20261223.md"
       - ".github/workflows/test-commercial-branch-license-hardening.yml"
 
@@ -99,6 +100,14 @@ jobs:
           eval "$(supabase status -o env)"
           export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
           node supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs
+
+      - name: Run commercial license issuance runtime matrix on disposable Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
+          node supabase/tests/commercial-license-issuance-runtime.test.mjs
 
       - name: Stop disposable Supabase
         if: always() && steps.local_supabase.outcome == 'success'
