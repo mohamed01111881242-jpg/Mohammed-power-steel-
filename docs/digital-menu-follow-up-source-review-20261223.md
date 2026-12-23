@@ -108,3 +108,17 @@ No Supabase objects or rows were changed. No paid resources were created. No mer
 - No attempt was made to bypass the preflight, rename/resequence historical migrations, synthesize missing tables, run against production, or consume paid Supabase resources.
 
 **Current status:** test definition corrected and workflow wiring committed; PostgreSQL execution remains blocked by incomplete repository history. The migration and production database remain untouched.
+
+## Latest isolated workflow run evidence (2026-12-23)
+
+Workflow run **#31** (`51238523775`) was triggered by the commit wiring the restaurant authorization regression test into the isolated database workflow. Its job log confirms:
+- Checkout succeeded.
+- The fail-closed static preflight ran and stopped with **5 blockers**: two duplicate version groups (`20261206023000`, `20261206030000`), one unversioned migration file (`20261127_directory_and_profiles.sql`), incomplete historical bootstrap noted by `SETUP.md`, and missing authoritative CREATE TABLE sources for the 12 courier/platform-delivery relations listed in the preflight.
+- Supabase CLI installation, local stack startup, PostgreSQL installation, bootstrap, migration replay, and SQL assertions were all skipped. Therefore this run did not execute PostgreSQL and did not evaluate the new restaurant regression SQL.
+- The workflow's unconditional cleanup step then attempted `supabase stop` even though the CLI/startup step had been skipped, producing a second, misleading cleanup error.
+
+### Cleanup defect corrected
+
+The workflow now assigns the local-stack startup step the ID `start_local_supabase` and runs cleanup only when that step's outcome is `success`. This prevents a failed preflight from causing a spurious `supabase: command not found` cleanup failure. This is workflow control-flow hardening only; it does not bypass or weaken the preflight.
+
+**Verification status:** the previous run's exact log was inspected; the cleanup correction is committed but has not yet been exercised by a subsequent workflow run. The five preflight blockers remain unchanged and must be resolved from authoritative history/source before PostgreSQL can run.
