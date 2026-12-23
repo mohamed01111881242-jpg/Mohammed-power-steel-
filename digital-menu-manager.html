@@ -14,6 +14,7 @@
 .link{word-break:break-all;color:var(--green)}.notice{padding:11px;border-radius:10px;background:#fff7e6;border:1px solid #f0d99e;color:#70541e;margin-top:10px}
 label small{font-weight:normal}.login{max-width:480px;margin:30px auto}.login input{margin-bottom:10px}.empty{padding:14px;text-align:center;color:var(--muted);background:#f8faf8;border-radius:10px}
 @media(max-width:650px){.wrap{padding:10px}.hero{display:block}.hero h1{font-size:21px}.grid,.stats{grid-template-columns:1fr}.colors{grid-template-columns:1fr}.branch-head{display:block}}
+body.embed{background:transparent}body.embed>.wrap{max-width:none;padding:10px}body.embed>.wrap>header.hero{display:none}body.embed #loginPanel{display:none!important}body.embed #appPanel{display:block!important}body.embed #draftPreviewButton,body.embed #menuPreviewAccess{display:none!important}body.embed .panel{box-shadow:none}
 </style>
 </head>
 <body>
@@ -82,6 +83,10 @@ label small{font-weight:normal}.login{max-width:480px;margin:30px auto}.login in
 <script>
 (function(){
 'use strict';
+const EMBED_MODE=new URLSearchParams(location.search).get('embed')==='1';
+if(EMBED_MODE)document.body.classList.add('embed');
+const sendHeight=()=>{if(EMBED_MODE)parent.postMessage({type:'MAAREF_MENU_MANAGER_HEIGHT',height:document.documentElement.scrollHeight},location.origin);};
+if(EMBED_MODE){new ResizeObserver(sendHeight).observe(document.documentElement);window.addEventListener('load',sendHeight);}
 const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
 const SUPABASE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -120,7 +125,7 @@ $('copyLink').addEventListener('click',async()=>{const url=publishedUrl();if(!ur
 $('publishButton').addEventListener('click',async()=>{if(!current)return;if(!confirm('تأكيد نشر المنيو للعامة؟ تأكد من مراجعة الأصناف والأسعار والفرع قبل النشر.'))return;const b=$('publishButton');b.disabled=true;try{const {data,error}=await db.rpc('commercial_tenant_set_publication',{p_tenant_id:current.tenant_id,p_enabled:true});if(error)throw error;dashboard.branding=Object.assign({},dashboard.branding,data);status('publicationStatus','تم تفعيل النشر.');renderDashboard();}catch(e){status('publicationStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 $('unpublishButton').addEventListener('click',async()=>{if(!current||!confirm('إيقاف ظهور المنيو للزوار؟'))return;const b=$('unpublishButton');b.disabled=true;try{const {data,error}=await db.rpc('commercial_tenant_set_publication',{p_tenant_id:current.tenant_id,p_enabled:false});if(error)throw error;dashboard.branding=Object.assign({},dashboard.branding,data);status('publicationStatus','تم إيقاف النشر.');renderDashboard();}catch(e){status('publicationStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 $('branchForm').addEventListener('submit',async e=>{e.preventDefault();if(!current||!dashboard?.mapped_organization_id)return;const b=$('createBranch');b.disabled=true;try{const {data,error}=await db.rpc('commercial_tenant_create_branch',{p_tenant_id:current.tenant_id,p_brand_organization_id:dashboard.mapped_organization_id,p_name:$('branchName').value.trim(),p_city:$('branchCity').value.trim(),p_phone:$('branchPhone').value.trim()});if(error)throw error;$('branchForm').reset();status('branchStatus','تم إنشاء الفرع. افتح لوحة الفرع لإضافة أو مراجعة الأصناف وتحديد مواعيد العمل وموقع الاستلام.');await loadBranches();}catch(e){status('branchStatus',e.message||String(e),true);}finally{b.disabled=false;}});
-(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session)await loadCompanies();}catch(e){status('loginStatus',e.message||String(e),true);}})();
+(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){await loadCompanies();if(EMBED_MODE)showApp(true);}else if(EMBED_MODE){status('appStatus','سجّل الدخول من أعلى لوحة المطعم أولًا.',true);$('appPanel').classList.remove('hidden');$('loginPanel').classList.add('hidden');}sendHeight();}catch(e){status('loginStatus',e.message||String(e),true);sendHeight();}})();
 })();
 </script>
 </body></html>
