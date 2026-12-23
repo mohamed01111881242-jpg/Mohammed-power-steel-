@@ -76,7 +76,7 @@ Keep one owner-facing workspace per restaurant or venue. Product configuration i
 
 ## Suggested launch pricing — hypotheses to validate with 5–10 Egyptian businesses
 
-Prices below are Maaref proposed introductory prices, not competitor quotes or published tariffs.
+Prices below are Maaref proposed introductory prices, not competitor quotes or published tariffs. Core owner controls are included in every paid tier; add-ons are separately purchased modules, not permission upgrades.
 
 ### Digital menu
 - Starter: EGP 149/month — one branch, QR/public menu, categories/items, basic branding.
@@ -95,7 +95,7 @@ Prices below are Maaref proposed introductory prices, not competitor quotes or p
 
 ## Free infrastructure and upgrade policy
 
-Supabase organization currently reports the Free plan. The production database was measured at approximately 171 MB; current menu items table is 48 KB and service_requests contains 11 rows from the preceding 30 days. Storage objects query returned no rows. These are point-in-time measurements and must be rechecked before billing decisions.
+Supabase organization currently reports the Free plan. The production database was measured at approximately 171 MB; current menu items table is 48 KB and service_requests contains 11 rows from the preceding 30 days. Storage objects query returned no rows. These are point-in-time measurements and must be rechecked before billing decisions. For planning only, USD/EGP was approximately 53.90 on 2026-12-23; actual bank/card conversion and fees may differ.
 
 Free plan quotas (verify current official pricing before purchase):
 - 500 MB database per project.
@@ -111,7 +111,7 @@ Internal early-warning thresholds (not vendor hard limits):
 - Auth MAU at 40,000.
 - Any repeated pause or reliability issue affecting a paying customer.
 
-Move the production project to Pro before accepting the first paid customer who relies on the menu or bookings for daily operations. Supabase Pro is listed from USD 25/month for the first project; usage beyond included quotas, larger compute, extra projects and optional add-ons can increase the bill. Keep test branches temporary and obtain explicit cost approval before creating paid branches.
+Move the production project to Pro before accepting the first paid customer who relies on the menu or bookings for daily operations. Supabase Pro is listed from USD 25/month for the first project, approximately EGP 1,348/month at EGP 53.90/USD; actual bank/card conversion and fees may differ. The temporary test branch at USD 0.01344/hour is approximately EGP 0.72/hour or EGP 522 for 30 days continuously. Usage beyond included quotas, larger compute, extra projects and optional add-ons can increase the bill. Keep test branches temporary and obtain explicit cost approval before creating paid branches.
 
 No exact daily request threshold should be advertised: Supabase API requests are not the main Free-plan quota. Egress, storage, database size, Auth MAU, compute and reliability are the practical triggers. Compress images, lazy-load them, cache public menu assets, paginate orders and apply retention to operational logs only after reviewing their purpose.
 
@@ -143,6 +143,40 @@ No exact daily request threshold should be advertised: Supabase API requests are
 - The production Supabase project is on Free and has no isolated development branch.
 - The current menu category UI must retain a legacy fallback until the migration is safely applied and tested.
 - No production schema, license catalog, tenant or branch changes are authorized by this plan.
+
+## Customer ownership and monetization rules
+
+### Restaurant owner permissions included in the base subscription
+The restaurant owner must be able to manage the complete restaurant identity and menu without buying an add-on: restaurant name, logo, colors, description, phone/contact links, branch details, working hours, menu categories, products, prices, photos, descriptions, sizes, modifiers/add-ons, availability, sort order, publish/unpublish, QR links and staff permissions. These are owner controls, not paid add-ons. The restaurant owns its brand and content; Maaref supplies the software, hosting and controls. Export of restaurant-owned menu data should be supported.
+
+### Paid add-ons are capabilities, not basic permissions
+Examples: online order intake, kitchen display/sound, advanced analytics, customer loyalty, campaigns/coupons, POS/inventory integration, delivery integrations, custom domain, branded removal, menu import/onboarding service and extra branch quotas. Each add-on requires an explicit request, approved price/term, active entitlement, visible renewal/expiry and a cancel path. Disabling an add-on must not delete restaurant data. No silent enrollment.
+
+### Sports owner permissions included in the base subscription
+Venue owner can edit venue identity, logo, photos, contact, location pin, opening hours, pitches/resources, price rules, maintenance closures, booking policies, staff roles, booking calendar and customer communications. Paid add-ons can include leagues/tournaments, player matching, recurring team subscriptions, advanced finance/analytics, promotions, multi-venue management and custom branding.
+
+## Facebook and community distribution
+
+- Meta's Facebook Groups API and group publishing permissions were removed in 2024. Do not promise direct automatic publishing into Groups through the official Graph API.
+- Provide campaign kit generation: Arabic post copy, square story/post artwork, trackable public venue URL, and a Share/Copy action. A human account owner posts to the groups where they are a member and follows each group's rules.
+- A Facebook Page can be connected for publishing only after Meta login, Page role/task checks, required Page permissions, and App Review/Advanced Access where required. Do not collect Facebook passwords or use undocumented endpoints.
+- Track campaign source through signed short links/UTM tags, not group-member scraping.
+
+## Sports QR and direct-install distribution
+
+- Separate QR intents: public venue/profile+booking; a specific match/team join invitation; team-captain invite; and role-specific app download.
+- QR payloads contain opaque, revocable, expiring invite tokens or public short links only; never credentials, tenant secrets, raw authorization claims, or permanent admin rights.
+- Team join tokens are scoped to one team/match, role and expiry; accepting an invite still requires sign-in, server-side eligibility/capacity checks and captain/organizer approval according to policy.
+- App download page resolves the correct role-specific APK from a controlled release manifest. Display package ID, version, release date, SHA-256 checksum, signing identity and install/update instructions. Only distribute signed release APKs; debug builds remain tester-only.
+- Provide HTTPS Android App Links with a verified `/.well-known/assetlinks.json` matching the production signing certificate. If the app is not installed, the link falls back to a secure web join/download page. Do not promise silent installation; Android may require the user to approve installing from that source and may show Play Protect warnings.
+- Do not make a release link public until the APK build, signature, checksum, malware scan and physical-device installation/update tests pass.
+
+## Commercial release order
+1. Restaurant menu base controls and publish/QR are complete and verified; first paid tier can be sold.
+2. Restaurant order/kitchen add-on only after end-to-end order, duplicate prevention, notifications and kitchen tests.
+3. Sports facility manager pilot with real database-backed bookings, conflict prevention, tenant isolation and payment-state separation.
+4. Public team-join QR and role-based APK release only after server-side invitation, signing and device tests.
+5. Facebook Page connection after Meta review; Facebook Group promotion remains share-and-post-by-human unless Meta publishes an official replacement.
 
 ## Sources consulted
 - Supabase pricing: https://supabase.com/pricing
