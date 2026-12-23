@@ -50,10 +50,15 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     CREATE ROLE anon NOLOGIN;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
 END
 $roles$;
 
 ALTER TABLE public.restaurant_menu_items ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Restaurant managers manage menu" ON public.restaurant_menu_items
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
 GRANT SELECT ON public.restaurant_menu_items TO anon;
 
 \ir ../proposed/20261223_digital_menu_public_access_split.sql
@@ -152,5 +157,17 @@ BEGIN
 END
 $assert$;
 RESET ROLE;
+
+DO $manager_policy$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='restaurant_menu_items'
+      AND policyname='Restaurant managers manage menu' AND cmd='ALL'
+  ) THEN
+    RAISE EXCEPTION 'Existing restaurant manager policy was not preserved';
+  END IF;
+END
+$manager_policy$;
 
 ROLLBACK;
