@@ -46,4 +46,4 @@ jobs:
           PGDATABASE: maaref_menu_test
           PGUSER: postgres
           PGPASSWORD: postgres
-        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/digital-menu-public-access-rls-contract.sql
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/digital-menu-public-access-rls-contract.sql
