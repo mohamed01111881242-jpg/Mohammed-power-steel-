@@ -41,6 +41,7 @@ begin
      or position('reseller_product_grants' in v_def)=0
      or position('for share' in lower(v_def))=0
      or position('reseller_grant_id' in v_def)=0
+     or position('reseller_id' in v_def)=0
      or position('commercial.audit_log' in v_def)=0 then
     raise exception 'license issuance is missing owner, tenant-state, locking, immutable-term snapshot or audit guards';
   end if;
