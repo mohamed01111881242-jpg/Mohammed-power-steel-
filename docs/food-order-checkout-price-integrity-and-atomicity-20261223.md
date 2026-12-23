@@ -1,0 +1,118 @@
+# Food Order Checkout — Price Integrity, Idempotency, and Delivery Lifecycle
+
+Date: 2026-12-23
+Branch: feature/maaref-commercial-platform
+
+## Scope and safety
+
+- Read-only inspection of live Supabase schema metadata, RLS policies, triggers, and function definitions.
+- Frontend-only changes were made on the development branch to refresh the public menu and reject stale cart totals before creating any request.
+- No production rows, policies, grants, functions, Auth settings, or schema were changed.
+- No SQL migration or DDL was created or applied.
+- No merge to main.
+
+## Frontend changes completed
+
+Commits:
+- `433ed6644781bc16e56e92ea88bf87e0ad83ceb6` — persist public storefront slug/host in the cart.
+- `81f7cb7973fd212209003ec7631a82cf1ed395f7` — refresh the currently published tenant storefront before checkout writes.
+
+The checkout now attempts to:
+1. Resolve the current published tenant storefront by its saved public slug, or current host as a fallback.
+2. Confirm the selected restaurant branch is still included in that published storefront.
+3. Confirm each cart item ID still exists and is currently available.
+4. Confirm the selected variant and each selected add-on still exist at the published price.
+5. Validate quantity bounds and compare calculated line totals with the saved cart totals.
+6. Stop before customer-organization/request creation if the published menu or any selected price has changed.
+
+This is a freshness and accidental-tampering guard only. Browser code is controlled by the client and is not a security boundary. A modified client can bypass it.
+
+## Live backend findings (metadata only)
+
+### 1. Order item RLS does not enforce catalog prices
+
+The current `restaurant_order_items_customer_insert` policy verifies that:
+- the parent request is a food_order;
+- the selected restaurant matches `targeted_provider_organization_id`;
+- the signed-in user is a member of the customer organization and created the request;
+- the target organization is a restaurant.
+
+It does not compare `menu_item_id`, `item_name`, `variant_name`, `unit_price_egp`, `addons`, `extras_total_egp`, or `line_total_egp` against the current published menu. The table constraints enforce basic types and nonnegative values, not arithmetic/catalog truth.
+
+Therefore, the browser-side verification reduces stale-cart mistakes but does not prevent a deliberately modified client from inserting a forged price snapshot.
+
+### 2. Request total is client supplied
+
+The checkout inserts `service_requests.budget_max` using the browser's calculated cart total. The current insert policy checks ownership, membership, and feature availability, but does not recompute that total from the menu items.
+
+The server must calculate and persist the authoritative total from menu records and validated options/add-ons. The client must never be the authority for order prices.
+
+### 3. Checkout is not atomic or fully idempotent
+
+Current browser sequence:
+1. Insert `service_requests` parent food order.
+2. Insert `restaurant_order_items` snapshots.
+3. Call the 8-argument `save_food_order_handoff` RPC.
+
+A failure after step 1 can leave an incomplete parent order. The sessionStorage pending marker helps only after the browser receives the new request ID. A timeout after the database commit but before the response can still lead to an unknown outcome and a possible duplicate retry.
+
+The 8-argument handoff function checks authentication, request type, targeted restaurant, customer authorization, restaurant account type, contact details, and coordinate bounds. It writes the handoff details, but it does not create the parent request or order-item snapshots and therefore does not make checkout atomic.
+
+There is also a 7-argument overload of `save_food_order_handoff`; the checkout currently calls the 8-argument signature. Keep overload selection explicit when changing the client or backend.
+
+### 4. Delivery lifecycle is separate from customer checkout
+
+A trigger named `create_delivery_request_after_food_order` exists on `service_requests`, but its current trigger function `private.create_delivery_request_for_food_order()` only returns `NEW`; it does not create a delivery request.
+
+The inspected backend includes a separate restaurant-manager operation, `create_restaurant_food_order_delivery_request`, which requires a ready food order, saved handoff details, pickup address/GPS, and restaurant-manager authorization. The operational delivery task is therefore created later in the restaurant-ready workflow, not by the customer checkout trigger.
+
+Do not change this lifecycle accidentally while making checkout atomic. A customer food order and a delivery task are related but distinct stages.
+
+## Required backend design before production change
+
+One authenticated server-side RPC should own the complete customer checkout transaction:
+- Accept an idempotency key generated before the first network attempt, customer identity from `auth.uid()`, target restaurant, menu item IDs, selected option identifiers/names, add-on selections, quantities, and delivery handoff fields.
+- Lock or consistently read the currently published tenant/branch and menu records.
+- Verify tenant publication/entitlement, branch membership in that tenant, restaurant account type, item availability, selected options/add-ons, and all bounds.
+- Calculate every unit price, extras total, line total, and order total on the server using numeric/decimal arithmetic.
+- Ignore client-supplied item names and prices except as display hints; store canonical menu snapshots from the database.
+- Insert the food-order parent, immutable item snapshots, and handoff details in one database transaction.
+- Enforce a unique idempotency key scoped to the authenticated customer (and suitable order context); repeated or concurrent submissions with the same key must return the same request ID and must not create another order.
+- Ensure the RPC cannot be used to create orders for a different tenant/restaurant or on behalf of another user.
+- Preserve the existing later restaurant-ready delivery creation flow unless a separately reviewed product decision changes it.
+- Add audit-safe error handling without leaking private customer or restaurant data.
+
+Do not implement this RPC until the original migration chain is restored and a disposable PostgreSQL/RLS test environment can replay it. Do not apply speculative SQL to production.
+
+## Isolated regression test matrix
+
+1. Valid base-price item creates one order with server-computed total.
+2. Valid selected variant uses the current server-side option price.
+3. Valid priced add-ons use server-side add-on prices.
+4. Unavailable item is rejected before any order rows are committed.
+5. Item from another restaurant/tenant is rejected.
+6. Unpublished tenant or branch is rejected.
+7. Modified unit price is ignored/rejected; server total remains canonical.
+8. Modified add-on price or unknown add-on is rejected.
+9. Modified line total or parent total is ignored/rejected.
+10. Quantity below 1, above 50, fractional, NaN, or negative is rejected.
+11. Empty/duplicate/invalid item identifiers are rejected.
+12. Invalid coordinates, phone, or missing delivery address are rejected with no partial order.
+13. Simulated failure after each logical insert rolls back the entire transaction.
+14. Timeout after commit followed by retry with the same idempotency key returns the original request ID.
+15. Two concurrent requests with the same key create exactly one order.
+16. Another customer cannot replay or inspect the idempotency key to obtain another customer's order.
+17. A valid customer cannot submit an order to a branch outside the resolved published tenant.
+18. Restaurant staff cannot invoke customer checkout as another customer.
+19. Delivery task is not created at customer checkout; it is created only through the authorized ready-order workflow.
+20. Restaurant-ready delivery creation remains idempotent and cannot create duplicate child delivery tasks.
+
+## Release gate
+
+- Frontend menu freshness guard: implemented, source-level syntax check still required in the current commit workflow.
+- Server-side authoritative price calculation: not implemented.
+- Atomic checkout and idempotency: not implemented.
+- Isolated PostgreSQL/RLS replay: blocked by incomplete historical migration sources.
+- Production data and schema remain untouched.
+
+The digital menu must not be described as commercially ready until the backend price-integrity, atomicity, idempotency, tenant-isolation, and real-device/end-to-end release gates pass.
