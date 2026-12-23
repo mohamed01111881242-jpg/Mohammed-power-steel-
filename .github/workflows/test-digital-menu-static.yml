@@ -12,7 +12,7 @@ on:
       - "restaurant.html"
       - "supabase/audits/food-order-checkout-schema-contract-verified-20261223.md"
       - "supabase/audits/food-order-checkout-security-review-20261223.md"
-      - "supabase/tests/food-order-checkout-release-gate.test.mjs"
+      - "supabase/tests/food-order-checkout-release-gate.test.mjs"\n      - "supabase/tests/food-order-checkout-cart-validation.test.mjs"
       - "supabase/tests/digital-menu-manager-release-gate.test.mjs"
       - ".github/workflows/test-digital-menu-static.yml"
 
