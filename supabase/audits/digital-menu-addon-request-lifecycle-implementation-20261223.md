@@ -35,7 +35,7 @@ Paid/trial/complimentary are owner decisions. Complimentary requires zero purcha
 - `supabase/tests/commercial-addon-request-lifecycle-runtime.test.mjs`: disposable-local-Supabase tests for tenant catalog isolation, owner/admin submission, idempotent retry, payload mismatch, ordinary-member denial, cross-tenant denial, owner-only review, lifecycle gate before pilot, activation, repeated activation, duplicate-license prevention and audit events.
 - `.github/workflows/test-commercial-branch-license-hardening.yml`: applies the commercial migrations on a disposable local Supabase stack and runs structural plus runtime matrices.
 
-Latest isolated run at the time of this record: `51338114434` — started, not yet completed. Earlier run `51337622026` failed during migration parsing because the migration file had become duplicated/corrupted while being edited. The file was rebuilt as one transaction (one BEGIN, one COMMIT, six RPC definitions); the new run is intended to verify the corrected file. No successful result is claimed until that run completes.
+Latest isolated run `51338114434` completed successfully on migration commit `9f450db72a6a0a5d290610d8d7e6da229cac3d13`. The migration chain loaded, the structural security checks passed, the branch authorization matrix passed, the existing commercial license issuance runtime matrix passed, and the add-on lifecycle runtime matrix passed. The disposable local Supabase stack was stopped successfully. Earlier run `51337622026` exposed the malformed/duplicated SQL file; it was rebuilt as one transaction (one BEGIN, one COMMIT, six RPC definitions) and then passed the complete isolated workflow. No production changes were made.
 
 ## Not yet delivered / release blockers
 
