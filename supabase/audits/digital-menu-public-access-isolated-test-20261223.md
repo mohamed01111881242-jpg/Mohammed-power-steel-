@@ -28,7 +28,7 @@ The repository already contains `20261223120000_commercial_public_menu_unit_visi
 
 Workflow run: [Isolated digital menu public access contract](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51308539947)
 
-At report creation time, the run had started but was still initializing the disposable PostgreSQL service. No pass/fail conclusion is claimed here.
+The first workflow run successfully started disposable PostgreSQL and executed the SQL. The first eight assertions passed. The ninth assertion failed because its fixture omitted the inactive commercial relationship row, so the test accidentally treated that organization as a standalone restaurant. The fixture was corrected in commit `b99f0ffab160c01f84a428bcb4a314c97dbdec8c`. The workflow file was also updated to run psql with `-X`. A rerun against the corrected commit has not yet been confirmed; therefore the corrected test is **not yet green**.
 
 ## Safety
 
