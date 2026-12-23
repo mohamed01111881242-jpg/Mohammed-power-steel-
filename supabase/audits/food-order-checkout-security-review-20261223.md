@@ -102,3 +102,7 @@ A Node runtime regression suite was added at `supabase/tests/food-order-checkout
 ### Current safe decision
 
 Do not transplant the historical atomic migration as-is. Its submission key is not bound to a normalized payload hash, and its authorization does not verify the active Maaref tenant/branch/publication/license/entitlement. The required replacement still needs a verified source schema contract and a disposable PostgreSQL fixture that faithfully represents the live catalog. No production DDL/DML has been run.
+
+### Latest CI result
+
+The static digital-menu workflow completed successfully on commit `378a0f60ae148142aff522e46d9db0fb13c5ad53`, run `51339394280`. In addition to the existing script syntax, menu limits, retry guard, ready-state delivery separation, security release gate and manager checks, it executed the new cart-validation runtime matrix. All workflow steps completed successfully. This validates the browser preflight contract only; it does not certify server-side price enforcement, atomic checkout, live production behavior, or device/browser acceptance.
