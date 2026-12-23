@@ -51,7 +51,7 @@ try {
     values ('${platformOwner.id}'::uuid,'disposable add-on lifecycle test')
     on conflict(user_id) do nothing;
     insert into commercial.products(id,code,name,description,product_kind,lifecycle_status)
-    values ('${productId}'::uuid,'addon_runtime_${suffix}','Addon Runtime Fixture',
+    values ('${productId}'::uuid,'menu_runtime_${suffix}','Addon Runtime Fixture',
       'Disposable runtime test product','module','pilot');
     insert into commercial.product_plans(id,product_id,code,name,currency,price,billing_period,is_active)
     values ('${planId}'::uuid,'${productId}'::uuid,'addon_plan_${suffix}',
