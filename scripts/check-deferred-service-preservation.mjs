@@ -233,3 +233,22 @@ if (!branchMigration.includes("commercial_scope_access_allowed('tenant',p_tenant
   process.exit(1);
 }
 console.log('Branch permission source contract passed: both capabilities are required in migration/tests; live production drift remains documented as blocked.');
+
+const branchHardeningMigration = fs.readFileSync('supabase/migrations/20261223130000_reassert_tenant_branch_dual_permissions.sql', 'utf8');
+const licenseHardeningMigration = fs.readFileSync('supabase/migrations/20261223140000_harden_commercial_license_issuance.sql', 'utf8');
+const releaseHardeningChecks = fs.readFileSync('supabase/tests/commercial-license-and-branch-release-hardening-checks.sql', 'utf8');
+const migrationHistoryAudit = fs.readFileSync('docs/commercial-production-migration-history-audit-20261223.md', 'utf8');
+for (const [label, source, markers] of [
+  ['branch permission reassertion', branchHardeningMigration, ['tenant.manage_restaurants','tenant.manage_branches','for update']],
+  ['license issuance hardening', licenseHardeningMigration, ['company must be pending or active before license issuance','pending company can receive only a pending license','contract_snapshot_version','plan_list_price','purchased_price','commercial.audit_log']],
+  ['isolated release hardening checks', releaseHardeningChecks, ['commercial_owner_issue_license','commercial_tenant_create_branch','contract_snapshot_version','tenant.manage_branches']],
+  ['production migration provenance audit', migrationHistoryAudit, ['415','20261219195128','0 recorded applied versions','Do not mark branch migrations as applied']]
+]) {
+  for (const marker of markers) {
+    if (!source.includes(marker)) {
+      console.error('Commercial release hardening artifact is incomplete: ' + label + ' missing ' + marker);
+      process.exit(1);
+    }
+  }
+}
+console.log('Commercial release hardening artifacts passed: dual branch permissions, tenant-state/license snapshot guards, isolated checks and migration provenance are present.');
