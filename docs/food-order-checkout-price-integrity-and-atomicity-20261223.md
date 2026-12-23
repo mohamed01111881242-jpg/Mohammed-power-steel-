@@ -185,3 +185,18 @@ Do not implement this RPC until the original migration chain is restored and a d
 - Production data and schema remain untouched.
 
 The digital menu must not be described as commercially ready until the backend price-integrity, atomicity, idempotency, tenant-isolation, and real-device/end-to-end release gates pass.
+
+
+## Isolated CI readiness checkpoint
+
+Repository workflow review confirms that `.github/workflows/test-commercial-reseller-isolated.yml` does create a disposable local Supabase stack on a GitHub-hosted runner, but its first executable step is the fail-closed `supabase/audits/replay_preflight.py`. Only after that passes does it start Supabase, apply the documented legacy baseline, replay migrations and run structural/security SQL checks.
+
+The preflight source itself still blocks replay when any of these conditions remain:
+- duplicate or non-14-digit migration filenames;
+- historical setup warning that the repository does not contain a fully verified clean-room migration history;
+- missing authoritative `CREATE TABLE` sources for the 12 listed courier/platform-delivery relations.
+
+The latest workflow run associated with this documentation commit is named `Deploy isolated Maaref commercial support preview` and completed successfully. It is a support-preview deployment, not the isolated database workflow, so it is not evidence of PostgreSQL replay, RLS execution, or checkout RPC correctness. No database workflow run was dispatched; no dispatch capability was available in the connected GitHub actions.
+
+Decision: keep the database workflow fail-closed. Do not weaken or skip the preflight, do not apply catalog snapshots as migrations, and do not add guessed table definitions. The next admissible engineering task is historical source recovery for the missing migration objects, followed by a clean disposable replay. Until then, checkout RPC implementation remains blocked from safe execution testing.
+
