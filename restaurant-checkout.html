@@ -71,6 +71,47 @@ try{
 }catch(_){}
 function money(n){return Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';}
 function cartTotal(){return(cartState?.items||[]).reduce((n,x)=>n+Number(x.lineTotal||0),0);}
+async function verifyCartAgainstPublishedMenu(){
+ if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length)throw new Error('السلة فارغة أو غير مكتملة.');
+ const slug=String(cartState.publicSlug||'').trim(),host=String(cartState.publicHost||location.hostname||'').trim().toLowerCase();
+ if(!slug&&!host)throw new Error('تعذر تحديد رابط المنيو المنشور. ارجع إلى صفحة المطعم وافتح السلة من جديد.');
+ const args=slug?{p_slug:slug,p_host:null}:{p_slug:null,p_host:host};
+ const {data,error}=await db.rpc('commercial_public_tenant_storefront',args);
+ if(error)throw new Error('تعذر تحديث قائمة الأسعار المنشورة: '+error.message);
+ if(!data||!Array.isArray(data.restaurants))throw new Error('المنيو لم يعد منشورًا أو غير متاح حاليًا.');
+ const restaurant=data.restaurants.find(x=>x.organization_id===cartState.restaurantId);
+ if(!restaurant)throw new Error('الفرع لم يعد ضمن فروع المنيو المنشور. ارجع إلى المطعم واختر فرعًا متاحًا.');
+ const cents=n=>Math.round((Number(n)+Number.EPSILON)*100);
+ for(const [index,line] of cartState.items.entries()){
+  if(!line.itemId)throw new Error('الصنف رقم '+(index+1)+' لا يحمل معرّفًا صالحًا. أعد اختياره من المنيو.');
+  const item=(restaurant.menu||[]).find(x=>x.id===line.itemId);
+  if(!item)throw new Error('الصنف '+(line.name||'رقم '+(index+1))+' لم يعد متاحًا. ارجع إلى المنيو وحدّث السلة.');
+  const quantity=Number(line.quantity);
+  if(!Number.isInteger(quantity)||quantity<1||quantity>50)throw new Error('كمية غير صالحة للصنف '+item.name+'.');
+  const options=Array.isArray(item.price_options)?item.price_options:[];
+  let unitPrice=Number(item.price_egp||0),variantName='السعر الأساسي';
+  if(options.length){
+   const selected=options.find(option=>option&&option.name===line.variantName);
+   if(!selected||!Number.isFinite(Number(selected.price))||Number(selected.price)<0)throw new Error('اختيار السعر/الحجم للصنف '+item.name+' تغير. ارجع للمنيو واختره من جديد.');
+   unitPrice=Number(selected.price);variantName=selected.name;
+  }else if(line.variantName&&line.variantName!=='السعر الأساسي')throw new Error('اختيار الصنف '+item.name+' لم يعد متاحًا. أعد اختياره.');
+  const allowedAddons=Array.isArray(item.addons)?item.addons:[];
+  const selectedAddons=Array.isArray(line.addons)?line.addons:[];
+  const normalized=[];
+  for(const chosen of selectedAddons){
+   const name=String(chosen?.name||'');
+   const match=allowedAddons.find(raw=>(typeof raw==='string'?raw:raw?.name)===name);
+   if(!match)throw new Error('إحدى إضافات الصنف '+item.name+' لم تعد متاحة. راجع السلة.');
+   const expectedPrice=typeof match==='string'?0:Number(match.price||0);
+   if(!Number.isFinite(expectedPrice)||expectedPrice<0||cents(chosen.price)!==cents(expectedPrice))throw new Error('سعر إحدى إضافات '+item.name+' تغير. أعد اختيار الإضافات.');
+   normalized.push({name,price:expectedPrice});
+  }
+  if(new Set(normalized.map(x=>x.name)).size!==normalized.length)throw new Error('تم تكرار إضافة في الصنف '+item.name+'. راجع السلة.');
+  const extrasTotal=normalized.reduce((sum,x)=>sum+x.price,0),lineTotal=(unitPrice+extrasTotal)*quantity;
+  if(cents(line.price)!==cents(unitPrice)||cents(line.extrasTotal||0)!==cents(extrasTotal)||cents(line.lineTotal)!==cents(lineTotal))throw new Error('تغير سعر '+item.name+' أو إجماليه. لم نرسل الطلب؛ ارجع إلى المنيو وراجع السلة.');
+ }
+ return {restaurant,brand:data.brand_name||''};
+}
 function renderCart(){
  const items=cartState?.items||[];
  $('restaurantTitle').textContent=cartState?.restaurantName?'طلبك من '+cartState.restaurantName:'طلبك من المطعم';
@@ -147,6 +188,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
  try{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
   const user=session.session?.user||activeUser;if(!user)throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
+  await verifyCartAgainstPublishedMenu();
   const orgId=await ensureCustomerOrg(user),total=cartTotal();
   const itemDetails=cartState.items.map((x,i)=>(i+1)+') '+x.name+' — '+(x.variantName||'السعر الأساسي')+' — الكمية: '+x.quantity+' — سعر الوحدة: '+Number(x.price||0).toFixed(2)+' جنيه — الإضافات: '+((x.addons||[]).map(a=>a.name+' ('+Number(a.price||0).toFixed(2)+' جنيه)').join('، ')||'بدون')+' — الإجمالي: '+Number(x.lineTotal||0).toFixed(2)+' جنيه').join('\n');
   const details='المطعم: '+(cartState.restaurantName||'')+'\n'+itemDetails+'\nإجمالي الطعام والإضافات: '+total.toFixed(2)+' جنيه\nملاحظات العميل: '+$('orderNote').value.trim();
