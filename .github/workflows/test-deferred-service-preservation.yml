@@ -1,0 +1,40 @@
+name: Preserve deferred commercial services
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - 'scripts/check-deferred-service-preservation.mjs'
+      - 'commercial-tenant-control-preview.html'
+      - 'commercial-product-showcase.html'
+      - 'commercial-admin-preview.html'
+      - 'commercial-*-preview.html'
+      - 'sports-*-preview.html'
+      - 'bus.html'
+      - 'bus-admin.html'
+      - 'bus-routes-admin.html'
+      - 'restaurant.html'
+      - 'restaurant-checkout.html'
+      - 'digital-menu-manager.html'
+      - 'storefront.js'
+      - 'docs/maaref-*-implementation-and-test-spec.md'
+      - 'docs/commercial-on-demand-delivery-spec.md'
+      - '.github/workflows/test-deferred-service-preservation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preserve-deferred-services:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/maaref-commercial-platform
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify preserved product files and catalog entries
+        run: node scripts/check-deferred-service-preservation.mjs
