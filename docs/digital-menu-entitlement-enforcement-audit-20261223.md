@@ -87,3 +87,17 @@ Two additive migrations were prepared on the development branch only:
 The focused disposable Supabase workflow now loads the documented prerequisite sources for `private` helpers, organization listing fields and restaurant delivery coverage, then applies the commercial migration slice. On 2026-12-23, workflow run `51323097627` completed successfully: migration loading, structural checks and the real local branch permission matrix all passed. The test confirms that restaurant-only and branch-only grants are each denied, while both grants pass through to tenant/brand isolation checks. The database was disposable and local; no production data or schema was changed.
 
 The broad historical replay preflight remains intentionally blocked by duplicate migration versions, a non-versioned migration file, incomplete historical source history and missing original CREATE TABLE sources for platform courier/delivery relations. This focused success does not override that broader replay block and does not authorize applying the new migrations to production.
+
+
+## Owner command-center browser integration follow-up
+
+Workflow run `51323525431` passed using Chromium against a disposable local Supabase stack. It verified:
+
+- all five owner read panels (dashboard, directory, access targets, finance and support);
+- company setup wizard restores its saved final-review draft when reopened, and can return to the first step;
+- the seven-step company setup, activity-specific modules, task-specific owner forms and shared stepper;
+- actual owner-only product lifecycle and plan creation writes, with audit events, in the isolated database;
+- direct tenant creation, owner membership activation, separate account/contact email fields, tenant activation and capability policy writes;
+- non-owner denial for owner reads and writes with SQLSTATE `42501`, and no unauthorized state changes.
+
+This is an isolated browser integration result, not a production write or production readiness sign-off. The disposable Auth cleanup returned a non-blocking HTTP 500 warning for one test user; the entire local Supabase stack was stopped afterward. Cleanup should be tightened in a follow-up, but no customer or production records were involved.
