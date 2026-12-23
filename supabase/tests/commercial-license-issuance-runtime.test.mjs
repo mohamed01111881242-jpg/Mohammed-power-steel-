@@ -209,7 +209,7 @@ try {
     bearer: owner.token,
     body: { p_grant_id: legacyGrantId },
   });
-  assert.equal(legacyRevoke.status, 200, "Legacy one-argument revoke RPC must remain compatible.");
+  assert.equal(legacyRevoke.status, 204, "Legacy one-argument revoke RPC must remain compatible and return no content.");
   assert.equal(psql(`select (revoked_at is not null)::text||'|'||(revoked_by='${owner.id}'::uuid)::text from commercial.reseller_product_grants where id='${legacyGrantId}'::uuid;`), "true|true");
   assert.equal(psql(`select count(*) from commercial.audit_log where entity_id='${legacyGrantId}'::uuid and entity_table='reseller_product_grants' and action='reseller_product_grant_revoked';`), "1");
   console.log("PASS legacy reseller grant revocation writes revoked_by and an audit event.");
