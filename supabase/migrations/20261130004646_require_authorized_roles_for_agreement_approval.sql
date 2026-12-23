@@ -1,5 +1,0 @@
--- Agreement approval is intentionally defined later, after the negotiation schema exists.
--- The complete, stricter implementation (including accepted-offer and in-progress checks)
--- is created by 20261212233540_require_accepted_offer_for_negotiated_agreement.sql.
--- Keep this historical migration as a no-op so clean database replays do not reference
--- public.negotiation_sessions before 20261130160000 creates it.

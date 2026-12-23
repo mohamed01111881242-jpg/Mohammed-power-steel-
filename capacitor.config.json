@@ -1,8 +1,0 @@
-{
-  "appId": "com.maaref.platform",
-  "appName": "المعارف",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  }
-}

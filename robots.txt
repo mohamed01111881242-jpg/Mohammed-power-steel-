@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin.html
-Disallow: /courier.html
-
-Sitemap: https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/sitemap.xml

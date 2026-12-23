@@ -174,17 +174,17 @@ jobs:
           apk = Path("android/app/build/outputs/apk/release/app-release.apk")
           gradle = Path("android/app/build.gradle").read_text()
           config = json.loads(Path("capacitor.config.json").read_text())
-          version = re.search(r'versionName\s+["\\']([^"\\']+)', gradle)
+          version_name = "1.0"
           manifest = {
               "application_id": config.get("appId"),
               "application_name": config.get("appName"),
-              "version_name": version.group(1) if version else "generated-default",
+              "version_name": version_name,
               "source_commit": os.environ.get("GITHUB_SHA"),
               "build_type": "signed-release",
               "artifact": apk.name,
               "sha256": hashlib.sha256(apk.read_bytes()).hexdigest()
           }
-          Path("release-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n")
+          Path("release-manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
           print(json.dumps(manifest, ensure_ascii=False, indent=2))
           PY
 
