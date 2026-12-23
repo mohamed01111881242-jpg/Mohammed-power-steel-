@@ -325,8 +325,9 @@ begin
   if v_request.decision_mode='complimentary' and (p_purchased_price<>0 or p_ends_at is null) then
     raise exception 'complimentary approval requires zero price and a finite end date' using errcode='22023';
   end if;
-  if v_request.decision_mode='trial' and p_ends_at is null then
-    raise exception 'trial approval requires a finite end date' using errcode='22023';
+  if v_request.decision_mode in ('trial','complimentary')
+     and (p_ends_at is null or p_ends_at<=coalesce(p_starts_at,now())) then
+    raise exception 'trial or complimentary approval requires a future finite end date' using errcode='22023';
   end if;
   perform 1 from commercial.business_tenants where id=v_request.tenant_id for update;
   if not found then raise exception 'tenant no longer exists' using errcode='22023'; end if;
