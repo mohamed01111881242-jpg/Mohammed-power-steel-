@@ -49,3 +49,24 @@ Neither overload creates the parent request or item snapshots, calculates prices
 ## Current decision
 
 The verified schema is enough to specify the data contract, but not enough to safely write executable SQL: the option/add-on JSON contract, exact entitlement enforcement path and full replayable schema history remain unresolved. Continue independent menu frontend work. Keep atomic checkout, server-side idempotency and tenant authorization as release blockers.
+
+
+## Confirmed menu JSON write/read contract (source review)
+
+The current restaurant menu editor's `parseLines` writes both `price_options` and `addons` as arrays of objects shaped like:
+
+```json
+[{ "name": "اسم الاختيار", "price": 12.5 }]
+```
+
+The editor accepts at most 30 lines per field, requires a non-empty name and a finite non-negative price, and parses the last colon as the name/price separator. The storefront reads variants by array index and sends a selected variant name plus add-on objects containing client-visible names and prices. The restaurant order snapshot columns store `variant_name` and `addons` JSONB, along with numeric unit/extras/line totals.
+
+### Consequence for the atomic RPC
+
+- The client must send stable selection identifiers, or the RPC must resolve exact canonical names/values under a locked menu row; never accept the client-supplied add-on prices as authoritative.
+- Because the current JSON entries have no stable IDs, matching by name must reject duplicate names within a single item/field or use an explicit canonical index plus a strict locked-row lookup. Do not trust the index without validating it against the current locked array.
+- Variant selection must be checked against the current `price_options` array; if no variant is selected, use `price_egp`.
+- Add-ons must be checked against the current `addons` array; legacy string add-ons are rendered by the storefront as zero-price choices, so the server contract must either preserve that exact rule or reject unsupported legacy forms consistently.
+- Quantities must be bounded server-side (the current storefront caps each line at 50; the RPC must enforce its own limit regardless of browser validation).
+
+This source review narrows the JSON contract but does not resolve the exact entitlement/capability check, historical replay gaps, or the need for a disposable PostgreSQL/RLS test environment.
