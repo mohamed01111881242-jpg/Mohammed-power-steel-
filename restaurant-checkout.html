@@ -58,8 +58,17 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cartState=null,activeUser=null,submitting=false,orderCreatedId=null,orderFinalized=false;
+let cartState=null,activeUser=null,submitting=false,orderCreatedId=null,orderFinalized=false,pendingOrderRecord=null,pendingOrderMismatch=false;
+const pendingOrderStorageKey='maaref_restaurant_checkout_pending_order';
 try{cartState=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');}catch(_){}
+try{
+ const savedPending=JSON.parse(sessionStorage.getItem(pendingOrderStorageKey)||'null');
+ if(savedPending?.requestId){
+  pendingOrderRecord=savedPending;
+  if(savedPending.cartSnapshot===JSON.stringify(cartState))orderCreatedId=savedPending.requestId;
+  else pendingOrderMismatch=true;
+ }
+}catch(_){}
 function money(n){return Number(n||0).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';}
 function cartTotal(){return(cartState?.items||[]).reduce((n,x)=>n+Number(x.lineTotal||0),0);}
 function renderCart(){
@@ -126,6 +135,8 @@ async function ensureCustomerOrg(user){
 }
 $('checkoutForm').addEventListener('submit',async e=>{
  e.preventDefault();if(submitting)return;
+ if(pendingOrderMismatch){setStatus($('orderStatus'),'يوجد طلب سابق غير مكتمل من هذه الجلسة برقم '+pendingOrderRecord.requestId+'. لا يمكن بدء طلب آخر قبل مراجعة الدعم حتى لا نفقد تتبع الطلب السابق.','error');return;}
+ if(orderCreatedId&&!orderFinalized){setStatus($('orderStatus'),'الطلب رقم '+orderCreatedId+' مسجل بالفعل ويحتاج مراجعة الدعم. لا تعِد إرساله.','error');return;}
  if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length){setStatus($('orderStatus'),'سلة الطعام غير مكتملة. ارجع لقائمة المطاعم وأعد اختيار الأصناف.','error');return;}
  if(!e.currentTarget.reportValidity())return;
  const phone=$('contactPhone').value.trim(),latText=$('latitude').value.trim(),lngText=$('longitude').value.trim(),lat=Number(latText),lng=Number(lngText);
@@ -142,12 +153,16 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const {data:created,error:insertError}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:'food_order',targeted_provider_organization_id:cartState.restaurantId,title:'طلب وجبة من '+(cartState.restaurantName||'مطعم'),details,city:cartState.restaurantCity||$('dropoffCity').value.trim(),budget_max:total,status:'open',is_public:true}).select('id').single();
   if(insertError)throw insertError;
   orderCreatedId=created.id;orderFinalized=false;
+  pendingOrderRecord={requestId:created.id,cartSnapshot:JSON.stringify(cartState),createdAt:new Date().toISOString()};
+  sessionStorage.setItem(pendingOrderStorageKey,JSON.stringify(pendingOrderRecord));
   const lines=cartState.items.map(x=>({request_id:created.id,restaurant_organization_id:cartState.restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
   const {error:itemsError}=await db.from('restaurant_order_items').insert(lines);
   if(itemsError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ الأصناف: '+itemsError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
   const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_restaurant_organization_id:cartState.restaurantId,p_contact_name:$('contactName').value.trim(),p_contact_phone:phone,p_dropoff_address:fullDropoffAddress,p_dropoff_latitude:lat,p_dropoff_longitude:lng,p_dropoff_city:$('dropoffCity').value.trim()});
   if(handoffError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' وحفظ الأصناف، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
   orderFinalized=true;
+  sessionStorage.removeItem(pendingOrderStorageKey);
+  pendingOrderRecord=null;
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
   $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+created.id+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
@@ -155,6 +170,14 @@ $('checkoutForm').addEventListener('submit',async e=>{
  }catch(err){setStatus($('orderStatus'),'لم يتم تأكيد الطلب: '+(err?.message||String(err))+' — بيانات السلة ما زالت محفوظة.','error');}
  finally{submitting=false;if(orderCreatedId&&!orderFinalized){$('confirmOrder').disabled=true;$('confirmOrder').textContent='الطلب '+orderCreatedId+' مسجل ويحتاج مراجعة الدعم';setStatus($('orderStatus'),'تم تسجيل الطلب رقم '+orderCreatedId+' لكن لم تكتمل كل تفاصيله. أوقفنا إعادة الإرسال حتى لا يتكرر الطلب؛ تواصل مع الدعم واذكر رقم الطلب.','error');}else{$('confirmOrder').disabled=false;$('confirmOrder').textContent='تأكيد الطلب وإرساله للمطعم';}}
 });
-renderCart();refreshSession();
+renderCart();
+if(pendingOrderMismatch){
+ $('confirmOrder').disabled=true;$('confirmOrder').textContent='يوجد طلب سابق يحتاج مراجعة الدعم';
+ setStatus($('orderStatus'),'عثرنا على طلب سابق غير مكتمل رقم '+pendingOrderRecord.requestId+' من سلة مختلفة. أوقفنا الطلبات الجديدة مؤقتًا حتى لا نفقد الطلب السابق. تواصل مع الدعم واذكر الرقم.','error');
+}else if(orderCreatedId){
+ $('confirmOrder').disabled=true;$('confirmOrder').textContent='الطلب '+orderCreatedId+' مسجل ويحتاج مراجعة الدعم';
+ setStatus($('orderStatus'),'استعدنا رقم طلب غير مكتمل: '+orderCreatedId+'. لن نسمح بإعادة إرساله حتى يراجعه الدعم.','error');
+}
+refreshSession();
 </script>
 </body></html>
