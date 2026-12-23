@@ -10,7 +10,7 @@ create table if not exists commercial.addon_requests (
   requested_plan_id uuid references commercial.product_plans(id) on delete restrict,
   requested_by uuid not null references auth.users(id) on delete restrict,
   idempotency_key uuid not null,
-  payload_hash text not null check (length(payload_hash)=32 and payload_hash ~ '^[0-9a-f]+
+  payload_hash text not null check (length(payload_hash)=32 and payload_hash !~ '[^0-9a-f]'),
   request_note text not null default '' check (char_length(request_note) <= 2000),
   requested_configuration jsonb not null default '{}'::jsonb
     check (jsonb_typeof(requested_configuration) = 'object'),
