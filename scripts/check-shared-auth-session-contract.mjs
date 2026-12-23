@@ -17,9 +17,9 @@ assert.equal(config(market, 'SUPABASE_URL'), config(bus, 'SUPABASE_URL'),
   'Market and bus must use the same Supabase project.');
 assert.equal(config(market, 'SUPABASE_PUBLISHABLE_KEY'), config(bus, 'SUPABASE_PUBLISHABLE_KEY'),
   'Market and bus must use the same publishable key.');
-assert.match(market, /createClient\(SUPABASE_URL\s*,\s*SUPABASE_PUBLISHABLE_KEY\)/,
+assert.match(market, /createClient\?\.\(\s*SUPABASE_URL\s*,\s*SUPABASE_PUBLISHABLE_KEY\s*\)/,
   'Market must use the shared default Supabase auth storage configuration.');
-assert.match(bus, /createClient\(SUPABASE_URL\s*,\s*SUPABASE_PUBLISHABLE_KEY\)/,
+assert.match(bus, /createClient\(\s*SUPABASE_URL\s*,\s*SUPABASE_PUBLISHABLE_KEY\s*\)/,
   'Bus must use the shared default Supabase auth storage configuration.');
 assert.match(shell, /bus:\s*\{src:\s*'\.\/bus\.html'/,
   'Unified app must route the bus tab to the same-origin bus page.');
