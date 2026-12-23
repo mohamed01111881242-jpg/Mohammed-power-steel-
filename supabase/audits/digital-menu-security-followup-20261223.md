@@ -29,5 +29,10 @@ Read-only inspection of Supabase project `llkxjglbxxsrhagjfhqx` (PostgreSQL 17.1
 ## Digital-menu public access test status
 The disposable PostgreSQL contract test passed in workflow run [51311297312](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51311297312). It runs two disposable PostgreSQL scripts, including the proposed SQL against production-shaped `public` and `commercial` schema/table names; the tests cover 10 synthetic restaurant/menu scenarios under PostgreSQL 17 with an actual `anon` role and RLS enabled, including company-backed commercial units with `is_listed=false` and preservation of the manager policy. The earlier unexpected `suspended` item was a missing fixture relationship row, not a predicate defect; the fixture was corrected and the run passed. This remains a synthetic production-shaped contract test, not a full production-schema replay or a live anonymous REST integration test. The production migration history is four migrations behind the development branch; see `supabase/audits/commercial-production-migration-gap-20261223.md`. See `supabase/audits/digital-menu-public-access-contract-run-20261223.md` for boundaries and next gate.
 
+## Prepared but not deployed
+- A proposal-only ACL hardening script is staged at `supabase/proposed/20261223_admin_notification_anon_execute_hardening.sql`. It revokes anonymous EXECUTE from the three administrative notification RPCs while preserving the public storefront RPC and authenticated grants.
+- A disposable regression test is staged at `supabase/tests/admin-notification-anon-acl-smoke.sql`. Its combined workflow run is currently in progress; no pass is claimed for this ACL test yet.
+- The send RPC still uses `reports.read` instead of a dedicated `notifications.send` capability. The live platform-staff permission allowlist currently has no `notifications.send` entry, so changing this safely requires updating the permission constraint, owner-managed permission list, and function together.
+
 ## Release boundary
 No production DDL/DML, no production grants/policy changes, no migration replay against production, and no merge to `main`.
