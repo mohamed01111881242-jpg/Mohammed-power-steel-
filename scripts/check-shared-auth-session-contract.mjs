@@ -8,7 +8,7 @@ const [shell, market, bus] = await Promise.all([
 ]);
 
 function config(source, name) {
-  const match = source.match(new RegExp('const\\s+' + name + '\\s*=\\s*["\\']([^"\\']+)["\\']'));
+  const match = source.match(new RegExp("const\\s+" + name + "\\s*=\\s*['\"]([^'\"]+)['\"]"));
   assert.ok(match, name + ' must be declared');
   return match[1];
 }
