@@ -15,6 +15,16 @@ begin
      or has_table_privilege('authenticated','commercial.addon_requests','update') then
     raise exception 'direct API table access must remain denied'; end if;
 
+
+  select p.oid,pg_get_functiondef(p.oid) into v_oid,v_def
+  from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public' and p.proname='commercial_tenant_list_addon_catalog';
+  if v_oid is null or not (select prosecdef from pg_proc where oid=v_oid)
+     or has_function_privilege('anon',v_oid,'execute')
+     or not has_function_privilege('authenticated',v_oid,'execute')
+     or position('tm.tenant_id=p_tenant_id' in v_def)=0 then
+    raise exception 'tenant add-on catalog must be tenant-scoped and authenticated-only'; end if;
+
   select p.oid, pg_get_functiondef(p.oid) into v_oid,v_def
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and p.proname='commercial_tenant_submit_addon_request'
@@ -27,7 +37,8 @@ begin
      or position('bt.status=''active''' in v_def)=0 then
     raise exception 'tenant submit must enforce explicit active owner/admin tenant scope'; end if;
   if has_function_privilege('anon',v_oid,'execute')
-     or not has_function_privilege('authenticated',v_oid,'execute') then
+     or not has_function_privilege('authenticated',v_oid,'execute')
+     or position('on conflict (tenant_id,requested_by,idempotency_key) do nothing' in lower(v_def))=0 then
     raise exception 'tenant submit execute grants are incorrect'; end if;
 
   select p.oid,pg_get_functiondef(p.oid) into v_oid,v_def
