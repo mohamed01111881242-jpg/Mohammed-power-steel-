@@ -68,3 +68,20 @@ Live product catalog currently has five products. `digital_menu` is `in_developm
 ## Current decision
 
 The commercial backend is not missing wholesale: its product/plan/license foundation exists. The gap is operational readiness and integration: catalog data is empty, digital_menu is still in development, the current studio/license registry is local-only, and the add-on request lifecycle does not yet exist. No production changes were made.
+
+## Implementation update — read-only owner catalog
+
+Commit: `f6f12540a509c440b9737dee7c90fa607480d777`
+
+The owner command center now renders the actual `commercial_owner_dashboard` product payload in the Products and Licenses page after successful platform-owner authentication:
+- product name, code, type and lifecycle;
+- plans belonging to each product, including configured price/currency, billing period and active state;
+- an on-demand read-only view of plan entitlements through `commercial_owner_plan_entitlements(p_plan_id)`.
+
+The view uses DOM text nodes/textContent for database values, not HTML injection. It does not call plan creation, entitlement mutation, lifecycle mutation or license issuance RPCs. It does not write to production. The local-only license registry remains explicitly local and is not presented as a real license ledger.
+
+Static regression checks now assert that the catalog view is connected to the live dashboard payload, that entitlement inspection uses the read-only RPC, and that no commercial write RPC is wired into this phase. The preservation workflow also checks JavaScript module syntax.
+
+## Remaining gate before write controls
+
+Do not add plan creation controls until Maaref owner confirms the actual package structure, price, billing period, trial/complimentary policy and exact limits. Keep price and limits owner-configurable; do not invent or hard-code commercial values. After approval, implement authenticated owner-only mutations with explicit confirmation and audit visibility, then verify the functions in an isolated database before any production use.
