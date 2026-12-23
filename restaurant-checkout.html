@@ -181,7 +181,8 @@ async function ensureCustomerOrg(user){
 }
 $('checkoutForm').addEventListener('submit',async e=>{
  e.preventDefault();if(submitting)return;
- if(pendingOrderMismatch){setStatus($('orderStatus'),'يوجد طلب سابق غير مكتمل من هذه الجلسة برقم '+pendingOrderRecord.requestId+'. لا يمكن بدء طلب آخر قبل مراجعة الدعم حتى لا نفقد تتبع الطلب السابق.','error');return;}
+ if(pendingOrderMismatch){setStatus($('orderStatus'),'يوجد طلب سابق أو محاولة إرسال غير محسومة من سلة مختلفة. لا يمكن بدء طلب آخر قبل مراجعة الدعم حتى لا نفقد تتبع الطلب السابق.','error');return;}
+ if(pendingOrderInFlight){setStatus($('orderStatus'),'توجد محاولة إرسال سابقة لم تصل نتيجتها. أوقفنا إعادة الإرسال لمنع التكرار؛ تواصل مع الدعم قبل المحاولة مرة أخرى.','error');return;}
  if(orderCreatedId&&!orderFinalized){setStatus($('orderStatus'),'الطلب رقم '+orderCreatedId+' مسجل بالفعل ويحتاج مراجعة الدعم. لا تعِد إرساله.','error');return;}
  if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length){setStatus($('orderStatus'),'سلة الطعام غير مكتملة. ارجع لقائمة المطاعم وأعد اختيار الأصناف.','error');return;}
  if(!e.currentTarget.reportValidity())return;
@@ -230,7 +231,8 @@ $('checkoutForm').addEventListener('submit',async e=>{
 renderCart();
 if(pendingOrderMismatch){
  $('confirmOrder').disabled=true;$('confirmOrder').textContent='يوجد طلب سابق يحتاج مراجعة الدعم';
- setStatus($('orderStatus'),'عثرنا على طلب سابق غير مكتمل رقم '+pendingOrderRecord.requestId+' من سلة مختلفة. أوقفنا الطلبات الجديدة مؤقتًا حتى لا نفقد الطلب السابق. تواصل مع الدعم واذكر الرقم.','error');
+ const previousReference=pendingOrderRecord?.requestId?' رقم '+pendingOrderRecord.requestId:' دون رقم تأكيد';
+ setStatus($('orderStatus'),'عثرنا على طلب سابق أو محاولة إرسال غير محسومة'+previousReference+' من سلة مختلفة. أوقفنا الطلبات الجديدة مؤقتًا حتى لا نفقد التتبع. تواصل مع الدعم قبل المحاولة مرة أخرى.','error');
 }else if(orderCreatedId){
  $('confirmOrder').disabled=true;$('confirmOrder').textContent='الطلب '+orderCreatedId+' مسجل ويحتاج مراجعة الدعم';
  setStatus($('orderStatus'),'استعدنا رقم طلب غير مكتمل: '+orderCreatedId+'. لن نسمح بإعادة إرساله حتى يراجعه الدعم.','error');
