@@ -2,9 +2,9 @@
 const URL='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
 const db=window.supabase?.createClient?.(URL,KEY),$=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
-let storefront=null,cart=[],cartRestaurant=null;
-try{const saved=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');if(saved&&Array.isArray(saved.items)){cart=saved.items;cartRestaurant={id:saved.restaurantId,name:saved.restaurantName||'',city:saved.restaurantCity||''};}}catch(_){}
-function persistCart(){try{if(cart.length&&cartRestaurant)sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:cartRestaurant.id,restaurantName:cartRestaurant.name,restaurantCity:cartRestaurant.city,publicSlug:storefront?.public_slug||null,publicHost:location.hostname.toLowerCase(),items:cart}));else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){$('cartHint').textContent='تعذر حفظ السلة على هذا الجهاز.';}}
+let storefront=null,cart=[],cartRestaurant=null,cartPublicSlug=null,cartPublicHost=location.hostname.toLowerCase();
+try{const saved=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');if(saved&&Array.isArray(saved.items)){cart=saved.items;cartRestaurant={id:saved.restaurantId,name:saved.restaurantName||'',city:saved.restaurantCity||''};cartPublicSlug=saved.publicSlug||null;cartPublicHost=saved.publicHost||cartPublicHost;}}catch(_){}
+function persistCart(){try{if(cart.length&&cartRestaurant)sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:cartRestaurant.id,restaurantName:cartRestaurant.name,restaurantCity:cartRestaurant.city,publicSlug:storefront?.public_slug||cartPublicSlug,publicHost:cartPublicHost,items:cart}));else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){$('cartHint').textContent='تعذر حفظ السلة على هذا الجهاز.';}}
 function renderCart(){
  persistCart();
  const count=cart.reduce((n,x)=>n+Number(x.quantity||0),0),total=cart.reduce((n,x)=>n+Number(x.lineTotal||0),0);
@@ -75,6 +75,8 @@ async function run(){
  const {data,error}=await db.rpc('commercial_public_tenant_storefront',args);
  if(error)throw error;if(!data)throw new Error('الصفحة غير متاحة أو لم يتم نشرها بعد.');
  storefront=data;
+ cartPublicSlug=data.public_slug||cartPublicSlug;
+ cartPublicHost=location.hostname.toLowerCase();
  document.title=(data.brand_name||'متجر الشركة')+' | معارف';
  $('brand').textContent=data.brand_name||'متجر الشركة';
  $('subtitle').textContent='الصفحة الرسمية · اختر الفرع والأصناف ثم أتمم طلبك';
