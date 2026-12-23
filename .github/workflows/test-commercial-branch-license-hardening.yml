@@ -7,6 +7,8 @@ on:
       - feature/maaref-commercial-platform
     paths:
       - "supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql"
+      - "supabase/migrations/20261127190000_cloud_marketplace_onboarding_and_matching.sql"
+      - "supabase/migrations/20261127191500_authenticated_business_directory.sql"
       - "supabase/migrations/20261130130000_enable_restaurant_and_delivery_sectors.sql"
       - "supabase/migrations/20261130180000_restaurant_menu_and_delivery_areas.sql"
       - "supabase/schema.sql"
@@ -63,6 +65,9 @@ jobs:
           # This exact historical source establishes the private schema and admin helper
           # required by the later commercial migrations.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql
+          # Organizations.is_listed, specialties and service-area fields are established here.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127190000_cloud_marketplace_onboarding_and_matching.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127191500_authenticated_business_directory.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130130000_enable_restaurant_and_delivery_sectors.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130180000_restaurant_menu_and_delivery_areas.sql
           for migration in supabase/migrations/20261217*.sql supabase/migrations/20261223*.sql; do
