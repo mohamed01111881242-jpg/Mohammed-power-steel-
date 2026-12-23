@@ -176,3 +176,49 @@ for (let index = 0; index < ownerModuleScripts.length; index++) {
 console.log('Owner command center module JavaScript syntax passed: ' + ownerModuleScripts.length + ' module script(s).');
 
 
+
+const entitlementAuditPath = 'docs/digital-menu-entitlement-enforcement-audit-20261223.md';
+if (!fs.existsSync(entitlementAuditPath)) {
+  console.error('Digital menu entitlement enforcement audit is missing.');
+  process.exit(1);
+}
+const entitlementAudit = fs.readFileSync(entitlementAuditPath, 'utf8');
+for (const marker of [
+  'Verified server-side enforcement',
+  'commercial_tenant_set_publication',
+  'commercial_public_tenant_storefront',
+  'commercial_tenant_create_branch',
+  'menu.qr_advanced',
+  'menu.loyalty',
+  'menu.promotions',
+  'menu.marketplace',
+  'menu.ai_assistant',
+  'menu.group_orders',
+  'add-on request/review/approval/entitlement lifecycle',
+  'No production changes were made'
+]) {
+  if (!entitlementAudit.includes(marker)) {
+    console.error('Digital menu entitlement audit is incomplete; missing: ' + marker);
+    process.exit(1);
+  }
+}
+const menuManager = fs.readFileSync('digital-menu-manager.html', 'utf8');
+if (!menuManager.includes("db.rpc('commercial_tenant_branch_dashboard'") ||
+    !menuManager.includes("db.rpc('commercial_tenant_create_branch'") ||
+    !menuManager.includes('branchData.branch_limit') ||
+    !menuManager.includes('branchData.can_create_branch') ||
+    !menuManager.includes('dashboard?.branding?.public_enabled') ||
+    !menuManager.includes("db.rpc('commercial_tenant_set_publication'")) {
+  console.error('Digital menu manager must use server-backed branch quota and publication contracts.');
+  process.exit(1);
+}
+for (const unimplementedFeature of [
+  'menu.qr_advanced', 'menu.loyalty', 'menu.promotions', 'menu.marketplace',
+  'tenant.view_reports', 'menu.ai_assistant', 'menu.group_orders', 'staff.max'
+]) {
+  if (menuManager.includes(unimplementedFeature)) {
+    console.error('Unverified optional entitlement must not be exposed as an implemented tenant control: ' + unimplementedFeature);
+    process.exit(1);
+  }
+}
+console.log('Digital menu entitlement boundary passed: branch quotas/publication use server RPCs; unimplemented add-ons are not presented as active controls.');
