@@ -1,0 +1,33 @@
+# Digital menu security follow-up — 2026-12-23
+
+## Scope and safety
+Read-only inspection of Supabase project `llkxjglbxxsrhagjfhqx` (PostgreSQL 17.12). No production schema, data, grants, policies, or settings were changed. This report is a review artifact on `feature/maaref-commercial-platform`; it is not a migration.
+
+## Current database health and linter findings
+- Supabase project status: `ACTIVE_HEALTHY`.
+- Security checks returned no critical-severity findings.
+- Warning: four SECURITY DEFINER functions are executable by `anon`:
+  1. `public.admin_list_notification_batches()`
+  2. `public.admin_search_notification_recipients(text)`
+  3. `public.admin_send_platform_notification(text, uuid, text, text, text, text, text[])`
+  4. `public.commercial_public_tenant_storefront(text, text)`
+- The three admin notification functions currently include an internal `private.has_platform_permission('reports.read')` guard. That guard is useful but does not justify exposing administrative SECURITY DEFINER entry points to anonymous callers. The public storefront RPC is intentionally anonymous and must remain available subject to its publication/license checks.
+- The send function checks `reports.read` rather than a dedicated send capability. Recommend changing this to a specific `notifications.send` permission after confirming the permission catalog and all callers.
+- Auth leaked-password protection is disabled. This is a project Auth setting, not a SQL migration; enablement requires an owner-approved settings change.
+- Linter reports 303 authenticated-executable SECURITY DEFINER functions and 24 multiple-permissive-policy cases. These are review queues, not proof of vulnerabilities; inspect each function's authorization and each policy's intended OR semantics before changing anything.
+- One extension warning: `pg_net` is installed in `public`; defer schema relocation until dependencies and deployment effects are reviewed.
+
+## Recommended remediation sequence
+1. Preserve anonymous execution only for `commercial_public_tenant_storefront`.
+2. Revoke `EXECUTE` from `anon` on the three admin notification RPCs; keep intended authenticated/service-role grants and verify exact UI callers.
+3. Introduce/use a dedicated `notifications.send` permission for sending; keep read/list/search permissions separate. Review recipient search because it returns user email and phone.
+4. Add an isolated ACL regression test proving anon cannot execute admin RPCs and can execute the public storefront RPC.
+5. Review the 303 authenticated SECURITY DEFINER functions in groups by domain; do not blanket-revoke.
+6. Review the 24 multiple-permissive-policy warnings for unintended policy OR widening and performance.
+7. Enable leaked-password protection through the Supabase Auth settings after owner approval.
+
+## Digital-menu public access test status
+The disposable PostgreSQL contract test uses synthetic fixtures and is not a replay of the production schema. Earlier runs confirmed PostgreSQL startup, fixture creation, role setup, and policy execution, but failed the assertion because the synthetic policy allowed an unexpected `suspended` menu row. A diagnostic run is being used to distinguish fixture/function behavior from RLS enforcement. No pass is claimed. Do not promote this synthetic helper as production-equivalent until its logic is reconciled with the live RPC and the exact production table/policy definitions.
+
+## Release boundary
+No production DDL/DML, no production grants/policy changes, no migration replay against production, and no merge to `main`.
