@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b2b"><title>معارف الرياضية | احجز ملعبك</title>
+<style>
+:root{--g:#176b4a;--d:#123b2b;--bg:#f3f7f4;--ink:#1c3026;--muted:#718077;--line:#dce8df;--red:#a43c37}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}.wrap{max-width:950px;margin:auto;padding:14px}.hero{background:linear-gradient(120deg,var(--d),#1d684b);color:white;border-radius:17px;padding:20px}.hero p{color:#d5e8dc;margin:4px 0}.panel,.booking{background:white;border:1px solid var(--line);border-radius:13px;padding:14px;margin-top:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:block;font-weight:bold;font-size:12px}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:white}button{border:0;border-radius:8px;padding:10px 14px;background:var(--g);color:white;font:inherit;font-weight:bold;cursor:pointer}.secondary{background:#eaf3ed;color:var(--g)}.muted{color:var(--muted);font-size:12px}.notice{background:#fff7e6;color:#72521b;padding:10px;border-radius:9px;margin-top:10px}.tag{display:inline-block;background:#eaf3ed;color:var(--g);border-radius:18px;padding:3px 9px;font-size:11px}.tag.gold{background:#fff4dc;color:#886018}.tag.red{background:#fbeceb;color:var(--red)}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.empty{text-align:center;padding:20px;color:var(--muted)}@media(max-width:600px){.grid{grid-template-columns:1fr}.wrap{padding:8px}}
+</style></head><body><main class="wrap">
+<header class="hero"><div class="row"><div><b>⚽ معارف الرياضية | احجز ملعبك</b><p>اختار الفرع والملعب والموعد، وابعت طلبك للشركة الرياضية.</p></div><a href="./sports-company-dashboard-preview.html#directBookings" style="color:white">لوحة شركة الملاعب ←</a></div></header>
+<div class="notice"><b>معاينة تجريبية فقط:</b> الطلبات تحفظ محليًا في نفس المتصفح لتجربة الربط مع لوحة الشركة. لا يوجد حجز حقيقي أو دفع أو إشعار خادمي. تأكيد الموعد النهائي يتطلب تشغيل النظام الخلفي.</div>
+<section class="panel"><h2>طلب حجز ملعب</h2><form id="bookingForm"><div class="grid">
+<label>الفرع<select id="branch" required><option>فرع العبور</option><option>فرع مدينة نصر</option></select></label>
+<label>الملعب<select id="pitch" required><option>الملعب الرئيسي</option><option>الملعب الفرعي</option></select></label>
+<label>التاريخ<input id="date" type="date" required></label>
+<label>وقت البداية<input id="time" type="time" value="20:00" required></label>
+<label>مدة الحجز<select id="duration"><option value="60">ساعة</option><option value="90" selected>ساعة ونصف</option><option value="120">ساعتان</option><option value="180">3 ساعات</option></select></label>
+<label>اسم صاحب الحجز<input id="customerName" maxlength="70" required placeholder="اسمك"></label>
+<label>ملاحظات (اختياري)<input id="note" maxlength="180" placeholder="عدد اللاعبين أو أي تفاصيل"></label>
+<label>التكلفة التقديرية للحجز<input id="price" readonly value="500 جنيه"></label>
+</div><p class="muted" id="availability">اختر الموعد لفحص التوفر في بيانات المعاينة.</p><div class="actions"><button type="submit">إرسال طلب الحجز</button></div></form></section>
+<section class="panel"><div class="row"><h2>طلباتي وحالة الحجز</h2><button class="secondary" type="button" id="refresh">تحديث الحالة</button></div><div id="myBookings"></div></section>
+<script>
+const $=id=>document.getElementById(id),key='maaref_sports_direct_booking_requests_preview_v1';
+const resources=[{branch:'فرع العبور',pitch:'الملعب الرئيسي',open:'08:00',close:'23:00',price:500,peak:650,active:true},{branch:'فرع العبور',pitch:'الملعب الفرعي',open:'09:00',close:'23:00',price:350,peak:450,active:true},{branch:'فرع مدينة نصر',pitch:'الملعب الرئيسي',open:'07:00',close:'00:00',price:900,peak:1200,active:true}];
+function read(){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
+function write(x){localStorage.setItem(key,JSON.stringify(x))}
+function mins(t){const [h,m]=t.split(':').map(Number);return h*60+m}
+function resource(){return resources.find(r=>r.branch===$('branch').value&&r.pitch===$('pitch').value)}
+function end(){return mins($('time').value)+Number($('duration').value)}
+function price(){const r=resource();if(!r)return 0;const h=Number($('time').value.slice(0,2));return Math.round((h>=18?r.peak:r.price)*Number($('duration').value)/60)}
+const demoBookings=[{branch:'فرع العبور',pitch:'الملعب الفرعي',date:'2026-12-20',time:'18:30',duration:60},{branch:'فرع العبور',pitch:'الملعب الرئيسي',date:'2026-12-21',time:'19:00',duration:90}];
+function check(){
+ const r=resource(),date=$('date').value,time=$('time').value;
+ if(!r||!date||!time)return false;
+ const start=mins(time),close=mins(r.close)+(r.close==='00:00'?1440:0);
+ const requests=read().filter(x=>x.status==='pending'||x.status==='approved');
+ const localConflict=[...demoBookings,...requests].find(x=>x.date===date&&x.branch===r.branch&&x.pitch===r.pitch&&start<mins(x.time)+Number(x.duration)&&mins(x.time)<end());
+ const ok=date>=new Date().toISOString().slice(0,10)&&r.active&&start>=mins(r.open)&&end()<=close&&!localConflict;
+ $('price').value=price()+' جنيه / ساعة تقديري';
+ $('availability').textContent=!ok?(localConflict?'يوجد طلب آخر متداخل في هذه المعاينة.':date<new Date().toISOString().slice(0,10)?'اختر تاريخًا اليوم أو بعده.':'الموعد خارج ساعات التشغيل أو المورد غير متاح.'):'الموعد مناسب مبدئيًا حسب البيانات المحلية. التأكيد النهائي بعد مراجعة الشركة.';
+ $('availability').style.color=ok?'#176b4a':'#a43c37';return ok;
+}
+function render(){
+ const list=read().filter(x=>x.customerName===$('customerName').value.trim());
+ $('myBookings').innerHTML=list.length?list.slice().reverse().map(x=>'<article class="booking"><div class="row"><b>'+x.branch+' — '+x.pitch+'</b><span class="tag '+(x.status==='pending'?'gold':x.status==='approved'?'':'red')+'">'+({pending:'بانتظار تأكيد الشركة',approved:'تم تأكيد الحجز',rejected:'تم رفض الطلب',cancelled:'ألغاه العميل'}[x.status]||x.status)+'</span></div><p class="muted">'+x.date+' · '+x.time+' · '+x.duration+' دقيقة · '+x.estimatedPrice+' جنيه تقديري</p><p class="muted">رقم الطلب: '+x.id+'</p></article>').join(''):'اكتب اسم صاحب الحجز لمشاهدة طلباتك في هذا المتصفح.';
+}
+['branch','pitch','date','time','duration'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='branch'){const list=resources.filter(r=>r.branch===$('branch').value);$('pitch').innerHTML=list.map(r=>'<option>'+r.pitch+'</option>').join('')}check()}));
+$('customerName').addEventListener('input',render);$('refresh').addEventListener('click',render);
+$('bookingForm').addEventListener('submit',e=>{e.preventDefault();if(!check()){alert('الموعد غير متاح حسب الفحص المبدئي.');return}const r=resource(),all=read();const request={id:'booking-'+Date.now(),customerName:$('customerName').value.trim(),branch:r.branch,pitch:r.pitch,date:$('date').value,time:$('time').value,duration:Number($('duration').value),estimatedPrice:price(),note:$('note').value.trim(),status:'pending',createdAt:new Date().toISOString()};all.push(request);write(all);alert('تم إرسال طلبك التجريبي. الحجز لا يصبح مؤكدًا إلا بعد مراجعة الشركة.');render();});
+$('date').min=new Date().toISOString().slice(0,10);$('date').value=$('date').min;render();check();
+window.addEventListener('storage',e=>{if(e.key===key)render()});
+</script></main></body></html>

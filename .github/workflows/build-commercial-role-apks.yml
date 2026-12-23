@@ -1,0 +1,139 @@
+name: Build Maaref Commercial Role APKs
+on:
+  push:
+    branches: [feature/maaref-commercial-platform]
+    paths: ['*.html', '*.js', '*.css', '*.svg', '*.webmanifest', 'capacitor.config.json', '.github/workflows/build-commercial-role-apks.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: maaref-commercial-role-apks-preview
+  cancel-in-progress: true
+jobs:
+  build-role-apks:
+    name: Build ${{ matrix.role }} APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { role: customer, entry: app.html, app_id: com.maaref.commercial.customer, app_name: "معارف" }
+          - { role: facility, entry: sports-company-dashboard-preview.html, app_id: com.maaref.commercial.facility, app_name: "معارف المنشأة" }
+          - { role: restaurant, entry: restaurant.html, app_id: com.maaref.commercial.restaurant, app_name: "معارف المطعم" }
+          - { role: provider, entry: provider.html, app_id: com.maaref.commercial.provider, app_name: "معارف مقدم الخدمة" }
+          - { role: work, entry: commercial-work-app.html, app_id: com.maaref.commercial.work, app_name: "معارف الأعمال" }
+          - { role: driver, entry: commercial-driver-app.html, app_id: com.maaref.driver, app_name: "معارف السائق" }
+          - { role: courier, entry: courier.html, app_id: com.maaref.courier, app_name: "معارف مندوب التوصيل" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Validate native bridges and role entry
+        run: |
+          set -euo pipefail
+          test -s maaref-native-notifications.js
+          test -s maaref-fcm.js
+          test -s "${{ matrix.entry }}"
+      - name: Prepare isolated Capacitor project
+        shell: bash
+        run: |
+          set -euo pipefail
+          app_dir="$RUNNER_TEMP/maaref-${{ matrix.role }}"
+          mkdir -p "$app_dir/www"
+          cp ./*.html ./*.js ./*.css ./*.svg ./*.webmanifest "$app_dir/www/" 2>/dev/null || true
+          test -s "$app_dir/www/${{ matrix.entry }}"
+          cp "$app_dir/www/${{ matrix.entry }}" "$app_dir/www/index.html"
+          APP_DIR="$app_dir" python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p=Path(os.environ['APP_DIR'])/'www'/'index.html'
+          s=p.read_text()
+          tag='\n<script src="./maaref-native-notifications.js"></script>\n<script src="./maaref-fcm.js"></script>\n'
+          if 'maaref-native-notifications.js' not in s:
+              s=s.replace('</body>',tag+'</body>') if '</body>' in s else s+tag
+          p.write_text(s)
+          PY
+          cat > "$app_dir/capacitor.config.json" <<EOF
+          {
+            "appId": "${{ matrix.app_id }}",
+            "appName": "${{ matrix.app_name }}",
+            "webDir": "www",
+            "server": { "androidScheme": "https" }
+          }
+          EOF
+      - name: Install Capacitor and create Android project
+        working-directory: ${{ runner.temp }}/maaref-${{ matrix.role }}
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7 @capacitor/push-notifications@7
+          npx cap add android
+      - name: Add notification permissions and sync
+        working-directory: ${{ runner.temp }}/maaref-${{ matrix.role }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          for permission in ["android.permission.POST_NOTIFICATIONS","android.permission.VIBRATE"]:
+              tag=f'<uses-permission android:name="{permission}" />'
+              if permission not in s:
+                  s=s.replace("    <application",f"    {tag}\n    <application",1)
+          p.write_text(s)
+          PY
+          npx cap sync android
+      - name: Assemble debug APK
+        working-directory: ${{ runner.temp }}/maaref-${{ matrix.role }}/android
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/dist/maaref-${{ matrix.role }}.apk"
+          sha256sum "$GITHUB_WORKSPACE/dist/maaref-${{ matrix.role }}.apk"
+      - name: Upload role APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-role-${{ matrix.role }}
+          path: dist/maaref-${{ matrix.role }}.apk
+          if-no-files-found: error
+          retention-days: 30
+  publish-preview:
+    name: Publish combined APK preview
+    needs: build-role-apks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all role APKs
+        uses: actions/download-artifact@v4
+        with:
+          pattern: maaref-role-*
+          path: dist
+          merge-multiple: true
+      - name: Verify complete role set
+        run: |
+          set -euo pipefail
+          for role in customer facility restaurant provider work driver courier; do
+            test -s "dist/maaref-$role.apk"
+          done
+          sha256sum dist/*.apk
+      - name: Publish preview APK downloads
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maaref-commercial-role-apks-preview
+          name: Maaref Commercial Role Apps - Preview
+          body: |
+            Preview Android APKs for Maaref operational roles. The single public customer APK uses app.html, which hosts the customer, bus and sports modules.
+            These builds are for controlled testing, not production distribution.
+            Account authentication, company membership and tenant isolation must be enabled on the backend before real customer use.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: dist/*.apk

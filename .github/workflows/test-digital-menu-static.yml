@@ -1,0 +1,176 @@
+name: Digital menu static validation
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "storefront.html"
+      - "storefront.js"
+      - "digital-menu-manager.html"
+      - "restaurant-checkout.html"
+      - "restaurant.html"
+      - "supabase/audits/food-order-checkout-schema-contract-verified-20261223.md"
+      - "supabase/audits/food-order-checkout-security-review-20261223.md"
+      - "supabase/tests/food-order-checkout-release-gate.test.mjs"
+      - "supabase/tests/food-order-checkout-cart-validation.test.mjs"
+      - "supabase/tests/digital-menu-manager-release-gate.test.mjs"
+      - "supabase/proposed/20261224_restaurant_menu_categories.sql"
+      - "supabase/tests/restaurant-menu-categories-contract.sql"
+      - "supabase/tests/fixtures/restaurant-menu-categories-fixture.sql"
+      - "supabase/tests/restaurant-menu-categories-rls-runtime.sql"
+      - ".github/workflows/validate-restaurant-menu-categories.yml"
+      - ".github/workflows/test-digital-menu-static.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: digital-menu-static-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-menu-scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check standalone storefront script syntax
+        run: node --check storefront.js
+      - name: Extract and check inline scripts in menu pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = [
+              "digital-menu-manager.html",
+              "restaurant-checkout.html",
+              "restaurant.html",
+          ]
+          for name in files:
+              html = Path(name).read_text(encoding="utf-8")
+              scripts = re.findall(
+                  r"<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)</script\s*>",
+                  html,
+                  flags=re.IGNORECASE,
+              )
+              if not scripts:
+                  raise SystemExit(f"No inline script found in {name}")
+              for index, script in enumerate(scripts, 1):
+                  target = Path("/tmp") / f"{Path(name).stem}-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  print(f"Checking {name} inline script {index}")
+                  import subprocess
+                  subprocess.run(["node", "--check", str(target)], check=True)
+          PY
+      - name: Verify menu option and add-on limits match database constraints
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("restaurant.html").read_text(encoding="utf-8")
+          checks = {
+              "price options retain the 30-row editor limit":
+                  "opts=parseLines($('#menuOptions').value,30,'اختيارًا للسعر')" in source,
+              "add-ons use the database 20-row limit":
+                  "addons=parseLines($('#menuAddons').value,20,'إضافة')" in source,
+              "parser enforces the passed per-field limit":
+                  "function parseLines(raw,max=30,label='اختيارًا أو إضافة')" in source,
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Menu option/add-on limit mismatch detected")
+          PY
+      - name: Verify checkout retry protection invariants
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("restaurant-checkout.html").read_text(encoding="utf-8")
+          checks = {
+              "attempt marker is stored before request insert":
+                  source.find("sessionStorage.setItem(pendingOrderStorageKey,JSON.stringify(attemptRecord))") < source.find("db.from('service_requests').insert("),
+              "unresolved attempts block a second submit":
+                  "if(pendingOrderInFlight){setStatus($('orderStatus')" in source,
+              "ambiguous responses retain the pending marker":
+                  "if(status>=400&&status<500)" in source,
+              "pending attempts restore after reload":
+                  "savedPending.status==='submitting'" in source,
+              "pending marker clears only after handoff succeeds":
+                  source.find("orderFinalized=true;pendingOrderInFlight=false") > source.find("p_dropoff_city:$('dropoffCity').value.trim()"),
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Checkout retry protection regression detected")
+          PY
+
+      - name: Verify food checkout and ready-state delivery remain separate
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          checkout = Path("restaurant-checkout.html").read_text(encoding="utf-8")
+          restaurant = Path("restaurant.html").read_text(encoding="utf-8")
+          audit = Path("supabase/audits/food-order-checkout-schema-contract-verified-20261223.md").read_text(encoding="utf-8")
+          stage_call = restaurant.find("db.rpc('update_restaurant_order_stage'")
+          dispatch_call = restaurant.find("createRestaurantCourierTask(id,null)", stage_call)
+          checks = {
+              "customer checkout creates only the food-order parent, not a delivery task":
+                  "request_type:'food_order'" in checkout and "create_restaurant_food_order_delivery_request" not in checkout,
+              "restaurant marks order ready through the authorized stage RPC":
+                  stage_call >= 0 and "p_status:stage" in restaurant[stage_call:stage_call+700],
+              "delivery task is requested after the ready-stage RPC succeeds":
+                  dispatch_call > stage_call and "if(stage==='ready')" in restaurant[stage_call:dispatch_call],
+              "audit records atomic checkout as a release blocker":
+                  "not server idempotency" in audit and "writes the parent request, immutable item snapshots, and handoff together" in audit,
+              "delivery task creation remains a later ready-state action":
+                  "Delivery dispatch remains a later restaurant-ready action" in audit,
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Food checkout/ready-state delivery lifecycle regression detected")
+          PY
+      - name: Verify published-menu cart revalidation behavior
+        run: node supabase/tests/food-order-checkout-cart-validation.test.mjs
+      - name: Verify food-order security release gate remains explicit
+        run: node supabase/tests/food-order-checkout-release-gate.test.mjs
+      - name: Verify digital menu manager release gates
+        run: node supabase/tests/digital-menu-manager-release-gate.test.mjs
+      - name: Verify managed menu category migration contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          migration = Path("supabase/proposed/20261224_restaurant_menu_categories.sql").read_text(encoding="utf-8")
+          contract = Path("supabase/tests/restaurant-menu-categories-contract.sql").read_text(encoding="utf-8")
+          restaurant = Path("restaurant.html").read_text(encoding="utf-8")
+          storefront = Path("storefront.js").read_text(encoding="utf-8")
+          checks = {
+              "legacy categories are backfilled using the scoped derived table":
+                  "legacy_categories.organization_id" in migration and "legacy_categories.name" in migration,
+              "category IDs are linked to existing menu items":
+                  "set category_id = c.id" in migration and "restaurant_menu_items_category_org_fk" in migration,
+              "category rename keeps legacy item text synchronized":
+                  "sync_restaurant_menu_category_name" in migration,
+              "category manager access is protected by RLS":
+                  "restaurant_menu_categories_manager_all" in migration and "enable row level security" in migration,
+              "Data API privileges are explicit":
+                  "revoke all on public.restaurant_menu_categories from anon" in migration and "grant select, insert, update, delete on public.restaurant_menu_categories to authenticated" in migration and "restaurant_menu_categories_public_read" not in migration,
+              "public storefront emits category records":
+                  "'categories',coalesce((" in migration and "restaurant.categories" in storefront,
+              "owner UI provides category CRUD and ordering":
+                  "addMenuCategory" in restaurant and "data-category-rename" in restaurant and "data-category-up" in restaurant,
+              "isolated database contract checks exist":
+                  "legacy category backfill incomplete" in contract and "has_table_privilege" in contract and Path("supabase/tests/fixtures/restaurant-menu-categories-fixture.sql").exists() and Path("supabase/tests/restaurant-menu-categories-rls-runtime.sql").exists(),
+              "migration is explicitly marked proposed":
+                  "PROPOSED ONLY" in migration,
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Managed menu category contract regression detected")
+          PY

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c">
+<title>توليد مفاتيح إشعارات معارف</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:#19372a;font-family:Tahoma,Arial,sans-serif;line-height:1.8;padding:20px}
+main{max-width:720px;margin:30px auto;background:white;border:1px solid #dce8e0;border-radius:18px;padding:22px;box-shadow:0 8px 28px #123b2c12}
+h1{font-size:23px;margin:0 0 8px}.muted{color:#68786e;font-size:13px}.warn{background:#fff7e8;border:1px solid #f0dfba;padding:12px;border-radius:10px;font-size:13px;margin:14px 0}
+button{border:0;border-radius:9px;padding:10px 15px;background:#176b4a;color:#fff;font:inherit;cursor:pointer;margin:5px 0}
+button.secondary{background:#e8f2ec;color:#176b4a}
+label{display:block;font-weight:bold;margin:15px 0 5px}textarea{width:100%;min-height:76px;direction:ltr;text-align:left;padding:10px;border:1px solid #d5e2d9;border-radius:9px;font:12px monospace;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap}.status{font-size:13px;color:#176b4a;min-height:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>🔐 إنشاء مفاتيح إشعارات معارف</h1>
+<p class="muted">هذه الصفحة تنشئ مفاتيح Web Push على جهازك باستخدام التشفير المدمج في المتصفح.</p>
+<div class="warn"><strong>مهم:</strong> المفاتيح تُنشأ محليًا داخل المتصفح ولا تُرسل إلى أي خادم ولا تُحفظ في هذه الصفحة. احتفظ بالمفتاح الخاص داخل Supabase Secrets فقط، ولا تضعه في GitHub أو ترسله في المحادثة.</div>
+<button id="generate" type="button">إنشاء مفاتيح جديدة</button>
+<div>
+<label for="publicKey">المفتاح العام — MAAREF_VAPID_PUBLIC_KEY</label>
+<textarea id="publicKey" readonly spellcheck="false"></textarea>
+<button class="secondary" data-copy="publicKey" type="button">نسخ المفتاح العام</button>
+</div>
+<div>
+<label for="privateKey">المفتاح الخاص — MAAREF_VAPID_PRIVATE_KEY</label>
+<textarea id="privateKey" readonly spellcheck="false"></textarea>
+<button class="secondary" data-copy="privateKey" type="button">نسخ المفتاح الخاص</button>
+</div>
+<div class="row"><button class="secondary" id="clear" type="button">مسح المفاتيح من الشاشة</button></div>
+<div class="status" id="status" role="status"></div>
+<p class="muted">بعد النسخ، أضف المفتاحين في Supabase Dashboard ← Edge Functions ← Secrets. وأنشئ مفاتيح جديدة إذا فقدت المفتاح الخاص أو انكشف.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function b64url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+$('generate').addEventListener('click',async()=>{
+ $('status').textContent='جارٍ إنشاء زوج المفاتيح على هذا الجهاز...';
+ try{
+  if(!window.isSecureContext||!crypto?.subtle)throw new Error('افتح الصفحة من رابط HTTPS في متصفح حديث.');
+  const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const raw=new Uint8Array(await crypto.subtle.exportKey('raw',pair.publicKey));
+  const jwk=await crypto.subtle.exportKey('jwk',pair.privateKey);
+  $('publicKey').value=b64url(raw);
+  $('privateKey').value=jwk.d;
+  $('status').textContent='تم إنشاء المفاتيح محليًا. انسخها الآن إلى أسرار Supabase.';
+ }catch(error){$('status').textContent='تعذر إنشاء المفاتيح: '+(error?.message||String(error));}
+});
+document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{
+ const value=$(button.dataset.copy).value;if(!value){$('status').textContent='أنشئ المفاتيح أولًا.';return;}
+ try{await navigator.clipboard.writeText(value);$('status').textContent='تم نسخ المفتاح.';}
+ catch(_){$(button.dataset.copy).focus();$(button.dataset.copy).select();$('status').textContent='حدد النص وانسخه يدويًا.';}
+}));
+$('clear').addEventListener('click',()=>{$('publicKey').value='';$('privateKey').value='';$('status').textContent='تم مسح المفاتيح من الشاشة. إذا لم تنسخها فلن يمكن استعادتها.';});
+</script>
+</body></html>

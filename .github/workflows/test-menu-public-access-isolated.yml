@@ -1,0 +1,49 @@
+name: Isolated digital menu public access contract
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "supabase/tests/digital-menu-public-access-rls-contract.sql"
+      - ".github/workflows/test-menu-public-access-isolated.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: menu-public-access-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-rls-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: maaref_menu_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_menu_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run isolated anonymous RLS contract tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGDATABASE: maaref_menu_test
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/digital-menu-public-access-rls-contract.sql

@@ -1,0 +1,60 @@
+name: Deploy PR19 courier preview
+
+on:
+  # This preview belongs only to the PR19 courier branch. Keep it manual so
+  # unrelated pull requests cannot trigger a Pages deployment from a feature branch.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout production site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-source
+
+      - name: Checkout PR19 development branch
+        uses: actions/checkout@v4
+        with:
+          ref: architecture/courier-admin-organization
+          path: pr19-source
+
+      - name: Prepare isolated preview without replacing production files
+        run: |
+          mkdir -p _site/preview-pr19
+          rsync -a production-source/ _site/ --exclude='.git' --exclude='.github' --exclude='_site'
+          rsync -a pr19-source/ _site/preview-pr19/ --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README*' --exclude='WHATSAPP_LOGIN_SETUP*'
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy-preview:
+    needs: build-preview
+    runs-on: ubuntu-latest
+    environment:
+      name: maaref-pr19-preview
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy preview while preserving production root
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Publish preview link
+        run: |
+          echo "### PR19 courier preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Open courier preview](${{ steps.deployment.outputs.page_url }}preview-pr19/courier.html)" >> "$GITHUB_STEP_SUMMARY"

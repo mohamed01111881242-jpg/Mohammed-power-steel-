@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b22">
+<title>معارف التجارية | لوحات التحكم حسب الدور</title>
+<style>
+:root{--dark:#102b22;--green:#176b4a;--mint:#eaf4ed;--bg:#f3f7f4;--ink:#1b3025;--muted:#718077;--line:#dce7df;--gold:#d5a84d;--blue:#315f89;--red:#a8443d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}
+header{background:linear-gradient(115deg,#102b22,#1c6849);color:#fff;padding:22px max(16px,calc((100% - 1280px)/2));}
+header h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:#d7e9df}
+.shell{max-width:1280px;margin:auto;padding:16px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:15px}
+aside,.panel,.stat,.role{background:#fff;border:1px solid var(--line);border-radius:15px}
+aside{padding:13px;height:max-content;position:sticky;top:12px}aside h3{margin:4px 8px 10px}
+.rolebtn{display:block;width:100%;text-align:right;border:0;background:#f4f8f5;color:var(--ink);padding:10px 12px;border-radius:10px;margin:5px 0;font:inherit;cursor:pointer}
+.rolebtn.active{background:var(--dark);color:#fff}.rolebtn small{display:block;opacity:.72;font-size:11px}
+main{min-width:0}.notice{background:#fff7e6;color:#72551d;border:1px solid #f0dfb8;border-radius:12px;padding:11px 14px;margin-bottom:12px}
+.panel{padding:16px;margin-bottom:13px}.headrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h2{margin:0 0 4px;font-size:21px}.muted{color:var(--muted);font-size:12px}
+.pill{display:inline-block;border-radius:30px;background:var(--mint);color:var(--green);padding:3px 10px;font-size:11px;font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.stat{padding:12px}.stat span{display:block;color:var(--muted);font-size:12px}.stat b{font-size:24px;color:var(--green)}
+.columns{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}.list{display:grid;gap:8px}.item{border:1px solid var(--line);border-radius:11px;padding:10px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.item b{display:block}.tag{font-size:11px;border-radius:20px;background:#eef3f0;padding:3px 8px;white-space:nowrap}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.links a{display:inline-block;text-decoration:none;border-radius:10px;padding:9px 13px;background:var(--green);color:white;font-weight:bold}.links a.alt{background:#eaf2ed;color:var(--green)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tile{background:#f7faf8;border:1px solid var(--line);padding:11px;border-radius:11px}.tile b{display:block}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:10px}
+@media(max-width:850px){.shell{grid-template-columns:1fr}aside{position:static}.rolegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+@media(max-width:520px){header h1{font-size:20px}.tiles{grid-template-columns:repeat(2,1fr)}.rolegrid{grid-template-columns:1fr 1fr}.item{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><h1>معارف التجارية</h1><p>مركز معاينة لوحات التحكم — كل مستخدم يرى أدواته حسب دوره ونطاق صلاحياته</p></header>
+<div class="shell">
+<aside><h3>اختار الدور</h3><div class="rolegrid" id="roleNav"></div><p class="muted">المعاينة تعرض شكل اللوحة ومهامها. الدخول الفعلي يظل خاضعًا لتسجيل الدخول وصلاحيات الحساب.</p></aside>
+<main>
+<div class="notice"><b>تنبيه:</b> هذه معاينة ببيانات توضيحية وليست بيانات شركات أو عملاء حقيقية. الأزرار تفتح البوابات الموجودة، ولا تمنح أي صلاحية إضافية.</div>
+<section class="panel">
+<div class="headrow"><div><span class="pill" id="rolePill">مالك المنصة</span><h2 id="roleTitle">مركز تحكم مالك معارف</h2><div class="muted" id="roleDesc"></div></div><span class="muted">واجهة متجاوبة للموبايل والكمبيوتر</span></div>
+<div class="stats" id="stats"></div>
+</section>
+<div class="columns">
+<section class="panel"><h3 id="workTitle">نظرة عامة</h3><div class="list" id="workList"></div></section>
+<section class="panel"><h3>القائمة الجانبية لهذا الدور</h3><div class="tiles" id="menuTiles"></div></section>
+</div>
+<section class="panel"><div class="headrow"><div><h3>بوابة الدخول الفعلية</h3><div class="muted" id="routeNote">الدخول يتحقق من جلسة المستخدم والصلاحيات على الخادم.</div></div></div><div class="links" id="routeLinks"></div></section>
+<section class="panel"><h3>حدود الصلاحيات</h3><div class="tiles" id="boundaries"></div></section>
+<footer>معاينة واجهات الأدوار التجارية — لا تغيّر بيانات الإنتاج ولا تنشئ حسابات أو تراخيص.</footer>
+</main>
+</div>
+<script>
+const roles=[
+{id:'owner',name:'مالك المنصة',title:'مركز تحكم مالك معارف',desc:'تحكم شامل في المنتجات والتراخيص والشركات والموزعين والإيرادات والأمان والتشغيل.',stats:[['الشركات','—'],['الموزعون','—'],['التراخيص النشطة','—'],['تنبيهات تحتاج مراجعة','—']],workTitle:'مركز المتابعة والقرارات',work:['طلبات اعتماد الشركات الجديدة','حالة التراخيص والباقات والاستحقاقات','مؤشرات تشغيل المنتجات والحجوزات والتوصيل','تفويضات الموزعين وحدود الوصول','الفواتير والتحصيل والتسويات','سجل التدقيق والأمان والتنبيهات'],menu:['الرئيسية والمؤشرات','الشركات المباشرة','الموزعون والتفويضات','كتالوج المنتجات','التراخيص والاشتراكات','الحجوزات والتوصيل','المالية والتحصيل','الأمان والصلاحيات','الدعم وسجل التدقيق'],links:[['فتح لوحة الإدارة التجارية','commercial-admin.html'],['معاينة لوحة المالك ذات 30 قسمًا','commercial-admin-preview.html'],['مركز الاختبار','commercial-test-center.html']],limits:['إدارة المنصة فقط عبر حساب مالك معتمد','كل تغيير حساس يسجل في سجل التدقيق','بيانات الشركات لا تظهر إلا وفق سياسة الوصول المعتمدة']},
+{id:'reseller',name:'الموزع',title:'لوحة إدارة الموزع',desc:'متابعة الشركات التابعة للموزع ومنتجاته وتفويضاته وتقاريره المالية ضمن حدود عقده.',stats:[['شركات المحفظة','—'],['شركات نشطة','—'],['تراخيص تحتاج متابعة','—'],['مستحقات وتقارير','—']],workTitle:'محفظة الموزع',work:['قائمة الشركات التابعة وحالة كل شركة','طلب تفعيل شركة أو منتج وفق المنح','متابعة التجديدات والتراخيص','تقارير التحصيل والعمولات حسب العقد','إدارة موظفي الموزع وصلاحياتهم','رفع طلب دعم لمالك المنصة'],menu:['ملخص المحفظة','شركاتي','منح المنتجات','التراخيص والتجديدات','التحصيل والعمولات','الموظفون','الدعم'],links:[['فتح بوابة الموزع','reseller.html'],['دعم شركتي','commercial-company-support.html']],limits:['لا يرى شركات موزعين آخرين','لا يغيّر أسعار أو شروط المنصة الأساسية','لا يصدر ترخيصًا خارج المنتجات والمنح المسموحة']},
+{id:'company',name:'مالك الشركة',title:'لوحة إدارة الشركة',desc:'إدارة نشاط الشركة وفروعها وفريقها والمنتجات المرخصة وطلبات العملاء.',stats:[['الفروع','—'],['أعضاء الفريق','—'],['الحجوزات / الطلبات','—'],['تذاكر الدعم','—']],workTitle:'تشغيل الشركة',work:['ملخص أداء الفروع والمنتجات','إدارة الفروع وساعات العمل والخدمات','إضافة الموظفين وتحديد أدوارهم','متابعة الحجوزات والطلبات','إعدادات العلامة التجارية والمنيو','الفواتير والتراخيص وطلب المساندة'],menu:['الرئيسية','الفروع والموارد','الخدمات والمنتجات','الحجوزات والطلبات','الفريق والصلاحيات','العملاء','التقارير','الفواتير والترخيص','الدعم'],links:[['فتح بوابة الشركة','company.html'],['إدارة فريق الشركة','tenant-team.html'],['طلب دعم الشركة','commercial-company-support.html']],limits:['الوصول محصور في الشركة نفسها','مالك الشركة يدير أعضاء شركته وفق الصلاحيات','لا يستطيع تعديل إعدادات المنصة أو شركات أخرى']},
+{id:'branch',name:'مدير الفرع',title:'لوحة مدير الفرع',desc:'إدارة التشغيل اليومي للفرع المحدد فقط دون الوصول لباقي فروع الشركة إلا بتفويض.',stats:[['حجوزات اليوم','—'],['طلبات قيد التنفيذ','—'],['الموظفون المناوبون','—'],['مواعيد متاحة','—']],workTitle:'تشغيل الفرع',work:['جدول حجوزات ومواعيد الفرع','إدارة توفر الموارد والخدمات','توزيع المهام على موظفي الفرع','متابعة حضور الموظفين ومؤشرات الخدمة','معالجة الإلغاءات والتعديلات المسموحة','رفع مشكلة لمالك الشركة'],menu:['ملخص الفرع','التقويم والمواعيد','الموارد والخدمات','فريق الفرع','الطلبات والحجوزات','العملاء','تقارير الفرع','الدعم'],links:[['فتح بوابة الشركة','company.html'],['إدارة الفريق (حسب التفويض)','tenant-team.html']],limits:['نطاق الفرع المعيّن فقط','لا يدير التراخيص أو الاشتراك','لا يضيف مديرين أو يغيّر صلاحيات أعلى من دوره']},
+{id:'booking',name:'موظف الحجوزات',title:'لوحة موظف الحجوزات',desc:'استقبال الحجوزات وتأكيدها وتعديلها وفق سياسة النشاط والفرع.',stats:[['طلبات جديدة','—'],['بانتظار التأكيد','—'],['حجوزات اليوم','—'],['إلغاءات تحتاج متابعة','—']],workTitle:'صندوق الحجوزات',work:['عرض الحجوزات المسموح بها','تأكيد أو رفض طلب وفق السياسة','تعديل الموعد ضمن الصلاحية','التواصل مع العميل عبر القنوات المتاحة','عرض توفر الموارد والمواعيد','تصعيد الحالات التي تحتاج موافقة المدير'],menu:['صندوق الطلبات','تقويم المواعيد','بحث العملاء','الموارد المتاحة','الرسائل','المساعدة'],links:[['فتح بوابة الشركة','company.html']],limits:['لا يرى التقارير المالية أو إعدادات الشركة','لا يدير المستخدمين أو الفروع','لا يتجاوز صلاحيات التأكيد والإلغاء الممنوحة']},
+{id:'support',name:'فريق دعم معارف',title:'لوحة فريق الدعم',desc:'استقبال التذاكر ومتابعتها ومساعدة الشركات ضمن النطاق والموافقة الممنوحة.',stats:[['تذاكر مفتوحة','—'],['بانتظار رد الشركة','—'],['طلبات مساعدة معلقة','—'],['حالات متصاعدة','—']],workTitle:'طابور الدعم',work:['فرز التذاكر حسب الأولوية ووقت الاستجابة','عرض بيانات الحالة المصرح بها فقط','طلب موافقة الشركة على المساندة','تنفيذ إجراء مسموح ومحدد النطاق عند الموافقة','تسجيل الملاحظات والإجراءات','تصعيد المخاطر أو النزاعات'],menu:['طابور التذاكر','الشركات المسندة','طلبات المساندة','التصعيد والنزاعات','قوالب الردود','مؤشرات SLA','سجل الإجراءات'],links:[['فتح لوحة دعم الشركات','commercial-support.html'],['مركز اختبار الصلاحيات','commercial-test-center.html']],limits:['لا دخول تلقائي لحساب الشركة','المساندة تتطلب موافقة ونطاقًا محددًا','لا وصول للمالية أو بيانات العملاء الحساسة دون تفويض مستقل']},
+{id:'requester',name:'مسؤول الشركة للدعم',title:'مركز مساعدة شركتي',desc:'فتح تذاكر الدعم ومتابعة الردود والموافقة على طلبات المساندة.',stats:[['تذاكر شركتي','—'],['ردود جديدة','—'],['طلبات موافقة','—'],['حالات مغلقة','—']],workTitle:'طلبات المساعدة',work:['فتح تذكرة وتحديد نوع المشكلة','إرفاق تفاصيل أو صور داعمة','متابعة رد فريق معارف','قبول أو رفض طلب مساندة محدد','مراجعة سجل المحادثة والإغلاق','تقييم جودة الدعم'],menu:['تذكرة جديدة','تذاكري','المحادثات','طلبات المساندة','الإشعارات','تقييم الدعم'],links:[['فتح مركز مساعدة الشركة','commercial-company-support.html']],limits:['يرى تذاكر شركته فقط','الموافقة تخص طلب المساندة المحدد ولا تعطي وصولًا مفتوحًا','لا يرى بيانات شركات أخرى']},
+{id:'staff',name:'موظف الشركة',title:'مساحة عمل الموظف',desc:'واجهة مبسطة للمهام اليومية وفق الدور والفرع والصلاحيات التي يحددها مالك الشركة.',stats:[['مهامي اليوم','—'],['طلبات جديدة','—'],['مهام متأخرة','—'],['إشعارات','—']],workTitle:'مهامي اليومية',work:['قائمة المهام الموكلة إليك','الطلبات أو الحجوزات التي يسمح دورك برؤيتها','تحديث حالة المهمة ضمن حدود الدور','ملاحظات العمل والتواصل الداخلي','إشعارات الفرع','طلب مساعدة من المدير'],menu:['لوحة مهامي','الطلبات الموكلة','التقويم','الرسائل','الإشعارات','المساعدة'],links:[['فتح بوابة الشركة','company.html']],limits:['لا يرى إلا ما أُسند إليه','لا يدير أعضاء أو فروعًا','لا يرى تقارير أو بيانات مالية إلا بتفويض صريح']}
+];
+let selected='owner';
+function render(){
+const r=roles.find(x=>x.id===selected)||roles[0];
+document.getElementById('roleNav').innerHTML=roles.map(x=>'<button class="rolebtn '+(x.id===selected?'active':'')+'" data-role="'+x.id+'">'+x.name+'<small>'+x.title+'</small></button>').join('');
+document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.role;render()}));
+document.getElementById('rolePill').textContent=r.name;document.getElementById('roleTitle').textContent=r.title;document.getElementById('roleDesc').textContent=r.desc;document.getElementById('workTitle').textContent=r.workTitle;
+document.getElementById('stats').innerHTML=r.stats.map(x=>'<div class="stat"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+document.getElementById('workList').innerHTML=r.work.map((x,i)=>'<div class="item"><div><b>'+x+'</b><span class="muted">مساحة عمل مخصصة للدور</span></div><span class="tag">'+(i+1)+'</span></div>').join('');
+document.getElementById('menuTiles').innerHTML=r.menu.map(x=>'<div class="tile"><b>'+x+'</b><span class="muted">تظهر حسب الصلاحية</span></div>').join('');
+document.getElementById('routeLinks').innerHTML=r.links.map(x=>'<a href="./'+x[1]+'">'+x[0]+'</a>').join('');
+document.getElementById('boundaries').innerHTML=r.limits.map(x=>'<div class="tile">'+x+'</div>').join('');
+}
+render();
+</script>
+</body></html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b2c">
+<meta name="description" content="تطبيق معارف الموحد: السوق والمواصلات والرياضة وطلباتك من مكان واحد.">
+<title>معارف | التطبيق الموحد</title>
+<link rel="manifest" href="./maaref.webmanifest">
+<style>
+:root{--forest:#123b2c;--green:#176b4a;--mint:#eaf4ee;--paper:#f3f7f4;--ink:#193328;--muted:#718078;--line:#dce7df;--gold:#e2bd70}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Tahoma,Arial,sans-serif;background:var(--paper);color:var(--ink)}
+body{min-height:100dvh}
+button{font:inherit}
+.app-header{position:sticky;top:0;z-index:20;background:linear-gradient(115deg,var(--forest),#1c6546);color:#fff;padding:12px 16px 10px;box-shadow:0 5px 18px #102f2418}
+.header-inner{max-width:1240px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:900;white-space:nowrap}
+.brand-mark{width:39px;height:39px;border-radius:13px;background:#ffffff18;border:1px solid #ffffff35;display:grid;place-items:center;font-size:22px}
+.brand small{display:block;font-size:10px;font-weight:500;color:#d5e8dc;letter-spacing:.2px}
+.header-note{font-size:11px;color:#d8e9df;text-align:left}
+.nav{position:fixed;z-index:30;left:0;right:0;bottom:0;max-width:1240px;margin:0 auto;display:flex;justify-content:space-around;gap:5px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 -8px 26px #102f2418}
+.nav button{flex:1 1 0;min-width:0;min-height:48px;padding:7px 4px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:12px;font-weight:700;line-height:1.35;white-space:normal;text-align:center;cursor:pointer;transition:background .16s ease,color .16s ease}
+.nav button:hover{background:var(--mint);color:var(--forest)}
+.nav button[aria-current="page"]{background:var(--mint);color:var(--forest);border-color:#cfe2d5}
+.nav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{max-width:1240px;margin:12px auto;padding:0 12px 96px}
+.frame-shell{background:#fff;border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:0 8px 28px #102f2410}
+.frame-meta{min-height:39px;padding:7px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fbfdfb;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.frame-meta strong{color:var(--ink);font-size:12px}
+.state{display:inline-flex;align-items:center;gap:6px}
+.state:before{content:"";width:7px;height:7px;border-radius:50%;background:#2f9663}
+.state.preview:before{background:#d49a31}
+iframe{display:block;width:100%;height:calc(100dvh - 205px);min-height:520px;border:0;background:#fff}
+.notice{display:none;margin:9px 0 0;padding:9px 12px;border:1px solid #efd8a7;border-radius:11px;background:#fff8e9;color:#77551c;font-size:12px;line-height:1.7}
+.notice.visible{display:block}
+footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
+@media(max-width:680px){
+ .app-header{padding:9px 10px 8px}
+ .brand{font-size:18px}.brand-mark{width:35px;height:35px}
+ .header-note{display:none}
+ .nav{gap:3px;padding:6px 5px calc(6px + env(safe-area-inset-bottom));border-radius:13px 13px 0 0}
+ .nav button{padding:7px 2px;min-height:48px;font-size:10px;border-radius:9px}
+ main{margin:7px auto;padding:0 5px 88px}
+ .frame-shell{border-radius:12px}
+ .frame-meta{min-height:35px;padding:6px 9px}
+ iframe{height:calc(100dvh - 160px);min-height:460px}
+ footer{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="app-header">
+ <div class="header-inner">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">🌿</span><span>معارف<small>كل احتياجاتك من مكان واحد</small></span></div>
+  <div class="header-note">تطبيق واحد · حساب واحد · خدمات مترابطة</div>
+ </div>
+</header>
+<main>
+ <section class="frame-shell" aria-label="محتوى تطبيق معارف">
+  <div class="frame-meta"><strong id="viewTitle">السوق والخدمات</strong><span id="viewState" class="state">مساحة التطبيق</span></div>
+  <iframe id="serviceFrame" title="محتوى تطبيق معارف" src="./customer.html" allow="geolocation; camera" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+ </section>
+ <p id="sportsNotice" class="notice" role="status">قسم الرياضة معروض حالياً كمعاينة تجريبية. استعراض الواجهات متاح، لكن لا تعتبر أي حجز أو انضمام هنا عملية حقيقية أو مؤكدة؛ ربط الحجز والصلاحيات بقاعدة البيانات واختبارات التزامن ما زال مطلوباً.</p>
+</main>
+ <nav class="nav" aria-label="التنقل الرئيسي">
+  <button type="button" data-view="home">⌂ السوق</button>
+  <button type="button" data-view="bus">🚌 الباص</button>
+  <button type="button" data-view="sports">⚽ العب مع معارف</button>
+  <button type="button" data-view="orders">▤ طلباتي</button>
+  <button type="button" data-view="account">♙ حسابي</button>
+ </nav>
+<footer>© معارف — تجربة موحدة ومنظمة</footer>
+<script>
+(function(){
+ 'use strict';
+ const routes={
+  home:{src:'./customer.html',title:'السوق والخدمات',state:'مساحة العميل'},
+  bus:{src:'./bus.html',title:'الباص وحجز المقاعد',state:'وحدة المواصلات'},
+  sports:{src:'./sports-customer-hub-preview.html',title:'العب مع معارف',state:'معاينة تجريبية',preview:true},
+  orders:{src:'./customer.html#customerInsights',title:'طلباتي ومتابعتها',state:'مساحة العميل'},
+  account:{src:'./customer.html#account',title:'حسابي وإعداداتي',state:'مساحة العميل'}
+ };
+ const frame=document.getElementById('serviceFrame');
+ const title=document.getElementById('viewTitle');
+ const state=document.getElementById('viewState');
+ const notice=document.getElementById('sportsNotice');
+ const buttons=Array.from(document.querySelectorAll('[data-view]'));
+ let active='';
+ function normalize(value){return Object.prototype.hasOwnProperty.call(routes,value)?value:'home'}
+ function render(view,writeHistory){
+  view=normalize(view);
+  const route=routes[view];
+  if(active!==view){frame.src=route.src;active=view;}
+  title.textContent=route.title;
+  state.textContent=route.state;
+  state.classList.toggle('preview',!!route.preview);
+  notice.classList.toggle('visible',!!route.preview);
+  buttons.forEach(button=>{
+   if(button.dataset.view===view)button.setAttribute('aria-current','page');
+   else button.removeAttribute('aria-current');
+  });
+  if(writeHistory){
+   const next='#'+view;
+   if(location.hash!==next)history.pushState({maarefView:view},'',next);
+  }
+ }
+ function syncFromFrame(){
+  try{
+   frame.contentWindow.removeEventListener('hashchange',syncFromFrame);
+   frame.contentWindow.removeEventListener('popstate',syncFromFrame);
+   frame.contentWindow.addEventListener('hashchange',syncFromFrame);
+   frame.contentWindow.addEventListener('popstate',syncFromFrame);
+   const path=frame.contentWindow.location.pathname.toLowerCase();
+   const hash=frame.contentWindow.location.hash.toLowerCase();
+   let view='home';
+   if(path.endsWith('/bus.html'))view='bus';
+   else if(path.endsWith('/sports-customer-hub-preview.html'))view='sports';
+   else if(path.endsWith('/customer.html')&&hash.includes('customerinsights'))view='orders';
+   else if(path.endsWith('/customer.html')&&hash.includes('account'))view='account';
+   const route=routes[view];
+   active=view;
+   title.textContent=route.title;
+   state.textContent=route.state;
+   state.classList.toggle('preview',!!route.preview);
+   notice.classList.toggle('visible',!!route.preview);
+   buttons.forEach(button=>{
+    if(button.dataset.view===view)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+   });
+   if(location.hash!=='#'+view)history.replaceState({maarefView:view},'','#'+view);
+  }catch(_){/* A cross-origin destination must not break the app shell. */}
+ }
+ buttons.forEach(button=>button.addEventListener('click',()=>render(button.dataset.view,true)));
+ frame.addEventListener('load',syncFromFrame);
+ window.addEventListener('popstate',()=>render(location.hash.slice(1),false));
+ window.addEventListener('hashchange',()=>render(location.hash.slice(1),false));
+ render(location.hash.slice(1)||'home',false);
+})();
+</script>
+<script src="./maaref-pwa.js?v=20261212-2"></script>
+</body>
+</html>

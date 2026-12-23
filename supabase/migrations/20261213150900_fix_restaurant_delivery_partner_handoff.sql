@@ -1,0 +1,3 @@
+-- The first live iteration of the restaurant handoff fix was superseded by
+-- 20261213151000_secure_restaurant_food_delivery_request.sql, which applies
+-- the corrected implementation in private with a SECURITY INVOKER public RPC.

@@ -1,0 +1,120 @@
+name: Isolated owner read RPC runtime checks
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "supabase/schema.sql"
+      - "supabase/subscriptions.sql"
+      - "supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql"
+      - "supabase/migrations/20261127_directory_and_profiles.sql"
+      - "supabase/migrations/20261217180000_commercial_catalog_licensing_foundation.sql"
+      - "supabase/migrations/20261217190000_commercial_initial_catalog_entries.sql"
+      - "supabase/migrations/20261217200000_commercial_tenant_memberships.sql"
+      - "supabase/migrations/20261217210000_commercial_owner_control_rpcs.sql"
+      - "supabase/migrations/20261217220000_commercial_reseller_operations.sql"
+      - "supabase/migrations/20261217240000_commercial_portal_rpcs.sql"
+      - "supabase/migrations/20261217250000_commercial_owner_catalog_controls.sql"
+      - "supabase/migrations/20261217250100_commercial_reseller_grant_revocation.sql"
+      - "supabase/migrations/20261217260000_commercial_financial_ledger_and_settlements.sql"
+      - "supabase/migrations/20261217270000_commercial_finance_history_and_dashboards.sql"
+      - "supabase/migrations/20261217280000_commercial_owner_admin_directory.sql"
+      - "supabase/migrations/20261217330000_commercial_owner_access_policies.sql"
+      - "supabase/migrations/20261222100000_commercial_owner_restaurant_delivery_capabilities.sql"
+      - "supabase/migrations/20261217360000_commercial_tenant_branding_and_dashboard.sql"
+      - "supabase/migrations/20261217370000_commercial_tenant_operating_units.sql"
+      - "supabase/migrations/20261217400000_commercial_tenant_restaurant_branches.sql"
+      - "supabase/tests/commercial-tenant-restaurant-branch-checks.sql"
+      - "supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs"
+      - "supabase/migrations/20261218100000_commercial_company_support_desk.sql"
+      - "supabase/migrations/20261221140000_commercial_owner_audit_corrections.sql"
+      - "supabase/audits/owner_read_replay.sh"
+      - "supabase/tests/owner-read-rpc-runtime.test.mjs"
+      - "supabase/tests/owner-audit-coverage-characterization.test.mjs"
+      - "supabase/tests/owner-audit-append-only-runtime.test.mjs"
+      - "supabase/tests/owner-audit-corrections-runtime.test.mjs"
+      - "supabase/tests/owner-mutation-permission-matrix-runtime.test.mjs"
+      - "supabase/tests/owner-mutation-success-flow-runtime.test.mjs"
+      - ".github/workflows/test-owner-read-rpc-runtime.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owner-read-rpc-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-owner-read:
+    name: Replay owner-only dependency slice and test real local identities
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start disposable local Supabase
+        run: supabase start --yes
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Export local-only connection settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS='=' read -r key value; do
+            value="${value%$'\r'}"
+            value="${value#\"}"
+            value="${value%\"}"
+            case "$key" in
+              API_URL|DB_URL|ANON_KEY|SERVICE_ROLE_KEY)
+                echo "$key=$value" >> "$GITHUB_ENV"
+                ;;
+            esac
+          done < <(supabase status -o env)
+          test -n "$(grep '^DB_URL=' "$GITHUB_ENV")"
+          test -n "$(grep '^API_URL=' "$GITHUB_ENV")"
+
+      - name: Replay only the owner-read dependency closure
+        run: bash supabase/audits/owner_read_replay.sh
+
+      - name: Test anonymous, non-owner, and synthetic owner identities
+        run: node supabase/tests/owner-read-rpc-runtime.test.mjs
+
+      - name: Characterize owner audit coverage and known gaps
+        run: node --test supabase/tests/owner-audit-coverage-characterization.test.mjs
+
+      - name: Verify append-only audit and financial ledger guards in local PostgreSQL
+        run: node supabase/tests/owner-audit-append-only-runtime.test.mjs
+
+      - name: Verify corrected audit coverage and mutation permissions in local PostgreSQL
+        run: node supabase/tests/owner-audit-corrections-runtime.test.mjs
+
+      - name: Verify owner-only guards across mutation RPCs
+        run: node supabase/tests/owner-mutation-permission-matrix-runtime.test.mjs
+
+      - name: Exercise successful owner reseller, licensing, and finance flows
+        run: node supabase/tests/owner-mutation-success-flow-runtime.test.mjs
+
+      - name: Verify restaurant branch permission boundaries
+        run: |
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/commercial-tenant-restaurant-branch-checks.sql
+          node supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs
+
+      - name: Stop disposable local Supabase
+        if: always()
+        run: supabase stop --no-backup
