@@ -63,7 +63,9 @@ const directPendingTenantId = randomUUID();
 const directActiveTenantId = randomUUID();
 const resellerId = randomUUID();
 const resellerTenantId = randomUUID();
+const resellerSecondTenantId = randomUUID();
 const grantId = randomUUID();
+const legacyGrantId = randomUUID();
 let owner;
 let nonOwner;
 
@@ -97,10 +99,12 @@ try {
 
     insert into commercial.business_tenants(id,display_name,source_type,reseller_id,created_by,status)
     values ('${resellerTenantId}'::uuid,'Reseller License Fixture ${suffix}','reseller',
+      '${resellerId}'::uuid,'${owner.id}'::uuid,'pending'),
+           ('${resellerSecondTenantId}'::uuid,'Reseller Quota Fixture ${suffix}','reseller',
       '${resellerId}'::uuid,'${owner.id}'::uuid,'pending');
 
     insert into commercial.reseller_product_grants(id,reseller_id,product_id,max_business_tenants,granted_by,valid_from,valid_until,revoked_at,revoked_by)
-    values ('${grantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,5,'${owner.id}'::uuid,
+    values ('${grantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,1,'${owner.id}'::uuid,
       now()-interval '1 day',now()+interval '1 year',now(),'${owner.id}'::uuid);
   `);
 
@@ -175,19 +179,51 @@ try {
   assert.equal(psql(`select (contract_snapshot->>'collection_mode_snapshot')||'|'||(contract_snapshot->>'reseller_id') from commercial.tenant_licenses where id='${granted.payload}'::uuid;`), `central|${resellerId}`);
   assert.equal(psql(`select count(*) from commercial.audit_log where entity_id='${granted.payload}'::uuid and entity_table='tenant_licenses' and action='license_issued';`), "1");
   console.log("PASS active reseller grant is recorded in the contract snapshot and audit log.");
+
+  const quotaAttempt = await issueLicense(owner, {
+    p_tenant_id: resellerSecondTenantId,
+    p_product_id: productId,
+    p_plan_id: planId,
+    p_purchased_price: 100,
+    p_status: "pending",
+  });
+  assert.equal(quotaAttempt.status, 403, `Owner-issued reseller license must respect the one-tenant grant quota: ${JSON.stringify(quotaAttempt.payload)}`);
+  assert.equal(quotaAttempt.payload.code, "42501");
+  assert.equal(psql(`select count(*) from commercial.tenant_licenses where tenant_id='${resellerSecondTenantId}'::uuid;`), "0");
+  console.log("PASS owner-issued reseller license respects max_business_tenants.");
+
+  psql(`
+    insert into commercial.reseller_product_grants(
+      id,reseller_id,product_id,max_business_tenants,max_discount_percent,may_set_customer_price,
+      valid_from,valid_until,granted_by
+    ) values (
+      '${legacyGrantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,1,0,false,
+      now()+interval '2 years',null,'${owner.id}'::uuid
+    );
+  `);
+  const legacyRevoke = await api("/rest/v1/rpc/commercial_owner_revoke_reseller_product_grant", {
+    method: "POST",
+    bearer: owner.token,
+    body: { p_grant_id: legacyGrantId },
+  });
+  assert.equal(legacyRevoke.status, 200, "Legacy one-argument revoke RPC must remain compatible.");
+  assert.equal(psql(`select (revoked_at is not null)::text||'|'||(revoked_by='${owner.id}'::uuid)::text from commercial.reseller_product_grants where id='${legacyGrantId}'::uuid;`), "true|true");
+  assert.equal(psql(`select count(*) from commercial.audit_log where entity_id='${legacyGrantId}'::uuid and entity_table='reseller_product_grants' and action='reseller_product_grant_revoked';`), "1");
+  console.log("PASS legacy reseller grant revocation writes revoked_by and an audit event.");
+
   console.log("PASS commercial license issuance runtime matrix on disposable local Supabase.");
 } finally {
   try {
     psql(`
       delete from commercial.license_entitlements where license_id in (
         select id from commercial.tenant_licenses where tenant_id in
-          ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid)
+          ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid,'${resellerSecondTenantId}'::uuid)
       );
       delete from commercial.tenant_licenses where tenant_id in
         ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid);
       delete from commercial.business_tenants where id in
         ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid);
-      delete from commercial.reseller_product_grants where id='${grantId}'::uuid;
+      delete from commercial.reseller_product_grants where id in ('${grantId}'::uuid,'${legacyGrantId}'::uuid);
       delete from commercial.resellers where id='${resellerId}'::uuid;
       delete from commercial.plan_entitlements where plan_id='${planId}'::uuid;
       delete from commercial.product_plans where id='${planId}'::uuid;
