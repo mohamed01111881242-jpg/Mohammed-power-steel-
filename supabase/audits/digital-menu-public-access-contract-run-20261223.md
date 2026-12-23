@@ -1,0 +1,46 @@
+# Digital menu public-access contract — run result
+
+Date: 2026-12-23
+Branch: `feature/maaref-commercial-platform`
+Test commit: `b5c57a05cd57dcef4e116f425d71916128a73d07`
+Workflow run: [Disposable PostgreSQL RLS contract test #4](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51310765385)
+
+## Result
+
+**PASS** — the disposable PostgreSQL 17 job completed successfully. All workflow steps, including the SQL contract, cleanup and job completion, succeeded.
+
+The fixture checks 10 synthetic restaurant/menu scenarios, including:
+- listed standalone restaurant allowed;
+- valid published/licensed commercial restaurant allowed;
+- unlisted standalone restaurant denied;
+- unpublished tenant denied;
+- expired license denied;
+- suspended tenant denied;
+- inactive tenant link denied;
+- inactive branch denied;
+- unavailable menu item denied;
+- a restaurant with multiple tenant relationships remains visible when one complete active/published/licensed relationship is valid.
+
+## Root cause of earlier red runs
+
+The unexpected `suspended` item was caused by a missing synthetic `tenant_organization_links` row in the test fixture. Without that row, the fixture classified the restaurant as standalone, which correctly allowed it under the standalone rule. The fixture was corrected to include the suspended tenant relationship; the policy predicate did not need to be weakened.
+
+## What this proves — and does not prove
+
+This proves that the **synthetic contract predicate** behaves as intended under PostgreSQL 17 with a real `anon` role and RLS enabled.
+
+It does not prove:
+- the live Supabase table policy has been changed;
+- the proposed SQL has been applied to production;
+- the synthetic fixture is a full replay of the live schema;
+- the public REST endpoint has been exercised against a real tenant.
+
+The live production policy still grants `anon` SELECT on `public.restaurant_menu_items` with the legacy listed-restaurant condition. The commercial-vs-standalone split remains a proposal at `supabase/proposed/20261223_digital_menu_public_access_split.sql`.
+
+## Next gate
+
+Port the exact proposed predicate to an isolated database containing the actual relevant production table definitions and policies, then test direct anonymous REST reads and the existing public storefront RPC together. Only after that review should a production migration be considered.
+
+## Safety
+
+No production DDL/DML, no production grants or policies changed, and no merge to `main`.
