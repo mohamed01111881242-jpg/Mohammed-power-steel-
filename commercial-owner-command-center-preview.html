@@ -1642,7 +1642,7 @@ function renderLiveProductCatalog(products) {
           } else {
             entOutput.textContent = data.map(item =>
               String(item.entitlement_key || "مفتاح غير معروف") + " = " + JSON.stringify(item.entitlement_value)
-            ).join("\\n");
+            ).join("\n");
           }
         } catch (error) {
           entOutput.textContent = error?.message || "تعذرت قراءة استحقاقات الخطة.";
