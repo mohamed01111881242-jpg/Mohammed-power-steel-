@@ -106,3 +106,13 @@ Do not transplant the historical atomic migration as-is. Its submission key is n
 ### Latest CI result
 
 The static digital-menu workflow completed successfully on commit `378a0f60ae148142aff522e46d9db0fb13c5ad53`, run `51339394280`. In addition to the existing script syntax, menu limits, retry guard, ready-state delivery separation, security release gate and manager checks, it executed the new cart-validation runtime matrix. All workflow steps completed successfully. This validates the browser preflight contract only; it does not certify server-side price enforcement, atomic checkout, live production behavior, or device/browser acceptance.
+
+### Production migration-history cross-check
+
+The read-only Supabase migration ledger confirms that production applied migration versions:
+- `20261213143635` — `restaurant_order_items_snapshots`
+- `20261214084519` — `restaurant_order_operations_and_dashboard`
+
+These version/name records are present in the database migration ledger, but the corresponding SQL source files are absent from the development, release and main Git trees under the expected paths. A repository-wide migration-tree check found no alternate `CREATE TABLE restaurant_order_items` or `CREATE TABLE restaurant_order_operations` source. The release branch's 232 migration files include the menu, add-on, price-option, handoff and historical atomic-checkout work, but not those two source migrations.
+
+This is a stronger provenance finding, not source recovery: the Supabase migration ledger stores version/name metadata and does not provide the original SQL body. Do not recreate those migrations from live catalog metadata. The exact source bodies must be recovered from Git history/backup or an authoritative export before a full historical replay can be declared complete.
