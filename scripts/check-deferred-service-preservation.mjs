@@ -145,3 +145,16 @@ if (!ownerCommandCenter.includes('commercial_owner_dashboard') ||
   process.exit(1);
 }
 console.log('Backend boundary passed: owner dashboard is connected, while product/license workspaces remain explicitly local preview.');
+if (!ownerCommandCenter.includes('function renderLiveProductCatalog(products)') ||
+    !ownerCommandCenter.includes('renderLiveProductCatalog(dashboardData.products)') ||
+    !ownerCommandCenter.includes('commercial_owner_plan_entitlements') ||
+    !ownerCommandCenter.includes('ownerProductsReadOnlyCatalog') ||
+    !ownerCommandCenter.includes('production-read-only') ||
+    ownerCommandCenter.includes('commercial_owner_create_product_plan(') ||
+    ownerCommandCenter.includes('commercial_owner_set_plan_entitlement(') ||
+    ownerCommandCenter.includes('commercial_owner_set_product_lifecycle(')) {
+  console.error('Owner product catalog must render live production products/plans and read entitlements only; no catalog mutation RPCs may be wired in this read-only phase.');
+  process.exit(1);
+}
+console.log('Live commercial catalog passed: production product/plan rendering and entitlement inspection are read-only; no write RPCs are wired.');
+
