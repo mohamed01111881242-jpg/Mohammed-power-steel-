@@ -24,7 +24,7 @@ on:
       - "supabase/tests/commercial-reseller-operations-structural-checks.sql"
       - "supabase/tests/commercial-reseller-permissions-checks.sql"
       # Keep this workflow path-triggered for isolated owner/reseller release checks.
-      # Run complete isolated owner, branch, license, and add-on authorization matrices.
+      # Verify the current owner, branch, license and add-on lifecycle changes in isolated PostgreSQL.
       - "docs/digital-menu-entitlement-enforcement-audit-20261223.md"
       - ".github/workflows/test-commercial-branch-license-hardening.yml"
 
