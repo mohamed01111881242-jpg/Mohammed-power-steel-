@@ -10,6 +10,7 @@ on:
       - "digital-menu-manager.html"
       - "restaurant-checkout.html"
       - "restaurant.html"
+      - "supabase/audits/food-order-checkout-schema-contract-verified-20261223.md"
       - ".github/workflows/test-digital-menu-static.yml"
 
 permissions:
@@ -97,4 +98,31 @@ jobs:
               print(("PASS" if passed else "FAIL") + ": " + label)
           if not all(checks.values()):
               raise SystemExit("Checkout retry protection regression detected")
+          PY
+
+      - name: Verify food checkout and ready-state delivery remain separate
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          checkout = Path("restaurant-checkout.html").read_text(encoding="utf-8")
+          restaurant = Path("restaurant.html").read_text(encoding="utf-8")
+          audit = Path("supabase/audits/food-order-checkout-schema-contract-verified-20261223.md").read_text(encoding="utf-8")
+          stage_call = restaurant.find("db.rpc('update_restaurant_order_stage'")
+          dispatch_call = restaurant.find("createRestaurantCourierTask(id,null)", stage_call)
+          checks = {
+              "customer checkout creates only the food-order parent, not a delivery task":
+                  "request_type:'food_order'" in checkout and "create_restaurant_food_order_delivery_request" not in checkout,
+              "restaurant marks order ready through the authorized stage RPC":
+                  stage_call >= 0 and "p_status:stage" in restaurant[stage_call:stage_call+700],
+              "delivery task is requested after the ready-stage RPC succeeds":
+                  dispatch_call > stage_call and "if(stage==='ready')" in restaurant[stage_call:dispatch_call],
+              "audit records atomic checkout as a release blocker":
+                  "not server idempotency" in audit and "writes the parent request, immutable item snapshots, and handoff together" in audit,
+              "delivery task creation remains a later ready-state action":
+                  "Delivery dispatch remains a later restaurant-ready action" in audit,
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Food checkout/ready-state delivery lifecycle regression detected")
           PY
