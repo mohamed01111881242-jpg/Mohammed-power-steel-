@@ -61,3 +61,28 @@ if (missingKeys.length) {
 }
 
 console.log(`Deferred-service preservation passed: ${requiredFiles.length} files and ${requiredCatalogKeys.length} catalog keys verified.`);
+
+const linkCheckedPages = [
+  'commercial-product-showcase.html',
+  'commercial-admin-preview.html',
+  'commercial-owner-command-center-preview.html',
+  'commercial-tenant-control-preview.html',
+];
+const missingLinks = [];
+for (const sourceFile of linkCheckedPages) {
+  const html = fs.readFileSync(sourceFile, 'utf8');
+  const hrefs = [...html.matchAll(/\\bhref\\s*=\\s*["']([^"'#][^"']*)["']/gi)].map((match) => match[1]);
+  for (const href of hrefs) {
+    if (/^(?:[a-z]+:|\\/\\/)/i.test(href) || /[{}$]/.test(href)) continue;
+    const target = href.split(/[?#]/)[0].replace(/^\\.\\//, '');
+    if (!target) continue;
+    const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(sourceFile), target));
+    if (!fs.existsSync(path.resolve(resolved))) missingLinks.push(sourceFile + ' -> ' + href);
+  }
+}
+if (missingLinks.length) {
+  console.error('Commercial navigation contains broken local links:');
+  for (const link of missingLinks) console.error(' - ' + link);
+  process.exit(1);
+}
+console.log('Commercial navigation links passed: ' + linkCheckedPages.length + ' admin/showcase pages scanned.');
