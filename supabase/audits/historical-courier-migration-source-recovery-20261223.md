@@ -147,3 +147,21 @@ The live function/trigger snapshot shows the monitoring function writing/updatin
 The earliest reviewed consumers are already present by 2026-12-04 for core platform courier tables, and by 2026-12-06 for handoff-proof functions. This narrows the historical window but does not authorize reconstructing the missing definitions from live snapshots or later ALTER/function code.
 
 No production database access, SQL execution, migration replay, DDL/DML, or main-branch change occurred.
+
+## Fifth-pass branch and Git-history check
+
+The current branch, `architecture/courier-admin-organization`, `integration/maaref-release`, `release/maaref-launch-2026-12-19`, `qa/maaref-release-validation`, and `main` were compared at the migration-filename inventory level. They carry the same relevant courier migration sequence and do not expose an additional platform-courier bootstrap file. The branch `feature/cloud-platform-next-step` did not expose a courier migration inventory at the queried path.
+
+The repository's baseline files were checked directly:
+- `supabase/schema.sql` creates only the six core marketplace tables (`profiles`, `organizations`, `memberships`, `service_requests`, `offers`, `activity_log`).
+- `supabase/subscriptions.sql` creates platform-admin and subscription tables; it does not create the courier/platform-delivery relations.
+- The preflight's source set is exactly these two baseline files plus every SQL file in `supabase/migrations/`.
+
+Path-specific Git history confirms:
+- `20261201210000_delivery_courier_dispatch.sql` was present in the December 1 courier-dispatch history and creates the legacy `delivery_courier_*` relations, not the platform-prefixed relation set.
+- `20261204061504_admin_courier_management_controls.sql` was introduced on December 4 with the commit message "Track platform courier administration migration"; it consumes `platform_courier_profiles` and `platform_delivery_assignments` but has no CREATE TABLE statements for them.
+- `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql` was introduced on December 6 and creates separate onboarding/attendance tables while consuming `platform_courier_profiles`.
+
+This narrows the likely source gap: the platform-prefixed courier schema was already assumed by the December 4 admin migration, but its foundational CREATE TABLE source is absent from the checked baseline and the relevant branch migration inventories. The exact source commit/archive may be outside the branches and path history checked so far, or the relations may have been created through a non-migration workflow. Neither possibility is proven.
+
+No migration was copied from a different subsystem, no SQL was synthesized, no replay was run, and no production or main-branch change was made.
