@@ -101,3 +101,10 @@ Workflow run `51323525431` passed using Chromium against a disposable local Supa
 - non-owner denial for owner reads and writes with SQLSTATE `42501`, and no unauthorized state changes.
 
 This is an isolated browser integration result, not a production write or production readiness sign-off. The disposable Auth cleanup returned a non-blocking HTTP 500 warning for one test user; the entire local Supabase stack was stopped afterward. Cleanup should be tightened in a follow-up, but no customer or production records were involved.
+
+
+## Additional commercial edge cases found in read-only function review
+
+- The owner-only `commercial_owner_issue_license` path now checks for an effective, non-revoked reseller product grant, but unlike `commercial_reseller_create_tenant_with_license`, it does not count existing reseller/product tenants against `max_business_tenants`. This means an owner-issued license for an already-created reseller tenant can bypass the reseller's grant quota. Decide whether owner override is intentionally allowed; if so it must be an explicit override input, audited with actor/reason, otherwise enforce the same serialized quota check.
+- The one-argument overload `commercial_owner_revoke_reseller_product_grant(uuid)` updates `revoked_at` but not `revoked_by`, while the live table has a paired-value check requiring both fields to be null or both non-null. The reason-bearing overload correctly writes both and audits the revocation. Remove or harden the legacy overload after confirming no caller depends on it.
+- These are separate commercial-control hardening items, not changes to restaurant menu rendering. They were identified from read-only live function definitions and constraints; no production changes were made.
