@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
 const page = fs.readFileSync('digital-menu-manager.html', 'utf8');
+const storefront = fs.readFileSync('storefront.html', 'utf8');
 const checks = [
+  ['public storefront loads the local current script with an explicit cache-busting version',
+    /\\.\\/storefront\\.js\\?v=20261223-3/.test(storefront)],
   ['authentication uses Supabase password sign-in and restores an existing session',
     page.includes("db.auth.signInWithPassword") && page.includes("db.auth.getSession")],
   ['company picker is limited to active owner/admin memberships',
