@@ -165,3 +165,16 @@ Path-specific Git history confirms:
 This narrows the likely source gap: the platform-prefixed courier schema was already assumed by the December 4 admin migration, but its foundational CREATE TABLE source is absent from the checked baseline and the relevant branch migration inventories. The exact source commit/archive may be outside the branches and path history checked so far, or the relations may have been created through a non-migration workflow. Neither possibility is proven.
 
 No migration was copied from a different subsystem, no SQL was synthesized, no replay was run, and no production or main-branch change was made.
+
+## Sixth-pass provenance finding: first observable dependency
+
+A path-specific commit-history check found the first confirmed platform-courier schema dependency in the checked migration history:
+- On December 4, commit `d3c6ad005adda81dc8f6f29733f4155f6153f87f` introduced `20261204061504_admin_courier_management_controls.sql` ("Track platform courier administration migration"). That migration consumes platform courier relations but does not create their foundational tables.
+- On December 5, commit `acf73dd959e5c4e864af835e1710681055dd4999` modified `20261206041000_apply_courier_shift_requests_to_availability.sql` to require an approved row in `platform_courier_profiles`. This confirms the dependency was already assumed before the December 6 feature sequence.
+- On December 6, commit `a6e7b8ef23acded600525fa578c0ae9b65b5e76c` expanded live courier operations UI. On December 13, commit `2daca55029ac04081595b613efe1d5273edf2865` added RLS hardening against the same platform profile/presence tables. These are consumers/hardening, not table bootstrap sources.
+
+Broader commit-message searches for platform-courier creation/profile-schema/bootstrap terms did not identify an authoritative source commit. The public branch inventory and checked migration histories still show no recoverable CREATE TABLE source for the expected 12 relations. No evidence of a deletion or rename of the missing bootstrap file has been established; therefore it is not accurate to label this a proven deleted migration.
+
+## Work-priority correction
+
+The source-recovery investigation has reached diminishing returns: it establishes an unresolved historical schema gap, but cannot safely reconstruct the missing schema. Further broad searches should be time-boxed and should not block independent digital-menu frontend work. The next productive track is to continue menu-specific static/isolated checks and close checkout/manager UI gaps while preserving the replay blocker as an explicit separate dependency. Any database-backed menu test remains gated on a verified isolated schema.
