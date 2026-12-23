@@ -184,3 +184,22 @@ Venue owner can edit venue identity, logo, photos, contact, location pin, openin
 - Supabase database-only costs and free project pausing: https://supabase.com/kb/faqs/platform/database-only-cost
 - Egypt menu competitors: https://menurium.net/pricing/ ; https://www.felmenu.com/pricing ; https://2tlob.com/en/pricing/ ; https://obelixagency.com/egypt/digital-menu/
 - Egypt sports booking competitor: https://matchena.com/en/partners
+
+
+## Unified consumer app and single-QR decision (2026-12-24)
+
+- One public Maaref app, one customer download URL and one general QR. Do not ask customers to choose among separate bus, sports, player or captain APKs.
+- Bus is a module inside the main consumer app. Sports is a module inside the same app, accessible from a persistent bottom-navigation entry (working label: «العب مع معارف»; alternative «احجز والعب»).
+- A single signed-in user can browse venues, book a pitch, join an existing team, or create a team. The creator becomes captain of that team only; captain permissions are team-scoped and can be transferred/revoked according to policy. No separate captain account type or captain install.
+- Deep links and QR codes open the relevant in-app destination (venue, booking, match or team invitation) within the same app. If not installed, HTTPS fallback opens the single app download/landing page and preserves the destination for post-install continuation where supported.
+- Role-specific internal apps (Work, Courier, Driver, Admin) may remain separate for operational security; they are not public customer choices. Restaurant and facility owners use the unified Work workspace or a secure web owner portal, not a second customer app.
+- Keep sports data and workflows modular behind the same app shell: venue discovery, availability, booking, create/join team, match, team roster, captain tools, booking history, notifications and support. The visual shell and authentication are shared; server-side role/tenant policies remain separate and strict.
+
+## Required product acceptance for the unified app
+
+1. A fresh customer installs via one QR/link, registers once and can enter both bus and sports modules without a second account or APK.
+2. The same customer can create a team and join another team; team captain tools appear only for teams they own/manage.
+3. A QR invite opened while signed out is preserved through sign-in and resolves to the correct team/match after eligibility and expiry checks.
+4. Bottom navigation is consistent across modules; back navigation returns to the main app rather than a separate app landing page.
+5. App install and update use a signed production build; no debug APK is linked publicly.
+6. Bus and sports backend permissions, booking capacity and tenant boundaries remain enforced server-side; unified UI does not imply shared privileges.
