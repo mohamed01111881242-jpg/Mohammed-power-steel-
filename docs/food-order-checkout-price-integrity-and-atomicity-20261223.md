@@ -91,6 +91,42 @@ These constraints prevent malformed arithmetic and negative values, but they sti
 - GitHub Actions run `51250397750` completed with conclusion `success`; its build-preview and deploy-preview jobs both completed successfully. This confirms the isolated commercial support preview workflow ran, not a live browser checkout test, phone test, or database security test.
 - The workflow's published URL summary is for the commercial support console and company/reseller support portal. Do not assume that it constitutes a validated customer-menu preview URL.
 
+## Concrete RPC input/output contract (design only; not deployed)
+
+The inspected live columns establish the minimum current persistence contract:
+- Parent `service_requests`: `organization_id`, `created_by`, `request_type='food_order'`, `title`, `details`, `city`, `budget_max`, `targeted_provider_organization_id`, status/public flags and timestamps.
+- Child `restaurant_order_items`: `request_id`, `restaurant_organization_id`, nullable `menu_item_id`, canonical `item_name`, `variant_name`, `quantity`, `unit_price_egp`, canonical add-on snapshot, `extras_total_egp`, `line_total_egp`.
+- Menu catalog: `restaurant_menu_items` has base `price_egp`, availability, `price_options` JSONB and `addons` JSONB. Existing storefront code represents options as objects with `name` and `price`; add-ons may be strings (zero extra cost) or objects with `name` and `price`. Backend must validate this shape defensively and reject malformed JSON entries.
+
+Proposed RPC request (conceptual JSON, not an existing function signature):
+- `p_idempotency_key`: client-generated UUID, persisted before the first network attempt.
+- `p_restaurant_organization_id`: target branch UUID.
+- `p_items`: array of `{menu_item_id, variant_name, addons:[{name}], quantity}`. Do not accept price fields as authoritative input.
+- `p_handoff`: existing handoff fields required by the current `save_food_order_handoff` contract (contact name/phone, address, coordinates and any currently mandatory notes), after confirming exact current function signature and validations.
+- Customer ID is always derived from `auth.uid()`; it is not accepted from the client.
+- Tenant identity is derived server-side from the branch's active tenant link/branch mapping and publication/license state, not trusted from a client tenant ID.
+
+Proposed response:
+- `request_id`, `status`, `canonical_total_egp`, `currency='EGP'`, and canonical item snapshots.
+- A repeated request with the same key and same normalized payload returns the existing result. Reusing the key with a different payload returns a conflict and does not mutate the original order.
+
+Important schema gap:
+- There is currently no idempotency-key column or unique index on `service_requests` in the inspected schema, and no unique order-level idempotency index was found.
+- Existing indexes include only request/restaurant lookup indexes plus a unique partial index enforcing at most one delivery child per parent request.
+- Therefore, true idempotency needs a reviewed schema change (or a separate idempotency registry with unique customer/key scope) before the RPC can safely promise retry deduplication. Do not simulate this only with browser storage.
+
+Transaction boundaries:
+1. Authenticate and lock/claim the customer-scoped idempotency key.
+2. Validate restaurant and resolve its current active tenant context.
+3. Lock selected menu rows in a stable UUID order, verify same restaurant and availability.
+4. Validate option/add-on names against catalog JSON and calculate numeric prices server-side.
+5. Create parent request and all order-item snapshots with server-calculated totals.
+6. Persist validated handoff fields in the same transaction.
+7. Store final idempotency result and commit.
+8. Return the committed request ID. A concurrent retry waits on the unique key and then returns the same order.
+
+No external delivery task is created in this transaction. Restaurant-ready workflow remains responsible for the later delivery task.
+
 ## Required backend design before production change
 
 One authenticated server-side RPC should own the complete customer checkout transaction:
