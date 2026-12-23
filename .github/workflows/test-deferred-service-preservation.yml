@@ -7,6 +7,7 @@ on:
       - feature/maaref-commercial-platform
     paths:
       - 'scripts/check-deferred-service-preservation.mjs'
+      - 'docs/digital-menu-entitlement-enforcement-audit-20261223.md'
       - 'docs/deferred-commercial-services-preservation-audit-20261223.md'
       - 'commercial-tenant-control-preview.html'
       - 'commercial-product-showcase.html'
