@@ -34,6 +34,7 @@ declare
   v_product_lifecycle text;
   v_reseller_grant_id uuid;
   v_reseller_max_tenants integer;
+  v_reseller_grant_revoked_at timestamptz;
   v_reseller_used_tenants bigint;
   v_contract_snapshot jsonb;
 begin
@@ -98,19 +99,21 @@ begin
       pg_catalog.hashtextextended(v_tenant_reseller_id::text || ':' || p_product_id::text, 0)
     );
 
-    select g.id, g.max_business_tenants
-      into v_reseller_grant_id, v_reseller_max_tenants
+    select g.id, g.max_business_tenants, g.revoked_at
+      into v_reseller_grant_id, v_reseller_max_tenants, v_reseller_grant_revoked_at
     from commercial.reseller_product_grants g
     where g.reseller_id = v_tenant_reseller_id
       and g.product_id = p_product_id
       and g.valid_from <= now()
       and (g.valid_until is null or g.valid_until > now())
-      and g.revoked_at is null
     order by g.valid_from desc
     limit 1
     for share;
     if not found then
       raise exception 'reseller has no effective grant for this product' using errcode = '42501';
+    end if;
+    if v_reseller_grant_revoked_at is not null then
+      raise exception 'latest reseller product grant was revoked by the platform owner' using errcode = '42501';
     end if;
 
     select count(distinct l.tenant_id)
