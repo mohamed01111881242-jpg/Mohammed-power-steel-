@@ -1,5 +1,5 @@
-const CACHE_NAME='maaref-shell-v7';
-const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./qafla.html','./maaref.webmanifest','./maaref-icon.svg'];
+const CACHE_NAME='maaref-shell-v8';
+const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./bus.html','./sports-customer-hub-preview.html','./qafla.html','./maaref.webmanifest','./maaref-icon.svg'];
 
 self.addEventListener('install',event=>{
  event.waitUntil(
