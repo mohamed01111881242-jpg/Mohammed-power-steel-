@@ -27,6 +27,25 @@ do $owner$ declare c uuid; n integer; other_c uuid; begin
   raise exception 'cross-tenant insert allowed';
  exception when insufficient_privilege then null; end;
 end $owner$; reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd',false);
+do $manager_role$
+declare v_id uuid;
+begin
+ insert into public.restaurant_menu_categories(organization_id,name,display_order)
+ values('11111111-1111-4111-8111-111111111111','مشروبات',20) returning id into v_id;
+ update public.restaurant_menu_categories set name='المشروبات' where id=v_id;
+ if not exists(select 1 from public.restaurant_menu_categories where id=v_id and name='المشروبات') then
+  raise exception 'restaurant manager cannot update a category';
+ end if;
+ delete from public.restaurant_menu_categories where id=v_id;
+ if exists(select 1 from public.restaurant_menu_categories where id=v_id) then
+  raise exception 'restaurant manager cannot delete an unused category';
+ end if;
+end
+$manager_role$;
+reset role;
+
 set role authenticated; select set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false);
 do $staff$ declare n integer; begin
  select count(*) into n from public.restaurant_menu_categories where organization_id='11111111-1111-4111-8111-111111111111';
