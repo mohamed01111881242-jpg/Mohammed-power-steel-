@@ -77,3 +77,29 @@
 
 
 - مراجعة إضافية: سجل الشركة المالي المحلي كان يُنشأ بحالة active أو trial وبفاتورة due بمجرد إنشاء مسودة الشركة، قبل اعتماد الترخيص. تم تغييره إلى draft وnot_issued حتى لا توحي شاشة المالية بوجود اشتراك نشط أو فاتورة مستحقة قبل الاعتماد. هذا أيضًا تعديل معاينة محلية فقط.
+
+
+## مطابقة المعاينات مع قاعدة البيانات الفعلية — 2026-12-23
+
+### ما ثبت وجوده خادميًا (قراءة metadata وتعريفات فقط)
+- يوجد schema باسم `commercial`، وجميع الجداول التي ظهرت في فحصه مفعّل عليها RLS.
+- الكتالوج الأساسي موجود في `commercial.products`، ومعه `product_plans`, `plan_entitlements`, `business_tenants`, `tenant_licenses`, `license_entitlements`, `resellers`, `reseller_product_grants`, `tenant_branding`, `tenant_organization_links`, `tenant_branches`, وسجل التدقيق والجوانب المالية والدعم.
+- توجد RPCs خادمية لإدارة المنتجات والخطط والاستحقاقات والتراخيص، منها `commercial_owner_create_product`, `commercial_owner_create_product_plan`, `commercial_owner_issue_license`, `commercial_owner_set_plan_entitlement`, `commercial_owner_set_product_lifecycle`, وواجهات لوحات المالك والشركة والموزع.
+- فحص صلاحيات الدوال أظهر أن RPCs التجارية الإدارية المفحوصة لا تسمح بدور `anon`، وتسمح عادةً بـ `authenticated` مع فحوص مالك المنصة/الصلاحيات داخل الدوال. الاستثناء العام المقصود هو واجهة المتجر العامة `commercial_public_tenant_storefront`.
+- تعريف `commercial_owner_issue_license` يتحقق من وجود شركة وخطة نشطة ومن أن المنتج في حالة pilot أو available، ويتحقق من منحة الموزع عند كون مصدر الشركة موزعًا، ثم ينشئ الترخيص وينسخ استحقاقات الخطة إلى الترخيص.
+
+### ما لا يزال يمنع البيع/التفعيل من الواجهة الحالية
+- كتالوج المنتجات الفعلي يحتوي على 5 منتجات: `digital_menu` و`maaref_core` في `in_development`، و`maaref_ambassador` و`private_delivery_ops` و`qafla_integration` في `planned`. لا يوجد منتج بحالة `available` في هذا الكتالوج.
+- عدد الخطط في `commercial.product_plans` صفر، وعدد `plan_entitlements` صفر، وكذلك `business_tenants` و`tenant_licenses` صفر. لم نقرأ أي بيانات عملاء أو طلبات؛ هذه أعداد metadata فقط.
+- لم يظهر جدول أو RPC مخصص لطلبات الإضافات الاختيارية/مراجعتها/تفعيلها. لذلك لا يوجد حتى الآن مسار addon request → owner decision → entitlement يمكن ربط واجهته بأمان.
+- `commercial-product-studio.html` يحفظ مسودات الترخيص في `localStorage` بعلامة `local-preview` ولا يستدعي Supabase RPC. وهذا صحيح ومعلن في الواجهة.
+- `commercial-owner-command-center-preview.html` يتصل فعليًا بلوحة المالك عبر `commercial_owner_dashboard` وبعض RPCs القراءة، لكن سجل التراخيص في هذه الصفحة ما زال في `localStorage`، ولا يستدعي `commercial_owner_issue_license`. إذن اتصال لوحة المالك لا يعني أن شاشة التراخيص أصبحت حية.
+- `commercial-tenant-control-preview.html` تحفظ إعداد الشركات والأدوار محليًا، وليست بديلًا عن tenant RPCs الحقيقية.
+
+### القرار التنفيذي
+1. لا نربط شاشة التراخيص الحالية مباشرة بعمليات الإنشاء قبل تجهيز خطط وأسعار واستحقاقات فعلية للمنتج، وتحديد حالات دورة الاعتماد.
+2. نجهز أول خطة للمنيو الإلكتروني فقط بعد اعتماد lifecycle للمنتج إلى pilot/available وفق اختبار قبول؛ لا تغيير إنتاجي الآن.
+3. نحتاج إضافة عقد backend مستقل للإضافات الاختيارية (catalog, requests, owner review, entitlement grant/revoke, audit, idempotency) قبل بناء واجهتها.
+4. أضيفت assertions إلى اختبار الحماية حتى لا يختلط اتصال لوحة المالك بالـ RPC مع كون استوديو المنتجات وسجل التراخيص ما زالا محليين.
+
+**مصدر التحقق:** قراءة قائمة جداول schema `commercial`، metadata counts، أسماء المنتجات وحالاتها، وتعريفات وصلاحيات RPCs في المشروع الفعلي. لم تُنفذ أي كتابة أو migration أو تغيير إنتاجي.
