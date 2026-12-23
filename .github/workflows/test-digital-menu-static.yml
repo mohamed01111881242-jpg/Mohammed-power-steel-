@@ -151,6 +151,8 @@ jobs:
                   "legacy_categories.organization_id" in migration and "legacy_categories.name" in migration,
               "category IDs are linked to existing menu items":
                   "set category_id = c.id" in migration,
+              "category rename keeps legacy item text synchronized":
+                  "sync_restaurant_menu_category_name" in migration,
               "category manager access is protected by RLS":
                   "restaurant_menu_categories_manager_all" in migration and "enable row level security" in migration,
               "Data API privileges are explicit":
