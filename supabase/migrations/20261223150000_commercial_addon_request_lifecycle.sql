@@ -252,7 +252,7 @@ create or replace function public.commercial_owner_review_addon_request(
   p_approved_plan_id uuid default null, p_decision_note text default ''
 ) returns void language plpgsql security definer set search_path = ''
 as $$
-declare v_request commercial.addon_requests%rowtype; v_plan_product uuid;
+declare v_request commercial.addon_requests%rowtype; v_plan_product uuid; v_product_lifecycle text;
 begin
   if not private.is_platform_admin() then raise exception 'platform owner permission required' using errcode='42501'; end if;
   if p_request_id is null or p_decision is null or p_decision not in ('approved','rejected','needs_information')
@@ -272,6 +272,10 @@ begin
   end if;
   if p_decision='approved' then
     if p_approved_plan_id is null then raise exception 'approved request requires a plan' using errcode='22023'; end if;
+    select lifecycle_status into v_product_lifecycle from commercial.products where id=v_request.product_id;
+    if v_product_lifecycle not in ('pilot','available') then
+      raise exception 'add-on must be in pilot or available lifecycle before approval' using errcode='22023';
+    end if;
     select product_id into v_plan_product from commercial.product_plans
     where id=p_approved_plan_id and is_active=true;
     if not found or v_plan_product<>v_request.product_id then
@@ -318,9 +322,23 @@ begin
   if v_request.decision_mode<>'trial' and p_license_status<>'active' then
     raise exception 'paid or complimentary approval must create an active license' using errcode='22023';
   end if;
-  if v_request.decision_mode='complimentary' and p_purchased_price<>0 then
-    raise exception 'complimentary approval requires zero purchased price' using errcode='22023';
+  if v_request.decision_mode='complimentary' and (p_purchased_price<>0 or p_ends_at is null) then
+    raise exception 'complimentary approval requires zero price and a finite end date' using errcode='22023';
   end if;
+  if v_request.decision_mode='trial' and p_ends_at is null then
+    raise exception 'trial approval requires a finite end date' using errcode='22023';
+  end if;
+  perform 1 from commercial.business_tenants where id=v_request.tenant_id for update;
+  if not found then raise exception 'tenant no longer exists' using errcode='22023'; end if;
+  if exists (
+    select 1 from commercial.tenant_licenses l
+    where l.tenant_id=v_request.tenant_id and l.product_id=v_request.product_id
+      and l.status in ('trialing','active','grace')
+      and (l.starts_at is null or l.starts_at<=now())
+      and (l.ends_at is null or l.ends_at>now()
+        or (l.status='grace' and l.grace_ends_at>now()))
+      and (l.grace_ends_at is null or l.grace_ends_at>now())
+  ) then raise exception 'add-on already has an effective license' using errcode='23505'; end if;
   v_license_id:=public.commercial_owner_issue_license(
     v_request.tenant_id,v_request.product_id,v_request.approved_plan_id,
     p_purchased_price,p_license_status,p_starts_at,p_ends_at,p_grace_ends_at
