@@ -75,3 +75,15 @@ All prices, trial terms, complimentary grants, billing periods, and numeric limi
 
 ## Current outcome
 The base product is not entirely unprotected: public publication, base menu license, restaurant/branch quotas and delivery-company licensing have server-side checks. Advanced menu add-ons, staff role assignments, add-on lifecycle and license issuance hardening remain release blockers. No production changes were made.
+
+
+## 2026-12-23 hardening follow-up
+
+Two additive migrations were prepared on the development branch only:
+
+- `20261223130000_reassert_tenant_branch_dual_permissions.sql`: reasserts the exact canonical branch creation/dashboard function definitions from `20261217400000_commercial_tenant_restaurant_branches.sql`, preserving both `tenant.manage_restaurants` and `tenant.manage_branches`, and explicitly limits RPC execution to authenticated users.
+- `20261223140000_harden_commercial_license_issuance.sql`: locks the tenant and plan during issuance; rejects inactive/suspended tenants; allows pending tenants to receive only pending licenses; snapshots plan list price, purchased price, currency, billing period, reseller/collection context and dates; verifies reseller contract and a non-revoked effective product grant; copies plan entitlements; and writes an audit record.
+
+The focused disposable Supabase workflow now loads the documented prerequisite sources for `private` helpers, organization listing fields and restaurant delivery coverage, then applies the commercial migration slice. On 2026-12-23, workflow run `51323097627` completed successfully: migration loading, structural checks and the real local branch permission matrix all passed. The test confirms that restaurant-only and branch-only grants are each denied, while both grants pass through to tenant/brand isolation checks. The database was disposable and local; no production data or schema was changed.
+
+The broad historical replay preflight remains intentionally blocked by duplicate migration versions, a non-versioned migration file, incomplete historical source history and missing original CREATE TABLE sources for platform courier/delivery relations. This focused success does not override that broader replay block and does not authorize applying the new migrations to production.
