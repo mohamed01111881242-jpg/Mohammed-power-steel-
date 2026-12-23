@@ -1,4 +1,5 @@
-// Runs only against disposable local Supabase; never point this test at production.\nimport assert from "node:assert/strict";
+// Runs only against disposable local Supabase; never point this test at production.
+import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 
