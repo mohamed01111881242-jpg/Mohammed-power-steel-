@@ -117,6 +117,14 @@ AS $fn$
   END;
 $fn$;
 
+DO $roles$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    CREATE ROLE anon NOLOGIN;
+  END IF;
+END
+$roles$;
+
 ALTER TABLE fixture.restaurant_menu_items ENABLE ROW LEVEL SECURITY;
 CREATE POLICY public_menu_read
 ON fixture.restaurant_menu_items
@@ -126,13 +134,6 @@ USING (
   AND fixture.can_public_read_restaurant(organization_id)
 );
 
-DO $roles$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    CREATE ROLE anon NOLOGIN;
-  END IF;
-END
-$roles$;
 GRANT USAGE ON SCHEMA fixture TO anon;
 GRANT SELECT ON fixture.restaurant_menu_items TO anon;
 GRANT EXECUTE ON FUNCTION fixture.can_public_read_restaurant(uuid) TO anon;
