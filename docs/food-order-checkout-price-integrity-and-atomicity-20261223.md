@@ -84,6 +84,16 @@ Additional table constraints confirm:
 
 These constraints prevent malformed arithmetic and negative values, but they still do not prove that a submitted unit price, option, or add-on is the current catalog value. A forged client can submit a self-consistent forged line total and satisfy the arithmetic constraint. This reinforces the need for server-side catalog lookup and price calculation.
 
+## Handoff RPC overload review
+
+The live database currently exposes two overloads:
+- 7 arguments: `(request_id, contact_name, contact_phone, dropoff_address, latitude, longitude, city)`.
+- 8 arguments: `(request_id, restaurant_organization_id, contact_name, contact_phone, dropoff_address, latitude, longitude, city)`.
+
+The 8-argument overload locks the parent request, checks food-order type and the targeted restaurant, checks customer authorization, confirms restaurant account type, validates phone digit length (8–15), address/city and coordinate bounds, then upserts handoff details. The 7-argument overload has weaker checks: it verifies organization membership and nonempty contact/address/city and coordinate bounds, but does not bind the request to an explicit restaurant argument or validate phone digit length.
+
+Release rule: retain the 8-argument overload in the current checkout path; do not silently fall back to the 7-argument overload. The atomic checkout RPC should incorporate the stronger 8-argument validations in its own transaction and avoid a second post-insert handoff call. A future cleanup of the weaker overload requires a separately reviewed compatibility and privilege audit; no live function was changed.
+
 ## Current verification update
 
 - Both changed browser scripts passed source-level JavaScript parsing after the latest edits.
