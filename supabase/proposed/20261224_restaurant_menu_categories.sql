@@ -64,8 +64,12 @@ alter table public.restaurant_menu_items
 
 -- Backfill existing free-text categories without changing item names, prices or availability.
 insert into public.restaurant_menu_categories (organization_id, name, display_order)
-select distinct mi.organization_id, btrim(coalesce(nullif(mi.category,''),'عام')), 0
-from public.restaurant_menu_items mi
+select legacy_categories.organization_id, legacy_categories.name,
+       (row_number() over (partition by legacy_categories.organization_id order by legacy_categories.name)-1)::integer
+from (
+  select distinct mi.organization_id, btrim(coalesce(nullif(mi.category,''),'عام')) as name
+  from public.restaurant_menu_items mi
+) legacy_categories
 where not exists (
   select 1 from public.restaurant_menu_categories c
   where c.organization_id = mi.organization_id
