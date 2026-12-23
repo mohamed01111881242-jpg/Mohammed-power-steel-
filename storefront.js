@@ -91,11 +91,14 @@ async function run(){
   const menu=node('div','menu');
   const categoryNav=node('nav','category-nav');
   const groupedMenu=new Map();
+  const categoryRows=Array.isArray(restaurant.categories)?restaurant.categories.filter(c=>c&&c.name):[];
+  for(const category of categoryRows)groupedMenu.set(category.name,[]);
   for(const item of restaurant.menu||[]){const category=String(item.category||'عام').trim()||'عام';if(!groupedMenu.has(category))groupedMenu.set(category,[]);groupedMenu.get(category).push(item);}
   for(const [category,items] of groupedMenu){
    const jump=node('button','category-chip',category+' · '+items.length);jump.type='button';jump.dataset.categoryTarget=category;categoryNav.append(jump);
    const section=node('section','menu-category');section.dataset.categorySection=category;
    const heading=node('div','category-heading');heading.append(node('h3','',category),node('small','muted',items.length+' أصناف'));section.append(heading);
+   if(!items.length)section.append(node('p','muted','لا توجد أصناف متاحة حاليًا في هذا القسم.'));
    for(const item of items){
     const product=node('article','menu-card');
     if(item.image_url&&/^https:\/\//i.test(item.image_url)){const img=node('img','');img.src=item.image_url;img.alt=item.name;img.loading='lazy';product.append(img);}
