@@ -18,6 +18,12 @@ This audit inspected production PostgreSQL catalog metadata and function definit
 | Plan entitlement inspection | owner-only | `commercial_owner_plan_entitlements` checks `private.is_platform_admin()` and plan existence | Enforced, read-only |
 | Custom domain | verified DNS status | Branding update marks a changed domain pending; publication/storefront accept only verified custom domain when used as host | Verification required; no automatic activation |
 
+## Production migration provenance update
+
+A separate read-only inspection of supabase_migrations.schema_migrations found 415 applied production versions, latest 20261219195128, with no recorded versions for the commercial migration range 20261217180000–20261217410000 and no 20261223 migrations. The commercial schema exists in production but is not represented by the branch's commercial migration versions in the production ledger. This means the live schema is not a clean application of the branch migration chain. See docs/commercial-production-migration-history-audit-20261223.md. Do not assume that a branch migration has been applied merely because the corresponding object exists in production.
+
+The two new branch-only migrations reassert the canonical dual branch permission checks and harden license issuance with tenant-state validation and a versioned terms snapshot. They are not deployed. A focused disposable Supabase workflow is being used to validate the commercial migration slice independently; it does not replace the blocked full historical replay.
+
 ## Important boundaries and gaps
 
 1. `plan_entitlements` and `license_entitlements` store generic JSON values. The key format is validated, and count keys `restaurants.max`, `delivery_companies.max`, `branches.max`, and `staff.max` are constrained to whole numbers from 0 through 10000 by the owner setter. This does not mean every feature key is enforced by a consumer.
