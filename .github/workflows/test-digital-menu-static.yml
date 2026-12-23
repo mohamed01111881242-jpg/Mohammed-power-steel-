@@ -45,7 +45,7 @@ jobs:
           for name in files:
               html = Path(name).read_text(encoding="utf-8")
               scripts = re.findall(
-                  r"<script(?![^>]*\\bsrc\\s*=)[^>]*>([\\s\\S]*?)</script\\s*>",
+                  r"<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)</script\s*>",
                   html,
                   flags=re.IGNORECASE,
               )
