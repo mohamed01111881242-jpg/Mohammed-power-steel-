@@ -116,3 +116,17 @@ The read-only Supabase migration ledger confirms that production applied migrati
 These version/name records are present in the database migration ledger, but the corresponding SQL source files are absent from the development, release and main Git trees under the expected paths. A repository-wide migration-tree check found no alternate `CREATE TABLE restaurant_order_items` or `CREATE TABLE restaurant_order_operations` source. The release branch's 232 migration files include the menu, add-on, price-option, handoff and historical atomic-checkout work, but not those two source migrations.
 
 This is a stronger provenance finding, not source recovery: the Supabase migration ledger stores version/name metadata and does not provide the original SQL body. Do not recreate those migrations from live catalog metadata. The exact source bodies must be recovered from Git history/backup or an authoritative export before a full historical replay can be declared complete.
+
+
+## Additional read-only catalog and RPC overload verification
+
+Read-only Supabase catalog inspection reconfirmed the live column contracts without reading customer order rows:
+
+- `restaurant_order_items`: UUID `request_id`, restaurant organization FK, nullable menu-item FK, item name (1–160 chars), variant name (≤120), quantity 1–50, nonnegative unit price, JSONB addons array capped at 20, nonnegative extras and line totals, and created timestamp.
+- `restaurant_order_operations`: one row per request; restaurant organization FK; status limited to `confirmed/preparing/ready`; prep minutes 5–240; kitchen note ≤1000 chars; optional updater.
+- `restaurant_menu_items`: authoritative base price, availability, price-options JSON array, addons JSON array capped at 20, plus item identity and restaurant organization.
+- `service_requests`: food-order parent uses request type `food_order`, organization/customer creator, targeted restaurant provider, and normal request status. The current schema includes nullable parent request linkage used by later delivery requests.
+
+The current checkout uses the eight-argument `save_food_order_handoff` overload with explicit restaurant organization. The production catalog also exposes a legacy seven-argument overload. The eight-argument implementation locks the food-order row and verifies the caller is the creator or a member of the customer organization, verifies restaurant type and validates contact/address/city/coordinates before upserting handoff details. The legacy overload only checks customer-organization membership and has weaker ownership semantics. The checkout does not call the legacy overload. Any future cleanup of that overload must be separately reviewed; no production function was changed.
+
+These catalog facts are a contract reference only. They do not restore the missing original migrations `20261213143635 restaurant_order_items_snapshots` or `20261214084519 restaurant_order_operations_and_dashboard`, and must not be used to fabricate historical migration source. A replacement atomic checkout must lock/reload the live menu item and validate item identity, availability, variant name+price, add-on identity+price, quantity, computed extras, and computed line total on the server before inserting the immutable snapshot and handoff in one transaction.
