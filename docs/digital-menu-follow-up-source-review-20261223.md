@@ -76,3 +76,25 @@ To preserve the free tier, no Supabase development branch was created. Instead, 
 ## Safety boundary
 
 No SQL was applied. No production Supabase objects, rows, grants, or RLS policies were changed. No change was made to `main`, product lifecycle, licensing, publication, or payments.
+
+
+## Regression gate added (feature branch only)
+
+A dedicated structural regression gate was added at
+`supabase/tests/commercial-restaurant-tenant-authorization-regression.sql`
+(commit `192f8cfdd5ed292753bbe4ce7cd779356cc6f528`).
+
+It checks that:
+- menu insert/update RLS requires the active commercial restaurant link and the delegated `tenant.manage_restaurants` capability;
+- customer order-line insertion remains tied to the exact `service_requests.targeted_provider_organization_id` and the same tenant authorization;
+- the 8-argument handoff RPC preserves customer ownership while accepting only an authorized commercial restaurant unit;
+- ready-order delivery dispatch uses the same commercial authorization boundary;
+- public branch visibility re-checks the active parent restaurant link.
+
+**Test status: authored, not executed.** It is deliberately a red regression gate against the currently inspected catalog and must be run only on a disposable PostgreSQL database with the complete authoritative schema. It is not a migration and does not modify database objects.
+
+## Why no authorization migration was written in this step
+
+The existing `20261223120000_commercial_public_menu_unit_visibility_fix.sql` uses text/regex replacement against live function definitions. The newly confirmed RLS and handoff defects require coordinated policy and function changes, while the free project has no disposable PostgreSQL branch and the repository migration chain is incomplete. Writing a speculative migration or testing it against production would risk locking out restaurant managers or weakening tenant isolation. The safe next implementation step is to recover/construct a complete local disposable PostgreSQL schema, then implement the helper and policy/function changes against that schema and run this regression gate plus behavioral tenant-isolation tests.
+
+No Supabase objects or rows were changed. No paid resources were created. No merge to `main` or deployment was performed.
