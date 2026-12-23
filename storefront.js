@@ -65,10 +65,12 @@ async function run(){
    info.append(node('strong','',item.name));if(item.description)info.append(node('div','muted',item.description));info.append(node('small','muted',item.category||''));
    row.append(info,price);product.append(row);
    const controls=node('div','menu-controls');
-   const variants=(item.price_options||[]).filter(x=>x&&x.name);
-   if(variants.length){const label=node('label','','اختار الحجم / الوجبة');const select=node('select');select.dataset.variant='';variants.forEach((v,i)=>{const opt=node('option','',v.name+' — '+Number(v.price||0).toFixed(2)+' جنيه');opt.value=String(i);select.append(opt);});label.append(select);controls.append(label);}
-   const addons=(item.addons||[]).filter(Boolean);
-   if(addons.length){const group=node('div','');group.append(node('small','muted','الإضافات الاختيارية'));addons.forEach((raw,i)=>{const a=typeof raw==='string'?{name:raw,price:0}:raw;if(!a?.name)return;const label=node('label','addon-option');const input=node('input');input.type='checkbox';input.dataset.addon=String(i);input.value=a.name;label.append(input,node('span','',a.name+' + '+Number(a.price||0).toFixed(2)+' ج'));group.append(label);});controls.append(group);}
+   const variants=Array.isArray(item.price_options)?item.price_options:[];
+   const validVariants=variants.map((value,index)=>({value,index})).filter(entry=>entry.value&&entry.value.name);
+   if(validVariants.length){const label=node('label','','اختار الحجم / الوجبة');const select=node('select');select.dataset.variant='';validVariants.forEach(({value,index})=>{const opt=node('option','',value.name+' — '+Number(value.price||0).toFixed(2)+' جنيه');opt.value=String(index);select.append(opt);});label.append(select);controls.append(label);}
+   const addons=Array.isArray(item.addons)?item.addons:[];
+   const validAddons=addons.map((value,index)=>({value,index})).filter(entry=>Boolean(entry.value));
+   if(validAddons.length){const group=node('div','');group.append(node('small','muted','الإضافات الاختيارية'));validAddons.forEach(({value,index})=>{const a=typeof value==='string'?{name:value,price:0}:value;if(!a?.name)return;const label=node('label','addon-option');const input=node('input');input.type='checkbox';input.dataset.addon=String(index);input.value=a.name;label.append(input,node('span','',a.name+' + '+Number(a.price||0).toFixed(2)+' ج'));group.append(label);});controls.append(group);}
    const qty=node('label','','الكمية');const input=node('input');input.type='number';input.min='1';input.max='50';input.value='1';input.dataset.quantity='';qty.append(input);controls.append(qty);
    const add=node('button','','أضف للسلة');add.type='button';add.dataset.addItem='';add.dataset.restaurant=restaurant.organization_id;add.dataset.item=item.id;controls.append(add);
    product.append(controls);menu.append(product);
