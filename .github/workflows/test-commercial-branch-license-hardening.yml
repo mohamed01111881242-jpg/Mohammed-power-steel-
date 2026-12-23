@@ -19,6 +19,7 @@ on:
       - "supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs"
       - "supabase/tests/commercial-license-and-branch-release-hardening-checks.sql"
       - "supabase/tests/commercial-license-issuance-runtime.test.mjs"
+      - "supabase/tests/commercial-addon-request-lifecycle-contract.sql"
       - "supabase/tests/commercial-reseller-operations-structural-checks.sql"
       - "supabase/tests/commercial-reseller-permissions-checks.sql"
       # Keep this workflow path-triggered for isolated owner/reseller release checks.
@@ -98,6 +99,7 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-license-and-branch-release-hardening-checks.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-reseller-operations-structural-checks.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-reseller-permissions-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-addon-request-lifecycle-contract.sql
 
       - name: Run real branch authorization matrix on disposable Supabase
         shell: bash
