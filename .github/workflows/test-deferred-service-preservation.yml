@@ -10,6 +10,8 @@ on:
       - 'commercial-tenant-control-preview.html'
       - 'commercial-product-showcase.html'
       - 'commercial-admin-preview.html'
+      - 'commercial-owner-command-center-preview.html'
+      - 'commercial-admin-preview.html'
       - 'commercial-*-preview.html'
       - 'sports-*-preview.html'
       - 'bus.html'
