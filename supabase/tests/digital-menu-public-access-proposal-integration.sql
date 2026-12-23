@@ -154,7 +154,7 @@ DECLARE got integer;
 BEGIN
   SELECT count(*) INTO got FROM public.restaurant_menu_items;
   IF got <> 4 THEN
-    RAISE EXCEPTION 'Expected 3 visible items; got %, names: %', got,
+    RAISE EXCEPTION 'Expected 4 visible items; got %, names: %', got,
       (SELECT string_agg(name, ', ' ORDER BY name) FROM public.restaurant_menu_items);
   END IF;
   IF EXISTS (
