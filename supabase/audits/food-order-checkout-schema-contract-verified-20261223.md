@@ -98,3 +98,37 @@ A subsequent read-only metadata inspection confirmed the production lifecycle co
 ### Checkout release implications
 
 Customer checkout still performs three independent writes: parent `service_requests`, `restaurant_order_items`, and `save_food_order_handoff`. The browser session marker is a useful local duplicate-submit guard but is not server idempotency and cannot guarantee atomic rollback after a network interruption. The release blocker remains an authenticated server transaction that claims a customer-scoped idempotency key and writes the parent request, immutable item snapshots, and handoff together. Delivery dispatch remains a later restaurant-ready action.
+
+
+## Source recovery correction — original restaurant delivery function found
+
+A targeted Git-history search located the original defining migration for the restaurant food-order delivery leg. The earlier statement that its source was not found is corrected.
+
+- Original baseline: `supabase/migrations/20261213151000_secure_restaurant_food_delivery_request.sql`
+- Commit: `0c1ccde3cb6e93943dd5f2c9b1317dba4f4d7d7c`
+- Current branch blob SHA: `2600676dc5eaba7b5161aff6657e0cb3e400308f`
+- GPS hardening migration: `supabase/migrations/20261213151600_require_accurate_restaurant_pickup_gps.sql`
+- GPS hardening commit: `c91aa1a7fd793b254666b96ba8d986c4fc1348c2`
+
+The recovered baseline confirms that the function:
+1. Requires an authenticated restaurant owner/admin/manager.
+2. Locks the accepted food-order parent request.
+3. Loads the customer's handoff details.
+4. Returns an existing child delivery request when one is already linked.
+5. Otherwise creates the child delivery request, pickup location, copied delivery handoff, and route details in one PostgreSQL function transaction.
+6. Exposes an authenticated wrapper and restricts the private function's execute ACL.
+
+The subsequent GPS migration adds a pickup accuracy argument and rejects accuracy worse than 100 metres. These are authoritative historical sources for the original baseline and its GPS hardening—not proof that they reproduce the current production function exactly. The read-only production definition previously inspected includes later ready-stage and saved-item checks that are not present in these two recovered versions. The later migration(s) that introduced those checks still need to be located before treating this as a complete replay chain.
+
+## Atomic customer checkout — source facts and next implementation gate
+
+The customer checkout implementation was inspected directly in `restaurant-checkout.html` on this branch (blob SHA `8bce9211fad0174928cc05b81841c8e4911e96de`). It currently:
+- verifies the published menu and rechecks current prices;
+- writes the parent `service_requests` row;
+- writes `restaurant_order_items` snapshots separately;
+- calls `save_food_order_handoff` separately;
+- uses a browser session-storage marker to block uncertain retries, but does not send a server-claimed idempotency key.
+
+The recovered delivery-leg function is already transactional for the child delivery request and its route/handoff copies. It must remain downstream of restaurant readiness; it is not the missing atomic customer-checkout operation.
+
+Do not combine these two transactions or move delivery dispatch into checkout. The next SQL design remains a separate customer-scoped atomic checkout RPC, with canonical server-side price resolution, one-time idempotency-key claim, and atomic parent/items/handoff writes. Before authoring that migration, finish verifying the original `restaurant_order_items` table definition, service-request insert defaults/triggers, tenant/branch entitlement authorization, and exact latest production-vs-repository function definition. No production change or main merge is authorized by this recovery.
