@@ -65,6 +65,7 @@ const resellerId = randomUUID();
 const resellerTenantId = randomUUID();
 const resellerSecondTenantId = randomUUID();
 const grantId = randomUUID();
+const olderGrantId = randomUUID();
 const legacyGrantId = randomUUID();
 let owner;
 let nonOwner;
@@ -104,7 +105,9 @@ try {
       '${resellerId}'::uuid,'${owner.id}'::uuid,'pending');
 
     insert into commercial.reseller_product_grants(id,reseller_id,product_id,max_business_tenants,granted_by,valid_from,valid_until,revoked_at,revoked_by)
-    values ('${grantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,1,'${owner.id}'::uuid,
+    values ('${olderGrantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,1,'${owner.id}'::uuid,
+      now()-interval '2 days',now()+interval '1 year',null,null),
+           ('${grantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,1,'${owner.id}'::uuid,
       now()-interval '1 day',now()+interval '1 year',now(),'${owner.id}'::uuid);
   `);
 
@@ -223,7 +226,7 @@ try {
         ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid,'${resellerSecondTenantId}'::uuid);
       delete from commercial.business_tenants where id in
         ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid,'${resellerSecondTenantId}'::uuid);
-      delete from commercial.reseller_product_grants where id in ('${grantId}'::uuid,'${legacyGrantId}'::uuid);
+      delete from commercial.reseller_product_grants where id in ('${grantId}'::uuid,'${olderGrantId}'::uuid,'${legacyGrantId}'::uuid);
       delete from commercial.resellers where id='${resellerId}'::uuid;
       delete from commercial.plan_entitlements where plan_id='${planId}'::uuid;
       delete from commercial.product_plans where id='${planId}'::uuid;
