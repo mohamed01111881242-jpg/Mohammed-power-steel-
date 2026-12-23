@@ -4,25 +4,17 @@ BEGIN;
 
 DO $roles$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN
-    CREATE ROLE anon NOLOGIN;
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
-    CREATE ROLE authenticated NOLOGIN;
-  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
 END
 $roles$;
 
-CREATE FUNCTION public.admin_list_notification_batches()
-RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
-CREATE FUNCTION public.admin_search_notification_recipients(text)
-RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
-CREATE FUNCTION public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])
-RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
-CREATE FUNCTION public.commercial_public_tenant_storefront(text,text)
-RETURNS integer LANGUAGE sql AS $ SELECT 1 $;
+CREATE FUNCTION public.admin_list_notification_batches() RETURNS integer LANGUAGE sql AS $stub$ SELECT 1 $stub$;
+CREATE FUNCTION public.admin_search_notification_recipients(text) RETURNS integer LANGUAGE sql AS $stub$ SELECT 1 $stub$;
+CREATE FUNCTION public.admin_send_platform_notification(text,uuid,text,text,text,text,text[]) RETURNS integer LANGUAGE sql AS $stub$ SELECT 1 $stub$;
+CREATE FUNCTION public.commercial_public_tenant_storefront(text,text) RETURNS integer LANGUAGE sql AS $stub$ SELECT 1 $stub$;
 
--- Match Supabase's explicit per-role function ACLs; PostgreSQL's local default is PUBLIC EXECUTE.
+-- Match Supabase explicit per-role function ACLs; local PostgreSQL defaults to PUBLIC EXECUTE.
 REVOKE ALL ON FUNCTION public.admin_list_notification_batches() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_search_notification_recipients(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_send_platform_notification(text,uuid,text,text,text,text,text[]) FROM PUBLIC;
