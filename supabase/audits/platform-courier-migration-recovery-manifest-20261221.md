@@ -80,3 +80,36 @@ This narrows the repository recovery route: the seven originals were not found i
 ## Next admissible recovery route
 
 Continue only if a distinct authoritative source becomes available: an old repository archive/remote, a backup artifact, or a deployment export that preserves the exact SQL bodies and provenance. Otherwise keep the replay gate closed and continue menu work that does not depend on courier schema replay.
+## Migration replay blocker provenance cross-check — 2026-12-23
+
+A further source-history and read-only production-ledger check was completed. No SQL was executed and no migration files were renamed, resequenced, or edited.
+
+### Duplicate migration version source history
+
+| Existing version | File | Source-history evidence |
+|---|---|---|
+| `20261206023000` | `courier_delivery_ratings.sql` | Initial commit `6325f6f96d67b826a25e615bbd73252bf4f19d91` at 2026-12-05 22:28:14Z; follow-up commit `67af39aa32eca4818cbb828d99a6a0312bc25267` at 22:29:58Z. |
+| `20261206023000` | `notify_admins_on_courier_support_replies.sql` | Added in commit `718ee631405893362d5bd62757b15ef1ae1ced7c` at 2026-12-05 23:30:19Z. |
+| `20261206030000` | `courier_demand_insights.sql` | Initial commit `667ccda8a6e1a06e14bf30130b9f4dfff0883e73` at 2026-12-05 22:30:24Z; syntax follow-up `70c121264728aff9899e5ecff626e668eef252fc` at 22:30:33Z. |
+| `20261206030000` | `courier_support_chat_reliability_and_notifications.sql` | Added in commit `0b2add8757efaa9e424266da603869a58b45c662` at 2026-12-05 23:58:04Z. |
+
+The source history establishes a relative commit chronology inside each duplicate group. In particular, the support-chat reliability migration replaces `reply_courier_support_ticket` with a version that catches notification enqueue failures, so its definition must not be applied before the earlier notification implementation. Commit chronology alone does not authorize changing migration version identifiers or establish a complete production replay order.
+
+### Read-only production migration-ledger cross-check
+
+A read-only query of `supabase_migrations.schema_migrations` for versions `20261206023000`, `20261206030000`, and the selected bootstrap comparison version returned only `20261127173046` (`subscription_policy_and_private_rls_helpers`). Neither duplicate version appears in the returned live ledger rows. This is useful evidence that the duplicate version strings were not recorded as applied under those exact version identifiers in the inspected project; it does not prove that equivalent SQL was never deployed under another version/name or manually.
+
+### Unversioned directory/profile migration source
+
+- `20261127_directory_and_profiles.sql` was introduced in commit `a66eb18bd3055e346d30a8e0d599c2ca1f8c90d8` at 2026-11-27 14:44:15Z with message `Add Supabase directory and auth profile migration`.
+- Its body adds `organizations.is_listed` and `organizations.is_verified`, changes the public directory SELECT policy, creates `public.handle_new_user()`, and installs the `auth.users` after-insert trigger.
+- Its header explicitly describes it as a one-time migration to run after `schema.sql`; however, its filename has no 14-digit version. The commit timestamp is provenance evidence, not permission to invent a new migration version.
+
+### Safe decision
+
+- Do not rename or resequence the duplicate files based only on commit timestamps. First reconcile exact migration names/versions and SQL effects with a complete deployment ledger or authoritative migration archive, including any equivalent SQL applied under another name.
+- Do not move the unversioned file into `schema.sql`, auto-run it, or assign a guessed version. Preserve its original body and provenance until the historical bootstrap sequence is authoritatively reconciled.
+- The 12 missing courier/platform-delivery CREATE TABLE sources and seven missing original platform-courier migration bodies remain unrecovered. Later RPC/function files and live catalog snapshots are not substitutes for those original sources.
+- The preflight remains fail-closed. No changes to its acceptance rules, no replay bypass, no migration replay, no paid resources, and no production changes were made.
+
+**Result:** provenance improved; replay remains BLOCKED. The next valid recovery input remains an authoritative historical migration archive, original remote, or deployment backup that contains the missing SQL bodies and their original versions/checksums.
