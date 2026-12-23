@@ -39,7 +39,8 @@ A future server-side predicate/helper for an available menu item should require:
   - tenant branding has `public_enabled=true`;
   - a valid current license/entitlement for `maaref_core` or `digital_menu` permits at least one restaurant;
   - organization is an active linked restaurant (`unit_type='restaurant'`) or an active branch of that tenant;
-  - for a branch, the tenant/brand association is valid and the branch is active.
+  - for a branch, the tenant/brand association is valid and the branch is active. The branch row alone is not sufficient: require an active `tenant_organization_links` row for the same `tenant_id` and `brand_organization_id`, with `unit_type='restaurant'`;
+  - reject orphaned branch rows even when their own tenant, license, publication and branch status look active.
 
 The commercial path must use the same eligibility semantics as `commercial_public_tenant_storefront`, to avoid two different definitions of "published". The development branch contains `20261223120000_commercial_public_menu_unit_visibility_fix.sql` to update the existing branch-creation, publication and storefront RPCs to this company/restaurant unit model. The live production RPC definitions inspected on 2026-12-23 still have the older `account_type='restaurant'` and `is_listed=true` checks, so that migration is a prerequisite to deploying the new helper.
 
@@ -78,7 +79,8 @@ Alternative architecture: revoke anon base-table SELECT and expose a carefully s
 | Commercial tenant paused/inactive | Deny | Deny |
 | Commercial link inactive/revoked | Deny | Exclude restaurant |
 | Commercial branch inactive | Deny | Exclude branch |
-| Commercial branch active + tenant eligible | Allow | Allow |
+| Commercial branch active + tenant eligible + active brand link | Allow | Allow |
+| Commercial branch active but missing active tenant-brand link | Deny | Exclude branch |
 | Item unavailable | Deny | Exclude item |
 | Restaurant unlisted | Deny | Exclude restaurant |
 | Commercial link inactive but restaurant still listed | Deny (must not fall through to standalone) | Exclude unless another valid relationship |
