@@ -98,3 +98,13 @@ It checks that:
 The existing `20261223120000_commercial_public_menu_unit_visibility_fix.sql` uses text/regex replacement against live function definitions. The newly confirmed RLS and handoff defects require coordinated policy and function changes, while the free project has no disposable PostgreSQL branch and the repository migration chain is incomplete. Writing a speculative migration or testing it against production would risk locking out restaurant managers or weakening tenant isolation. The safe next implementation step is to recover/construct a complete local disposable PostgreSQL schema, then implement the helper and policy/function changes against that schema and run this regression gate plus behavioral tenant-isolation tests.
 
 No Supabase objects or rows were changed. No paid resources were created. No merge to `main` or deployment was performed.
+
+## Test harness correction and free-runner readiness (2026-12-23)
+
+- Corrected `supabase/tests/commercial-restaurant-tenant-authorization-regression.sql` to inspect the actual combined `Restaurant managers manage menu` policy and validate both its `USING` and `WITH CHECK` expressions. The earlier test incorrectly assumed separate insert/update policy names. This is a test-harness correction only; it does not change database policy behavior.
+- Added the regression SQL file to the isolated workflow's path filters and PostgreSQL test commands. The workflow will run it after the replay preflight succeeds.
+- The current execution container has Git but no local `docker`, `podman`, `psql`, or `postgres` binaries, so a local disposable PostgreSQL instance cannot be started here without installing software. No package installation or paid resource was initiated.
+- The GitHub-hosted workflow already provisions a disposable local Supabase/PostgreSQL stack, but it deliberately runs `replay_preflight.py` first. That preflight still fails closed on duplicate historical migration versions, non-versioned SQL, incomplete historical bootstrap, and missing authoritative courier/delivery table creation sources. Therefore the new regression test is now wired into the workflow but is **not yet reachable** until the historical replay blockers are resolved from authoritative sources.
+- No attempt was made to bypass the preflight, rename/resequence historical migrations, synthesize missing tables, run against production, or consume paid Supabase resources.
+
+**Current status:** test definition corrected and workflow wiring committed; PostgreSQL execution remains blocked by incomplete repository history. The migration and production database remain untouched.
