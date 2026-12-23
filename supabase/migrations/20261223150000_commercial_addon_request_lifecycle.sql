@@ -166,7 +166,20 @@ begin
   ) values (
     v_tenant_id,p_product_id,p_requested_plan_id,auth.uid(),p_idempotency_key,v_hash,
     coalesce(p_request_note,''),coalesce(p_requested_configuration,'{}'::jsonb)
-  ) returning id into v_id;
+  )
+  on conflict (tenant_id,requested_by,idempotency_key) do nothing
+  returning id into v_id;
+
+  -- A concurrent retry can win the unique insert after our first lookup. Re-read
+  -- the committed row and compare its canonical payload before returning it.
+  if v_id is null then
+    select * into v_existing from commercial.addon_requests
+    where tenant_id=v_tenant_id and requested_by=auth.uid() and idempotency_key=p_idempotency_key;
+    if not found or v_existing.payload_hash<>v_hash then
+      raise exception 'idempotency key was already used with a different payload' using errcode='22023';
+    end if;
+    return v_existing.id;
+  end if;
 
   insert into commercial.audit_log(actor_user_id,action,entity_table,entity_id,metadata)
   values(auth.uid(),'addon_request_submitted','addon_requests',v_id,
