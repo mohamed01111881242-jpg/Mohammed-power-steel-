@@ -65,6 +65,13 @@ try {
            ('${tenantB}'::uuid,'${tenantOwnerB.id}'::uuid,'owner','active','${platformOwner.id}'::uuid,now());
   `);
 
+  const catalog=await rpc(tenantOwnerA,"commercial_tenant_list_addon_catalog",{p_tenant_id:tenantA});
+  assert.equal(catalog.status,200,`Tenant catalog failed: ${JSON.stringify(catalog.payload)}`);
+  assert.ok(catalog.payload.some(item=>item.product_id===productId));
+  const crossCatalog=await rpc(tenantOwnerA,"commercial_tenant_list_addon_catalog",{p_tenant_id:tenantB});
+  assert.equal(crossCatalog.status,403,"Tenant A must not inspect Tenant B catalog scope.");
+  console.log("PASS tenant-scoped optional module catalog.");
+
   const idempotencyKey=randomUUID();
   const payload={p_tenant_id:tenantA,p_product_id:productId,p_idempotency_key:idempotencyKey,
     p_requested_plan_id:planId,p_request_note:"نحتاج إضافة التقارير",p_requested_configuration:{branches:2}};
