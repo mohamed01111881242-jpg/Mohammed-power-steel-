@@ -212,7 +212,7 @@ begin
      or char_length(coalesce(p_decision_note,''))>2000 then
     raise exception 'invalid add-on review decision' using errcode='22023';
   end if;
-  if p_decision='approved' and p_decision_mode not in ('paid','trial','complimentary') then
+  if p_decision='approved' and (p_decision_mode is null or p_decision_mode not in ('paid','trial','complimentary')) then
     raise exception 'approved request requires paid, trial or complimentary mode' using errcode='22023';
   end if;
   if p_decision<>'approved' and (p_decision_mode is not null or p_approved_plan_id is not null) then
