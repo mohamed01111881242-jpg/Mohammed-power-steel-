@@ -128,3 +128,20 @@ if (!tenantControlHtml.includes("billingCycle,status:'draft',invoiceState:'not_i
   process.exit(1);
 }
 console.log('Pre-approval finance preview remains draft and does not imply an issued invoice.');
+
+const ownerCommandCenter = fs.readFileSync('commercial-owner-command-center-preview.html', 'utf8');
+if (!productStudio.includes('غير متصل بقاعدة البيانات') ||
+    !productStudio.includes('لا يصدر ترخيصًا حقيقيًا') ||
+    !productStudio.includes("mode:'local-preview'") ||
+    !productStudio.includes("localStorage.getItem('maaref_license_drafts_v1')") ||
+    productStudio.includes('createClient(') || productStudio.includes('.rpc(')) {
+  console.error('Product studio must remain clearly labeled as local preview until connected to the commercial licensing RPCs.');
+  process.exit(1);
+}
+if (!ownerCommandCenter.includes('commercial_owner_dashboard') ||
+    !ownerCommandCenter.includes('maaref-owner-license-registry-v1') ||
+    ownerCommandCenter.includes('commercial_owner_issue_license(')) {
+  console.error('Owner command center live dashboard and local-only license workspace boundary changed; re-audit before claiming live licensing.');
+  process.exit(1);
+}
+console.log('Backend boundary passed: owner dashboard is connected, while product/license workspaces remain explicitly local preview.');
