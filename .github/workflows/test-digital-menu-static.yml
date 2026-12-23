@@ -15,6 +15,8 @@ on:
       - "supabase/tests/food-order-checkout-release-gate.test.mjs"
       - "supabase/tests/food-order-checkout-cart-validation.test.mjs"
       - "supabase/tests/digital-menu-manager-release-gate.test.mjs"
+      - "supabase/proposed/20261224_restaurant_menu_categories.sql"
+      - "supabase/tests/restaurant-menu-categories-contract.sql"
       - ".github/workflows/test-digital-menu-static.yml"
 
 permissions:
@@ -136,3 +138,34 @@ jobs:
         run: node supabase/tests/food-order-checkout-release-gate.test.mjs
       - name: Verify digital menu manager release gates
         run: node supabase/tests/digital-menu-manager-release-gate.test.mjs
+      - name: Verify managed menu category migration contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          migration = Path("supabase/proposed/20261224_restaurant_menu_categories.sql").read_text(encoding="utf-8")
+          contract = Path("supabase/tests/restaurant-menu-categories-contract.sql").read_text(encoding="utf-8")
+          restaurant = Path("restaurant.html").read_text(encoding="utf-8")
+          storefront = Path("storefront.js").read_text(encoding="utf-8")
+          checks = {
+              "legacy categories are backfilled using the scoped derived table":
+                  "legacy_categories.organization_id" in migration and "legacy_categories.name" in migration,
+              "category IDs are linked to existing menu items":
+                  "set category_id = c.id" in migration,
+              "category manager access is protected by RLS":
+                  "restaurant_menu_categories_manager_all" in migration and "enable row level security" in migration,
+              "Data API privileges are explicit":
+                  "grant select on public.restaurant_menu_categories to anon, authenticated" in migration,
+              "public storefront emits category records":
+                  "'categories',coalesce((" in migration and "restaurant.categories" in storefront,
+              "owner UI provides category CRUD and ordering":
+                  "addMenuCategory" in restaurant and "data-category-rename" in restaurant and "data-category-up" in restaurant,
+              "isolated database contract checks exist":
+                  "legacy category backfill incomplete" in contract and "has_table_privilege" in contract,
+              "migration is explicitly marked proposed":
+                  "PROPOSED ONLY" in migration,
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Managed menu category contract regression detected")
+          PY
