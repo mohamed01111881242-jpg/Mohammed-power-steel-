@@ -43,6 +43,14 @@ AS $function$
         FROM commercial.tenant_branches br
         WHERE br.branch_organization_id = p_organization_id
           AND br.branch_status = 'active'
+          AND EXISTS (
+            SELECT 1
+            FROM commercial.tenant_organization_links brand_link
+            WHERE brand_link.tenant_id = br.tenant_id
+              AND brand_link.organization_id = br.brand_organization_id
+              AND brand_link.unit_type = 'restaurant'
+              AND brand_link.status = 'active'
+          )
       ) eligible_relationship ON true
       JOIN commercial.business_tenants t
         ON t.id = eligible_relationship.tenant_id
