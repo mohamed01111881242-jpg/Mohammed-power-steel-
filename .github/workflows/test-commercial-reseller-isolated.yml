@@ -41,6 +41,7 @@ jobs:
           version: latest
 
       - name: Start isolated local Supabase stack
+        id: start_local_supabase
         run: supabase start --yes
 
       - name: Install PostgreSQL client
@@ -84,5 +85,5 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/proposed/20261220_reseller_access_security_checks.sql
 
       - name: Stop local Supabase stack
-        if: always()
+        if: always() && steps.start_local_supabase.outcome == 'success'
         run: supabase stop --no-backup
