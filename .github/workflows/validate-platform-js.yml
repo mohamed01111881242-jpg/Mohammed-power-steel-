@@ -19,6 +19,7 @@ on:
       - "commercial-app-downloads.html"
       - "commercial-product-studio.html"
       - "commercial-owner-command-center-preview.html"
+      - "digital-menu-manager.html"
       - "commercial-companies.html"
       - "bus-admin.html"
       - "bus.html"
@@ -57,7 +58,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["commercial-product-studio.html", "commercial-app-downloads.html", "commercial-owner-command-center-preview.html", "commercial-test-center.html", "commercial-support.html", "commercial-company-support.html", "customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "commercial-admin.html", "commercial-companies.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
+          files = ["digital-menu-manager.html", "commercial-product-studio.html", "commercial-app-downloads.html", "commercial-owner-command-center-preview.html", "commercial-test-center.html", "commercial-support.html", "commercial-company-support.html", "customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "commercial-admin.html", "commercial-companies.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
