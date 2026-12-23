@@ -39,7 +39,7 @@ async function rpc(user,name,args) {
   return {status:response.status,payload};
 }
 const suffix=randomUUID().replaceAll("-","").slice(0,12);
-const productId=randomUUID(),planId=randomUUID(),tenantA=randomUUID(),tenantB=randomUUID();
+const productId=randomUUID(),planId=randomUUID(),devProductId=randomUUID(),devPlanId=randomUUID(),tenantA=randomUUID(),tenantB=randomUUID();
 let platformOwner,tenantOwnerA,tenantOwnerB,memberA,outsider;
 try {
   [platformOwner,tenantOwnerA,tenantOwnerB,memberA,outsider]=await Promise.all([
@@ -56,6 +56,12 @@ try {
     insert into commercial.product_plans(id,product_id,code,name,currency,price,billing_period,is_active)
     values ('${planId}'::uuid,'${productId}'::uuid,'addon_plan_${suffix}',
       'Addon Runtime Plan','EGP',150,'monthly',true);
+    insert into commercial.products(id,code,name,description,product_kind,lifecycle_status)
+    values ('${devProductId}'::uuid,'menu_dev_${suffix}','Development Add-on Fixture',
+      'Must not be approved before pilot','module','in_development');
+    insert into commercial.product_plans(id,product_id,code,name,currency,price,billing_period,is_active)
+    values ('${devPlanId}'::uuid,'${devProductId}'::uuid,'addon_dev_plan_${suffix}',
+      'Development Add-on Plan','EGP',50,'monthly',true);
     insert into commercial.business_tenants(id,display_name,source_type,created_by,status)
     values ('${tenantA}'::uuid,'Addon Tenant A ${suffix}','direct','${platformOwner.id}'::uuid,'active'),
            ('${tenantB}'::uuid,'Addon Tenant B ${suffix}','direct','${platformOwner.id}'::uuid,'active');
@@ -71,6 +77,22 @@ try {
   const crossCatalog=await rpc(tenantOwnerA,"commercial_tenant_list_addon_catalog",{p_tenant_id:tenantB});
   assert.equal(crossCatalog.status,403,"Tenant A must not inspect Tenant B catalog scope.");
   console.log("PASS tenant-scoped optional module catalog.");
+
+  const devRequest=await rpc(tenantOwnerA,"commercial_tenant_submit_addon_request",{
+    p_tenant_id:tenantA,p_product_id:devProductId,p_idempotency_key:randomUUID(),
+    p_requested_plan_id:devPlanId,p_request_note:"early interest",p_requested_configuration:{}
+  });
+  assert.equal(devRequest.status,200);
+  const prematureApproval=await rpc(platformOwner,"commercial_owner_review_addon_request",{
+    p_request_id:devRequest.payload,p_decision:"approved",p_decision_mode:"paid",
+    p_approved_plan_id:devPlanId,p_decision_note:"must wait for pilot"
+  });
+  assert.equal(prematureApproval.status,400,"In-development add-on cannot be approved.");
+  const needsInfo=await rpc(platformOwner,"commercial_owner_review_addon_request",{
+    p_request_id:devRequest.payload,p_decision:"needs_information",p_decision_note:"awaiting release gate"
+  });
+  assert.equal(needsInfo.status,204);
+  console.log("PASS development add-on requests cannot be approved before pilot/availability.");
 
   const idempotencyKey=randomUUID();
   const payload={p_tenant_id:tenantA,p_product_id:productId,p_idempotency_key:idempotencyKey,
@@ -124,6 +146,10 @@ try {
   assert.equal(activatedAgain.payload,activated.payload,"Repeated activation must return the same license.");
   assert.equal(psql(`select count(*) from commercial.tenant_licenses where id='${activated.payload}'::uuid and tenant_id='${tenantA}'::uuid and product_id='${productId}'::uuid and status='active';`),"1");
   assert.equal(psql(`select count(*) from commercial.audit_log where entity_table='addon_requests' and entity_id='${submitted.payload}'::uuid and action in ('addon_request_submitted','addon_request_reviewed','addon_request_activated');`),"3");
+  const duplicateEntitlement=await rpc(tenantOwnerA,"commercial_tenant_submit_addon_request",{
+    ...payload,p_idempotency_key:randomUUID()
+  });
+  assert.equal(duplicateEntitlement.status,400,"An existing effective license must block a duplicate request.");
   const tenantHistory=await rpc(tenantOwnerA,"commercial_tenant_list_addon_requests",{p_tenant_id:tenantA});
   assert.equal(tenantHistory.status,200);
   assert.equal(tenantHistory.payload[0].status,"active");
