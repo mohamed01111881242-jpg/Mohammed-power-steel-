@@ -116,7 +116,7 @@ if (!productStudio.includes("const status='pending_owner'") ||
   console.error('License approval must preserve the owner-selected license and entitlement state; approval workflow must not silently activate it.');
   process.exit(1);
 }
-const entitlementRows = productStudio.match(/<select data-entitlement=[\\s\\S]*?<\\/select>/g) || [];
+const entitlementRows = productStudio.split('<select data-entitlement=').slice(1).map(part => '<select data-entitlement=' + part.split('</select>')[0] + '</select>');
 if (entitlementRows.length < 6 || entitlementRows.some(row => !/value="deferred" selected/.test(row))) {
   console.error('All license entitlement selectors must default to deferred.');
   process.exit(1);
