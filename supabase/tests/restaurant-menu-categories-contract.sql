@@ -27,6 +27,16 @@ begin
   end if;
 
   if not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='restaurant_menu_categories'
+      and t.tgname='sync_restaurant_menu_category_name' and not t.tgisinternal
+  ) then
+    raise exception 'category rename synchronization trigger is missing';
+  end if;
+
+  if not exists (
     select 1 from pg_policies
     where schemaname='public' and tablename='restaurant_menu_categories'
       and policyname='restaurant_menu_categories_manager_all'
