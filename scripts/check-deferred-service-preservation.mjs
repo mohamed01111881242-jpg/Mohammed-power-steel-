@@ -99,3 +99,26 @@ if (!showcase.includes('قيد الاختبار')) {
   process.exit(1);
 }
 console.log('Commercial activation defaults passed: unapproved features deferred and menu status clearly under test.');
+
+const tenantControlHtml = fs.readFileSync('commercial-tenant-control-preview.html', 'utf8');
+if (!tenantControlHtml.includes("const medicalState=()=>Object.fromEntries(MEDICAL_FEATURES.map(([id])=>[id,'deferred']))") ||
+    !tenantControlHtml.includes("Object.fromEntries(features.map(([id])=>[id,'deferred']))")) {
+  console.error('Tenant feature selectors must default to deferred, including medical and generic role feature pickers.');
+  process.exit(1);
+}
+const productStudio = fs.readFileSync('commercial-product-studio.html', 'utf8');
+if (!productStudio.includes("const status='pending_owner'") ||
+    productStudio.includes("p.status='pilot';const status=") ||
+    productStudio.includes("if(decision==='approved')x.after.status='active'") ||
+    !productStudio.includes("p.status==='deferred'?'deferred'") ||
+    !productStudio.includes("p.status==='not_included'?'not_included'") ||
+    !productStudio.includes("p.status==='pilot'?'pilot'")) {
+  console.error('License approval must preserve the owner-selected license and entitlement state; approval workflow must not silently activate it.');
+  process.exit(1);
+}
+const entitlementRows = productStudio.match(/<select data-entitlement=[\\s\\S]*?<\\/select>/g) || [];
+if (entitlementRows.length < 6 || entitlementRows.some(row => !/value="deferred" selected/.test(row))) {
+  console.error('All license entitlement selectors must default to deferred.');
+  process.exit(1);
+}
+console.log('Product lifecycle safeguards passed: preview feature defaults deferred; license approval preserves selected status; entitlement defaults deferred.');
