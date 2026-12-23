@@ -192,26 +192,10 @@ begin
 end;
 $$;
 
--- Keep the historical one-argument RPC callable, but route it through the
--- audited implementation so revoked_by and the audit log are always populated.
-create or replace function public.commercial_owner_revoke_reseller_product_grant(
-  p_grant_id uuid
-)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $
-begin
-  perform public.commercial_owner_revoke_reseller_product_grant(
-    p_grant_id,
-    'Revoked through legacy compatibility endpoint'
-  );
-end;
-$;
-
-revoke all on function public.commercial_owner_revoke_reseller_product_grant(uuid) from public, anon, authenticated;
-grant execute on function public.commercial_owner_revoke_reseller_product_grant(uuid) to authenticated;
+-- Remove the unsafe legacy overload. The audited two-argument function keeps
+-- p_reason DEFAULT NULL, so one-argument callers remain compatible without
+-- bypassing revoked_by and audit logging.
+drop function if exists public.commercial_owner_revoke_reseller_product_grant(uuid);
 
 revoke all on function public.commercial_owner_issue_license(uuid,uuid,uuid,numeric,text,timestamptz,timestamptz,timestamptz) from public, anon, authenticated;
 grant execute on function public.commercial_owner_issue_license(uuid,uuid,uuid,numeric,text,timestamptz,timestamptz,timestamptz) to authenticated;
