@@ -169,10 +169,9 @@ jobs:
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, re
+          import hashlib, json, os
           from pathlib import Path
           apk = Path("android/app/build/outputs/apk/release/app-release.apk")
-          gradle = Path("android/app/build.gradle").read_text()
           config = json.loads(Path("capacitor.config.json").read_text())
           version_name = "1.0"
           manifest = {

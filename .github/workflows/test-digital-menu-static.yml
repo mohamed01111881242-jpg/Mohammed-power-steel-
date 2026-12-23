@@ -159,7 +159,7 @@ jobs:
               "category manager access is protected by RLS":
                   "restaurant_menu_categories_manager_all" in migration and "enable row level security" in migration,
               "Data API privileges are explicit":
-                  "revoke all on public.restaurant_menu_categories from anon" in migration and "grant select, insert, update, delete on public.restaurant_menu_categories to authenticated" in migration and "restaurant_menu_categories_public_read" not in migration,
+                  "revoke all privileges on table public.restaurant_menu_categories from public, anon" in migration and "grant select, insert, update, delete on public.restaurant_menu_categories to authenticated" in migration and "restaurant_menu_categories_public_read" not in migration,
               "public storefront emits category records":
                   "'categories',coalesce((" in migration and "restaurant.categories" in storefront,
               "owner UI provides category CRUD and ordering":
