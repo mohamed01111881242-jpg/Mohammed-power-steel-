@@ -215,7 +215,7 @@ DECLARE got integer;
 BEGIN
   SELECT count(*) INTO got FROM fixture.restaurant_menu_items;
   IF got <> 3 THEN
-    RAISE EXCEPTION 'Expected exactly 3 public items; got %, visible names: %', got, (SELECT string_agg(name, ', ' ORDER BY name) FROM fixture.restaurant_menu_items);
+    RAISE EXCEPTION 'Expected exactly 3 public items; got %, visible names: %, suspended-org helper: %, tenant status: %', got, (SELECT string_agg(name, ', ' ORDER BY name) FROM fixture.restaurant_menu_items), fixture.can_public_read_restaurant('10000000-0000-0000-0000-000000000006'), (SELECT status FROM fixture.business_tenants WHERE id='30000000-0000-0000-0000-000000000006');
   END IF;
   IF EXISTS (SELECT 1 FROM fixture.restaurant_menu_items WHERE name IN
     ('unlisted','unpublished','expired','suspended','inactive-link','inactive-branch','unavailable')) THEN
