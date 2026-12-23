@@ -222,3 +222,14 @@ for (const unimplementedFeature of [
   }
 }
 console.log('Digital menu entitlement boundary passed: branch quotas/publication use server RPCs; unimplemented add-ons are not presented as active controls.');
+
+const branchMigration = fs.readFileSync('supabase/migrations/20261217400000_commercial_tenant_restaurant_branches.sql', 'utf8');
+const branchSqlContract = fs.readFileSync('supabase/tests/commercial-tenant-restaurant-branch-checks.sql', 'utf8');
+if (!branchMigration.includes("commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_restaurants')") ||
+    !branchMigration.includes("commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.manage_branches')") ||
+    !branchSqlContract.includes("v_def not like '%tenant.manage_branches%'") ||
+    !entitlementAudit.includes('Production drift / release blocker')) {
+  console.error('Branch permission contract must retain both delegated permissions and explicitly track the production drift release blocker.');
+  process.exit(1);
+}
+console.log('Branch permission source contract passed: both capabilities are required in migration/tests; live production drift remains documented as blocked.');
