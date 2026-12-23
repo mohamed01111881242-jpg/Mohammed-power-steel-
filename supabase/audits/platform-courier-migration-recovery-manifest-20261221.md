@@ -64,3 +64,19 @@ Then reconcile the recovered SQL against the live catalog snapshots and the prod
 
 ## Current decision
 **RECOVERY BLOCKED — authoritative original SQL source is still missing.** The next valid input is the original migration archive/history or an authorized backup/artifact containing these exact source bodies.
+
+
+## Follow-up repository-wide branch sweep — 2026-12-23
+
+A further read-only Git object/history check was performed after the original manifest was written:
+
+- Confirmed the current development branch head and recursively inspected its Git tree. None of the seven exact migration filenames listed above exists in that tree.
+- Queried path-specific commit history for all seven exact filenames, scoped to `feature/maaref-commercial-platform`; all seven returned empty histories.
+- Inspected recursive Git trees at the current heads of `main`, `integration/maaref-release`, `release/maaref-launch-2026-12-19`, `qa/maaref-release-validation`, and `architecture/courier-admin-organization`. None contained the seven original migration files.
+- Related later migrations and catalog snapshots are present, but they are not the original source bodies and do not establish the missing initial table/function definitions.
+
+This narrows the repository recovery route: the seven originals were not found in the inspected active/release branches or their path histories. It does not prove that no unlisted remote, deleted Git object, external archive, or deployment backup exists. Do not synthesize replacements from later migrations or live catalog snapshots.
+
+## Next admissible recovery route
+
+Continue only if a distinct authoritative source becomes available: an old repository archive/remote, a backup artifact, or a deployment export that preserves the exact SQL bodies and provenance. Otherwise keep the replay gate closed and continue menu work that does not depend on courier schema replay.
