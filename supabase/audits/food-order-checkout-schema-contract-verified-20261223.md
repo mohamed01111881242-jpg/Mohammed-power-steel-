@@ -59,7 +59,7 @@ The current restaurant menu editor's `parseLines` writes both `price_options` an
 [{ "name": "اسم الاختيار", "price": 12.5 }]
 ```
 
-The editor accepts at most 30 lines per field, requires a non-empty name and a finite non-negative price, and parses the last colon as the name/price separator. The storefront reads variants by array index and sends a selected variant name plus add-on objects containing client-visible names and prices. The restaurant order snapshot columns store `variant_name` and `addons` JSONB, along with numeric unit/extras/line totals.
+The editor originally accepted 30 lines for both fields, but the live database enforces `restaurant_menu_items.addons` as an array of at most 20 entries while `price_options` has no equivalent count limit. The development branch now caps add-ons at 20 and price options at 30, with a regression assertion in `.github/workflows/test-digital-menu-static.yml`. Each line requires a non-empty name and finite non-negative price, and the last colon is parsed as the name/price separator. The storefront reads variants by array index and sends a selected variant name plus add-on objects containing client-visible names and prices. The restaurant order snapshot columns store `variant_name` and `addons` JSONB, along with numeric unit/extras/line totals.
 
 ### Consequence for the atomic RPC
 
@@ -70,3 +70,15 @@ The editor accepts at most 30 lines per field, requires a non-empty name and a f
 - Quantities must be bounded server-side (the current storefront caps each line at 50; the RPC must enforce its own limit regardless of browser validation).
 
 This source review narrows the JSON contract but does not resolve the exact entitlement/capability check, historical replay gaps, or the need for a disposable PostgreSQL/RLS test environment.
+
+
+## Additional live constraints and lifecycle triggers
+
+Read-only metadata inspection confirmed:
+- `restaurant_menu_items.addons` must be a JSON array with at most 20 elements; `price_options` must be a JSON array.
+- `restaurant_order_items.quantity` is 1–50; item names are 1–160 characters; variant names are at most 120 characters; add-ons are a JSON array with at most 20 elements; unit and extras prices are nonnegative; `line_total_egp` must equal `round((unit_price_egp + extras_total_egp) * quantity, 2)`.
+- `delivery_handoff_details` requires a 2–120 character contact name, phone containing 8–15 digits, address length 5–500, and valid latitude/longitude ranges.
+- `service_requests` accepts `food_order` and `delivery` request types; status values are draft/open/in_progress/completed/cancelled; delivery priority is standard/urgent.
+- The `create_delivery_request_after_food_order` trigger exists, but its current trigger function is a no-op. This is consistent with the later ready-state workflow: the restaurant UI invokes `create_restaurant_food_order_delivery_request` after an order is marked ready. That RPC validates restaurant manager role, ready state, existing items/handoff, accurate pickup GPS (100m or better), then creates or reuses the child delivery request and dispatches it. Do not move delivery creation into customer checkout.
+
+The frontend add-on cap fix is committed on the development branch; its static regression workflow passed in run `51313017413`.
