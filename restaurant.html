@@ -95,7 +95,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     <div class="panel"><form id="menuForm"><input type="hidden" id="menuId"><div class="grid">
      <label class="field">اسم الصنف<input id="menuName" maxlength="120" required></label>
      <label class="field">القسم (موجود أو جديد)<input id="menuCategory" maxlength="80" list="menuCategorySuggestions" value="عام" required><datalist id="menuCategorySuggestions"></datalist></label>
-     <label class="field">السعر الأساسي<input id="menuPrice" type="number" min="0" step=".01" required></label>
+     <label class="field">السعر الأساسي (جنيه)<input id="menuPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="مثال: 50 أو ٥٠" required></label>
      <label class="field">رابط صورة الصنف<input id="menuImage" type="url" placeholder="https://..."></label>
      <label class="field full">الوصف<textarea id="menuDescription" maxlength="500"></textarea></label>
      <label class="field">الأحجام / اختيارات السعر<textarea id="menuOptions" placeholder="صغير: 80&#10;وسط: 120&#10;كبير: 150"></textarea></label>
