@@ -58,29 +58,39 @@ async function run(){
   if(restaurant.description)card.append(node('p','muted',restaurant.description));
   card.append(node('p','muted',[restaurant.city,restaurant.phone].filter(Boolean).join(' · ')));
   const menu=node('div','menu');
-  for(const item of restaurant.menu||[]){
-   const product=node('article','menu-card');
-   if(item.image_url&&/^https:\/\//i.test(item.image_url)){const img=node('img','');img.src=item.image_url;img.alt=item.name;img.loading='lazy';product.append(img);}
-   const row=node('div','item'),info=node('div',''),price=node('div','price',Number(item.price_egp).toLocaleString('ar-EG',{style:'currency',currency:'EGP'}));
-   info.append(node('strong','',item.name));if(item.description)info.append(node('div','muted',item.description));info.append(node('small','muted',item.category||''));
-   row.append(info,price);product.append(row);
-   const controls=node('div','menu-controls');
-   const variants=Array.isArray(item.price_options)?item.price_options:[];
-   const validVariants=variants.map((value,index)=>({value,index})).filter(entry=>entry.value&&entry.value.name);
-   if(validVariants.length){const label=node('label','','اختار الحجم / الوجبة');const select=node('select');select.dataset.variant='';validVariants.forEach(({value,index})=>{const opt=node('option','',value.name+' — '+Number(value.price||0).toFixed(2)+' جنيه');opt.value=String(index);select.append(opt);});label.append(select);controls.append(label);}
-   const addons=Array.isArray(item.addons)?item.addons:[];
-   const validAddons=addons.map((value,index)=>({value,index})).filter(entry=>Boolean(entry.value));
-   if(validAddons.length){const group=node('div','');group.append(node('small','muted','الإضافات الاختيارية'));validAddons.forEach(({value,index})=>{const a=typeof value==='string'?{name:value,price:0}:value;if(!a?.name)return;const label=node('label','addon-option');const input=node('input');input.type='checkbox';input.dataset.addon=String(index);input.value=a.name;label.append(input,node('span','',a.name+' + '+Number(a.price||0).toFixed(2)+' ج'));group.append(label);});controls.append(group);}
-   const qty=node('label','','الكمية');const input=node('input');input.type='number';input.min='1';input.max='50';input.value='1';input.dataset.quantity='';qty.append(input);controls.append(qty);
-   const add=node('button','','أضف للسلة');add.type='button';add.dataset.addItem='';add.dataset.restaurant=restaurant.organization_id;add.dataset.item=item.id;controls.append(add);
-   product.append(controls);menu.append(product);
+  const categoryNav=node('nav','category-nav');
+  const groupedMenu=new Map();
+  for(const item of restaurant.menu||[]){const category=String(item.category||'عام').trim()||'عام';if(!groupedMenu.has(category))groupedMenu.set(category,[]);groupedMenu.get(category).push(item);}
+  for(const [category,items] of groupedMenu){
+   const jump=node('button','category-chip',category+' · '+items.length);jump.type='button';jump.dataset.categoryTarget=category;categoryNav.append(jump);
+   const section=node('section','menu-category');section.dataset.categorySection=category;
+   const heading=node('div','category-heading');heading.append(node('h3','',category),node('small','muted',items.length+' أصناف'));section.append(heading);
+   for(const item of items){
+    const product=node('article','menu-card');
+    if(item.image_url&&/^https:\/\//i.test(item.image_url)){const img=node('img','');img.src=item.image_url;img.alt=item.name;img.loading='lazy';product.append(img);}
+    const row=node('div','item'),info=node('div',''),price=node('div','price',Number(item.price_egp).toLocaleString('ar-EG',{style:'currency',currency:'EGP'}));
+    info.append(node('strong','',item.name));if(item.description)info.append(node('div','muted',item.description));
+    row.append(info,price);product.append(row);
+    const controls=node('div','menu-controls');
+    const variants=Array.isArray(item.price_options)?item.price_options:[];
+    const validVariants=variants.map((value,index)=>({value,index})).filter(entry=>entry.value&&entry.value.name);
+    if(validVariants.length){const label=node('label','','اختار الحجم / الوجبة');const select=node('select');select.dataset.variant='';validVariants.forEach(({value,index})=>{const opt=node('option','',value.name+' — '+Number(value.price||0).toFixed(2)+' جنيه');opt.value=String(index);select.append(opt);});label.append(select);controls.append(label);}
+    const addons=Array.isArray(item.addons)?item.addons:[];
+    const validAddons=addons.map((value,index)=>({value,index})).filter(entry=>Boolean(entry.value));
+    if(validAddons.length){const group=node('div','');group.append(node('small','muted','الإضافات الاختيارية'));validAddons.forEach(({value,index})=>{const a=typeof value==='string'?{name:value,price:0}:value;if(!a?.name)return;const label=node('label','addon-option');const input=node('input');input.type='checkbox';input.dataset.addon=String(index);input.value=a.name;label.append(input,node('span','',a.name+' + '+Number(a.price||0).toFixed(2)+' ج'));group.append(label);});controls.append(group);}
+    const qty=node('label','','الكمية');const input=node('input');input.type='number';input.min='1';input.max='50';input.value='1';input.dataset.quantity='';qty.append(input);controls.append(qty);
+    const add=node('button','','أضف للسلة');add.type='button';add.dataset.addItem='';add.dataset.restaurant=restaurant.organization_id;add.dataset.item=item.id;controls.append(add);
+    product.append(controls);section.append(product);
+   }
+   menu.append(section);
   }
+  if(categoryNav.children.length)card.append(categoryNav);
   card.append(menu);root.append(card);
  }
  if(!root.children.length)throw new Error('لا توجد قوائم منشورة حاليًا.');
  $('state').remove();renderCart();
 }
-$('restaurants').addEventListener('click',e=>{const button=e.target.closest('[data-add-item]');if(button)addItem(button);});
+$('restaurants').addEventListener('click',e=>{const jump=e.target.closest('[data-category-target]');if(jump){const card=jump.closest('.restaurant');const target=[...card.querySelectorAll('[data-category-section]')].find(section=>section.dataset.categorySection===jump.dataset.categoryTarget);target?.scrollIntoView({behavior:'smooth',block:'start'});return;}const button=e.target.closest('[data-add-item]');if(button)addItem(button);});
 $('checkoutButton').addEventListener('click',()=>{if(!cart.length||!cartRestaurant)return;persistCart();location.href='./restaurant-checkout.html';});
 renderCart();
 run().catch(e=>{$('state').textContent=e.message||'تعذر تحميل الصفحة';});
