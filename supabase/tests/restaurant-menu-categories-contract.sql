@@ -45,16 +45,10 @@ begin
     raise exception 'manager CRUD RLS policy is missing';
   end if;
 
-  if not exists (
-    select 1 from pg_policies
-    where schemaname='public' and tablename='restaurant_menu_categories'
-      and policyname='restaurant_menu_categories_public_read'
-      and cmd='SELECT' and 'anon'=any(roles)
-  ) then
-    raise exception 'public read RLS policy is missing';
+  if exists(select 1 from pg_policies where schemaname='public' and tablename='restaurant_menu_categories' and policyname='restaurant_menu_categories_public_read') then
+    raise exception 'anonymous direct table-read policy must not exist';
   end if;
-
-  if not has_table_privilege('anon','public.restaurant_menu_categories','SELECT')
+  if has_table_privilege('anon','public.restaurant_menu_categories','SELECT')
      or not has_table_privilege('authenticated','public.restaurant_menu_categories','SELECT')
      or not has_table_privilege('authenticated','public.restaurant_menu_categories','INSERT')
      or not has_table_privilege('authenticated','public.restaurant_menu_categories','UPDATE')

@@ -20,8 +20,8 @@ create index if not exists restaurant_menu_categories_org_order_idx
 alter table public.restaurant_menu_categories enable row level security;
 
 -- Explicit Data API privileges; RLS remains the row-level authorization boundary.
-grant select on public.restaurant_menu_categories to anon, authenticated;
-grant insert, update, delete on public.restaurant_menu_categories to authenticated;
+revoke all on public.restaurant_menu_categories from anon;
+grant select, insert, update, delete on public.restaurant_menu_categories to authenticated;
 
 drop policy if exists restaurant_menu_categories_manager_all
   on public.restaurant_menu_categories;
@@ -47,29 +47,30 @@ create policy restaurant_menu_categories_manager_all
     )
   );
 
-drop policy if exists restaurant_menu_categories_public_read
-  on public.restaurant_menu_categories;
-create policy restaurant_menu_categories_public_read
-  on public.restaurant_menu_categories
-  for select to anon, authenticated
-  using (
-    is_active = true
-    and exists (
-      select 1 from public.organizations o
-      where o.id = restaurant_menu_categories.organization_id
-        and o.account_type = 'restaurant'
-        and o.is_listed = true
-    )
-  );
+-- Anonymous clients must not query this table directly. The public SECURITY DEFINER storefront RPC applies tenant publication and license gates.
 
-alter table public.restaurant_menu_items
-  add column if not exists category_id uuid
-  references public.restaurant_menu_categories(id) on delete restrict;
+do $constraint$
+begin
+ if not exists(select 1 from pg_constraint where conname='restaurant_menu_categories_org_id_uq' and conrelid='public.restaurant_menu_categories'::regclass) then
+  alter table public.restaurant_menu_categories add constraint restaurant_menu_categories_org_id_uq unique(organization_id,id);
+ end if;
+end
+$constraint$;
+alter table public.restaurant_menu_items add column if not exists category_id uuid;
+do $constraint$
+begin
+ if not exists(select 1 from pg_constraint where conname='restaurant_menu_items_category_org_fk' and conrelid='public.restaurant_menu_items'::regclass) then
+  alter table public.restaurant_menu_items add constraint restaurant_menu_items_category_org_fk
+   foreign key(organization_id,category_id) references public.restaurant_menu_categories(organization_id,id) on delete restrict;
+ end if;
+end
+$constraint$;
 
 -- Keep the legacy text field synchronized for older clients and integrations.
 create or replace function public.sync_restaurant_menu_category_name()
 returns trigger
 language plpgsql
+security definer
 set search_path to ''
 as $trigger$
 begin
