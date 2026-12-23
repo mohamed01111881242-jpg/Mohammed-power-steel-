@@ -2,16 +2,16 @@
 
 Date: 2026-12-23
 Branch: `feature/maaref-commercial-platform`
-Test commit: `b5c57a05cd57dcef4e116f425d71916128a73d07`
-Workflow run: [Disposable PostgreSQL RLS contract test #4](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51310765385)
+Test commit: `6f2be4c53cc44129a97beb977920810a80bf9451`
+Workflow run: [Disposable PostgreSQL RLS contract test](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51311297312)
 
 ## Result
 
 **PASS** — the disposable PostgreSQL 17 job completed successfully. All workflow steps, including the SQL contract, cleanup and job completion, succeeded.
 
-The fixture checks 10 synthetic restaurant/menu scenarios, including:
+The workflow ran two disposable PostgreSQL scripts successfully: the original contract test and a second test that applies the proposed SQL against synthetic tables using the actual `public` and `commercial` schema/table names. Together they check 10 synthetic restaurant/menu scenarios, including:
 - listed standalone restaurant allowed;
-- valid published/licensed commercial restaurant allowed;
+- valid published/licensed commercial restaurant allowed even when stored as `account_type='company'` and `is_listed=false`;
 - unlisted standalone restaurant denied;
 - unpublished tenant denied;
 - expired license denied;
@@ -35,11 +35,11 @@ It does not prove:
 - the synthetic fixture is a full replay of the live schema;
 - the public REST endpoint has been exercised against a real tenant.
 
-The live production policy still grants `anon` SELECT on `public.restaurant_menu_items` with the legacy listed-restaurant condition. The commercial-vs-standalone split remains a proposal at `supabase/proposed/20261223_digital_menu_public_access_split.sql`.
+The live production policy still grants `anon` SELECT on `public.restaurant_menu_items` with the legacy listed-restaurant condition. The commercial-vs-standalone split remains a proposal at `supabase/proposed/20261223_digital_menu_public_access_split.sql`. The latest test includes company-backed restaurant units and confirms the proposed commercial path does not depend on `is_listed`.
 
 ## Next gate
 
-Port the exact proposed predicate to an isolated database containing the actual relevant production table definitions and policies, then test direct anonymous REST reads and the existing public storefront RPC together. Only after that review should a production migration be considered.
+Next, test the proposal against an isolated replay of the actual relevant production migrations and policies, then test direct anonymous REST reads and the existing public storefront RPC together. The production migration history is currently four migrations behind the development branch; see `supabase/audits/commercial-production-migration-gap-20261223.md`. Only after that review should a production migration be considered.
 
 ## Safety
 
