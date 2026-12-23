@@ -120,3 +120,31 @@ The current production function definition inspected on 2026-12-23 additionally 
 - No production database was changed and no customer/order rows were read.
 - No merge to `main`.
 - The static menu workflow validates frontend structure only; it does not prove isolated database runtime correctness.
+
+
+## Recovered historical atomic-checkout migration from release branch
+
+A broader branch scan found an original migration that was not present in the current development branch:
+
+- Branch: `release/maaref-launch-2026-12-19`
+- File: `supabase/migrations/20261219000300_atomic_food_order_creation.sql`
+- Blob: `d2a5d1c5a02e96ebdb373176b46b811d2efcb836`
+- Migration history: initial atomic RPC commit `2d6444ee3a708bfe62068720d88d9d63943a6fea`, followed by JSON validation, stale-price/add-on validation, and clean-definition rebuild commits; final migration commit `0663b9c579b2bc8337144903215c1ad83c4a583d`.
+
+The recovered migration creates `food_order_submission_keys` and `public.create_food_order_atomic(...)`. It transactionally creates the `service_requests` parent, snapshots `restaurant_order_items`, and saves handoff details. It also validates current menu availability, price options, add-ons, quantities and expected prices. This is a genuine historical implementation and a useful design/source reference.
+
+### Why it is not safe to transplant or apply as-is
+
+1. It still depends on `public.restaurant_order_items`; it does not create that relation or `restaurant_order_operations`. It therefore does not resolve the missing table-source/replay blocker.
+2. Its idempotency registry binds a key to a user and request, but does not store/compare a normalized payload hash. Reusing a key with a changed payload returns the prior request rather than reporting a payload conflict.
+3. It verifies customer organization membership and that the restaurant is listed, but does not resolve the active commercial tenant/branch link, publication/license state, or a tenant capability server-side.
+4. The release branch's `restaurant-checkout.html` still performs the old three separate writes (parent request, item rows, handoff RPC); it does not call `create_food_order_atomic`. The migration was therefore not evidence of a fully integrated customer checkout.
+5. Its header refers to linked delivery trigger effects, but the current production trigger is a no-op and delivery is now intentionally created later after the restaurant marks the order ready. The old migration must not be replayed without preserving that current lifecycle.
+6. The current production delivery RPC additionally enforces ready-stage and saved-item checks absent from the recovered delivery migration chain.
+
+### Recovery decision
+
+- The historical SQL is now located and its limitations are recorded; it is not copied into the active migrations directory or applied.
+- Reuse its transaction and canonical price-validation logic only after the exact base-table definitions, current delivery lifecycle, and tenant authorization contract are reconciled.
+- Keep the current checkout on its existing path until a replacement RPC is fully tested in an isolated PostgreSQL environment.
+- No production changes, no data reads, and no merge to `main`.
