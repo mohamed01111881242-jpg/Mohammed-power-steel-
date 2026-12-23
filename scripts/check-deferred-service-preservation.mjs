@@ -158,7 +158,7 @@ if (!ownerCommandCenter.includes('function renderLiveProductCatalog(products)') 
   process.exit(1);
 }
 console.log('Live commercial catalog passed: production product/plan rendering and entitlement inspection are read-only; no write RPCs are wired.');
-const ownerModuleScripts = [...ownerCommandCenter.matchAll(/<script\\s+type=["']module["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const ownerModuleScripts = [...ownerCommandCenter.matchAll(/<script\s+type=["']module["'][^>]*>([\s\S]*?)<\/script>/gi)];
 if (!ownerModuleScripts.length) {
   console.error('Owner command center module script was not found for syntax validation.');
   process.exit(1);
