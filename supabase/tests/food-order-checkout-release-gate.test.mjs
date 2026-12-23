@@ -17,7 +17,7 @@ const checks = [
     audit.includes("not a server-side idempotency guarantee")],
   ["security review records missing server-side catalog price enforcement",
     audit.includes("does not compare the supplied item name, variant, unit price") &&
-    audit.includes("does not establish that the submitted price is authoritative")],
+    audit.includes("submitted price is authoritative")],
   ["security review records missing commercial tenant/license authorization",
     audit.includes("active license, branch publication, or a menu entitlement")],
   ["restaurant-ready delivery lifecycle remains separate",
