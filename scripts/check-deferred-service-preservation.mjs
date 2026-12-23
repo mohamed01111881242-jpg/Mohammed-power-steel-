@@ -71,10 +71,10 @@ const linkCheckedPages = [
 const missingLinks = [];
 for (const sourceFile of linkCheckedPages) {
   const html = fs.readFileSync(sourceFile, 'utf8');
-  const hrefs = [...html.matchAll(/\\bhref\\s*=\\s*["']([^"'#][^"']*)["']/gi)].map((match) => match[1]);
+  const hrefs = [...html.matchAll(/\bhref\s*=\s*["']([^"'#][^"']*)["']/gi)].map((match) => match[1]);
   for (const href of hrefs) {
-    if (/^(?:[a-z]+:|\\/\\/)/i.test(href) || /[{}$]/.test(href)) continue;
-    const target = href.split(/[?#]/)[0].replace(/^\\.\\//, '');
+    if (/^(?:[a-z]+:|\/\/)/i.test(href) || /[{}$]/.test(href)) continue;
+    const target = href.split(/[?#]/)[0].replace(/^\.\//, '');
     if (!target) continue;
     const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(sourceFile), target));
     if (!fs.existsSync(path.resolve(resolved))) missingLinks.push(sourceFile + ' -> ' + href);
