@@ -1,0 +1,60 @@
+name: Digital menu static validation
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "storefront.html"
+      - "storefront.js"
+      - "digital-menu-manager.html"
+      - "restaurant-checkout.html"
+      - "restaurant.html"
+      - ".github/workflows/test-digital-menu-static.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: digital-menu-static-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-menu-scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check standalone storefront script syntax
+        run: node --check storefront.js
+      - name: Extract and check inline scripts in menu pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = [
+              "digital-menu-manager.html",
+              "restaurant-checkout.html",
+              "restaurant.html",
+          ]
+          for name in files:
+              html = Path(name).read_text(encoding="utf-8")
+              scripts = re.findall(
+                  r"<script(?![^>]*\\bsrc\\s*=)[^>]*>([\\s\\S]*?)</script\\s*>",
+                  html,
+                  flags=re.IGNORECASE,
+              )
+              if not scripts:
+                  raise SystemExit(f"No inline script found in {name}")
+              for index, script in enumerate(scripts, 1):
+                  target = Path("/tmp") / f"{Path(name).stem}-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  print(f"Checking {name} inline script {index}")
+                  import subprocess
+                  subprocess.run(["node", "--check", str(target)], check=True)
+          PY
