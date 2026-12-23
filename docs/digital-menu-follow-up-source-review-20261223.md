@@ -32,6 +32,47 @@
 - [ ] Complete owner branding/publication workflow and review whether the public phone field is an explicitly designated business contact.
 - [ ] Run browser E2E using synthetic data only, including mobile storefront, checkout, restaurant order receipt, and delivery handoff.
 
+
+## Read-only live catalog recovery (2026-12-23)
+
+To preserve the free tier, no Supabase development branch was created. Instead, a read-only catalog inspection was performed against the existing project. No customer/order rows were selected; only table metadata, constraints, RLS policy definitions, function definitions, and migration ledger metadata were inspected. No DDL/DML, migrations, or production data changes were run.
+
+### Schema facts now confirmed from the live catalog
+
+- `public.restaurant_order_items` **does exist** in the current database. Its columns are: `id`, `request_id`, `restaurant_organization_id`, `menu_item_id`, `item_name`, `variant_name`, `quantity`, `unit_price_egp`, `addons`, `extras_total_egp`, `line_total_egp`, and `created_at`. It has foreign keys to `service_requests`, `organizations`, and `restaurant_menu_items`. It has RLS enabled. The earlier statement that its schema was unverified is now resolved for this live project; it was not resolved from repository source alone.
+- `public.restaurant_menu_items` has `addons` and `price_options` JSONB columns and RLS enabled.
+- `public.service_requests` includes `parent_request_id`, `targeted_provider_organization_id`, `request_type`, and the food-order request fields used by checkout.
+- `commercial.tenant_organization_links`, `commercial.tenant_branches`, and `commercial.tenant_branding` exist with the expected tenant, organization, unit type/status, branch parent/child, and publication fields.
+
+### Live RLS findings (catalog only)
+
+- `Restaurant managers manage menu` checks organization membership and, in its WITH CHECK expression, requires `organizations.account_type='restaurant'`. It does not currently include the commercial tenant-link/capability path for a restaurant operating unit stored as `company`.
+- `restaurant_order_items_customer_insert` requires the target restaurant organization to have `account_type='restaurant'`; it does not currently admit a linked commercial restaurant unit stored as `company`.
+- The public menu SELECT policy also relies on `account_type='restaurant'` and `is_listed=true`. Public tenant storefront access should continue to be mediated by the published storefront RPC rather than broadening this legacy table policy to every company.
+
+### Live function findings (catalog only)
+
+- The 8-argument `public.save_food_order_handoff` overload validates the target request and customer ownership, but explicitly rejects any target organization whose account type is not `restaurant`.
+- `private.create_restaurant_food_order_delivery_request` also explicitly requires `account_type='restaurant'`, so merely fixing the customer handoff overload would not complete commercial restaurant delivery dispatch.
+- Live `public.commercial_tenant_create_branch` requires the linked brand organization to be `account_type='restaurant'`.
+- Live `public.commercial_tenant_set_publication` still requires a listed restaurant unit and an available menu item.
+- Live `public.commercial_public_tenant_storefront` still filters visible restaurants to `account_type='restaurant' AND is_listed=true`; its branch union checks active branch rows but does not re-check the parent brand's active tenant link.
+
+### Environment / cost boundary
+
+- The existing Supabase project is healthy, but its development-branch list is empty.
+- No paid Supabase branch/project was created, no cost confirmation was requested, and no paid browser automation was used.
+- The GitHub isolated database workflow is still not a validated substitute: its preflight detects repository migration-history blockers. Do not use the production database as a test target.
+
+## Updated implementation plan
+
+1. Create a feature-branch-only migration based on the now-confirmed live catalog definitions, not guessed table structure.
+2. Add narrowly scoped commercial restaurant authorization to menu management and customer order-item insertion: active tenant, active `unit_type='restaurant'` link, correct restaurant organization, active tenant membership/organization membership, and `tenant.manage_restaurants` capability. Do not broaden company access globally.
+3. Update both handoff and ready-order delivery authorization paths to validate the same active tenant restaurant link and capability, while preserving customer/request ownership and order-ready checks.
+4. Correct public storefront branch visibility so an active branch is exposed only while its parent restaurant link remains active for that same tenant. Keep public access limited to explicitly published, licensed tenants and available menu items.
+5. Add source-level regression assertions and a reproducible isolated PostgreSQL test plan. Do not claim runtime behavior is tested until a free disposable local database can replay a complete, authoritative schema/migration chain.
+6. Keep all changes on `feature/maaref-commercial-platform`; do not apply migrations to the live Supabase project, merge to `main`, enable product lifecycle, publish a real restaurant, or enable payment collection.
+
 ## Safety boundary
 
 No SQL was applied. No production Supabase objects, rows, grants, or RLS policies were changed. No change was made to `main`, product lifecycle, licensing, publication, or payments.
