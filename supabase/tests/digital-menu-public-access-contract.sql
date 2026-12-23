@@ -89,8 +89,7 @@ AS $fn$
         ON b.tenant_id = t.id
        AND b.public_enabled = true
       WHERE o.id = p_org_id
-        AND o.account_type = 'restaurant'
-        AND o.is_listed = true
+        AND o.account_type IN ('company', 'restaurant')
         AND EXISTS (
           SELECT 1
           FROM fixture.tenant_licenses l
@@ -144,14 +143,14 @@ INSERT INTO fixture.products VALUES
 INSERT INTO fixture.organizations VALUES
 ('10000000-0000-0000-0000-000000000001','restaurant',true),  -- standalone listed
 ('10000000-0000-0000-0000-000000000002','restaurant',false), -- standalone unlisted
-('10000000-0000-0000-0000-000000000003','restaurant',true),  -- active tenant link
-('10000000-0000-0000-0000-000000000004','restaurant',true),  -- unpublished tenant
-('10000000-0000-0000-0000-000000000005','restaurant',true),  -- expired license
-('10000000-0000-0000-0000-000000000006','restaurant',true),  -- suspended tenant
-('10000000-0000-0000-0000-000000000007','restaurant',true),  -- inactive link
-('10000000-0000-0000-0000-000000000008','restaurant',true),  -- inactive branch
-('10000000-0000-0000-0000-000000000009','restaurant',true),  -- unavailable item
-('10000000-0000-0000-0000-000000000010','restaurant',true);  -- one valid + one inactive tenant
+('10000000-0000-0000-0000-000000000003','company',false),  -- active tenant link
+('10000000-0000-0000-0000-000000000004','company',false),  -- unpublished tenant
+('10000000-0000-0000-0000-000000000005','company',false),  -- expired license
+('10000000-0000-0000-0000-000000000006','company',false),  -- suspended tenant
+('10000000-0000-0000-0000-000000000007','company',false),  -- inactive link
+('10000000-0000-0000-0000-000000000008','company',false),  -- inactive branch
+('10000000-0000-0000-0000-000000000009','company',false),  -- unavailable item
+('10000000-0000-0000-0000-000000000010','company',false);  -- one valid + one inactive tenant
 
 INSERT INTO fixture.restaurant_menu_items VALUES
 ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',true,'standalone'),
