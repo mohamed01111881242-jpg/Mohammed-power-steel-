@@ -57,7 +57,7 @@ jobs:
           from pathlib import Path
           p=Path(os.environ['APP_DIR'])/'www'/'index.html'
           s=p.read_text()
-          tag='\\n<script src="./maaref-native-notifications.js"></script>\\n<script src="./maaref-fcm.js"></script>\\n'
+          tag='\n<script src="./maaref-native-notifications.js"></script>\n<script src="./maaref-fcm.js"></script>\n'
           if 'maaref-native-notifications.js' not in s:
               s=s.replace('</body>',tag+'</body>') if '</body>' in s else s+tag
           p.write_text(s)
@@ -86,7 +86,7 @@ jobs:
           for permission in ["android.permission.POST_NOTIFICATIONS","android.permission.VIBRATE"]:
               tag=f'<uses-permission android:name="{permission}" />'
               if permission not in s:
-                  s=s.replace("    <application",f"    {tag}\\n    <application",1)
+                  s=s.replace("    <application",f"    {tag}\n    <application",1)
           p.write_text(s)
           PY
           npx cap sync android
