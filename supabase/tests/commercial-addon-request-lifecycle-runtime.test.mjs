@@ -149,7 +149,7 @@ try {
   const duplicateEntitlement=await rpc(tenantOwnerA,"commercial_tenant_submit_addon_request",{
     ...payload,p_idempotency_key:randomUUID()
   });
-  assert.equal(duplicateEntitlement.status,400,"An existing effective license must block a duplicate request.");
+  assert.equal(duplicateEntitlement.status,409,"An existing effective license must block a duplicate request.");
   const tenantHistory=await rpc(tenantOwnerA,"commercial_tenant_list_addon_requests",{p_tenant_id:tenantA});
   assert.equal(tenantHistory.status,200);
   assert.equal(tenantHistory.payload[0].status,"active");
