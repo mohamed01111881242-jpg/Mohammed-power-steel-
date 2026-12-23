@@ -68,6 +68,29 @@ The inspected backend includes a separate restaurant-manager operation, `create_
 
 Do not change this lifecycle accidentally while making checkout atomic. A customer food order and a delivery task are related but distinct stages.
 
+## Additional catalog and constraint inspection
+
+The public storefront RPC `commercial_public_tenant_storefront(p_slug text, p_host text)` returns each currently available menu item with:
+- `id`, `name`, `price_egp`
+- `price_options` JSON array
+- `addons` JSON array
+
+It resolves exactly one public slug or verified custom host, requires an active published tenant and valid menu entitlement, and returns only active linked/branch restaurant organizations that are listed and have available menu items. The new frontend freshness guard calls this existing RPC with the same slug/host contract used by the storefront.
+
+Additional table constraints confirm:
+- Menu base price must be nonnegative; `price_options` must be a JSON array; add-ons must be an array of at most 20 entries.
+- Order quantity is constrained to 1–50; unit price and extras total must be nonnegative.
+- Order line total must equal `round((unit_price_egp + extras_total_egp) * quantity, 2)`.
+
+These constraints prevent malformed arithmetic and negative values, but they still do not prove that a submitted unit price, option, or add-on is the current catalog value. A forged client can submit a self-consistent forged line total and satisfy the arithmetic constraint. This reinforces the need for server-side catalog lookup and price calculation.
+
+## Current verification update
+
+- Both changed browser scripts passed source-level JavaScript parsing after the latest edits.
+- The published-menu freshness guard is awaited after authentication and before `ensureCustomerOrg`, `service_requests` insertion, item insertion, or handoff RPC. The guard therefore stops stale menu/price cases before these checkout writes.
+- GitHub Actions run `51250397750` completed with conclusion `success`; its build-preview and deploy-preview jobs both completed successfully. This confirms the isolated commercial support preview workflow ran, not a live browser checkout test, phone test, or database security test.
+- The workflow's published URL summary is for the commercial support console and company/reseller support portal. Do not assume that it constitutes a validated customer-menu preview URL.
+
 ## Required backend design before production change
 
 One authenticated server-side RPC should own the complete customer checkout transaction:
