@@ -1,6 +1,5 @@
 -- Disposable smoke test for the dedicated platform notification-send permission.
 \set ON_ERROR_STOP on
-BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS private;
 CREATE TABLE public.platform_admin_staff (
@@ -67,4 +66,8 @@ BEGIN
 END
 $assert$;
 
-ROLLBACK;
+DROP FUNCTION public.admin_set_platform_staff(uuid,text[],boolean);
+DROP FUNCTION public.admin_send_platform_notification(text,uuid,text,text,text,text,text[]);
+DROP FUNCTION private.has_platform_permission(text);
+DROP TABLE public.platform_admin_staff;
+DROP SCHEMA private;
