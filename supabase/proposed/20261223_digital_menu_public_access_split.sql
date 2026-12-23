@@ -51,8 +51,7 @@ AS $function$
         ON b.tenant_id = t.id
        AND b.public_enabled = true
       WHERE o.id = p_organization_id
-        AND o.account_type = 'restaurant'
-        AND o.is_listed = true
+        AND o.account_type IN ('company', 'restaurant')
         AND EXISTS (
           SELECT 1
           FROM commercial.tenant_licenses l
