@@ -189,3 +189,37 @@ A second read-only pass traced the current dashboard JavaScript into its databas
 ### Current decision
 
 **NO-GO for tenant-linked restaurant dashboard enablement.** The authorization dependency map is now more complete, but no safe migration can be validated while the repository's historical migration replay preflight remains blocked. No frontend change was made in this step, because it would create a dashboard that appears enabled while its underlying menu/order actions are denied. No production database changes, paid resources, deployment, or merge to main occurred.
+## Checkout source-flow follow-up — 2026-12-23
+
+A source-only inspection of `restaurant-checkout.html` confirmed the previously identified non-atomic checkout path and clarified its failure behavior. No browser session, customer account, order, or database write was used.
+
+### Current browser write sequence
+
+1. The cart is restored from `sessionStorage` under `maaref_restaurant_checkout_cart`; `cartTotal()` sums browser-held `lineTotal` values.
+2. The checkout builds the order description from browser-held item names, variants, quantities, prices, add-ons, and line totals.
+3. It inserts a `service_requests` row directly from the browser with `request_type='food_order'`, `targeted_provider_organization_id` from the cart, `budget_max` from the browser-calculated total, `status='open'`, and `is_public=true`.
+4. It separately inserts browser-supplied rows into `restaurant_order_items`, including `unit_price_egp`, `addons`, `extras_total_egp`, and `line_total_egp`.
+5. It then separately calls `save_food_order_handoff` to save delivery contact/address/coordinates.
+
+### Failure handling currently present
+
+- If order-line insertion fails after the request insert, the page displays the request ID, disables resubmission, and tells the customer to contact support. The request can therefore exist without its complete item rows.
+- If handoff saving fails, the request and item rows remain, the page displays the request ID, disables resubmission, and tells the customer to contact support. The order is not rolled back.
+- This avoids a second accidental submission from the same page session, but it does not repair the partially created order or provide an atomic retry/idempotency boundary.
+
+### Security and correctness consequence
+
+Browser-held sessionStorage/cart values are not an authoritative price source. The current path sends browser-calculated prices and totals to the database and creates the request, item rows, and handoff in separate operations. A client can alter browser state; the server must independently resolve menu item/variant/add-on identifiers, current availability, quantity bounds, and prices. The request must not be marked customer-visible/public merely because the browser supplied that flag.
+
+### Required target design
+
+- Replace the direct multi-step browser writes with one authenticated server-side checkout RPC/transaction.
+- The RPC must derive the customer from `auth.uid()`, validate customer organization membership and the selected published/licensed restaurant unit, and resolve menu prices/options/add-ons from authoritative database rows.
+- Validate quantity limits, item availability, variant membership, add-on membership, add-on pricing, restaurant/branch ownership, service-area eligibility, and current publication state.
+- Calculate all line totals and the order total on the server; ignore/reject client-supplied monetary totals.
+- Create the food-order request, order lines, and handoff atomically. Add an idempotency key scoped to the authenticated customer so retrying after a network timeout cannot create duplicate orders.
+- Preserve current useful failure UX, but return a stable order reference only after the transaction commits. For failed transactions, no partial request/order-line/handoff rows should remain.
+- Keep customer order-line authorization separate from restaurant manager permissions; tenant managers must not gain permission to create customer orders.
+- Test direct restaurant accounts and tenant-linked commercial restaurant units separately, including forged prices, unavailable items, invalid add-ons, invalid service area, duplicate retry, and rollback after injected failure.
+
+**Decision:** no frontend patch was made because the required fix belongs at the server-side transactional boundary and depends on the same missing isolated PostgreSQL replay environment. Checkout remains a release blocker; no claim of runtime/E2E validation is made.
