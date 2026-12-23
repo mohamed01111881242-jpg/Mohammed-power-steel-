@@ -129,6 +129,8 @@ jobs:
           if not all(checks.values()):
               raise SystemExit("Food checkout/ready-state delivery lifecycle regression detected")
           PY
+      - name: Verify published-menu cart revalidation behavior
+        run: node supabase/tests/food-order-checkout-cart-validation.test.mjs
       - name: Verify food-order security release gate remains explicit
         run: node supabase/tests/food-order-checkout-release-gate.test.mjs
       - name: Verify digital menu manager release gates
