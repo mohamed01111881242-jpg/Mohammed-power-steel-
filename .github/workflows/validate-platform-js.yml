@@ -34,6 +34,10 @@ on:
       - "maaref-temp-courier.js"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
+      - "supabase/proposed/20261223_admin_notification_anon_execute_hardening.sql"
+      - "supabase/proposed/20261223_platform_notification_send_permission.sql"
+      - "supabase/tests/admin-notification-anon-acl-smoke.sql"
+      - "supabase/tests/platform-notification-send-permission-smoke.sql"
   pull_request:
     branches: [main]
 
@@ -80,3 +84,39 @@ jobs:
 
       - name: Check shared market and bus auth contract
         run: node scripts/check-shared-auth-session-contract.mjs
+
+  postgres-security-proposals:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: maaref_ci_only_password
+          POSTGRES_DB: maaref_security_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_security_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: maaref_ci_only_password
+      PGDATABASE: maaref_security_test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Verify isolated PostgreSQL server
+        run: psql --no-psqlrc --set ON_ERROR_STOP=1 --command "select version();"
+      - name: Test anonymous notification RPC access is removed without breaking public storefront
+        run: psql --no-psqlrc --set ON_ERROR_STOP=1 --file supabase/tests/admin-notification-anon-acl-smoke.sql
+      - name: Test least-privilege notification send permission
+        run: psql --no-psqlrc --set ON_ERROR_STOP=1 --file supabase/tests/platform-notification-send-permission-smoke.sql
