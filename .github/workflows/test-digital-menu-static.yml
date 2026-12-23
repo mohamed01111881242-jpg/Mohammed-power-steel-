@@ -58,3 +58,25 @@ jobs:
                   import subprocess
                   subprocess.run(["node", "--check", str(target)], check=True)
           PY
+      - name: Verify checkout retry protection invariants
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("restaurant-checkout.html").read_text(encoding="utf-8")
+          checks = {
+              "attempt marker is stored before request insert":
+                  source.find("sessionStorage.setItem(pendingOrderStorageKey,JSON.stringify(attemptRecord))") < source.find("db.from('service_requests').insert("),
+              "unresolved attempts block a second submit":
+                  "if(pendingOrderInFlight){setStatus($('orderStatus')" in source,
+              "ambiguous responses retain the pending marker":
+                  "if(status>=400&&status<500)" in source,
+              "pending attempts restore after reload":
+                  "savedPending.status==='submitting'" in source,
+              "pending marker clears only after handoff succeeds":
+                  source.find("orderFinalized=true;pendingOrderInFlight=false") > source.find("p_dropoff_city:$('dropoffCity').value.trim()"),
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Checkout retry protection regression detected")
+          PY
