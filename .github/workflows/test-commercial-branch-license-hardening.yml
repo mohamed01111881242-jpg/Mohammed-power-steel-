@@ -20,6 +20,7 @@ on:
       - "supabase/tests/commercial-license-and-branch-release-hardening-checks.sql"
       - "supabase/tests/commercial-license-issuance-runtime.test.mjs"
       - "supabase/tests/commercial-addon-request-lifecycle-contract.sql"
+      - "supabase/tests/commercial-addon-request-lifecycle-runtime.test.mjs"
       - "supabase/tests/commercial-reseller-operations-structural-checks.sql"
       - "supabase/tests/commercial-reseller-permissions-checks.sql"
       # Keep this workflow path-triggered for isolated owner/reseller release checks.
@@ -116,6 +117,14 @@ jobs:
           eval "$(supabase status -o env)"
           export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
           node supabase/tests/commercial-license-issuance-runtime.test.mjs
+
+      - name: Run add-on request lifecycle runtime matrix on disposable Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
+          node supabase/tests/commercial-addon-request-lifecycle-runtime.test.mjs
 
       - name: Stop disposable Supabase
         if: always() && steps.local_supabase.outcome == 'success'
