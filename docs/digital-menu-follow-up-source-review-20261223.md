@@ -154,3 +154,38 @@ A further metadata/function-definition inspection was completed against the exis
 ### Implementation consequence
 
 Do not broaden `restaurant.html`'s membership filter to include all `account_type='company'` organizations, and do not query the commercial tables directly from browser code. The safe integration must consume the authenticated tenant dashboard RPC, include only active `unit_type='restaurant'` links when `can_manage_restaurants=true`, and coordinate menu CRUD/order/handoff authorization with the existing RLS and RPC checks. Because the live menu-table policies and food-order handoff functions still reject company-type restaurant units, a frontend-only change would expose a broken or misleading dashboard. Keep this integration gated until the corresponding narrowly scoped database authorization changes can be validated in an isolated PostgreSQL environment.
+
+## Restaurant dashboard + RPC authorization dependency review — 2026-12-23
+
+A second read-only pass traced the current dashboard JavaScript into its database authorization boundary. This was catalog/function-definition/policy/trigger metadata only; no customer or order rows were read and no database objects were changed.
+
+### Frontend discovery path confirmed
+
+- restaurant.html loads public.memberships directly and filters to organizations.account_type='restaurant'. It does not call commercial_tenant_dashboard(uuid) and has no tenant-unit discovery path.
+- The same selected current.organization_id is passed into every restaurant order, metrics, hours, pickup, delivery-partner, and delivery-dispatch RPC. A tenant unit therefore cannot be enabled safely by changing only the organization selector.
+- Menu rows are read/inserted/updated/deleted directly through restaurant_menu_items from the browser client.
+
+### Confirmed live database blockers
+
+1. **Menu CRUD:** the Restaurant managers manage menu policy requires an organization membership for USING and requires both account_type='restaurant' and that membership for WITH CHECK. A linked company restaurant cannot currently pass this policy.
+2. **Customer order items:** restaurant_order_items_customer_insert requires the order's exact targeted provider organization, customer membership/creator ownership, and account_type='restaurant'. Any commercial extension must preserve the customer-side checks; it must not grant tenant managers the ability to insert customer order lines.
+3. **Restaurant operations RPCs:** list_restaurant_orders, get_restaurant_dashboard_metrics, update_restaurant_order_stage, get_restaurant_pickup_location, save_restaurant_pickup_location, save_restaurant_weekly_hours, and create_restaurant_food_order_delivery_request authorization paths require private.has_org_role(... owner/admin/manager) and/or organizations.account_type='restaurant'. get_restaurant_weekly_hours uses has_org_role without the account-type check, but still has no tenant membership/capability path.
+4. **Delivery partner operations:** the options/save-partner RPCs explicitly require a restaurant account type; list/remove partner RPCs require a direct organization role. These also need the same tenant-unit authorization contract if they are shown for commercial restaurant units.
+5. **Ready-order dispatch:** the private create_restaurant_food_order_delivery_request implementation explicitly requires a direct restaurant role and account_type='restaurant'. The public wrapper delegates to it, so changing the UI or wrapper alone will not help.
+6. **Handoff overloads:** both save_food_order_handoff overloads were inspected. The customer overload keeps customer ownership checks; the restaurant-targeted overload requires the targeted organization to be account_type='restaurant'. The latter is not a substitute for the customer ownership path.
+7. **RLS/trigger surface:** restaurant_order_operations has a direct-role read policy; restaurant_operating_hours has direct-role read plus public-listed read policies. The food-order delivery enqueue trigger also identifies restaurants using account_type='restaurant'. Customer-stage notification triggers use the order's target organization membership. Any authorization work must review these paths rather than only the visible dashboard RPCs.
+8. **Commercial dashboard gate:** commercial_tenant_dashboard(uuid) is the correct existing authenticated discovery entry point. It requires active tenant membership, active tenant, owner/admin role, and tenant.view_dashboard. Its can_manage_restaurants value also requires tenant.manage_restaurants and an eligible maaref_core / digital_menu license with remaining restaurants.max capacity. Its returned operating_units list should be filtered by the UI to unit_type='restaurant' AND status='active'; do not treat every company organization as a restaurant.
+
+### Safe implementation design — not yet implemented
+
+- Keep the direct restaurant-account path intact. A restaurant's existing membership, menu RLS, checkout, order management, and delivery behavior must continue to work unchanged.
+- Add one narrowly scoped server-side authorization helper (or equivalent narrowly scoped RPC policy contract) that resolves an organization ID only when it is linked to an active tenant as unit_type='restaurant', the tenant is active, the caller has an active tenant membership with an explicitly permitted role, and tenant.manage_restaurants is allowed. It must also enforce the same active license and remaining restaurants.max entitlement used by the dashboard; do not infer authorization from a client-supplied tenant ID or client-side flag.
+- Reuse that single authorization predicate consistently in menu CRUD, restaurant operation RPCs, hours/pickup/delivery-partner RPCs, and ready-order dispatch. Preserve all existing customer ownership/request-target checks in checkout and handoff. Keep customer order-item insertion customer-only.
+- Review the public menu/storefront policy and dispatch/notification triggers separately. Public menu access must remain limited to published, licensed, explicitly linked restaurant units; no broad account_type='company' policy is acceptable.
+- Confirm tenant role semantics before granting manager behavior: the dashboard currently accepts tenant owner/admin, while restaurant UI uses owner/admin/manager. Do not silently equate these role systems.
+- Add isolated PostgreSQL positive/negative tests for direct restaurant regression, active linked tenant unit, inactive tenant/link, wrong unit type, missing capability, expired/no-capacity license, unrelated company, unauthorized tenant member, customer-vs-restaurant ownership, and ready-order dispatch.
+- Only after the isolated database replay gate is genuinely runnable should a feature-branch migration and browser integration be authored. Do not apply it to the live project.
+
+### Current decision
+
+**NO-GO for tenant-linked restaurant dashboard enablement.** The authorization dependency map is now more complete, but no safe migration can be validated while the repository's historical migration replay preflight remains blocked. No frontend change was made in this step, because it would create a dashboard that appears enabled while its underlying menu/order actions are denied. No production database changes, paid resources, deployment, or merge to main occurred.
