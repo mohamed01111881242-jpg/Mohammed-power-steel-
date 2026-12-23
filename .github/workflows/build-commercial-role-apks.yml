@@ -19,8 +19,7 @@ jobs:
       max-parallel: 8
       matrix:
         include:
-          - { role: customer, entry: customer.html, app_id: com.maaref.commercial.customer, app_name: "معارف العميل" }
-          - { role: player, entry: commercial-youth-sports-roles-preview.html, app_id: com.maaref.commercial.player, app_name: "معارف الرياضة" }
+          - { role: customer, entry: app.html, app_id: com.maaref.commercial.customer, app_name: "معارف" }
           - { role: facility, entry: sports-company-dashboard-preview.html, app_id: com.maaref.commercial.facility, app_name: "معارف المنشأة" }
           - { role: restaurant, entry: restaurant.html, app_id: com.maaref.commercial.restaurant, app_name: "معارف المطعم" }
           - { role: provider, entry: provider.html, app_id: com.maaref.commercial.provider, app_name: "معارف مقدم الخدمة" }
@@ -121,7 +120,7 @@ jobs:
       - name: Verify complete role set
         run: |
           set -euo pipefail
-          for role in customer player facility restaurant provider work driver courier; do
+          for role in customer facility restaurant provider work driver courier; do
             test -s "dist/maaref-$role.apk"
           done
           sha256sum dist/*.apk
@@ -131,7 +130,7 @@ jobs:
           tag_name: maaref-commercial-role-apks-preview
           name: Maaref Commercial Role Apps - Preview
           body: |
-            Preview Android APKs for Maaref commercial roles.
+            Preview Android APKs for Maaref operational roles. The single public customer APK uses app.html, which hosts the customer, bus and sports modules.
             These builds are for controlled testing, not production distribution.
             Account authentication, company membership and tenant isolation must be enabled on the backend before real customer use.
           prerelease: true
