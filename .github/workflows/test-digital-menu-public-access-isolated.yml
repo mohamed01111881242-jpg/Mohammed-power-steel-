@@ -8,6 +8,8 @@ on:
       - "supabase/tests/digital-menu-public-access-contract.sql"
       - "supabase/tests/digital-menu-public-access-proposal-integration.sql"
       - "supabase/tests/commercial-public-menu-visibility-migration-smoke.sql"
+      - "supabase/tests/admin-notification-anon-acl-smoke.sql"
+      - "supabase/proposed/20261223_admin_notification_anon_execute_hardening.sql"
       - ".github/workflows/test-digital-menu-public-access-isolated.yml"
   pull_request:
     branches:
@@ -61,3 +63,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/tests/digital-menu-public-access-contract.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/digital-menu-public-access-proposal-integration.sql
           psql -v ON_ERROR_STOP=1 -f supabase/tests/commercial-public-menu-visibility-migration-smoke.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/tests/admin-notification-anon-acl-smoke.sql
