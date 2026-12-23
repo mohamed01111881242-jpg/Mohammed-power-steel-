@@ -220,9 +220,9 @@ try {
           ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid,'${resellerSecondTenantId}'::uuid)
       );
       delete from commercial.tenant_licenses where tenant_id in
-        ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid);
+        ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid,'${resellerSecondTenantId}'::uuid);
       delete from commercial.business_tenants where id in
-        ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid);
+        ('${directPendingTenantId}'::uuid,'${directActiveTenantId}'::uuid,'${resellerTenantId}'::uuid,'${resellerSecondTenantId}'::uuid);
       delete from commercial.reseller_product_grants where id in ('${grantId}'::uuid,'${legacyGrantId}'::uuid);
       delete from commercial.resellers where id='${resellerId}'::uuid;
       delete from commercial.plan_entitlements where plan_id='${planId}'::uuid;
