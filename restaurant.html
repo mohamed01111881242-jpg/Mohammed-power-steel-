@@ -71,6 +71,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    <button data-page="orders">الطلبات والتجهيز</button>
    <button data-page="menu">المنيو والأسعار</button>
    <button data-page="hours">مواعيد العمل</button>
+   <button data-page="brand">هوية المنيو والنشر</button>
   </nav>
   <div class="aside-foot">معارف تفصل بين تشغيل المطعم وإدارة التوصيل. رسوم التوصيل والمندوب مسؤولية شركة التوصيل.</div>
  </aside>
@@ -105,6 +106,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
     </div><div class="actions"><button id="saveMenu" type="submit">حفظ الصنف</button><button type="button" class="light" id="cancelMenu">إلغاء</button></div><p class="muted">كل حجم سيظهر للعميل كقائمة يختار منها سعرًا واحدًا، وكل إضافة ستظهر كخانة اختيار مستقلة ويضاف سعرها تلقائيًا. اكتب كل سطر بالشكل: الاسم: السعر.</p><p id="menuSaveStatus" class="notice" role="status" aria-live="polite">جاهز لإضافة صنف جديد.</p></form></div>
     <div class="panel" style="margin-top:13px"><div class="head"><h2>إدارة أقسام المنيو</h2><label class="field" style="min-width:190px">عرض قسم<select id="menuCategoryFilter"><option value="all">كل الأقسام</option></select></label></div><div id="menuCategorySummary" class="grid"><div class="empty">جارٍ تجهيز الأقسام...</div></div><p class="muted">الأقسام تُدار من خلال اسم القسم على الصنف نفسه؛ اكتب اسم قسم موجود أو اسمًا جديدًا عند إضافة صنف. لا يتم إنشاء جدول منفصل للأقسام.</p></div><div class="head"><h2>أصناف المطعم</h2><span class="muted" id="menuResultCount">—</span></div><div id="menuList" class="list"><div class="empty">جارٍ تحميل المنيو...</div></div>
    </section>
+   <section class="page" id="brand">
+    <div class="head"><h2>هوية المطعم ورابط المنيو والنشر</h2><span class="muted">كل إعدادات المنيو داخل لوحة المطعم نفسها</span></div>
+    <div class="panel" style="padding:0;overflow:hidden"><iframe id="brandManagerFrame" title="إدارة هوية المنيو والنشر" src="./digital-menu-manager.html?embed=1" style="display:block;width:100%;height:1450px;border:0;background:#f3f7f4" loading="lazy"></iframe></div>
+   </section>
    <section class="page" id="hours">
     <div class="head"><h2>ساعات العمل الأسبوعية</h2><span class="muted">التوقيت المحلي: القاهرة</span></div>
     <div class="panel"><p class="muted">حدد مواعيد كل يوم. يمكن إغلاق يوم كامل. إعداد المواعيد يساعد العميل على معرفة مواعيد المطعم.</p><div id="hoursRows"></div><div class="actions"><button id="saveHours">حفظ مواعيد العمل</button><button class="light" id="reloadHours">إعادة تحميل</button></div><p id="hoursStatus" class="notice">جارٍ تحميل المواعيد...</p></div>
@@ -124,6 +129,7 @@ function statusName(s){return ({confirmed:'بانتظار بدء التجهيز'
 function statusClass(s){return s==='ready'?'green':s==='preparing'?'red':'';}
 function showPage(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+window.addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='MAAREF_MENU_MANAGER_HEIGHT')return;const frame=document.getElementById('brandManagerFrame');if(frame)frame.style.height=Math.max(900,Math.min(12000,Number(e.data.height)||1450))+'px';});
 function authMessage(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ee':'#fff7df';}
 async function signIn(){const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(!email||!password){authMessage('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}$('#signIn').disabled=true;authMessage('جارٍ تسجيل الدخول...');const {data,error}=await db.auth.signInWithPassword({email,password});$('#signIn').disabled=false;if(error){authMessage('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user;await boot();}
 async function boot(){if(!user)return;$('#authView').classList.add('hidden');$('#app').classList.remove('hidden');const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,city)').eq('user_id',user.id);if(error){$('#orgMeta').textContent='تعذر تحميل الأنشطة: '+error.message;return;}orgs=(data||[]).filter(x=>x.organizations?.account_type==='restaurant');if(!orgs.length){$('#orgMeta').textContent='لا يوجد مطعم مرتبط بحسابك. راجع مالك المطعم لإضافتك كعضو.';$('#ordersList').innerHTML='<div class="empty">هذا الحساب لا يملك عضوية في مطعم.</div>';return;}$('#orgSelect').innerHTML=orgs.map((x,i)=>'<option value="'+i+'">'+esc(x.organizations.name)+' · '+esc(x.organizations.city||'')+'</option>').join('');const requestedOrg=new URLSearchParams(window.location.search).get('organization_id');const requestedIndex=orgs.findIndex(x=>x.organization_id===requestedOrg);if(requestedIndex>=0)$('#orgSelect').value=String(requestedIndex);await chooseOrg();}
