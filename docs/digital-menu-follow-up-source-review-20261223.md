@@ -122,3 +122,16 @@ Workflow run **#31** (`51238523775`) was triggered by the commit wiring the rest
 The workflow now assigns the local-stack startup step the ID `start_local_supabase` and runs cleanup only when that step's outcome is `success`. This prevents a failed preflight from causing a spurious `supabase: command not found` cleanup failure. This is workflow control-flow hardening only; it does not bypass or weaken the preflight.
 
 **Verification status:** the previous run's exact log was inspected; the cleanup correction is committed but has not yet been exercised by a subsequent workflow run. The five preflight blockers remain unchanged and must be resolved from authoritative history/source before PostgreSQL can run.
+
+
+## Restaurant menu editor correction — 2026-12-23
+
+- In `restaurant.html`, `parseLines()` previously applied `.slice(0,30)` after parsing. This silently discarded every option/add-on after the thirtieth line while allowing the form to continue saving.
+- The editor now checks the line count first and shows an explicit Arabic validation error when more than 30 entries are supplied. It no longer silently truncates menu data.
+- Focused logic checks passed for a valid three-option list, rejection of a 31-entry list, and rejection of a negative add-on price.
+- Development commit: `7cdc279c34b4f54d1841dce5f69b8b569a5aa763`.
+- Scope: frontend validation only. No database writes, migrations, production changes, merge, or live browser/E2E test were performed.
+
+## Remaining dashboard discovery blocker
+
+The same source review confirms `restaurant.html` currently discovers dashboard activities by filtering memberships to `organizations.account_type='restaurant'`. Commercial restaurant operating units are represented as `account_type='company'` and linked through tenant metadata. Do not simply include every company membership: the correct fix requires a server-authorized active tenant link plus the restaurant-management capability and corresponding RLS support. This remains blocked pending a safe authorization path and isolated database tests.
