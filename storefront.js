@@ -9,9 +9,38 @@ function renderCart(){
  persistCart();
  const count=cart.reduce((n,x)=>n+Number(x.quantity||0),0),total=cart.reduce((n,x)=>n+Number(x.lineTotal||0),0);
  $('cartStatus').textContent=cart.length?'🛒 '+count+' قطعة · '+total.toFixed(2)+' جنيه':'سلة الطعام فارغة.';
- $('cartHint').textContent=cart.length?'الأسعار تشمل الطعام والإضافات فقط؛ رسوم التوصيل تُحدد أثناء إتمام الطلب.':'اختار أصنافك من الفرع ثم أتمم الطلب.';
- $('cartLines').textContent=cart.map(x=>x.name+' × '+x.quantity).join(' · ');
+ $('cartHint').textContent=cart.length?'راجع الأصناف والكميات قبل إتمام الطلب. رسوم التوصيل تُحدد أثناء إتمام الطلب.':'اختار أصنافك من الفرع ثم أتمم الطلب.';
+ const lines=$('cartLines');lines.replaceChildren();
+ if(cart.length){
+  const heading=node('div','cart-review-heading','مراجعة السلة · '+(cartRestaurant?.name||'الفرع المحدد'));lines.append(heading);
+  cart.forEach((item,index)=>{
+   const line=node('div','cart-review-line'),details=node('div','cart-review-details');
+   details.append(node('strong','',item.name||'صنف'));
+   details.append(node('small','muted',(item.variantName&&item.variantName!=='السعر الأساسي'?item.variantName+' · ':'')+Number(item.price||0).toFixed(2)+' جنيه'));
+   if(Array.isArray(item.addons)&&item.addons.length)details.append(node('small','muted','الإضافات: '+item.addons.map(a=>a.name+' (+'+Number(a.price||0).toFixed(2)+')').join('، ')));
+   const controls=node('div','cart-review-controls');
+   const minus=node('button','cart-qty','−');minus.type='button';minus.dataset.cartAction='minus';minus.dataset.cartIndex=String(index);minus.setAttribute('aria-label','تقليل الكمية');
+   const quantity=node('span','cart-quantity',String(item.quantity||1));
+   const plus=node('button','cart-qty','+');plus.type='button';plus.dataset.cartAction='plus';plus.dataset.cartIndex=String(index);plus.setAttribute('aria-label','زيادة الكمية');
+   const remove=node('button','cart-remove','حذف');remove.type='button';remove.dataset.cartAction='remove';remove.dataset.cartIndex=String(index);
+   controls.append(minus,quantity,plus,remove);
+   line.append(details,controls,node('strong','cart-line-total',Number(item.lineTotal||0).toFixed(2)+' ج'));lines.append(line);
+  });
+  const footer=node('div','cart-review-footer');footer.append(node('span','','إجمالي الطعام'),node('strong','',total.toFixed(2)+' جنيه'));lines.append(footer);
+  const clear=node('button','cart-clear','إفراغ السلة');clear.type='button';clear.dataset.cartAction='clear';lines.append(clear);
+ }else lines.append(node('div','cart-empty','لا توجد أصناف في السلة حتى الآن.'));
  $('checkoutButton').disabled=!cart.length;
+}
+function updateCart(action,index){
+ if(action==='clear'){if(!confirm('هل تريد إفراغ السلة بالكامل؟'))return;cart=[];cartRestaurant=null;renderCart();return;}
+ const item=cart[index];if(!item)return;
+ if(action==='remove'){cart.splice(index,1);}
+ else if(action==='plus')item.quantity=Math.min(50,Number(item.quantity||1)+1);
+ else if(action==='minus'){item.quantity=Math.max(0,Number(item.quantity||1)-1);if(!item.quantity)cart.splice(index,1);}
+ const current=cart[index];
+ if(current)current.lineTotal=(Number(current.price||0)+Number(current.extrasTotal||0))*Number(current.quantity||1);
+ if(!cart.length)cartRestaurant=null;
+ renderCart();
 }
 function addItem(button){
  const restaurantId=button.dataset.restaurant,itemId=button.dataset.item;
@@ -91,6 +120,7 @@ async function run(){
  $('state').remove();renderCart();
 }
 $('restaurants').addEventListener('click',e=>{const jump=e.target.closest('[data-category-target]');if(jump){const card=jump.closest('.restaurant');const target=[...card.querySelectorAll('[data-category-section]')].find(section=>section.dataset.categorySection===jump.dataset.categoryTarget);target?.scrollIntoView({behavior:'smooth',block:'start'});return;}const button=e.target.closest('[data-add-item]');if(button)addItem(button);});
+$('cartLines').addEventListener('click',e=>{const button=e.target.closest('[data-cart-action]');if(button)updateCart(button.dataset.cartAction,Number(button.dataset.cartIndex));});
 $('checkoutButton').addEventListener('click',()=>{if(!cart.length||!cartRestaurant)return;persistCart();location.href='./restaurant-checkout.html';});
 renderCart();
 run().catch(e=>{$('state').textContent=e.message||'تعذر تحميل الصفحة';});
