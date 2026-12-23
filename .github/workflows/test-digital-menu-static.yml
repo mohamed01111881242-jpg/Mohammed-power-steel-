@@ -58,6 +58,24 @@ jobs:
                   import subprocess
                   subprocess.run(["node", "--check", str(target)], check=True)
           PY
+      - name: Verify menu option and add-on limits match database constraints
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("restaurant.html").read_text(encoding="utf-8")
+          checks = {
+              "price options retain the 30-row editor limit":
+                  "opts=parseLines($('#menuOptions').value,30,'اختيارًا للسعر')" in source,
+              "add-ons use the database 20-row limit":
+                  "addons=parseLines($('#menuAddons').value,20,'إضافة')" in source,
+              "parser enforces the passed per-field limit":
+                  "function parseLines(raw,max=30,label='اختيارًا أو إضافة')" in source,
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          if not all(checks.values()):
+              raise SystemExit("Menu option/add-on limit mismatch detected")
+          PY
       - name: Verify checkout retry protection invariants
         run: |
           python3 - <<'PY'
