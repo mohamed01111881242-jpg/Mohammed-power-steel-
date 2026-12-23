@@ -1,43 +1,45 @@
 -- Regression gate for commercial restaurant menu/order authorization.
--- This test is intentionally expected to FAIL against the currently inspected live
--- catalog until the narrowly scoped tenant-link authorization fix is implemented.
--- Run only against a disposable PostgreSQL database reconstructed from the
--- authoritative schema/migration ledger. Never run as a production migration.
+-- Structural only: run against a disposable PostgreSQL database reconstructed from
+-- the authoritative schema/migration ledger. Never run against production.
+-- This test is expected to fail until the commercial tenant authorization fix lands.
 do $$
 declare
-  v_menu_insert text;
-  v_menu_update text;
+  v_menu_using text;
+  v_menu_check text;
   v_order_insert text;
   v_handoff text;
   v_delivery text;
   v_storefront text;
 begin
-  select coalesce(pg_get_expr(pol.with_check, pol.polrelid), '')
-    into v_menu_insert
+  -- The live catalog has one combined manager policy (not separate insert/update
+  -- policies). Check both sides of that exact policy without assuming its command
+  -- has been split into multiple policies.
+  select coalesce(pg_get_expr(pol.qual, pol.polrelid), ''),
+         coalesce(pg_get_expr(pol.with_check, pol.polrelid), '')
+    into v_menu_using, v_menu_check
   from pg_policy pol
-  where pol.polname = 'restaurant_menu_manager_insert'
-    and pol.polrelid = 'public.restaurant_menu_items'::regclass;
-  select coalesce(pg_get_expr(pol.with_check, pol.polrelid), '')
-    into v_menu_update
-  from pg_policy pol
-  where pol.polname = 'restaurant_menu_manager_update'
-    and pol.polrelid = 'public.restaurant_menu_items'::regclass;
+  where pol.polname = 'Restaurant managers manage menu'
+    and pol.polrelid = 'public.restaurant_menu_items'::regclass
+    and pol.polcmd = '*';
+
   select coalesce(pg_get_expr(pol.with_check, pol.polrelid), '')
     into v_order_insert
   from pg_policy pol
   where pol.polname = 'restaurant_order_items_customer_insert'
-    and pol.polrelid = 'public.restaurant_order_items'::regclass;
+    and pol.polrelid = 'public.restaurant_order_items'::regclass
+    and pol.polcmd = 'a';
 
-  if v_menu_insert is null or v_menu_update is null or v_order_insert is null then
-    raise exception 'required restaurant menu/order RLS policies are missing';
+  if v_menu_using is null or v_menu_check is null or v_order_insert is null then
+    raise exception 'required restaurant menu/order RLS policies are missing or have changed shape';
   end if;
 
-  if v_menu_insert not like '%tenant_organization_links%'
-     or v_menu_insert not like '%tenant.manage_restaurants%'
-     or v_menu_insert not like '%unit_type%'
-     or v_menu_insert not like '%active%'
-     or v_menu_update not like '%tenant_organization_links%'
-     or v_menu_update not like '%tenant.manage_restaurants%'
+  if v_menu_using not like '%tenant_organization_links%'
+     or v_menu_using not like '%tenant.manage_restaurants%'
+     or v_menu_using not like '%unit_type%'
+     or v_menu_using not like '%active%'
+     or v_menu_check not like '%tenant_organization_links%'
+     or v_menu_check not like '%tenant.manage_restaurants%'
+     or v_menu_check not like '%unit_type%'
      or v_order_insert not like '%tenant_organization_links%'
      or v_order_insert not like '%tenant.manage_restaurants%'
      or v_order_insert not like '%targeted_provider_organization_id%' then
