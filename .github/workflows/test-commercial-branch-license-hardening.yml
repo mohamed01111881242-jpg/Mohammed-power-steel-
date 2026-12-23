@@ -19,6 +19,7 @@ on:
       - "supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs"
       - "supabase/tests/commercial-license-and-branch-release-hardening-checks.sql"
       - "supabase/tests/commercial-license-issuance-runtime.test.mjs"
+      # Re-run the full isolated license matrix whenever its runtime assertions change.
       - "docs/digital-menu-entitlement-enforcement-audit-20261223.md"
       - ".github/workflows/test-commercial-branch-license-hardening.yml"
 
