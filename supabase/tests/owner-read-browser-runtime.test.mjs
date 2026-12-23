@@ -291,8 +291,16 @@ try {
   await page.waitForFunction(() => {
     const body = document.querySelector("#cwWizardBody");
     return document.getElementById("companyWizardModal")?.classList.contains("open")
-      && Boolean(body?.querySelector('[data-cw-field="name"]'));
+      && Boolean(body?.textContent?.trim());
   }, null, { timeout: 10000 });
+  // The previous test closed the wizard while it was on the final review step.
+  // Reopening must resume the saved review, not silently discard the draft or force step zero.
+  const resumedDraftText = await page.locator("#cwWizardBody").innerText();
+  assert.ok(resumedDraftText.includes("شركة اختبار مراجعة المعالج"),
+    "Reopening the company wizard must restore the previously saved draft review.");
+  assert.match(resumedDraftText, /موانع الإنشاء الإنتاجي/);
+  for (let step = 0; step < 6; step++) await page.locator("#cwWizardBack").click();
+  await page.waitForFunction(() => Boolean(document.querySelector('#cwWizardBody [data-cw-field="name"]')));
   const wizardState = await page.evaluate(() => ({
     modalExists: Boolean(document.getElementById("companyWizardModal")),
     modalOpen: document.getElementById("companyWizardModal")?.classList.contains("open") ?? false,
