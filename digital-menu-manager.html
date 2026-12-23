@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2d">
+<title>إدارة المنيو الإلكتروني | معارف</title>
+<style>
+:root{--green:#176b4a;--dark:#123b2d;--gold:#d5a94e;--bg:#f3f7f4;--ink:#20352a;--muted:#718077;--line:#dce7df;--red:#a83d32}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 Tahoma,Arial,sans-serif}
+.wrap{max-width:1080px;margin:auto;padding:16px}.hero{background:linear-gradient(120deg,var(--dark),#267451);color:#fff;padding:22px;border-radius:18px;display:flex;justify-content:space-between;gap:16px;align-items:center}.hero h1{margin:4px 0;font-size:25px}.hero p{margin:0;color:#dcebe1}.tag{background:#ffffff20;border:1px solid #ffffff40;border-radius:30px;padding:5px 12px;font-size:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px;margin-top:14px}.panel h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stat{background:#f7faf8;border:1px solid var(--line);padding:12px;border-radius:11px}.stat b{display:block;font-size:19px}.field{display:flex;flex-direction:column;gap:5px;font-weight:bold}.field input,.field select{width:100%;padding:11px;border:1px solid #cfdcd2;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:12px}.colors input{height:44px;padding:4px}.btn{border:0;border-radius:9px;background:var(--green);color:#fff;padding:10px 15px;font:inherit;font-weight:bold;cursor:pointer}.btn.secondary{background:#eaf3ed;color:var(--green);border:1px solid #cfe0d4}.btn.danger{background:#fff0ed;color:var(--red);border:1px solid #f0d0ca}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.status{padding:10px 12px;border-radius:9px;background:#edf5ef;margin-top:10px;white-space:pre-wrap}.status.error{background:#fff0ed;color:var(--red)}.hidden{display:none!important}
+.branch{border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:10px}.branch-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.pill{background:#edf5ef;color:var(--green);padding:3px 9px;border-radius:30px;font-size:11px}
+.link{word-break:break-all;color:var(--green)}.notice{padding:11px;border-radius:10px;background:#fff7e6;border:1px solid #f0d99e;color:#70541e;margin-top:10px}
+label small{font-weight:normal}.login{max-width:480px;margin:30px auto}.login input{margin-bottom:10px}.empty{padding:14px;text-align:center;color:var(--muted);background:#f8faf8;border-radius:10px}
+@media(max-width:650px){.wrap{padding:10px}.hero{display:block}.hero h1{font-size:21px}.grid,.stats{grid-template-columns:1fr}.colors{grid-template-columns:1fr}.branch-head{display:block}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hero"><div><span class="tag">MAAREF DIGITAL MENU</span><h1>مركز إدارة المنيو الإلكتروني</h1><p>هوية المطعم، رابطك العام، الفروع، وإدارة الأصناف والطلبات.</p></div><div><button id="logout" class="btn secondary hidden" type="button">تسجيل الخروج</button></div></header>
+<section id="loginPanel" class="panel login">
+<h2>دخول مالك الشركة</h2><p class="muted">سجّل الدخول بحساب مالك أو مدير شركة لديه صلاحية الوصول.</p>
+<form id="loginForm"><label class="field">البريد الإلكتروني<input id="email" type="email" required autocomplete="username"></label><label class="field" style="margin-top:10px">كلمة المرور<input id="password" type="password" required autocomplete="current-password"></label><button id="loginButton" class="btn" style="width:100%;margin-top:10px">دخول</button></form><div id="loginStatus" class="status hidden"></div>
+</section>
+<section id="appPanel" class="hidden">
+<section class="panel"><div class="grid"><label class="field">اختر الشركة<select id="tenantSelect"></select></label><div><b id="companyTitle">الشركة</b><div id="companyMeta" class="muted"></div></div></div><div id="appStatus" class="status hidden"></div><div id="stats" class="stats" style="margin-top:13px"></div></section>
+<section class="panel">
+<h2>1. هوية المطعم ورابط المنيو</h2>
+<p class="muted">احفظ بيانات العلامة التجارية أولًا. تغيير الهوية يعيد المنيو إلى حالة غير منشور، حتى تعيد مراجعته ونشره يدويًا.</p>
+<div class="grid">
+<label class="field">اسم العلامة التجارية<input id="brandName" maxlength="120" placeholder="اسم المطعم أو المجموعة"></label>
+<label class="field">رابط شعار HTTPS<input id="logoUrl" type="url" placeholder="https://..."></label>
+<label class="field">رابط مخصص للمنيو (بالإنجليزية)<input id="slug" maxlength="60" placeholder="my-restaurant"></label>
+<label class="field">نطاق خاص (اختياري)<input id="domain" placeholder="menu.example.com"></label>
+</div>
+<div class="colors" style="margin-top:12px"><label class="field">اللون الأساسي<input id="primaryColor" type="color" value="#176b4a"></label><label class="field">اللون المساعد<input id="accentColor" type="color" value="#d5a94e"></label></div>
+<div class="actions"><button id="saveBrand" class="btn" type="button">حفظ الهوية والرابط</button><button id="copyLink" class="btn secondary" type="button" disabled>نسخ رابط المنيو</button></div>
+<div id="publicLink" class="muted" style="margin-top:8px"></div>
+<div id="brandStatus" class="status hidden"></div>
+<div class="notice">النطاق الخاص لا يعمل بمجرد إدخاله؛ يحتاج تحقق DNS واعتمادًا منفصلًا. الرابط المجاني على معارف هو الخيار الأول.</div>
+</section>
+<section class="panel">
+<h2>2. نشر المنيو</h2>
+<div class="grid"><div><b id="publicationState">غير منشور</b><p id="publicationHelp" class="muted">لن يظهر المنيو للزوار قبل اجتياز شروط الترخيص ووجود فرع مدرج به صنف متاح.</p></div><div><button id="publishButton" class="btn" type="button" disabled>نشر المنيو</button><button id="unpublishButton" class="btn danger" type="button" disabled>إيقاف النشر</button></div></div>
+<div id="publicationStatus" class="status hidden"></div>
+</section>
+<section class="panel">
+<h2>3. الفروع وإدارة الأصناف</h2>
+<div class="grid"><div><b id="branchCount">الفروع: —</b><div id="branchQuota" class="muted"></div></div><div class="muted">كل فرع له قائمة وأسعار ومواعيد ونقطة استلام مستقلة. عند إنشاء فرع جديد تُنسخ إليه قائمة العلامة الحالية، ثم يمكن تعديلها بشكل مستقل.</div></div>
+<div id="branchList"></div>
+<div id="branchFormWrap" class="hidden" style="margin-top:15px">
+<h3 style="font-size:15px">إضافة فرع</h3><form id="branchForm" class="grid">
+<label class="field">اسم الفرع<input id="branchName" required minlength="2" maxlength="180"></label>
+<label class="field">المدينة<input id="branchCity" maxlength="100" placeholder="مثال: القاهرة"></label>
+<label class="field">رقم الهاتف<input id="branchPhone" maxlength="40"></label>
+<div style="align-self:end"><button id="createBranch" class="btn" type="submit">إنشاء الفرع</button></div>
+</form></div>
+<div id="branchStatus" class="status hidden"></div>
+</section>
+<section class="panel">
+<h2>4. شروط الإتاحة وحالة المنتج</h2><div id="licenseList" class="grid"></div>
+<p class="muted">هذه الصفحة لا تغيّر التراخيص أو الصلاحيات. إذا كانت الميزة غير ممنوحة، يلزم تفعيلها من إدارة معارف أولًا.</p>
+</section>
+<section class="panel">
+<h2>ملاحظات الإطلاق</h2>
+<ul class="muted"><li>إدارة الأصناف ومواعيد العمل ونقطة الاستلام تتم حاليًا من لوحة المطعم الحالية لكل فرع.</li><li>رابط المنيو العام يعمل بعد النشر واجتياز شروط قاعدة البيانات.</li><li>توليد QR قابل للطباعة، والدفع الإلكتروني، وإتمام الطلب الآمن من الخادم ما زالت خطوات منفصلة قبل إعلان المنتج جاهزًا للبيع.</li></ul>
+</section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
+const SUPABASE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let companies=[],current=null,dashboard=null,branchData=null;
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function status(id,value,error){const e=$(id);e.textContent=value;e.classList.remove('hidden','error');if(error)e.classList.add('error');}
+function hideStatus(id){$(id).classList.add('hidden');}
+function showApp(on){$('loginPanel').classList.toggle('hidden',on);$('appPanel').classList.toggle('hidden',!on);$('logout').classList.toggle('hidden',!on);}
+function publicUrl(){const slug=$('slug').value.trim().toLowerCase();return slug?location.origin+location.pathname.replace(/[^/]*$/,'')+'storefront.html?slug='+encodeURIComponent(slug):'';}
+function renderBrand(){const b=dashboard?.branding||{};$('brandName').value=b.brand_name||dashboard?.legal_name||'';$('logoUrl').value=b.logo_url||'';$('slug').value=b.public_slug||'';$('domain').value=b.custom_domain||'';$('primaryColor').value=b.primary_color||'#176b4a';$('accentColor').value=b.accent_color||'#d5a94e';renderPublicLink();}
+function renderPublicLink(){const url=publicUrl(),published=!!dashboard?.branding?.public_enabled;$('copyLink').disabled=!url;$('publicLink').innerHTML=url?'<a class="link" href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a> · '+(published?'منشور':'غير منشور'):'احفظ رابطًا عامًا أولًا.';}
+function renderLicenses(){const rows=dashboard?.licenses||[];$('licenseList').innerHTML=rows.map(x=>'<article class="stat"><b>'+esc(x.product_name)+'</b><span>'+esc(x.plan_name||'—')+'</span><div class="muted">الحالة: '+esc(x.status)+' · المنتج: '+esc(x.product_status)+'</div><div class="muted">حد المطاعم: '+esc(x.entitlements?.['restaurants.max']??'غير محدد')+' · حد الفروع: '+esc(x.entitlements?.['branches.max']??'غير محدد')+'</div></article>').join('')||'<div class="empty">لا توجد تراخيص مرتبطة بهذه الشركة.</div>';}
+function renderDashboard(){if(!dashboard)return;$('companyTitle').textContent=dashboard.legal_name||'الشركة';$('companyMeta').textContent=(dashboard.member_role==='owner'?'مالك الشركة':'مدير الشركة')+' · '+(dashboard.status||'');$('stats').innerHTML=[['حالة الشركة',dashboard.status||'—'],['عدد التراخيص',(dashboard.licenses||[]).length],['حالة النشر',dashboard.branding?.public_enabled?'منشور':'غير منشور']].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');renderBrand();renderLicenses();$('saveBrand').disabled=!dashboard.can_manage_profile||dashboard.member_role!=='owner';$('publishButton').disabled=!dashboard.can_manage_profile||dashboard.member_role!=='owner';$('unpublishButton').disabled=dashboard.member_role!=='owner';$('publicationState').textContent=dashboard.branding?.public_enabled?'المنيو منشور':'المنيو غير منشور';$('publicationHelp').textContent=dashboard.branding?.public_enabled?'الرابط العام متاح للزوار.':'قبل النشر: احفظ رابطًا عامًا، وتأكد من وجود ترخيص صالح وفرع مدرج به صنف متاح.';renderPublicLink();}
+async function loadBranches(){branchData=null;$('branchList').innerHTML='<div class="empty">جارٍ تحميل الفروع...</div>';$('branchFormWrap').classList.add('hidden');const brandId=dashboard?.mapped_organization_id;if(!brandId){$('branchList').innerHTML='<div class="notice">الشركة غير مرتبطة حاليًا بوحدة مطعم أساسية. يلزم ربط وحدة المطعم من إدارة معارف قبل إنشاء الفروع.</div>';return;}const {data,error}=await db.rpc('commercial_tenant_branch_dashboard',{p_tenant_id:current.tenant_id,p_brand_organization_id:brandId});if(error){$('branchList').innerHTML='<div class="notice">تعذر عرض الفروع: '+esc(error.message)+'<br>تأكد من تفعيل صلاحيات إدارة المطاعم والفروع.</div>';return;}branchData=data||{};$('branchCount').textContent='الفروع النشطة: '+Number(branchData.branch_count||0);$('branchQuota').textContent='الحد المسموح: '+Number(branchData.branch_limit||0);$('branchList').innerHTML=(branchData.branches||[]).map(b=>'<article class="branch"><div class="branch-head"><div><b>'+esc(b.name)+'</b><div class="muted">'+esc(b.city||'مدينة غير محددة')+' · '+esc(b.phone||'بدون هاتف')+'</div></div><span class="pill">'+esc(b.status)+'</span></div><div class="muted">الأصناف: '+Number(b.menu_item_count||0)+' · مواعيد العمل: '+Number(b.weekly_hours_count||0)+' · نقطة الاستلام: '+(b.has_pickup_location?'محددة':'لم تُحدد')+'</div><div class="actions"><a class="btn secondary" href="./restaurant.html?organization_id='+encodeURIComponent(b.branch_organization_id)+'">إدارة المنيو والطلبات والدوام</a><a class="btn secondary" href="./storefront.html?slug='+encodeURIComponent(dashboard.branding?.public_slug||'')+'">معاينة المتجر</a></div></article>').join('')||'<div class="empty">لا توجد فروع مسجلة بعد.</div>';$('branchFormWrap').classList.toggle('hidden',!branchData.can_create_branch);}
+async function loadCompany(){const id=$('tenantSelect').value;current=companies.find(x=>x.tenant_id===id);if(!current)return;hideStatus('appStatus');const {data,error}=await db.rpc('commercial_tenant_dashboard',{p_tenant_id:id});if(error){dashboard=null;status('appStatus','تعذر فتح لوحة الشركة: '+error.message,true);return;}dashboard=data||{};renderDashboard();await loadBranches();}
+async function loadCompanies(){const {data,error}=await db.rpc('commercial_tenant_my_companies');if(error)throw error;companies=(data||[]).filter(x=>['owner','admin'].includes(x.member_role)&&x.tenant_status==='active');$('tenantSelect').innerHTML=companies.map(x=>'<option value="'+esc(x.tenant_id)+'">'+esc(x.display_name)+' — '+esc(x.tenant_status)+'</option>').join('')||'<option value="">لا توجد شركات نشطة بصلاحية إدارة</option>';if(!companies.length){status('appStatus','لا توجد شركة نشطة مرتبطة بحسابك بدور مالك أو مدير.',true);return;}await loadCompany();showApp(true);}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await loadCompanies();}catch(e){status('loginStatus',e.message||String(e),true);}finally{$('loginButton').disabled=false;}});
+$('tenantSelect').addEventListener('change',()=>loadCompany().catch(e=>status('appStatus',e.message||String(e),true)));
+$('logout').addEventListener('click',async()=>{await db.auth.signOut();companies=[];current=null;dashboard=null;showApp(false);});
+$('saveBrand').addEventListener('click',async()=>{if(!current||!dashboard?.can_manage_profile||dashboard.member_role!=='owner')return;const b=$('saveBrand');b.disabled=true;hideStatus('brandStatus');try{const {data,error}=await db.rpc('commercial_tenant_update_branding',{p_tenant_id:current.tenant_id,p_brand_name:$('brandName').value.trim(),p_logo_url:$('logoUrl').value.trim()||null,p_primary_color:$('primaryColor').value,p_accent_color:$('accentColor').value,p_public_slug:$('slug').value.trim().toLowerCase()||null,p_custom_domain:$('domain').value.trim().toLowerCase()||null});if(error)throw error;dashboard.branding=data||dashboard.branding;status('brandStatus','تم حفظ الهوية والرابط. يلزم إعادة النشر يدويًا بعد مراجعة المتجر.');renderDashboard();}catch(e){status('brandStatus',e.message||String(e),true);}finally{b.disabled=false;}});
+$('slug').addEventListener('input',renderPublicLink);
+$('copyLink').addEventListener('click',async()=>{const url=publicUrl();if(!url)return;try{await navigator.clipboard.writeText(url);status('brandStatus','تم نسخ رابط المنيو.');}catch(e){status('brandStatus','انسخ الرابط الظاهر أسفل بيانات الهوية يدويًا.');}});
+$('publishButton').addEventListener('click',async()=>{if(!current)return;if(!confirm('تأكيد نشر المنيو للعامة؟ تأكد من مراجعة الأصناف والأسعار والفرع قبل النشر.'))return;const b=$('publishButton');b.disabled=true;try{const {data,error}=await db.rpc('commercial_tenant_set_publication',{p_tenant_id:current.tenant_id,p_enabled:true});if(error)throw error;dashboard.branding=Object.assign({},dashboard.branding,data);status('publicationStatus','تم تفعيل النشر.');renderDashboard();}catch(e){status('publicationStatus',e.message||String(e),true);}finally{b.disabled=false;}});
+$('unpublishButton').addEventListener('click',async()=>{if(!current||!confirm('إيقاف ظهور المنيو للزوار؟'))return;const b=$('unpublishButton');b.disabled=true;try{const {data,error}=await db.rpc('commercial_tenant_set_publication',{p_tenant_id:current.tenant_id,p_enabled:false});if(error)throw error;dashboard.branding=Object.assign({},dashboard.branding,data);status('publicationStatus','تم إيقاف النشر.');renderDashboard();}catch(e){status('publicationStatus',e.message||String(e),true);}finally{b.disabled=false;}});
+$('branchForm').addEventListener('submit',async e=>{e.preventDefault();if(!current||!dashboard?.mapped_organization_id)return;const b=$('createBranch');b.disabled=true;try{const {data,error}=await db.rpc('commercial_tenant_create_branch',{p_tenant_id:current.tenant_id,p_brand_organization_id:dashboard.mapped_organization_id,p_name:$('branchName').value.trim(),p_city:$('branchCity').value.trim(),p_phone:$('branchPhone').value.trim()});if(error)throw error;$('branchForm').reset();status('branchStatus','تم إنشاء الفرع. افتح لوحة الفرع لإضافة أو مراجعة الأصناف وتحديد مواعيد العمل وموقع الاستلام.');await loadBranches();}catch(e){status('branchStatus',e.message||String(e),true);}finally{b.disabled=false;}});
+(async()=>{try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session)await loadCompanies();}catch(e){status('loginStatus',e.message||String(e),true);}})();
+})();
+</script>
+</body></html>
