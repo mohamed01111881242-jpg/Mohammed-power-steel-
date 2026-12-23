@@ -109,3 +109,41 @@ This distinction matters: the current blocker is a missing authoritative source 
 No evidence in this pass establishes that the inventory is stale. Therefore the gate remains unchanged. The next provenance check should trace the introduction of the monitoring and handoff-proof dependencies separately, and identify the historical source/owner for each of the ten platform/free-courier tables. A reviewed source-history mapping is required before any inventory correction or replay attempt.
 
 No production connection, SQL execution, schema mutation, migration replay, or main-branch change occurred in this pass.
+
+## Fourth-pass dependency tracing
+
+A broader filename inventory and targeted source inspection found additional evidence about when the missing relations became dependencies:
+
+### Platform/free-courier tables
+
+- `20261204061504_admin_courier_management_controls.sql` already queries `platform_courier_profiles` and `platform_delivery_assignments`; it does not create either table.
+- `20261204114500_admin_courier_control_center_tracking.sql` creates `admin_courier_location_history`, while its RPC reads `platform_courier_profiles` and `platform_delivery_assignments`. It is not their bootstrap source.
+- `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql` creates four separate onboarding/attendance tables, but its functions insert into and join `platform_courier_profiles`; it does not create that platform table.
+- `20261206002125_admin_courier_automatic_performance_scoring.sql` and `20261206002207_admin_courier_live_operations_map.sql` are function-only consumers of platform courier tables.
+- `20261206003428_courier_multi_zone_group_management.sql` creates zone/group tables and checks membership against `platform_courier_profiles`; it does not create the profile table.
+- `20261206020000_courier_sos_alerts.sql`, `20261206023000_courier_delivery_ratings.sql`, and `20261206033000_courier_per_order_earnings.sql` create their own feature tables or functions but consume the platform courier relations.
+
+This establishes that the platform-prefixed relations were already assumed by multiple early-December migrations. It does not identify their original CREATE TABLE migration. The reviewed migrations show a dependency chain, not a valid bootstrap substitute.
+
+### Handoff proof
+
+- `20261206010000_courier_private_handoff_proofs.sql` defines the private submission/access functions and inserts into `public.delivery_handoff_proofs`; it does not create the table.
+- `20261213151500_enforce_customer_geofence_on_handoff_proof.sql` adds a trigger to the same table; it does not create it.
+- `20261213152100_require_accurate_gps_at_delivery_proof.sql` alters the same table to add/require GPS accuracy; it is an ALTER migration, not the original CREATE TABLE source.
+- `20261213151200_protect_submitted_courier_handoff_proof_files.sql` protects stored proof files but is not the relation's CREATE TABLE source.
+
+### Monitoring relation
+
+The live function/trigger snapshot shows the monitoring function writing/updating `public.courier_monitoring_events` during courier availability and geofence monitoring. The snapshot does not include a CREATE TABLE definition for this relation. The reviewed migration filename inventory did not reveal a clearly named monitoring-table bootstrap, and no canonical source was established.
+
+### Revised evidence classification
+
+| Relation group | Evidence found | Source status |
+|---|---|---|
+| Ten platform/free-courier relations | Multiple migrations depend on them; 10-table live catalog snapshot contains their definitions | Original CREATE TABLE migration not recovered |
+| `delivery_handoff_proofs` | Submission functions, geofence trigger, later ALTER and storage policies | Original CREATE TABLE migration not recovered |
+| `courier_monitoring_events` | Function/trigger snapshot references writes and updates | Original CREATE TABLE migration not recovered |
+
+The earliest reviewed consumers are already present by 2026-12-04 for core platform courier tables, and by 2026-12-06 for handoff-proof functions. This narrows the historical window but does not authorize reconstructing the missing definitions from live snapshots or later ALTER/function code.
+
+No production database access, SQL execution, migration replay, DDL/DML, or main-branch change occurred.
