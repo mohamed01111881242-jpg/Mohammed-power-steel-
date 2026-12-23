@@ -122,3 +122,9 @@ if (entitlementRows.length < 6 || entitlementRows.some(row => !/value="deferred"
   process.exit(1);
 }
 console.log('Product lifecycle safeguards passed: preview feature defaults deferred; license approval preserves selected status; entitlement defaults deferred.');
+
+if (!tenantControlHtml.includes("billingCycle,status:'draft',invoiceState:'not_issued'")) {
+  console.error('A locally created tenant must not appear financially active or invoiced before license approval.');
+  process.exit(1);
+}
+console.log('Pre-approval finance preview remains draft and does not imply an issued invoice.');
