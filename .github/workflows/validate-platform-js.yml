@@ -80,3 +80,8 @@ jobs:
 
       - name: Check shared market and bus auth contract
         run: node scripts/check-shared-auth-session-contract.mjs
+
+      - name: Verify published-menu cart and food-order release gates
+        run: |
+          node supabase/tests/food-order-checkout-cart-validation.test.mjs
+          node supabase/tests/food-order-checkout-release-gate.test.mjs
