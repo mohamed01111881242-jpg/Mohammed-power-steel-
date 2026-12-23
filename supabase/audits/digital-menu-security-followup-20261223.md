@@ -27,7 +27,7 @@ Read-only inspection of Supabase project `llkxjglbxxsrhagjfhqx` (PostgreSQL 17.1
 7. Enable leaked-password protection through the Supabase Auth settings after owner approval.
 
 ## Digital-menu public access test status
-The disposable PostgreSQL contract test uses synthetic fixtures and is not a replay of the production schema. Earlier runs confirmed PostgreSQL startup, fixture creation, role setup, and policy execution, but failed the assertion because the synthetic policy allowed an unexpected `suspended` menu row. A diagnostic run is being used to distinguish fixture/function behavior from RLS enforcement. No pass is claimed. Do not promote this synthetic helper as production-equivalent until its logic is reconciled with the live RPC and the exact production table/policy definitions.
+The disposable PostgreSQL contract test passed in workflow run [51310765385](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51310765385). It covers 10 synthetic restaurant/menu scenarios under PostgreSQL 17 with an actual `anon` role and RLS enabled. The earlier unexpected `suspended` item was a missing fixture relationship row, not a predicate defect; the fixture was corrected and the run passed. This remains a synthetic contract test, not a full production-schema replay or a live anonymous REST integration test. See `supabase/audits/digital-menu-public-access-contract-run-20261223.md` for boundaries and next gate.
 
 ## Release boundary
 No production DDL/DML, no production grants/policy changes, no migration replay against production, and no merge to `main`.
