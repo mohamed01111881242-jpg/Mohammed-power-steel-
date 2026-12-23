@@ -90,3 +90,15 @@ Before integration, the replacement server function must:
 ## Next safe implementation gate
 
 Recover the exact original table migrations and dependent trigger/function history, or obtain a complete owner-provided schema export. Then replay that exact history in a disposable local PostgreSQL/Supabase environment, implement the replacement atomic function against that verified schema, test idempotency and tenant authorization, and only then update the checkout and tighten direct INSERT access.
+
+## Additional verification in the next delivery batch
+
+A fresh read-only catalog inspection reconfirmed the production columns and constraints for `restaurant_order_items` and `restaurant_order_operations`. The release branch migration tree (232 SQL migrations) was also inspected; it contains menu foundation, add-on, price-option, handoff and atomic-checkout migrations, but no original `CREATE TABLE` migration for either order table. The atomic checkout migration therefore still depends on schema objects whose authoritative creation history is absent from the repository. The catalog metadata is useful for a compatibility fixture, but it is not a substitute for the original source migration and does not justify inventing one.
+
+The existing browser preflight `verifyCartAgainstPublishedMenu()` was also reviewed. It reloads the published storefront and checks item identity, current variant price, add-on membership/prices, quantity, duplicate add-ons, extras subtotal and line total before submission. This is a useful stale-cart and accidental-tampering guard, but it runs in the customer's browser and can be bypassed by a modified client. It does **not** close the database authorization gap or make client-supplied prices authoritative.
+
+A Node runtime regression suite was added at `supabase/tests/food-order-checkout-cart-validation.test.mjs`. It exercises valid cart acceptance and rejection of stale unit price, changed line total, unknown menu item, out-of-range quantity, unknown add-on, duplicate add-on and altered extras subtotal. The static workflow now runs this suite. These tests verify browser preflight behavior only; they are not a substitute for server-side RPC tests.
+
+### Current safe decision
+
+Do not transplant the historical atomic migration as-is. Its submission key is not bound to a normalized payload hash, and its authorization does not verify the active Maaref tenant/branch/publication/license/entitlement. The required replacement still needs a verified source schema contract and a disposable PostgreSQL fixture that faithfully represents the live catalog. No production DDL/DML has been run.
