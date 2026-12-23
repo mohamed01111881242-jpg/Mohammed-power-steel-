@@ -96,3 +96,41 @@ This is a design contract, not an applied migration:
 - No production DDL/DML, no migration execution, no main merge.
 - No paid service or paid resource creation.
 - Do not declare the menu commercially ready until the release blockers and real-device/customer-flow tests pass.
+
+
+## Add-on lifecycle contract — implementation-ready design, not yet applied
+
+Keep request workflow separate from entitlement enforcement. A request being approved must not by itself unlock a feature.
+
+### Request states
+- submitted: tenant owner sent a request.
+- in_review: Maaref owner/support reviewer is evaluating it.
+- approved: commercial decision recorded, but entitlement is not yet active.
+- rejected: decision recorded with reason; tenant may submit a new request later.
+- withdrawn: tenant owner withdrew before a final decision.
+- cancellation_requested: tenant owner asked to stop an existing entitlement; service remains available until the approved end/grace date.
+
+### Entitlement states
+- scheduled, trialing, active, grace, suspended, expired, revoked.
+- A server-side capability check must verify tenant active state, entitlement state/window, product lifecycle, feature key and quota before every protected operation.
+- Approval may create a scheduled/trialing/active entitlement only through a separate owner-authorized transaction that records the approved terms and effective dates.
+- Trial, complimentary, paid, waived and reseller-collected terms are explicit owner decisions; never infer them from a button or default price.
+- Expiry or cancellation blocks new feature operations after the effective grace period but never deletes menu, loyalty, report or other tenant data.
+
+### Proposed RPC boundary
+- commercial_tenant_request_addon: active tenant owner submits a catalog item; validates add-on availability and prevents duplicate open requests.
+- commercial_tenant_addon_dashboard: returns only the caller's tenant requests and entitlements.
+- commercial_owner_review_addon_request: platform owner moves a request to in_review/approved/rejected and records reason, reviewer and decision timestamp.
+- commercial_owner_activate_addon_entitlement: platform owner issues the entitlement with approved price/period/limits/terms snapshot; must be idempotent.
+- commercial_tenant_request_addon_cancellation: active tenant owner requests cancellation; does not immediately revoke access.
+- commercial_owner_finalize_addon_cancellation: owner confirms the effective end date and final state.
+
+All owner RPCs require private.is_platform_admin(), SECURITY DEFINER with empty search_path, explicit grants to authenticated only, and audit events. Tenant RPCs require active owner membership, active tenant, tenant-scoped data access and server-side anti-duplicate/idempotency checks. No client can write entitlement rows directly.
+
+### Minimum audit fields
+Actor, tenant, add-on code, request ID, prior/new state, reason, price/currency, billing period, trial/complimentary decision, limits/configuration, effective start/end/grace dates, source plan/license, reviewer and timestamp. Store a versioned immutable terms snapshot on the issued entitlement.
+
+### Required isolated tests
+Cross-tenant request denial; non-owner tenant member denial; unavailable add-on denial; duplicate open request idempotency; reviewer-only decision; rejected request cannot activate; approved request without entitlement remains locked; active entitlement unlocks only its exact capability; expired/suspended/revoked entitlement blocks protected writes; grace boundary behavior; quota boundary and concurrent use; cancellation preserves access until its effective date; data remains after expiry; reseller contract/grant expiry blocks activation.
+
+Do not build tenant-facing or owner write controls until these tests pass on a disposable database. This contract does not claim the add-on backend exists.
