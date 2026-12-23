@@ -2,14 +2,14 @@
 
 Date: 2026-12-23
 Branch: `feature/maaref-commercial-platform`
-Test commit: `6f2be4c53cc44129a97beb977920810a80bf9451`
-Workflow run: [Disposable PostgreSQL RLS contract test](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51311297312)
+Test commit: `ff87ada87afcb59a62d322799dd2a2bf70c580a8`
+Workflow run: [Disposable PostgreSQL RLS contract suite](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51312456846)
 
 ## Result
 
-**PASS** — the disposable PostgreSQL 17 job completed successfully. All workflow steps, including the SQL contract, cleanup and job completion, succeeded.
+**PASS** — the disposable PostgreSQL 17 job completed successfully. All four SQL checks succeeded, followed by cleanup and job completion: the core RLS contract, proposed-policy integration, commercial visibility migration smoke test, and admin notification anonymous-ACL smoke test.
 
-The workflow ran two disposable PostgreSQL scripts successfully: the original contract test and a second test that applies the proposed SQL against synthetic tables using the actual `public` and `commercial` schema/table names. Together they check 10 synthetic restaurant/menu scenarios, including:
+The two menu integration fixtures now cover 11 synthetic restaurant/menu scenarios, including:
 - listed standalone restaurant allowed;
 - valid published/licensed commercial restaurant allowed even when stored as `account_type='company'` and `is_listed=false`;
 - unlisted standalone restaurant denied;
@@ -19,7 +19,8 @@ The workflow ran two disposable PostgreSQL scripts successfully: the original co
 - inactive tenant link denied;
 - inactive branch denied;
 - unavailable menu item denied;
-- a restaurant with multiple tenant relationships remains visible when one complete active/published/licensed relationship is valid.
+- a restaurant with multiple tenant relationships remains visible when one complete active/published/licensed relationship is valid;
+- an active commercial branch is publicly readable only when its tenant is active, published and licensed.
 
 ## Root cause of earlier red runs
 
@@ -27,7 +28,7 @@ The unexpected `suspended` item was caused by a missing synthetic `tenant_organi
 
 ## What this proves — and does not prove
 
-This proves that the **synthetic contract predicate** behaves as intended under PostgreSQL 17 with a real `anon` role and RLS enabled.
+This proves that the **synthetic contract predicate**, proposed-policy integration, commercial visibility migration source patch, and notification ACL proposal behave as expected under PostgreSQL 17 with a real `anon` role and RLS enabled.
 
 It does not prove:
 - the live Supabase table policy has been changed;
