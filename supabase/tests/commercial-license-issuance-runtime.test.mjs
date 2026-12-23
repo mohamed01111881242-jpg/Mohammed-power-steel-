@@ -101,7 +101,7 @@ try {
 
     insert into commercial.reseller_product_grants(id,reseller_id,product_id,max_business_tenants,granted_by,valid_from,valid_until,revoked_at)
     values ('${grantId}'::uuid,'${resellerId}'::uuid,'${productId}'::uuid,5,'${owner.id}'::uuid,
-      now()-interval '1 day',now()+interval '1 year',now());
+      now()-interval '1 day',now()+interval '1 year',now(),'${owner.id}'::uuid);
   `);
 
   const pendingActive = await issueLicense(owner, {
@@ -163,7 +163,7 @@ try {
   assert.equal(psql(`select count(*) from commercial.tenant_licenses where tenant_id='${resellerTenantId}'::uuid;`), "0");
   console.log("PASS revoked reseller product grant blocks license issuance.");
 
-  psql(`update commercial.reseller_product_grants set revoked_at=null where id='${grantId}'::uuid;`);
+  psql(`update commercial.reseller_product_grants set revoked_at=null, revoked_by=null where id='${grantId}'::uuid;`);
   const granted = await issueLicense(owner, {
     p_tenant_id: resellerTenantId,
     p_product_id: productId,
