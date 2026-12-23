@@ -16,6 +16,11 @@
 
 5. **The current migration tests are structural, not behavioral.** `supabase/tests/commercial-public-tenant-storefront-checks.sql` inspects function-definition text and grants. It does not demonstrate tenant-isolated reads/writes, actual publication, public menu retrieval, company-unit menu CRUD, branch menu CRUD, or customer checkout completion against PostgreSQL.
 
+
+6. **Branch storefront visibility does not re-check the parent brand link.** The public storefront unions active `tenant_branches` rows into its visible restaurant set using only `tenant_id` and `branch_status='active'`. Unlike the operating-unit path, it does not also require the parent `brand_organization_id` to remain linked to the tenant with `unit_type='restaurant'` and `status='active'`. If a brand operating-unit link is suspended while its branch records remain active, those branches may still be included in the public storefront. The storefront query should join the parent brand link and fail closed unless that link remains active.
+
+7. **No isolated Supabase development branch is currently available.** The connected project listing showed the Maaref project, but its development-branch list is empty. Creating a Supabase development branch may incur usage charges and is not authorized by the current instruction set, so no branch was created. The existing GitHub isolated-replay workflow remains blocked by historical migration gaps, duplicate migration versions, and missing bootstrap sources; it is not a usable PostgreSQL test environment yet.
+
 ## Required safe implementation order
 
 - [ ] Recover authoritative schema and migration ledger in an isolated environment.
