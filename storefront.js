@@ -4,7 +4,7 @@ const db=window.supabase?.createClient?.(URL,KEY),$=id=>document.getElementById(
 const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=String(text);return e;};
 let storefront=null,cart=[],cartRestaurant=null;
 try{const saved=JSON.parse(sessionStorage.getItem('maaref_restaurant_checkout_cart')||'null');if(saved&&Array.isArray(saved.items)){cart=saved.items;cartRestaurant={id:saved.restaurantId,name:saved.restaurantName||'',city:saved.restaurantCity||''};}}catch(_){}
-function persistCart(){try{if(cart.length&&cartRestaurant)sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:cartRestaurant.id,restaurantName:cartRestaurant.name,restaurantCity:cartRestaurant.city,items:cart}));else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){$('cartHint').textContent='تعذر حفظ السلة على هذا الجهاز.';}}
+function persistCart(){try{if(cart.length&&cartRestaurant)sessionStorage.setItem('maaref_restaurant_checkout_cart',JSON.stringify({restaurantId:cartRestaurant.id,restaurantName:cartRestaurant.name,restaurantCity:cartRestaurant.city,publicSlug:storefront?.public_slug||null,publicHost:location.hostname.toLowerCase(),items:cart}));else sessionStorage.removeItem('maaref_restaurant_checkout_cart');}catch(_){$('cartHint').textContent='تعذر حفظ السلة على هذا الجهاز.';}}
 function renderCart(){
  persistCart();
  const count=cart.reduce((n,x)=>n+Number(x.quantity||0),0),total=cart.reduce((n,x)=>n+Number(x.lineTotal||0),0);
