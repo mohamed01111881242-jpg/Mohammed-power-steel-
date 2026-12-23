@@ -20,7 +20,7 @@ create index if not exists restaurant_menu_categories_org_order_idx
 alter table public.restaurant_menu_categories enable row level security;
 
 -- Explicit Data API privileges; RLS remains the row-level authorization boundary.
-revoke all on public.restaurant_menu_categories from anon;
+revoke all privileges on table public.restaurant_menu_categories from public, anon;
 grant select, insert, update, delete on public.restaurant_menu_categories to authenticated;
 
 drop policy if exists restaurant_menu_categories_manager_all
