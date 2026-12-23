@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 const requiredFiles = [
@@ -157,4 +158,21 @@ if (!ownerCommandCenter.includes('function renderLiveProductCatalog(products)') 
   process.exit(1);
 }
 console.log('Live commercial catalog passed: production product/plan rendering and entitlement inspection are read-only; no write RPCs are wired.');
+const ownerModuleScripts = [...ownerCommandCenter.matchAll(/<script\\s+type=["']module["'][^>]*>([\\s\\S]*?)<\\/script>/gi)];
+if (!ownerModuleScripts.length) {
+  console.error('Owner command center module script was not found for syntax validation.');
+  process.exit(1);
+}
+for (let index = 0; index < ownerModuleScripts.length; index++) {
+  const checked = spawnSync(process.execPath, ['--check', '--input-type=module'], {
+    input: ownerModuleScripts[index][1], encoding: 'utf8'
+  });
+  if (checked.status !== 0) {
+    console.error('Owner command center module syntax check failed:');
+    console.error(checked.stderr || checked.stdout || 'Unknown Node syntax error');
+    process.exit(1);
+  }
+}
+console.log('Owner command center module JavaScript syntax passed: ' + ownerModuleScripts.length + ' module script(s).');
+
 
