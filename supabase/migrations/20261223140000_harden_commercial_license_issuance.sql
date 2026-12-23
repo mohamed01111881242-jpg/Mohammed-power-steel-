@@ -96,6 +96,7 @@ begin
       and g.product_id = p_product_id
       and g.valid_from <= now()
       and (g.valid_until is null or g.valid_until > now())
+      and g.revoked_at is null
     order by g.valid_from desc
     limit 1
     for share;
