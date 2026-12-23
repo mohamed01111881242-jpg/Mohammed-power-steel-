@@ -32,6 +32,7 @@ declare
   v_plan_terms jsonb;
   v_product_code text;
   v_product_lifecycle text;
+  v_reseller_grant_id uuid;
   v_contract_snapshot jsonb;
 begin
   if not private.is_platform_admin() then
@@ -89,13 +90,16 @@ begin
     if not found then
       raise exception 'tenant reseller is not active within its contract window' using errcode = '22023';
     end if;
-    if not exists (
-      select 1 from commercial.reseller_product_grants g
-      where g.reseller_id = v_tenant_reseller_id
-        and g.product_id = p_product_id
-        and g.valid_from <= now()
-        and (g.valid_until is null or g.valid_until > now())
-    ) then
+    select g.id into v_reseller_grant_id
+    from commercial.reseller_product_grants g
+    where g.reseller_id = v_tenant_reseller_id
+      and g.product_id = p_product_id
+      and g.valid_from <= now()
+      and (g.valid_until is null or g.valid_until > now())
+    order by g.valid_from desc
+    limit 1
+    for share;
+    if not found then
       raise exception 'reseller has no effective grant for this product' using errcode = '42501';
     end if;
   else
@@ -106,6 +110,7 @@ begin
     'contract_snapshot_version', 1,
     'source_type', v_source_type,
     'collection_mode_snapshot', v_collection_mode,
+    'reseller_id', v_tenant_reseller_id,
     'tenant_status_at_issue', v_tenant_status,
     'product_id', p_product_id,
     'product_code', v_product_code,
@@ -148,6 +153,7 @@ begin
       'tenant_id', p_tenant_id,
       'product_id', p_product_id,
       'plan_id', p_plan_id,
+      'reseller_grant_id', v_reseller_grant_id,
       'status', p_status,
       'currency', v_currency,
       'purchased_price', p_purchased_price,
