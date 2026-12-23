@@ -85,3 +85,16 @@ Static regression checks now assert that the catalog view is connected to the li
 ## Remaining gate before write controls
 
 Do not add plan creation controls until Maaref owner confirms the actual package structure, price, billing period, trial/complimentary policy and exact limits. Keep price and limits owner-configurable; do not invent or hard-code commercial values. After approval, implement authenticated owner-only mutations with explicit confirmation and audit visibility, then verify the functions in an isolated database before any production use.
+
+
+## Production migration provenance and hardening update
+
+Read-only inspection of supabase_migrations.schema_migrations found 415 applied production migration versions, earliest 20261127172531 and latest 20261219195128. No versions in the branch commercial foundation/tenant/branch range 20261217180000–20261217410000 and no 20261223 migrations are recorded as applied. The live commercial schema nevertheless exists, so the current live commercial objects cannot be assumed to have been created by the branch migration chain. Full details: docs/commercial-production-migration-history-audit-20261223.md.
+
+Two branch-only corrective migrations have now been prepared:
+- 20261223130000_reassert_tenant_branch_dual_permissions.sql re-applies the exact canonical branch RPC definitions from 20261217400000, including both tenant.manage_restaurants and tenant.manage_branches.
+- 20261223140000_harden_commercial_license_issuance.sql locks the tenant and plan rows, restricts pending tenants to pending licenses, rejects suspended/closed tenants, snapshots plan terms and commercial price details, and writes a detailed license-issued audit event.
+
+A new structural SQL test checks both permission gates and license-issuance safeguards. A focused disposable Supabase workflow is being validated. Its first attempt stopped safely because the baseline did not yet create the private schema; the revised workflow now applies the exact historical private-helper migration before the commercial slice. Until that workflow passes, these corrective migrations remain proposals and are not production-ready. No production changes were made.
+
+The repository-wide migration replay remains blocked independently by historical source gaps, duplicate migration versions, a non-versioned file and missing original CREATE TABLE sources for 12 courier/delivery relations. Do not bypass the preflight, rename historical versions, or mark migrations applied to force replay.
