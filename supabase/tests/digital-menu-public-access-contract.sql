@@ -117,6 +117,15 @@ AS $fn$
   END;
 $fn$;
 
+CREATE OR REPLACE FUNCTION fixture.debug_tenant_status(p_org_id uuid)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $debug$
+  SELECT coalesce(string_agg(x.tenant_id::text || ':' || t.status, ',' ORDER BY x.tenant_id::text), 'NO LINK')
+  FROM fixture.tenant_organization_links x
+  JOIN fixture.business_tenants t ON t.id=x.tenant_id
+  WHERE x.organization_id=p_org_id;
+$debug$;
+
 DO $roles$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
@@ -137,6 +146,7 @@ USING (
 GRANT USAGE ON SCHEMA fixture TO anon;
 GRANT SELECT ON fixture.restaurant_menu_items TO anon;
 GRANT EXECUTE ON FUNCTION fixture.can_public_read_restaurant(uuid) TO anon;
+GRANT EXECUTE ON FUNCTION fixture.debug_tenant_status(uuid) TO anon;
 
 -- Deterministic synthetic fixtures.
 INSERT INTO fixture.products VALUES
@@ -215,7 +225,7 @@ DECLARE got integer;
 BEGIN
   SELECT count(*) INTO got FROM fixture.restaurant_menu_items;
   IF got <> 3 THEN
-    RAISE EXCEPTION 'Expected exactly 3 public items; got %, visible names: %, suspended-org helper: %', got, (SELECT string_agg(name, ', ' ORDER BY name) FROM fixture.restaurant_menu_items), fixture.can_public_read_restaurant('10000000-0000-0000-0000-000000000006');
+    RAISE EXCEPTION 'Expected exactly 3 public items; got %, visible names: %, suspended-org helper: %, linked tenant: %', got, (SELECT string_agg(name, ', ' ORDER BY name) FROM fixture.restaurant_menu_items), fixture.can_public_read_restaurant('10000000-0000-0000-0000-000000000006'), fixture.debug_tenant_status('10000000-0000-0000-0000-000000000006');
   END IF;
   IF EXISTS (SELECT 1 FROM fixture.restaurant_menu_items WHERE name IN
     ('unlisted','unpublished','expired','suspended','inactive-link','inactive-branch','unavailable')) THEN
