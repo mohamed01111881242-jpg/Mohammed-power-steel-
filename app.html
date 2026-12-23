@@ -108,6 +108,10 @@ footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
  }
  function syncFromFrame(){
   try{
+   frame.contentWindow.removeEventListener('hashchange',syncFromFrame);
+   frame.contentWindow.removeEventListener('popstate',syncFromFrame);
+   frame.contentWindow.addEventListener('hashchange',syncFromFrame);
+   frame.contentWindow.addEventListener('popstate',syncFromFrame);
    const path=frame.contentWindow.location.pathname.toLowerCase();
    const hash=frame.contentWindow.location.hash.toLowerCase();
    let view='home';
