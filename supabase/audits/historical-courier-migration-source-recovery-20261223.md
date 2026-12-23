@@ -85,3 +85,27 @@ Do not rename tables, synthesize migrations, or relax the preflight based on thi
 3. If the preflight inventory itself was generated from a different subsystem, have the schema owner approve a corrected inventory with traceable provenance before changing the gate.
 
 The exact-name search returned no commit matches; this is a bounded GitHub history search, not proof that no external backup or unindexed source exists.
+
+## Third-pass provenance and scope reconciliation
+
+The replay preflight's own source shows that `EXPECTED_COURIER_REPLAY_RELATIONS` is a manually maintained tuple introduced with this comment: "Live-catalog inventory confirms these relations exist in production". It is not read from a migration manifest, migration ledger, or historical baseline. The CREATE TABLE check then searches only `schema.sql`, `subscriptions.sql`, and files under `supabase/migrations/`.
+
+The 2026-12-21 catalog snapshot explicitly declares its scope as **ten platform/free-courier tables**. Its CREATE TABLE inventory is:
+- `platform_courier_profiles`
+- `platform_courier_presence`
+- `platform_courier_response_metrics`
+- `platform_courier_operating_hours`
+- `platform_courier_leave_requests`
+- `platform_courier_wallet_ledger`
+- `platform_courier_payout_requests`
+- `platform_delivery_assignments`
+- `platform_delivery_dispatch_attempts`
+- `platform_delivery_events`
+
+The two additional names in the preflight tuple, `courier_monitoring_events` and `delivery_handoff_proofs`, are not CREATE TABLE entries in that ten-table snapshot. The separate function/trigger snapshot references `courier_monitoring_events` in monitoring function bodies and references `delivery_handoff_proofs` in a delivery-completion check. These references establish dependencies, not their canonical CREATE TABLE source or owning subsystem.
+
+This distinction matters: the current blocker is a missing authoritative source for ten platform/free-courier catalog tables plus two referenced dependency tables, while the preflight inventory itself is an audit-maintained list based on live catalog observations. It must not be treated as proof that all twelve tables belong to one migration or one subsystem.
+
+No evidence in this pass establishes that the inventory is stale. Therefore the gate remains unchanged. The next provenance check should trace the introduction of the monitoring and handoff-proof dependencies separately, and identify the historical source/owner for each of the ten platform/free-courier tables. A reviewed source-history mapping is required before any inventory correction or replay attempt.
+
+No production connection, SQL execution, schema mutation, migration replay, or main-branch change occurred in this pass.
