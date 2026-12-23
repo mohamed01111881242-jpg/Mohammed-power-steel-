@@ -126,7 +126,7 @@ try {
   assert.equal(pending.status, 200, `Pending license issue failed: ${JSON.stringify(pending.payload)}`);
   assert.match(String(pending.payload), /^[0-9a-f-]{36}$/i);
   assert.equal(psql(`select count(*) from commercial.license_entitlements le join commercial.tenant_licenses l on l.id=le.license_id where l.tenant_id='${directPendingTenantId}'::uuid and le.entitlement_key='restaurants.max' and le.entitlement_value='1'::jsonb;`), "1");
-  assert.equal(psql(`select (contract_snapshot->>'plan_list_price')||'|'||(contract_snapshot->>'purchased_price')||'|'||(contract_snapshot->>'plan_currency')||'|'||(contract_snapshot->>'billing_period') from commercial.tenant_licenses where id='${pending.payload}'::uuid;`), "125|100|EGP|monthly");
+  assert.equal(psql(`select (contract_snapshot->>'plan_list_price')||'|'||(contract_snapshot->>'purchased_price')||'|'||(contract_snapshot->>'plan_currency')||'|'||(contract_snapshot->>'billing_period') from commercial.tenant_licenses where id='${pending.payload}'::uuid;`), "125.00|100|EGP|monthly");
   console.log("PASS pending license snapshots plan terms and copies entitlements.");
 
   const active = await issueLicense(owner, {
