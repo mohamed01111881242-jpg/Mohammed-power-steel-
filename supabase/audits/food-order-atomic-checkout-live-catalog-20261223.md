@@ -88,3 +88,35 @@ A future authenticated RPC must:
 Do not implement speculative SQL or apply a migration to production. The safe isolated PostgreSQL/RLS replay remains blocked by incomplete and unreconciled historical migration sources. Continue frontend/menu work independently, and keep the server-side atomic checkout as a release blocker until a disposable replay environment is available.
 
 The menu is not commercially ready while authoritative server-side price calculation, atomic checkout, server idempotency and tenant isolation remain unimplemented and untested.
+
+
+## Development-branch migration-source gap confirmed by complete Git tree
+
+A recursive Git tree inspection of the current development branch (622 tracked entries; not truncated) and the full `supabase/migrations` directory (262 entries) found no migration that creates either of these live relations:
+
+- `public.restaurant_order_items`
+- `public.restaurant_order_operations`
+
+The branch does contain frontend code that inserts/reads `restaurant_order_items`, and the live catalog audit confirms the relation exists in the connected production database. The live delivery lifecycle also reads `restaurant_order_operations`. However, the current repository migration history does not provide the original CREATE TABLE, constraints, indexes, RLS policies, grants, or complete dependent trigger/function source for these relations.
+
+The checked-in `supabase/schema.sql` is a starter schema and does not contain either relation. The unrelated `database/schema.sql` is an older starter schema and is not a source for the live Supabase tables.
+
+This is a concrete replay blocker for an isolated runtime test: do not fabricate either table from frontend inserts or from a partial live catalog description. The next recovery action is to locate the original migrations/SQL export in repository history, other accessible branches, or an owner-provided schema export. Until the exact definitions and dependencies are recovered, the atomic checkout migration and runtime fixture must remain uncreated.
+
+## Confirmed delivery-function source chain and unresolved later delta
+
+The repository source chain for the delivery leg includes:
+- `20261201160000_link_food_orders_to_delivery_requests.sql`: initial trigger implementation created a delivery child at food-order insert.
+- `20261213151000_secure_restaurant_food_delivery_request.sql`: replaces that behavior with the restaurant-manager child-delivery RPC.
+- `20261213151600_require_accurate_restaurant_pickup_gps.sql`: adds the measured GPS-accuracy requirement (maximum 100 metres).
+- `20261213152000_remove_legacy_restaurant_delivery_rpc_overload.sql`: removes the obsolete 9-argument overload.
+
+The current production function definition inspected on 2026-12-23 additionally requires the restaurant order to be at the ready stage and verifies saved order items. Those exact later checks are not present in the recovered migration source files located in this branch. The production definition is not a substitute for the missing original migration. Preserve the ready-stage gate in the application and do not rewrite or replay this function from inferred SQL.
+
+## Decision for this iteration
+
+- No speculative SQL or migration was added.
+- No customer checkout frontend switch to a non-existent RPC was made.
+- No production database was changed and no customer/order rows were read.
+- No merge to `main`.
+- The static menu workflow validates frontend structure only; it does not prove isolated database runtime correctness.
