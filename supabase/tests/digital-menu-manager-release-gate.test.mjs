@@ -1,0 +1,32 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const page = fs.readFileSync('digital-menu-manager.html', 'utf8');
+const checks = [
+  ['authentication uses Supabase password sign-in and restores an existing session',
+    page.includes("db.auth.signInWithPassword") && page.includes("db.auth.getSession")],
+  ['company picker is limited to active owner/admin memberships',
+    page.includes("['owner','admin'].includes(x.member_role)&&x.tenant_status==='active'")],
+  ['branding writes are owner-only',
+    page.includes("!dashboard?.can_manage_profile||dashboard.member_role!=='owner'")],
+  ['publishing writes are owner-only and require explicit confirmation',
+    page.includes("dashboard.member_role!=='owner'") && page.includes("تأكيد نشر المنيو للعامة؟")],
+  ['publication changes go through the authorized server RPC',
+    page.includes("db.rpc('commercial_tenant_set_publication'")],
+  ['branch creation is gated by the server-provided capability',
+    page.includes("!branchData.can_create_branch") && page.includes("db.rpc('commercial_tenant_create_branch'")],
+  ['public link and QR are derived only from saved published branding',
+    page.includes("dashboard?.branding?.public_enabled&&slug") && page.includes("renderQr(liveUrl)")],
+  ['QR export and print controls are disabled unless a published URL exists',
+    page.includes("$('downloadQr').disabled=!ready") && page.includes("$('printQr').disabled=!ready")],
+  ['the manager does not simulate licenses or addons in browser storage',
+    !/localStorage|sessionStorage/.test(page) && page.includes("هذه الصفحة لا تغيّر التراخيص أو الصلاحيات")],
+  ['the page does not claim electronic payment or secure atomic checkout is ready',
+    page.includes("إتمام الطلب الآمن من الخادم ما زالت خطوات منفصلة قبل إعلان المنتج جاهزًا للبيع")],
+];
+
+for (const [label, passed] of checks) {
+  console.log(`${passed ? 'PASS' : 'FAIL'}: ${label}`);
+  assert.ok(passed, label);
+}
+console.log(`Passed ${checks.length} digital-menu manager release-gate checks.`);
