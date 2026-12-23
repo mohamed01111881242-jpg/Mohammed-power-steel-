@@ -41,7 +41,7 @@ async function validate(cart) {
     location: { hostname: "example.test" },
     db: { rpc: async (name, args) => {
       assert.equal(name, "commercial_public_tenant_storefront");
-      assert.deepEqual(args, { p_slug: "test-menu", p_host: null });
+      assert.equal(JSON.stringify(args), JSON.stringify({ p_slug: "test-menu", p_host: null }));
       return { data: published, error: null };
     } }
   };
