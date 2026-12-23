@@ -14,6 +14,8 @@ const checks = [
     page.includes("!dashboard?.can_manage_profile||dashboard.member_role!=='owner'")],
   ['publishing writes are owner-only and require explicit confirmation',
     page.includes("dashboard.member_role!=='owner'") && page.includes("تأكيد نشر المنيو للعامة؟")],
+  ['admin role is clearly told that branding and publication remain owner-only',
+    page.includes("dashboard.member_role==='admin'?'مدير الشركة'") && page.includes('حفظ هوية الشركة ونشر المنيو وإيقاف نشره متاح لمالك الشركة فقط.')],
   ['publication changes go through the authorized server RPC',
     page.includes("db.rpc('commercial_tenant_set_publication'")],
   ['branch creation is gated by the server-provided capability',
