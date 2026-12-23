@@ -66,6 +66,28 @@ alter table public.restaurant_menu_items
   add column if not exists category_id uuid
   references public.restaurant_menu_categories(id) on delete restrict;
 
+-- Keep the legacy text field synchronized for older clients and integrations.
+create or replace function public.sync_restaurant_menu_category_name()
+returns trigger
+language plpgsql
+set search_path to ''
+as $trigger$
+begin
+  update public.restaurant_menu_items
+     set category = new.name
+   where category_id = new.id;
+  return new;
+end;
+$trigger$;
+
+drop trigger if exists sync_restaurant_menu_category_name
+  on public.restaurant_menu_categories;
+create trigger sync_restaurant_menu_category_name
+after update of name on public.restaurant_menu_categories
+for each row
+when (old.name is distinct from new.name)
+execute function public.sync_restaurant_menu_category_name();
+
 -- Backfill existing free-text categories without changing item names, prices or availability.
 insert into public.restaurant_menu_categories (organization_id, name, display_order)
 select legacy_categories.organization_id, legacy_categories.name,
