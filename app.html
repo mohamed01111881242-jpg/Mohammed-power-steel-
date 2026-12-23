@@ -106,7 +106,30 @@ footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
    if(location.hash!==next)history.pushState({maarefView:view},'',next);
   }
  }
+ function syncFromFrame(){
+  try{
+   const path=frame.contentWindow.location.pathname.toLowerCase();
+   const hash=frame.contentWindow.location.hash.toLowerCase();
+   let view='home';
+   if(path.endsWith('/bus.html'))view='bus';
+   else if(path.endsWith('/sports-customer-hub-preview.html'))view='sports';
+   else if(path.endsWith('/customer.html')&&hash.includes('customerinsights'))view='orders';
+   else if(path.endsWith('/customer.html')&&hash.includes('account'))view='account';
+   const route=routes[view];
+   active=view;
+   title.textContent=route.title;
+   state.textContent=route.state;
+   state.classList.toggle('preview',!!route.preview);
+   notice.classList.toggle('visible',!!route.preview);
+   buttons.forEach(button=>{
+    if(button.dataset.view===view)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+   });
+   if(location.hash!=='#'+view)history.replaceState({maarefView:view},'','#'+view);
+  }catch(_){/* A cross-origin destination must not break the app shell. */}
+ }
  buttons.forEach(button=>button.addEventListener('click',()=>render(button.dataset.view,true)));
+ frame.addEventListener('load',syncFromFrame);
  window.addEventListener('popstate',()=>render(location.hash.slice(1),false));
  window.addEventListener('hashchange',()=>render(location.hash.slice(1),false));
  render(location.hash.slice(1)||'home',false);
