@@ -26,21 +26,22 @@ This prevents an inactive commercial tenant from bypassing publication controls 
 
 A future server-side predicate/helper for an available menu item should require:
 
-- parent organization exists, is `account_type='restaurant'`, and `is_listed=true`;
 - menu item `is_available=true`; and
 - either:
 
   **Standalone path**
-  - no commercial relationship exists for that organization in tenant organization links or tenant branches;
+  - parent organization exists, is `account_type='restaurant'`, and `is_listed=true`;
+  - no commercial relationship exists for that organization in tenant organization links or tenant branches.
 
   **Commercial path**
+  - parent organization exists and is `account_type IN ('company','restaurant')`; do not require legacy `is_listed=true` because tenant publication is the commercial visibility control;
   - an active tenant exists;
   - tenant branding has `public_enabled=true`;
   - a valid current license/entitlement for `maaref_core` or `digital_menu` permits at least one restaurant;
-  - organization is an active linked restaurant or an active branch of that tenant;
+  - organization is an active linked restaurant (`unit_type='restaurant'`) or an active branch of that tenant;
   - for a branch, the tenant/brand association is valid and the branch is active.
 
-The commercial path must use the same eligibility semantics as `commercial_public_tenant_storefront`, to avoid two different definitions of "published".
+The commercial path must use the same eligibility semantics as `commercial_public_tenant_storefront`, to avoid two different definitions of "published". The development branch contains `20261223120000_commercial_public_menu_unit_visibility_fix.sql` to update the existing branch-creation, publication and storefront RPCs to this company/restaurant unit model. The live production RPC definitions inspected on 2026-12-23 still have the older `account_type='restaurant'` and `is_listed=true` checks, so that migration is a prerequisite to deploying the new helper.
 
 ## Implementation shape
 
