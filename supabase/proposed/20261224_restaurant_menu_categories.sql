@@ -19,6 +19,10 @@ create index if not exists restaurant_menu_categories_org_order_idx
 
 alter table public.restaurant_menu_categories enable row level security;
 
+-- Explicit Data API privileges; RLS remains the row-level authorization boundary.
+grant select on public.restaurant_menu_categories to anon, authenticated;
+grant insert, update, delete on public.restaurant_menu_categories to authenticated;
+
 drop policy if exists restaurant_menu_categories_manager_all
   on public.restaurant_menu_categories;
 create policy restaurant_menu_categories_manager_all
@@ -72,8 +76,8 @@ from (
 ) legacy_categories
 where not exists (
   select 1 from public.restaurant_menu_categories c
-  where c.organization_id = mi.organization_id
-    and lower(btrim(c.name)) = lower(btrim(coalesce(nullif(mi.category,''),'عام')))
+  where c.organization_id = legacy_categories.organization_id
+    and lower(btrim(c.name)) = lower(btrim(legacy_categories.name))
 )
 on conflict do nothing;
 
