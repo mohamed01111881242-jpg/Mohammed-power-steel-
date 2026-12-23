@@ -48,6 +48,40 @@ revoke all on commercial.addon_requests from public, anon, authenticated;
 revoke all on schema commercial from anon, authenticated;
 revoke all on all tables in schema commercial from anon, authenticated;
 
+create or replace function public.commercial_tenant_list_addon_catalog(p_tenant_id uuid)
+returns jsonb language plpgsql security definer set search_path = ''
+as $
+declare v_result jsonb;
+begin
+  if auth.uid() is null or p_tenant_id is null or not exists (
+    select 1 from commercial.tenant_memberships tm
+    join commercial.business_tenants bt on bt.id=tm.tenant_id
+    where tm.tenant_id=p_tenant_id and tm.user_id=auth.uid()
+      and tm.membership_status='active' and bt.status='active'
+  ) then
+    raise exception 'active tenant membership required' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'product_id',p.id,'code',p.code,'name',p.name,'description',p.description,
+    'lifecycle_status',p.lifecycle_status,
+    'can_request',p.lifecycle_status in ('in_development','pilot','available'),
+    'plans',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'plan_id',pp.id,'code',pp.code,'name',pp.name,'price',pp.price,
+        'currency',pp.currency,'billing_period',pp.billing_period,
+        'terms',pp.terms_snapshot
+      ) order by pp.price)
+      from commercial.product_plans pp
+      where pp.product_id=p.id and pp.is_active=true
+    ),'[]'::jsonb)
+  ) order by p.name),'[]'::jsonb) into v_result
+  from commercial.products p
+  where p.product_kind='module' and left(p.code,5)='menu_'
+    and p.lifecycle_status in ('in_development','pilot','available');
+  return v_result;
+end;
+$;
+
 create or replace function public.commercial_tenant_submit_addon_request(
   p_tenant_id uuid,
   p_product_id uuid,
@@ -290,7 +324,7 @@ begin
 end;
 $$;
 
-revoke all on function public.commercial_tenant_submit_addon_request(uuid,uuid,uuid,uuid,text,jsonb) from public,anon,authenticated;
+revoke all on function public.commercial_tenant_list_addon_catalog(uuid) from public,anon,authenticated;\ngrant execute on function public.commercial_tenant_list_addon_catalog(uuid) to authenticated;\nrevoke all on function public.commercial_tenant_submit_addon_request(uuid,uuid,uuid,uuid,text,jsonb) from public,anon,authenticated;
 revoke all on function public.commercial_tenant_list_addon_requests(uuid) from public,anon,authenticated;
 revoke all on function public.commercial_owner_list_addon_requests(text,integer,integer) from public,anon,authenticated;
 revoke all on function public.commercial_owner_review_addon_request(uuid,text,text,uuid,text) from public,anon,authenticated;
