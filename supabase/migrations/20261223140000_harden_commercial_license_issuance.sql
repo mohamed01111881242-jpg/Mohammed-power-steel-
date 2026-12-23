@@ -33,6 +33,8 @@ declare
   v_product_code text;
   v_product_lifecycle text;
   v_reseller_grant_id uuid;
+  v_reseller_max_tenants integer;
+  v_reseller_used_tenants bigint;
   v_contract_snapshot jsonb;
 begin
   if not private.is_platform_admin() then
@@ -90,7 +92,14 @@ begin
     if not found then
       raise exception 'tenant reseller is not active within its contract window' using errcode = '22023';
     end if;
-    select g.id into v_reseller_grant_id
+    -- Serialize owner-issued licenses with reseller self-service onboarding so the
+    -- same grant quota cannot be exceeded through concurrent paths.
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(v_tenant_reseller_id::text || ':' || p_product_id::text, 0)
+    );
+
+    select g.id, g.max_business_tenants
+      into v_reseller_grant_id, v_reseller_max_tenants
     from commercial.reseller_product_grants g
     where g.reseller_id = v_tenant_reseller_id
       and g.product_id = p_product_id
@@ -102,6 +111,23 @@ begin
     for share;
     if not found then
       raise exception 'reseller has no effective grant for this product' using errcode = '42501';
+    end if;
+
+    select count(distinct l.tenant_id)
+      into v_reseller_used_tenants
+    from commercial.tenant_licenses l
+    where l.reseller_id = v_tenant_reseller_id
+      and l.product_id = p_product_id
+      and l.status in ('pending','trialing','active','grace','suspended');
+
+    if not exists (
+      select 1 from commercial.tenant_licenses l
+      where l.tenant_id = p_tenant_id
+        and l.reseller_id = v_tenant_reseller_id
+        and l.product_id = p_product_id
+        and l.status in ('pending','trialing','active','grace','suspended')
+    ) and v_reseller_used_tenants >= coalesce(v_reseller_max_tenants, 0) then
+      raise exception 'reseller product tenant quota reached' using errcode = '42501';
     end if;
   else
     v_collection_mode := 'direct';
@@ -165,6 +191,27 @@ begin
   return v_license_id;
 end;
 $$;
+
+-- Keep the historical one-argument RPC callable, but route it through the
+-- audited implementation so revoked_by and the audit log are always populated.
+create or replace function public.commercial_owner_revoke_reseller_product_grant(
+  p_grant_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  perform public.commercial_owner_revoke_reseller_product_grant(
+    p_grant_id,
+    'Revoked through legacy compatibility endpoint'
+  );
+end;
+$;
+
+revoke all on function public.commercial_owner_revoke_reseller_product_grant(uuid) from public, anon, authenticated;
+grant execute on function public.commercial_owner_revoke_reseller_product_grant(uuid) to authenticated;
 
 revoke all on function public.commercial_owner_issue_license(uuid,uuid,uuid,numeric,text,timestamptz,timestamptz,timestamptz) from public, anon, authenticated;
 grant execute on function public.commercial_owner_issue_license(uuid,uuid,uuid,numeric,text,timestamptz,timestamptz,timestamptz) to authenticated;
