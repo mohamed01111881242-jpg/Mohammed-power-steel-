@@ -41,7 +41,7 @@ Latest isolated run `51338114434` completed successfully on migration commit `9f
 
 1. The new migration is not applied to production. It must pass the isolated workflow first, then be reviewed and separately approved before any deployment.
 2. No optional module products or plans were seeded. The catalog returns only owner-created menu modules with eligible lifecycle and active plans; no prices or quotas are invented.
-3. The restaurant-facing add-on UI and owner review UI are not yet connected to these RPCs. No fake/localStorage controls were added.
+3. The tenant-facing menu manager now reads the add-on catalog and tenant-scoped request history through the reviewed RPCs, and submits requests with a fresh UUID idempotency key. Empty catalog state is explicit; no fake product, plan, price, or activation control is shown. The platform-owner review/activation UI is still not connected.
 4. Each add-on still needs its own server-side capability enforcement in the feature operation before it can be sold or enabled.
 5. The checkout remains on the existing three-write flow. It still lacks atomic server-side catalog price validation and server idempotency; the older historical atomic RPC is not safe to transplant.
 6. Full historical migration replay remains a separate blocker; this focused commercial workflow does not certify the entire platform schema history.
@@ -52,3 +52,14 @@ Latest isolated run `51338114434` completed successfully on migration commit `9f
 - No production schema or settings were changed.
 - No plan, price, tenant, license, or product lifecycle was created/changed in production.
 - No merge to `main`.
+
+
+## Tenant menu-manager integration follow-up
+
+- `digital-menu-manager.html` now calls `commercial_tenant_list_addon_catalog` and `commercial_tenant_list_addon_requests` when a tenant is selected.
+- Eligible catalog entries can be submitted through `commercial_tenant_submit_addon_request` with a new `crypto.randomUUID()` idempotency key, optional existing plan selection, and a bounded user note.
+- The UI explicitly states that a request does not create a license or start billing. Activation remains platform-owner-only through the hardened server RPC.
+- If the live catalog is empty, the manager shows a clear no-add-ons-yet state rather than inventing options or prices. Production has no eligible `menu_*` products/plans, and this development migration is not applied to production, so production UI integration is not claimed.
+- Release-gate assertions were added to `supabase/tests/digital-menu-manager-release-gate.test.mjs` for RPC wiring, idempotency, absence of browser-side license issuance, and honest empty state.
+- Development commits: `b1cb543f79d40949d33026e4a4e57aa583c137c3` (manager integration), `84586e23e77b6b0b29a3cb4146f0f3402b239c02` (release gate).
+- No production DDL/DML, no production catalog changes, and no merge to `main`.
