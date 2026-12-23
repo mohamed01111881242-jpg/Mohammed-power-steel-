@@ -23,6 +23,7 @@ insert into public.organizations values
 insert into public.memberships values
 ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','owner'),
 ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','11111111-1111-4111-8111-111111111111','staff'),
+ ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','11111111-1111-4111-8111-111111111111','manager'),
 ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','22222222-2222-4222-8222-222222222222','owner');
 insert into public.restaurant_menu_items(id,organization_id,name,category,price_egp) values
 ('33333333-3333-4333-8333-333333333333','11111111-1111-4111-8111-111111111111','ساندوتش اختبار','وجبات',75),
