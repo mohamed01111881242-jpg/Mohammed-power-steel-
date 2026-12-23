@@ -135,3 +135,22 @@ The workflow now assigns the local-stack startup step the ID `start_local_supaba
 ## Remaining dashboard discovery blocker
 
 The same source review confirms `restaurant.html` currently discovers dashboard activities by filtering memberships to `organizations.account_type='restaurant'`. Commercial restaurant operating units are represented as `account_type='company'` and linked through tenant metadata. Do not simply include every company membership: the correct fix requires a server-authorized active tenant link plus the restaurant-management capability and corresponding RLS support. This remains blocked pending a safe authorization path and isolated database tests.
+
+
+## Read-only tenant authorization metadata review — 2026-12-23
+
+A further metadata/function-definition inspection was completed against the existing Supabase project. Only information-schema, catalog, policy metadata, and function definitions were read; no tenant rows, customer data, or order data were selected, and no database objects were changed.
+
+### Confirmed authorization model
+
+- `commercial.tenant_organization_links` contains `tenant_id`, `organization_id`, `unit_type`, and `status`. Commercial restaurant units are therefore distinguishable without treating every company organization as a restaurant.
+- `commercial.tenant_memberships` contains `tenant_id`, `user_id`, `member_role`, and `membership_status`.
+- `commercial.owner_access_policies` stores capability decisions by `scope_type`, `scope_id`, `capability_key`, and `is_allowed`. The helper `private.commercial_scope_access_allowed(text,uuid,text)` reads this policy and defaults to false.
+- The live `public.commercial_tenant_dashboard(uuid)` function requires an authenticated active tenant membership, active tenant, owner/admin role, and `tenant.view_dashboard`. It returns `can_manage_restaurants` only when `tenant.manage_restaurants` is allowed and an eligible active `maaref_core` or `digital_menu` license has remaining `restaurants.max` entitlement.
+- That dashboard function also returns operating units with their organization IDs, unit types, and statuses. This is the existing server-authorized route that can identify commercial restaurant units without exposing arbitrary company organizations.
+- `public.commercial_tenant_my_companies()` returns only tenant identity/status/role; it does not return operating units or restaurant-management entitlement.
+- The relevant commercial metadata tables have RLS enabled. A direct `pg_policies` inspection returned no policies for the selected commercial tables, so browser code must not assume it can query these tables directly. Use the existing authenticated SECURITY DEFINER dashboard RPC or a deliberately designed server-side RPC.
+
+### Implementation consequence
+
+Do not broaden `restaurant.html`'s membership filter to include all `account_type='company'` organizations, and do not query the commercial tables directly from browser code. The safe integration must consume the authenticated tenant dashboard RPC, include only active `unit_type='restaurant'` links when `can_manage_restaurants=true`, and coordinate menu CRUD/order/handoff authorization with the existing RLS and RPC checks. Because the live menu-table policies and food-order handoff functions still reject company-type restaurant units, a frontend-only change would expose a broken or misleading dashboard. Keep this integration gated until the corresponding narrowly scoped database authorization changes can be validated in an isolated PostgreSQL environment.
