@@ -1,0 +1,62 @@
+# Historical courier migration source recovery — 2026-12-23
+
+## Scope and safety
+
+This is a read-only source-history investigation recorded on the development branch.
+No production Supabase calls, SQL execution, migration replay, DDL/DML, or main-branch changes were performed.
+
+## Confirmed original migration sources
+
+The following files were located in historical GitHub commits and independently fetched from the current development branch. They are already present; they must not be re-added as duplicate migrations.
+
+| Migration path | Original source commit | Current development-branch blob |
+|---|---|---|
+| `supabase/migrations/20261130180000_restaurant_menu_and_delivery_areas.sql` | `1207439e5c34d3cc0ee896f830a522f09b24280d` | `d590aae4dd98783bd7ad6fe39f61749aea6d09a1` |
+| `supabase/migrations/20261201210000_delivery_courier_dispatch.sql` | `e58f010d65f56a0e57dabaaf47400ed2eeb678e3` | `14766f807351e2ce5cee6f307c6147b18465adcf` |
+| `supabase/migrations/20261201220000_courier_dispatch_accountability.sql` | `0550f79aa1b7d2c599ce4a34d02562dca5104a30` | `8ea06592acb1a44057ed4880d33c54f0d112434d` |
+| `supabase/migrations/20261202065000_atomic_external_request_creation.sql` | `acc41a1432d5759cb8325199ffdeef64c5f76036` | `1049dbf56630e3663a9174a7afd3d1971743eecc` |
+| `supabase/migrations/20261201240000_courier_leave_wallet_incentives.sql` | `8175c57492ada2eb88de9924b44ad9ec5b9fa750` | `961ad01ae7242745d2ba01db1d054b6267ecee58` |
+| `supabase/migrations/20261202040000_delivery_courier_schedule_guard.sql` | `ab2f09c40652e174af6038b2ab557cac0ba6d434` | `07e3e183b2ca92940da85c8546296c98dd715360` |
+| `supabase/migrations/20261204063243_seed_delivery_company_courier_default_hours.sql` | `14d742c881a967e9afb38e7cfabf9f86fd6d4d6f` | `695fef9635663a69f690a83b3e62acffe6eb4b29` |
+
+Historical source commits:
+- https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/commit/1207439e5c34d3cc0ee896f830a522f09b24280d
+- https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/commit/e58f010d65f56a0e57dabaaf47400ed2eeb678e3
+- https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/commit/0550f79aa1b7d2c599ce4a34d02562dca5104a30
+- https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/commit/acc41a1432d5759cb8325199ffdeef64c5f76036
+- https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/commit/8175c57492ada2eb88de9924b44ad9ec5b9fa750
+- https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/commit/ab2f09c40652e174af6038b2ab557cac0ba6d434
+- https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/commit/14d742c881a967e9afb38e7cfabf9f86fd6d4d6f
+
+## Important naming mismatch in replay preflight
+
+The current `supabase/audits/replay_preflight.py` requires authoritative CREATE TABLE sources for these 12 live-catalog relations:
+
+- `platform_courier_profiles`
+- `platform_courier_presence`
+- `platform_courier_response_metrics`
+- `platform_courier_operating_hours`
+- `platform_courier_leave_requests`
+- `platform_courier_wallet_ledger`
+- `platform_courier_payout_requests`
+- `platform_delivery_assignments`
+- `platform_delivery_dispatch_attempts`
+- `platform_delivery_events`
+- `courier_monitoring_events`
+- `delivery_handoff_proofs`
+
+The historical migrations confirmed above create a different set of public relations, including `delivery_courier_presence`, `delivery_courier_assignments`, `delivery_dispatch_attempts`, `courier_leave_requests`, and related objects. Their existence does **not** prove the 12 expected `platform_*` relations have authoritative CREATE TABLE sources.
+
+No automatic renaming, aliasing, schema substitution, or generated bootstrap was attempted. The next recovery pass must locate the original commits/files for the exact 12 relation names, or establish from an authoritative schema-history record that the preflight inventory is stale and can be corrected safely. A production catalog snapshot alone is not an original migration source.
+
+## Replay status
+
+Not run. The existing preflight remains fail-closed and the known historical SETUP.md warning about incomplete migration history remains unresolved. The isolated PostgreSQL replay must not proceed until:
+1. The exact 12 relation sources are found or their inventory is reconciled against authoritative history.
+2. All migration filename/version conflicts and bootstrap prerequisites are resolved from original sources.
+3. A clean disposable PostgreSQL/Supabase test environment is provisioned in CI.
+4. Replay and RLS regression tests pass there.
+
+## Result
+
+Seven original migration files were confirmed present in the development branch. This is partial source recovery, not full recovery of the 12 missing platform-courier relation definitions, and not a replay pass.
