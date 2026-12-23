@@ -1,0 +1,92 @@
+# Food-order checkout security review — 2026-12-23
+
+## Decision
+
+**Food ordering is not ready for commercial release.** Keep the existing checkout available only as a development preview. Do not switch it to the historical `create_food_order_atomic` migration without completing the schema-provenance and authorization work below.
+
+This review used read-only production catalog metadata and function/policy definitions only. No customer/order rows were queried, no production DDL/DML was executed, and no production configuration was changed.
+
+## Confirmed current checkout path
+
+`restaurant-checkout.html` currently performs three separate writes:
+
+1. Insert the parent `food_order` row into `public.service_requests`.
+2. Insert client-provided item snapshots into `public.restaurant_order_items`.
+3. Call the eight-argument `save_food_order_handoff` RPC.
+
+A failure after step 1 can leave an order without item rows or delivery details. A failure after step 2 can leave an order without handoff details. Browser `sessionStorage` prevents some same-session retries, but it is not a server-side idempotency guarantee and does not protect multi-device retries or a lost response after commit.
+
+## Critical database authorization finding
+
+The current production RLS policy `restaurant_order_items_customer_insert` permits an authenticated user to insert item snapshots when:
+
+- the referenced request is a `food_order`;
+- the request targets the same restaurant organization;
+- the caller belongs to the customer organization and is the request creator; and
+- the target organization is a restaurant.
+
+**The policy does not compare the supplied item name, variant, unit price, add-ons, extras total, or line total with the current menu catalog.** The table constraints enforce basic ranges and JSON array limits, but do not establish that the submitted price is authoritative. The current client therefore submits price-bearing values directly to a table whose customer INSERT policy does not re-price them server-side.
+
+The `service_requests` customer INSERT policy likewise checks membership, creator identity and the platform feature flag; it does not itself enforce the commercial tenant's active license, branch publication, or a menu entitlement. Those checks must be included in the authoritative server-side order-creation contract before commercial release.
+
+Do not attempt to fix this by simply revoking the INSERT policy: the current checkout still relies on it, so doing so before the replacement RPC is installed and tested would break ordering.
+
+## Existing handoff and delivery boundary
+
+The eight-argument `save_food_order_handoff` function is SECURITY DEFINER and checks the food-order target restaurant, customer ownership/membership, contact data and coordinates. The restaurant delivery RPC separately requires:
+
+- an authenticated restaurant owner/admin/manager;
+- a matching food order targeted to that restaurant;
+- a persisted `restaurant_order_operations.status = 'ready'`;
+- saved order item rows and customer handoff details;
+- valid restaurant pickup coordinates with GPS accuracy no worse than 100m.
+
+Delivery creation must remain a later action after the restaurant marks the order ready. Do not reintroduce the old insert-time delivery trigger behavior.
+
+## Historical atomic RPC recovered from the release branch
+
+The release branch contains `20261219000300_atomic_food_order_creation.sql`, which creates `food_order_submission_keys` and `create_food_order_atomic(...)`. It validates menu availability, selected price options, add-ons and expected prices, then creates the parent request, item snapshots and handoff in one transaction.
+
+It is **not safe to transplant as-is**:
+
+1. It depends on `restaurant_order_items`, whose original CREATE TABLE migration is still missing from the development branch's migration history. The related `restaurant_order_operations` source is also missing.
+2. It does not bind an idempotency key to a normalized payload hash. Reusing the same key with a changed cart can return the prior request rather than reject the changed payload.
+3. It checks customer organization membership and restaurant listing, but does not verify the active commercial tenant/branch/license/publication entitlement.
+4. The release-branch checkout did not call the RPC; it retained the three-write client flow.
+5. Its historical delivery assumptions do not match the current ready-stage delivery boundary.
+
+The live catalog confirms the two dependent relations exist in production, and the read-only metadata inspection confirmed their current columns, keys and RLS policies. That metadata is not a substitute for the original migration history and must not be used to fabricate replacement CREATE TABLE migrations.
+
+## Required replacement contract
+
+Before integration, the replacement server function must:
+
+- require an authenticated customer and prove ownership/membership of the customer organization;
+- validate the target restaurant and resolve its active Maaref tenant, mapped restaurant organization, branch, publication and license/entitlement state;
+- accept a stable submission UUID plus a canonical payload fingerprint; return the same request only when the same key and same fingerprint are retried, and reject key reuse with a different fingerprint;
+- lock the submission key to serialize concurrent retries;
+- reload and lock current menu items, validate availability, selected variants and add-ons, calculate all totals server-side, and reject stale client prices;
+- atomically create the parent request, immutable item snapshots and handoff record;
+- keep delivery creation out of checkout and preserve the restaurant-ready RPC path;
+- restrict direct customer INSERT into price-bearing item snapshots only after the replacement RPC is deployed and verified;
+- record a useful audit trail without exposing private customer details in logs.
+
+## Work completed in this review
+
+- Rechecked the current checkout implementation and its three database writes.
+- Read current production RLS policy definitions for the relevant tables.
+- Read current handoff, ready-stage and delivery RPC definitions.
+- Compared the historical atomic migration with the current schema and lifecycle.
+- Recorded the exact release blocker and the safe migration order.
+
+## Explicitly not done
+
+- No speculative migration was created.
+- No production policy was changed.
+- No customer/order records were read or changed.
+- No checkout frontend was switched to an RPC that is not installed in the active development migration chain.
+- No merge to `main`.
+
+## Next safe implementation gate
+
+Recover the exact original table migrations and dependent trigger/function history, or obtain a complete owner-provided schema export. Then replay that exact history in a disposable local PostgreSQL/Supabase environment, implement the replacement atomic function against that verified schema, test idempotency and tenant authorization, and only then update the checkout and tighten direct INSERT access.
