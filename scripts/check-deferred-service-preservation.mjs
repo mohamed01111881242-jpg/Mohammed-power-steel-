@@ -86,3 +86,16 @@ if (missingLinks.length) {
   process.exit(1);
 }
 console.log('Commercial navigation links passed: ' + linkCheckedPages.length + ' admin/showcase pages scanned.');
+
+const ownerAdmin = fs.readFileSync('commercial-admin-preview.html', 'utf8');
+if (!ownerAdmin.includes("status=cgState[id]||'deferred'") ||
+    !ownerAdmin.includes("[n,cgState[key+'_'+i]||'deferred']")) {
+  console.error('Owner catalog must keep unapproved features deferred by default.');
+  process.exit(1);
+}
+const showcase = fs.readFileSync('commercial-product-showcase.html', 'utf8');
+if (!showcase.includes('قيد الاختبار')) {
+  console.error('Digital menu showcase must not imply commercial readiness.');
+  process.exit(1);
+}
+console.log('Commercial activation defaults passed: unapproved features deferred and menu status clearly under test.');
