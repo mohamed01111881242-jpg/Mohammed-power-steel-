@@ -20,7 +20,13 @@ RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE FUNCTION public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])
 RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE FUNCTION public.commercial_public_tenant_storefront(text,text)
-RETURNS integer LANGUAGE sql AS $$ SELECT 1 $$;
+RETURNS integer LANGUAGE sql AS $ SELECT 1 $;
+
+-- Match Supabase's explicit per-role function ACLs; PostgreSQL's local default is PUBLIC EXECUTE.
+REVOKE ALL ON FUNCTION public.admin_list_notification_batches() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_search_notification_recipients(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_send_platform_notification(text,uuid,text,text,text,text,text[]) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.commercial_public_tenant_storefront(text,text) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION public.admin_list_notification_batches() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_search_notification_recipients(text) TO anon, authenticated;
