@@ -89,8 +89,11 @@ This batch:
 - added explicit locking of the `tenant.manage_restaurants` owner capability row during checkout;
 - added tests for cross-account idempotency replay, owner capability denial, unpublished storefront, expired license, disabled delivery feature, maintenance mode, monthly quota rejection and rollback.
 
-The expanded fixture/replay workflow is currently being validated on PostgreSQL 17.12. Earlier complete replay remains green:
-https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51558336479
+The expanded replay on PostgreSQL 17.12 passed, including feature disablement, maintenance mode, monthly quota rejection/rollback, existing idempotency and tenant gates, price validation, injected failure rollback, and concurrent duplicate submissions:
+https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51558811518
+
+The prior fixture-only replay before adding the final gate tests also passed:
+https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51558779618
 
 The fixture still intentionally does not claim to be a complete production-schema dump. In particular, it does not replay every production trigger, RLS policy, plan table, notification dependency, or all commercial foreign keys. A successful fixture run is necessary but not sufficient for production approval.
 
