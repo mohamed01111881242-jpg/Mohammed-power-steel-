@@ -92,6 +92,7 @@ async function verifyCartAgainstPublishedMenu(){
   if(!line.itemId)throw new Error('الصنف رقم '+(index+1)+' لا يحمل معرّفًا صالحًا. أعد اختياره من المنيو.');
   const item=(restaurant.menu||[]).find(x=>x.id===line.itemId);
   if(!item||item.is_available===false)throw new Error('الصنف '+(line.name||'رقم '+(index+1))+' لم يعد متاحًا. ارجع إلى المنيو وحدّث السلة.');
+  if(String(line.name||'').trim()!==String(item.name||'').trim())throw new Error('اسم الصنف تغير أو لا يطابق المنيو المنشور. حدّث السلة قبل إرسال الطلب.');
   const quantity=Number(line.quantity);
   if(!Number.isInteger(quantity)||quantity<1||quantity>50)throw new Error('كمية غير صالحة للصنف '+item.name+'.');
   const options=Array.isArray(item.price_options)?item.price_options:[];
