@@ -3,6 +3,7 @@ const URL='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYT
 let user=null,data=null,financeData=null,accessTargets=null;const labels={pending:'بانتظار التفعيل',active:'نشط',suspended:'موقوف',terminated:'منتهي',planned:'مخطط',in_development:'قيد التطوير',pilot:'تجريبي',available:'متاح',retired:'متقاعد'};
 function msg(id,s,err=false){const e=$(id);e.textContent=s;e.classList.remove('hidden','error');if(err)e.classList.add('error');}
 function showLogin(v){$('loginPanel').classList.toggle('hidden',!v);$('appPanel').classList.toggle('hidden',v);}
+$('ownerNavToggle').addEventListener('click',()=>{$('ownerSidebar').classList.toggle('open');});
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function load(){const [a,b,c]=await Promise.all([db.rpc('commercial_owner_dashboard'),db.rpc('commercial_owner_financial_dashboard'),db.rpc('commercial_owner_access_targets')]);if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;data=a.data||{};financeData=b.data||{};accessTargets=c.data||{};render();renderFinance();renderAccessControls();await loadPlanEntitlements();}
 function render(){const rs=data.resellers||[],ps=data.products||[];$('summary').innerHTML=[['عدد الموزعين',rs.length],['الموزعون النشطون',rs.filter(r=>r.status==='active').length],['المنتجات في الكتالوج',ps.length]].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join();
