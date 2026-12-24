@@ -26,11 +26,15 @@ const checks = [
     !/payload_hash|payload_fingerprint|request_fingerprint/i.test(recovered)],
   ["historical function does not resolve active commercial tenant and branch",
     !/commercial\.business_tenants|commercial\.tenant_branches|commercial\.tenant_licenses|license_entitlements/i.test(recovered)],
-  ["current browser checkout remains on three writes until a reviewed RPC exists",
+  ["unsafe multi-write checkout is fail-closed by a disabled release flag",
+    checkout.includes("const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false") &&
+    checkout.includes("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") &&
+    checkout.includes("لم يتم تنفيذ أي عملية حفظ") &&
     checkout.includes("db.from('service_requests').insert(") &&
     checkout.includes("db.from('restaurant_order_items').insert(lines)") &&
     checkout.includes("db.rpc('save_food_order_handoff'") &&
-    !checkout.includes("create_food_order_atomic")],
+    !checkout.includes("create_food_order_atomic") &&
+    checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.from('service_requests').insert(")],
   ["current release decision explicitly blocks transplant and production deployment",
     audit.includes("Do not restore or apply the historical migration unchanged") &&
     audit.includes("No production rows, schema, policies, functions, grants, triggers or migration ledger entries were changed")],
