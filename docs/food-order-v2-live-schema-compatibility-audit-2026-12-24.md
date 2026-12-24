@@ -52,14 +52,18 @@ Its body:
 
 The v2 proposal calls this exact eight-argument overload.
 
-### Existing RLS and trigger behavior
+### RLS, function ownership and trigger behavior
 
-- \`service_requests\` has an authenticated insert policy requiring \`created_by = auth.uid()\`, organization membership, and the \`delivery_orders\` feature gate for food orders.
-- A BEFORE INSERT trigger \`enforce_request_plan_limit\` invokes \`private.enforce_subscription_limits()\`. Because v2 inserts as the authenticated caller through a security-definer function, this existing subscription/quota trigger remains part of the transaction and may reject an order.
+- RLS is enabled (but not FORCE-enabled) on `service_requests`, `restaurant_order_items`, `delivery_handoff_details`, `restaurant_menu_items`, and the commercial tenant/license/policy tables inspected.
+- The customer insert policy on `service_requests` requires `created_by = auth.uid()`, membership in the customer organization, and `platform_feature_is_enabled('delivery_orders')` for food orders.
+- The item insert policy requires the parent to be a food order, the restaurant target to match, customer membership, the request creator to equal `auth.uid()`, and a restaurant provider account. Menu reads are public only for available items belonging to listed restaurants; restaurant manager writes require owner/admin/manager membership.
+- The proposal function is SECURITY DEFINER and created by the migration owner. Since the live tables are not FORCE ROW LEVEL SECURITY, its owner may bypass RLS. Explicit customer, restaurant, menu and commercial authorization checks are therefore mandatory; RLS alone is not a safety boundary for this RPC.
+- The live eight-argument handoff overload is SECURITY DEFINER, owned by `postgres`, has `search_path=''`, and is executable by `authenticated` and `service_role`. The private membership helper is also SECURITY DEFINER with an empty search path.
+- The live `platform_feature_is_enabled(text)` returns false when maintenance mode is active, and otherwise reads `platform_feature_controls`; a missing feature-control row defaults to enabled. The v2 proposal explicitly checks `delivery_orders`.
+- A BEFORE INSERT trigger `enforce_request_plan_limit` invokes `private.enforce_subscription_limits()`. It reads monthly request entitlement, serializes quota checks with an advisory transaction lock, counts requests created this month, and rejects exhausted quotas. The trigger still runs inside the atomic RPC transaction and can reject it.
 - AFTER INSERT notification and timeline triggers run on the parent request. They are transaction-scoped and roll back if a later step fails.
-- The trigger named \`create_delivery_request_after_food_order\` calls \`private.create_delivery_request_for_food_order()\`, whose current body only returns \`NEW\`; it does not create a delivery child.
-- \`restaurant_order_items\` has an authenticated customer insert policy tied to the same parent request, restaurant target, and customer membership. The security-definer RPC must preserve those semantic checks even though its table owner may bypass RLS.
-- The unique partial index \`service_requests_one_delivery_child_idx\` still protects the later delivery-child operation. V2 deliberately does not create that child at checkout.
+- The trigger named `create_delivery_request_after_food_order` calls `private.create_delivery_request_for_food_order()`, whose current body only returns `NEW`; it does not create a delivery child.
+- The unique partial index `service_requests_one_delivery_child_idx` protects the later delivery-child operation. V2 deliberately does not create that child at checkout.
 
 ### Extension
 
@@ -79,13 +83,13 @@ The proposal remains at \`supabase/proposals/food-order-atomic-v2-proposal-2026-
 
 This batch:
 - replaced the fixture's simplified handoff stub with the live eight-argument handoff RPC validation and row lock;
-- aligned disposable fixture checks with the live core request, order-item and handoff constraints;
-- added explicit lock of the \`tenant.manage_restaurants\` owner capability row for the duration of checkout, in addition to the existing capability helper check;
-- added disposable tests for cross-account idempotency-key replay, owner capability denial, unpublished storefront denial, and expired-license denial.
-- updated the fixture's handoff RPC to match the live eight-argument function's auth, parent-row lock, restaurant-target and address validation.
-- added the observed live core table checks, foreign keys and the unique delivery-child index to the disposable fixture.
+- aligned disposable fixture checks with live core request, order-item and handoff constraints, foreign keys and the unique delivery-child index;
+- replaced the always-enabled feature stub with the live maintenance-mode / feature-control behavior;
+- added a disposable BEFORE INSERT monthly-request quota trigger model with advisory locking;
+- added explicit locking of the `tenant.manage_restaurants` owner capability row during checkout;
+- added tests for cross-account idempotency replay, owner capability denial, unpublished storefront, expired license, disabled delivery feature, maintenance mode, monthly quota rejection and rollback.
 
-The expanded replay passed on PostgreSQL 17.12, including the proposal parse, all gate/rollback assertions and concurrent retry test:
+The expanded fixture/replay workflow is currently being validated on PostgreSQL 17.12. Earlier complete replay remains green:
 https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51558336479
 
 The fixture still intentionally does not claim to be a complete production-schema dump. In particular, it does not replay every production trigger, RLS policy, plan table, notification dependency, or all commercial foreign keys. A successful fixture run is necessary but not sufficient for production approval.
