@@ -1,3 +1,4 @@
+/* Re-run reconciliation CI after the documentation-only checkpoint. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
