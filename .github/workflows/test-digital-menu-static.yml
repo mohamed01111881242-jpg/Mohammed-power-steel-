@@ -128,8 +128,10 @@ jobs:
                   stage_call >= 0 and "p_status:stage" in restaurant[stage_call:stage_call+700],
               "delivery task is requested after the ready-stage RPC succeeds":
                   dispatch_call > stage_call and "if(stage==='ready')" in restaurant[stage_call:dispatch_call],
-              "dispatch function refuses orders not confirmed ready":
-                  "readyOrder.order_status!=='ready'" in restaurant and "لا يمكن طلب مندوب قبل تأكيد أن طلب المطعم جاهز" in restaurant,
+              "dispatch checks fresh server-side restaurant order state":
+                  "list_restaurant_orders" in restaurant and "readyOrder.order_status!=='ready'" in restaurant and "لا يمكن طلب مندوب قبل تأكيد أن الطلب جاهز من الخادم" in restaurant,
+              "dispatch checks existing delivery state before creating a task":
+                  "get_restaurant_food_order_delivery_status" in restaurant and "existingDelivery.state!=='not_created'" in restaurant and "لن ننشئ مهمة مكررة" in restaurant,
               "concurrent duplicate dispatch clicks are blocked per order":
                   "const dispatchingRestaurantOrders=new Set()" in restaurant and "dispatchingRestaurantOrders.has(requestId)" in restaurant and "dispatchingRestaurantOrders.delete(requestId)" in restaurant,
               "audit records atomic checkout as a release blocker":
