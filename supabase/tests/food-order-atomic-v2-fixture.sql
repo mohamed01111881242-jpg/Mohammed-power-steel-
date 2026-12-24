@@ -19,8 +19,20 @@ create table public.memberships(user_id uuid not null,organization_id uuid not n
 create function private.is_org_member(p_org_id uuid) returns boolean
 language sql stable security definer set search_path=''
 as $$ select exists(select 1 from public.memberships m where m.organization_id=p_org_id and m.user_id=auth.uid()) $$;
+create table public.platform_feature_controls(feature_key text primary key,enabled boolean not null);
+insert into public.platform_feature_controls(feature_key,enabled) values
+ ('maintenance_mode',false),('delivery_orders',true);
 create function public.platform_feature_is_enabled(p_feature text) returns boolean
-language sql stable as $$ select p_feature='delivery_orders' $$;
+language sql stable set search_path=''
+as $$
+ select case
+  when p_feature='maintenance_mode'
+   then coalesce((select enabled from public.platform_feature_controls where feature_key='maintenance_mode'),false)
+  when coalesce((select enabled from public.platform_feature_controls where feature_key='maintenance_mode'),false)
+   then false
+  else coalesce((select enabled from public.platform_feature_controls where feature_key=p_feature),true)
+ end
+$$;
 
 create table public.service_requests(
  id uuid primary key default gen_random_uuid(),
@@ -33,6 +45,31 @@ create table public.service_requests(
  is_public boolean not null default true,delivery_priority text not null default 'standard',
  parent_request_id uuid,delivery_fee_egp numeric
 );
+alter table public.service_requests add column created_at timestamptz not null default now();
+create table public.test_subscription_access(organization_id uuid primary key,features jsonb not null default '{}'::jsonb);
+create function public.get_organization_subscription_access(p_org_id uuid) returns jsonb
+language sql stable set search_path=''
+as $$ select jsonb_build_object('features',coalesce((select features from public.test_subscription_access where organization_id=p_org_id),'{}'::jsonb)) $$;
+create function private.enforce_subscription_limits() returns trigger
+language plpgsql security definer set search_path=''
+as $$
+declare v_org_id uuid;v_limit integer;v_used integer;v_features jsonb;
+begin
+ if (select auth.uid()) is null then return new; end if;
+ if tg_table_name<>'service_requests' then raise exception 'Unsupported quota table'; end if;
+ v_org_id:=new.organization_id;
+ perform pg_advisory_xact_lock(hashtextextended(v_org_id::text,0));
+ v_features:=coalesce(public.get_organization_subscription_access(v_org_id)->'features','{}'::jsonb);
+ v_limit:=coalesce(nullif(v_features->>'monthly_requests','')::integer,2147483647);
+ select count(*)::integer into v_used from public.service_requests r
+ where r.organization_id=v_org_id and r.created_at>=date_trunc('month',now());
+ if v_used>=v_limit then
+  raise exception using errcode='P0001',message='Monthly request limit reached';
+ end if;
+ return new;
+end $$;
+create trigger enforce_request_plan_limit before insert on public.service_requests
+for each row execute function private.enforce_subscription_limits();
 create table public.restaurant_menu_items(
  id uuid primary key,organization_id uuid not null,name text not null,
  price_egp numeric not null,price_options jsonb not null default '[]',
