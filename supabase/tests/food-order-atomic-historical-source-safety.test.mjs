@@ -44,6 +44,11 @@ const checks = [
     sourceSweep.includes("20261213143635") &&
     sourceSweep.includes("20261214084519") &&
     sourceSweep.includes("Do not reconstruct it from the current live catalog")],
+  ["production ledger versions are recorded without treating ledger names as SQL source",
+    sourceSweep.includes("list_migrations") &&
+    sourceSweep.includes("restaurant_order_items_snapshots") &&
+    sourceSweep.includes("restaurant_order_operations_and_dashboard") &&
+    sourceSweep.includes("does **not** contain the SQL bodies")],
 ];
 
 for (const [label, passed] of checks) {
