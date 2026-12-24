@@ -236,7 +236,7 @@ begin
   -- trialing/active/grace license windows with positive restaurants.max.
   select l.id,
     case when jsonb_typeof(le.entitlement_value)='number'
-              and (le.entitlement_value #>> '{}') ~ '^[0-9]+$'
+              and pg_catalog.pg_input_is_valid(le.entitlement_value #>> '{}','bigint')
          then (le.entitlement_value #>> '{}')::bigint else 0 end
     into v_license_id,v_max_restaurants
   from commercial.tenant_licenses l
@@ -252,7 +252,7 @@ begin
       or (l.status='grace' and l.grace_ends_at>now()))
     and (l.grace_ends_at is null or l.grace_ends_at>now())
     and jsonb_typeof(le.entitlement_value)='number'
-    and (le.entitlement_value #>> '{}') ~ '^[0-9]+$'
+    and pg_catalog.pg_input_is_valid(le.entitlement_value #>> '{}','bigint')
     and (le.entitlement_value #>> '{}')::bigint>0
   order by case l.status when 'active' then 1 when 'trialing' then 2 else 3 end,
     l.ends_at nulls first
@@ -324,8 +324,8 @@ begin
   loop
     v_item_count:=v_item_count+1;
     if jsonb_typeof(v_item) is distinct from 'object'
-       or not (coalesce(v_item->>'menu_item_id','') ~* '^[0-9a-f-]{36}$')
-       or not (coalesce(v_item->>'quantity','') ~ '^[0-9]{1,2}$') then
+       or not pg_catalog.pg_input_is_valid(coalesce(v_item->>'menu_item_id',''),'uuid')
+       or not pg_catalog.pg_input_is_valid(coalesce(v_item->>'quantity',''),'integer') then
       raise exception 'Invalid menu item or quantity at line %',v_item_count;
     end if;
     v_menu_item_id:=(v_item->>'menu_item_id')::uuid;
@@ -356,7 +356,7 @@ begin
       if not found then
         raise exception 'Selected size or meal option is no longer available for %',v_menu.name;
       end if;
-      if not (coalesce(v_variant->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$') then
+      if not pg_catalog.pg_input_is_valid(coalesce(v_variant->>'price',''),'numeric') then
         raise exception 'Restaurant menu option has an invalid price';
       end if;
       v_unit_price:=(v_variant->>'price')::numeric(12,2);
@@ -369,7 +369,7 @@ begin
     if v_unit_price<0 then
       raise exception 'Menu price cannot be negative';
     end if;
-    if not (coalesce(v_item->>'expected_unit_price','') ~ '^[0-9]+([.][0-9]{1,2})?$') then
+    if not pg_catalog.pg_input_is_valid(coalesce(v_item->>'expected_unit_price',''),'numeric') then
       raise exception 'Expected menu price is invalid';
     end if;
     if (v_item->>'expected_unit_price')::numeric(12,2)<>v_unit_price then
@@ -406,7 +406,7 @@ begin
       if jsonb_typeof(v_catalog_addon)='string'
          or nullif(v_catalog_addon->>'price','') is null then
         v_addon_price:=0;
-      elsif v_catalog_addon->>'price' ~ '^[0-9]+([.][0-9]{1,2})?$' then
+      elsif pg_catalog.pg_input_is_valid(coalesce(v_catalog_addon->>'price',''),'numeric') then
         v_addon_price:=(v_catalog_addon->>'price')::numeric(12,2);
       else
         raise exception 'Restaurant add-on has an invalid price';
@@ -414,7 +414,7 @@ begin
       if v_addon_price<0 then
         raise exception 'Add-on price cannot be negative';
       end if;
-      if not (coalesce(v_selected_addon->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$') then
+      if not pg_catalog.pg_input_is_valid(coalesce(v_selected_addon->>'price',''),'numeric') then
         raise exception 'Expected add-on price is invalid';
       end if;
       if (v_selected_addon->>'price')::numeric(12,2)<>v_addon_price then
