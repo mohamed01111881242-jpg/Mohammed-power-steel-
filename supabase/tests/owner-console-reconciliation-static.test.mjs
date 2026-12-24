@@ -28,7 +28,7 @@ assert.match(deploy, /release\/maaref-launch-2026-12-19/, 'Commercial release pr
 assert.match(deploy, /rm -f _site\/CNAME/, 'Unapproved custom domain must stay out of Pages artifact');
 
 assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'Restaurant checkout must remain fail-closed');
-assert.match(checkout, /if\\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\\)/, 'Checkout submit handler must stop before writes');
+assert.match(checkout, /if\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\)/, 'Checkout submit handler must stop before writes');
 assert.ok(checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.from('service_requests').insert("), 'Checkout guard must precede the first database write');
 assert.match(checkout, /لم يتم تنفيذ أي عملية حفظ/, 'Checkout must explain that no write occurred while disabled');
 
