@@ -128,6 +128,8 @@ jobs:
                   stage_call >= 0 and "p_status:stage" in restaurant[stage_call:stage_call+700],
               "delivery task is requested after the ready-stage RPC succeeds":
                   dispatch_call > stage_call and "if(stage==='ready')" in restaurant[stage_call:dispatch_call],
+              "failed ready-stage RPC exits before any delivery dispatch":
+                  "if(error){alert('تعذر تحديث حالة الطلب: '+error.message);b.disabled=false;return;}" in restaurant[stage_call:dispatch_call],
               "dispatch checks fresh server-side restaurant order state":
                   "list_restaurant_orders" in restaurant and "readyOrder.order_status!=='ready'" in restaurant and "لا يمكن طلب مندوب قبل تأكيد أن الطلب جاهز من الخادم" in restaurant,
               "dispatch blocks active delivery tasks but allows cancelled-task recovery":
