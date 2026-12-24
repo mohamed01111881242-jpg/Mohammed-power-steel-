@@ -78,6 +78,7 @@ function money(n){return Number(n||0).toLocaleString('ar-EG',{minimumFractionDig
 function cartTotal(){return(cartState?.items||[]).reduce((n,x)=>n+Number(x.lineTotal||0),0);}
 async function verifyCartAgainstPublishedMenu(){
  if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length)throw new Error('السلة فارغة أو غير مكتملة.');
+ if(cartState.items.length>50)throw new Error('الطلب يتجاوز الحد الأقصى وهو 50 صنفًا. قلّل الأصناف ثم حاول مجددًا.');
  const slug=String(cartState.publicSlug||'').trim(),host=String(cartState.publicHost||location.hostname||'').trim().toLowerCase();
  if(!slug&&!host)throw new Error('تعذر تحديد رابط المنيو المنشور. ارجع إلى صفحة المطعم وافتح السلة من جديد.');
  const args=slug?{p_slug:slug,p_host:null}:{p_slug:null,p_host:host};
@@ -90,7 +91,7 @@ async function verifyCartAgainstPublishedMenu(){
  for(const [index,line] of cartState.items.entries()){
   if(!line.itemId)throw new Error('الصنف رقم '+(index+1)+' لا يحمل معرّفًا صالحًا. أعد اختياره من المنيو.');
   const item=(restaurant.menu||[]).find(x=>x.id===line.itemId);
-  if(!item)throw new Error('الصنف '+(line.name||'رقم '+(index+1))+' لم يعد متاحًا. ارجع إلى المنيو وحدّث السلة.');
+  if(!item||item.is_available===false)throw new Error('الصنف '+(line.name||'رقم '+(index+1))+' لم يعد متاحًا. ارجع إلى المنيو وحدّث السلة.');
   const quantity=Number(line.quantity);
   if(!Number.isInteger(quantity)||quantity<1||quantity>50)throw new Error('كمية غير صالحة للصنف '+item.name+'.');
   const options=Array.isArray(item.price_options)?item.price_options:[];
@@ -102,6 +103,7 @@ async function verifyCartAgainstPublishedMenu(){
   }else if(line.variantName&&line.variantName!=='السعر الأساسي')throw new Error('اختيار الصنف '+item.name+' لم يعد متاحًا. أعد اختياره.');
   const allowedAddons=Array.isArray(item.addons)?item.addons:[];
   const selectedAddons=Array.isArray(line.addons)?line.addons:[];
+  if(selectedAddons.length>20)throw new Error('عدد إضافات الصنف '+item.name+' يتجاوز الحد المسموح وهو 20.');
   const normalized=[];
   for(const chosen of selectedAddons){
    const name=String(chosen?.name||'');
