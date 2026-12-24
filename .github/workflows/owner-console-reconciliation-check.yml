@@ -1,0 +1,34 @@
+name: Owner console reconciliation safety
+
+on:
+  push:
+    branches: [reconcile/main-dev-safety-2026-12-24]
+    paths:
+      - 'commercial-admin.html'
+      - 'commercial-owner.js'
+      - '.github/workflows/deploy-pages.yml'
+      - '.github/workflows/owner-console-reconciliation-check.yml'
+      - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'commercial-admin.html'
+      - 'commercial-owner.js'
+      - '.github/workflows/deploy-pages.yml'
+      - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  static-owner-console-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check owner console JavaScript and HTML wiring
+        run: node supabase/tests/owner-console-reconciliation-static.test.mjs
