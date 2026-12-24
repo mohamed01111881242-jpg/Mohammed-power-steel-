@@ -143,3 +143,40 @@ These results validate only the preserved historical candidate against a deliber
 7. Review delivery creation as a separate post-ready stage, then run end-to-end Android/customer/restaurant/courier tests before enabling checkout.
 
 Checkout remains fail-closed. No changes were made to `main` or the production database.
+
+
+## Atomic v2 proposal and disposable replay (2026-12-24)
+
+A new proposal has been drafted at
+\`supabase/proposals/food-order-atomic-v2-proposal-2026-12-24.sql\`.
+It is intentionally outside \`supabase/migrations\` and has not been applied to any database.
+
+The proposal adds:
+- a separate idempotency table storing a SHA-256 hash of the canonical JSONB payload;
+- same-key/same-payload replay returning the original request, and same-key/different-payload conflict;
+- server-side tenant resolution through active restaurant links or active branches under an active restaurant brand;
+- tenant-active, public-storefront-publication, owner capability, product lifecycle, license-window, and positive \`restaurants.max\` checks;
+- locked server-side menu, variant, and add-on price resolution;
+- one transaction for request, item snapshots, idempotency row, and delivery handoff;
+- no automatic delivery-child creation; delivery remains a later post-ready operation.
+
+A separate disposable fixture and replay suite were added:
+- \`supabase/tests/food-order-atomic-v2-fixture.sql\`
+- \`supabase/tests/food-order-atomic-v2-replay.test.sql\`
+- \`supabase/tests/food-order-atomic-v2-concurrency.sh\`
+- \`.github/workflows/food-order-atomic-v2-proposal-replay.yml\`
+
+Successful complete replay on disposable PostgreSQL 17.12:
+https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51557571998
+
+That run passed schema/function creation, parent+item+handoff atomicity, idempotent replay, changed-payload rejection, branch resolution, unmapped restaurant denial, in-development product denial, rollback after injected item failure, stale-price rejection, and concurrent same-key serialization.
+
+Additional live catalog findings:
+- Both \`maaref_core\` and \`digital_menu\` are currently \`in_development\`; storefront eligibility requires \`pilot\` or \`available\`.
+- The currently observed \`owner_access_policies\` rows include \`tenant.view_dashboard\`, but no observed \`tenant.manage_restaurants\` allow row. The proposed RPC therefore fails closed until the owner capability is explicitly configured.
+- The proposal requires a published tenant storefront (\`public_enabled\` and public slug or verified custom host).
+
+A subsequent hardening change replaced regex-based input checks with PostgreSQL \`pg_input_is_valid\`; its dedicated CI replay is pending at the time of this documentation update:
+https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51557662586
+
+This is still a proposal-level replay against a purpose-built fixture, not a full replay of the live production schema. It is not a deployable migration and does not authorize checkout release or production writes. Checkout remains fail-closed; no main-branch or production database changes were made.
