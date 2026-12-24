@@ -56,6 +56,7 @@
 const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false; // Fail closed until authoritative schema and atomic RPC are approved.
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let cartState=null,activeUser=null,submitting=false,orderCreatedId=null,orderFinalized=false;
@@ -69,7 +70,7 @@ function renderCart(){
  $('cartTotal').textContent=money(cartTotal());
 }
 function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status'+(kind?' '+kind:'');}
-function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
+function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){$('confirmOrder').disabled=true;$('confirmOrder').textContent='إتمام الطلب متوقف مؤقتًا لحماية طلبك';setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا حتى اكتمال مسار الحفظ الذري واختباره. لم يتم إنشاء أي طلب أو حفظ أي بيانات.','error');}setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
 async function refreshSession(){if(!db){setStatus($('authStatus'),'تعذر الاتصال بالخدمة حاليًا.','error');return;}const {data,error}=await db.auth.getSession();if(error){setStatus($('authStatus'),error.message,'error');return;}showCheckout(data.session?.user||null);}
 $('signIn').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||!password){setStatus($('authStatus'),'أدخل البريد الإلكتروني وكلمة المرور.','error');return;}const {data,error}=await db.auth.signInWithPassword({email,password});if(error){setStatus($('authStatus'),'تعذر تسجيل الدخول: '+error.message,'error');return;}showCheckout(data.user);});
 $('signUp').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){setStatus($('authStatus'),'أدخل بريدًا صحيحًا وكلمة مرور من 8 أحرف على الأقل.','error');return;}const {data,error}=await db.auth.signUp({email,password});if(error){setStatus($('authStatus'),'تعذر إنشاء الحساب: '+error.message,'error');return;}if(data.session)showCheckout(data.user);else setStatus($('authStatus'),'تم إنشاء الحساب. افتح رسالة تأكيد البريد إن وصلتك، ثم سجّل الدخول لإكمال الطلب.','success');});
@@ -125,7 +126,7 @@ async function ensureCustomerOrg(user){
  return data;
 }
 $('checkoutForm').addEventListener('submit',async e=>{
- e.preventDefault();if(submitting)return;
+ e.preventDefault();if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا لحماية بياناتك. لم يتم تنفيذ أي عملية حفظ؛ سيُعاد فتح التأكيد بعد اجتياز اختبار الحفظ الذري على مخطط موثوق.','error');return;}if(submitting)return;
  if(!cartState?.restaurantId||!Array.isArray(cartState.items)||!cartState.items.length){setStatus($('orderStatus'),'سلة الطعام غير مكتملة. ارجع لقائمة المطاعم وأعد اختيار الأصناف.','error');return;}
  if(!e.currentTarget.reportValidity())return;
  const phone=$('contactPhone').value.trim(),latText=$('latitude').value.trim(),lngText=$('longitude').value.trim(),lat=Number(latText),lng=Number(lngText);
