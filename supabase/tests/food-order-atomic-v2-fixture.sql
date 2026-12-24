@@ -90,19 +90,22 @@ insert into public.organizations values
  ('11111111-1111-4111-8111-111111111111','customer',true),
  ('22222222-2222-4222-8222-222222222222','restaurant',true),
  ('33333333-3333-4333-8333-333333333333','restaurant',true),
- ('44444444-4444-4444-8444-444444444444','restaurant',true);
+ ('44444444-4444-4444-8444-444444444444','restaurant',true),
+ ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','restaurant',true);
 insert into public.memberships values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','owner');
 insert into public.restaurant_menu_items(id,organization_id,name,price_egp,addons) values
  ('55555555-5555-4555-8555-555555555555','22222222-2222-4222-8222-222222222222','وجبة أساسية',75,'[{"name":"جبنة إضافية","price":10}]'),
  ('66666666-6666-4666-8666-666666666666','33333333-3333-4333-8333-333333333333','وجبة فرع',80,'[]'),
- ('77777777-7777-4777-8777-777777777777','44444444-4444-4444-8444-444444444444','مطعم بلا ربط',90,'[]');
+ ('77777777-7777-4777-8777-777777777777','44444444-4444-4444-8444-444444444444','مطعم بلا ربط',90,'[]'),
+ ('ffffffff-ffff-4fff-8fff-ffffffffffff','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','منتج قيد التطوير',95,'[]');
 
 insert into commercial.business_tenants values
  ('88888888-8888-4888-8888-888888888888','active'),
  ('99999999-9999-4999-8999-999999999999','active');
 insert into commercial.tenant_organization_links values
- ('88888888-8888-4888-8888-888888888888','22222222-2222-4222-8222-222222222222','restaurant','active');
+ ('88888888-8888-4888-8888-888888888888','22222222-2222-4222-8222-222222222222','restaurant','active'),
+ ('99999999-9999-4999-8999-999999999999','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','restaurant','active');
 insert into commercial.tenant_branches values
  ('88888888-8888-4888-8888-888888888888','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','active');
 insert into commercial.products values
