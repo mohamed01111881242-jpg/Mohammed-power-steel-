@@ -59,15 +59,24 @@ $('saveAccessPolicies').addEventListener('click',async()=>{
  const scope_type=$('accessScopeType').value,scope_id=$('accessScopeId').value,b=$('saveAccessPolicies');
  if(!scope_id){msg('accessPolicyStatus','اختر جهة أولاً.',true);return;}
  b.disabled=true;
+ let savedCount=0;
  try{
   for(const [capability_key,,implemented] of accessCatalog[scope_type]){if(!implemented)continue;
    const el=$('accessPermissionList').querySelector('[data-access-key="'+capability_key+'"]');
-   const {error}=await db.rpc('commercial_owner_set_access_policy',{p_scope_type:scope_type,p_scope_id:scope_id,p_capability_key:capability_key,p_is_allowed:!!el?.checked});
+   const desired=!!el?.checked;
+   const current=(accessTargets?.policies||[]).find(p=>p.scope_type===scope_type&&p.scope_id===scope_id&&p.capability_key===capability_key);
+   if((current?.is_allowed??false)===desired)continue;
+   const {error}=await db.rpc('commercial_owner_set_access_policy',{p_scope_type:scope_type,p_scope_id:scope_id,p_capability_key:capability_key,p_is_allowed:desired});
    if(error)throw error;
+   savedCount++;
   }
   await refreshAccessTargets();
-  msg('accessPolicyStatus','تم حفظ الصلاحيات المتاحة حاليًا. بقية الصلاحيات قيد الربط ولن تُفعّل قبل توصيلها بحماية وظائفها.');
- }catch(e){msg('accessPolicyStatus',e.message||String(e),true);}
+  msg('accessPolicyStatus',savedCount?'تم حفظ '+savedCount+' تغيير/تغييرات في الصلاحيات المتاحة. بقية الصلاحيات قيد الربط ولن تُفعّل قبل توصيلها بحماية وظائفها.':'لا توجد تغييرات جديدة؛ الصلاحيات المعروضة مطابقة لما هو محفوظ.');
+ }catch(e){
+  let suffix='';
+  if(savedCount){try{await refreshAccessTargets();suffix=' تم حفظ '+savedCount+' تغيير/تغييرات قبل تعذر إكمال الباقي؛ حدّثنا العرض بالحالة الفعلية المحفوظة.';}catch(refreshError){suffix=' تعذر تحديث العرض بعد الحفظ الجزئي؛ استخدم زر تحديث القائمة للتحقق.';}}
+  msg('accessPolicyStatus',(e.message||String(e))+suffix,true);
+ }
  finally{b.disabled=false;}
 });
 
