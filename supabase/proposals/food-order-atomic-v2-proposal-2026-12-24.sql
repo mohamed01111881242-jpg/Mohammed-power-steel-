@@ -217,6 +217,29 @@ begin
       using errcode='42501';
   end if;
 
+  -- Hold the tenant, active restaurant mappings, branches and public-branding
+  -- state stable through commit so an admin cannot suspend/unpublish mid-checkout.
+  perform 1 from commercial.business_tenants t
+  where t.id=v_tenant_id and t.status='active' for share;
+  if not found then
+    raise exception 'Commercial tenant is no longer active' using errcode='42501';
+  end if;
+  perform 1 from commercial.tenant_organization_links l
+  where l.tenant_id=v_tenant_id and l.status='active' for share;
+  perform 1 from commercial.tenant_branches b
+  where b.tenant_id=v_tenant_id and b.branch_status='active' for share;
+  perform 1 from commercial.tenant_branding b
+  where b.tenant_id=v_tenant_id and b.public_enabled=true
+    and (b.public_slug is not null or (b.custom_domain is not null and b.custom_domain_status='verified'))
+  for share;
+  if not found then
+    raise exception 'Restaurant menu storefront is not published or has no verified public address'
+      using errcode='42501';
+  end if;
+
+  -- Serialize checkout eligibility/count checks within this tenant.
+  perform pg_advisory_xact_lock(hashtextextended(v_tenant_id::text,1));
+
   if not private.commercial_scope_access_allowed(
     'tenant',v_tenant_id,'tenant.manage_restaurants'
   ) then
@@ -248,7 +271,7 @@ begin
     case l.status when 'active' then 1 when 'trialing' then 2 else 3 end,
     l.ends_at nulls first
   limit 1
-  for share of l;
+  for share of l, p, le;
 
   if v_license_id is null or coalesce(v_max_restaurants,0)<=0 then
     raise exception 'No active Maaref or Digital Menu license with restaurants.max entitlement'
