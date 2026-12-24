@@ -22,9 +22,11 @@ assert.equal(syntax.status, 0, syntax.stderr || syntax.stdout || 'JavaScript syn
 const rpcNames = [...new Set([...js.matchAll(/\.rpc\('([^']+)'/g)].map((m) => m[1]))];
 assert.equal(rpcNames.length, 23, 'Unexpected owner RPC surface; review before changing this contract');
 
-assert.match(html, /commercial-owner\.js\?v=4/, 'Owner console script cache version was not bumped');
+assert.match(html, /commercial-owner\.js\?v=5/, 'Owner console script cache version was not bumped');
 assert.match(html, /toggle\?\.addEventListener\("click"/, 'Mobile owner navigation must have one HTML click handler');
 assert.doesNotMatch(js, /ownerNavToggle.*addEventListener/, 'Duplicate mobile navigation handler must not be present in owner JavaScript');
+assert.match(js, /savedCount\+\+/, 'Permission save must count successful writes for partial-failure reporting');
+assert.match(js, /await refreshAccessTargets\(\);suffix=/, 'Permission save must refresh actual state after a partial failure');
 assert.match(deploy, /branches: \[main\]/, 'Root Pages deployment must remain main-only');
 assert.match(deploy, /release\/maaref-launch-2026-12-19/, 'Commercial release preview checkout was lost');
 assert.match(deploy, /rm -f _site\/CNAME/, 'Unapproved custom domain must stay out of Pages artifact');
