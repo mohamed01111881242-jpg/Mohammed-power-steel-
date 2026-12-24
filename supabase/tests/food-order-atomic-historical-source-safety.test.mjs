@@ -39,7 +39,7 @@ const checks = [
     sourceSweep.includes("release/maaref-launch-2026-12-19") &&
     sourceSweep.includes("integration/maaref-release") &&
     sourceSweep.includes("qa/maaref-release-validation") &&
-    sourceSweep.includes("recursive trees were not truncated")],
+    sourceSweep.includes("truncated=false")],
   ["missing table migrations remain explicitly unrecovered",
     sourceSweep.includes("20261213143635") &&
     sourceSweep.includes("20261214084519") &&
