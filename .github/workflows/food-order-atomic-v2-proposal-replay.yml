@@ -7,6 +7,7 @@ on:
       - "supabase/tests/food-order-atomic-v2-fixture.sql"
       - "supabase/tests/food-order-atomic-v2-replay.test.sql"
       - "supabase/tests/food-order-atomic-v2-concurrency.sh"
+      - "supabase/tests/food-order-atomic-v2-release-contract.test.mjs"
       - ".github/workflows/food-order-atomic-v2-proposal-replay.yml"
   workflow_dispatch:
 permissions:
@@ -36,6 +37,8 @@ jobs:
       PGDATABASE: maaref_atomic_v2
     steps:
       - uses: actions/checkout@v4
+      - name: Guard release contract and keep checkout fail-closed
+        run: node supabase/tests/food-order-atomic-v2-release-contract.test.mjs
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Initialize disposable schema fixture
