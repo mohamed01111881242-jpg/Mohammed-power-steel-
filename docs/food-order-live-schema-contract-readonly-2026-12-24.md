@@ -1,0 +1,85 @@
+# Food-order schema contract captured from production (read-only) — 2026-12-24
+
+## Scope and safety
+
+This note records catalog metadata read from the Maaref Supabase production project using SELECT-only queries. No table rows were read, no data was changed, no DDL/DML was executed, and no migration was applied. This is a schema-contract observation, **not** a recovered migration and must not be used to recreate the missing historical SQL verbatim.
+
+## Confirmed production contract
+
+### public.restaurant_order_items
+
+Columns, in order:
+- `id uuid not null default gen_random_uuid()`
+- `request_id uuid not null`
+- `restaurant_organization_id uuid not null`
+- `menu_item_id uuid null`
+- `item_name text not null`
+- `variant_name text not null default 'السعر الأساسي'`
+- `quantity integer not null`
+- `unit_price_egp numeric not null`
+- `addons jsonb not null default []`
+- `extras_total_egp numeric not null default 0`
+- `line_total_egp numeric not null`
+- `created_at timestamptz not null default now()`
+
+Constraints observed:
+- quantity is 1..50; unit and extras totals are non-negative.
+- addons must be a JSON array with at most 20 entries.
+- item_name length is 1..160; variant_name length <=120.
+- line_total_egp must equal round((unit_price_egp + extras_total_egp) * quantity, 2).
+- FKs exist for request_id, restaurant_organization_id, and menu_item_id.
+- Primary key is id.
+
+Indexes observed:
+- PK on id; request_id index; (restaurant_organization_id, created_at DESC) index.
+
+RLS policies observed:
+- authenticated customer INSERT requires a matching food_order service_request, targeted restaurant, requester membership and creator identity, plus restaurant account_type.
+- authenticated SELECT is available to either side of the associated request (request organization or restaurant organization).
+- No UPDATE or DELETE policy was returned for this table.
+
+### public.restaurant_order_operations
+
+Columns:
+- `request_id uuid not null` (primary key)
+- `restaurant_organization_id uuid not null`
+- `status text not null default 'confirmed'`
+- `prep_minutes integer not null default 20`
+- `kitchen_note text not null default ''`
+- `updated_by uuid null`
+- `created_at timestamptz not null default now()`
+- `updated_at timestamptz not null default now()`
+
+Constraints observed:
+- status is one of confirmed, preparing, ready.
+- prep_minutes is 5..240.
+- kitchen_note length <=1000.
+- FKs exist for request_id, restaurant_organization_id and updated_by.
+- Primary key is request_id.
+
+Indexes observed:
+- PK on request_id; (restaurant_organization_id, status, updated_at DESC) index.
+
+RLS policies observed:
+- authenticated manager read is allowed to owner/admin/manager of the restaurant or platform admin.
+- No direct INSERT/UPDATE/DELETE policies were returned.
+
+Triggers observed:
+- AFTER INSERT and AFTER UPDATE both call private.notify_maaref_customer_restaurant_order_stage().
+
+## Release implications
+
+1. The live catalog confirms the deployed shape and several invariants, but cannot establish the original migration ordering, exact historical DDL, grants, function dependencies, or the intent of removed/renamed migrations.
+2. The source files corresponding to migration ledger versions `20261213143635` and `20261214084519` remain absent from the checked repository history/branches. The branch tree contains only the recovered historical atomic-creation candidate under `supabase/recovered/`.
+3. Do not synthesize replacement CREATE TABLE migrations from this note. First recover the original source from a trusted backup/archive or the original commit/tree.
+4. The historical atomic checkout SQL remains review-only. It lacks payload-hash idempotency and commercial tenant/branch/license validation, and it does not match the current staged delivery lifecycle.
+5. Keep checkout and courier task creation separate: checkout creates the food order; the restaurant's ready transition remains the point at which delivery handoff is initiated.
+6. Before any production rollout, implement and test a new atomic checkout function against a fully isolated PostgreSQL fixture that includes the confirmed constraints, RLS behavior, relevant parent tables and current RPC contracts. Require duplicate-key/same-payload, duplicate-key/different-payload, cross-tenant, invalid branch/license, price tampering, partial failure rollback, and ready-to-delivery lifecycle tests.
+
+## CI evidence
+
+On commit `cb11172fd20d7fca66638bdc4bcf25e3e9112e05`, GitHub Actions run `51471741905` (Digital menu static validation, run 64) completed successfully. Its job completed the recovered atomic checkout source safety gate and the other static release gates. This is static validation only; it is not a PostgreSQL integration test and does not certify checkout as commercially ready.
+
+## Current decision
+
+**HOLD production migration and commercial checkout release.** Continue source recovery and isolated implementation. No changes to `main` or production data were made.
