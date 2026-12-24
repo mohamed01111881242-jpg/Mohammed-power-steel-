@@ -70,3 +70,10 @@ The merge-base revision does not contain `commercial-admin.html`, `commercial-ow
 5. Keep production write actions and atomic food-order checkout disabled until their separate release gates pass.
 
 No production SQL was executed. All Supabase queries in this review were SELECT-only. No main merge, custom-domain activation, or production deployment was performed.
+
+
+## Added isolated CI gate
+- Added `supabase/tests/owner-console-reconciliation-static.test.mjs`.
+- Added `.github/workflows/owner-console-reconciliation-check.yml` with Node 22 syntax, duplicate-ID, JavaScript-to-HTML ID, RPC-count, and main deployment contract checks.
+- The workflow is active in GitHub's workflow catalog, but no run is currently returned for the candidate commits. Therefore the test is **queued for verification, not passed**.
+- This workflow does not deploy Pages or connect to Supabase.
