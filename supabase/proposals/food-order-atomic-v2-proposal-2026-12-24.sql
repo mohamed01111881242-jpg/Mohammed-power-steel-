@@ -180,12 +180,38 @@ begin
     where b.branch_organization_id=p_restaurant_organization_id
       and b.branch_status='active'
   )
-  select count(distinct tenant_id),min(tenant_id)
-    into v_tenant_matches,v_tenant_id
+  select count(distinct tenant_id)
+    into v_tenant_matches
   from restaurant_scope;
 
-  if v_tenant_matches<>1 or v_tenant_id is null then
+  if v_tenant_matches<>1 then
     raise exception 'Restaurant is not linked to exactly one active commercial tenant'
+      using errcode='42501';
+  end if;
+
+  with restaurant_scope as (
+    select l.tenant_id
+    from commercial.tenant_organization_links l
+    join commercial.business_tenants t on t.id=l.tenant_id and t.status='active'
+    where l.organization_id=p_restaurant_organization_id
+      and l.unit_type='restaurant' and l.status='active'
+    union
+    select b.tenant_id
+    from commercial.tenant_branches b
+    join commercial.business_tenants t on t.id=b.tenant_id and t.status='active'
+    join commercial.tenant_organization_links brand_link
+      on brand_link.tenant_id=b.tenant_id
+     and brand_link.organization_id=b.brand_organization_id
+     and brand_link.unit_type='restaurant' and brand_link.status='active'
+    join public.organizations brand
+      on brand.id=b.brand_organization_id and brand.account_type='restaurant'
+    where b.branch_organization_id=p_restaurant_organization_id
+      and b.branch_status='active'
+  )
+  select tenant_id into v_tenant_id from restaurant_scope limit 1;
+
+  if v_tenant_id is null then
+    raise exception 'Active commercial tenant could not be resolved'
       using errcode='42501';
   end if;
 
