@@ -137,6 +137,8 @@ jobs:
           PY
       - name: Verify published-menu cart revalidation behavior
         run: node supabase/tests/food-order-checkout-cart-validation.test.mjs
+      - name: Verify recovered atomic checkout source safety gate
+        run: node supabase/tests/food-order-atomic-historical-source-safety.test.mjs
       - name: Verify food-order security release gate remains explicit
         run: node supabase/tests/food-order-checkout-release-gate.test.mjs
       - name: Verify digital menu manager release gates
