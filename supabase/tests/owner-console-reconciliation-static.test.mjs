@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 const html = readFileSync('commercial-admin.html', 'utf8');
 const js = readFileSync('commercial-owner.js', 'utf8');
 const deploy = readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
+const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(ids.length, new Set(ids).size, 'HTML contains duplicate IDs');
@@ -25,6 +26,11 @@ assert.match(html, /commercial-owner\.js\?v=3/, 'Owner console script cache vers
 assert.match(deploy, /branches: \[main\]/, 'Root Pages deployment must remain main-only');
 assert.match(deploy, /release\/maaref-launch-2026-12-19/, 'Commercial release preview checkout was lost');
 assert.match(deploy, /rm -f _site\/CNAME/, 'Unapproved custom domain must stay out of Pages artifact');
+
+assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'Restaurant checkout must remain fail-closed');
+assert.match(checkout, /if\\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\\)/, 'Checkout submit handler must stop before writes');
+assert.ok(checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.from('service_requests').insert("), 'Checkout guard must precede the first database write');
+assert.match(checkout, /لم يتم تنفيذ أي عملية حفظ/, 'Checkout must explain that no write occurred while disabled');
 
 console.log(JSON.stringify({
   htmlIds: ids.length,
