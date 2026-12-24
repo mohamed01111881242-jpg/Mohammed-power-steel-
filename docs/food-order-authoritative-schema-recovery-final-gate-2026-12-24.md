@@ -114,3 +114,32 @@ Commits for this audit batch:
 - Corrected assertion after the first failing run: `14c65c728c21b217aa25825fd518ad9d3749448e`
 
 The checkout remains fail-closed. No production DDL/DML, migration, RPC replacement, paid branch/service, or `main` update was performed.
+
+
+## Disposable PostgreSQL historical replay results (2026-12-24)
+
+The recovered historical candidate was replayed on GitHub Actions PostgreSQL 17.12 disposable service containers only. No Supabase credentials or production database were used.
+
+- Run 1: https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51508875219 — success.
+- Corrected concurrency run 2: https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51508896737 — success.
+- Verified candidate happy path: one parent request, item snapshot, and handoff.
+- Verified transaction rollback: injected item-write failure leaves no parent, submission-key, or handoff residue.
+- Verified stale expected menu price is rejected.
+- Reproduced known flaw: same submission key with a changed payload returns the old request instead of a conflict.
+- Reproduced known authorization gap: a listed restaurant without tenant mapping, active license, or entitlement can pass the historical candidate.
+- Verified concurrent same-key submissions serialize to one request ID and one parent/key row in the disposable fixture.
+- Latest isolated preview deployment for the corrected replay commit: https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51508896648 — success.
+
+These results validate only the preserved historical candidate against a deliberately minimal disposable fixture. They do not validate the full live Supabase schema, do not create a deployable migration, and do not authorize checkout release.
+
+### Remaining release blockers
+
+1. Recover the authoritative original migration bodies or obtain a complete approved schema export; the Supabase migration ledger contains version/name only.
+2. Establish a reproducible disposable database from the exact live schema, including relevant RLS, grants, indexes, triggers, helper functions, and commercial tables. The current fixture is not a substitute.
+3. Implement a new atomic RPC with canonical payload hashing; same-key/same-hash returns the original request, same-key/different-hash raises a conflict.
+4. Enforce customer membership, restaurant/branch tenant mapping, tenant capability, active product/license dates, and positive `restaurants.max` entitlement server-side. Resolve all authorization from trusted database relationships, not client-supplied tenant IDs.
+5. Resolve item, variant, and add-on prices from locked server-side menu rows; validate quantities and totals; persist parent, item snapshots, and handoff in one transaction.
+6. Add tests against the exact disposable live-schema replay: rollback at every write boundary, retries, changed-payload conflicts, concurrent submissions, cross-tenant/branch denial, expired/suspended license denial, entitlement exhaustion, and price/availability races.
+7. Review delivery creation as a separate post-ready stage, then run end-to-end Android/customer/restaurant/courier tests before enabling checkout.
+
+Checkout remains fail-closed. No changes were made to `main` or the production database.
