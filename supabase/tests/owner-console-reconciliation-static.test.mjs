@@ -22,7 +22,7 @@ assert.equal(syntax.status, 0, syntax.stderr || syntax.stdout || 'JavaScript syn
 const rpcNames = [...new Set([...js.matchAll(/\.rpc\('([^']+)'/g)].map((m) => m[1]))];
 assert.equal(rpcNames.length, 23, 'Unexpected owner RPC surface; review before changing this contract');
 
-assert.match(html, /commercial-owner\.js\?v=3/, 'Owner console script cache version was not bumped');
+assert.match(html, /commercial-owner\.js\?v=4/, 'Owner console script cache version was not bumped');
 assert.match(js, /\$\('ownerNavToggle'\)\.addEventListener\('click'/, 'Mobile owner navigation toggle must have a click handler');
 assert.match(deploy, /branches: \[main\]/, 'Root Pages deployment must remain main-only');
 assert.match(deploy, /release\/maaref-launch-2026-12-19/, 'Commercial release preview checkout was lost');
