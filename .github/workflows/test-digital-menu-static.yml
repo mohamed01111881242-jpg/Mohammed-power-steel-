@@ -17,6 +17,7 @@ on:
       - "supabase/tests/food-order-atomic-historical-source-safety.test.mjs"
       - "supabase/recovered/20261219000300_atomic_food_order_creation.sql"
       - "docs/food-order-atomic-historical-source-recovery-review-2026-12-24.md"
+      - "docs/food-order-schema-source-recovery-sweep-2026-12-24.md"
       - "supabase/tests/digital-menu-manager-release-gate.test.mjs"
       - "supabase/proposed/20261224_restaurant_menu_categories.sql"
       - "supabase/tests/restaurant-menu-categories-contract.sql"
