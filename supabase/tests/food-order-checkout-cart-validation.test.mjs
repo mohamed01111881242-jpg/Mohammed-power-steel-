@@ -76,6 +76,11 @@ published.restaurants[0].menu[0].is_available = false;
 await rejects(unavailableItem, /لم يعد متاحًا/);
 published.restaurants[0].menu[0].is_available = true;
 console.log("PASS unavailable menu item is rejected.");
+const alteredName = validCart();
+alteredName.items[0].name = "اسم صنف مزيف";
+await rejects(alteredName, /اسم الصنف تغير/);
+console.log("PASS client item-name snapshot mismatch is rejected.");
+
 
 const tooManyLines = validCart();
 tooManyLines.items = Array.from({ length: 51 }, () => ({ ...validCart().items[0] }));
