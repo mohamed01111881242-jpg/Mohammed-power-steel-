@@ -71,6 +71,22 @@ const unknownItem = validCart();
 unknownItem.items[0].itemId = "33333333-3333-4333-8333-333333333333";
 await rejects(unknownItem, /لم يعد متاحًا/);
 console.log("PASS item outside the published menu is rejected.");
+const unavailableItem = validCart();
+published.restaurants[0].menu[0].is_available = false;
+await rejects(unavailableItem, /لم يعد متاحًا/);
+published.restaurants[0].menu[0].is_available = true;
+console.log("PASS unavailable menu item is rejected.");
+
+const tooManyLines = validCart();
+tooManyLines.items = Array.from({ length: 51 }, () => ({ ...validCart().items[0] }));
+await rejects(tooManyLines, /50 صنفًا/);
+console.log("PASS cart line count above the database-safe limit is rejected.");
+
+const tooManyAddons = validCart();
+tooManyAddons.items[0].addons = Array.from({ length: 21 }, (_, i) => ({ name: "إضافة " + i, price: 0 }));
+await rejects(tooManyAddons, /20/);
+console.log("PASS add-on count above the database-safe limit is rejected.");
+
 
 const invalidQuantity = validCart();
 invalidQuantity.items[0].quantity = 51;
