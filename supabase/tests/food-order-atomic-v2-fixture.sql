@@ -52,12 +52,50 @@ create table public.delivery_handoff_details(
  updated_at timestamptz not null default now()
 );
 create function public.save_food_order_handoff(
- uuid,uuid,text,text,text,double precision,double precision,text
+ p_request_id uuid,p_restaurant_organization_id uuid,p_contact_name text,
+ p_contact_phone text,p_dropoff_address text,p_dropoff_latitude double precision,
+ p_dropoff_longitude double precision,p_dropoff_city text
 ) returns void language plpgsql security definer set search_path=''
 as $$
+declare v_request public.service_requests%rowtype;
 begin
- insert into public.delivery_handoff_details(request_id,contact_name,contact_phone,dropoff_address,dropoff_latitude,dropoff_longitude,dropoff_city)
- values($1,$3,$4,$5,$6,$7,$8);
+ if auth.uid() is null then
+  raise exception 'Sign in is required' using errcode='42501';
+ end if;
+ select r.* into v_request from public.service_requests r
+ where r.id=p_request_id and r.request_type='food_order'
+  and r.targeted_provider_organization_id=p_restaurant_organization_id
+ for update;
+ if v_request.id is null then
+  raise exception 'Food order for the selected restaurant was not found';
+ end if;
+ if v_request.created_by is distinct from auth.uid()
+  and not private.is_org_member(v_request.organization_id) then
+  raise exception 'Customer access required' using errcode='42501';
+ end if;
+ if not exists(select 1 from public.organizations o
+  where o.id=p_restaurant_organization_id and o.account_type='restaurant') then
+  raise exception 'Selected provider is not a restaurant';
+ end if;
+ if nullif(trim(p_contact_name),'') is null
+  or length(regexp_replace(coalesce(p_contact_phone,''),'[^0-9]','','g')) not between 8 and 15
+  or nullif(trim(p_dropoff_address),'') is null
+  or nullif(trim(p_dropoff_city),'') is null
+  or p_dropoff_latitude is null or p_dropoff_latitude not between -90 and 90
+  or p_dropoff_longitude is null or p_dropoff_longitude not between -180 and 180 then
+  raise exception 'Complete contact, city, address and valid map coordinates are required';
+ end if;
+ insert into public.delivery_handoff_details(
+  request_id,contact_name,contact_phone,dropoff_address,
+  dropoff_latitude,dropoff_longitude,dropoff_city,updated_at
+ ) values(
+  p_request_id,trim(p_contact_name),trim(p_contact_phone),trim(p_dropoff_address),
+  p_dropoff_latitude,p_dropoff_longitude,trim(p_dropoff_city),now()
+ ) on conflict(request_id) do update set
+  contact_name=excluded.contact_name,contact_phone=excluded.contact_phone,
+  dropoff_address=excluded.dropoff_address,dropoff_latitude=excluded.dropoff_latitude,
+  dropoff_longitude=excluded.dropoff_longitude,dropoff_city=excluded.dropoff_city,
+  updated_at=now();
 end $$;
 
 create table commercial.business_tenants(id uuid primary key,status text not null);
@@ -88,6 +126,45 @@ as $$
  select coalesce((select p.is_allowed from commercial.owner_access_policies p
  where p.scope_type=p_scope_type and p.scope_id=p_scope_id and p.capability_key=p_capability_key),false)
 $$;
+
+
+-- Mirror the live constraints relevant to the proposal's write path.
+alter table public.service_requests
+ add constraint service_requests_created_by_fkey foreign key(created_by) references auth.users(id),
+ add constraint service_requests_organization_id_fkey foreign key(organization_id) references public.organizations(id) on delete cascade,
+ add constraint service_requests_targeted_provider_organization_id_fkey foreign key(targeted_provider_organization_id) references public.organizations(id) on delete restrict,
+ add constraint service_requests_parent_request_id_fkey foreign key(parent_request_id) references public.service_requests(id) on delete cascade,
+ add constraint service_requests_request_type_check check(request_type in ('execution','contracting','manufacturing','materials','worker','product','other','food_order','delivery')),
+ add constraint service_requests_status_check check(status in ('draft','open','in_progress','completed','cancelled')),
+ add constraint service_requests_delivery_priority_check check(delivery_priority in ('standard','urgent')),
+ add constraint service_requests_targeted_provider_food_order_check check(targeted_provider_organization_id is null or request_type='food_order'),
+ add constraint service_requests_budget_min_check check(budget_min is null or budget_min>=0),
+ add constraint service_requests_budget_max_check check(budget_max is null or budget_max>=0),
+ add constraint service_requests_budget_order_check check(budget_min is null or budget_max is null or budget_max>=budget_min);
+alter table public.restaurant_menu_items
+ add constraint restaurant_menu_items_organization_id_fkey foreign key(organization_id) references public.organizations(id),
+ add constraint restaurant_menu_items_price_check check(price_egp>=0);
+alter table public.restaurant_order_items
+ add constraint restaurant_order_items_request_id_fkey foreign key(request_id) references public.service_requests(id) on delete cascade,
+ add constraint restaurant_order_items_restaurant_organization_id_fkey foreign key(restaurant_organization_id) references public.organizations(id) on delete restrict,
+ add constraint restaurant_order_items_menu_item_id_fkey foreign key(menu_item_id) references public.restaurant_menu_items(id) on delete set null,
+ add constraint restaurant_order_items_quantity_check check(quantity between 1 and 50),
+ add constraint restaurant_order_items_unit_price_egp_check check(unit_price_egp>=0),
+ add constraint restaurant_order_items_extras_total_egp_check check(extras_total_egp>=0),
+ add constraint restaurant_order_items_line_total_egp_check check(line_total_egp>=0),
+ add constraint restaurant_order_items_total_check check(line_total_egp=round((unit_price_egp+extras_total_egp)*quantity,2)),
+ add constraint restaurant_order_items_item_name_check check(length(trim(item_name)) between 1 and 160),
+ add constraint restaurant_order_items_variant_name_check check(length(variant_name)<=120),
+ add constraint restaurant_order_items_addons_check check(jsonb_typeof(addons)='array' and jsonb_array_length(addons)<=20);
+alter table public.delivery_handoff_details
+ add constraint delivery_handoff_details_request_id_fkey foreign key(request_id) references public.service_requests(id) on delete cascade,
+ add constraint delivery_handoff_details_contact_name_check check(length(trim(contact_name)) between 2 and 120),
+ add constraint delivery_handoff_details_contact_phone_check check(length(regexp_replace(contact_phone,'[^0-9]','','g')) between 8 and 15),
+ add constraint delivery_handoff_details_dropoff_address_check check(length(trim(dropoff_address)) between 5 and 500),
+ add constraint delivery_handoff_details_dropoff_latitude_check check(dropoff_latitude between -90 and 90),
+ add constraint delivery_handoff_details_dropoff_longitude_check check(dropoff_longitude between -180 and 180);
+create unique index service_requests_one_delivery_child_idx on public.service_requests(parent_request_id)
+ where parent_request_id is not null and request_type='delivery';
 
 insert into auth.users values('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 insert into public.organizations values
