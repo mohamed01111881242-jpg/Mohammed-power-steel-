@@ -1,0 +1,49 @@
+name: Food order historical PostgreSQL replay (disposable)
+on:
+  push:
+    branches: [feature/maaref-commercial-platform]
+    paths:
+      - "supabase/recovered/20261219000300_atomic_food_order_creation.sql"
+      - "supabase/tests/food-order-atomic-historical-replay-fixture.sql"
+      - "supabase/tests/food-order-atomic-historical-replay.test.sql"
+      - "supabase/tests/food-order-atomic-historical-concurrency.sh"
+      - ".github/workflows/food-order-historical-postgres-replay.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  historical-replay:
+    name: Replay recovered candidate on disposable PostgreSQL only
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_atomic_replay
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_atomic_replay"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: maaref_atomic_replay
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Initialize disposable fixture (not a production schema dump)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-historical-replay-fixture.sql
+      - name: Replay preserved historical candidate (never deploy)
+        run: psql -v ON_ERROR_STOP=1 -f supabase/recovered/20261219000300_atomic_food_order_creation.sql
+      - name: Verify transaction rollback, idempotency flaw and missing tenant gate
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-historical-replay.test.sql
+      - name: Verify concurrent same-key serialization in disposable replay
+        run: bash supabase/tests/food-order-atomic-historical-concurrency.sh
