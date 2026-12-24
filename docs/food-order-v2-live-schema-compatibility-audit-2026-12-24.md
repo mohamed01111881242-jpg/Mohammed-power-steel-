@@ -82,6 +82,11 @@ This batch:
 - aligned disposable fixture checks with the live core request, order-item and handoff constraints;
 - added explicit lock of the \`tenant.manage_restaurants\` owner capability row for the duration of checkout, in addition to the existing capability helper check;
 - added disposable tests for cross-account idempotency-key replay, owner capability denial, unpublished storefront denial, and expired-license denial.
+- updated the fixture's handoff RPC to match the live eight-argument function's auth, parent-row lock, restaurant-target and address validation.
+- added the observed live core table checks, foreign keys and the unique delivery-child index to the disposable fixture.
+
+The expanded replay passed on PostgreSQL 17.12, including the proposal parse, all gate/rollback assertions and concurrent retry test:
+https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51558336479
 
 The fixture still intentionally does not claim to be a complete production-schema dump. In particular, it does not replay every production trigger, RLS policy, plan table, notification dependency, or all commercial foreign keys. A successful fixture run is necessary but not sufficient for production approval.
 
