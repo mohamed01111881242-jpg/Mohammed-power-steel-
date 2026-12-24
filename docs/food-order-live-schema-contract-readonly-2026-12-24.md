@@ -97,3 +97,21 @@ These are engineering estimates, not a measured project-wide completion metric:
 - End-to-end commercial release readiness for this path: approximately 55% complete / 45% remaining.
 
 The 45% remaining is concentrated in high-risk gates, not cosmetic work: recover trusted schema source, implement payload-hash idempotent atomic checkout with tenant/branch/license and trusted-price validation, run isolated PostgreSQL integration and rollback tests, verify ready-to-delivery handoff, and complete real Android/customer/restaurant/courier device tests. These gates are mandatory before enabling live commercial orders. Do not interpret the UI percentage as launch readiness.
+
+
+## Expanded source and release-asset sweep (2026-12-24)
+
+A further read-only sweep checked:
+- The recursive Git tree at development commit `598ad0d388b4557fb805a2af646acc8e8ac366a9`, including all tracked SQL migration paths. The tree contains neighboring restaurant migrations (including menu price options, handoff saving, delivery routing, and secure ready-state delivery), but no file matching the two missing ledger versions and no file defining either missing table by its expected migration filename.
+- GitHub Actions artifact inventory across all 1,099 listed artifacts (12 pages). No artifact name indicated a database dump, schema export, migration archive, project source archive, or SQL backup.
+- The available recent GitHub Releases and their visible assets; these are Android preview APK assets, not SQL/schema exports.
+- Commit search for the exact migration identifiers `restaurant_order_items_snapshots` and `restaurant_order_operations_and_dashboard`; neither returned a matching commit.
+- The current development commit's push workflow run `51472193664`: completed successfully. Its two deployment jobs succeeded and produced the isolated Pages preview artifact `17721603141`. This is a preview deployment, not a database migration or checkout integration test.
+
+This expands the negative evidence to tracked tree paths, commit search, release assets, and the paginated Actions artifact inventory. It still cannot rule out an external workstation backup, private storage export, or original CI artifact that has expired or was never uploaded. The authoritative-source blocker therefore remains open.
+
+## Preview publication note
+
+The commercial feature branch preview is published separately under `/preview-commercial/`; the workflow explicitly excludes database/migration files from the Pages bundle and copies only the approved read-only owner preview modules. The workflow's GitHub Pages fallback URL for the digital menu manager is:
+`https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/preview-commercial/digital-menu-manager.html`.
+Do not interpret this browser preview as production deployment or as permission to enable live checkout.
