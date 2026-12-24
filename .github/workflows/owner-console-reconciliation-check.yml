@@ -1,4 +1,5 @@
 name: Owner console reconciliation safety
+# Includes the restaurant checkout fail-closed guard
 
 on:
   push:
