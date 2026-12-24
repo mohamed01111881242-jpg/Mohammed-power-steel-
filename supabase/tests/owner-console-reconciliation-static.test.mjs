@@ -23,7 +23,8 @@ const rpcNames = [...new Set([...js.matchAll(/\.rpc\('([^']+)'/g)].map((m) => m[
 assert.equal(rpcNames.length, 23, 'Unexpected owner RPC surface; review before changing this contract');
 
 assert.match(html, /commercial-owner\.js\?v=4/, 'Owner console script cache version was not bumped');
-assert.match(js, /\$\('ownerNavToggle'\)\.addEventListener\('click'/, 'Mobile owner navigation toggle must have a click handler');
+assert.match(html, /toggle\?\.addEventListener\("click"/, 'Mobile owner navigation must have one HTML click handler');
+assert.doesNotMatch(js, /ownerNavToggle.*addEventListener/, 'Duplicate mobile navigation handler must not be present in owner JavaScript');
 assert.match(deploy, /branches: \[main\]/, 'Root Pages deployment must remain main-only');
 assert.match(deploy, /release\/maaref-launch-2026-12-19/, 'Commercial release preview checkout was lost');
 assert.match(deploy, /rm -f _site\/CNAME/, 'Unapproved custom domain must stay out of Pages artifact');
