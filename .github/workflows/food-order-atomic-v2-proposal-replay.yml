@@ -1,0 +1,45 @@
+name: Food order atomic v2 proposal replay (disposable)
+on:
+  push:
+    branches: [feature/maaref-commercial-platform]
+    paths:
+      - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-24.sql"
+      - "supabase/tests/food-order-atomic-v2-fixture.sql"
+      - "supabase/tests/food-order-atomic-v2-replay.test.sql"
+      - ".github/workflows/food-order-atomic-v2-proposal-replay.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay-v2-proposal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_atomic_v2
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_atomic_v2"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: maaref_atomic_v2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Initialize disposable schema fixture
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-fixture.sql
+      - name: Parse and create proposal function in disposable database only
+        run: psql -v ON_ERROR_STOP=1 -f supabase/proposals/food-order-atomic-v2-proposal-2026-12-24.sql
+      - name: Verify idempotency, tenant/branch/license, price and rollback gates
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-replay.test.sql
