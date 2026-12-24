@@ -83,3 +83,17 @@ On commit `cb11172fd20d7fca66638bdc4bcf25e3e9112e05`, GitHub Actions run `514717
 ## Current decision
 
 **HOLD production migration and commercial checkout release.** Continue source recovery and isolated implementation. No changes to `main` or production data were made.
+
+
+## Additional repository-history search (2026-12-24)
+
+A second pass checked the current development branch and the available release, integration, QA, restaurant-operations, and main branch trees. None contains the original migration files for `20261213143635` or `20261214084519`. The release branch contains the previously recovered `20261219000300_atomic_food_order_creation.sql` candidate only. Path-specific commit history for the two expected migration filenames returned no commits. A commit search for `restaurant_order_operations` found commit `0a9e4f3269d4d955015144c8e8ad5a38df041ecb`, but its changed file is `restaurant.html` styling only; it does not contain database DDL. This is evidence that the available Git branches are insufficient, not proof that no external backup exists.
+
+## Progress estimate — scoped to restaurant menu + food-order commercial release
+
+These are engineering estimates, not a measured project-wide completion metric:
+- Product/UI foundation and restaurant workspace: approximately 80% implemented.
+- Database-backed checkout safety and delivery handoff: approximately 35% release-ready.
+- End-to-end commercial release readiness for this path: approximately 55% complete / 45% remaining.
+
+The 45% remaining is concentrated in high-risk gates, not cosmetic work: recover trusted schema source, implement payload-hash idempotent atomic checkout with tenant/branch/license and trusted-price validation, run isolated PostgreSQL integration and rollback tests, verify ready-to-delivery handoff, and complete real Android/customer/restaurant/courier device tests. These gates are mandatory before enabling live commercial orders. Do not interpret the UI percentage as launch readiness.
