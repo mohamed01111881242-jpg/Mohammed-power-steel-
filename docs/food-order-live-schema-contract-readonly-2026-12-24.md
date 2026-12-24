@@ -115,3 +115,41 @@ This expands the negative evidence to tracked tree paths, commit search, release
 The commercial feature branch preview is published separately under `/preview-commercial/`; the workflow explicitly excludes database/migration files from the Pages bundle and copies only the approved read-only owner preview modules. The workflow's GitHub Pages fallback URL for the digital menu manager is:
 `https://mohamed01111881242-jpg.github.io/Mohammed-power-steel-/preview-commercial/digital-menu-manager.html`.
 Do not interpret this browser preview as production deployment or as permission to enable live checkout.
+
+
+## Live trigger and candidate compatibility audit — 2026-12-24 (read-only)
+
+A targeted follow-up inspected live PostgreSQL function definitions, trigger definitions, RLS policies, and table constraints. This section supersedes any earlier inference based only on trigger names.
+
+### Trigger execution facts
+
+- `create_delivery_request_after_food_order` is attached to `public.service_requests`, but its current function `private.create_delivery_request_for_food_order()` only returns `NEW`. It is a **no-op**, not a delivery creator.
+- `enforce_request_plan_limit` runs BEFORE INSERT and invokes `private.enforce_subscription_limits()`.
+- `maaref_notify_targeted_restaurant_food_order` queues a restaurant-member notification for a targeted food order.
+- `maaref_notify_matching_providers_after_insert` queues marketplace matching notifications.
+- `service_request_timeline_capture` captures request creation/status timeline.
+- `enqueue_restaurant_external_delivery_partners` returns immediately for non-delivery requests. It queues partner dispatch rows only when a `delivery` request is inserted.
+- `restaurant_order_operations` has an AFTER INSERT OR UPDATE OF status trigger that queues customer notifications for confirmed/preparing/ready transitions, and skips unchanged status updates.
+
+### Candidate-to-live comparison
+
+- The recovered candidate calls the live 8-argument `save_food_order_handoff` overload (the overload with restaurant organization ID); this signature exists.
+- The recovered candidate's item insert columns align with the live `restaurant_order_items` columns observed.
+- The production catalog currently has **no** `public.food_order_submission_keys` table and **no** `public.create_food_order_atomic(...)` function.
+- Live RLS on item insertion checks parent food-order identity, target restaurant, current-user creator, customer organization membership, and restaurant account type. Live menu policies allow public reads only for available items of listed restaurants and manager writes only for owner/admin/manager.
+- The live order-stage notification trigger is part of the transaction and must be included in rollback/notification tests.
+
+### Confirmed remaining blockers
+
+1. The historical candidate serializes by submission key but does not store/compare a canonical payload fingerprint. Same key with a changed cart/contact/dropoff payload can incorrectly return the earlier request.
+2. It checks customer membership and restaurant listing/type, but not the active commercial tenant, active tenant-to-restaurant/branch link, published branch/menu, valid product/license dates, or `restaurants.max > 0` entitlement.
+3. The client-supplied expected prices are only compared against current catalog values; all monetary totals must be calculated from server-resolved catalog values.
+4. The current checkout remains fail-closed. Static source checks are not PostgreSQL runtime proof.
+
+### Delivery lifecycle clarification
+
+The parent food-order insert does not currently create a delivery child through the trigger bearing that name. Delivery partner enqueue is triggered by insertion of the delivery child. Preserve the existing ready-state lifecycle: do not create or dispatch delivery before restaurant readiness. The existing unique partial index on `service_requests(parent_request_id)` for delivery children and the locked ready-state delivery RPC remain the relevant duplicate/race controls.
+
+### Safety and evidence
+
+This was a catalog-only inspection. No production writes, DDL, function changes, migrations, Supabase branches, paid services, or `main` changes were performed. This section documents the current production state; it is not a recovered historical migration.
