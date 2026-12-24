@@ -11,6 +11,7 @@ on:
       - "docs/food-order-atomic-historical-source-recovery-review-2026-12-24.md"
       - "docs/food-order-schema-source-recovery-sweep-2026-12-24.md"
       - "docs/food-order-authoritative-schema-recovery-final-gate-2026-12-24.md"
+      - "docs/food-order-live-schema-contract-readonly-2026-12-24.md"
       - ".github/workflows/food-order-atomic-safety-gate.yml"
   pull_request:
     branches:
@@ -22,6 +23,7 @@ on:
       - "docs/food-order-atomic-historical-source-recovery-review-2026-12-24.md"
       - "docs/food-order-schema-source-recovery-sweep-2026-12-24.md"
       - "docs/food-order-authoritative-schema-recovery-final-gate-2026-12-24.md"
+      - "docs/food-order-live-schema-contract-readonly-2026-12-24.md"
       - ".github/workflows/food-order-atomic-safety-gate.yml"
 
 permissions:
