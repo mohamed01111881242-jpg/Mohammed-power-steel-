@@ -225,7 +225,14 @@ begin
   -- Serialize tenant entitlement/count checks for concurrent checkout calls.
   perform pg_advisory_xact_lock(hashtextextended(v_tenant_id::text,1));
 
-  if not private.commercial_scope_access_allowed(
+  -- Lock the explicit owner capability row so it cannot be revoked mid-checkout.
+  perform 1 from commercial.owner_access_policies p
+  where p.scope_type='tenant'
+    and p.scope_id=v_tenant_id
+    and p.capability_key='tenant.manage_restaurants'
+    and p.is_allowed=true
+  for share;
+  if not found or not private.commercial_scope_access_allowed(
     'tenant',v_tenant_id,'tenant.manage_restaurants'
   ) then
     raise exception 'Commercial tenant is not authorized to accept restaurant orders'
