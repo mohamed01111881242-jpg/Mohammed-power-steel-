@@ -1,0 +1,42 @@
+name: Food order atomic safety gate
+
+on:
+  push:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "restaurant-checkout.html"
+      - "supabase/tests/food-order-atomic-historical-source-safety.test.mjs"
+      - "supabase/recovered/20261219000300_atomic_food_order_creation.sql"
+      - "docs/food-order-atomic-historical-source-recovery-review-2026-12-24.md"
+      - "docs/food-order-schema-source-recovery-sweep-2026-12-24.md"
+      - "docs/food-order-authoritative-schema-recovery-final-gate-2026-12-24.md"
+      - ".github/workflows/food-order-atomic-safety-gate.yml"
+  pull_request:
+    branches:
+      - feature/maaref-commercial-platform
+    paths:
+      - "restaurant-checkout.html"
+      - "supabase/tests/food-order-atomic-historical-source-safety.test.mjs"
+      - "supabase/recovered/20261219000300_atomic_food_order_creation.sql"
+      - "docs/food-order-atomic-historical-source-recovery-review-2026-12-24.md"
+      - "docs/food-order-schema-source-recovery-sweep-2026-12-24.md"
+      - "docs/food-order-authoritative-schema-recovery-final-gate-2026-12-24.md"
+      - ".github/workflows/food-order-atomic-safety-gate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-safety-gate:
+    name: Fail-closed checkout and source provenance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run atomic checkout safety assertions
+        run: node supabase/tests/food-order-atomic-historical-source-safety.test.mjs
