@@ -153,3 +153,34 @@ The parent food-order insert does not currently create a delivery child through 
 ### Safety and evidence
 
 This was a catalog-only inspection. No production writes, DDL, function changes, migrations, Supabase branches, paid services, or `main` changes were performed. This section documents the current production state; it is not a recovered historical migration.
+
+
+## Commercial tenant and license contract — second pass (2026-12-24)
+
+A second read-only catalog pass confirmed the exact commercial ownership and entitlement relations and their status constraints.
+
+### Canonical relations and accepted states
+
+- `commercial.business_tenants`: tenant must have `status='active'`; allowed statuses are `pending`, `active`, `suspended`, `closed`. Direct tenants require `source_type='direct'` and no reseller; reseller tenants require a reseller ID.
+- `commercial.tenant_organization_links`: restaurant organization mapping must match the selected organization, `unit_type='restaurant'`, and `status='active'`. Allowed link states: `active`, `suspended`, `archived`. An organization can be linked only once globally.
+- `commercial.tenant_branches`: the branch row must match tenant, brand organization and branch organization, with `branch_status='active'`. Allowed branch states: `active`, `archived`. Branch organization is globally unique.
+- `commercial.tenant_licenses`: accepted active commercial states are `trialing`, `active`, or `grace`; allowed values also include `pending`, `suspended`, `expired`, and `cancelled`. Enforce `starts_at <= now()` when present; `ends_at > now()`, except a grace license may remain valid through `grace_ends_at`; any present `grace_ends_at` must still be in the future.
+- `commercial.products`: only lifecycle `pilot` or `available` and product code `maaref_core` or `digital_menu` are accepted by the current public storefront eligibility logic.
+- `commercial.license_entitlements`: authoritative per-license value is JSONB, uniquely keyed by (license_id, entitlement_key). The required key is `restaurants.max`; it must be a JSON number whose integer value is greater than zero.
+- `commercial.owner_access_policies`, via `private.commercial_scope_access_allowed('tenant', tenant_id, 'tenant.manage_restaurants')`, is the existing capability gate used by the tenant dashboard.
+
+### Important distinction
+
+`public.commercial_public_tenant_storefront` already combines active tenant, public-enabled branding, verified custom host or slug, active restaurant links/branches, listed restaurant organizations, available menu rows, eligible product/license dates, and positive `restaurants.max`. However, it is a public storefront lookup, not proof that an authenticated customer is authorized to submit an order for a tenant. The checkout RPC must independently resolve the selected restaurant to exactly one active tenant relationship and enforce `tenant.manage_restaurants` plus license/entitlement capacity on the server. Do not grant customer order authorization merely because the public menu is visible.
+
+### Implementation constraints added to the atomic RPC design
+
+1. Resolve `tenant_organization_links` by selected restaurant organization and active restaurant unit; also verify any selected branch against `tenant_branches` for the same tenant and brand.
+2. Require exactly one eligible active tenant; reject ambiguous/missing relationships.
+3. Require `private.commercial_scope_access_allowed('tenant', tenant_id, 'tenant.manage_restaurants')` as the platform owner capability gate.
+4. Require an eligible `tenant_licenses` row joined to `products` and `license_entitlements`, using the date/status rules above and `restaurants.max > 0`.
+5. For capacity, compare the authoritative entitlement with the current count of active restaurant links using the same counting convention as `commercial_tenant_dashboard`; do not accept a client-supplied capacity or license ID.
+6. Lock the selected menu rows `FOR SHARE` while calculating server-side price snapshots; use client expected prices only as stale-cart mismatch assertions.
+7. Idempotency must be unique per authenticated customer and submission UUID, and store a hash of normalized customer org, restaurant/branch, note, city, items, variants/add-ons and handoff. A same-key/different-hash retry must raise a conflict; same-key/same-hash must return the original request.
+
+This is an evidence-backed implementation contract, not deployable SQL. The original migration sources and exact isolated replay environment are still missing.
