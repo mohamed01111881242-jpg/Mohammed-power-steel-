@@ -251,3 +251,73 @@ begin
  if not v_rejected then raise exception 'expired license was not denied'; end if;
  raise notice 'PASS: expired license is denied';
 end $$;
+
+
+-- Mirror the live platform feature-control behavior: disabled delivery_orders blocks checkout.
+do $$
+declare v_rejected boolean:=false;
+begin
+ update public.platform_feature_controls set enabled=false where feature_key='delivery_orders';
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000010',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   'الميزة متوقفة','القاهرة',
+   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[]}]'::jsonb,
+   'عميل اختبار','01000000000','شارع الاختبار 10',30.04,31.23,'القاهرة'
+  );
+ exception when others then v_rejected:=true;
+ end;
+ update public.platform_feature_controls set enabled=true where feature_key='delivery_orders';
+ if not v_rejected then raise exception 'disabled delivery_orders feature was not denied'; end if;
+ raise notice 'PASS: disabled delivery_orders feature blocks checkout';
+end $$;
+
+-- Maintenance mode overrides delivery_orders even if the feature itself is enabled.
+do $$
+declare v_rejected boolean:=false;
+begin
+ update public.platform_feature_controls set enabled=true where feature_key='delivery_orders';
+ update public.platform_feature_controls set enabled=true where feature_key='maintenance_mode';
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000011',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   'وضع الصيانة','القاهرة',
+   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[]}]'::jsonb,
+   'عميل اختبار','01000000000','شارع الاختبار 11',30.04,31.23,'القاهرة'
+  );
+ exception when others then v_rejected:=true;
+ end;
+ update public.platform_feature_controls set enabled=false where feature_key='maintenance_mode';
+ if not v_rejected then raise exception 'maintenance mode did not block checkout'; end if;
+ raise notice 'PASS: maintenance mode overrides checkout feature';
+end $$;
+
+-- The live BEFORE INSERT quota trigger remains active inside the atomic transaction.
+do $$
+declare v_rejected boolean:=false;
+begin
+ insert into public.test_subscription_access(organization_id,features)
+ values('11111111-1111-4111-8111-111111111111','{"monthly_requests":0}'::jsonb)
+ on conflict(organization_id) do update set features=excluded.features;
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000012',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   'حد الطلبات الشهري','القاهرة',
+   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[]}]'::jsonb,
+   'عميل اختبار','01000000000','شارع الاختبار 12',30.04,31.23,'القاهرة'
+  );
+ exception when sqlstate 'P0001' then v_rejected:=true;
+ end;
+ delete from public.test_subscription_access where organization_id='11111111-1111-4111-8111-111111111111';
+ if not v_rejected then raise exception 'monthly request quota trigger was bypassed'; end if;
+ if exists(select 1 from public.service_requests where id='10000000-0000-4000-8000-000000000012') then
+  raise exception 'quota-rejected request left a parent row';
+ end if;
+ raise notice 'PASS: monthly request quota trigger blocks and rolls back checkout';
+end $$;
