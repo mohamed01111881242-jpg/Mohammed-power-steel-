@@ -127,3 +127,11 @@ begin
 end $$;
 create trigger test_fail_order_item_insert before insert on public.restaurant_order_items
 for each row execute function public.test_fail_order_item_insert();
+
+create function public.test_delay_order_insert_v2() returns trigger language plpgsql as $$
+begin
+ if current_setting('test.delay_order_insert_v2',true)='on' then perform pg_sleep(0.8); end if;
+ return new;
+end $$;
+create trigger test_delay_order_insert_v2 before insert on public.service_requests
+for each row execute function public.test_delay_order_insert_v2();
