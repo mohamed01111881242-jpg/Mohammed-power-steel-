@@ -273,3 +273,85 @@ No production DDL/DML was run. All Supabase queries in this follow-up were SELEC
 A second recursive-tree scan checked every repository branch returned by GitHub's branch listing (41 branches) and searched the entire tree, not just `supabase/migrations`, for paths containing platform-courier, courier-platform, free-courier, or platform-dispatch identifiers. The only pre-existing matching paths were the later hardening migrations already listed above; no hidden copy of the missing 2026-12-03 foundation SQL was found elsewhere in those branch trees. The current development branch additionally contains the two newly created live-catalog snapshots.
 
 This confirms that the exact original source files are not present under alternate matching paths in any of the 41 enumerated branch trees. It does not prove that no private external CI artifact or inaccessible repository exists.
+
+## Follow-up: exact private-function EXECUTE ACL and trigger reachability review
+
+A read-only PostgreSQL catalog query expanded function ACLs with `aclexplode`, checked effective schema USAGE, and joined trigger functions to their live trigger bindings.
+
+### Scope and counts
+
+The name-based courier/delivery/dispatch/attendance/audit function scan returned 176 distinct functions, of which 155 are SECURITY DEFINER. This broad inventory is intentionally wider than the 37-function platform-courier snapshot; it should not be mistaken for a count of only the ten platform-courier table dependencies.
+
+Across that broad inventory, 10 functions inherit or hold PUBLIC EXECUTE:
+- 9 are in schema `private` and return `trigger`;
+- 1 is `private.point_in_courier_polygon(double precision,double precision,jsonb)`, an ordinary boolean helper.
+
+The live schema privilege check returned:
+- `anon`: no USAGE on `private`;
+- `authenticated`: USAGE on `private`;
+- `service_role`: USAGE on `private`.
+
+Consequently, the PUBLIC EXECUTE ACLs do not by themselves make these private-schema routines callable by anon through normal schema-qualified access, because anon lacks schema USAGE. Authenticated users do have private-schema USAGE, so the inherited PUBLIC EXECUTE entries are effective for authenticated on the helper and on trigger-function signatures. PostgreSQL trigger-returning functions cannot be invoked as ordinary RPC functions; they are executed through their attached triggers. This is an ACL least-privilege cleanup item, not proof of an exploitable endpoint.
+
+### The 9 trigger functions with PUBLIC EXECUTE
+
+Catalog joins confirmed live enabled triggers for:
+- `private.award_completed_courier_campaigns()` on `public.delivery_courier_assignments`;
+- `private.claim_courier_registration_code_on_signup()` on `auth.users`;
+- `private.disable_free_courier_when_joining_company()` on `public.memberships`;
+- `private.enforce_courier_operating_zone_assignment()` on both company and platform delivery assignment tables;
+- `private.enforce_handoff_proof_customer_geofence()` on `public.delivery_handoff_proofs`;
+- `private.guard_courier_start_attendance_before_availability()` on company and platform courier presence;
+- `private.pause_courier_until_start_checkin()` on `public.courier_start_assignments`;
+- `private.seed_delivery_courier_operating_hours()` on `public.memberships`;
+- `private.seed_platform_courier_hours()` on `public.platform_courier_profiles`.
+
+All nine are SECURITY DEFINER with an empty search_path. The tenth PUBLIC-executable function, `private.point_in_courier_polygon(...)`, is SECURITY INVOKER, immutable, and has an empty search_path; its body performs geometric calculations over supplied JSON coordinates.
+
+### Decision and remediation boundary
+
+Do not change production ACLs based on this review alone. Before any isolated recovery migration is authored:
+1. Compare these exact ACLs with the source migration history when recovered, to determine whether PUBLIC EXECUTE is accidental or intentional.
+2. In a disposable local database, test whether ordinary authenticated clients can call the boolean helper and confirm trigger functions reject direct invocation with PostgreSQL's expected trigger-only error.
+3. Review each trigger's owning table privileges and write policies; trigger execution is controlled by table operations and trigger binding, not by direct RPC invocation.
+4. If the source intent confirms these functions should be trigger-only, prepare explicit `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` statements in the isolated recovery candidate, while preserving owner/service execution and required trigger behavior. Do not apply them to production from this report.
+
+### Limitations
+
+This pass used SELECT-only catalog queries. No function ACL, schema privilege, trigger, policy, or table was changed. It did not impersonate authenticated sessions, invoke any RPC, or prove runtime authorization. The function-name scan is a targeted inventory heuristic and not a complete dependency graph; PL/pgSQL bodies, indirect calls, dynamic SQL, and extension dependencies still require closure review.
+
+
+## Follow-up: 37-function direct dependency closure inventory
+
+A read-only source-text scan matched all 37 function names in the saved live function snapshot to live `pg_proc` entries (37/37). Their schema-qualified bodies reference 30 distinct public relations, 11 schema-qualified helper/function names, Supabase Auth (`auth.uid()`, `auth.users`), Storage (`storage.objects`), and `extensions.digest`.
+
+A separate dependency report records the full 30-relation inventory and source mapping:
+- `supabase/audits/platform-courier-function-dependency-closure-20261221.md`
+- Commit: `72c9518792e96d5d26c973729c7b788709d248e6`
+- Verified fetched artifact SHA: `9ae302786d832e7103bd34dc00c8e5b365ef20a1`
+
+### Source mappings confirmed
+
+The candidate migration source scan confirmed table creation for:
+- company courier assignments: `20261201210000_delivery_courier_dispatch.sql`;
+- route details: `20261202010000_delivery_routes_and_km_pricing.sql`;
+- handoff details: `20261201200000_secure_delivery_handoff_details.sql`;
+- finance ledger: `20261201270000_delivery_finance_ledger_review.sql`;
+- restaurant external dispatch: `20261202060000_restaurant_external_delivery_dispatch.sql`;
+- courier zones and zone membership: `20261206003428_courier_multi_zone_group_management.sql`;
+- start assignments and attendance: `20261206001459_courier_registration_codes_weekly_start_location_and_attendance.sql`;
+- company ledger and pickup locations: `20261201220000_courier_dispatch_accountability.sql`;
+- platform admin audit log: `20261203010000_admin_organization_moderation_and_audit.sql`;
+- courier shift requests: `20261206040000_courier_shift_requests.sql`.
+
+### Remaining source gaps
+
+- The ten platform-courier/platform-delivery tables still lack their original creation migration source in the checked branch set; only current live catalog snapshots exist.
+- The targeted candidate source scan did not find CREATE TABLE sources for `courier_monitoring_events` or `delivery_handoff_proofs`.
+- These objects must not be recreated from partial snapshots or inferred from later hardening migrations.
+
+### Decision
+
+The dependency closure is materially improved but remains incomplete. No consolidated recovery migration is authorized yet. The scanner is based on schema-qualified source text and is not a complete dependency graph: dynamic SQL, unqualified names, overload resolution, trigger side effects, and extension internals still need review.
+
+No production objects or permissions were changed; the Supabase queries were SELECT-only. No paid branch, manual workflow, or merge to `main` was used.
