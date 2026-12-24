@@ -41,3 +41,14 @@ Only after that review should a new candidate commit be assembled and tested. Do
 - Cloudflare Workers build failure remains unresolved. GitHub's available check summary did not expose the Cloudflare build log. No paid browser automation was used; no Cloudflare retry/configuration change was made.
 - No PR, merge to `main`, Pages deployment, CNAME activation, production SQL, or production write was performed.
 - Next safe free work: continue repository-level source/test review and maintain isolated CI evidence. Cloudflare's private build log still requires accessible Cloudflare account logs; do not claim its cause is known.
+
+
+## Restaurant checkout containment carried into reconciliation (2026-12-24)
+- Review found that `main` and the reconciliation branch still contained the legacy three-write restaurant checkout path: parent `service_requests` insert, `restaurant_order_items` insert, then `save_food_order_handoff` RPC.
+- The development branch already had a fail-closed flag, but that protection had not been carried into this main-based reconciliation branch. A passing test on development did not prove this branch was protected.
+- Added the same fail-closed behavior to this branch's `restaurant-checkout.html`: `ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false`; the signed-in UI disables the confirmation button and explains the pause; the submit handler exits before the first database write. The old multi-write code remains unreachable while the flag is false.
+- Extended `supabase/tests/owner-console-reconciliation-static.test.mjs` to assert the flag, early submit guard, guard-before-first-write ordering, and no-write user message.
+- Extended `.github/workflows/owner-console-reconciliation-check.yml` path filters to run when `restaurant-checkout.html` changes.
+- The latest push-triggered workflow run has not yet been returned by GitHub Actions lookup. Therefore the new combined checkout/owner-console test is **pending CI verification**, not passed.
+- This is a safety containment only; it does not restore ordering. Do not enable the flag until the authoritative schema dependencies, atomic RPC, full disposable replay, and release approval gates are satisfied.
+- No production database changes, `main` changes, PR, merge, Pages deployment, or CNAME activation were made.
