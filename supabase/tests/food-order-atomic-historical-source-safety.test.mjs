@@ -49,6 +49,22 @@ const checks = [
     sourceSweep.includes("restaurant_order_items_snapshots") &&
     sourceSweep.includes("restaurant_order_operations_and_dashboard") &&
     sourceSweep.includes("does **not** contain the SQL bodies")],
+  ["free validation uses disposable CI PostgreSQL rather than a paid Supabase branch",
+    audit.includes("No paid Supabase branch or paid database is required") &&
+    audit.includes("ephemeral PostgreSQL service in GitHub Actions") &&
+    audit.includes("subject to the account's included-minute limits")],
+  ["atomic replay remains blocked until canonical order-table definitions are recovered",
+    audit.includes("Do not replay the recovered atomic function against a hand-written approximation") &&
+    audit.includes("canonical schema export from the owner")],
+  ["commercial order eligibility is resolved server-side before order creation",
+    audit.includes("active commercial tenant") &&
+    audit.includes("active tenant-to-restaurant/branch link") &&
+    audit.includes("published branch/menu") &&
+    audit.includes("valid product/license entitlement") &&
+    audit.includes("restaurants.max > 0") &&
+    audit.includes("Never accept client-supplied tenant or entitlement IDs")],
+  ["public storefront lookup is not treated as customer order authorization",
+    audit.includes("only as public storefront data, not as proof")],
 ];
 
 for (const [label, passed] of checks) {
