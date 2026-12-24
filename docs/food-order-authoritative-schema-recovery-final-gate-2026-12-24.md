@@ -66,3 +66,28 @@ or one trusted schema export containing the full definitions and dependencies fo
 `restaurant_order_items`, `restaurant_order_operations`, their RLS policies, grants, indexes, triggers, and the notification trigger function.
 
 Do not send database passwords, service-role keys, or other secrets.
+
+
+## Fail-closed checkout containment (2026-12-24)
+
+To prevent a customer-facing partial order while the authoritative schema is unavailable:
+
+- `restaurant-checkout.html` now declares `ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false`.
+- The submit handler exits before any `service_requests`, `restaurant_order_items`, or handoff write while that flag is false.
+- The signed-in checkout UI explains that submission is temporarily paused and that no save operation was performed.
+- The previous multi-write implementation is retained only behind the disabled guard as migration context; it is not an approved live checkout path.
+- `supabase/tests/food-order-atomic-historical-source-safety.test.mjs` now asserts the disabled flag, early guard, user-facing message, and guard ordering before the first write.
+- Added `.github/workflows/food-order-atomic-safety-gate.yml` to run the static provenance/fail-closed assertions on relevant pushes and pull requests to the development branch.
+
+Changes were committed on `feature/maaref-commercial-platform`:
+- Checkout containment: `f8d81ca533f4937cda4d44df0cc848732ea30104`
+- Test update: `465f4516cde00b1f6dcf45cf20d54a906b7c9371`
+- CI gate: `65af1acefb2f07ec56cf76f90b4b3d74fa302eba`
+
+The workflow run could not yet be confirmed from the connected Actions run lookup for the workflow commit. Therefore this is a committed CI definition, **not a claimed passing CI run**. The static assertions themselves have not been executed in this turn.
+
+## Remaining hard blocker
+
+This containment prevents new incomplete food orders; it does not restore the customer ordering capability or close the atomic persistence implementation. The remaining required input is still the original SQL for migrations `20261213143635` and `20261214084519`, or an owner-provided trusted schema export with DDL, constraints, indexes, RLS, grants, triggers, and dependencies. After that input arrives, the PostgreSQL integration suite must pass before the feature flag can be enabled.
+
+No production database writes, production schema changes, paid services, paid Supabase branches, or `main` changes were made.
