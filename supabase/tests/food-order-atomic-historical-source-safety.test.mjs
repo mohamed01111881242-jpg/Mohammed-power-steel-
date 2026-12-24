@@ -14,6 +14,10 @@ const sourceSweep = readFileSync(
   "docs/food-order-schema-source-recovery-sweep-2026-12-24.md",
   "utf8",
 );
+const liveContract = readFileSync(
+  "docs/food-order-live-schema-contract-readonly-2026-12-24.md",
+  "utf8",
+);
 
 const checks = [
   ["historical source is preserved verbatim as a recovered reference",
@@ -69,6 +73,23 @@ const checks = [
     audit.includes("Never accept client-supplied tenant or entitlement IDs")],
   ["public storefront lookup is not treated as customer order authorization",
     audit.includes("only as public storefront data, not as proof")],
+  ["live food-order trigger is verified as a no-op rather than inferred from its name",
+    liveContract.includes("private.create_delivery_request_for_food_order()") &&
+    liveContract.includes("only returns") &&
+    liveContract.includes("no-op")],
+  ["live delivery-partner enqueue is restricted to delivery child inserts",
+    liveContract.includes("returns immediately for non-delivery requests") &&
+    liveContract.includes("only when a `delivery` request is inserted")],
+  ["live order-stage notification trigger is included in transactional test requirements",
+    liveContract.includes("AFTER INSERT OR UPDATE OF status") &&
+    liveContract.includes("rollback/notification tests")],
+  ["historical candidate is checked against live function/table compatibility",
+    liveContract.includes("8-argument `save_food_order_handoff` overload") &&
+    liveContract.includes("item insert columns align") &&
+    liveContract.includes("no `public.food_order_submission_keys` table")],
+  ["live lifecycle keeps delivery dispatch after restaurant readiness",
+    liveContract.includes("do not create or dispatch delivery before restaurant readiness") &&
+    liveContract.includes("unique partial index")],
 ];
 
 for (const [label, passed] of checks) {
