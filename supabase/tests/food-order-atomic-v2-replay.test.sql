@@ -98,9 +98,9 @@ begin
   perform public.create_food_order_atomic_v2(
    '10000000-0000-4000-8000-000000000004',
    '11111111-1111-4111-8111-111111111111',
-   '22222222-2222-4222-8222-222222222222',
+   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
    'تجربة lifecycle','القاهرة',
-   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[]}]'::jsonb,
+   '[{"menu_item_id":"ffffffff-ffff-4fff-8fff-ffffffffffff","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"95.00","addons":[]}]'::jsonb,
    'عميل اختبار','01000000000','شارع الاختبار 4',30.04,31.23,'القاهرة'
   );
  exception when insufficient_privilege then v_rejected:=true;
