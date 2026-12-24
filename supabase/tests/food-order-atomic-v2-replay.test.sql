@@ -158,3 +158,96 @@ begin
 end $$;
 
 select 'PASS atomic v2 proposal replay: all assertions completed on disposable PostgreSQL' as result;
+
+
+-- Same key cannot be replayed by a different authenticated customer.
+do $$
+declare v_rejected boolean:=false;
+begin
+ perform set_config('request.jwt.claim.sub','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',false);
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000001',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   'اختبار v2','القاهرة',
+   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[{"name":"جبنة إضافية","price":"10.00"}]}]'::jsonb,
+   'عميل اختبار','01000000000','شارع الاختبار 1',30.0444,31.2357,'القاهرة'
+  );
+ exception when insufficient_privilege then v_rejected:=true;
+ end;
+ perform set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',false);
+ if not v_rejected then raise exception 'cross-account key replay was not denied'; end if;
+ raise notice 'PASS: submission key is bound to the original authenticated account';
+end $$;
+
+-- Revoking the tenant capability blocks checkout.
+do $$
+declare v_rejected boolean:=false;
+begin
+ update commercial.owner_access_policies set is_allowed=false
+ where scope_type='tenant' and scope_id='88888888-8888-4888-8888-888888888888'
+  and capability_key='tenant.manage_restaurants';
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000007',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   'صلاحية مرفوضة','القاهرة',
+   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[]}]'::jsonb,
+   'عميل اختبار','01000000000','شارع الاختبار 7',30.04,31.23,'القاهرة'
+  );
+ exception when insufficient_privilege then v_rejected:=true;
+ end;
+ update commercial.owner_access_policies set is_allowed=true
+ where scope_type='tenant' and scope_id='88888888-8888-4888-8888-888888888888'
+  and capability_key='tenant.manage_restaurants';
+ if not v_rejected then raise exception 'revoked owner capability was not denied'; end if;
+ raise notice 'PASS: owner capability is required at checkout';
+end $$;
+
+-- Unpublished storefront blocks checkout.
+do $$
+declare v_rejected boolean:=false;
+begin
+ update commercial.tenant_branding set public_enabled=false
+ where tenant_id='88888888-8888-4888-8888-888888888888';
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000008',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   'غير منشور','القاهرة',
+   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[]}]'::jsonb,
+   'عميل اختبار','01000000000','شارع الاختبار 8',30.04,31.23,'القاهرة'
+  );
+ exception when insufficient_privilege then v_rejected:=true;
+ end;
+ update commercial.tenant_branding set public_enabled=true
+ where tenant_id='88888888-8888-4888-8888-888888888888';
+ if not v_rejected then raise exception 'unpublished storefront was not denied'; end if;
+ raise notice 'PASS: unpublished storefront is denied';
+end $$;
+
+-- Expired license blocks checkout.
+do $$
+declare v_rejected boolean:=false;
+begin
+ update commercial.tenant_licenses set ends_at=now()-interval '1 day'
+ where id='cccccccc-1111-4111-8111-111111111111';
+ begin
+  perform public.create_food_order_atomic_v2(
+   '10000000-0000-4000-8000-000000000009',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   'ترخيص منتهي','القاهرة',
+   '[{"menu_item_id":"55555555-5555-4555-8555-555555555555","quantity":1,"variant_name":"السعر الأساسي","expected_unit_price":"75.00","addons":[]}]'::jsonb,
+   'عميل اختبار','01000000000','شارع الاختبار 9',30.04,31.23,'القاهرة'
+  );
+ exception when insufficient_privilege then v_rejected:=true;
+ end;
+ update commercial.tenant_licenses set ends_at=now()+interval '30 days'
+ where id='cccccccc-1111-4111-8111-111111111111';
+ if not v_rejected then raise exception 'expired license was not denied'; end if;
+ raise notice 'PASS: expired license is denied';
+end $$;
