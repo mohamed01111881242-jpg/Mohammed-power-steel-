@@ -29,3 +29,15 @@ Perform a line-level three-way review of these four files against merge base `f1
 - all courier RLS findings and later hardening notes.
 
 Only after that review should a new candidate commit be assembled and tested. Do not merge this branch to main, change CNAME/domain state, run production migrations, or enable atomic checkout.
+
+
+## Verified continuation checkpoint (2026-12-24)
+- Latest known reconciliation branch comparison: `main` is behind by 0 and the reconciliation branch is ahead by 15 commits.
+- Current `main` SHA: `8b4b58cf3adba5b0e2ce67cdda487b2e03dabd57`.
+- Owner-console static CI run #3 (`51569503348`) completed successfully. Its job steps confirm checkout, Node setup, and the static HTML/JavaScript wiring test all passed.
+- The disposable PostgreSQL replay/concurrency test run (`51559313269`) completed successfully. It tested the proposal in a disposable fixture only, including idempotency and concurrent same-key submissions; this is not production schema validation.
+- The atomic checkout fail-closed safety run (`51506804868`) completed successfully. This confirms the release guard, not that checkout is ready to enable.
+- Production food-order checkout remains disabled. The proposal remains unapproved for production until exact-schema validation, security review, and explicit release approval.
+- Cloudflare Workers build failure remains unresolved. GitHub's available check summary did not expose the Cloudflare build log. No paid browser automation was used; no Cloudflare retry/configuration change was made.
+- No PR, merge to `main`, Pages deployment, CNAME activation, production SQL, or production write was performed.
+- Next safe free work: continue repository-level source/test review and maintain isolated CI evidence. Cloudflare's private build log still requires accessible Cloudflare account logs; do not claim its cause is known.
