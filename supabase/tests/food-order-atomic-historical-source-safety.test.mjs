@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const recovered = readFileSync(
+  "supabase/recovered/20261219000300_atomic_food_order_creation.sql",
+  "utf8",
+);
+const checkout = readFileSync("restaurant-checkout.html", "utf8");
+const audit = readFileSync(
+  "docs/food-order-atomic-historical-source-recovery-review-2026-12-24.md",
+  "utf8",
+);
+
+const checks = [
+  ["historical source is preserved verbatim as a recovered reference",
+    recovered.includes("create or replace function public.create_food_order_atomic") &&
+    recovered.includes("create table if not exists public.food_order_submission_keys")],
+  ["historical idempotency table has no normalized payload fingerprint",
+    !/payload_hash|payload_fingerprint|request_fingerprint/i.test(recovered)],
+  ["historical retry path returns an existing request without comparing payload",
+    /if found then[\s\S]*?return v_existing_request_id;/i.test(recovered) &&
+    !/payload_hash|payload_fingerprint|request_fingerprint/i.test(recovered)],
+  ["historical function does not resolve active commercial tenant and branch",
+    !/commercial\.business_tenants|commercial\.tenant_branches|commercial\.tenant_licenses|license_entitlements/i.test(recovered)],
+  ["current browser checkout remains on three writes until a reviewed RPC exists",
+    checkout.includes("db.from('service_requests').insert(") &&
+    checkout.includes("db.from('restaurant_order_items').insert(lines)") &&
+    checkout.includes("db.rpc('save_food_order_handoff'") &&
+    !checkout.includes("create_food_order_atomic")],
+  ["current release decision explicitly blocks transplant and production deployment",
+    audit.includes("Do not restore or apply the historical migration unchanged") &&
+    audit.includes("No production rows, schema, policies, functions, grants, triggers or migration ledger entries were changed")],
+];
+
+for (const [label, passed] of checks) {
+  console.log((passed ? "PASS" : "FAIL") + ": " + label);
+}
+assert.ok(checks.every(([, passed]) => passed), "Recovered atomic checkout source safety gate changed; review before proceeding.");
+console.log("PASS historical atomic checkout safety gate (guard only; not runtime proof).");
