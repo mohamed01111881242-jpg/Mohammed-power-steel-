@@ -86,7 +86,8 @@ const checks = [
   ["historical candidate is checked against live function/table compatibility",
     liveContract.includes("8-argument `save_food_order_handoff` overload") &&
     liveContract.includes("item insert columns align") &&
-    liveContract.includes("no `public.food_order_submission_keys` table")],
+    liveContract.includes("production catalog currently has **no**") &&
+    liveContract.includes("public.food_order_submission_keys")],
   ["live lifecycle keeps delivery dispatch after restaurant readiness",
     liveContract.includes("do not create or dispatch delivery before restaurant readiness") &&
     liveContract.includes("unique partial index")],
