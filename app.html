@@ -32,6 +32,25 @@ main{max-width:1240px;margin:12px auto;padding:0 12px 96px}
 .state:before{content:"";width:7px;height:7px;border-radius:50%;background:#2f9663}
 .state.preview:before{background:#d49a31}
 iframe{display:block;width:100%;height:calc(100dvh - 205px);min-height:520px;border:0;background:#fff}
+.activity-experience{--activity-a:#176b4a;--activity-b:#0c3023;--activity-glow:#dff3e6;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:center;margin:0 0 12px;padding:18px 20px;border:1px solid var(--activity-glow);border-radius:20px;background:radial-gradient(circle at 12% 10%,var(--activity-glow),transparent 38%),linear-gradient(120deg,#fff,#f7fbf8);box-shadow:0 8px 24px #102f2410;overflow:hidden}
+.activity-experience[hidden]{display:none}
+.activity-copy{min-width:0}.activity-kicker{font-size:10px;letter-spacing:1.4px;font-weight:900;color:var(--activity-a)}
+.activity-copy h1{font-size:clamp(21px,3vw,29px);line-height:1.35;margin:5px 0;color:var(--activity-b)}
+.activity-copy p{font-size:12px;color:#65766d;margin:0}
+.activity-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.activity-chips span{padding:4px 9px;border:1px solid var(--activity-glow);border-radius:20px;background:#ffffffc9;color:var(--activity-b);font-size:10px;font-weight:800}
+.activity-art{position:relative;min-height:115px;display:grid;place-items:center}
+.activity-art>span:first-of-type{position:relative;z-index:2;font-size:76px;filter:drop-shadow(0 10px 9px #102f2425)}
+.activity-orbit{position:absolute;width:145px;height:88px;border:1px dashed var(--activity-a);opacity:.38;border-radius:50%;transform:rotate(-18deg)}
+.activity-float{position:absolute;z-index:3;color:var(--activity-a);font-size:22px}.activity-float.one{top:4px;right:14px}.activity-float.two{bottom:5px;left:16px}
+.activity-tools{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.activity-tool{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--activity-glow);border-radius:13px;background:#fff;color:var(--activity-b);text-align:right;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease}
+.activity-tool:hover{transform:translateY(-2px);box-shadow:0 7px 16px #102f2410}.activity-tool:focus-visible{outline:3px solid var(--activity-a);outline-offset:2px}
+.activity-tool i{font-style:normal;font-size:22px}.activity-tool b{display:block;font-size:11px}.activity-tool small{display:block;font-size:9px;color:#718078}
+.activity-experience[data-theme="bus"]{--activity-a:#b17a26;--activity-b:#173c35;--activity-glow:#f3e7ca;background:radial-gradient(circle at 10% 5%,#f8edcf,transparent 42%),linear-gradient(120deg,#fff,#f8faf7)}
+.activity-experience[data-theme="sports"]{--activity-a:#23734e;--activity-b:#123b2b;--activity-glow:#d9eee1;background:radial-gradient(circle at 10% 5%,#d7f0df,transparent 42%),linear-gradient(120deg,#fff,#f5faf6)}
+@media(max-width:680px){.activity-experience{grid-template-columns:minmax(0,1fr) 86px;gap:5px;padding:13px;border-radius:15px}.activity-art{min-height:86px}.activity-art>span:first-of-type{font-size:55px}.activity-orbit{width:78px;height:56px}.activity-float{font-size:15px}.activity-tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.activity-tool{padding:8px;gap:6px}.activity-tool i{font-size:19px}.activity-tool b{font-size:10px}.activity-tool small{font-size:8px}}
+
 .notice{display:none;margin:9px 0 0;padding:9px 12px;border:1px solid #efd8a7;border-radius:11px;background:#fff8e9;color:#77551c;font-size:12px;line-height:1.7}
 .notice.visible{display:block}
 footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
@@ -58,6 +77,16 @@ footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
  </div>
 </header>
 <main>
+ <section id="activityExperience" class="activity-experience" aria-live="polite" hidden>
+  <div class="activity-copy">
+   <span id="activityKicker" class="activity-kicker">MAAREF EXPERIENCE</span>
+   <h1 id="activityTitle">عيش التجربة مع معارف</h1>
+   <p id="activityDescription">أدوات وخدمات مرتبة حسب النشاط الذي اخترته.</p>
+   <div id="activityChips" class="activity-chips"></div>
+  </div>
+  <div class="activity-art" aria-hidden="true"><div class="activity-orbit"></div><span id="activityMainIcon">🌿</span><span id="activityFloatOne" class="activity-float one">✦</span><span id="activityFloatTwo" class="activity-float two">✦</span></div>
+  <div id="activityTools" class="activity-tools" aria-label="أدوات النشاط"></div>
+ </section>
  <section class="frame-shell" aria-label="محتوى تطبيق معارف">
   <div class="frame-meta"><strong id="viewTitle">السوق والخدمات</strong><span id="viewState" class="state">مساحة التطبيق</span></div>
   <iframe id="serviceFrame" title="محتوى تطبيق معارف" src="./customer.html" allow="geolocation; camera" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -82,6 +111,48 @@ footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
   orders:{src:'./customer.html#customerInsights',title:'طلباتي ومتابعتها',state:'مساحة العميل'},
   account:{src:'./customer.html#account',title:'حسابي وإعداداتي',state:'مساحة العميل'}
  };
+ const experience=document.getElementById('activityExperience');
+ const activityTitle=document.getElementById('activityTitle');
+ const activityDescription=document.getElementById('activityDescription');
+ const activityKicker=document.getElementById('activityKicker');
+ const activityMainIcon=document.getElementById('activityMainIcon');
+ const activityChips=document.getElementById('activityChips');
+ const activityTools=document.getElementById('activityTools');
+ const activityFloatOne=document.getElementById('activityFloatOne');
+ const activityFloatTwo=document.getElementById('activityFloatTwo');
+ const activityContent={
+  bus:{theme:'bus',kicker:'MAAREF BUS JOURNEY',title:'رحلتك تبدأ من هنا',description:'اختار خطك ومحطتك ومقعدك، وتابع الطريق والرحلة من مكان واحد.',icon:'🚌',float:['📍','🛣️'],chips:['🪑 مقاعد مرقمة','🚏 محطات الركوب والنزول','🗺️ مسار الرحلة'],tools:[['🪑','اختيار المقاعد','حدد عدد المقاعد','seats'],['🚌','الرحلات والباصات','شاهد الرحلات المتاحة','trips'],['🗺️','الطريق والخريطة','تابع المحطات والمسار','map'],['📍','محطة الركوب','حدد نقطة الانطلاق','pickup']]},
+  sports:{theme:'sports',kicker:'MAAREF SPORTS ARENA',title:'ادخل أجواء الملعب',description:'احجز ملعبك، كوّن فريقك، وانطلق في الدوريات والبطولات.',icon:'⚽',float:['🏟️','🏆'],chips:['⚽ ملاعب ومباريات','🏟️ استادات وفروع','🏆 دوريات وبطولات'],tools:[['🏟️','حجز ملعب','اختار الفرع والملعب','book'],['⚽','مباريات مفتوحة','انضم لفريق','teams'],['🏆','الدوريات والبطولات','اكتشف المنافسات','leagues'],['📋','طلباتي الرياضية','تابع طلباتك','my']]}
+ };
+ function renderExperience(view){
+  const data=activityContent[view];
+  experience.hidden=!data;
+  if(!data)return;
+  experience.dataset.theme=data.theme;
+  activityKicker.textContent=data.kicker;
+  activityTitle.textContent=data.title;
+  activityDescription.textContent=data.description;
+  activityMainIcon.textContent=data.icon;
+  activityFloatOne.textContent=data.float[0];
+  activityFloatTwo.textContent=data.float[1];
+  activityChips.innerHTML=data.chips.map(x=>'<span>'+x+'</span>').join('');
+  activityTools.innerHTML=data.tools.map(x=>'<button class="activity-tool" type="button" data-activity-tool="'+x[3]+'"><i aria-hidden="true">'+x[0]+'</i><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span></button>').join('');
+  activityTools.querySelectorAll('[data-activity-tool]').forEach(button=>button.addEventListener('click',()=>openActivityTool(view,button.dataset.activityTool)));
+ }
+ function openActivityTool(view,tool){
+  try{
+   const doc=frame.contentDocument;
+   if(!doc)return;
+   if(view==='bus'){
+    const targets={seats:['seatsCount'],trips:['busTripsSection','tripList'],map:['busMapSection','busMapCustomer'],pickup:['pickupStopSelect','pickupLabel']};
+    const target=(targets[tool]||[]).map(id=>doc.getElementById(id)).find(Boolean);
+    if(target){target.scrollIntoView({behavior:'smooth',block:'center'});if(tool==='seats'){target.focus();}else if(tool==='pickup'){doc.getElementById('pickupStopSelect')?.focus();}}
+   }else{
+    const tab=doc.querySelector('[data-view="'+tool+'"]');
+    if(tab){tab.click();tab.scrollIntoView({behavior:'smooth',block:'center'});}
+   }
+  }catch(_){/* Keep the activity shell usable if an embedded page blocks access. */}
+ }
  const frame=document.getElementById('serviceFrame');
  const title=document.getElementById('viewTitle');
  const state=document.getElementById('viewState');
@@ -97,6 +168,7 @@ footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
   state.textContent=route.state;
   state.classList.toggle('preview',!!route.preview);
   notice.classList.toggle('visible',!!route.preview);
+  renderExperience(view);
   buttons.forEach(button=>{
    if(button.dataset.view===view)button.setAttribute('aria-current','page');
    else button.removeAttribute('aria-current');
@@ -125,6 +197,7 @@ footer{text-align:center;color:#7a8980;font-size:11px;padding:0 12px 12px}
    state.textContent=route.state;
    state.classList.toggle('preview',!!route.preview);
    notice.classList.toggle('visible',!!route.preview);
+   renderExperience(view);
    buttons.forEach(button=>{
     if(button.dataset.view===view)button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
