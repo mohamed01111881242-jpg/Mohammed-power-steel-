@@ -65,3 +65,17 @@ Do not restore or apply the historical migration unchanged. Preserve it as a rec
 ## Release status
 
 Atomic customer food checkout remains a hard release blocker. The historical source recovery reduces the uncertainty but does not make the checkout commercially safe or production-ready.
+
+
+## Free-only execution path (2026-12-24)
+
+No paid Supabase branch or paid database is required for the next engineering steps. The repository already uses disposable PostgreSQL services in GitHub Actions (for example, the isolated menu-category workflow). The intended free-tier-compatible sequence is:
+
+1. Keep all changes on `feature/maaref-commercial-platform`; never target `main` during this work.
+2. Use an ephemeral PostgreSQL service in GitHub Actions for fixture-based SQL tests. It is created for the job and discarded afterward; it is not connected to the production Supabase project.
+3. Do not replay the recovered atomic function against a hand-written approximation of the missing order tables. Such a fixture could test a model, but would not prove compatibility with the real production schema.
+4. Before the real replay, recover the exact historical definitions for `restaurant_order_items` and `restaurant_order_operations`, including constraints, indexes, RLS policies, grants and triggers. If unavailable, obtain a canonical schema export from the owner.
+5. In the corrected atomic function, resolve eligibility server-side: an active commercial tenant, an active tenant-to-restaurant/branch link, a published branch/menu, a valid product/license entitlement, and `restaurants.max > 0`. Never accept client-supplied tenant or entitlement IDs as authorization.
+6. Treat `commercial_public_tenant_storefront` only as public storefront data, not as proof that a customer is authorized to submit an order.
+
+The free CI runner can validate source and isolated fixtures, but until the missing canonical schema is recovered it cannot honestly provide an end-to-end replay of the real atomic checkout. GitHub Actions usage remains subject to the account's included-minute limits.
