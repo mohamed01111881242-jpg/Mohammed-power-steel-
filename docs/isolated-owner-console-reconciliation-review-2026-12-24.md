@@ -86,3 +86,12 @@ No production SQL was executed. All Supabase queries in this review were SELECT-
 - The owner-console static GitHub Actions workflow is present and active in the candidate branch, but GitHub returned no workflow run for the candidate commit. It is therefore not counted as passed.
 - The static checks have not been run in a browser or under a dedicated test-owner account. Because the owner console exposes real administrative write actions, no live write test was attempted.
 - No PR was opened, no merge occurred, no Pages deployment was started, no CNAME was enabled, and no production SQL/write was issued.
+
+
+## Verification update (2026-12-24, after isolated CI trigger)
+- Triggered the owner-console static workflow on the isolated reconciliation branch with commit `a459c1b2f28e3e349a23dea71df8ecb73959a5e8` (a comment-only change to the existing test file; no application behavior changed).
+- GitHub Actions run [#3 / 51569503348](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51569503348) completed **success**.
+- Verified output: 113 HTML IDs; 155 JavaScript element references; 0 missing IDs; 23 owner RPC names; JavaScript syntax passed; root Pages deployment remains main-only; commercial release preview checkout preserved; unapproved CNAME remains removed from the Pages artifact.
+- This is a static wiring/contract check only. It does not establish browser correctness, authorization behavior under a real owner account, successful Cloudflare build, or production readiness.
+- The earlier Cloudflare Workers Build failure remains unexplained because the GitHub check provided no log text/annotations and no Cloudflare log connector is available in this session. No production retry/configuration change was made.
+- Checkout remains fail-closed. No main merge, PR, Pages deployment, CNAME activation, or production database write was performed.
