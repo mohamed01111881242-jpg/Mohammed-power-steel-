@@ -91,6 +91,21 @@ const checks = [
   ["live lifecycle keeps delivery dispatch after restaurant readiness",
     liveContract.includes("do not create or dispatch delivery before restaurant readiness") &&
     liveContract.includes("unique partial index")],
+  ["commercial tenant status and active organization-link states are evidence-backed",
+    liveContract.includes("status='active'") &&
+    liveContract.includes("tenant_organization_links") &&
+    liveContract.includes("Allowed link states: `active`, `suspended`, `archived`")],
+  ["commercial license dates, product lifecycle and restaurants.max are explicitly gated",
+    liveContract.includes("trialing") &&
+    liveContract.includes("grace_ends_at") &&
+    liveContract.includes("restaurants.max") &&
+    liveContract.includes("greater than zero")],
+  ["public storefront visibility is not accepted as customer checkout authorization",
+    liveContract.includes("not proof that an authenticated customer is authorized") &&
+    liveContract.includes("tenant.manage_restaurants")],
+  ["idempotency requires same-key payload hash comparison",
+    liveContract.includes("same-key/different-hash retry must raise a conflict") &&
+    liveContract.includes("normalized customer org")],
 ];
 
 for (const [label, passed] of checks) {
