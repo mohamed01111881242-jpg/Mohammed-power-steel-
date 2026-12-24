@@ -91,3 +91,26 @@ The workflow run could not yet be confirmed from the connected Actions run looku
 This containment prevents new incomplete food orders; it does not restore the customer ordering capability or close the atomic persistence implementation. The remaining required input is still the original SQL for migrations `20261213143635` and `20261214084519`, or an owner-provided trusted schema export with DDL, constraints, indexes, RLS, grants, triggers, and dependencies. After that input arrives, the PostgreSQL integration suite must pass before the feature flag can be enabled.
 
 No production database writes, production schema changes, paid services, paid Supabase branches, or `main` changes were made.
+
+
+## Read-only live compatibility audit and CI result (2026-12-24)
+
+A targeted production-catalog audit was completed without writes. Findings are recorded in `docs/food-order-live-schema-contract-readonly-2026-12-24.md`. In particular:
+- The trigger named `create_delivery_request_after_food_order` currently calls a no-op trigger function; it does not create delivery.
+- Delivery partner enqueue runs for delivery child inserts, while restaurant order-stage notifications run on the order-operations stage changes.
+- The recovered candidate's 8-argument handoff RPC call and item insert columns match the current catalog, but its idempotency and commercial tenant/license checks remain insufficient.
+- The live database currently has no candidate idempotency table and no atomic checkout RPC.
+
+The static CI gate was extended to assert these compatibility facts. The first run exposed one brittle test-string mismatch; that assertion was corrected. The subsequent run **passed**:
+- Workflow run: `51508005300` (Food order atomic safety gate, run #5)
+- Head commit: `14c65c728c21b217aa25825fd518ad9d3749448e`
+- Job: `Fail-closed checkout and source provenance` — success
+- Result: static source/contract assertions only; not PostgreSQL integration, concurrency, rollback, or device checkout proof.
+
+Commits for this audit batch:
+- Read-only live contract and trigger audit: `4f273d7c12ff398ad8bea1957b84b5495b1352d2`
+- Expanded static compatibility assertions: `7da08f6f8689344720cb26dc8204b58e485a67c7`
+- CI watches the live schema contract: `1e326b11f43973a0cf4bdbb57817499eb3440243`
+- Corrected assertion after the first failing run: `14c65c728c21b217aa25825fd518ad9d3749448e`
+
+The checkout remains fail-closed. No production DDL/DML, migration, RPC replacement, paid branch/service, or `main` update was performed.
