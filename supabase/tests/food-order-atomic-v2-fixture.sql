@@ -68,6 +68,10 @@ create table commercial.tenant_branches(
  tenant_id uuid not null,brand_organization_id uuid not null,branch_organization_id uuid not null,branch_status text not null
 );
 create table commercial.products(id uuid primary key,code text not null,lifecycle_status text not null);
+create table commercial.tenant_branding(
+ tenant_id uuid primary key,public_enabled boolean not null,public_slug text,
+ custom_domain text,custom_domain_status text not null default 'not_requested'
+);
 create table commercial.tenant_licenses(
  id uuid primary key,tenant_id uuid not null,product_id uuid not null,status text not null,
  starts_at timestamptz,ends_at timestamptz,grace_ends_at timestamptz
@@ -111,6 +115,9 @@ insert into commercial.tenant_branches values
 insert into commercial.products values
  ('aaaaaaaa-1111-4111-8111-111111111111','digital_menu','available'),
  ('bbbbbbbb-1111-4111-8111-111111111111','maaref_core','in_development');
+insert into commercial.tenant_branding values
+ ('88888888-8888-4888-8888-888888888888',true,'test-menu',null,'not_requested'),
+ ('99999999-9999-4999-8999-999999999999',true,'dev-menu',null,'not_requested');
 insert into commercial.tenant_licenses values
  ('cccccccc-1111-4111-8111-111111111111','88888888-8888-4888-8888-888888888888','aaaaaaaa-1111-4111-8111-111111111111','active',now()-interval '1 day',now()+interval '30 days',null),
  ('dddddddd-1111-4111-8111-111111111111','99999999-9999-4999-8999-999999999999','bbbbbbbb-1111-4111-8111-111111111111','active',now()-interval '1 day',now()+interval '30 days',null);
