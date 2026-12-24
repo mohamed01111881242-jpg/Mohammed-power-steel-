@@ -176,7 +176,7 @@ Additional live catalog findings:
 - The currently observed \`owner_access_policies\` rows include \`tenant.view_dashboard\`, but no observed \`tenant.manage_restaurants\` allow row. The proposed RPC therefore fails closed until the owner capability is explicitly configured.
 - The proposal requires a published tenant storefront (\`public_enabled\` and public slug or verified custom host).
 
-A subsequent hardening change replaced regex-based input checks with PostgreSQL \`pg_input_is_valid\`; its dedicated CI replay is pending at the time of this documentation update:
+A subsequent hardening change replaced regex-based input checks with PostgreSQL `pg_input_is_valid`. The final hardened proposal passed its complete disposable PostgreSQL replay, including concurrency:
 https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51557662586
 
 This is still a proposal-level replay against a purpose-built fixture, not a full replay of the live production schema. It is not a deployable migration and does not authorize checkout release or production writes. Checkout remains fail-closed; no main-branch or production database changes were made.
