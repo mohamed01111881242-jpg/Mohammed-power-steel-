@@ -79,3 +79,25 @@ No paid Supabase branch or paid database is required for the next engineering st
 6. Treat `commercial_public_tenant_storefront` only as public storefront data, not as proof that a customer is authorized to submit an order.
 
 The free CI runner can validate source and isolated fixtures, but until the missing canonical schema is recovered it cannot honestly provide an end-to-end replay of the real atomic checkout. GitHub Actions usage remains subject to the account's included-minute limits.
+
+
+## Latest free-tier CI verification (2026-12-24)
+
+The following runs completed successfully on development commit `c2f39f1d627cd8a6a380ee0137543abeb2bfa079`:
+
+- Digital menu static validation, run **83**: [GitHub Actions run](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51505268833). The `validate-menu-scripts` job passed, including standalone and inline JavaScript syntax, menu option/add-on limits, checkout retry-protection invariants, separation of food checkout from ready-state delivery, published-menu cart revalidation, recovered-source safety, explicit food-order release gates, menu-manager release gates, and menu-category migration contract checks.
+- Isolated commercial support preview deployment, run **1091**: [GitHub Actions run](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51505268731), completed successfully.
+
+These results confirm the static validation and preview deployment only. They do **not** constitute a PostgreSQL integration run of the real food-order schema, a live checkout test, or authorization/rollback proof.
+
+The recursive development tree still contains no original migration file for ledger versions `20261213143635` or `20261214084519`. The recovered historical atomic SQL remains unsuitable for deployment because its retry key is not payload-bound and it lacks the current commercial tenant/branch/license checks. No safe checkout RPC cutover can be made until the original table-definition source or a trusted canonical schema export is available.
+
+## Immediate next engineering gate
+
+1. Obtain the original migration SQL or a trusted schema export that includes the complete definitions and access behavior for `restaurant_order_items` and `restaurant_order_operations`.
+2. Build the disposable PostgreSQL integration fixture from that authoritative source and its required parent dependencies—not from guessed tables.
+3. Implement the corrected payload-fingerprint idempotency and server-side tenant/branch/license/menu-price resolution.
+4. Test same-key/same-payload retry, same-key/different-payload conflict, concurrent duplicate submissions, rollback after each write stage, cross-tenant denial, revoked entitlement, stale/forged prices, and restaurant-ready delivery handoff.
+5. Keep the browser's existing multi-write checkout disabled for commercial release until the RPC passes those tests and a reviewed cutover is approved.
+
+No paid service, paid Supabase branch, production write, or `main` change was used for this verification.
