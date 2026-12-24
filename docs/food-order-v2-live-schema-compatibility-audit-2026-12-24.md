@@ -103,3 +103,45 @@ The fixture still intentionally does not claim to be a complete production-schem
 - The proposal is not in \`supabase/migrations\`.
 - No production database writes, schema changes, or \`main\` merges were made.
 - Remaining release gates: recover/authoritatively reconstruct the missing migration source, run a full isolated replay against a faithful schema snapshot, review grants/ownership/RLS and trigger side effects, confirm owner product lifecycle and capability decisions, then wire checkout to the approved RPC and run real Android end-to-end tests.
+
+
+## 6. Latest release-contract verification (2026-12-24)
+
+A static release-contract guard was added at
+`supabase/tests/food-order-atomic-v2-release-contract.test.mjs` and wired into
+`.github/workflows/food-order-atomic-v2-proposal-replay.yml`. It checks that:
+- the checkout feature flag remains disabled and the proposal is not promoted into migrations;
+- the RPC is SECURITY DEFINER with an empty search path;
+- customer identity/membership, listed restaurant, feature control, commercial tenant, owner capability,
+  product lifecycle, license, entitlement, menu pricing/add-ons and payload-bound idempotency checks remain present;
+- parent request, item snapshots and handoff stay in one transaction; delivery child creation remains separate;
+- direct idempotency-table access is revoked and authenticated users receive only RPC execution.
+
+The combined workflow run completed successfully:
+https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51559313269
+All steps passed, including the new static guard, disposable PostgreSQL 17.12 fixture replay and
+two-session concurrent same-key replay.
+
+The isolated commercial preview was also built and deployed successfully for the same commit:
+https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51559313277
+
+A fresh read-only production check reconfirmed:
+- `digital_menu` lifecycle is `in_development`;
+- `maaref_core` lifecycle is `in_development`;
+- no tenant-scoped `tenant.manage_restaurants` allow-policy rows were returned.
+
+These are live commercial authorization/product-state blockers, not CI failures. No values were changed.
+
+The development branch is not a release-ready fast-forward of `main`: GitHub comparison reports the
+development branch as 1,421 commits ahead and 16 behind, with divergent history. No merge or
+rebase was attempted. `main` remains untouched.
+
+## 7. Current release decision
+
+The preview deployment and disposable test gate are green, but this is **not production approval**.
+Checkout remains disabled. Do not deploy the proposal or enable customer order writes until:
+1. the missing authoritative migration/schema source is recovered or supplied by an approved database export;
+2. full schema parity replay and independent SQL/security review pass;
+3. the platform owner explicitly approves product lifecycle and tenant capability policy changes;
+4. the RPC is wired into checkout on an approved release branch and tested end-to-end on real Android devices;
+5. the release branch is reconciled with current `main` without overwriting unrelated production changes.
