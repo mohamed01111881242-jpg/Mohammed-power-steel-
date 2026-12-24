@@ -10,6 +10,10 @@ const audit = readFileSync(
   "docs/food-order-atomic-historical-source-recovery-review-2026-12-24.md",
   "utf8",
 );
+const sourceSweep = readFileSync(
+  "docs/food-order-schema-source-recovery-sweep-2026-12-24.md",
+  "utf8",
+);
 
 const checks = [
   ["historical source is preserved verbatim as a recovered reference",
@@ -30,10 +34,20 @@ const checks = [
   ["current release decision explicitly blocks transplant and production deployment",
     audit.includes("Do not restore or apply the historical migration unchanged") &&
     audit.includes("No production rows, schema, policies, functions, grants, triggers or migration ledger entries were changed")],
+  ["schema source sweep records every checked branch and its non-truncated result",
+    sourceSweep.includes("feature/maaref-commercial-platform") &&
+    sourceSweep.includes("release/maaref-launch-2026-12-19") &&
+    sourceSweep.includes("integration/maaref-release") &&
+    sourceSweep.includes("qa/maaref-release-validation") &&
+    sourceSweep.includes("recursive trees were not truncated")],
+  ["missing table migrations remain explicitly unrecovered",
+    sourceSweep.includes("20261213143635") &&
+    sourceSweep.includes("20261214084519") &&
+    sourceSweep.includes("Do not reconstruct it from the current live catalog")],
 ];
 
 for (const [label, passed] of checks) {
   console.log((passed ? "PASS" : "FAIL") + ": " + label);
 }
-assert.ok(checks.every(([, passed]) => passed), "Recovered atomic checkout source safety gate changed; review before proceeding.");
-console.log("PASS historical atomic checkout safety gate (guard only; not runtime proof).");
+assert.ok(checks.every(([, passed]) => passed), "Recovered atomic checkout safety gate changed; review before proceeding.");
+console.log("PASS historical atomic checkout safety gate (static provenance guard only; not runtime proof).");
