@@ -141,18 +141,47 @@ jobs:
           grant all on public.courier_support_tickets, public.courier_support_messages to service_role;
           SQL
 
+      - name: Add disposable baseline stub for the pre-existing courier shift RPC
+        run: |
+          cat > supabase/migrations/20261206090858_ci_bootstrap_courier_shift_rpc.sql <<'SQL'
+          create or replace function public.admin_list_courier_shift_requests(p_status text default null::text)
+          returns table(
+            request_id uuid,
+            requester_email text,
+            counterpart_email text,
+            courier_source text,
+            organization_name text,
+            request_type text,
+            starts_at timestamptz,
+            ends_at timestamptz,
+            note text,
+            status text,
+            review_note text,
+            created_at timestamptz
+          )
+          language plpgsql security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or not private.is_platform_admin() then
+              raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+            end if;
+            return;
+          end;
+          $bootstrap$;
+          SQL
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the three test-only bootstraps
+      - name: Verify all 415 canonical migrations and the four test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
-          echo "canonical_migrations|total_with_two_test_bootstraps"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206090858')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_four_test_bootstraps"
           echo "$result"
-          test "$result" = "415|418"
+          test "$result" = "415|419"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
