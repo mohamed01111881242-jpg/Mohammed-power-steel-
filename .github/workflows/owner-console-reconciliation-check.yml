@@ -39,3 +39,5 @@ jobs:
           node-version: 22
       - name: Check owner console JavaScript and HTML wiring
         run: node supabase/tests/owner-console-reconciliation-static.test.mjs
+
+# Re-run after tenant-scoped zero-cost digital menu pilot hardening.
