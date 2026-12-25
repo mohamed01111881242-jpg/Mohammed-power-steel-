@@ -190,18 +190,51 @@ jobs:
           $bootstrap$;
           SQL
 
+      - name: Add disposable baseline table for the externally provisioned courier shift requests
+        run: |
+          cat > supabase/migrations/20261206040000_ci_bootstrap_courier_shift_requests.sql <<'SQL'
+          create table public.courier_shift_requests (
+            id uuid primary key default gen_random_uuid(),
+            requester_user_id uuid not null references auth.users(id) on delete cascade,
+            counterpart_user_id uuid references auth.users(id) on delete set null,
+            courier_source text not null check (courier_source in ('company','platform')),
+            organization_id uuid references public.organizations(id) on delete set null,
+            request_type text not null check (request_type in ('extra_shift','swap_shift')),
+            starts_at timestamptz not null,
+            ends_at timestamptz not null,
+            note text not null default '',
+            status text not null default 'pending_admin'
+              check (status in ('pending_counterpart','pending_admin','approved','rejected','cancelled')),
+            counterpart_responded_at timestamptz,
+            reviewed_by uuid references auth.users(id),
+            reviewed_at timestamptz,
+            review_note text,
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now(),
+            check (ends_at > starts_at),
+            check (ends_at - starts_at <= interval '16 hours'),
+            check (requester_user_id is distinct from counterpart_user_id)
+          );
+          create index courier_shift_requests_user_idx
+            on public.courier_shift_requests(requester_user_id, created_at desc);
+          create index courier_shift_requests_counterpart_idx
+            on public.courier_shift_requests(counterpart_user_id, status, created_at desc);
+          alter table public.courier_shift_requests enable row level security;
+          revoke all on public.courier_shift_requests from anon, authenticated;
+          SQL
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the five test-only bootstraps
+      - name: Verify all 415 canonical migrations and the six test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206090858','20261206091220')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_four_test_bootstraps"
           echo "$result"
-          test "$result" = "415|420"
+          test "$result" = "415|421"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
