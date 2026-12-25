@@ -11,7 +11,8 @@ create table commercial.products(
  id uuid primary key, code text not null, lifecycle_status text not null
 );
 create table commercial.business_tenants(
- id uuid primary key, source_type text not null, reseller_id uuid,
+ id uuid primary key, display_name text not null default 'Fixture tenant',
+ source_type text not null, reseller_id uuid,
  status text not null, mapped_organization_id uuid not null
 );
 create table commercial.resellers(
@@ -42,6 +43,13 @@ create table commercial.owner_access_policies(
  scope_type text not null, scope_id uuid not null, capability_key text not null,
  is_allowed boolean not null, primary key(scope_type,scope_id,capability_key)
 );
+create table commercial.tenant_branding(
+ tenant_id uuid primary key, brand_name text, logo_url text,
+ primary_color text not null default '#123456', accent_color text not null default '#abcdef',
+ public_slug text, custom_domain text, custom_domain_status text not null default 'not_configured',
+ public_enabled boolean not null default false,
+ created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
 create or replace function private.commercial_scope_access_allowed(
  p_scope_type text,p_scope_id uuid,p_capability_key text
 ) returns boolean language sql stable security definer set search_path='' as $scope$
@@ -60,7 +68,10 @@ create table public.organizations(
  id uuid primary key,
  name text not null,
  account_type text not null,
- is_listed boolean not null default true
+ is_listed boolean not null default true,
+ description text not null default '',
+ city text,
+ phone text
 );
 create table public.memberships(
  id uuid primary key default gen_random_uuid(),
@@ -250,6 +261,14 @@ insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,
 ('tenant','a1000000-0000-4000-8000-000000000004','tenant.digital_menu_pilot',true),
 ('tenant','a1000000-0000-4000-8000-000000000005','tenant.digital_menu_pilot',true),
 ('tenant','a1000000-0000-4000-8000-000000000006','tenant.digital_menu_pilot',true);
+
+insert into commercial.tenant_branding(tenant_id,brand_name,public_slug,custom_domain,custom_domain_status,public_enabled) values
+('a1000000-0000-4000-8000-000000000001','Fixture Digital Menu','fixture-menu','pending.fixture.test','pending',true),
+('a1000000-0000-4000-8000-000000000002','Fixture Reseller Menu','reseller-menu',null,'not_configured',true),
+('a1000000-0000-4000-8000-000000000004','Expired Fixture Menu','expired-menu',null,'not_configured',true),
+('a1000000-0000-4000-8000-000000000005','Development Fixture Menu','development-menu',null,'not_configured',true),
+('a1000000-0000-4000-8000-000000000006','Menu Without Checkout','menu-only',null,'not_configured',true),
+('a1000000-0000-4000-8000-000000000007','Menu Permission Missing','no-menu-capability',null,'not_configured',true);
 
 insert into public.restaurant_menu_items(
  id,organization_id,name,price_egp,is_available,addons,price_options
