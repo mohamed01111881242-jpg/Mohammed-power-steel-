@@ -225,3 +225,13 @@ The Supabase project `llkxjglbxxsrhagjfhqx` reported `ACTIVE_HEALTHY` (PostgreSQ
 No production changes were made in response to these findings. Do not bulk-revoke function grants, add/remove RLS policies, move extensions, or drop indexes from advisor counts alone. Prioritize a per-function review of externally callable state-changing RPCs, verify schema/table grants for the no-policy tables, and test tenant A/B, owner, staff, and anon boundaries on disposable identities. Enable leaked-password protection through the Auth configuration only after reviewing the account's signup/password policy and confirming the intended setting. Review the 24 policy overlaps for semantic differences before consolidating.
 
 The QR print-invocation regression was added on the development branch in commit `ffa94c52d21b3991f06b64ce5516bb083c368999`; GitHub Actions run `51844206307` completed successfully. The browser log confirms `printInvoked: true`, the branded print preview, the published URL, the PNG filename, and zero page errors. This remains a mocked Chromium browser test, not a physical printer or phone-camera acceptance test.
+
+### 10. RLS no-policy table grant cross-check (2026-12-25, read-only)
+
+A direct catalog query cross-checked the advisor's no-policy warnings against schema USAGE and table privileges:
+
+- `public`: 46 RLS-enabled tables without policies; neither `anon` nor `authenticated` had SELECT/INSERT/UPDATE/DELETE table privileges on any of those tables.
+- `commercial`: 26 RLS-enabled tables without policies; the schema itself has no USAGE grant to `anon` or `authenticated`, and neither role had table privileges on those tables.
+- `storage`: nine RLS-enabled tables without policies; six showed grants to API roles (four broad privileges on `buckets` and `buckets_analytics`, and SELECT on `buckets_vectors`, `s3_multipart_uploads`, `s3_multipart_uploads_parts`, and `vector_indexes`). These are Storage subsystem tables and need a targeted platform-schema/API exposure review; do not revoke or change them based on this catalog result alone.
+
+This narrows the no-policy advisor concern for application schemas, but does not prove every view, RPC, Storage API path, or exposed-schema setting is safe. Production was read only; no grants, policies, or schema settings were changed.
