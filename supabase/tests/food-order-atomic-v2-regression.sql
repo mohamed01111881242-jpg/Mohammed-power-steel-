@@ -103,7 +103,10 @@ BEGIN
   IF (SELECT count(*) FROM public.maaref_notifications)<>2
      OR (SELECT count(*) FROM public.maaref_notification_jobs)<>4
      OR (SELECT count(*) FROM public.service_request_timeline WHERE request_id=v_request AND event_type='request_created')<>1 THEN
-    RAISE EXCEPTION 'production notification/timeline trigger side effects did not match expected rows';
+    RAISE EXCEPTION 'production notification/timeline trigger side effects mismatch: notifications %, jobs %, timeline %',
+      (SELECT count(*) FROM public.maaref_notifications),
+      (SELECT count(*) FROM public.maaref_notification_jobs),
+      (SELECT count(*) FROM public.service_request_timeline WHERE request_id=v_request AND event_type='request_created');
   END IF;
 
   -- The production BEFORE INSERT subscription-limit trigger must still enforce the free-plan quota.
