@@ -1,0 +1,68 @@
+name: Isolated Supabase Auth and RLS account tests
+
+on:
+  push:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
+    paths:
+      - ".github/workflows/isolated-auth-rls-tests.yml"
+      - "supabase/tests/auth-isolated-rls-fixture.sql"
+      - "supabase/tests/auth-isolated-smoke.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-isolated-auth-rls-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-auth-and-permissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Start a clean isolated Supabase Auth stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/maaref-auth-isolated"
+          cd "$RUNNER_TEMP/maaref-auth-isolated"
+          supabase init --force
+          supabase start
+          eval "$(supabase status -o env)"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "SUPABASE_DB_URL=$DB_URL"
+          } >> "$GITHUB_ENV"
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Create isolated RLS test fixture
+        env:
+          PGPASSWORD: ""
+        run: |
+          set -euo pipefail
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/auth-isolated-rls-fixture.sql
+
+      - name: Test signup, password login, admin denial, and row-level isolation
+        run: node supabase/tests/auth-isolated-smoke.mjs
+
+      - name: Stop isolated Supabase stack
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/maaref-auth-isolated"
+          supabase stop --no-backup
