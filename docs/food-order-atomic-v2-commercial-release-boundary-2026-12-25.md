@@ -9,7 +9,7 @@ This review is based on read-only inspection of the live Supabase schema and dat
 - Run 37 (51701341726, commit 85a5e4b0968bc064bc71e04fc0bff4fe521d22bb) passed static checkout safety and JavaScript syntax, disposable fixture creation, inspected request-trigger dependency closure, proposal application to disposable PostgreSQL, atomic order/pricing/idempotency/authorization/rollback regression, and anonymous-role denial.
 - Run 37 failed at the direct API RLS boundary test. The exact error was: Not authorized to inspect this organization subscription. The fixture subscription feature check evaluates its membership guard before the negative test reaches the expected direct-write denial.
 - Commit 3c84c28d9220ff4de0b1370f180057d4b0054482 narrows test exception handling: SQLSTATE 42501 is accepted, or SQLSTATE P0001 only when the exact message is Not authorized to inspect this organization subscription; all other exceptions are re-raised.
-- Run 38 (51701555563) for that correction was still in progress at the time of this report. The concurrency step is not yet confirmed on the corrected revision.
+- Run 38 (51701555563) for that correction completed successfully. Every job step passed, including the direct API RLS boundary regression and concurrent same-key checkout tests.
 
 The fixture is a focused structural and authorization-boundary fixture, not a full clone of every live RLS policy, trigger, FK dependency, or production index. Passing it does not equal a production migration replay.
 
