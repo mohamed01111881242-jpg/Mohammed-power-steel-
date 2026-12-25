@@ -25,4 +25,9 @@ for (const signature of [
   assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.' + signature + ' TO authenticated'), 'Missing authenticated grant for ' + signature);
 }
 
-console.log('Bus route activation safeguards and administrative RPC grants verified.');
+
+assert.match(migration, /v_route\.paired_route_id is not null and v_route\.paired_route_id is distinct from p_paired_route_id/);
+assert.match(migration, /set paired_route_id=null[\s\S]*where id=v_route\.paired_route_id and paired_route_id=p_route_id/);
+assert.match(migration, /v_pair\.paired_route_id is not null and v_pair\.paired_route_id is distinct from p_route_id/);
+
+console.log('Bus route activation safeguards, reciprocal pairing, and administrative RPC grants verified.');
