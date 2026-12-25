@@ -204,3 +204,11 @@ This is isolated CI evidence only. It does not establish production deployment, 
 - Expanded Chromium run **51842950351** completed successfully. The hostile-data fixture verified that public menu brand, venue, item, description, category, options and add-ons are rendered as inert text; unsafe javascript-scheme image/logo URLs do not create image elements; invalid colors fall back to fixed safe colors; and no injected script executes.
 - The first run exposed an incomplete test double: the shared notification client also reads the Supabase auth session. The browser fixture was corrected to stub `auth.getSession` and `auth.onAuthStateChange`; the product page itself rendered the hostile content safely in that first attempt, and the corrected complete run passed with no page errors.
 - Food-order atomic-v2 regression run **51842892778** also completed successfully after the corrected static assertion.
+
+
+#### Restaurant menu editor browser journey completion
+
+- Chromium run **51843155558** completed successfully with an authenticated owner fixture. It opened the restaurant workspace, selected the menu tab, submitted a new item, and verified the insert was scoped to the selected restaurant organization.
+- The editor correctly parsed Arabic-Indic digits and decimal separator in sizes (`٨٠٫٥` → `80.5`, `١٢٠` → `120`) and add-ons (`١٥` → `15`, `١٠` → `10`). No page errors occurred.
+- Final validation run **51843159537** completed successfully with all static assertions and browser scenarios. Food-order atomic-v2 regression run **51843159508** and owner console safety run **51843159500** also completed successfully on the same revision.
+- The menu editor test uses a disposable mocked client; it validates browser interaction and client-side payload construction, not persistence to the production database. Real tenant acceptance and production writes remain gated.
