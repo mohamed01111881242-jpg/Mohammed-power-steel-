@@ -269,7 +269,12 @@ const viewports = [
     await restaurantEditor.close();
 
     // Exercise tenant menu QR generation, PNG download, and print flow with disposable tenant fixtures.
-    const qrManager = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+    const qrContext = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+    await qrContext.addInitScript(() => {
+      window.__printInvoked = false;
+      window.print = () => { window.__printInvoked = true; };
+    });
+    const qrManager = await qrContext.newPage();
     const qrErrors = [];
     qrManager.on("pageerror", error => qrErrors.push(error.message));
     await qrManager.addInitScript(() => {
@@ -374,9 +379,6 @@ const viewports = [
     const download = await downloadPromise;
     const downloadedFilename = download.suggestedFilename();
     const downloadUrl = await qrManager.evaluate(() => window.__qrDownloadUrl);
-    await qrManager.addInitScript(() => {
-      window.print = () => { if (window.opener) window.opener.__printedQr = true; };
-    });
     const popupPromise = qrManager.waitForEvent("popup", { timeout: 10000 });
     await qrManager.locator("#printMenuQr").click();
     const printPopup = await popupPromise;
@@ -384,10 +386,12 @@ const viewports = [
     const printTitle = await printPopup.title();
     const printImagePresent = await printPopup.locator("img").count();
     const printHeading = await printPopup.locator("h1").innerText().catch(() => "");
+    const printInvoked = await printPopup.evaluate(() => window.__printInvoked === true);
     if (!expectedQrUrl.includes("restaurant.html?menu=qr-fixture")) failures.push("tenant QR: generated QR did not encode the published menu URL");
     if (qrButtons.downloadDisabled || qrButtons.printDisabled) failures.push("tenant QR: download/print controls remained disabled for a published menu");
     if (downloadedFilename !== "maaref-menu-qr.png" || !String(downloadUrl).startsWith("data:image/png")) failures.push("tenant QR: PNG download did not produce the expected named image");
     if (printTitle !== "QR المنيو" || printImagePresent !== 1 || !printHeading.includes("QR Fixture")) failures.push("tenant QR: print view did not contain the branded QR image and heading");
+    if (!printInvoked) failures.push("tenant QR: print action did not invoke the browser print API");
     if (qrErrors.length) failures.push("tenant QR page errors: " + qrErrors.join(" | "));
     results.push({
       path: "restaurant.html",
@@ -397,10 +401,12 @@ const viewports = [
       printTitle,
       printImagePresent,
       printHeading,
+      printInvoked,
       pageErrors: qrErrors
     });
     await printPopup.close();
     await qrManager.close();
+    await qrContext.close();
   } finally {
     await browser.close();
   }
