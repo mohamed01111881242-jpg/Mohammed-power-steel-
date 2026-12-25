@@ -615,6 +615,9 @@ jobs:
       - name: Verify temporary-courier admin owner guard boundary on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/temp-courier-admin-owner-guard.sql
 
+      - name: Verify RLS tables without policies have no direct API-role grants
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/rls-no-policy-table-grants.sql
+
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
         run: supabase stop --no-backup
