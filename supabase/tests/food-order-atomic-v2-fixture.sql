@@ -94,6 +94,22 @@ create table public.restaurant_pickup_locations(
 );
 alter table public.restaurant_pickup_locations enable row level security;
 revoke all on public.restaurant_pickup_locations from anon,authenticated;
+
+create table public.restaurant_operating_hours(
+ id uuid primary key default gen_random_uuid(),
+ restaurant_organization_id uuid not null references public.organizations(id) on delete cascade,
+ weekday smallint not null check(weekday>=0 and weekday<=6),
+ opens_at time not null,
+ closes_at time not null,
+ is_closed boolean not null default false,
+ timezone text not null default 'Africa/Cairo',
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ unique(restaurant_organization_id,weekday)
+);
+alter table public.restaurant_operating_hours enable row level security;
+revoke all on public.restaurant_operating_hours from anon,authenticated;
+
 create table public.memberships(
  id uuid primary key default gen_random_uuid(),
  organization_id uuid not null references public.organizations(id),
