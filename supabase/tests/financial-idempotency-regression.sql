@@ -59,11 +59,59 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'remittance payload mismatch was not rejected'; END IF;
 
+  -- Central payment cap and void-invoice rejection.
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_owner_confirm_central_payment_v2(
+      '30000000-0000-4000-8000-000000000001',751,
+      '50000000-0000-4000-8000-000000000005', 'OVER-CAP');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'central payment over invoice cap was accepted'; END IF;
+
+  UPDATE commercial.invoices SET status='void'
+   WHERE id='30000000-0000-4000-8000-000000000001';
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_owner_confirm_central_payment_v2(
+      '30000000-0000-4000-8000-000000000001',1,
+      '50000000-0000-4000-8000-000000000006', 'VOID-CENTRAL');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'central payment on void invoice was accepted'; END IF;
+
+  -- Reseller remittance cap and void-invoice rejection.
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_reseller_report_remittance_v2(
+      '30000000-0000-4000-8000-000000000002',701,
+      '50000000-0000-4000-8000-000000000007', 'OVER-DUE');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'reseller remittance over Maaref due cap was accepted'; END IF;
+
+  UPDATE commercial.invoices SET status='void'
+   WHERE id='30000000-0000-4000-8000-000000000002';
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_reseller_report_remittance_v2(
+      '30000000-0000-4000-8000-000000000002',1,
+      '50000000-0000-4000-8000-000000000008', 'VOID-REMITTANCE');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'remittance on void invoice was accepted'; END IF;
+
   IF has_function_privilege('anon','public.commercial_owner_confirm_central_payment_v2(uuid,numeric,uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'anon unexpectedly has central v2 EXECUTE';
   END IF;
   IF NOT has_function_privilege('authenticated','public.commercial_owner_confirm_central_payment_v2(uuid,numeric,uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated is missing central v2 EXECUTE';
   END IF;
-  RAISE NOTICE 'sequential retry, payload mismatch, and ACL tests passed';
+  IF has_function_privilege('anon','public.commercial_reseller_report_remittance_v2(uuid,numeric,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon unexpectedly has reseller v2 EXECUTE';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.commercial_reseller_report_remittance_v2(uuid,numeric,uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated is missing reseller v2 EXECUTE';
+  END IF;
+  RAISE NOTICE 'sequential retry, payload mismatch, caps, void-invoice rejection, and ACL tests passed';
 END $$;
