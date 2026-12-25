@@ -86,6 +86,9 @@ create table if not exists public.booking_reservations (
   starts_at timestamptz not null,
   ends_at timestamptz not null,
   during tstzrange generated always as (tstzrange(starts_at,ends_at,'[)')) stored,
+  blocked_starts_at timestamptz not null,
+  blocked_ends_at timestamptz not null,
+  blocked_during tstzrange generated always as (tstzrange(blocked_starts_at,blocked_ends_at,'[)')) stored,
   status text not null default 'pending' check (status in (
     'pending','confirmed','rejected','cancelled','expired'
   )),
@@ -98,10 +101,11 @@ create table if not exists public.booking_reservations (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (ends_at > starts_at),
+  check (blocked_starts_at <= starts_at and blocked_ends_at >= ends_at),
   check (ends_at - starts_at <= interval '24 hours'),
   unique (customer_id,idempotency_key),
   constraint booking_reservations_no_overlap
-    exclude using gist (resource_id with =, during with &&)
+    exclude using gist (resource_id with =, blocked_during with &&)
     where (status in ('pending','confirmed'))
 );
 
@@ -221,7 +225,6 @@ grant select on public.booking_providers,public.booking_resources,
   public.booking_resource_hours,public.booking_resource_exceptions,
   public.booking_price_rules to anon,authenticated;
 grant select on public.booking_reservations,public.booking_reservation_events to authenticated;
-grant usage,select on sequence public.booking_reservation_events_id_seq to authenticated;
 
 create or replace function public.booking_create_reservation(
   p_resource_id uuid,
@@ -250,6 +253,7 @@ declare
   v_min_duration integer;
   v_max_duration integer;
   v_minutes integer;
+  v_buffer_minutes integer;
   v_amount numeric(12,2);
   v_reservation public.booking_reservations;
 begin
@@ -264,7 +268,8 @@ begin
   end if;
 
   v_minutes := (extract(epoch from (p_ends_at-p_starts_at))/60)::integer;
-  if v_minutes not between 30 and 180 or mod(v_minutes,30)<>0 then
+  if p_ends_at-p_starts_at <> make_interval(mins=>v_minutes)
+     or v_minutes not between 30 and 180 or mod(v_minutes,30)<>0 then
     raise exception 'Reservation duration must be 30 to 180 minutes in 30-minute increments';
   end if;
 
@@ -286,8 +291,7 @@ begin
     );
   end if;
 
-  select r.*,p.id,p.organization_id,p.timezone,p.status,p.cancellation_policy
-  into v_resource,v_provider
+  select r.* into v_resource
   from public.booking_resources r
   join public.booking_providers p on p.id=r.provider_id
   join public.organizations o on o.id=p.organization_id
@@ -295,9 +299,15 @@ begin
     and o.is_listed and o.is_verified
   for update of r;
 
-  if v_resource.id is null or v_provider.id is null then
+  if v_resource.id is null then
     raise exception 'This booking resource is not available';
   end if;
+
+  select p.* into v_provider
+  from public.booking_providers p
+  where p.id=v_resource.provider_id and p.status='active';
+  if v_provider.id is null then raise exception 'Booking provider is not active'; end if;
+  v_buffer_minutes := v_resource.buffer_minutes;
 
   v_local_start := p_starts_at at time zone v_provider.timezone;
   v_local_end := p_ends_at at time zone v_provider.timezone;
@@ -352,11 +362,13 @@ begin
   v_amount := round(v_rate*(v_minutes::numeric/60),2);
 
   insert into public.booking_reservations(
-    resource_id,customer_id,starts_at,ends_at,status,price_amount,
+    resource_id,customer_id,starts_at,ends_at,blocked_starts_at,blocked_ends_at,status,price_amount,
     policy_snapshot,idempotency_key,idempotency_payload,hold_expires_at
   ) values (
-    p_resource_id,v_uid,p_starts_at,p_ends_at,'pending',v_amount,
-    v_provider.cancellation_policy,p_idempotency_key,v_payload,now()+interval '10 minutes'
+    p_resource_id,v_uid,p_starts_at,p_ends_at,
+    p_starts_at-make_interval(mins=>v_buffer_minutes),
+    p_ends_at+make_interval(mins=>v_buffer_minutes),
+    'pending',v_amount,v_provider.cancellation_policy,p_idempotency_key,v_payload,now()+interval '10 minutes'
   ) returning * into v_reservation;
 
   insert into public.booking_reservation_events(reservation_id,actor_user_id,event_type)
@@ -389,7 +401,7 @@ declare
   v_next_status text;
 begin
   if v_uid is null then raise exception 'Sign in is required' using errcode='42501'; end if;
-  if p_decision not in ('confirm','reject') then raise exception 'Invalid booking decision'; end if;
+  if p_decision is null or p_decision not in ('confirm','reject') then raise exception 'Invalid booking decision'; end if;
 
   select b.* into v_booking
   from public.booking_reservations b
@@ -408,7 +420,7 @@ begin
   if not private.has_org_role(v_org_id,array['owner','admin','manager','staff']) then
     raise exception 'Venue staff access required' using errcode='42501';
   end if;
-  if v_booking.status<>'pending' or v_booking.hold_expires_at<=now() then
+  if v_booking.status<>'pending' or v_booking.hold_expires_at is null or v_booking.hold_expires_at<=now() then
     raise exception 'Reservation is no longer awaiting confirmation';
   end if;
 
