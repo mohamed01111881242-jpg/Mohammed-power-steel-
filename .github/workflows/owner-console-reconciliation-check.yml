@@ -85,3 +85,5 @@ jobs:
 # Re-run booking scheduling and notification integration checks.
 
 # Type-check the booking notification Edge Function as part of safety CI.
+
+# Validate booking worker readiness and retry-state handling.
