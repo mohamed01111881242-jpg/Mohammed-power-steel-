@@ -314,3 +314,14 @@ The next implementation work is the venue owner workspace and customer booking j
 - Verified run [51785932249](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51785932249): PostgreSQL 17 fixture and all proposal compilation passed; provider setup, closed-day availability, special-hours availability, idempotent replay, owner confirmation, customer cancellation, six outbox deliveries with stale-lease rejection, and the two-customer same-slot race all passed. The race produced exactly one success and one expected conflict.
 - The disposable workflow remains a proposal/fixture test only. It does not validate production migration compatibility or replace a real isolated clone of the production schema.
 - No production SQL was applied, no notification worker was deployed, and no public booking entitlement was enabled.
+
+
+## Tenant isolation and customer-role regression — 25 December 2026
+
+- Expanded the disposable fixture with a second verified/listed organization and an unrelated owner account, while keeping the booking customer free of organization memberships.
+- Added authenticated customer negative tests: provider registration denied, owner decision denied, and resource exception mutation denied.
+- Added cross-tenant tests: an unrelated organization owner sees zero rows for another provider's reservation and cannot confirm/reject it.
+- The fixture now grants only the organization metadata SELECT needed by the RLS predicates being exercised; the booking tables remain protected by their own scoped RLS and grants.
+- Verified run [51790723086](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51790723086): all SQL proposal compilation, provider setup, availability exceptions, idempotency, customer/tenant ACL checks, reservation lifecycle, notification outbox lease handling, and same-slot concurrency checks passed on disposable PostgreSQL 17.
+- This confirms the tested policy behavior against the fixture, not the full live production schema. Production migration compatibility, actual user-account end-to-end checks, worker deployment, and public activation remain outstanding.
+- No production schema/data changes, no merge to main, and no deployment were performed.
