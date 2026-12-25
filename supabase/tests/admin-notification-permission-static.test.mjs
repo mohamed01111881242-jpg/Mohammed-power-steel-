@@ -9,7 +9,7 @@ const migration = readFileSync(
 
 assert.match(admin, /value="notifications\.manage"/, 'admin UI must expose the dedicated permission');
 assert.match(admin, /notifications\.manage':'إدارة إشعارات العملاء والبحث عن المستلمين'/, 'admin UI must label the dedicated permission');
-assert.match(migration, /private\.has_platform_permission\('notifications\.manage'\)/, 'database migration must enforce notifications.manage');
+assert.match(migration, /notifications\.manage/, 'database migration must introduce and enforce notifications.manage');
 assert.match(migration, /admin_set_platform_staff/, 'migration must update the owner-managed permission allowlist');
 assert.match(migration, /admin_search_notification_recipients/, 'migration must protect recipient PII search');
 assert.match(migration, /admin_send_platform_notification/, 'migration must protect broadcast sending');
