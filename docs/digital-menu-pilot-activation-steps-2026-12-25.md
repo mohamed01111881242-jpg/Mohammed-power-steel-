@@ -63,3 +63,34 @@ The pilot license form now has an explicit in-flight submission guard. A second 
 - The production commercial schema does contain tenant_branding (brand name, logo, colors, public slug/domain and public_enabled) and tenant_branches (tenant, brand organization, branch organization, branch status). These may be reused after confirming restaurant tenant/organization mapping; do not create duplicate branch/branding systems without that reconciliation.
 - The live restaurant menu data table is restaurant_menu_items with item fields, addons JSONB and price_options JSONB. No separate restaurant_menus or restaurant_menu_categories table was returned by the live table inventory. A public menu publication/QR flow must therefore be verified against existing storefront/branding routes or designed as a reviewed additive schema before pilot activation.
 - The product lifecycle, plan, scoped capability and trial license remain unchanged in production. No pilot license was issued and checkout remains fail-closed.
+
+## Original migration recovery and live preflight — read-only, 25 December 2026
+
+The production migration registry (\`supabase_migrations.schema_migrations\`) retains the exact original SQL statements. This provides an authoritative recovery source even though the corresponding \`supabase/migrations/*.sql\` files were not found at the expected repository paths on the development branch.
+
+Recovered and reviewed the original deployed statements for:
+- \`20261127214952_add_restaurants_and_delivery_accounts\`
+- \`20261127215046_restaurant_menus_and_delivery_coverage\`
+- \`20261201195221_restaurant_menu_addons\`
+- \`20261212174654_restaurant_menu_price_options\`
+- \`20261213143635_restaurant_order_items_snapshots\`
+- \`20261214084519_restaurant_order_operations_and_dashboard\`
+- \`20261219195009_commercial_tenant_branding_and_dashboard\`
+- \`20261219195011_commercial_tenant_operating_units\`
+- \`20261219195018_commercial_tenant_restaurant_branches\`
+- \`20261219195020_commercial_public_tenant_storefront\`
+
+The existing \`restaurant.html\` is already a single restaurant workspace with menu item CRUD, price options, add-ons, weekly hours, accepted-order preparation, pickup GPS, delivery-partner linking, and operational metrics. The existing branch RPC creates a separate restaurant organization, copies the brand menu and weekly hours, and intentionally does not copy pickup GPS.
+
+Fresh production preflight for the approved pilot tenant (read-only):
+- tenant status: active;
+- active restaurant organization links: 1;
+- active branch rows: 1;
+- digital_menu lifecycle: \`in_development\`;
+- maaref_core lifecycle: \`in_development\`;
+- digital_menu plan rows: 0;
+- tenant license rows: 0;
+- allowed \`tenant.manage_restaurants\` / \`tenant.restaurant_checkout_pilot\` policy rows: 0;
+- pilot capability entitlement rows: 0.
+
+Therefore the existing branch row does not make the product commercially entitled. The owner console preflight must remain disabled until product lifecycle, active zero-price pilot plan, dedicated scoped capability, and the 30-day trial license are created through the authenticated owner flow. No production rows were changed.
