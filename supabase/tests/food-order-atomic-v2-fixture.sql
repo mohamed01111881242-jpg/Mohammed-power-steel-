@@ -272,6 +272,9 @@ insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,
 insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,is_allowed) values
 ('tenant','a1000000-0000-4000-8000-000000000001','tenant.manage_profile',true),
 ('tenant','a1000000-0000-4000-8000-000000000007','tenant.manage_profile',true);
+insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,is_allowed) values
+('tenant','a1000000-0000-4000-8000-000000000001','tenant.view_dashboard',true),
+('tenant','a1000000-0000-4000-8000-000000000007','tenant.view_dashboard',true);
 insert into commercial.tenant_memberships(tenant_id,user_id,member_role,membership_status) values
 ('a1000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000002','owner','active'),
 ('a1000000-0000-4000-8000-000000000007','90000000-0000-4000-8000-000000000002','owner','active');
