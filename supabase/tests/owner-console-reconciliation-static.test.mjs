@@ -118,6 +118,8 @@ assert.match(sportsBookingProposal, /hold_expires_at<=now\(\)/i, 'Expired pendin
 assert.match(sportsBookingProposal, /private\.has_org_role\(v_org_id,array\['owner','admin','manager','staff'\]\)/i, 'Booking decisions must be scoped to venue staff membership');
 assert.match(sportsBookingProposal, /revoke all on function public\.booking_create_reservation[\s\S]*?from public,anon/i, 'Anonymous callers must not create reservations');
 assert.match(sportsBookingProposal, /booking_customer_cancel[\s\S]*?customer_id=v_uid/i, 'Customer cancellation must be limited to the reservation owner');
+assert.match(sportsBookingProposal, /with expired as \([\s\S]*?event_type,reason[\s\S]*?'expired','pending_hold_timeout'/i, 'Opportunistic hold expiry must emit an audited expiration event');
+
 assert.match(sportsBookingProposal, /booking_providers_cancellation_policy_valid check[\s\S]*?between 0 and 10080/i, 'Provider cancellation cutoff must be a bounded integer in the persisted policy');
 assert.match(sportsBookingProposal, /policy_snapshot[\s\S]*?cancellation_cutoff_minutes/i, 'Customer cancellation must enforce the policy snapshot captured at booking time');
 assert.match(sportsBookingProposal, /starts_at-make_interval\(mins=>v_cancel_cutoff_minutes\)<=now\(\)/i, 'Cancellation must close at the configured cutoff, not merely at reservation start');
@@ -176,6 +178,13 @@ assert.match(bookingOutboxProposal, /revoke all on public\.booking_notification_
 assert.ok(bookingOutboxProposal.includes("if coalesce(auth.role(),'') <> 'service_role'"), 'Outbox claim must require service role');
 assert.match(bookingOutboxProposal, /for update skip locked/i, 'Outbox worker must claim rows without duplicate concurrent processing');
 assert.match(bookingOutboxProposal, /locked_until=now\(\)\+interval '2 minutes'/i, 'Outbox worker must use expiring processing leases');
+assert.match(bookingOutboxProposal, /lease_token uuid/i, 'Each claimed notification must have a unique lease token');
+assert.match(bookingOutboxProposal, /booking_finish_notification_outbox[\s\S]*?lease_token=p_lease_token[\s\S]*?locked_until>now\(\)/i, 'Only the current unexpired lease holder may finish an outbox item');
+assert.match(bookingOutboxProposal, /status='dead'[\s\S]*?attempt_count>=8/i, 'Notification retries must terminate after the configured attempt limit');
+assert.match(bookingOutboxProposal, /available_at=now\(\)\+make_interval\(mins=>least\(60/i, 'Failed notifications must use bounded exponential backoff');
+assert.match(bookingOutboxProposal, /booking_expire_stale_holds[\s\S]*?for update skip locked[\s\S]*?event_type,reason[\s\S]*?'expired'/i, 'Expired holds must be swept in batches and emit lifecycle events');
+assert.match(bookingOutboxProposal, /grant execute on function public\.booking_finish_notification_outbox\(uuid,uuid,boolean,text\) to service_role/i, 'Only the service worker may finish notification delivery');
+
 
 const bookingPublicPrivacyProposal = readFileSync('supabase/proposals/booking-public-column-privacy-v1-proposal-2026-12-25.sql', 'utf8');
 assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_providers from public,anon/i, 'Anonymous users must not read all provider columns');
