@@ -19,7 +19,7 @@ RESET ROLE;
 
 SET ROLE authenticated;
 DO $authenticated$
-DECLARE v_denied boolean;
+DECLARE v_denied boolean; v_error_message text;
 BEGIN
  PERFORM set_config('request.jwt.claim.sub','70000000-0000-4000-8000-000000000007',false);
  v_denied:=false;
@@ -32,7 +32,12 @@ BEGIN
    'food_order','Unauthorized direct order','RLS negative test',
    '20000000-0000-4000-8000-000000000001'
   );
- EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
+ EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_error_message = MESSAGE_TEXT;
+  IF SQLSTATE='42501' OR (SQLSTATE='P0001' AND v_error_message='Not authorized to inspect this organization subscription') THEN
+   v_denied:=true;
+  ELSE RAISE;
+  END IF;
  END;
  IF NOT v_denied THEN RAISE EXCEPTION 'non-member directly inserted a service request'; END IF;
 
