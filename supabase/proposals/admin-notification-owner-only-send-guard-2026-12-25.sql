@@ -1,8 +1,8 @@
 -- Proposal only: restrict platform-wide notification sends to the platform owner/admin.
 -- Live inspection found no active staff permission keys and no staff-management UI.
 -- Therefore do NOT invent notifications.manage or grant broadcast rights via reports.read.
--- This replaces only the authorization gate; all recipient, validation, and job behavior
--- is preserved from the currently deployed function definition reviewed on 2026-12-25.
+-- This preserves the deployed recipient/job flow, hardens the authorization gate, and closes
+-- NULL validation gaps for target type and sector discovered during read-only review.
 -- Do not apply to production until reviewed and tested in an isolated database.
 
 begin;
@@ -36,11 +36,11 @@ begin
   raise exception 'غير مصرح لك بإرسال الإشعارات';
  end if;
 
- if p_target_type not in ('all','sector','user') then raise exception 'نوع المستلمين غير صحيح'; end if;
+ if p_target_type is null or p_target_type not in ('all','sector','user') then raise exception 'نوع المستلمين غير صحيح'; end if;
  if length(trim(coalesce(p_title,''))) not between 2 and 140 then raise exception 'عنوان الإشعار مطلوب (2 إلى 140 حرفًا)'; end if;
  if length(trim(coalesce(p_body,''))) not between 2 and 1200 then raise exception 'نص الإشعار مطلوب (2 إلى 1200 حرف)'; end if;
  if p_target_type='user' and p_user_id is null then raise exception 'اختر مستخدمًا محددًا'; end if;
- if p_target_type='sector' and p_sector not in ('customer','provider','restaurant','courier','delivery_company') then raise exception 'الفئة المستهدفة غير صحيحة'; end if;
+ if p_target_type='sector' and (p_sector is null or p_sector not in ('customer','provider','restaurant','courier','delivery_company')) then raise exception 'الفئة المستهدفة غير صحيحة'; end if;
  if coalesce(array_length(p_channels,1),0)=0 or exists(select 1 from unnest(p_channels) c where c not in ('in_app','push','whatsapp')) then raise exception 'قنوات الإرسال غير صحيحة'; end if;
 
  v_path:=coalesce(nullif(trim(p_target_path),''),'/');
