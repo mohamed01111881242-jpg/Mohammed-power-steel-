@@ -190,6 +190,7 @@ assert.match(bookingCronProposal, /functions\/v1\/booking-notification-dispatche
 assert.match(bookingCronProposal, /timeout_milliseconds := 15000/i, 'Scheduler HTTP calls must use a bounded timeout');
 assert.doesNotMatch(bookingCronProposal, /eyJ[a-zA-Z0-9_-]{20,}\./, 'Scheduler proposal must not embed a JWT or service-role secret');
 const bookingDispatcher = readFileSync('supabase/functions/booking-notification-dispatcher/index.ts', 'utf8');
+assert.match(bookingDispatcher, /booking_expire_stale_holds[\s\S]*?p_limit: 100[\s\S]*?booking_claim_notification_outbox/i, 'Worker must expire stale holds before claiming notifications');
 assert.match(bookingDispatcher, /booking_claim_notification_outbox/i, 'Booking notification worker must claim rows through the lease RPC');
 assert.match(bookingDispatcher, /action === "auth-check"[\s\S]*?booking_notification_outbox[\s\S]*?database_ready: true/i, 'Worker auth-check must verify the booking outbox schema before reporting ready');
 assert.match(bookingDispatcher, /retryError \? "lease_or_retry_update_failed" : "retry_or_dead"/i, 'Worker must surface failures to record a retry instead of silently swallowing them');
