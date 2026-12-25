@@ -38,7 +38,7 @@ The atomic checkout UI remains fail-closed. The commercial entitlement tests run
 
 ## Latest development verification — 2026-12-25
 - Owner console hardening commit: `e5125b95132bfed6c0f6d892062e674ebae3b000` (fixed tenant ID, fixed zero price, and exact active EGP `pilot_30d` plan checks).
-- Owner console cache version: `commercial-owner.js?v=8`.
+- Owner console cache version: `commercial-owner.js?v=9`.
 - Static regression assertions added for the tenant restriction, read-only zero price, exact plan requirements, dedicated capability, and fixed RPC amount.
 - Owner console safety workflow run `51704358461`: success, including HTML/JavaScript wiring checks and the added assertions.
 - Atomic checkout proposal workflow run `51704269328`: success, including disposable PostgreSQL proposal application, authorization, pricing, rollback, anon denial, direct API RLS, and concurrency checks.
@@ -51,3 +51,8 @@ The owner console now shows a read-only preflight panel before issuing the 30-da
 The readiness check is fail-closed across asynchronous races: changing product/plan invalidates older in-flight checks, and the submit handler consumes the boolean preflight result. The button is re-gated after submission; it is never blindly re-enabled in a `finally` block. A local isolated V8 behavior check verified: valid entitlement enables, an entitlement other than 1 remains disabled, and a stale result cannot enable the button after the selected plan changes.
 
 This panel is not a substitute for server-side authorization. The license RPC and atomic checkout RPC remain the authoritative enforcement points. The checkout release flag remains false. No production rows, lifecycle values, plans, entitlements, permissions, licenses, main branch, Pages deployment, or custom domain were changed by this hardening.
+
+
+## Duplicate-submit hardening (2026-12-25)
+
+The pilot license form now has an explicit in-flight submission guard. A second submit is ignored while the first request is pending, and asynchronous readiness refreshes cannot re-enable the submit button until the issuance attempt finishes. The static owner-console regression test asserts the in-flight guard, the final readiness recheck, and the disabled-state invariant. This is a UI safety layer only; server-side authorization remains authoritative. No production rows were changed.
