@@ -199,7 +199,9 @@ begin
  if new.is_public is not true or new.status<>'open' then return new; end if;
  for v_user_id in
   select distinct m.user_id from public.organizations o join public.memberships m on m.organization_id=o.id
-  where o.id<>new.organization_id and m.user_id<>new.created_by
+  where o.id<>new.organization_id
+   and (new.targeted_provider_organization_id is null or o.id<>new.targeted_provider_organization_id)
+   and m.user_id<>new.created_by
    and ((o.account_type='restaurant' and new.request_type='food_order')
     or (o.account_type='delivery_company' and new.request_type='delivery')
     or (o.account_type not in('restaurant','delivery_company') and new.request_type not in('food_order','delivery')))
