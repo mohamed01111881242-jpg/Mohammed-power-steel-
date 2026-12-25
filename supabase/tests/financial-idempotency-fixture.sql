@@ -15,7 +15,7 @@ RETURNS uuid LANGUAGE sql STABLE
 AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 CREATE OR REPLACE FUNCTION private.is_platform_admin()
 RETURNS boolean LANGUAGE sql STABLE
-AS $ SELECT coalesce(current_setting('test.platform_admin',true),'false')='true' $;
+AS $admin$ SELECT coalesce(current_setting('test.platform_admin',true),'false')='true' $admin$;
 
 -- Baseline deployed legacy RPC ACLs: CREATE OR REPLACE must preserve these grants.
 CREATE OR REPLACE FUNCTION public.commercial_reseller_report_remittance(p_invoice_id uuid,p_amount numeric,p_payment_reference text DEFAULT NULL::text)
