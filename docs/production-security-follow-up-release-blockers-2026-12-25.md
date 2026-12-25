@@ -65,3 +65,25 @@ A fresh read-only privilege check confirmed that all three administrative notifi
 - `admin_send_platform_notification(text, uuid, text, text, text, text, text[])`
 
 All three are SECURITY DEFINER with an empty `search_path`. The ACL proposal's signatures match the live catalog, and it revokes only anonymous execution while explicitly preserving authenticated and service-role execution. This remains unapplied; browser/server caller compatibility still needs isolated verification.
+
+## Live production schema reconciliation — read-only checkpoint (2026-12-25 13:16 UTC)
+
+The Supabase production project was inspected using catalog/listing reads only. No DDL, DML, migration, grant, or function invocation that mutates state was performed.
+
+### Sports booking
+- Production migration history contains 415 applied migrations; the latest returned migration is 20261219195128 commercial_support_l2_scope_and_team_privacy.
+- None of the proposed first-phase booking tables exist in production: booking_providers, booking_resources, booking_resource_hours, booking_resource_exceptions, booking_price_rules, booking_reservations, booking_reservation_events, or booking_notification_outbox.
+- Therefore the sports booking engine, owner controls, customer booking UI, and notification dispatcher remain development-branch proposals/code only. They cannot be enabled by toggling a UI flag; a separately reviewed migration set and controlled rollout are required.
+- Disposable PostgreSQL 17 run [51790723086](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51790723086) passed including customer denial of provider registration/owner decisions/exception edits, cross-tenant reservation invisibility and decision denial, idempotency, special hours, notification leases, lifecycle, and the competing-customer slot race. This is fixture validation, not production migration compatibility.
+
+### Restaurant/menu pilot
+- Production currently exposes public.restaurant_menu_items with item name/description/category, EGP price, availability/order, addons JSONB, and price_options JSONB. RLS is enabled and two policies exist: listed public menu read and restaurant manager management.
+- The live table inventory returned no separate restaurant_menus or restaurant_menu_categories table. Related live tables include restaurant_operating_hours, restaurant_pickup_locations, restaurant_order_items, and restaurant_order_operations.
+- The current menu schema therefore supports stored menu items/options/add-ons, but the read-only catalog does not establish a complete menu publication/branding/QR/branch-specific menu model. Those requirements need precise schema and UI reconciliation before the 30-day pilot is issued.
+- restaurant_pickup_locations and restaurant_delivery_partners have RLS enabled but no direct table policies in the catalog snapshot; existing privileged RPC paths must remain the access boundary unless a specific caller test justifies changing it.
+- Live restaurant order functions were inventoried read-only. No function was changed and no order was created.
+
+### Release decision
+- Keep the restaurant atomic checkout guard disabled until its dedicated pilot capability, server-side pricing, idempotency, and one-transaction order creation are validated against the actual live schema in an isolated database.
+- Keep sports booking inactive until the missing booking tables and RPCs are approved, migrated through the recovered migration history, and tested with real owner/customer accounts.
+- No production change, no merge to main, no license issuance, no edge-function deployment, and no public activation occurred.
