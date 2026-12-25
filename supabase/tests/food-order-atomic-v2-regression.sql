@@ -526,4 +526,43 @@ end
 $tenant_publication$;
 reset role;
 
+-- Tenant owners can see their linked branch inventory without receiving branch-creation rights.
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+do $branch_inventory$
+declare v_result jsonb; v_denied boolean:=false;
+begin
+  v_result:=public.commercial_tenant_restaurant_branches_readonly(
+    'a1000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001'
+  );
+  if jsonb_array_length(v_result->'branches')<2 then
+    raise exception 'tenant owner did not receive linked brand and branch inventory';
+  end if;
+  if not exists(
+    select 1 from jsonb_array_elements(v_result->'branches') b
+    where b->>'branch_organization_id'='20000000-0000-4000-8000-000000000008'
+  ) then
+    raise exception 'tenant branch inventory omitted the linked branch organization';
+  end if;
+
+  begin
+    perform public.commercial_tenant_restaurant_branches_readonly(
+      'a1000000-0000-4000-8000-000000000007',
+      '20000000-0000-4000-8000-000000000009'
+    );
+  exception when sqlstate '42501' then
+    v_denied:=true;
+  end;
+  if not v_denied then
+    raise exception 'tenant without digital-menu capability unexpectedly read branch inventory';
+  end if;
+
+  if has_function_privilege('anon','public.commercial_tenant_restaurant_branches_readonly(uuid,uuid)','EXECUTE') then
+    raise exception 'anon unexpectedly has tenant branch inventory RPC execute';
+  end if;
+end
+$branch_inventory$;
+reset role;
+
 -- All digital menu RLS assertions above must complete without exception.
