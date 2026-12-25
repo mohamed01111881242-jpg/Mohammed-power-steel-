@@ -14,6 +14,7 @@ on:
       - "commercial-owner.js"
       - "restaurant.html"
       - "supabase/tests/food-order-atomic-v2-*"
+      - "supabase/migrations/20261225190000_prevent_duplicate_targeted_restaurant_order_notifications.sql"
       - ".github/workflows/food-order-atomic-v2-proposal-check.yml"
   workflow_dispatch:
 
@@ -49,6 +50,8 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-fixture.sql
       - name: Install inspected production request-trigger dependency closure
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-production-trigger-closure.sql
+      - name: Apply duplicate-target notification migration to disposable PostgreSQL only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225190000_prevent_duplicate_targeted_restaurant_order_notifications.sql
       - name: Apply administrative notification ACL and owner-only send guards to disposable PostgreSQL only
         run: |
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql
