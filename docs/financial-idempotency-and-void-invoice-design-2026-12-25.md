@@ -73,3 +73,11 @@ Rejecting a report against a void invoice should remain allowed so operators can
 
 ## Release gate
 This work is not production-ready until the migration is replayed against an exact disposable clone of the current schema, the concurrency matrix passes, ACLs are verified, and a reviewed deployment window is explicitly approved. The current checkout fail-closed gate remains unchanged.
+
+
+## Follow-up hardening — 2026-12-25
+- The disposable finance fixture now mirrors the live invoice source/collection-mode relationship, invoice amount/commission/due constraints, invoice status and currency checks, reseller status/collection-mode checks, ledger event/amount/currency/metadata checks, and settlement status/confirmation consistency.
+- The fixture deliberately does not claim to be an exact production clone: it omits external foreign-key dependencies (auth users, tenants, licenses, and collection reports), production triggers, RLS policies, and unrelated indexes. Exact-schema replay remains a release gate.
+- V2 reseller retry ordering was hardened: an already committed same-actor/same-operation/same-key/same-payload retry returns its stable settlement ID before checking the reseller's current active status. A new mutation still requires an active reseller. This avoids a timeout retry changing behavior after a later suspension.
+- Regression coverage now includes both RPC ACLs, central and reseller amount caps, void-invoice rejection, and stable retry after reseller suspension. Concurrent same-key retry coverage remains in the disposable PostgreSQL workflow.
+- No production schema, data, RPC, or permissions were changed.
