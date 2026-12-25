@@ -417,14 +417,9 @@ begin
   where id='40000000-0000-4000-8000-000000000003';
   get diagnostics v_rows=row_count;
   if v_rows<>0 then raise exception 'manager edited a different tenant restaurant'; end if;
-  begin
-    perform private.restaurant_tenant_menu_is_entitled('20000000-0000-4000-8000-000000000003');
+  if private.restaurant_tenant_menu_is_entitled('20000000-0000-4000-8000-000000000003') then
     raise exception 'manager entitlement helper leaked another tenant entitlement';
-  exception when insufficient_privilege then
-    raise;
-  when others then
-    if sqlerrm='manager entitlement helper leaked another tenant entitlement' then raise; end if;
-  end;
+  end if;
 end
 $menu_manager_scope$;
 reset role;
