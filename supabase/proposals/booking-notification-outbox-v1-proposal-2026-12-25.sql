@@ -25,6 +25,30 @@ create table if not exists public.booking_notification_outbox (
   unique(event_id,recipient_scope)
 );
 
+-- Make this proposal safe to re-run if an earlier draft was installed in an
+-- isolated test database. Existing in-flight claims are returned to the queue;
+-- stale pre-token workers cannot finish them.
+alter table public.booking_notification_outbox
+  add column if not exists lease_token uuid;
+update public.booking_notification_outbox
+set status=case when attempt_count>=8 then 'dead' else 'pending' end,
+    attempt_count=least(attempt_count,8),
+    locked_until=null,
+    lease_token=null
+where status='failed'
+   or (status='processing' and lease_token is null)
+   or attempt_count>8;
+alter table public.booking_notification_outbox
+  drop constraint if exists booking_notification_outbox_status_check;
+alter table public.booking_notification_outbox
+  add constraint booking_notification_outbox_status_check
+  check (status in ('pending','processing','delivered','dead'));
+alter table public.booking_notification_outbox
+  drop constraint if exists booking_notification_outbox_attempt_count_check;
+alter table public.booking_notification_outbox
+  add constraint booking_notification_outbox_attempt_count_check
+  check (attempt_count between 0 and 8);
+
 create index if not exists booking_notification_outbox_claim_idx
   on public.booking_notification_outbox(status,available_at,created_at)
   where status in ('pending');
@@ -81,7 +105,6 @@ for each row execute function public.booking_enqueue_notification_event();
 
 alter table public.booking_notification_outbox enable row level security;
 revoke all on public.booking_notification_outbox from public,anon,authenticated;
-grant select,insert,update on public.booking_notification_outbox to service_role;
 revoke all on function public.booking_enqueue_notification_event() from public,anon,authenticated;
 
 comment on table public.booking_notification_outbox is
