@@ -4,7 +4,7 @@ create table public.maaref_authz_probe (
   marker text not null
 );
 alter table public.maaref_authz_probe enable row level security;
-grant select on public.maaref_authz_probe to authenticated;
+grant select on public.maaref_authz_probe to anon, authenticated;
 create policy maaref_authz_probe_owner_or_admin
   on public.maaref_authz_probe
   for select to authenticated
