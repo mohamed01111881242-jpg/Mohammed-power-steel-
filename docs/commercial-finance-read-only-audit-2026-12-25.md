@@ -54,3 +54,11 @@
 
 ## Next safe engineering step
 Prepare an isolated, schema-grounded patch proposal and regression tests for F-01. Do not apply it to production until the owner explicitly authorizes a reviewed migration and a safe deployment window.
+
+
+### F-04 — Payment/report RPC retries are not idempotent
+- `commercial_owner_confirm_central_payment` stores the supplied payment reference in ledger metadata but does not enforce uniqueness or look up an existing event for that reference.
+- `commercial_reseller_report_remittance` creates a new settlement row and ledger event on each accepted call; the inspected schema has no unique key for a client request/payment reference.
+- The invoice row lock and amount caps prevent some over-collection races, but they do not make a retried request idempotent. A timeout followed by a retry may create a second valid-looking event if remaining balance permits.
+- Recommended server-side correction: introduce a caller-generated idempotency key with a payload hash, persist it under a unique constraint, and return the original result for an identical retry while rejecting key reuse with a different payload. Define retention and uniqueness scope before implementation.
+- Severity: High for payment integrity. No duplicate incident was established by this read-only review.
