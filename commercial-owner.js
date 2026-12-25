@@ -6,7 +6,8 @@ function showLogin(v){$('loginPanel').classList.toggle('hidden',!v);$('appPanel'
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function load(){const [a,b,c]=await Promise.all([db.rpc('commercial_owner_dashboard'),db.rpc('commercial_owner_financial_dashboard'),db.rpc('commercial_owner_access_targets')]);if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;data=a.data||{};financeData=b.data||{};accessTargets=c.data||{};render();renderFinance();renderAccessControls();await loadPlanEntitlements();}
 function renderPilotLicenseControls(){
- const tenants=accessTargets?.tenants||[];
+ const pilotTenantId='37750f99-02d4-436e-bb12-c26956b6601b';
+ const tenants=(accessTargets?.tenants||[]).filter(t=>t.id===pilotTenantId);
  $('pilotLicenseTenant').innerHTML=tenants.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+' — '+esc(t.source_type==='direct'?'مباشرة':'تابعة')+'</option>').join('')||'<option value="">لا توجد شركات</option>';
  const products=(data.products||[]).filter(p=>p.code==='digital_menu');
  $('pilotLicenseProduct').innerHTML=products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+esc(p.lifecycle_status)+'</option>').join('')||'<option value="">منتج المنيو غير موجود</option>';
@@ -14,7 +15,7 @@ function renderPilotLicenseControls(){
 }
 function renderPilotLicensePlans(){
  const product=(data.products||[]).find(p=>p.id===$('pilotLicenseProduct').value);
- const plans=(product?.plans||[]).filter(p=>p.is_active);
+ const plans=(product?.plans||[]).filter(p=>p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
  $('pilotLicensePlan').innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+Number(p.price).toLocaleString('ar-EG')+' '+esc(p.currency)+'</option>').join('')||'<option value="">أنشئ باقة فعالة للمنتج أولاً</option>';
 }
 function render(){const rs=data.resellers||[],ps=data.products||[];$('summary').innerHTML=[['عدد الموزعين',rs.length],['الموزعون النشطون',rs.filter(r=>r.status==='active').length],['المنتجات في الكتالوج',ps.length]].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join();
@@ -118,10 +119,13 @@ $('pilotLicenseForm').addEventListener('submit',async e=>{
  const b=$('pilotLicenseButton');b.disabled=true;
  try{
   const tenantId=$('pilotLicenseTenant').value,productId=$('pilotLicenseProduct').value,planId=$('pilotLicensePlan').value;
-  if(!tenantId||!productId||!planId)throw new Error('اختر شركة ومنتجًا وباقة فعالة أولاً.');
+  if(tenantId!=='37750f99-02d4-436e-bb12-c26956b6601b')throw new Error('هذا النموذج مخصص لشركة الشرقاوي للكبدة فقط.');
+  const product=(data.products||[]).find(p=>p.id===productId&&p.code==='digital_menu');
+  const plan=(product?.plans||[]).find(p=>p.id===planId&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
+  if(!plan)throw new Error('اختر باقة pilot_30d الفعالة المجانية بالجنيه المصري.');
   const starts=new Date(),ends=new Date(starts.getTime()+30*24*60*60*1000);
   const {data:licenseId,error}=await db.rpc('commercial_owner_issue_license',{
-   p_tenant_id:tenantId,p_product_id:productId,p_plan_id:planId,p_purchased_price:Number($('pilotLicensePrice').value||0),
+   p_tenant_id:tenantId,p_product_id:productId,p_plan_id:planId,p_purchased_price:0,
    p_status:'trialing',p_starts_at:starts.toISOString(),p_ends_at:ends.toISOString(),p_grace_ends_at:null
   });
   if(error)throw error;
