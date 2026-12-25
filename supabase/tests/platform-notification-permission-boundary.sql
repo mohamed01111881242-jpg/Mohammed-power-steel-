@@ -98,5 +98,35 @@ begin
 end
 $assigned_permission$;
 
+-- Positive path: the delegated notification manager can search recipients and send
+-- an in-app notification, while the test transaction guarantees rollback.
+do $notification_manager_positive$
+declare
+  v_matches integer;
+  v_result jsonb;
+begin
+  select count(*) into v_matches
+  from public.admin_search_notification_recipients('reports-only-fixture');
+  if v_matches < 1 then
+    raise exception 'notifications.manage staff could not search the fixture recipient';
+  end if;
+
+  v_result := public.admin_send_platform_notification(
+    'user',
+    'a1000000-0000-4000-8000-000000000001',
+    null,
+    'Disposable permission test',
+    'This notification must roll back with the fixture transaction.',
+    '/',
+    array['in_app']::text[]
+  );
+  if coalesce((v_result->>'success')::boolean,false) is not true
+     or coalesce((v_result->>'recipient_count')::integer,0) <> 1
+     or coalesce((v_result->>'notification_count')::integer,0) <> 1 then
+    raise exception 'notifications.manage staff could not send the expected in-app notification: %',v_result;
+  end if;
+end
+$notification_manager_positive$;
+
 reset role;
 rollback;
