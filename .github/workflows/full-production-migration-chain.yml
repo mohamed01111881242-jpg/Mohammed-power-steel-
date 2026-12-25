@@ -16,6 +16,9 @@ on:
       - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
       - "supabase/tests/support-ticket-assignment-audit-regression.sql"
       - ".github/workflows/full-production-migration-chain.yml"
+  pull_request:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
   workflow_dispatch:
 
 permissions:
