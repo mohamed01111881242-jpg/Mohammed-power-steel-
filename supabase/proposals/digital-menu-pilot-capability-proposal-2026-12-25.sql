@@ -193,6 +193,88 @@ $function$;
 revoke all on function public.restaurant_menu_management_status(uuid) from public,anon;
 grant execute on function public.restaurant_menu_management_status(uuid) to authenticated;
 
+-- Public tenant storefront must honor the catalog capability as well as the license.
+-- Replacing this function preserves its existing anon/authenticated/service_role ACL.
+create or replace function public.commercial_public_tenant_storefront(
+  p_slug text default null::text,
+  p_host text default null::text
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare v_result jsonb;
+begin
+ if (nullif(lower(btrim(coalesce(p_slug,''))),'') is null)
+    = (nullif(lower(btrim(coalesce(p_host,''))),'') is null) then
+  raise exception 'provide exactly one public slug or verified host' using errcode='22023';
+ end if;
+
+ select jsonb_build_object(
+  'brand_name',coalesce(b.brand_name,t.display_name),
+  'logo_url',b.logo_url,'primary_color',b.primary_color,'accent_color',b.accent_color,
+  'public_slug',b.public_slug,
+  'restaurants',coalesce((
+   select jsonb_agg(jsonb_build_object(
+    'organization_id',o.id,'name',o.name,'description',o.description,
+    'city',o.city,'phone',o.phone,
+    'menu',coalesce((
+     select jsonb_agg(jsonb_build_object(
+      'id',mi.id,'name',mi.name,'description',mi.description,
+      'category',mi.category,'price_egp',mi.price_egp,
+      'image_url',mi.image_url,'price_options',mi.price_options,'addons',mi.addons
+     ) order by mi.display_order,mi.name)
+     from public.restaurant_menu_items mi
+     where mi.organization_id=o.id and mi.is_available=true
+    ),'[]'::jsonb)
+   ) order by o.name)
+   from (
+    select x.organization_id from commercial.tenant_organization_links x
+    where x.tenant_id=t.id and x.unit_type='restaurant' and x.status='active'
+    union
+    select br.branch_organization_id from commercial.tenant_branches br
+    where br.tenant_id=t.id and br.branch_status='active'
+   ) visible_restaurants
+   join public.organizations o on o.id=visible_restaurants.organization_id
+   where o.account_type='restaurant' and o.is_listed=true
+    and exists(select 1 from public.restaurant_menu_items mi
+      where mi.organization_id=o.id and mi.is_available=true)
+  ),'[]'::jsonb)
+ ) into v_result
+ from commercial.business_tenants t
+ join commercial.tenant_branding b on b.tenant_id=t.id
+ where t.status='active' and b.public_enabled=true
+  and (
+   (nullif(lower(btrim(coalesce(p_slug,''))),'') is not null
+    and lower(b.public_slug)=lower(btrim(p_slug)))
+   or
+   (nullif(lower(btrim(coalesce(p_host,''))),'') is not null
+    and b.custom_domain_status='verified'
+    and lower(b.custom_domain)=lower(btrim(p_host)))
+  )
+  and private.commercial_scope_access_allowed(
+    'tenant',t.id,'tenant.digital_menu_pilot'
+  )
+  and exists(
+   select 1 from commercial.tenant_licenses l
+   join commercial.products p on p.id=l.product_id
+   join commercial.license_entitlements le on le.license_id=l.id
+   where l.tenant_id=t.id and p.code in ('maaref_core','digital_menu')
+    and p.lifecycle_status in ('pilot','available')
+    and l.status in ('trialing','active','grace')
+    and (l.starts_at is null or l.starts_at<=now())
+    and (l.ends_at is null or l.ends_at>now() or (l.status='grace' and l.grace_ends_at>now()))
+    and (l.grace_ends_at is null or l.grace_ends_at>now())
+    and le.entitlement_key='restaurants.max'
+    and case when jsonb_typeof(le.entitlement_value)='number'
+      then (le.entitlement_value #>> '{}')::integer else 0 end > 0
+  );
+ return v_result;
+end;
+$function$;
+
 -- Preserve the existing manager membership check while adding the tenant license gate.
 drop policy if exists "Restaurant managers manage menu" on public.restaurant_menu_items;
 create policy "Restaurant managers manage entitled menu"
