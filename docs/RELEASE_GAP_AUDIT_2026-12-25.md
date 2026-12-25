@@ -189,3 +189,11 @@ This is isolated CI evidence only. It does not establish production deployment, 
 - A focused browser regression now seeds a signed-in customer session and a disposable cart, then verifies that the restaurant checkout remains fail-closed while the atomic release flag is disabled: confirmation stays disabled, the order RPC is never called, and the cart remains in session storage.
 - The validation workflow path filters now include nested static/browser tests and SQL proposal/test files so edits to those assets trigger CI. The expanded Chromium run **51842581589** completed successfully, including the signed-in checkout fail-closed scenario, zero order RPC calls and cart preservation. A subsequent run **51842585437** is re-running the same browser suite together with the final static assertions and remains in progress at the time of this update.
 - These checks do not perform live order creation, production migration, main merge, Pages/Edge deployment, Android installation, camera QR scan, background push delivery or backup restore rehearsal. Production remains unchanged.
+
+
+#### CI completion update
+
+- Final expanded validation run **51842585437** completed successfully on the updated test/static-assertion revision. JavaScript syntax, all static UI/integration tests, desktop/mobile Chromium checks, local asset HTTP/error checks, checkout fail-closed browser regression, and required entrypoint checks all passed.
+- Food-order atomic-v2 proposal checks run **51842585502** completed successfully after the new browser regression assertions were added.
+- Owner console reconciliation safety run **51842585462** completed successfully on the same revision.
+- These are development/CI results only; all production and physical-device release gates above remain open.
