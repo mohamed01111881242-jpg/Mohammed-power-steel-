@@ -137,10 +137,17 @@ assert.match(sportsBookingProposal, /policy_snapshot/i, 'Reservation must preser
 assert.match(sportsBookingProposal, /blocked_starts_at[\s\S]*?blocked_ends_at[\s\S]*?v_buffer_minutes/i, 'Resource cleanup buffers must be included in conflict detection');
 assert.match(sportsBookingProposal, /p_decision is null or p_decision not in/i, 'Booking decision RPC must reject NULL decisions');
 
+assert.match(sportsBookingProposal, /booking_price_rules_no_same_priority_overlap[\s\S]*?coalesce\(weekday,-1\)[\s\S]*?int4range\([\s\S]*?priority with =/i, 'Active same-priority price windows must not overlap within the same weekday scope');
+assert.match(sportsBookingProposal, /min_duration_minutes between 30 and 180 and mod\(min_duration_minutes,30\)=0/i, 'Price rules must use only supported 30-minute duration increments');
+assert.match(sportsBookingProposal, /pg_timezone_names[\s\S]*?Bookings are unavailable on timezone transition dates/i, 'Reservation creation must reject invalid or DST-transition venue dates');
+assert.match(sportsBookingProposal, /order by \(pr\.weekday is not null\) desc,pr\.priority desc,pr\.created_at,pr\.id/i, 'Price selection must have deterministic precedence');
 const bookingManagementProposal = readFileSync('supabase/proposals/booking-owner-management-rpcs-v1-proposal-2026-12-25.sql', 'utf8');
 
 assert.match(bookingManagementProposal, /private\.has_org_role\(p_organization_id,array\['owner','admin'\]\)/i, 'Booking provider registration must be owner/admin only');
 assert.match(bookingManagementProposal, /p_activity_code is null or p_activity_code not in/i, 'Booking provider registration must reject NULL activity codes');
+assert.match(bookingManagementProposal, /p_weekday is null or p_weekday not between 0 and 6/i, 'Weekly-hours RPC must explicitly reject a null weekday');
+assert.match(bookingManagementProposal, /p_min_duration_minutes is null or p_min_duration_minutes not between 30 and 180[\s\S]*?mod\(p_min_duration_minutes,30\)<>0/i, 'Owner price-rule RPC must reject unsupported duration increments');
+
 assert.match(bookingManagementProposal, /sports_venue[\s\S]*?ملعب[\s\S]*?منشأة رياضية/i, 'Sports provider registration must validate the sports specialty');
 assert.match(bookingManagementProposal, /private\.has_org_role\(v_org_id,array\['owner','admin','manager'\]\)/i, 'Resource and schedule writes must be scoped to venue managers');
 assert.match(bookingManagementProposal, /Add operating hours and at least one active price rule before activating this resource/i, 'Resource activation must require hours and prices');
@@ -150,6 +157,10 @@ assert.match(bookingManagementProposal, /revoke all on function public\.booking_
 
 
 const bookingHardeningProposal = readFileSync('supabase/proposals/booking-availability-and-owner-lock-hardening-v1-proposal-2026-12-25.sql', 'utf8');
+assert.match(bookingHardeningProposal, /Bookings are unavailable on timezone transition dates/i, 'Availability must hide dates with timezone offset transitions');
+assert.match(bookingHardeningProposal, /b\.blocked_during && tstzrange\([\s\S]*?g\.slot_local at time zone v_provider\.timezone/i, 'Availability must compare the candidate slot against the existing reservation buffer exactly once');
+assert.doesNotMatch(bookingHardeningProposal, /g\.slot_local at time zone v_provider\.timezone\)\s*- make_interval\(mins=>v_resource\.buffer_minutes\)/i, 'Availability must not double-apply the resource buffer');
+
 assert.ok(bookingHardeningProposal.includes('create or replace function public.booking_list_available_slots(') && bookingHardeningProposal.includes('p_local_date date'), 'Customer booking must have a server availability RPC');
 assert.match(bookingHardeningProposal, /r\.slot_increment_minutes=30/i, 'Availability must fail closed for slot increments not supported by create RPC');
 assert.match(bookingHardeningProposal, /b\.status='confirmed' or b\.hold_expires_at>now\(\)/i, 'Expired pending holds must not block customer availability');
