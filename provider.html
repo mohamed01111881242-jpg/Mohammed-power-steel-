@@ -219,6 +219,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <button type="button" data-provider-page-link="exchange">📈 بورصة معارف</button>
 <button type="button" data-provider-group="work">إدارة الشغل</button>
 <button type="button" data-provider-group="business">نشاطي</button>
+<button type="button" data-provider-page-link="sportsBooking">⚽ حجوزات الملاعب</button>
 <button type="button" data-provider-group="delivery">التوصيل</button>
 </nav>
 <div class="side-note">هذه مساحة العمل الخاصة بمقدم الخدمة، وليست لوحة إدارة المنصة.</div></aside>
@@ -330,7 +331,18 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <div class="head"><h3>عروض نشاطك</h3></div><div id="myPromotions" class="list"><div class="empty">سجّل الدخول لعرض إعلاناتك.</div></div>
 </section>
 <section class="page" id="profile"><div class="head"><h2>ملف نشاطي</h2></div><div class="card hidden" id="businessToolsCard"><h3>إدارة المطعم أو شركة التوصيل</h3><p class="muted">المطعم: إدارة المنيو وطلب مندوب عند جاهزية الطلب. شركة التوصيل: إدارة مناطق التغطية والتعريفة وفريق المندوبين.</p><a href="./business-tools.html" style="display:inline-block;text-decoration:none;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:bold">فتح إدارة المطعم والتوصيل</a><a id="restaurantWorkspaceLink" class="hidden" href="./restaurant.html" style="display:inline-block;text-decoration:none;border-radius:11px;padding:10px 15px;background:#b4232a;color:#fff;font-weight:bold;margin-inline-start:7px">فتح لوحة المطعم</a></div><div id="profileList" class="list"></div></section>
-</div></div></main></div>
+</div></div>
+<section class="page" id="sportsBooking">
+ <div class="head"><div><h2>⚽ إدارة الملاعب والحجوزات</h2><p class="muted">إدارة موارد الملعب وساعات التشغيل والأسعار. لا يتم تفعيل الحجز العام قبل اكتمال التحقق والنشر الآمن.</p></div><button class="light" type="button" id="bookingRefresh">تحديث</button></div>
+ <div class="notice" id="bookingGate" role="status">جارٍ فحص محرك الحجوزات...</div>
+ <div class="card"><h3>ربط منشأة رياضية</h3><div class="formgrid"><label class="field">النشاط<select id="bookingOrg"></select></label><label class="field">المنطقة الزمنية<input id="bookingTimezone" value="Africa/Cairo" maxlength="80"></label><div class="field full"><button type="button" id="bookingRegisterProvider">تجهيز إدارة الحجوزات لهذا النشاط</button></div></div><p class="muted">يشترط أن يكون النشاط شركة أو ورشة وتخصصه مسجل كمنشأة رياضية، مع صلاحية مالك أو مدير حساب.</p></div>
+ <div class="card"><h3>إضافة ملعب أو ملعب فرعي</h3><form id="bookingResourceForm" class="formgrid"><label class="field">اسم الملعب<input name="name" required maxlength="120" placeholder="الملعب الرئيسي"></label><label class="field">نوع الملعب<select name="kind"><option value="football_pitch">ملعب كرة قدم</option><option value="sports_field">ملعب رياضي</option><option value="padel_court">بادل</option><option value="tennis_court">تنس</option></select></label><label class="field">السعة<input name="capacity" type="number" min="1" max="500" value="1" required></label><label class="field">فاصل التنظيف بالدقائق<input name="buffer" type="number" min="0" max="120" step="5" value="0"></label><div class="field full"><button type="submit">حفظ الملعب كغير نشط</button></div></form><p class="muted">يُحفظ الملعب غير نشط أولًا. يلزم إضافة ساعات وأسعار قبل تفعيله.</p></div>
+ <div class="card"><h3>ساعات التشغيل الأسبوعية</h3><form id="bookingHoursForm" class="formgrid"><label class="field">الملعب<select name="resource" required></select></label><label class="field">اليوم<select name="weekday"><option value="6">الأحد</option><option value="1">الإثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="0">السبت</option></select></label><label class="field">يفتح<input name="opens" type="time" value="08:00" required></label><label class="field">يغلق<input name="closes" type="time" value="23:00" required></label><div class="field full"><button type="submit">حفظ ساعات اليوم</button></div></form></div>
+ <div class="card"><h3>تسعير الساعة</h3><form id="bookingPriceForm" class="formgrid"><label class="field">الملعب<select name="resource" required></select></label><label class="field">سعر الساعة بالجنيه<input name="rate" type="number" min="0" step="0.01" required></label><label class="field">من الساعة<input name="starts" type="time" value="08:00" required></label><label class="field">إلى الساعة<input name="ends" type="time" value="23:00" required></label><label class="field">أقل مدة بالدقائق<select name="min"><option>30</option><option>60</option><option>90</option></select></label><label class="field">أقصى مدة بالدقائق<select name="max"><option>60</option><option selected>180</option></select></label><div class="field full"><button type="submit">حفظ قاعدة السعر</button></div></form></div>
+ <div class="card"><div class="head"><h3>الملاعب المسجلة</h3><span class="pill" id="bookingResourceCount">0 ملعب</span></div><div id="bookingResourceList" class="list"><div class="empty">لم يتم تحميل الملاعب بعد.</div></div></div>
+ <div class="card"><h3>حالة التفعيل</h3><p class="muted">التفعيل العام يتطلب منشأة موثقة ومدرجة، وملعبًا نشطًا له ساعات تشغيل وأسعار صالحة. لن يتم تفعيل الحجز العام تلقائيًا من هذه الشاشة.</p><div id="bookingActivationStatus" class="notice">التفعيل متوقف افتراضيًا.</div></div>
+</section>
+</main></div>
 <div id="maarefAiWidget" class="maaref-ai-widget">
   <button type="button" id="maarefAiToggle" class="maaref-ai-toggle" aria-label="فتح مساعد معارف"><span class="maaref-ai-avatar" aria-hidden="true"><i></i><i></i></span> مساعد معارف</button>
   <section id="maarefAiPanel" class="maaref-ai-panel" hidden aria-label="مساعد معارف الذكي">
@@ -359,13 +371,14 @@ function canAdminOrganization(){return orgs.some(o=>['owner','admin'].includes(o
 function go(page){
  if(page==='delivery'&&!hasDeliveryCompany())page='home';
  if(page==='marketPromotions'&&!canManageBusiness())page='home';
+ if(page==='sportsBooking'&&!orgs.some(o=>['company','workshop'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role)))page='home';
  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));
- const groups={home:'overview',exchange:'overview',requests:'work',offers:'work',negotiation:'work',profile:'business',marketPromotions:'business',delivery:'delivery'};const group=groups[page]||'overview';
+ const groups={home:'overview',exchange:'overview',requests:'work',offers:'work',negotiation:'work',profile:'business',marketPromotions:'business',sportsBooking:'business',delivery:'delivery'};const group=groups[page]||'overview';
  document.querySelectorAll('[data-provider-group]').forEach(x=>x.classList.toggle('active',x.dataset.providerGroup===group&&page!=='exchange'));
   document.querySelectorAll('[data-provider-page-link]').forEach(x=>x.classList.toggle('active',x.dataset.providerPageLink===page));
  document.querySelectorAll('[data-provider-subgroup]').forEach(x=>x.classList.toggle('active',x.dataset.providerSubgroup===group));
  document.querySelectorAll('#providerSubnav [data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
- $('#subtitle').textContent=({home:'ملخص نشاطك',requests:'الطلبات المطابقة لتخصصك ومنطقتك',offers:'عروض الأسعار المرسلة',negotiation:'التفاوض والاتفاقات',profile:'بيانات أنشطتك',marketPromotions:'إعلاناتك وعروض نشاطك',delivery:'مركز تشغيل شركة التوصيل'}[page]||'مساحة مقدم الخدمة');}
+ $('#subtitle').textContent=({home:'ملخص نشاطك',requests:'الطلبات المطابقة لتخصصك ومنطقتك',offers:'عروض الأسعار المرسلة',negotiation:'التفاوض والاتفاقات',profile:'بيانات أنشطتك',marketPromotions:'إعلاناتك وعروض نشاطك',sportsBooking:'إدارة الملاعب والمواعيد والأسعار',delivery:'مركز تشغيل شركة التوصيل'}[page]||'مساحة مقدم الخدمة');}
 document.addEventListener('click',function(event){const direct=event.target.closest('[data-provider-page-link]');if(direct){go(direct.dataset.providerPageLink);return;}const b=event.target.closest('[data-provider-group]');if(!b)return;const defaults={overview:'home',work:'requests',business:'profile',delivery:'delivery'};go(defaults[b.dataset.providerGroup]||'home');});
 function ownIds(){return orgs.map(o=>o.id);}
 function fillOrgs(){const opts=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');['homeOrg','requestOrg','promotionOrg','productOrg'].forEach(id=>{const el=$('#'+id);if(el){el.innerHTML=opts||'<option value="">لا يوجد نشاط مرتبط بحسابك</option>';if(orgs.length===1){el.value=orgs[0].id;const field=el.closest('.field');if(field)field.classList.add('hidden');}}});}
@@ -393,6 +406,7 @@ async function loadAll(){
  const activeSector=providerTypes.includes(requestedSector)&&membershipOrgs.some(o=>o.account_type===requestedSector)?requestedSector:membershipOrgs[0]?.account_type;
  orgs=membershipOrgs.filter(o=>o.account_type===activeSector);
  const canManage=canManageBusiness();
+ if($('#bookingOrg')){const sportsOrg=orgs.find(o=>['company','workshop'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role));if(sportsOrg)loadSportsBooking();}
  $('#businessToolsCard')?.classList.toggle('hidden',!orgs.some(o=>['restaurant','delivery_company'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role)));$('#restaurantWorkspaceLink')?.classList.toggle('hidden',!orgs.some(o=>o.account_type==='restaurant'&&['owner','admin','manager'].includes(o.role)));
  document.querySelectorAll('#providerSubnav [data-page="marketPromotions"]').forEach(el=>el.classList.toggle('hidden',!canManage));
  $('#marketPromotions')?.classList.toggle('hidden',!canManage);
@@ -1025,6 +1039,62 @@ $('#courierCampaignForm').addEventListener('submit',async e=>{
  });
  if(error){alert('تعذر إنشاء الحملة: '+error.message);return;}alert('تم إنشاء الحافز العام للشركة. سيظهر لكل مندوب في بوابته، ويُحسب تقدم كل مندوب بصورة مستقلة.');e.currentTarget.reset();$('#courierCampaignForm').classList.add('hidden');await loadDeliveryDispatch();
 });
+
+const bookingState={provider:null,resources:[],ready:false};
+function bookingNotice(message,bad=false){const el=$('#bookingGate');if(el){el.textContent=message;el.style.background=bad?'#fff0ed':'#fff8e8';}}
+function bookingOrgId(){return $('#bookingOrg')?.value||'';}
+function bookingResourceOptions(){const options=bookingState.resources.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.resource_name)+' — '+(r.is_active?'نشط':'غير نشط')+'</option>').join('')||'<option value="">لا توجد ملاعب</option>';document.querySelectorAll('#bookingHoursForm select[name="resource"],#bookingPriceForm select[name="resource"]').forEach(el=>el.innerHTML=options);}
+async function loadSportsBooking(){
+ if(!user)return;
+ const org=$('#bookingOrg');if(org){const eligible=orgs.filter(o=>['company','workshop'].includes(o.account_type)&&['owner','admin','manager'].includes(o.role));org.innerHTML=eligible.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+' — '+esc(o.city||'')+'</option>').join('')||'<option value="">لا يوجد نشاط مؤهل مرتبط بالحساب</option>';}
+ if(!bookingOrgId()){bookingNotice('اختر نشاط شركة/ورشة مسجل بتخصص منشأة رياضية وصلاحية إدارية.',true);return;}
+ bookingNotice('جارٍ فحص وجود محرك الحجوزات وصلاحيات النشاط...');
+ try{
+  const {data:providers,error}=await db.from('booking_providers').select('id,organization_id,activity_code,timezone,status').eq('organization_id',bookingOrgId()).limit(1);
+  if(error)throw error;
+  bookingState.provider=providers?.[0]||null;
+  if(!bookingState.provider){bookingState.resources=[];bookingResourceOptions();$('#bookingResourceList').innerHTML='<div class="empty">لم يتم تجهيز هذا النشاط بعد. استخدم زر التجهيز بعد التأكد من التخصص.</div>';bookingNotice('محرك الحجوزات متاح. لم يتم إنشاء سجل منشأة لهذا النشاط بعد.');return;}
+  const {data:resources,error:resourceError}=await db.from('booking_resources').select('id,resource_name,resource_kind,capacity,buffer_minutes,is_active').eq('provider_id',bookingState.provider.id).order('created_at',{ascending:false});
+  if(resourceError)throw resourceError;
+  bookingState.resources=resources||[];bookingResourceOptions();
+  $('#bookingResourceCount').textContent=bookingState.resources.length+' ملعب';
+  $('#bookingResourceList').innerHTML=bookingState.resources.map(r=>'<article class="reseller"><div class="head"><strong>'+esc(r.resource_name)+'</strong><span class="pill">'+(r.is_active?'نشط':'غير نشط')+'</span></div><div class="muted">النوع: '+esc(r.resource_kind)+' · السعة: '+r.capacity+' · فاصل: '+r.buffer_minutes+' دقيقة</div></article>').join('')||'<div class="empty">أضف أول ملعب للبدء.</div>';
+  $('#bookingTimezone').value=bookingState.provider.timezone||'Africa/Cairo';
+  $('#bookingActivationStatus').textContent='حالة المنشأة: '+bookingState.provider.status+' — لا يوجد تفعيل عام تلقائي.';
+  bookingNotice('تم تحميل بيانات إدارة الحجوزات. راجع الساعات والأسعار قبل أي تفعيل.');
+ }catch(error){
+  bookingState.provider=null;bookingState.resources=[];bookingResourceOptions();
+  bookingNotice('محرك الحجوزات غير منشور في قاعدة البيانات الحالية أو لا توجد صلاحية قراءة. لم يتم تنفيذ أي تغيير. '+(error.message||String(error)),true);
+ }
+}
+$('#bookingRefresh')?.addEventListener('click',loadSportsBooking);
+$('#bookingOrg')?.addEventListener('change',loadSportsBooking);
+$('#bookingRegisterProvider')?.addEventListener('click',async()=>{
+ const organizationId=bookingOrgId();if(!organizationId)return bookingNotice('لا يوجد نشاط مؤهل.',true);
+ const organization=orgs.find(o=>o.id===organizationId);
+ if(!organization||!['company','workshop'].includes(organization.account_type)||!['owner','admin'].includes(organization.role))return bookingNotice('تجهيز المنشأة يتطلب مالكًا أو مدير حساب لنشاط شركة/ورشة.',true);
+ const button=$('#bookingRegisterProvider');button.disabled=true;
+ try{const {data,error}=await db.rpc('booking_owner_register_provider',{p_organization_id:organizationId,p_activity_code:'sports_venue',p_timezone:$('#bookingTimezone').value.trim(),p_cancellation_policy:{customer_cancel_cutoff_minutes:0}});if(error)throw error;bookingNotice('تم تجهيز سجل المنشأة: '+data+'. أضف الملاعب والساعات والأسعار.');await loadSportsBooking();}
+ catch(error){bookingNotice('لم يتم تجهيز المنشأة: '+(error.message||String(error)),true);}finally{button.disabled=false;}
+});
+$('#bookingResourceForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,values=Object.fromEntries(new FormData(form).entries());
+ if(!bookingState.provider)return bookingNotice('جهّز سجل المنشأة أولًا.',true);
+ const button=form.querySelector('button[type="submit"]');button.disabled=true;
+ try{const {data,error}=await db.rpc('booking_owner_save_resource',{p_provider_id:bookingState.provider.id,p_resource_id:null,p_resource_name:values.name.trim(),p_resource_kind:values.kind,p_capacity:Number(values.capacity),p_slot_increment_minutes:30,p_buffer_minutes:Number(values.buffer),p_metadata:{},p_is_active:false});if(error)throw error;if(!data)throw new Error('لم يرجع الخادم معرّف الملعب.');form.reset();await loadSportsBooking();bookingNotice('تم حفظ الملعب كغير نشط. أضف ساعات التشغيل وقاعدة السعر.');}
+ catch(error){bookingNotice('تعذر حفظ الملعب: '+(error.message||String(error)),true);}finally{button.disabled=false;}
+});
+$('#bookingHoursForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,v=Object.fromEntries(new FormData(form).entries());const button=form.querySelector('button[type="submit"]');button.disabled=true;
+ try{const {error}=await db.rpc('booking_owner_save_hours',{p_resource_id:v.resource,p_weekday:Number(v.weekday),p_opens_at:v.opens,p_closes_at:v.closes,p_is_closed:false});if(error)throw error;bookingNotice('تم حفظ ساعات التشغيل لهذا اليوم.');}
+ catch(error){bookingNotice('تعذر حفظ الساعات: '+(error.message||String(error)),true);}finally{button.disabled=false;}
+});
+$('#bookingPriceForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,v=Object.fromEntries(new FormData(form).entries());if(Number(v.max)<Number(v.min))return bookingNotice('الحد الأقصى للمدة يجب ألا يقل عن الحد الأدنى.',true);const button=form.querySelector('button[type="submit"]');button.disabled=true;
+ try{const {error}=await db.rpc('booking_owner_save_price_rule',{p_resource_id:v.resource,p_rule_id:null,p_weekday:null,p_starts_at:v.starts,p_ends_at:v.ends,p_hourly_rate:Number(v.rate),p_min_duration_minutes:Number(v.min),p_max_duration_minutes:Number(v.max),p_priority:0});if(error)throw error;bookingNotice('تم حفظ قاعدة السعر على الخادم.');}
+ catch(error){bookingNotice('تعذر حفظ السعر: '+(error.message||String(error)),true);}finally{button.disabled=false;}
+});
+
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.addEventListener('click',async e=>{
  const reviewApplication=e.target.closest('[data-review-courier-application]');
