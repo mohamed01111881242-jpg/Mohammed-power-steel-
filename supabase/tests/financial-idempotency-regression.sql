@@ -209,5 +209,20 @@ BEGIN
     RAISE EXCEPTION 'void invoice collection report was recorded as verified';
   END IF;
 
+  IF has_function_privilege('anon','public.commercial_reseller_report_remittance(uuid,numeric,text)','EXECUTE')
+     OR has_function_privilege('anon','public.commercial_owner_review_remittance(uuid,text,text)','EXECUTE')
+     OR has_function_privilege('anon','public.commercial_owner_review_collection_report(uuid,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon unexpectedly has a legacy financial mutation RPC grant';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.commercial_reseller_report_remittance(uuid,numeric,text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.commercial_owner_review_remittance(uuid,text,text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.commercial_owner_review_collection_report(uuid,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated lost an existing legacy financial RPC grant';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.commercial_reseller_report_remittance(uuid,numeric,text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.commercial_owner_review_remittance(uuid,text,text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.commercial_owner_review_collection_report(uuid,text,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role lost an existing legacy financial RPC grant';
+  END IF;
   RAISE NOTICE 'legacy void invoice guard: remittance create/confirm and collection verify denied; pending reports can be rejected';
 END $$;
