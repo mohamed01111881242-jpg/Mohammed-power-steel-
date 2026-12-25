@@ -165,6 +165,7 @@ do $outbox_lease$
 declare
   v_first public.booking_notification_outbox;
   v_row public.booking_notification_outbox;
+  v_result jsonb;
   v_finished integer := 0;
 begin
   select * into v_first from claimed_booking_notifications order by created_at,id limit 1;
@@ -177,15 +178,14 @@ begin
     null;
   end;
   for v_row in select * from claimed_booking_notifications order by created_at,id loop
-    perform public.booking_finish_notification_outbox(
+    v_result := public.booking_finish_notification_outbox(
       v_row.id,v_row.lease_token,true,null
     );
+    if v_result->>'status' <> 'delivered' then
+      raise exception 'Outbox item % did not reach delivered state',v_row.id;
+    end if;
     v_finished := v_finished+1;
   end loop;
   if v_finished<>6 then raise exception 'Expected six notification deliveries'; end if;
 end $outbox_lease$;
-
-select pg_temp.assert_booking_test((
-  select count(*) from public.booking_notification_outbox where status='delivered'
-)=6,'six lifecycle notifications are delivered');
 reset role;
