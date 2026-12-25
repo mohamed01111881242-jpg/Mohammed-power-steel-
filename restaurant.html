@@ -223,7 +223,7 @@ if(publicMenuSlug||publicMenuCustom){
  })();
 }else{
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,orgs=[],current=null,orders=[],menuRows=[],filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=localStorage.getItem('maaref_restaurant_sound')==='1',restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[],menuManagementAllowed=false;
+let user=null,orgs=[],current=null,orders=[],menuRows=[],filter='all',knownOrderIds=new Set(),ordersBaselineLoaded=false,soundEnabled=localStorage.getItem('maaref_restaurant_sound')==='1',restaurantMetrics=null,pickupLocation=null,deliveryStatuses={},deliveryPartnerOptions=[],deliveryPartners=[],menuManagementAllowed=false,tenantContext=null,tenantBranchDashboard=null,tenantPublicLink=null;
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function statusName(s){return ({confirmed:'بانتظار بدء التجهيز',preparing:'قيد التحضير',ready:'جاهز للاستلام'})[s]||s||'—';}
 function statusClass(s){return s==='ready'?'green':s==='preparing'?'red':'';}
@@ -255,7 +255,179 @@ async function chooseOrg(){
    ?'إدارة المنيو غير مفعلة لهذا المطعم حاليًا. يمكنك عرض الأصناف، لكن الحفظ متوقف حتى تفعيل ترخيص وصلاحية المنيو من معارف.'
    :'هذا الحساب لديه صلاحية عرض فقط؛ تعديل أصناف المنيو متاح للمالك أو المدير المخوّل.';
  }
- await Promise.all([loadOrders(),loadMenu(),loadHours(),loadMetrics(),loadPickupLocation(),loadDeliveryPartners()]);
+ await Promise.all([loadOrders(),loadMenu(),loadHours(),loadMetrics(),loadPickupLocation(),loadDeliveryPartners(),loadTenantBranding()]);
+}
+function publicMenuUrl(){
+ if(!tenantContext)return null;
+ const b=tenantContext.branding||{};
+ if(!b.public_enabled)return null;
+ if(b.custom_domain&&b.custom_domain_status==='verified')return 'https://'+b.custom_domain+'/restaurant.html?custom=1';
+ if(b.public_slug)return new URL('./restaurant.html?menu='+encodeURIComponent(b.public_slug),location.href).href;
+ return null;
+}
+function renderTenantPublicLink(){
+ const b=tenantContext?.branding||{};
+ const url=publicMenuUrl();
+ tenantPublicLink=url;
+ $('#tenantPublicState').textContent=b.public_enabled?'منشور':'غير منشور';
+ $('#tenantPublicState').className='pill'+(b.public_enabled?' green':'');
+ $('#tenantPublicUrl').textContent=url||'لا يوجد رابط عام منشور. احفظ الرابط المختصر ثم انشر المنيو.';
+ const canQr=!!url&&!!window.QRCode&&!!window.QRCode.toCanvas;
+ $('#downloadMenuQr').disabled=!canQr;
+ $('#printMenuQr').disabled=!canQr;
+ const canvas=$('#tenantMenuQr');
+ const ctx=canvas.getContext('2d');
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(!canQr)return;
+ QRCode.toCanvas(canvas,url,{width:280,margin:2,color:{dark:'#211f1d',light:'#ffffff'}},err=>{
+  if(err){$('#tenantPublicUrl').textContent='الرابط منشور، لكن تعذر إنشاء QR على هذا الجهاز.';}
+ });
+}
+async function loadTenantBranchDashboard(){
+ tenantBranchDashboard=null;
+ const notice=$('#tenantBranchNotice');
+ const list=$('#tenantBranchesList');
+ const form=$('#tenantBranchForm');
+ if(!tenantContext){notice.textContent='لا يوجد ربط تجاري لهذا المطعم.';list.innerHTML='';form.classList.add('hidden');return;}
+ const dash=tenantContext;
+ if(dash.can_manage_restaurants!==true||!dash.mapped_organization_id){
+  notice.textContent='عرض وإدارة الفروع غير مفعّل في الصلاحيات أو الباقة الحالية. لا يمكن إنشاء فروع من هذه التجربة.';
+  list.innerHTML='<div class="empty">إدارة الفروع متاحة بعد تفعيل صلاحية إدارة المطاعم وحد الفروع في الترخيص.</div>';
+  form.classList.add('hidden');
+  return;
+ }
+ const {data,error}=await db.rpc('commercial_tenant_branch_dashboard',{
+  p_tenant_id:dash.tenant_id,
+  p_brand_organization_id:dash.mapped_organization_id
+ });
+ if(error){notice.textContent='تعذر تحميل الفروع: '+error.message;list.innerHTML='';form.classList.add('hidden');return;}
+ tenantBranchDashboard=data;
+ const branches=Array.isArray(data?.branches)?data.branches:[];
+ list.innerHTML=branches.length?branches.map(b=>'<article class="menu-item"><div class="order-top"><strong>'+esc(b.name||'فرع')+'</strong><span class="pill">'+esc(b.status||'—')+'</span></div><p class="muted">'+esc([b.city,b.phone].filter(Boolean).join(' · '))+'</p><p class="muted">الأصناف: '+Number(b.menu_item_count||0)+' · ساعات العمل: '+Number(b.weekly_hours_count||0)+' · نقطة استلام: '+(b.has_pickup_location?'محددة':'غير محددة')+'</p></article>').join(''):'<div class="empty">لا توجد فروع مرتبطة بهذه العلامة.</div>';
+ $('#tenantBranchQuota').textContent='الفروع: '+Number(data.branch_count||0)+' / '+Number(data.branch_limit||0);
+ const isBrand=String(current?.organization_id||'')===String(dash.mapped_organization_id||'');
+ const canCreate=isBrand&&data.can_create_branch===true;
+ notice.textContent=canCreate?'يمكن إضافة فرع جديد. سيتم نسخ المنيو ومواعيد العمل، ولن يتم نسخ موقع الاستلام.':'عرض الفروع متاح؛ إضافة فرع غير متاحة حاليًا أو وصلت إلى الحد المسموح.';
+ form.classList.toggle('hidden',!canCreate);
+ form.querySelectorAll('input,button').forEach(el=>el.disabled=!canCreate);
+}
+async function loadTenantBranding(){
+ tenantContext=null;tenantBranchDashboard=null;tenantPublicLink=null;
+ const notice=$('#tenantBrandNotice');
+ if(!current){notice.textContent='اختر مطعمًا أولًا.';return;}
+ notice.textContent='جارٍ التحقق من حساب الشركة التجاري...';
+ try{
+  const {data:companies,error:companiesError}=await db.rpc('commercial_tenant_my_companies');
+  if(companiesError)throw companiesError;
+  for(const company of (Array.isArray(companies)?companies:[])){
+   const {data:dashboard,error}=await db.rpc('commercial_tenant_dashboard',{p_tenant_id:company.tenant_id});
+   if(error||!dashboard)continue;
+   let matches=String(dashboard.mapped_organization_id||'')===String(current.organization_id);
+   if(!matches&&dashboard.can_manage_restaurants===true&&dashboard.mapped_organization_id){
+    const {data:branches}=await db.rpc('commercial_tenant_branch_dashboard',{p_tenant_id:company.tenant_id,p_brand_organization_id:dashboard.mapped_organization_id});
+    matches=Array.isArray(branches?.branches)&&branches.branches.some(b=>String(b.branch_organization_id)===String(current.organization_id));
+   }
+   if(matches){tenantContext=dashboard;break;}
+  }
+  if(!tenantContext){
+   notice.textContent='هذا المطعم غير مرتبط بعضوية شركة تجارية تملك صلاحية لوحة الهوية. إعدادات المنيو الأساسية ما زالت في تبويب المنيو.';
+   $('#tenantBrandForm').classList.add('hidden');
+   $('#tenantPublicUrl').textContent='لا يوجد رابط تجاري مرتبط بهذا المطعم.';
+   $('#tenantBranchNotice').textContent='لا يوجد ربط فروع تجاري لهذا المطعم.';
+   $('#tenantBranchesList').innerHTML='';
+   $('#tenantBranchForm').classList.add('hidden');
+   $('#tenantPublicState').textContent='غير مرتبط';
+   $('#tenantPublicState').className='pill';
+   $('#downloadMenuQr').disabled=true;$('#printMenuQr').disabled=true;
+   const ctx=$('#tenantMenuQr').getContext('2d');ctx.clearRect(0,0,280,280);
+   return;
+  }
+  const b=tenantContext.branding||{};
+  $('#tenantBrandForm').classList.remove('hidden');
+  $('#tenantBrandName').value=b.brand_name||tenantContext.legal_name||'';
+  $('#tenantBrandLogo').value=b.logo_url||'';
+  $('#tenantBrandPrimary').value=b.primary_color||'#176b4a';
+  $('#tenantBrandAccent').value=b.accent_color||'#d5a94e';
+  $('#tenantPublicSlug').value=b.public_slug||'';
+  $('#tenantCustomDomain').value=b.custom_domain||'';
+  const canProfile=tenantContext.can_manage_profile===true;
+  $('#tenantBrandForm').querySelectorAll('input,button').forEach(el=>el.disabled=!canProfile);
+  $('#publishTenantBrand').disabled=!canProfile;
+  notice.textContent=canProfile
+   ?'يمكن تعديل الهوية والنشر من حساب مالك الشركة.'
+   :'إدارة الهوية والنشر غير مفعّلة لهذه الشركة. يلزم تفعيل صلاحية tenant.manage_profile من معارف.';
+  $('#tenantBrandStatus').textContent='حالة النطاق: '+(b.custom_domain_status||'غير مطلوب')+' · النشر: '+(b.public_enabled?'مفعل':'متوقف');
+  $('#publishTenantBrand').textContent=b.public_enabled?'إيقاف نشر المنيو':'نشر المنيو العام';
+  renderTenantPublicLink();
+  await loadTenantBranchDashboard();
+ }catch(error){
+  notice.textContent='تعذر تحميل إعدادات الهوية: '+(error?.message||'خطأ غير معروف');
+  $('#tenantBrandForm').classList.add('hidden');
+  $('#downloadMenuQr').disabled=true;$('#printMenuQr').disabled=true;
+ }
+}
+async function saveTenantBranding(event){
+ event?.preventDefault();
+ if(!tenantContext||tenantContext.can_manage_profile!==true)return;
+ const args={
+  p_tenant_id:tenantContext.tenant_id,
+  p_brand_name:$('#tenantBrandName').value.trim(),
+  p_logo_url:$('#tenantBrandLogo').value.trim()||null,
+  p_primary_color:$('#tenantBrandPrimary').value,
+  p_accent_color:$('#tenantBrandAccent').value,
+  p_public_slug:$('#tenantPublicSlug').value.trim().toLowerCase()||null,
+  p_custom_domain:$('#tenantCustomDomain').value.trim().toLowerCase()||null
+ };
+ $('#saveTenantBrand').disabled=true;
+ const {data,error}=await db.rpc('commercial_tenant_update_branding',args);
+ $('#saveTenantBrand').disabled=false;
+ if(error){$('#tenantBrandStatus').textContent='تعذر حفظ الهوية: '+error.message;return;}
+ tenantContext.branding={...(tenantContext.branding||{}),...data};
+ $('#tenantBrandStatus').textContent='تم حفظ الهوية. أعد النشر بعد أي تعديل حتى يظهر التحديث للعملاء.';
+ await loadTenantBranding();
+}
+async function toggleTenantPublication(){
+ if(!tenantContext||tenantContext.can_manage_profile!==true)return;
+ const enabled=tenantContext.branding?.public_enabled!==true;
+ $('#publishTenantBrand').disabled=true;
+ const {data,error}=await db.rpc('commercial_tenant_set_publication',{p_tenant_id:tenantContext.tenant_id,p_enabled:enabled});
+ $('#publishTenantBrand').disabled=false;
+ if(error){$('#tenantBrandStatus').textContent='تعذر تغيير حالة النشر: '+error.message;return;}
+ tenantContext.branding={...(tenantContext.branding||{}),...data};
+ await loadTenantBranding();
+}
+async function createTenantBranch(event){
+ event?.preventDefault();
+ if(!tenantContext||tenantContext.can_manage_restaurants!==true||!tenantBranchDashboard?.can_create_branch)return;
+ const name=$('#tenantBranchName').value.trim();
+ if(name.length<2){alert('اسم الفرع يجب أن يكون حرفين على الأقل.');return;}
+ const button=$('#tenantBranchForm button[type="submit"]');button.disabled=true;
+ const {data,error}=await db.rpc('commercial_tenant_create_branch',{
+  p_tenant_id:tenantContext.tenant_id,
+  p_brand_organization_id:tenantContext.mapped_organization_id,
+  p_name:name,
+  p_city:$('#tenantBranchCity').value.trim()||null,
+  p_phone:$('#tenantBranchPhone').value.trim()||null
+ });
+ button.disabled=false;
+ if(error){$('#tenantBranchNotice').textContent='تعذر إنشاء الفرع: '+error.message;return;}
+ $('#tenantBranchForm').reset();
+ $('#tenantBranchNotice').textContent='تم إنشاء الفرع بمعرف '+String(data).slice(0,8)+'.';
+ await loadTenantBranchDashboard();
+}
+function downloadTenantQr(){
+ if(!tenantPublicLink||!window.QRCode||!window.QRCode.toDataURL)return;
+ QRCode.toDataURL(tenantPublicLink,{width:1000,margin:3},(error,url)=>{
+  if(error){$('#tenantPublicUrl').textContent='تعذر تجهيز ملف QR.';return;}
+  const a=document.createElement('a');a.href=url;a.download='maaref-menu-qr.png';a.click();
+ });
+}
+function printTenantQr(){
+ const canvas=$('#tenantMenuQr');if(!tenantPublicLink||!canvas)return;
+ const url=canvas.toDataURL('image/png');
+ const w=window.open('','_blank');if(!w)return;
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>QR المنيو</title><body style="font-family:Tahoma;text-align:center;padding:30px"><h1>'+esc(tenantContext?.branding?.brand_name||'منيو المطعم')+'</h1><img src="'+url+'" style="width:340px;max-width:90%"><p>امسح الرمز لفتح المنيو الإلكتروني</p></body></html>');
+ w.document.close();w.focus();w.print();
 }
 function parseLines(raw){return raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(line=>{const i=line.lastIndexOf(':');if(i<1)throw new Error('اكتب كل سطر بالشكل: الاسم: السعر');const name=line.slice(0,i).trim(),price=Number(line.slice(i+1).trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.'));if(!name||!Number.isFinite(price)||price<0)throw new Error('راجع اسم وسعر كل اختيار أو إضافة.');return {name,price};}).slice(0,30);}
 async function loadOrders(){if(!current)return;$('#ordersList').innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';const {data,error}=await db.rpc('list_restaurant_orders',{p_restaurant_organization_id:current.organization_id,p_limit:100});if(error){$('#ordersList').innerHTML='<div class="notice">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}orders=data||[];deliveryStatuses={};await Promise.all(orders.filter(x=>x.order_status==='ready').map(async x=>{try{const {data:s,error:se}=await db.rpc('get_restaurant_food_order_delivery_status',{p_food_order_request_id:x.request_id});if(!se)deliveryStatuses[x.request_id]=s||{};}catch(_){}}));const ids=new Set(orders.map(x=>x.request_id));if(ordersBaselineLoaded){const added=orders.filter(x=>!knownOrderIds.has(x.request_id));if(added.length){if(soundEnabled)beep();notifyNewRestaurantOrders(added.filter(x=>x.order_status==='confirmed'));}}knownOrderIds=ids;ordersBaselineLoaded=true;renderOrders();renderStats();}
@@ -286,6 +458,11 @@ function notifyNewRestaurantOrders(rows){if(!('Notification' in window)||Notific
 $('#soundToggle').textContent=soundEnabled?'الصوت مفعل':'تفعيل الصوت';
 $('#soundToggle').addEventListener('click',()=>{soundEnabled=!soundEnabled;localStorage.setItem('maaref_restaurant_sound',soundEnabled?'1':'0');$('#soundToggle').textContent=soundEnabled?'الصوت مفعل':'تفعيل الصوت';if(soundEnabled)beep();});
  $('#notificationToggle')?.addEventListener('click',async()=>{if(!('Notification' in window)){alert('هذا المتصفح لا يدعم إشعارات الجهاز.');return;}if(Notification.permission==='granted'){alert('إشعارات الطلبات مفعلة بالفعل.');return;}if(Notification.permission==='denied'){alert('إشعارات الموقع محظورة من إعدادات المتصفح. اسمح بها من إعدادات المتصفح.');return;}const permission=await Notification.requestPermission();$('#notificationToggle').textContent=permission==='granted'?'الإشعارات مفعلة':'إشعارات الجهاز';if(permission==='granted')new Notification('معارف | لوحة المطعم',{body:'سيتم تنبيهك عند وصول طلب جديد أثناء عمل الصفحة.'});else alert('لم يتم منح إذن الإشعارات.');});
+$('#tenantBrandForm').addEventListener('submit',saveTenantBranding);
+$('#publishTenantBrand').addEventListener('click',toggleTenantPublication);
+$('#tenantBranchForm').addEventListener('submit',createTenantBranch);
+$('#downloadMenuQr').addEventListener('click',downloadTenantQr);
+$('#printMenuQr').addEventListener('click',printTenantQr);
 $('#signIn').addEventListener('click',signIn);$('#password').addEventListener('keydown',e=>{if(e.key==='Enter')signIn();});
 $('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});
 $('#refreshOrders').addEventListener('click',loadOrders);$('#refreshDashboard').addEventListener('click',()=>{loadOrders();loadMetrics();});$('#refreshMetrics').addEventListener('click',loadMetrics);$('#reloadHours').addEventListener('click',loadHours);$('#saveHours').addEventListener('click',saveHours);
