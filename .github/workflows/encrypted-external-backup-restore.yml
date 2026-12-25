@@ -1,0 +1,175 @@
+name: Encrypted external database backup and restore rehearsal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-encrypted-backup-restore
+  cancel-in-progress: false
+
+jobs:
+  backup-encrypt-upload-download-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+        with:
+          ref: reconcile/main-dev-safety-2026-12-24
+
+      - name: Validate required secrets without printing them
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          for name in SUPABASE_DB_URL BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY BACKUP_ENCRYPTION_PASSPHRASE; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+
+      - name: Install Supabase CLI and backup tools
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Export, encrypt, upload, download, decrypt, and verify backup
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          WORK="$RUNNER_TEMP/maaref-backup"
+          RESTORE="$RUNNER_TEMP/maaref-restore"
+          mkdir -p "$WORK" "$RESTORE"
+          chmod 700 "$WORK" "$RESTORE"
+          trap 'rm -rf "$WORK" "$RESTORE"' EXIT
+
+          supabase --version
+          supabase db dump --help >/dev/null
+
+          # Logical exports use Supabase's filtering; raw pg_dump is intentionally not used.
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/roles.sql" --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/schema.sql"
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/data.sql" --use-copy --data-only \
+            -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
+          supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/auth_storage.sql" --schema auth,storage
+
+          cat > "$WORK/privileges.sql" <<'SQL'
+          alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated, service_role;
+          alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated, service_role;
+          alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role;
+          SQL
+
+          # Keep only user-defined policies and triggers on managed Auth/Storage tables.
+          awk -v RS='' '/^CREATE (POLICY|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }' \
+            "$WORK/auth_storage.sql" > "$WORK/custom-auth-storage.sql"
+
+          cat > "$WORK/counts.sql" <<'SQL'
+          \set ON_ERROR_STOP on
+          create temporary table _maaref_counts(table_name text primary key, row_count bigint);
+          do $$
+          declare r record; n bigint;
+          begin
+            for r in
+              select schemaname, tablename
+              from pg_tables
+              where schemaname = 'public'
+                 or (schemaname = 'auth' and tablename = 'users')
+                 or (schemaname = 'storage' and tablename in ('buckets','objects'))
+              order by schemaname, tablename
+            loop
+              execute format('select count(*) from %I.%I', r.schemaname, r.tablename) into n;
+              insert into _maaref_counts values (r.schemaname || '.' || r.tablename, n);
+            end loop;
+          end $$;
+          select table_name || E'\t' || row_count from _maaref_counts order by table_name;
+          SQL
+          psql "$SUPABASE_DB_URL" -X -qAt -v ON_ERROR_STOP=1 -f "$WORK/counts.sql" > "$WORK/source-counts.tsv"
+
+          cat > "$WORK/README.txt" <<'TXT'
+          Maaref encrypted logical database backup.
+          Includes Supabase-filtered roles, schema, data, auth/storage table data,
+          plus extracted user-defined Auth/Storage policies and triggers.
+          Excludes binary Storage object contents, Edge Function deployments,
+          Vault secrets, project Auth/provider settings, SMTP configuration,
+          and active cron job recreation. These require separate recovery steps.
+          Restore rehearsal uses a fresh local Supabase stack; it does not write to production.
+          TXT
+          (cd "$WORK" && sha256sum roles.sql schema.sql data.sql auth_storage.sql custom-auth-storage.sql source-counts.tsv README.txt > SHA256SUMS)
+          tar -C "$WORK" -czf "$WORK/maaref-db-backup.tar.gz" roles.sql schema.sql data.sql auth_storage.sql custom-auth-storage.sql privileges.sql counts.sql source-counts.tsv SHA256SUMS README.txt
+
+          umask 077
+          printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$WORK/backup-passphrase"
+          gpg --batch --yes --pinentry-mode loopback --cipher-algo AES256 \
+            --passphrase-file "$WORK/backup-passphrase" \
+            --symmetric --output "$WORK/maaref-db-backup.tar.gz.gpg" "$WORK/maaref-db-backup.tar.gz"
+          rm -f "$WORK/backup-passphrase" "$WORK/maaref-db-backup.tar.gz"
+
+          export AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
+          export AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
+          export AWS_DEFAULT_REGION="auto"
+          KEY="maaref/database/$(date -u +%Y/%m/%d)/maaref-db-$(date -u +%Y%m%dT%H%M%SZ)-$GITHUB_RUN_ID.tar.gz.gpg"
+          aws s3 cp "$WORK/maaref-db-backup.tar.gz.gpg" "s3://$BACKUP_S3_BUCKET/$KEY" \
+            --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
+          aws s3 cp "s3://$BACKUP_S3_BUCKET/$KEY" "$WORK/downloaded-backup.gpg" \
+            --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
+          cmp "$WORK/maaref-db-backup.tar.gz.gpg" "$WORK/downloaded-backup.gpg"
+
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase <(printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE") \
+            --decrypt "$WORK/downloaded-backup.gpg" > "$WORK/restored-archive.tar.gz"
+          tar -tzf "$WORK/restored-archive.tar.gz" >/dev/null
+          tar -xzf "$WORK/restored-archive.tar.gz" -C "$RESTORE"
+          (cd "$RESTORE" && sha256sum -c SHA256SUMS)
+
+          echo "Encrypted backup uploaded and downloaded successfully: s3://$BACKUP_S3_BUCKET/$KEY"
+          echo "Beginning isolated restore rehearsal from the downloaded encrypted object."
+
+      - name: Restore downloaded backup into a fresh isolated Supabase stack
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RESTORE="$RUNNER_TEMP/maaref-restore"
+          mkdir -p "$RUNNER_TEMP/maaref-local-stack"
+          cd "$RUNNER_TEMP/maaref-local-stack"
+          supabase init --force
+          supabase start
+          eval "$(supabase status -o env)"
+          psql "$DB_URL" --single-transaction --variable ON_ERROR_STOP=1 \
+            --file "$RESTORE/privileges.sql" \
+            --file "$RESTORE/roles.sql" \
+            --file "$RESTORE/schema.sql" \
+            --file "$RESTORE/custom-auth-storage.sql" \
+            --command 'SET session_replication_role = replica' \
+            --file "$RESTORE/data.sql"
+          psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -f "$RESTORE/counts.sql" > "$RESTORE/target-counts.tsv"
+          diff -u "$RESTORE/source-counts.tsv" "$RESTORE/target-counts.tsv"
+          psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select count(*) as restored_auth_users from auth.users;"
+          echo "PASS: encrypted object downloaded, decrypted, checksums verified, logical restore completed, and key table row counts match."
+          supabase stop --no-backup
+
+      - name: Stop local stack after failure
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/maaref-local-stack" ]; then
+            cd "$RUNNER_TEMP/maaref-local-stack"
+            supabase stop --no-backup || true
+          fi
