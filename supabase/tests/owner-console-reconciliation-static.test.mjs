@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { Script } from 'node:vm';
 
 const html = readFileSync('commercial-admin.html', 'utf8');
 const js = readFileSync('commercial-owner.js', 'utf8');
@@ -238,3 +239,20 @@ assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booki
 
 assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_providers from public,anon/i, 'Provider full-column reads must be revoked from PUBLIC as well as anon');
 assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_resources from public,anon/i, 'Resource full-column reads must be revoked from PUBLIC as well as anon');
+
+
+// Sports venue owner workspace: verify safe gated UI wiring and parse every inline script.
+const providerHtml = readFileSync('provider.html', 'utf8');
+assert.match(providerHtml, /data-provider-page-link="sportsBooking"/, 'Provider navigation must expose the sports booking workspace');
+assert.match(providerHtml, /id="sportsBooking"/, 'Sports booking workspace page must exist');
+for (const rpc of ['booking_owner_register_provider','booking_owner_save_resource','booking_owner_save_hours','booking_owner_save_price_rule']) {
+  assert.ok(providerHtml.includes(rpc), 'Sports owner workspace must call ' + rpc);
+}
+assert.match(providerHtml, /booking_providers[\s\S]*?booking_resources/, 'Sports owner workspace must read provider and resource configuration');
+assert.match(providerHtml, /p_is_active:false/, 'New resources must remain inactive until schedules and prices are configured');
+assert.match(providerHtml, /Provider activation requires/i, 'Provider activation remains guarded by server-side completeness checks');
+const inlineScripts = [...providerHtml.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+for (let i = 0; i < inlineScripts.length; i++) {
+  const source = inlineScripts[i][1].trim();
+  if (source) new Script(source, { filename: 'provider-inline-' + i + '.js' });
+}
