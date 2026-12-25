@@ -50,7 +50,7 @@ select case when (:'first_booking'::jsonb->>'reservation_id')=(:'replay_booking'
 
 -- Reusing an idempotency key with a changed interval must fail closed.
 select set_config('test.booking_resource_id', :'resource_id', false);
-do $
+do $test$
 begin
   perform public.booking_create_reservation(
     current_setting('test.booking_resource_id')::uuid,
@@ -61,7 +61,7 @@ begin
   raise exception 'Expected idempotency payload mismatch to fail';
 exception when others then
   if sqlerrm not like '%different payload%' then raise; end if;
-end $$;
+end $test$;
 
 select public.booking_list_available_slots(
  :'resource_id',
