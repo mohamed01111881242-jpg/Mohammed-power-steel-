@@ -78,3 +78,25 @@ The prior run `51803549663` showed that Supabase CLI applies migrations during d
 The corrected run completed but the clean replay failed at migration `20261204003024_maaref_temp_courier_work_log_history.sql`. The failure is precise: `public.maaref_temp_courier_work_logs` does not exist when that migration creates `list_temp_courier_work_logs(uuid)`. The local database startup and temporary cron bootstrap both succeeded; the replay reached the temporary-courier work-log history migration before stopping.
 
 This is a second historical-chain prerequisite/dependency gap, distinct from the external cron job. The failing canonical SQL is not modified. Before another replay, locate the authoritative creation SQL for `maaref_temp_courier_work_logs` from approved repository history/source and determine whether it is genuinely external provisioning or a missing predecessor in the canonical chain. Do not invent a table definition or add a guessed bootstrap. If the creation was external, add a disposable test-only fixture before the dependent migration and document the production evidence; if it was a missing historical migration, reconcile it against the production ledger before changing the canonical set. The 415/415 blob identity remains intact; full clean replay remains blocked and unverified.
+
+## Replay follow-up — eight disposable prerequisites (25 December 2026)
+
+The earlier replay notes above are historical snapshots; this section is the latest status and supersedes their "current attempt" wording.
+
+The replay repeatedly exposed objects that are present in the production schema but are not created by the 415 canonical migrations. Each was checked against production using read-only catalog queries before adding a CI-only prerequisite. The workflow now provisions eight temporary objects/fixtures in its disposable checkout before database startup:
+1. Notification dispatch cron job 2.
+2. `maaref_temp_courier_work_logs`.
+3. `courier_support_tickets` and `courier_support_messages`.
+4. Baseline `admin_list_courier_shift_requests(text)` RPC.
+5. `courier_shift_requests`.
+6. Baseline `admin_review_courier_shift_request(uuid,text,text)` RPC.
+7. Baseline `admin_list_temp_courier_bookings()` RPC.
+8. `maaref_temp_courier_incidents`.
+
+For `maaref_temp_courier_incidents`, the fixture was derived from the live production catalog: 12 columns, primary/foreign/check constraints, booking index, RLS enabled, and the participant-read policy. It is a test bootstrap only; it is not a new canonical migration and is not applied to production.
+
+The verification step now requires exactly `415|423`: 415 canonical ledger rows and eight test-only bootstrap rows. Its label and excluded-version list were updated accordingly. The workflow file is on development branch commit `09f734c95b2f9725619914390af6f7bd33b7db37`.
+
+The preceding run `51806637001` failed because `maaref_temp_courier_incidents` was absent in the clean database. A new run for the updated workflow has not yet been observed. A GitHub Actions dispatch attempt through the browser automation service did not start because its separate wallet balance is negative; no run was created by that attempt. The next gate is to dispatch the workflow on this branch and confirm its final verification output `415|423`.
+
+Production remains read-only throughout this work. No merge to `main`, no production migration, no checkout activation, and no live menu/booking feature enablement occurred.
