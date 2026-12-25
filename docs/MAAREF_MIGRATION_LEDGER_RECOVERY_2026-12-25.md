@@ -155,3 +155,13 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - Updated the replay verification to exclude all eleven fixture versions and require exactly `415|426` (415 canonical migrations plus 11 test-only prerequisites). The 415 canonical SQL files remain unchanged.
 - Workflow correction commit: `b209c08d8ff1e77b71cca1caa0b23c51eb61d786`. A new successful replay has not yet been observed; the next Actions run must finish and print `415|426` before the historical chain can be called verified.
 - No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
+
+
+## Replay follow-up — twelfth disposable prerequisite and run 19 failure (25 December 2026)
+
+- Run 19 (`51811775813`) successfully started the disposable PostgreSQL database and replayed migrations through `20261213114633_make_my_platform_courier_wallet_entries_invoker.sql`. It then failed because canonical migration `20261213114703_make_my_courier_shift_requests_invoker.sql` alters `public.list_my_courier_shift_requests()`, which was absent from the clean replay baseline.
+- Read-only production catalog inspection recovered the exact zero-argument SQL function definition. It returns the caller's own courier shift requests where the caller is requester or counterpart, includes the counterpart flag, orders by creation descending, limits to 50, is STABLE, and uses an empty search path.
+- Added the twelfth disposable CI-only prerequisite at `20261213114650_ci_bootstrap_list_my_courier_shift_requests.sql`, before the canonical security-invoker migration. The canonical 415 files remain untouched.
+- Updated verification to exclude twelve CI-only versions and require `415|427`.
+- Workflow correction commit: `677ab8d7c040178ef9efc39e1d35518bece8853f`. A subsequent run must complete the replay and print `415|427` before this chain can be marked verified.
+- No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
