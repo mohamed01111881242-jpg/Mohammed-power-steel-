@@ -212,3 +212,16 @@ This is isolated CI evidence only. It does not establish production deployment, 
 - The editor correctly parsed Arabic-Indic digits and decimal separator in sizes (`٨٠٫٥` → `80.5`, `١٢٠` → `120`) and add-ons (`١٥` → `15`, `١٠` → `10`). No page errors occurred.
 - Final validation run **51843159537** completed successfully with all static assertions and browser scenarios. Food-order atomic-v2 regression run **51843159508** and owner console safety run **51843159500** also completed successfully on the same revision.
 - The menu editor test uses a disposable mocked client; it validates browser interaction and client-side payload construction, not persistence to the production database. Real tenant acceptance and production writes remain gated.
+
+### 9. Fresh production advisor snapshot (2026-12-25, read-only)
+
+The Supabase project `llkxjglbxxsrhagjfhqx` reported `ACTIVE_HEALTHY` (PostgreSQL 17.12). Security, performance, and health issue checks completed. Health returned no findings. The current advisor snapshot reports:
+
+- Security warnings: 1 anon-executable SECURITY DEFINER RPC (the public storefront RPC), 303 authenticated-executable SECURITY DEFINER RPCs, leaked-password protection disabled, and `pg_net` installed in `public`.
+- Security informational findings: 73 RLS-enabled tables without policies. This is not by itself proof of exposure; schema USAGE and table grants must be checked before classifying access.
+- Performance warnings: 24 multiple-permissive-policy findings.
+- Performance informational findings: 170 unindexed foreign keys, 114 unused indexes, and one table without a primary key.
+
+No production changes were made in response to these findings. Do not bulk-revoke function grants, add/remove RLS policies, move extensions, or drop indexes from advisor counts alone. Prioritize a per-function review of externally callable state-changing RPCs, verify schema/table grants for the no-policy tables, and test tenant A/B, owner, staff, and anon boundaries on disposable identities. Enable leaked-password protection through the Auth configuration only after reviewing the account's signup/password policy and confirming the intended setting. Review the 24 policy overlaps for semantic differences before consolidating.
+
+The QR print-invocation regression was added on the development branch in commit `ffa94c52d21b3991f06b64ce5516bb083c368999`; its GitHub Actions run `51844206307` was still in progress at the time of this audit update. Do not count this additional assertion as passed until the run completes successfully.
