@@ -52,6 +52,11 @@ as $entitlement$
       and tol.unit_type='restaurant'
       and tol.status='active'
       and bt.status='active'
+      -- Dedicated pilot-only permission: do not reuse the broader tenant.manage_restaurants
+      -- capability, which also governs operating-unit and branch administration.
+      and private.commercial_scope_access_allowed(
+        'tenant',bt.id,'tenant.restaurant_checkout_pilot'
+      )
       and (
         (bt.source_type='direct' and bt.reseller_id is null and tl.reseller_id is null)
         or
