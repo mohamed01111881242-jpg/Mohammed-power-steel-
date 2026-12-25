@@ -30,10 +30,10 @@ File: `.github/workflows/encrypted-external-backup-restore.yml`
 
 File: `docs/NOTIFICATIONS_SETUP.md`
 
-- VAPID secrets must be configured in Supabase Edge Function secrets.
-- The dispatcher schedule and Vault values must be checked.
-- Real Android background delivery has not been proven.
-- WhatsApp is optional and requires Meta credentials, an approved template, and explicit user consent. Do not make it a launch dependency.
+- Read-only production check: all seven `pg_cron` jobs are active; each showed successful runs in the last 24 hours. The notification dispatcher Edge Function is ACTIVE (version 11), and its cron HTTP responses were HTTP 200 in the sampled 24-hour window.
+- This proves scheduler-to-function reachability, not end-user push delivery. Current aggregate data shows **0 registered push subscriptions**, 8 users with push enabled, and 0 WhatsApp-consented users; there are no pending push/WhatsApp jobs. Thus push delivery and WhatsApp delivery are not yet demonstrated.
+- VAPID secrets must be verified in Supabase Edge Function secrets; the connector does not expose secret values. The cron Vault currently has the project URL and service-role secret names, but that does not prove VAPID configuration.
+- Real Android background delivery has not been proven. WhatsApp remains optional and requires Meta credentials, an approved template, and explicit user consent. Do not make it a launch dependency.
 
 ### 3. Android workflows prove builds, not installed-app behavior
 
