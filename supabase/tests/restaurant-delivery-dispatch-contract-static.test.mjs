@@ -93,4 +93,44 @@ assert.match(partnerResponse, /where delivery_request_id=p_delivery_request_id a
 assert.match(partnerResponse, /status='accepted'[\s\S]*?where id=v_dispatch\.id/i);
 assert.match(partnerResponse, /private\.dispatch_ready_restaurant_food_order\(p_delivery_request_id\)/i);
 
-console.log('restaurant delivery routing, partner-first fallback, and handoff privacy static contracts passed');
+
+const companyOptions = readFileSync(
+  'supabase/migrations/20261214145223_restaurant_delivery_company_partner_options_v1.sql',
+  'utf8'
+);
+const adminDispatch = readFileSync(
+  'supabase/migrations/20261214145539_admin_restaurant_delivery_dispatch_control_v1.sql',
+  'utf8'
+);
+const partnerMonitor = readFileSync(
+  'supabase/migrations/20261214150114_admin_restaurant_delivery_partner_monitor_v1.sql',
+  'utf8'
+);
+const partnerStatus = readFileSync(
+  'supabase/migrations/20261214150021_restaurant_delivery_status_company_partner_visibility_v1.sql',
+  'utf8'
+);
+
+// Company options and partner mutations remain restaurant-manager scoped,
+// and only listed delivery-company accounts may be linked.
+assert.match(companyOptions, /private\.has_org_role\(p_restaurant_organization_id,array\['owner','admin','manager'\]\)/i);
+assert.match(companyOptions, /account_type='delivery_company' and o\.is_listed=true/i);
+assert.match(companyOptions, /p_priority not between 1 and 20/i);
+assert.match(companyOptions, /on conflict\(restaurant_organization_id,delivery_organization_id\) do update/i);
+
+// Manual dispatch is platform-permission gated and leaves an immutable audit
+// event containing the attempted result.
+assert.match(adminDispatch, /admin_check_platform_permission\('delivery\.manage'\)/i);
+assert.match(adminDispatch, /restaurant\.delivery\.manual_dispatch_attempt/i);
+assert.match(adminDispatch, /insert into public\.platform_admin_audit_log/i);
+
+// Restaurant status is role-scoped and returns company status without exposing
+// customer handoff address or phone data.
+assert.match(partnerStatus, /private\.has_org_role\(v_org,array\['owner','admin','manager'\]\)/i);
+assert.doesNotMatch(partnerStatus, /dropoff_address|contact_phone|contact_name/i);
+
+// Platform-wide partner monitoring remains owner-only.
+assert.match(partnerMonitor, /private\.is_platform_admin\(\)/i);
+assert.match(partnerMonitor, /restaurant_external_delivery_dispatch/i);
+
+console.log('restaurant delivery routing, partner-first fallback, handoff privacy, admin audit, and partner scope contracts passed');
