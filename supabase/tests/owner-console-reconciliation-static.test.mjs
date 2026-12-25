@@ -7,6 +7,7 @@ const html = readFileSync('commercial-admin.html', 'utf8');
 const js = readFileSync('commercial-owner.js', 'utf8');
 const deploy = readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
+const remittanceProposal = readFileSync('supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql', 'utf8');
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(ids.length, new Set(ids).size, 'HTML contains duplicate IDs');
@@ -38,6 +39,9 @@ assert.match(js, /لا تعِد تنفيذ العملية قبل مراجعة س
 assert.match(js, /after-before>=amount-0\.005/,'Central payment verification must compare ledger totals before and after');
 assert.match(js, /status===expected/,'Collection and remittance reviews must verify resulting status');
 
+assert.match(remittanceProposal, /v_invoice\.status = 'void'/,'Remittance proposal must guard void invoice status');
+assert.match(remittanceProposal, /p_decision = 'confirm' and v_invoice\.status = 'void'/,'Owner review must block confirmation but permit rejection on void invoices');
+assert.match(remittanceProposal, /SET search_path TO ''/,'Remittance proposal must preserve empty search_path');
 assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'Restaurant checkout must remain fail-closed');
 assert.match(checkout, /if\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\)/, 'Checkout submit handler must stop before writes');
 assert.ok(checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.from('service_requests').insert("), 'Checkout guard must precede the first database write');
