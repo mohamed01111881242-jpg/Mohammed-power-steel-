@@ -48,6 +48,7 @@ The disposable fixture is a focused structural fixture, **not** a full productio
 - Forged add-ons and unavailable menu items are rejected.
 - Customer organization membership is enforced.
 - Failed calls leave no parent, item, or handoff partial rows.
+- A fixture-only injected failure on the final handoff insert confirms the parent request and item snapshot are rolled back too.
 - No delivery child is created before restaurant-ready.
 - RPC grants deny anon and allow authenticated.
 - Checkout browser script stays fail-closed, uses only the atomic RPC, preserves retry key, and passes JavaScript syntax validation.
