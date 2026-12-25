@@ -340,6 +340,21 @@ const viewports = [
         }) };`
       })
     );
+    await qrManager.route("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/**", route =>
+      route.fulfill({
+        status: 200, contentType: "application/javascript",
+        body: `window.QRCode = {
+          toCanvas: (canvas, url, options, callback) => {
+            window.__qrCanvasUrl = url;
+            const context = canvas.getContext("2d");
+            context.fillStyle = "#211f1d";
+            context.fillRect(8, 8, 24, 24);
+            callback(null);
+          },
+          toDataURL: (url, options, callback) => callback(null, "data:image/png;base64,aGVsbG8=")
+        };`
+      })
+    );
     await qrManager.route("http://127.0.0.1:4173/maaref-notifications.js*", route =>
       route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
     );
