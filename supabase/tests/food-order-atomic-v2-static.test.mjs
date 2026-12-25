@@ -13,6 +13,10 @@ assert.match(pilotPolicyProposal, /tenant\.restaurant_checkout_pilot/);
 assert.match(pilotPolicyProposal, /tenant\.digital_menu_pilot/);
 assert.match(pilotPolicyProposal, /private\.restaurant_tenant_menu_is_entitled/);
 assert.match(pilotPolicyProposal, /create policy "Restaurant managers manage entitled menu"/);
+assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_set_publication\(uuid,boolean\) from anon/);
+assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_restaurant_branches_readonly\(uuid,uuid\) from anon/);
+assert.match(fixture, /create role service_role nologin bypassrls/);
+
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_public_tenant_storefront/);
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_tenant_set_publication/);
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_tenant_restaurant_branches_readonly/);
