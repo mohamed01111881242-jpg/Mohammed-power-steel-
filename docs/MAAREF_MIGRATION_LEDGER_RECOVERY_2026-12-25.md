@@ -118,3 +118,19 @@ Production remains read-only throughout this work. No merge to `main`, no produc
 - Added that exact source as a disposable CI-only fixture at `20261206023000_ci_bootstrap_courier_delivery_ratings.sql`, before dependent canonical migrations. The workflow now excludes ten fixture versions from the canonical count and expects `415|425`. Canonical migration files and production remain untouched.
 - Workflow update commit: `b629107d09008570caebd6fb6e2ff09606512dde`. No run was visible immediately after the push; this replay is not yet verified.
 - No production DDL/DML, migration apply, merge, or main-branch change was performed.
+
+
+## Replay follow-up — correction to the tenth fixture and run 18 (25 December 2026)
+
+- Run 17 (`51808854545`) reached the disposable database startup stage and failed before replay. The job log identified malformed dollar-quote delimiters in the CI-only courier-rating fixture: the exact pending source uses `$$` around both function bodies, while the fixture had been rendered with single-dollar delimiters.
+- Corrected only the generated fixture block in `.github/workflows/full-production-migration-chain.yml` to use the exact `$$` delimiters. Verified the committed workflow file contains two opening `as $$` delimiters and two closing `$$;` delimiters. The original pending migration and all canonical migrations remain unchanged.
+- Correction commit: `4325771d6ce2a186dac624a8826da0c86b98ac30`. Run 18 (`51809252206`) was observed on the development branch and is currently in progress at disposable PostgreSQL startup; replay and final `415|425` verification are still pending.
+- No production database writes, no main merge, and no deployment were performed.
+
+## Read-only commercial/menu release gate (25 December 2026)
+
+- Read-only inspection of `commercial.products` confirms `digital_menu` and `maaref_core` remain `in_development`.
+- `commercial.business_tenants` contains the active direct tenant “الشرقاوي للكبدة” and one active branch, but `commercial.tenant_licenses` and `commercial.license_entitlements` contain no rows. No license or entitlement was issued.
+- The current `restaurant_menu_items` manager policy checks restaurant membership/role but has no commercial license/entitlement predicate. Its public SELECT policy exposes available items for listed restaurants and likewise has no product entitlement gate. This means commercial menu publication must remain blocked until entitlement enforcement is implemented and tested.
+- Read-only routine privilege inspection found `anon EXECUTE` on `admin_send_platform_notification`, `admin_search_notification_recipients`, and `admin_list_notification_batches`. Existing proposal SQL for anonymous revoke and owner-only send authorization is present in the development branch, but has not been applied to production.
+- These findings are release blockers, not permission to mutate production. Checkout remains disabled; no live menu, notification, or licensing changes were applied.
