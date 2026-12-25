@@ -56,3 +56,5 @@ jobs:
 # Re-run static checks after cancellation policy validation hardening.
 
 # Run after outbox lease-token, retry, and hold-expiry worker hardening.
+
+# Re-run checks after indexing the hold-expiry worker path.
