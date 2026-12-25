@@ -66,3 +66,8 @@ The failed clean replay exposed a real historical external prerequisite:
 The replay workflow now creates that one external prerequisite in a temporary, uncommitted test-only migration at version `20261202231437`, immediately before the historical guard migration. The canonical 415 SQL files remain untouched and their hashes remain exact. The workflow asserts 415 canonical records plus exactly one disposable bootstrap record (416 total). This fixture exists only inside the ephemeral CI checkout and is never sent to production.
 
 Latest retry after this correction: `51803549663`; pending runner execution at the time of this note.
+
+
+## Latest replay correction — run 51803735977
+
+The prior run `51803549663` showed that Supabase CLI applies migrations during database startup, before the separate reset step. The first placement of the disposable cron bootstrap was therefore too late. The workflow was corrected so the temporary bootstrap migration is written immediately after `supabase init` and before `supabase db start`; its SQL uses a named dollar-quote delimiter. The workflow job timeout is capped at 20 minutes. Run `51803735977` is the current attempt; at this report update it has passed CLI installation, config generation, and creation of the temporary bootstrap, and is starting the disposable database. Replay success is not yet confirmed.
