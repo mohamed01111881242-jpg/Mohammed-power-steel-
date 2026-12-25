@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        run: sudo apt-get install -y postgresql-client
       - name: Build disposable auth and organization fixture
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/sports-booking-fixture.sql
       - name: Compile core booking engine
