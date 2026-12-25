@@ -188,3 +188,6 @@ assert.match(browserSmoke, /cartPreserved/);
 assert.match(browserSmoke, /hostile public menu content/);
 assert.match(browserSmoke, /hostile fixture data executed script/);
 assert.match(browserSmoke, /invalid brand colors were not replaced with safe defaults/);
+assert.match(browserSmoke, /owner adds menu item with Arabic size\/add-on prices/);
+assert.match(browserSmoke, /Arabic numerals\/decimal sizes were not parsed correctly/);
+assert.match(browserSmoke, /saved item was not scoped to the selected restaurant/);
