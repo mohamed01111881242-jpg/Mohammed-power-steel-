@@ -58,6 +58,27 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'new order was accepted while ordering feature was paused'; END IF;
   PERFORM set_config('maaref.delivery_orders_enabled','true',false);
 
+  -- Inject a failure on the final handoff write after parent and item inserts.
+  PERFORM set_config('maaref.fail_handoff_insert','true',false);
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000097',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000001',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,'injected late failure'
+    );
+  EXCEPTION WHEN SQLSTATE '55000' THEN v_failed:=true;
+  END;
+  PERFORM set_config('maaref.fail_handoff_insert','false',false);
+  IF NOT v_failed THEN RAISE EXCEPTION 'late handoff failure injection did not fire'; END IF;
+  IF (SELECT count(*) FROM public.service_requests WHERE request_type='food_order')<>1
+     OR (SELECT count(*) FROM public.restaurant_order_items)<>1
+     OR (SELECT count(*) FROM public.delivery_handoff_details)<>1 THEN
+    RAISE EXCEPTION 'late handoff failure left partial parent/item/handoff rows';
+  END IF;
+
   SELECT count(*) INTO v_count FROM public.service_requests WHERE id=v_request AND request_type='food_order';
   IF v_count<>1 THEN RAISE EXCEPTION 'expected one parent food order, got %',v_count; END IF;
   SELECT count(*),sum(line_total_egp) INTO v_count,v_total
