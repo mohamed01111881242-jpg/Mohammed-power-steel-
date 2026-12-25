@@ -158,3 +158,12 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Client roles have no access to the outbox; a service-role worker claims work using `FOR UPDATE SKIP LOCKED` and a two-minute lease so abandoned work can be retried.
 - This proposal does not deliver push notifications by itself. A separate service worker/provider integration and delivery-result handling are still required.
 - SQL remains proposal-only and has not been compiled or executed against an isolated database or production.
+
+
+## Public booking catalog privacy hardening
+
+- Added `supabase/proposals/booking-public-column-privacy-v1-proposal-2026-12-25.sql`.
+- Anonymous catalog access is narrowed to explicit public columns. It excludes provider creator IDs and internal cancellation policy JSON, resource metadata and buffer settings, and private exception notes.
+- Anonymous access to reservation rows and reservation event history is explicitly revoked.
+- Authenticated owner reads remain governed by the separate organization-scoped RLS proposal and the existing authenticated SELECT grants.
+- Static assertions were added; this remains a SQL proposal pending isolated privilege/RLS verification.
