@@ -389,18 +389,60 @@ jobs:
           
           SQL
 
+      - name: Restore the exact production courier support list RPC as a disposable replay prerequisite
+        run: |
+          cat > supabase/migrations/20261213114545_ci_bootstrap_list_my_courier_support_tickets.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.list_my_courier_support_tickets()
+          RETURNS TABLE(
+            ticket_id uuid,
+            courier_source text,
+            organization_id uuid,
+            category text,
+            subject text,
+            status text,
+            priority text,
+            created_at timestamptz,
+            updated_at timestamptz,
+            last_message text,
+            last_sender_role text
+          )
+          LANGUAGE sql
+          STABLE
+          SET search_path TO ''
+          AS $function$
+            SELECT
+              t.id,
+              t.courier_source,
+              t.organization_id,
+              t.category,
+              t.subject,
+              t.status,
+              t.priority,
+              t.created_at,
+              t.updated_at,
+              (SELECT m.body FROM public.courier_support_messages m
+               WHERE m.ticket_id = t.id ORDER BY m.created_at DESC LIMIT 1),
+              (SELECT m.sender_role FROM public.courier_support_messages m
+               WHERE m.ticket_id = t.id ORDER BY m.created_at DESC LIMIT 1)
+            FROM public.courier_support_tickets t
+            WHERE t.courier_user_id = (SELECT auth.uid())
+            ORDER BY t.updated_at DESC
+            LIMIT 50;
+          $function$;
+          SQL
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the ten test-only bootstraps
+      - name: Verify all 415 canonical migrations and the eleven test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
-          echo "canonical_migrations|total_with_ten_test_bootstraps"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_eleven_test_bootstraps"
           echo "$result"
-          test "$result" = "415|425"
+          test "$result" = "415|426"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
