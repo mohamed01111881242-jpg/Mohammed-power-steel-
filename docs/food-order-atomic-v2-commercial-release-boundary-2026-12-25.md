@@ -54,3 +54,14 @@ The current \`restaurant.html\` menu editor writes directly to \`restaurant_menu
 Release implication: a tenant-linked restaurant manager may be able to edit the catalog even when the tenant has no active digital-menu license. This is a distinct authorization gap and must be resolved server-side (RLS or a tightly scoped RPC) before commercial pilot release. Do not rely on hiding the editor in HTML. The final rule must preserve the intended behavior for non-tenant marketplace restaurants while requiring tenant entitlement for tenant-linked brand and branch restaurants; test both paths and the owner/admin/manager/staff/customer role matrix in disposable PostgreSQL.
 
 No production policy, table, menu row, product, plan, capability, license, or checkout flag was changed during this review.
+
+
+## Digital menu catalog entitlement gate — 25 December 2026
+
+The original manager-only menu write policy has been replaced in the proposal with a server-side license check. The pilot now separates:
+- \`tenant.digital_menu_pilot\`: catalog editing for tenant-linked brand/branch restaurants;
+- \`tenant.restaurant_checkout_pilot\`: atomic order checkout.
+
+The owner console exposes both as distinct permissions, restricts them to the approved pilot tenant, and requires both before issuing a zero-price 30-day pilot license. The restaurant workspace calls the read-only \`restaurant_menu_management_status(uuid)\` preflight, disables the menu form on any error or denial, and hides edit/toggle/delete controls when not entitled. The RLS policy remains authoritative, so direct API calls are denied even if a client bypasses the UI.
+
+The disposable fixture now includes direct and reseller tenants, grace and expired licenses, a development-only product, a branch organization, a standalone marketplace restaurant, a tenant missing the catalog capability, and owner/staff/non-member actors. Regression checks cover the helper, preflight RPC, direct menu UPDATE, and anon ACL. The full CI run is still the release gate; no live policy or UI deployment has been applied.
