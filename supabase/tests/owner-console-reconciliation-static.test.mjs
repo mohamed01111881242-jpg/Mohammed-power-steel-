@@ -148,3 +148,11 @@ assert.match(bookingHardeningProposal, /v_locked_org_id is distinct from v_org_i
 
 assert.match(sportsBookingProposal, /slot_increment_minutes integer not null default 30 check \(slot_increment_minutes = 30\)/i, 'Phase 1 booking schema must enforce the only supported 30-minute increment');
 assert.match(bookingManagementProposal, /p_slot_increment_minutes <> 30/i, 'Owner resource RPC must reject increments not supported by the create and availability RPCs');
+
+const bookingOwnerReadProposal = readFileSync('supabase/proposals/booking-owner-read-scope-v1-proposal-2026-12-25.sql', 'utf8');
+for (const policyName of ['booking_providers_owner_read','booking_resources_owner_read','booking_hours_owner_read','booking_exceptions_owner_read','booking_prices_owner_read']) {
+  assert.match(bookingOwnerReadProposal, new RegExp('create policy ' + policyName, 'i'), 'Owner workspace must be able to read ' + policyName);
+}
+assert.match(bookingOwnerReadProposal, /for select to authenticated/i, 'Draft booking configuration reads must require authentication');
+assert.match(bookingOwnerReadProposal, /private\.has_org_role\(organization_id,array\['owner','admin','manager'\]\)/i, 'Provider configuration reads must be organization scoped');
+assert.doesNotMatch(bookingOwnerReadProposal, /for select to anon[\s\S]*?private\.has_org_role/i, 'Anonymous users must not receive owner-scoped booking configuration');
