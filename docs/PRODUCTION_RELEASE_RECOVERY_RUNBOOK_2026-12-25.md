@@ -70,3 +70,19 @@ A green cron job proves scheduler execution only; it does not prove successful d
 ## 6. Current safety boundary
 
 All current implementation and tests remain on reconcile/main-dev-safety-2026-12-24. Production database reads used for this audit were read-only. No production migration, production data write, main merge, Pages deployment, Edge Function deployment, or Android release was performed.
+
+
+## 7. Verification update — 2026-12-26
+
+The disposable full migration-chain run 51850573314 completed successfully on the development branch:
+- 421 canonical migrations replayed, plus fourteen CI-only bootstrap objects, for 435 recorded migration entries in the disposable database.
+- Support ticket lifecycle regression passed: requester create/list, initial public message, requester internal-note denial, staff claim/transfer, internal-note privacy, resolved-case reply denial, assignment audit history, and owner-only audit access.
+- The migration replay and support regression ran only against the disposable local PostgreSQL stack. No production migration or write occurred.
+
+Previously recorded isolated suite results remain separate evidence, not production enablement:
+- Food order atomic-v2 proposal regression passed on disposable PostgreSQL; production checkout remains fail-closed.
+- Sports booking proposal regression passed on disposable PostgreSQL; production booking tables/RPCs remain absent.
+- Delivery dispatch static contract passed; a complete database-backed restaurant-order-to-courier-to-delivered journey remains open.
+- Browser QR journey passed with mocked QR and tenant fixtures; physical-device camera scan and print acceptance remain open.
+
+Outstanding release gates remain: database-backed delivery integration; real encrypted external backup plus fresh isolated restore (six GitHub Actions secrets and private object storage required); complete exposed-RPC authorization review; actual Android install/login/camera/background notification tests; current Pages/DNS/TLS verification; deployment-secret verification; and an approved release manifest/rollback rehearsal. Production checkout, booking activation, migration deployment, Pages publication, Edge Function deployment, and main merge remain disabled pending separate approval.
