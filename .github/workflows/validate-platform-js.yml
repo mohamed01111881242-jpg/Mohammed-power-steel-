@@ -66,6 +66,21 @@ jobs:
                   f"{inline_count} inline scripts, and {len(js_files)} standalone JS/MJS files."
               )
           PY
+      - name: Run repository static UI and integration contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          tests=(supabase/tests/*-static.test.mjs)
+          if (( ${#tests[@]} == 0 )); then
+            echo "No static UI/integration contract tests were found."
+            exit 1
+          fi
+          for test_file in "${tests[@]}"; do
+            echo "::group::${test_file}"
+            node "${test_file}"
+            echo "::endgroup::"
+          done
       - name: Verify required platform entrypoints exist
         shell: bash
         run: |
