@@ -195,3 +195,13 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - `anon` still has EXECUTE on `admin_send_platform_notification`, `admin_search_notification_recipients`, and `admin_list_notification_batches`.
 - The proposal files for menu direct-access license enforcement and admin notification RPC revocation remain proposal-only. These are release blockers until tested against a disposable database and explicitly approved for deployment.
 - This revalidation was read-only; no production grants, policies, functions, data, or licenses were changed.
+
+
+## Replay follow-up — fourteenth disposable prerequisite and run 22 failure (25 December 2026)
+
+- Run 22 (`51821547945`) successfully started the disposable PostgreSQL stack and replayed the canonical chain through `20261213125007_harden_temp_courier_and_bus_wallet_rpc_search_path.sql`, then failed because `public.get_temp_courier_live_location(uuid)` was absent.
+- Read-only production catalog inspection recovered the exact deployed function: it requires authentication, permits only the selected courier/requester/owner-admin-manager during an active checked-in shift, and returns only location samples updated within three minutes. The function body was recovered from production, not invented.
+- Added the fourteenth CI-only prerequisite at `202612131250061_ci_bootstrap_get_temp_courier_live_location.sql`, ordered immediately before the canonical migration that hardens its search path.
+- Updated the disposable verification to exclude fourteen fixture versions and require `415|429`.
+- Workflow correction commit: `c28d349cfbcaf42f762cfe9c0d9ff05c08fc073f`. The next replay result is pending; the chain is not verified until the final count passes.
+- Run 22 did not reach migration verification. No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
