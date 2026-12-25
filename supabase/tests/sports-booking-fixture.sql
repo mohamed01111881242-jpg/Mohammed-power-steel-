@@ -54,7 +54,9 @@ grant execute on function private.has_org_role(uuid,text[]) to anon,authenticate
 
 insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
- ('10000000-0000-4000-8000-000000000002')
+ ('10000000-0000-4000-8000-000000000002'),
+ ('10000000-0000-4000-8000-000000000003'),
+ ('10000000-0000-4000-8000-000000000004')
 on conflict do nothing;
 
 insert into public.organizations(id,account_type,specialties,is_listed,is_verified)
