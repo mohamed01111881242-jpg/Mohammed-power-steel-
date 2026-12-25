@@ -31,7 +31,10 @@ jobs:
           version: 2.122.1
 
       - name: Create ephemeral local Supabase configuration
-        run: supabase init --force --project-id maarefledger
+        run: |
+          supabase init --force
+          sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
+          grep '^project_id' supabase/config.toml
 
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
