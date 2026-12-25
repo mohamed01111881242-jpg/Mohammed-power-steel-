@@ -10,13 +10,13 @@
 - No public sale, no reseller grant, no new operating units, and no additional branches.
 
 ## Dedicated permission boundary
-The existing `tenant.manage_restaurants` capability is deliberately not used. It also protects broader restaurant operating-unit and branch administration. The pilot uses a separate `tenant.restaurant_checkout_pilot` capability, checked by the atomic checkout entitlement helper. The owner policy RPC proposal adds this key to the approved permission allowlist. The owner console exposes it as a separate checkbox.
+The existing `tenant.manage_restaurants` capability is deliberately not used. It also protects broader restaurant operating-unit and branch administration. The pilot now uses two separate tenant-scoped capabilities: `tenant.digital_menu_pilot` for catalog CRUD and `tenant.restaurant_checkout_pilot` for atomic checkout. The owner policy RPC proposal adds both keys to the approved permission allowlist. The owner console exposes them as separate checkboxes and requires both before issuing the pilot license.
 
 ## Owner-console sequence
 1. Set the `digital_menu` product lifecycle to `pilot`.
 2. Create an active EGP 0 plan for `digital_menu`, code `pilot_30d`, billing period `custom`.
 3. Set the plan entitlement `restaurants.max` to the JSON number `1`.
-4. For the الشرقاوي tenant only, enable `tenant.restaurant_checkout_pilot`. Do not enable `tenant.manage_restaurants`, `tenant.manage_catalog`, or `tenant.manage_orders` as part of this pilot.
+4. For the الشرقاوي tenant only, enable both `tenant.digital_menu_pilot` and `tenant.restaurant_checkout_pilot`. Do not enable `tenant.manage_restaurants`, `tenant.manage_catalog`, or `tenant.manage_orders` as part of this pilot.
 5. Issue a `trialing` license for 30 days at EGP 0 using the dedicated pilot license form.
 
 ## Important execution boundary
@@ -46,7 +46,7 @@ The atomic checkout UI remains fail-closed. The commercial entitlement tests run
 
 ## Owner-console readiness gate hardening (2026-12-25)
 
-The owner console now shows a read-only preflight panel before issuing the 30-day pilot license. It checks the target tenant is active, the digital-menu product lifecycle is `pilot`, the selected plan is active `pilot_30d` at EGP 0, the tenant-scoped `tenant.restaurant_checkout_pilot` policy is allowed, and the plan entitlement `restaurants.max` is exactly 1. Any missing or unreadable prerequisite keeps issuance disabled.
+The owner console now shows a read-only preflight panel before issuing the 30-day pilot license. It checks the target tenant is active, the digital-menu product lifecycle is `pilot`, the selected plan is active `pilot_30d` at EGP 0, both tenant-scoped `tenant.digital_menu_pilot` and `tenant.restaurant_checkout_pilot` policies are allowed, and the plan entitlement `restaurants.max` is exactly 1. Any missing or unreadable prerequisite keeps issuance disabled.
 
 The readiness check is fail-closed across asynchronous races: changing product/plan invalidates older in-flight checks, and the submit handler consumes the boolean preflight result. The button is re-gated after submission; it is never blindly re-enabled in a `finally` block. A local isolated V8 behavior check verified: valid entitlement enables, an entitlement other than 1 remains disabled, and a stale result cannot enable the button after the selected plan changes.
 
@@ -94,3 +94,16 @@ Fresh production preflight for the approved pilot tenant (read-only):
 - pilot capability entitlement rows: 0.
 
 Therefore the existing branch row does not make the product commercially entitled. The owner console preflight must remain disabled until product lifecycle, active zero-price pilot plan, dedicated scoped capability, and the 30-day trial license are created through the authenticated owner flow. No production rows were changed.
+
+
+## Tenant menu CRUD authorization proposal — 25 December 2026
+
+The original live migration's \`Restaurant managers manage menu\` RLS policy checked only organization membership. That allowed a tenant-linked restaurant owner/admin/manager to edit \`restaurant_menu_items\` even without a valid commercial menu license.
+
+The proposal now replaces that policy with a server-side \`private.restaurant_tenant_menu_is_entitled(uuid)\` check:
+- standalone marketplace restaurants retain the existing organization-role behavior;
+- tenant-linked brand restaurants and branches require active tenant status, active/trialing/grace license within its validity window, \`digital_menu\` or \`maaref_core\` product lifecycle \`pilot|available\`, positive \`restaurants.max\`, matching reseller contract/grant when applicable, and the dedicated \`tenant.digital_menu_pilot\` permission;
+- restaurant membership roles remain owner/admin/manager only;
+- checkout remains separately gated by \`tenant.restaurant_checkout_pilot\`.
+
+The disposable PostgreSQL fixture now exercises direct tenant, reseller grace, branch, standalone marketplace, expired license, development-only product, missing catalog permission, staff, non-member, and anonymous ACL paths. This is proposal-only until the latest CI run passes. No production policy was changed.
