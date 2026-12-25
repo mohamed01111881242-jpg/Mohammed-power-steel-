@@ -34,10 +34,13 @@
 - Recommended correction: reject void invoices at both report creation and owner review; preserve the existing row locks and amount caps. Add regression tests for both paths.
 - Severity: High for workflow integrity; no evidence in this review that this path has been exploited.
 
-### F-02 — Owner UI success messaging depends on RPC completion only
-- Finance forms display success after their RPC returns without a follow-up read of the specific affected record. The subsequent dashboard reload is helpful, but the UI does not verify that the returned state matches the intended invoice/payment/report transition.
-- Recommended correction: after each mutation, refresh the finance dashboard and confirm the target record's resulting status/ledger event before showing definitive success; otherwise show “saved, refresh verification pending”.
-- Severity: Medium; primarily user feedback/operational assurance.
+### F-02 — Owner UI success messaging depended on RPC completion only — PATCHED IN ISOLATED BRANCH
+- Finance invoice issuance now refreshes and verifies the returned invoice ID appears in the refreshed invoice list.
+- Central payment confirmation compares the invoice's central-payment ledger total before and after the RPC.
+- Collection-report and remittance-review actions refresh and verify the expected final status.
+- If refresh fails or the expected state is absent, the UI explicitly warns not to retry blindly and directs the operator to inspect the financial ledger.
+- Reseller commission terms still cannot be independently verified from the current finance dashboard payload; the UI says so rather than claiming an independently verified result.
+- This is a UI assurance improvement, not a substitute for server-side transactional correctness or a browser/role acceptance test.
 
 ### F-03 — Reseller remittance and tenant collection are distinct financial events
 - The UI lists customer collection reports and reseller remittances separately. Keep this separation; do not infer that a verified customer collection means Maaref has received the reseller remittance.
