@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const coverageRouting = readFileSync(
+  'supabase/migrations/20261212165342_route_restaurant_delivery_by_company_coverage.sql',
+  'utf8'
+);
+const partnerFirstDispatch = readFileSync(
+  'supabase/migrations/20261214145948_restaurant_delivery_partner_first_dispatch_v2.sql',
+  'utf8'
+);
+const partnerRejectFallback = readFileSync(
+  'supabase/migrations/20261214150001_restaurant_partner_reject_fallback_dispatch_v1.sql',
+  'utf8'
+);
+const coverageStatus = readFileSync(
+  'supabase/migrations/20261214150232_restaurant_partner_coverage_state_precision_v1.sql',
+  'utf8'
+);
+const deliveryHandoff = readFileSync(
+  'supabase/migrations/20261213155922_keep_customer_dropoff_details_private_for_restaurants.sql',
+  'utf8'
+);
+
+// Company routing must match the pickup city, and intercity trips must also
+// match the destination city before a partner dispatch row is created.
+assert.match(coverageRouting, /after insert on public\.delivery_route_details/i);
+assert.match(coverageRouting, /pickup_area\.is_active[\s\S]*?lower\(trim\(pickup_area\.city\)\) = lower\(trim\(v_request\.city\)\)/i);
+assert.match(coverageRouting, /new\.trip_type <> 'intercity'[\s\S]*?dropoff_area\.is_active[\s\S]*?lower\(trim\(dropoff_area\.city\)\) = lower\(trim\(new\.dropoff_city\)\)/i);
+assert.match(coverageRouting, /on conflict \(delivery_request_id, delivery_organization_id\) do nothing/i);
+
+// Dispatch is gated on the parent food order being ready, and a still-eligible
+// partner must get its response window before any free courier is offered.
+assert.match(partnerFirstDispatch, /op\.status is distinct from 'ready'/i);
+assert.match(partnerFirstDispatch, /parent\.targeted_provider_organization_id=v_req\.organization_id/i);
+assert.match(partnerFirstDispatch, /return jsonb_build_object\('state','waiting_company_partner'\)/i);
+assert.match(partnerFirstDispatch, /v_trip_type<>'intercity'[\s\S]*?dest_area\.city[\s\S]*?v_dropoff_city/i);
+assert.match(partnerFirstDispatch, /pr\.location_permission='granted'/i);
+assert.match(partnerFirstDispatch, /pr\.last_seen_at>now\(\)-interval '3 minutes'/i);
+assert.match(partnerFirstDispatch, /public\.is_platform_courier_scheduled_now\(p\.user_id\)/i);
+assert.match(partnerFirstDispatch, /<2\s*$/m);
+assert.match(partnerFirstDispatch, /response_seconds',45/i);
+assert.match(partnerFirstDispatch, /not exists\(select 1 from public\.platform_delivery_dispatch_attempts x where x\.delivery_request_id=v_req\.id and x\.courier_user_id=p\.user_id\)/i);
+
+// Partner rejection must re-enter the ordered dispatch function. Acceptance
+// requires an unexpired company quote and cancels competing pending partners.
+assert.match(partnerRejectFallback, /if not p_accept then[\s\S]*?status='rejected'[\s\S]*?private\.dispatch_ready_restaurant_food_order\(p_delivery_request_id\)/i);
+assert.match(partnerRejectFallback, /quote_expires_at>now\(\)/i);
+assert.match(partnerRejectFallback, /status='accepted'[\s\S]*?where id=v_dispatch\.id/i);
+assert.match(partnerRejectFallback, /status='cancelled'[\s\S]*?status='pending'/i);
+
+// Restaurant-facing status must identify partner coverage gaps without
+// exposing customer handoff data through the restaurant's normal status view.
+assert.match(coverageStatus, /private\.has_org_role\(v_org,array\['owner','admin','manager'\]\)/i);
+assert.match(coverageStatus, /'no_coverage'/i);
+assert.match(coverageStatus, /'company_partners',v_partners/i);
+assert.doesNotMatch(coverageStatus, /dropoff_address|contact_phone|contact_name/i);
+
+// Delivery handoff creation remains scoped to restaurant management and an
+// accepted order for that exact restaurant; the customer's destination is
+// copied only into the dedicated handoff record.
+assert.match(deliveryHandoff, /private\.has_org_role\(p_restaurant_organization_id,array\['owner','admin','manager'\]\)/i);
+assert.match(deliveryHandoff, /o\.provider_organization_id=p_restaurant_organization_id and o\.status='accepted'/i);
+assert.match(deliveryHandoff, /insert into public\.delivery_handoff_details/i);
+assert.match(deliveryHandoff, /insert into public\.delivery_route_details/i);
+
+console.log('restaurant delivery routing, partner-first fallback, and handoff privacy static contracts passed');
