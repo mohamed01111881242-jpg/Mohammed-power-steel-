@@ -172,7 +172,7 @@ assert.match(bookingPublicPrivacyProposal, /grant select \(id,organization_id,ac
 assert.match(bookingPublicPrivacyProposal, /grant select \(id,provider_id,resource_name,resource_kind,capacity,slot_increment_minutes,is_active,created_at,updated_at\)[\s\S]*?to anon/i, 'Resource public reads must exclude internal metadata and buffer configuration');
 assert.match(bookingPublicPrivacyProposal, /grant select \(id,resource_id,weekday,opens_at,closes_at,is_closed\)[\s\S]*?to anon/i, 'Public weekly hours must expose only schedule fields');
 assert.match(bookingPublicPrivacyProposal, /grant select \(id,resource_id,exception_date,opens_at,closes_at,is_closed\)[\s\S]*?to anon/i, 'Public exceptions must exclude internal notes');
-assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_reservations,public\.booking_reservation_events from anon/i, 'Anonymous users must never read reservations or event history');
+assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_reservations,public\.booking_reservation_events from public,anon/i, 'Anonymous users must never read reservations or event history');
 
 assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_providers from public,anon/i, 'Provider full-column reads must be revoked from PUBLIC as well as anon');
 assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_resources from public,anon/i, 'Resource full-column reads must be revoked from PUBLIC as well as anon');
