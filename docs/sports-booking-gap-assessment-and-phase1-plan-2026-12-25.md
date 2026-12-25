@@ -206,6 +206,7 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Worker failures are converted to short error codes and passed to the lease-checked retry RPC. Notification inserts are idempotent so a retry after a partial completion cannot create duplicate in-app records.
 - The new Edge Function is repository code only: it has not been deployed, and no production schema/function/configuration was changed. It depends on the booking SQL proposals being safely installed and runtime-tested first.
 
+- The scheduled worker now calls the bounded expired-hold sweeper before claiming notifications, ensuring expiry events are enqueued and not left waiting for a future customer booking attempt.
 - Hardened the dispatcher's `auth-check`: it now performs a read-only probe of the booking outbox table and reports `database_ready=false` until the migration exists. This prevents a successful JWT-only check from being mistaken for a fully installed worker.
 - The worker now reports when it cannot persist a retry/dead-letter result, rather than silently labelling that row retryable.
 
