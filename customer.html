@@ -1481,6 +1481,17 @@ async function handleCustomerRequestSubmit(e){
  e.preventDefault();const status=$('#requestStatus'),form=e.currentTarget;
  if(customerRequestSubmitting)return;
  if(!db){status.textContent='الاتصال السحابي غير متاح. تحقق من الإنترنت وحاول مرة أخرى.';return;}
+ // Food orders must use the atomic checkout page; never enter the legacy three-write path.
+ if($('#requestKind').value==='food_order'){
+  if(!restaurantCartRestaurantId||!Array.isArray(restaurantCart)||!restaurantCart.length){
+   status.textContent='اختار مطعمًا وأضف صنفًا واحدًا على الأقل، ثم أكمل الطلب من سلة المطعم.';
+   return;
+  }
+  persistRestaurantCart();
+  status.textContent='نحوّلك إلى صفحة إتمام الطلب الآمنة. مسار النشر القديم متوقف لمنع حفظ طلب غير مكتمل.';
+  location.href='./restaurant-checkout.html';
+  return;
+ }
  // Keep conditional delivery requirements synchronized before browser validation.
  refreshDeliveryFields();
  if(!form.reportValidity()){
