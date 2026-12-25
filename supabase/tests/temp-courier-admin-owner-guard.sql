@@ -24,7 +24,7 @@ BEGIN
     IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_oid) THEN
       RAISE EXCEPTION 'Expected SECURITY DEFINER: %', v_signature;
     END IF;
-    IF NOT coalesce(v_config @> ARRAY['search_path='], false) THEN
+    IF NOT coalesce(v_config @> ARRAY['search_path='] OR v_config @> ARRAY['search_path=""'], false) THEN
       RAISE EXCEPTION 'Expected empty fixed search_path: % config=%', v_signature, v_config;
     END IF;
     IF position('private.is_platform_admin()' in v_definition) = 0 THEN
