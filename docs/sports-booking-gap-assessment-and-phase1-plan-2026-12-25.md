@@ -221,3 +221,16 @@ The sports booking product remains deferred until all acceptance tests pass in a
 
 
 - Read-only production inventory confirms the existing Maaref notification dispatcher is deployed (version 11) and its own every-minute cron remains active. The new booking dispatcher is not deployed and the separate `maaref-booking-notification-dispatch-every-minute` cron job does not exist. The two Vault secret names required by the schedule proposal are present, but no job was scheduled and no secret values were read.
+
+
+## Validation update — 25 December 2026
+
+The earlier validation-status notes above describe the state when the proposal was first drafted. They are superseded by the following isolated PostgreSQL 17 result:
+
+- GitHub Actions run [51782621447](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51782621447) completed successfully.
+- The disposable PostgreSQL 17 job compiled the core engine, owner-management RPCs, availability/owner-lock hardening, owner read scope, public-column privacy grants, and notification outbox/lease/retry RPCs.
+- Regression coverage exercised owner provider/resource setup, seven-day hours, server-side price setup, resource activation, reservation creation, idempotent replay, changed-payload rejection, and public availability.
+- A two-session race using two distinct customer identities attempted the same field and interval. The test observed exactly one successful reservation and one expected conflict.
+- ACL checks passed: anonymous users cannot create reservations or administer providers, cannot read private reservations, and authenticated users cannot insert reservations directly.
+- This run did not yet exercise the complete reservation lifecycle (owner confirmation, customer cancellation, outbox claim/finish, stale lease rejection); a follow-up regression extension is now queued in run 51782921121.
+- This remains a disposable fixture, not a production clone. No production migration, production write, worker deployment, public listing, real-device test, or launch authorization has occurred.
