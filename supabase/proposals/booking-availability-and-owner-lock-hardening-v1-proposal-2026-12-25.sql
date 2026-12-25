@@ -82,26 +82,26 @@ begin
   into v_slots
   from (
     select
-      (p_local_date + g.slot_time) at time zone v_provider.timezone as slot_start,
-      (p_local_date + g.slot_time + interval '30 minutes') at time zone v_provider.timezone as slot_end,
+      g.slot_local at time zone v_provider.timezone as slot_start,
+      (g.slot_local + interval '30 minutes') at time zone v_provider.timezone as slot_end,
       pr.hourly_rate
     from generate_series(
-      v_open,
-      v_close - interval '30 minutes',
+      p_local_date + v_open,
+      p_local_date + v_close - interval '30 minutes',
       interval '30 minutes'
-    ) as g(slot_time)
+    ) as g(slot_local)
     join lateral (
       select r.hourly_rate
       from public.booking_price_rules r
       where r.resource_id=p_resource_id and r.is_active
         and (r.weekday is null or r.weekday=extract(dow from p_local_date)::smallint)
-        and r.starts_at<=g.slot_time
-        and r.ends_at>=g.slot_time + interval '30 minutes'
+        and r.starts_at<=g.slot_local::time
+        and r.ends_at>=g.slot_local::time + interval '30 minutes'
         and 30 between r.min_duration_minutes and r.max_duration_minutes
       order by (r.weekday is not null) desc,r.priority desc,r.created_at
       limit 1
     ) pr on true
-    where (p_local_date + g.slot_time) at time zone v_provider.timezone > now()
+    where g.slot_local at time zone v_provider.timezone > now()
       and not exists (
         select 1
         from public.booking_reservations b
@@ -109,9 +109,9 @@ begin
           and b.status in ('pending','confirmed')
           and (b.status='confirmed' or b.hold_expires_at>now())
           and b.blocked_during && tstzrange(
-            ((p_local_date + g.slot_time) at time zone v_provider.timezone)
+            (g.slot_local at time zone v_provider.timezone)
               - make_interval(mins=>v_resource.buffer_minutes),
-            ((p_local_date + g.slot_time + interval '30 minutes') at time zone v_provider.timezone)
+            ((g.slot_local + interval '30 minutes') at time zone v_provider.timezone)
               + make_interval(mins=>v_resource.buffer_minutes),
             '[)'
           )
@@ -165,7 +165,7 @@ begin
   end if;
 
   -- Lock and re-check scope/status after lock acquisition.
-  select b.*,p.organization_id into v_booking,v_locked_org_id
+  select b,p.organization_id into v_booking,v_locked_org_id
   from public.booking_reservations b
   join public.booking_resources r on r.id=b.resource_id
   join public.booking_providers p on p.id=r.provider_id
