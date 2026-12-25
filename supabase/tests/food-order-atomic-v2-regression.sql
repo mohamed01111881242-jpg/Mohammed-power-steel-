@@ -406,10 +406,10 @@ do $menu_manager_scope$
 declare v_rows integer; v_status jsonb; v_denied boolean:=false;
 begin
   update public.restaurant_menu_items set price_egp=44
-  where id='40000000-0000-4000-8000-000000000001';
+  where id='40000000-0000-4000-8000-000000000006';
   get diagnostics v_rows=row_count;
   if v_rows<>1 then raise exception 'scoped restaurant manager could not edit licensed catalog'; end if;
-  v_status:=public.restaurant_menu_management_status('20000000-0000-4000-8000-000000000001');
+  v_status:=public.restaurant_menu_management_status('20000000-0000-4000-8000-000000000006');
   if (v_status->>'can_manage_menu')::boolean is distinct from true then
     raise exception 'scoped manager preflight did not confirm licensed catalog access';
   end if;
