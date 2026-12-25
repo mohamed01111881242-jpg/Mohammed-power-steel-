@@ -185,7 +185,24 @@ Deno.serve(async (req) => {
   if (!serviceRoleClaims(bearer)) return json({ error: "Forbidden" }, 403);
 
   if (input.action === "auth-check") {
-    return json({ success: true, authenticated: true, worker: "booking-notification-dispatcher" });
+    const { error } = await admin
+      .from("booking_notification_outbox")
+      .select("id", { head: true, count: "exact" })
+      .limit(1);
+    if (error) {
+      return json({
+        success: false,
+        authenticated: true,
+        database_ready: false,
+        error: "Booking notification schema is not installed or unavailable",
+      }, 503);
+    }
+    return json({
+      success: true,
+      authenticated: true,
+      database_ready: true,
+      worker: "booking-notification-dispatcher",
+    });
   }
   if (input.action !== "dispatch") return json({ error: "Unsupported action" }, 400);
 
@@ -206,13 +223,17 @@ Deno.serve(async (req) => {
       delivered++;
     } catch (error) {
       const code = safeCode(error);
-      await admin.rpc("booking_finish_notification_outbox", {
+      const { error: retryError } = await admin.rpc("booking_finish_notification_outbox", {
         p_outbox_id: row.id,
         p_lease_token: row.lease_token,
         p_delivered: false,
         p_error_code: code,
       });
-      results.push({ id: row.id, status: "retry_or_dead", error_code: code });
+      results.push({
+        id: row.id,
+        status: retryError ? "lease_or_retry_update_failed" : "retry_or_dead",
+        error_code: code,
+      });
       failed++;
     }
   }
