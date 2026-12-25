@@ -135,7 +135,7 @@ assert.match(bookingManagementProposal, /revoke all on function public\.booking_
 
 
 const bookingHardeningProposal = readFileSync('supabase/proposals/booking-availability-and-owner-lock-hardening-v1-proposal-2026-12-25.sql', 'utf8');
-assert.match(bookingHardeningProposal, /create or replace function public\.booking_list_available_slots\(p_resource_id uuid,\s*p_local_date date\)/i, 'Customer booking must have a server availability RPC');
+assert.match(bookingHardeningProposal, /create or replace function public\.booking_list_available_slots\\s*\\(p_resource_id uuid,\\s*p_local_date date\\)/i, 'Customer booking must have a server availability RPC');
 assert.match(bookingHardeningProposal, /r\.slot_increment_minutes=30/i, 'Availability must fail closed for slot increments not supported by create RPC');
 assert.match(bookingHardeningProposal, /b\.status='confirmed' or b\.hold_expires_at>now\(\)/i, 'Expired pending holds must not block customer availability');
 assert.match(bookingHardeningProposal, /blocked_during && tstzrange/i, 'Availability must account for resource buffer intervals');
