@@ -59,6 +59,10 @@ assert.match(checkout, /لم يتم تنفيذ أي عملية حفظ/, 'Checkou
 assert.match(html, /id="pilotLicenseForm"/, 'Dedicated pilot license form must exist');
 assert.match(html, /id="pilotReadiness"/, 'Pilot readiness panel must exist');
 assert.match(js, /async function refreshPilotReadiness\(\)/, 'Pilot readiness preflight must be implemented');
+assert.match(js, /let pilotReadinessSequence=0/, 'Pilot readiness checks must reject stale asynchronous results');
+assert.match(js, /const pilotReady=await refreshPilotReadiness\(\)/, 'Pilot license submit must consume the readiness result');
+assert.match(js, /finally\{await refreshPilotReadiness\(\);\}/, 'Pilot license button must be re-gated after submission');
+assert.doesNotMatch(js, /finally\{b\.disabled=false;\}/, 'Pilot submission must never blindly re-enable the license button');
 assert.match(js, /product&&product\.lifecycle_status==='pilot'/, 'Pilot issuance must require pilot product lifecycle');
 assert.match(js, /entitlement_key==='restaurants\.max'/, 'Pilot issuance must check restaurant capacity entitlement');
 assert.match(js, /Number\(row\?\.entitlement_value\)===1/, 'Pilot issuance must require exactly one restaurant entitlement');
