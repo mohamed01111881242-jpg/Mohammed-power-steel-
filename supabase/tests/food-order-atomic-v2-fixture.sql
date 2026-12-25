@@ -238,7 +238,7 @@ insert into public.organizations(id,name,account_type,is_listed) values
 insert into public.memberships(organization_id,user_id,member_role) values
 ('10000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','owner');
 insert into public.memberships(organization_id,user_id,member_role) values
-('20000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000005','manager'),
+('20000000-0000-4000-8000-000000000006','90000000-0000-4000-8000-000000000005','manager'),
 ('20000000-0000-4000-8000-000000000003','90000000-0000-4000-8000-000000000006','admin');
 insert into commercial.products(id,code,lifecycle_status) values
 ('a0000000-0000-4000-8000-000000000001','digital_menu','pilot'),
