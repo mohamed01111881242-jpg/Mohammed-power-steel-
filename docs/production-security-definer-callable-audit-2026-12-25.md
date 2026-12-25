@@ -39,3 +39,10 @@ The first 25 alphabetically sampled authenticated-callable functions consistentl
 - Full function-by-function review of all 303 authorization paths remains open.
 - Leaked-password protection remains disabled; enable only through a supported Auth settings workflow after reviewing compatibility.
 - Anonymous execution remains intentionally needed for the public tenant storefront. The three admin notification RPC anonymous ACL revocations remain proposal-only.
+
+## Follow-up on functions without a direct auth/role token
+A targeted catalog scan found only two authenticated-callable SECURITY DEFINER function bodies that did not directly contain the common authorization tokens:
+- `commercial_public_tenant_storefront(text,text)`: intentionally public storefront RPC. It validates exactly one slug/verified host, active tenant, public-enabled branding, and public menu visibility constraints. Its anonymous execution is intentional and remains excluded from the admin notification ACL proposal.
+- `list_maaref_chat_messages(uuid,timestamptz)`: calls `private.can_access_maaref_conversation(uuid)`. That helper is SECURITY DEFINER with empty search_path and checks that auth.uid() is a conversation participant, or is platform admin for the two platform-managed conversation types.
+
+This targeted scan found no additional authenticated-callable SECURITY DEFINER function lacking an identifiable authorization gate. This is still static catalog analysis, not adversarial runtime testing of every function.
