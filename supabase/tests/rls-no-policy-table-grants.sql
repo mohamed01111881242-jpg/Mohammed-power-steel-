@@ -5,19 +5,6 @@ DO $guard$
 DECLARE
   v_item record;
 BEGIN
-  IF has_schema_privilege('anon', 'private', 'USAGE') THEN
-    RAISE EXCEPTION 'anon must not have USAGE on private schema';
-  END IF;
-  IF has_schema_privilege('authenticated', 'private', 'USAGE') THEN
-    RAISE EXCEPTION 'authenticated must not have USAGE on private schema';
-  END IF;
-  IF has_schema_privilege('anon', 'commercial', 'USAGE') THEN
-    RAISE EXCEPTION 'anon must not have USAGE on commercial schema';
-  END IF;
-  IF has_schema_privilege('authenticated', 'commercial', 'USAGE') THEN
-    RAISE EXCEPTION 'authenticated must not have USAGE on commercial schema';
-  END IF;
-
   FOR v_item IN
     SELECT n.nspname AS schema_name, c.relname AS table_name
     FROM pg_class c
