@@ -13,6 +13,7 @@ function renderPilotLicenseControls(){
  $('pilotLicenseProduct').innerHTML=products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+esc(p.lifecycle_status)+'</option>').join('')||'<option value="">منتج المنيو غير موجود</option>';
  renderPilotLicensePlans();
 }
+let pilotReadinessSequence=0;
 function renderPilotLicensePlans(){
   const product=(data.products||[]).find(p=>p.id===$('pilotLicenseProduct').value);
   const plans=(product?.plans||[]).filter(p=>p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
@@ -20,15 +21,23 @@ function renderPilotLicensePlans(){
   refreshPilotReadiness();
 }
 async function refreshPilotReadiness(){
-  const button=$('pilotLicenseButton'),status=$('pilotReadiness');button.disabled=true;
-  const tenantId='37750f99-02d4-436e-bb12-c26956b6601b';
+  const sequence=++pilotReadinessSequence,button=$('pilotLicenseButton'),status=$('pilotReadiness');
+  button.disabled=true;status.classList.add('error');
+  const tenantId='37750f99-02d4-436e-bb12-c26956b6601b',selectedProductId=$('pilotLicenseProduct').value,selectedPlanId=$('pilotLicensePlan').value;
   const tenant=(accessTargets?.tenants||[]).find(t=>t.id===tenantId);
-  const product=(data.products||[]).find(p=>p.id===$('pilotLicenseProduct').value&&p.code==='digital_menu');
-  const plan=(product?.plans||[]).find(p=>p.id===$('pilotLicensePlan').value&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
+  const product=(data.products||[]).find(p=>p.id===selectedProductId&&p.code==='digital_menu');
+  const plan=(product?.plans||[]).find(p=>p.id===selectedPlanId&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
   const policy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.restaurant_checkout_pilot');
   const checks=[['الشركة نشطة',!!tenant&&tenant.status==='active'],['المنتج في حالة تجريبية',!!product&&product.lifecycle_status==='pilot'],['باقة مجانية فعالة لمدة التجربة',!!plan],['صلاحية التجربة مفعلة للشركة المستهدفة',policy?.is_allowed===true]];
-  if(!tenant||!product||!plan||policy?.is_allowed!==true){status.classList.add('error');status.textContent='فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · ');return;}
-  try{const {data:rows,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:plan.id});if(error)throw error;const row=(rows||[]).find(x=>x.entitlement_key==='restaurants.max');const ready=Number(row?.entitlement_value)===1;checks.push(['restaurants.max = 1',ready]);status.classList.toggle('error',!ready);status.textContent='فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · ');button.disabled=!ready;}catch(error){status.classList.add('error');status.textContent='تعذر التحقق من الاستحقاق؛ الترخيص متوقف: '+(error.message||String(error));}
+  const show=(message,ready=false)=>{if(sequence!==pilotReadinessSequence)return false;status.classList.toggle('error',!ready);status.textContent=message;button.disabled=!ready;return ready;};
+  if(!tenant||!product||!plan||policy?.is_allowed!==true)return show('فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · '));
+  try{
+    const {data:rows,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:plan.id});if(error)throw error;
+    if(sequence!==pilotReadinessSequence||selectedProductId!==$('pilotLicenseProduct').value||selectedPlanId!==$('pilotLicensePlan').value)return false;
+    const row=(rows||[]).find(x=>x.entitlement_key==='restaurants.max'),entitlementReady=Number(row?.entitlement_value)===1;
+    checks.push(['restaurants.max = 1',entitlementReady]);
+    return show('فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · '),entitlementReady);
+  }catch(error){return show('تعذر التحقق من الاستحقاق؛ الترخيص متوقف: '+(error.message||String(error)));}
 }
 
 function render(){const rs=data.resellers||[],ps=data.products||[];$('summary').innerHTML=[['عدد الموزعين',rs.length],['الموزعون النشطون',rs.filter(r=>r.status==='active').length],['المنتجات في الكتالوج',ps.length]].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join();
