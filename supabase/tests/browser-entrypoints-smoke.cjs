@@ -56,6 +56,60 @@ const viewports = [
         await page.close();
       }
     }
+
+    // Verify the checkout stays fail-closed even when a customer session exists.
+    const checkout = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await checkout.addInitScript(() => {
+      sessionStorage.setItem("maaref_restaurant_checkout_cart", JSON.stringify({
+        restaurantId: "10000000-0000-4000-8000-000000000010",
+        restaurantName: "Fixture Restaurant",
+        items: [{ itemId: "20000000-0000-4000-8000-000000000010", name: "Fixture Meal", quantity: 1, lineTotal: 75 }]
+      }));
+      window.__foodOrderRpcCalls = 0;
+    });
+    await checkout.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2*", route =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/javascript",
+        body: `window.supabase = { createClient: () => ({
+          auth: { getSession: async () => ({ data: { session: { user: { id: "30000000-0000-4000-8000-000000000010" } } }, error: null }) },
+          rpc: async () => { window.__foodOrderRpcCalls++; return { data: "unexpected", error: null }; }
+        }) };`
+      })
+    );
+    await checkout.route("https://unpkg.com/**", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
+    const checkoutErrors = [];
+    checkout.on("pageerror", error => checkoutErrors.push(error.message));
+    await checkout.goto("http://127.0.0.1:4173/restaurant-checkout.html", {
+      waitUntil: "domcontentloaded", timeout: 30000
+    });
+    await checkout.locator("#checkoutForm").waitFor({ state: "visible", timeout: 10000 });
+    const confirmButton = checkout.locator("#confirmOrder");
+    const isDisabled = await confirmButton.isDisabled();
+    const initialStatus = await checkout.locator("#orderStatus").innerText();
+    await checkout.locator("#checkoutForm").evaluate(form =>
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+    );
+    const rpcCalls = await checkout.evaluate(() => window.__foodOrderRpcCalls);
+    const cartPreserved = await checkout.evaluate(() =>
+      Boolean(sessionStorage.getItem("maaref_restaurant_checkout_cart"))
+    );
+    if (!isDisabled) failures.push("restaurant checkout: confirmation button was enabled while atomic release flag is off");
+    if (!/متوقف مؤقتًا/.test(initialStatus)) failures.push("restaurant checkout: fail-closed notice was not shown to signed-in customer");
+    if (rpcCalls !== 0) failures.push(`restaurant checkout: expected zero order RPC calls while gated, got ${rpcCalls}`);
+    if (!cartPreserved) failures.push("restaurant checkout: cart was removed despite gated submission");
+    if (checkoutErrors.length) failures.push("restaurant checkout page errors: " + checkoutErrors.join(" | "));
+    results.push({
+      path: "restaurant-checkout.html",
+      scenario: "signed-in customer / atomic release disabled",
+      confirmDisabled: isDisabled,
+      rpcCalls,
+      cartPreserved,
+      pageErrors: checkoutErrors
+    });
+    await checkout.close();
   } finally {
     await browser.close();
   }
