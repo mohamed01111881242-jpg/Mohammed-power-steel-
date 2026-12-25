@@ -5,6 +5,16 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const proposal = readFileSync('supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql', 'utf8');
+const pilotPolicyProposal = readFileSync('supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql', 'utf8');
+assert.match(pilotPolicyProposal, /tenant\.restaurant_checkout_pilot/);
+assert.match(pilotPolicyProposal, /private\.is_platform_admin\(\)/);
+assert.match(pilotPolicyProposal, /commercial\.audit_log/);
+const ownerHtml = readFileSync('commercial-admin.html', 'utf8');
+const ownerJs = readFileSync('commercial-owner.js', 'utf8');
+assert.match(ownerHtml, /pilotLicenseForm/);
+assert.match(ownerHtml, /commercial-owner\.js\?v=7/);
+assert.match(ownerJs, /tenant\.restaurant_checkout_pilot/);
+assert.match(ownerJs, /commercial_owner_issue_license/);
 assert.match(proposal, /private\.restaurant_tenant_checkout_is_entitled/);
 assert.match(proposal, /tenant\.restaurant_checkout_pilot/);
 assert.doesNotMatch(proposal, /commercial_scope_access_allowed\(\s*'tenant',\s*bt\.id,\s*'tenant\.manage_restaurants'/);
