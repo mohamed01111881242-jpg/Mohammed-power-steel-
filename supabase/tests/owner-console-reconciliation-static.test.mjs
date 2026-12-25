@@ -263,7 +263,9 @@ assert.match(customerHtml, /id="sportsBookingCustomer"/, 'Customer marketplace m
 for (const rpc of ['booking_list_available_slots','booking_create_reservation','booking_customer_cancel']) {
   assert.ok(customerHtml.includes(rpc), 'Customer sports booking flow must call ' + rpc);
 }
-assert.match(customerHtml, /timeZone:'Africa\\/Cairo'/, 'Customer date selection must use the venue timezone');
-const customerBookingScript = customerHtml.match(/<script id="maaref-sports-customer-booking-v1">([\\s\\S]*?)<\\/script>/);
-assert.ok(customerBookingScript, 'Customer sports booking controller must be present');
-new Script(customerBookingScript[1], { filename: 'customer-sports-booking.js' });
+assert.ok(customerHtml.includes("timeZone:'Africa/Cairo'"), 'Customer date selection must use the venue timezone');
+const customerScriptStart = customerHtml.indexOf('<script id="maaref-sports-customer-booking-v1">');
+const customerScriptEnd = customerHtml.indexOf('</script>', customerScriptStart);
+assert.ok(customerScriptStart >= 0 && customerScriptEnd > customerScriptStart, 'Customer sports booking controller must be present');
+const customerBookingScript = customerHtml.slice(customerScriptStart + '<script id="maaref-sports-customer-booking-v1">'.length, customerScriptEnd);
+new Script(customerBookingScript, { filename: 'customer-sports-booking.js' });
