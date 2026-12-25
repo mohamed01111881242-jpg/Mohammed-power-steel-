@@ -110,6 +110,80 @@ const viewports = [
       pageErrors: checkoutErrors
     });
     await checkout.close();
+
+    // Exercise public menu rendering with hostile fixture strings and unsafe URLs.
+    const publicMenu = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const hostileText = '<img src=x onerror="window.__menuXss=1">';
+    const publicFixture = {
+      brand_name: hostileText,
+      primary_color: 'red;background:url(javascript:alert(1))',
+      accent_color: '#123',
+      logo_url: 'javascript:alert(2)',
+      restaurants: [{
+        name: '<svg onload="window.__menuXss=2">Fixture Venue</svg>',
+        city: 'Test City',
+        phone: hostileText,
+        menu: [{
+          name: '<script>window.__menuXss=3</script>',
+          description: hostileText,
+          category: '<b>Hot</b>',
+          price_egp: 45,
+          image_url: 'javascript:alert(4)',
+          price_options: [{ name: hostileText, price: 55 }],
+          addons: [{ name: '<iframe srcdoc=\"<script>window.__menuXss=5</script>\">', price: 7 }]
+        }]
+      }]
+    };
+    const publicFixtureJson = JSON.stringify(publicFixture);
+    const publicMenuErrors = [];
+    publicMenu.on("pageerror", error => publicMenuErrors.push(error.message));
+    await publicMenu.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2*", route =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/javascript",
+        body: `window.supabase = { createClient: () => ({
+          rpc: async () => ({ data: ${publicFixtureJson}, error: null })
+        }) };`
+      })
+    );
+    await publicMenu.route("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/**", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
+    await publicMenu.goto("http://127.0.0.1:4173/restaurant.html?menu=fixture", {
+      waitUntil: "domcontentloaded", timeout: 30000
+    });
+    await publicMenu.locator("#publicMenuRoot h1").waitFor({ state: "visible", timeout: 10000 });
+    const publicMenuResult = await publicMenu.evaluate(() => {
+      const root = document.querySelector("#publicMenuRoot");
+      return {
+        brand: root.querySelector("h1")?.textContent || "",
+        venue: root.querySelector("h2")?.textContent || "",
+        item: root.querySelector("h3")?.textContent || "",
+        activeElements: root.querySelectorAll("img,svg,script,iframe").length,
+        brandColor: root.style.getPropertyValue("--public-brand").trim(),
+        accentColor: root.style.getPropertyValue("--public-accent").trim(),
+        xss: window.__menuXss || 0,
+        html: root.innerHTML
+      };
+    });
+    if (publicMenuResult.brand !== hostileText) failures.push("public menu: hostile brand label was not rendered as inert text");
+    if (!publicMenuResult.venue.includes("Fixture Venue")) failures.push("public menu: hostile venue label was not rendered as inert text");
+    if (!publicMenuResult.item.includes("window.__menuXss=3")) failures.push("public menu: hostile item label was not rendered as inert text");
+    if (publicMenuResult.activeElements !== 0) failures.push("public menu: unsafe fixture data created executable/media elements");
+    if (publicMenuResult.brandColor !== "#176b4a" || publicMenuResult.accentColor !== "#d5a94e") failures.push("public menu: invalid brand colors were not replaced with safe defaults");
+    if (publicMenuResult.xss !== 0) failures.push("public menu: hostile fixture data executed script");
+    if (publicMenuResult.html.includes(hostileText)) failures.push("public menu: raw hostile HTML appeared in rendered markup");
+    if (publicMenuErrors.length) failures.push("public menu page errors: " + publicMenuErrors.join(" | "));
+    results.push({
+      path: "restaurant.html?menu=fixture",
+      scenario: "hostile public menu content / unsafe image URLs",
+      activeElements: publicMenuResult.activeElements,
+      brandColor: publicMenuResult.brandColor,
+      accentColor: publicMenuResult.accentColor,
+      xss: publicMenuResult.xss,
+      pageErrors: publicMenuErrors
+    });
+    await publicMenu.close();
   } finally {
     await browser.close();
   }
