@@ -8,44 +8,86 @@ begin;
 create or replace function private.commercial_restaurant_org_has_active_menu_license(
   p_organization_id uuid
 ) returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $function$
-  select exists (
+declare
+  v_tenant_bound boolean;
+begin
+  if p_organization_id is null then return false; end if;
+
+  select exists(
+    select 1 from commercial.tenant_organization_links x
+    where x.organization_id=p_organization_id and x.unit_type='restaurant'
+    union all
+    select 1 from commercial.tenant_branches b
+    where b.branch_organization_id=p_organization_id
+    union all
+    select 1 from commercial.business_tenants bt
+    where bt.mapped_organization_id=p_organization_id
+  ) into v_tenant_bound;
+
+  -- Preserve standalone marketplace restaurant management, but never let a tenant-bound
+  -- organization fall back to that path.
+  if not v_tenant_bound then return true; end if;
+
+  return exists(
     select 1
     from (
-      select x.tenant_id
-      from commercial.tenant_organization_links x
-      where x.organization_id = p_organization_id
-        and x.unit_type = 'restaurant'
-        and x.status = 'active'
-
+      select x.tenant_id from commercial.tenant_organization_links x
+      where x.organization_id=p_organization_id and x.unit_type='restaurant' and x.status='active'
       union
-
+      select bt.id from commercial.business_tenants bt
+      where bt.mapped_organization_id=p_organization_id and bt.status='active'
+      union
       select b.tenant_id
       from commercial.tenant_branches b
-      where b.branch_organization_id = p_organization_id
-        and b.branch_status = 'active'
-    ) tenant_scope
-    join commercial.tenant_licenses l on l.tenant_id = tenant_scope.tenant_id
-    join commercial.products p on p.id = l.product_id
-    join commercial.license_entitlements le on le.license_id = l.id
-    where p.code in ('maaref_core','digital_menu')
-      and p.lifecycle_status in ('pilot','available')
-      and l.status in ('trialing','active','grace')
-      and (l.starts_at is null or l.starts_at <= now())
-      and (l.ends_at is null or l.ends_at > now()
-        or (l.status = 'grace' and l.grace_ends_at > now()))
-      and (l.grace_ends_at is null or l.grace_ends_at > now())
-      and le.entitlement_key = 'restaurants.max'
-      and case
-        when jsonb_typeof(le.entitlement_value) = 'number'
-          then (le.entitlement_value #>> '{}')::integer
-        else 0
-      end > 0
+      join commercial.tenant_organization_links x
+        on x.tenant_id=b.tenant_id
+       and x.organization_id=b.brand_organization_id
+       and x.unit_type='restaurant'
+       and x.status='active'
+      where b.branch_organization_id=p_organization_id and b.branch_status='active'
+    ) mapping
+    join commercial.business_tenants bt on bt.id=mapping.tenant_id
+    join commercial.tenant_licenses l on l.tenant_id=bt.id
+    join commercial.products pr on pr.id=l.product_id
+    join commercial.license_entitlements le on le.license_id=l.id
+    where bt.status='active'
+      and pr.code in ('digital_menu','maaref_core')
+      and pr.lifecycle_status in ('pilot','available')
+      and l.status in ('active','trialing','grace')
+      and (l.starts_at is null or l.starts_at<=now())
+      and (
+        (l.status in ('active','trialing') and (l.ends_at is null or l.ends_at>now()))
+        or (l.status='grace' and l.grace_ends_at is not null and l.grace_ends_at>now())
+      )
+      and (l.grace_ends_at is null or l.grace_ends_at>now())
+      and le.entitlement_key='restaurants.max'
+      and jsonb_typeof(le.entitlement_value)='number'
+      and (le.entitlement_value #>> '{}')::numeric>0
+      and private.commercial_scope_access_allowed('tenant',bt.id,'tenant.digital_menu_pilot')
+      and (
+        (bt.source_type='direct' and bt.reseller_id is null and l.reseller_id is null)
+        or
+        (bt.source_type='reseller' and bt.reseller_id is not null and l.reseller_id=bt.reseller_id
+          and exists(
+            select 1 from commercial.resellers rs
+            where rs.id=bt.reseller_id and rs.status='active'
+              and (rs.contract_starts_at is null or rs.contract_starts_at<=now())
+              and (rs.contract_ends_at is null or rs.contract_ends_at>=now())
+          )
+          and exists(
+            select 1 from commercial.reseller_product_grants rpg
+            where rpg.reseller_id=bt.reseller_id and rpg.product_id=pr.id
+              and rpg.revoked_at is null and rpg.valid_from<=now()
+              and (rpg.valid_until is null or rpg.valid_until>=now())
+          ))
+      )
   );
+end;
 $function$;
 
 revoke all on function private.commercial_restaurant_org_has_active_menu_license(uuid)

@@ -381,7 +381,8 @@ insert into public.restaurant_menu_items(
 ('40000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','No Checkout Permission Item',25,false,'[]','[]'),
 ('40000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000007','Standalone Item',25,false,'[]','[]'),
 ('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000008','Tenant Branch Item',25,false,'[]','[]'),
-('40000000-0000-4000-8000-000000000009','20000000-0000-4000-8000-000000000009','No Menu Permission Item',25,false,'[]','[]');
+('40000000-0000-4000-8000-000000000009','20000000-0000-4000-8000-000000000009','No Menu Permission Item',25,false,'[]','[]'),
+('40000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000002','Unlicensed Tenant Available Item',22,true,'[]','[]');
 
 
 -- Focused RLS boundary fixture for direct API table access; this is not a full clone of every live policy.

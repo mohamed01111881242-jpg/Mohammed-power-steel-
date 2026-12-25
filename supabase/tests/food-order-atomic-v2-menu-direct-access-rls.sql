@@ -23,7 +23,9 @@ INSERT INTO public.memberships(organization_id,user_id,member_role) VALUES
 ('20000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000002','owner'),
 ('20000000-0000-4000-8000-000000000004','90000000-0000-4000-8000-000000000010','manager'),
 ('20000000-0000-4000-8000-000000000002','90000000-0000-4000-8000-000000000011','manager'),
-('20000000-0000-4000-8000-000000000008','90000000-0000-4000-8000-000000000012','manager');
+('20000000-0000-4000-8000-000000000008','90000000-0000-4000-8000-000000000012','manager');,
+('20000000-0000-4000-8000-000000000002','70000000-0000-4000-8000-000000000007','customer'),
+('20000000-0000-4000-8000-000000000009','90000000-0000-4000-8000-000000000013','manager')
 
 SET ROLE authenticated;
 
@@ -34,6 +36,9 @@ BEGIN
   SELECT count(*) INTO visible_count FROM public.restaurant_menu_items
   WHERE organization_id='20000000-0000-4000-8000-000000000001';
   IF visible_count <> 1 THEN RAISE EXCEPTION 'licensed customer should see exactly one available menu item; got %',visible_count; END IF;
+  SELECT count(*) INTO visible_count FROM public.restaurant_menu_items
+  WHERE organization_id='20000000-0000-4000-8000-000000000002';
+  IF visible_count <> 0 THEN RAISE EXCEPTION 'customer unexpectedly saw an unlicensed tenant menu item'; END IF;
   BEGIN
     INSERT INTO public.restaurant_menu_items(organization_id,name,price_egp)
     VALUES ('20000000-0000-4000-8000-000000000001','Customer forged item',1);
@@ -107,6 +112,22 @@ BEGIN
   IF NOT denied THEN RAISE EXCEPTION 'licensed owner wrote into another tenant menu'; END IF;
 END
 $cross_tenant$;
+
+DO $missing_pilot$
+DECLARE visible_count integer; denied boolean := false;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000013',false);
+  SELECT count(*) INTO visible_count FROM public.restaurant_menu_items
+  WHERE organization_id='20000000-0000-4000-8000-000000000009';
+  IF visible_count <> 0 THEN RAISE EXCEPTION 'tenant without digital-menu pilot permission unexpectedly read menu rows'; END IF;
+  BEGIN
+    INSERT INTO public.restaurant_menu_items(organization_id,name,price_egp)
+    VALUES ('20000000-0000-4000-8000-000000000009','Missing pilot permission item',1);
+  EXCEPTION WHEN insufficient_privilege THEN denied := true;
+  END;
+  IF NOT denied THEN RAISE EXCEPTION 'tenant without digital-menu pilot permission unexpectedly wrote menu row'; END IF;
+END
+$missing_pilot$;
 
 RESET ROLE;
 \echo 'Direct restaurant menu license and tenant RLS regression passed'

@@ -220,3 +220,11 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - Added focused regression coverage for anonymous direct-table denial, licensed customer visibility, licensed tenant-owner writes, active branch inheritance, expired/unlicensed tenant denial, and cross-tenant write isolation.
 - The disposable baseline policy now uses the exact production policy name so the proposal's DROP/CREATE behavior is exercised rather than leaving a duplicate permissive fixture policy.
 - The menu guard proposal is applied only inside disposable PostgreSQL. No production grants or RLS policies were changed.
+
+
+## Direct menu guard review refinement (25 December 2026)
+
+- Aligned the direct-table license helper with the digital-menu pilot capability gate: active tenant, valid direct/reseller license scope, active reseller grant where applicable, positive `restaurants.max`, and `tenant.digital_menu_pilot`.
+- Preserved standalone marketplace restaurant behavior; tenant-bound organizations cannot use the standalone fallback.
+- Expanded disposable RLS coverage to include a valid license without digital-menu pilot permission and an available menu row on an unlicensed tenant. The direct guard runs after the digital-menu capability proposal so final policy composition is tested.
+- These changes remain CI/proposal-only. Production grants, policies, functions, and data remain unchanged.
