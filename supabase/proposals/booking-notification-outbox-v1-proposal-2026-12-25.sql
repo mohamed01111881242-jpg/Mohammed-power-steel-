@@ -14,8 +14,9 @@ create table if not exists public.booking_notification_outbox (
     'booking_created','booking_confirmed','booking_rejected','booking_cancelled','booking_expired'
   )),
   delivery_channel text not null default 'in_app' check (delivery_channel in ('in_app')),
-  status text not null default 'pending' check (status in ('pending','processing','delivered','failed')),
-  attempt_count integer not null default 0 check (attempt_count>=0),
+  status text not null default 'pending' check (status in ('pending','processing','delivered','dead')),
+  attempt_count integer not null default 0 check (attempt_count between 0 and 8),
+  lease_token uuid,
   available_at timestamptz not null default now(),
   locked_until timestamptz,
   delivered_at timestamptz,
@@ -26,7 +27,7 @@ create table if not exists public.booking_notification_outbox (
 
 create index if not exists booking_notification_outbox_claim_idx
   on public.booking_notification_outbox(status,available_at,created_at)
-  where status in ('pending','failed');
+  where status in ('pending');
 
 create or replace function public.booking_enqueue_notification_event()
 returns trigger
@@ -86,6 +87,50 @@ revoke all on function public.booking_enqueue_notification_event() from public,a
 comment on table public.booking_notification_outbox is
   'Transactional booking event outbox. Delivery is performed by a service worker; clients cannot read or mutate it.';
 
+-- A bounded sweeper releases stale pending holds and writes the normal event
+-- so the outbox trigger creates notifications in the same transaction.
+create or replace function public.booking_expire_stale_holds(p_limit integer default 100)
+returns integer
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_expired_count integer;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'Service worker access required' using errcode='42501';
+  end if;
+
+  with candidates as (
+    select b.id
+    from public.booking_reservations b
+    where b.status='pending' and b.hold_expires_at is not null
+      and b.hold_expires_at<=now()
+    order by b.hold_expires_at,b.id
+    for update skip locked
+    limit least(greatest(coalesce(p_limit,100),1),500)
+  ), expired as (
+    update public.booking_reservations b
+    set status='expired',hold_expires_at=null,updated_at=now()
+    from candidates c
+    where b.id=c.id and b.status='pending'
+    returning b.id
+  ), event_rows as (
+    insert into public.booking_reservation_events(reservation_id,actor_user_id,event_type,reason)
+    select e.id,null,'expired','pending_hold_timeout'
+    from expired e
+    returning id
+  )
+  select count(*)::integer into v_expired_count from event_rows;
+
+  return coalesce(v_expired_count,0);
+end;
+$function$;
+
+revoke all on function public.booking_expire_stale_holds(integer) from public,anon,authenticated;
+grant execute on function public.booking_expire_stale_holds(integer) to service_role;
+
 create or replace function public.booking_claim_notification_outbox(p_limit integer default 25)
 returns setof public.booking_notification_outbox
 language plpgsql
@@ -97,14 +142,20 @@ begin
     raise exception 'Service worker access required' using errcode='42501';
   end if;
 
+  update public.booking_notification_outbox
+  set status='dead',locked_until=null,lease_token=null,
+      last_error_code=coalesce(last_error_code,'retry_limit_reached')
+  where status='processing' and locked_until<=now() and attempt_count>=8;
+
   return query
   with candidates as (
     select o.id
     from public.booking_notification_outbox o
     where (
-      o.status in ('pending','failed') and o.available_at<=now()
+      o.status='pending' and o.available_at<=now() and o.attempt_count<8
     ) or (
-      o.status='processing' and o.locked_until is not null and o.locked_until<=now()
+      o.status='processing' and o.locked_until is not null
+      and o.locked_until<=now() and o.attempt_count<8
     )
     order by o.available_at,o.created_at
     for update skip locked
@@ -113,6 +164,7 @@ begin
   update public.booking_notification_outbox o
   set status='processing',
       attempt_count=o.attempt_count+1,
+      lease_token=gen_random_uuid(),
       locked_until=now()+interval '2 minutes'
   from candidates c
   where o.id=c.id
@@ -122,3 +174,67 @@ $function$;
 
 revoke all on function public.booking_claim_notification_outbox(integer) from public,anon,authenticated;
 grant execute on function public.booking_claim_notification_outbox(integer) to service_role;
+
+create or replace function public.booking_finish_notification_outbox(
+  p_outbox_id uuid,
+  p_lease_token uuid,
+  p_delivered boolean,
+  p_error_code text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_row public.booking_notification_outbox;
+  v_safe_error text;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'Service worker access required' using errcode='42501';
+  end if;
+  if p_outbox_id is null or p_lease_token is null or p_delivered is null then
+    raise exception 'Outbox id, lease token, and result are required';
+  end if;
+
+  select * into v_row
+  from public.booking_notification_outbox
+  where id=p_outbox_id and status='processing'
+    and lease_token=p_lease_token and locked_until>now()
+  for update;
+
+  if not found then
+    raise exception 'Outbox lease is stale or no longer owned' using errcode='40001';
+  end if;
+
+  if p_delivered then
+    update public.booking_notification_outbox
+    set status='delivered',delivered_at=now(),locked_until=null,
+        lease_token=null,last_error_code=null
+    where id=p_outbox_id;
+    return jsonb_build_object('id',p_outbox_id,'status','delivered');
+  end if;
+
+  v_safe_error := case
+    when p_error_code ~ '^[a-z0-9_]{1,64}$' then p_error_code
+    else 'delivery_failed'
+  end;
+
+  if v_row.attempt_count>=8 then
+    update public.booking_notification_outbox
+    set status='dead',locked_until=null,lease_token=null,last_error_code=v_safe_error
+    where id=p_outbox_id;
+    return jsonb_build_object('id',p_outbox_id,'status','dead');
+  end if;
+
+  update public.booking_notification_outbox
+  set status='pending',
+      available_at=now()+make_interval(mins=>least(60,(2^least(v_row.attempt_count,6))::integer)),
+      locked_until=null,lease_token=null,last_error_code=v_safe_error
+  where id=p_outbox_id;
+
+  return jsonb_build_object('id',p_outbox_id,'status','pending','retry_scheduled',true);
+end;
+$function$;
+
+revoke all on function public.booking_finish_notification_outbox(uuid,uuid,boolean,text) from public,anon,authenticated;
+grant execute on function public.booking_finish_notification_outbox(uuid,uuid,boolean,text) to service_role;
