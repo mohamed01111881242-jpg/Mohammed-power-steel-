@@ -186,5 +186,5 @@ assert.match(browserSmoke, /atomic release disabled/);
 assert.match(browserSmoke, /rpcCalls !== 0/);
 assert.match(browserSmoke, /cartPreserved/);
 assert.match(browserSmoke, /hostile public menu content/);
-assert.match(browserSmoke, /unsafe fixture data executed script/);
+assert.match(browserSmoke, /hostile fixture data executed script/);
 assert.match(browserSmoke, /invalid brand colors were not replaced with safe defaults/);
