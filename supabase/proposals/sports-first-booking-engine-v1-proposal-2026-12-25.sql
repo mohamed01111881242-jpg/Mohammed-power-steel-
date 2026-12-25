@@ -81,12 +81,19 @@ create table if not exists public.booking_price_rules (
   starts_at time not null,
   ends_at time not null,
   hourly_rate numeric(12,2) not null check (hourly_rate >= 0),
-  min_duration_minutes integer not null default 30 check (min_duration_minutes between 15 and 1440),
-  max_duration_minutes integer not null default 180 check (max_duration_minutes between min_duration_minutes and 1440),
+  min_duration_minutes integer not null default 30 check (min_duration_minutes between 30 and 180 and mod(min_duration_minutes,30)=0),
+  max_duration_minutes integer not null default 180 check (max_duration_minutes between min_duration_minutes and 180 and mod(max_duration_minutes,30)=0),
   priority integer not null default 0,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
-  check (starts_at < ends_at)
+  check (starts_at < ends_at),
+  constraint booking_price_rules_no_same_priority_overlap
+    exclude using gist (
+      resource_id with =,
+      (coalesce(weekday,-1)) with =,
+      int4range(extract(epoch from starts_at)::integer,extract(epoch from ends_at)::integer,'[)') with &&,
+      priority with =
+    ) where (is_active)
 );
 
 create table if not exists public.booking_reservations (
@@ -322,10 +329,20 @@ begin
   if v_provider.id is null then raise exception 'Booking provider is not active'; end if;
   v_buffer_minutes := v_resource.buffer_minutes;
 
+  if not exists(select 1 from pg_catalog.pg_timezone_names where name=v_provider.timezone) then
+    raise exception 'Venue timezone is invalid';
+  end if;
   v_local_start := p_starts_at at time zone v_provider.timezone;
   v_local_end := p_ends_at at time zone v_provider.timezone;
   if v_local_start::date<>v_local_end::date then
     raise exception 'Overnight reservations are not enabled in this pilot';
+  end if;
+  -- Exclude local dates with an offset transition to avoid ambiguous/nonexistent wall times.
+  if ((v_local_start::date::timestamp at time zone v_provider.timezone)
+        - (v_local_start::date::timestamp at time zone 'UTC'))
+     <> (((v_local_start::date+1)::timestamp at time zone v_provider.timezone)
+        - ((v_local_start::date+1)::timestamp at time zone 'UTC')) then
+    raise exception 'Bookings are unavailable on timezone transition dates';
   end if;
   v_weekday := extract(dow from v_local_start)::smallint;
 
@@ -360,7 +377,7 @@ begin
     and (pr.weekday is null or pr.weekday=v_weekday)
     and pr.starts_at<=v_local_start::time and pr.ends_at>=v_local_end::time
     and v_minutes between pr.min_duration_minutes and pr.max_duration_minutes
-  order by (pr.weekday is not null) desc,pr.priority desc,pr.created_at
+  order by (pr.weekday is not null) desc,pr.priority desc,pr.created_at,pr.id
   limit 1;
 
   if v_rate is null then
