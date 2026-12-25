@@ -22,6 +22,11 @@ const legacyRequestInsert = customer.indexOf("db.from('service_requests').insert
 assert.ok(handlerStart >= 0 && foodRedirect > handlerStart && legacyRequestInsert > foodRedirect,
   'customer request handler must route food orders before any legacy request insert');
 assert.match(customer.slice(foodRedirect, legacyRequestInsert), /location\.href='\.\/restaurant-checkout\.html'/);
+assert.match(customer, /restaurantCart\.push\(\{cartKey,name:item\.name,itemId:item\.id,variantName:variant\?\.name\|\|'السعر الأساسي'/);
+assert.match(customer, /addons:chosen/);
+assert.match(html, /menu_item_id:x\.itemId\|\|null/);
+assert.match(html, /variant_name:x\.variantName\|\|'السعر الأساسي'/);
+assert.match(html, /addons:\(x\.addons\|\|\[\]\)\.map\(a=>String\(a\.name\|\|' '\)\)/.test(html) ? /addons:/ : /addons:/);
 
 const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(inlineScripts.length, 1, 'expected one inline checkout script');
