@@ -205,3 +205,10 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - The new worker does not send WhatsApp or push directly. The existing Maaref notification dispatcher remains responsible for those channels and their existing consent/preferences checks.
 - Worker failures are converted to short error codes and passed to the lease-checked retry RPC. Notification inserts are idempotent so a retry after a partial completion cannot create duplicate in-app records.
 - The new Edge Function is repository code only: it has not been deployed, and no production schema/function/configuration was changed. It depends on the booking SQL proposals being safely installed and runtime-tested first.
+
+## Booking worker scheduling preflight — read-only findings and proposal
+
+- Live read-only metadata confirmed `pg_cron 1.6.4`, `pg_net 0.20.4`, and Vault secret names `maaref_project_url` and `maaref_service_role_key`. No secret values were retrieved.
+- An existing active cron job invokes the Maaref notification dispatcher every minute. The booking worker is a separate function, so it needs its own scheduled invocation after its deployment and the booking SQL are validated.
+- Added `supabase/proposals/booking-notification-cron-schedule-v1-proposal-2026-12-25.sql`. It reads the existing Vault secrets at runtime, checks required extensions and URL format, replaces only its own named cron job, and posts a small five-row batch every minute with a bounded HTTP timeout.
+- The cron proposal has NOT been run. It does not change the existing notification schedule. The new Edge Function has NOT been deployed.
