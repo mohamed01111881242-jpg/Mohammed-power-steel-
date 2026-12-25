@@ -117,6 +117,63 @@ BEGIN
   IF NOT has_function_privilege('authenticated','public.commercial_reseller_report_remittance_v2(uuid,numeric,uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated is missing reseller v2 EXECUTE';
   END IF;
+  -- Inject a ledger write failure and prove the idempotency reservation and business row roll back.
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+  PERFORM set_config('test.platform_admin','true',false);
+  PERFORM set_config('test.fail_financial_ledger','true',false);
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_owner_confirm_central_payment_v2(
+      '30000000-0000-4000-8000-000000000003',10,
+      '50000000-0000-4000-8000-000000000011','ROLLBACK-CENTRAL');
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM<>'injected financial ledger insert failure' THEN RAISE; END IF;
+    v_failed:=true;
+  END;
+  PERFORM set_config('test.fail_financial_ledger','false',false);
+  IF NOT v_failed THEN RAISE EXCEPTION 'central ledger failure injection did not fire'; END IF;
+  IF EXISTS(
+    SELECT 1 FROM commercial.financial_mutation_requests
+    WHERE actor_user_id='10000000-0000-4000-8000-000000000001'
+      AND operation_key='central_payment_confirm_v2'
+      AND idempotency_key='50000000-0000-4000-8000-000000000011'
+  ) OR EXISTS(
+    SELECT 1 FROM commercial.financial_ledger
+    WHERE invoice_id='30000000-0000-4000-8000-000000000003'
+      AND event_type='central_payment_confirmed'
+  ) THEN
+    RAISE EXCEPTION 'central ledger failure left an idempotency or ledger side effect';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  PERFORM set_config('test.fail_financial_ledger','true',false);
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_reseller_report_remittance_v2(
+      '30000000-0000-4000-8000-000000000004',10,
+      '50000000-0000-4000-8000-000000000012','ROLLBACK-REMITTANCE');
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM<>'injected financial ledger insert failure' THEN RAISE; END IF;
+    v_failed:=true;
+  END;
+  PERFORM set_config('test.fail_financial_ledger','false',false);
+  IF NOT v_failed THEN RAISE EXCEPTION 'reseller ledger failure injection did not fire'; END IF;
+  IF EXISTS(
+    SELECT 1 FROM commercial.financial_mutation_requests
+    WHERE actor_user_id='10000000-0000-4000-8000-000000000002'
+      AND operation_key='reseller_remittance_report_v2'
+      AND idempotency_key='50000000-0000-4000-8000-000000000012'
+  ) OR EXISTS(
+    SELECT 1 FROM commercial.settlement_records
+    WHERE invoice_id='30000000-0000-4000-8000-000000000004'
+  ) OR EXISTS(
+    SELECT 1 FROM commercial.financial_ledger
+    WHERE invoice_id='30000000-0000-4000-8000-000000000004'
+      AND event_type='reseller_remittance_reported'
+  ) THEN
+    RAISE EXCEPTION 'reseller ledger failure left an idempotency, settlement, or ledger side effect';
+  END IF;
+
   RAISE NOTICE 'sequential retry, payload mismatch, caps, void-invoice rejection, and ACL tests passed';
 END $$;
 
