@@ -6,8 +6,11 @@ This is a static release-readiness audit. It does not authorize production write
 ## Verified CI evidence
 
 - Isolated Supabase Auth/RLS workflow run `51829264615`: completed successfully. It covers signup/password login, anonymous admin denial, and isolation of its dedicated fixture rows. It is not a full policy audit of the platform schema.
-- Disposable PostgreSQL migration replay run `51828246317`: completed successfully. It replays the migration chain with CI-only bootstrap objects. It is not a production migration and does not prove production write readiness.
-- Food-order atomic-v2 proposal checks run `51800322761`: completed successfully. The workflow name and proposal scope mean this is not evidence that the feature is enabled for production tenants.
+- Disposable PostgreSQL migration replay run `51834452725`: completed successfully on the development branch. It replayed 419 canonical migrations plus 14 CI-only bootstraps and passed the notification-permission negative tests and owner assignment test. It is not a production migration.
+- Owner console safety run `51834895635`: completed successfully, including booking Edge Function type-check, owner-console wiring, and notification-permission static assertions.
+- Owner console safety run `51835076337`: completed successfully after extending the test to cover the new permission boundary SQL path.
+- Food-order atomic-v2 checks run `51832388944`: completed successfully on disposable fixtures; this is not evidence that the feature is enabled for production tenants.
+- A further positive-path notification test (delegated recipient search and in-app send) is being added and its full migration-chain run is pending.
 
 ## Blocking gaps found in repository/workflow review
 
@@ -16,9 +19,10 @@ This is a static release-readiness audit. It does not authorize production write
 File: `.github/workflows/encrypted-external-backup-restore.yml`
 
 - Manual-only; requires six repository secrets and a configured private S3-compatible bucket.
-- No successful execution/restore rehearsal has been verified.
-- The workflow itself documents exclusions: binary Storage objects, Edge Function runtime/deployments and secrets, Vault secrets, Auth/provider/SMTP configuration, custom domains/JWT/API keys, and cron job reactivation.
-- The restore path must be validated against a real fresh Supabase local stack before treating it as green. In particular, verify that the dump actually contains Auth users and Storage metadata/data expected by the source-count comparison, and that Supabase-managed auth/storage schemas are not incorrectly recreated over the local stack.
+- No successful execution/restore rehearsal has been verified. The workflow remains manual and requires six repository secrets plus a private S3-compatible bucket.
+- The workflow was corrected to export Auth schema records and Storage bucket/object metadata separately with `pg_dump`, excluding local-managed Auth migration/instance rows and ephemeral flow-state rows. It now preserves `service_role` default privileges while revoking target defaults only for `anon` and `authenticated`.
+- These changes are still unexecuted. A real fresh local-stack restore must prove Auth users, public rows, and Storage metadata counts match before this is accepted as a recovery control.
+- Exclusions remain: binary Storage object contents, Edge Function runtime/deployments and secrets, Vault secrets, project Auth/provider/SMTP configuration, custom domains/JWT/API keys, and cron job reactivation.
 - Do not run this against production as a restore target. Source connection is read-only export; restore target must remain disposable.
 
 ### 2. Notifications require operational setup and device proof
@@ -48,7 +52,7 @@ Files: `.github/workflows/deploy-pages.yml`, `.github/workflows/deploy-supabase-
 
 ### 5. Production database security review remains incomplete
 
-Prior Supabase advisor evidence includes many SECURITY DEFINER functions and permissive-policy/index findings. Linter findings are review signals, not proof of vulnerabilities. Each exposed RPC must be checked for:
+Prior Supabase advisor evidence includes many SECURITY DEFINER functions and permissive-policy/index findings. Linter findings are review signals, not proof of vulnerabilities. The latest read-only production scan found only one anon-executable public SECURITY DEFINER RPC: `commercial_public_tenant_storefront(text,text)`, which intentionally serves active, licensed, public-enabled tenants and requires a verified custom domain when host-based lookup is used. A source scan found no `http_get/http_post/http_put/http_delete` references in public/private function definitions. The notification-permission fix (`notifications.manage`) is validated on the development branch but is NOT applied to production; production still has the old `reports.read` guards until an approved migration deployment. Each remaining exposed RPC must be checked for:
 - explicit EXECUTE grants by role;
 - authentication and tenant/organization ownership checks;
 - fixed safe search_path and fully qualified object references;
@@ -76,6 +80,13 @@ Record evidence per journey: environment, test account role, exact action, expec
 4. Rework backup rehearsal only after verifying Supabase dump/restore semantics locally; keep it manual and never restore to production.
 5. Produce a per-module acceptance matrix and preserve all sector code while prioritizing menu/restaurant/delivery for first commercial release.
 
+## Latest development-branch changes
+
+- Added `20261225193000_separate_notification_management_permission.sql`: recipient PII search and broadcast sending now require `notifications.manage`, distinct from `reports.read`; owner-managed staff assignment supports the new permission.
+- Added `20261225193500_create_platform_admin_audit_log.sql`: records the existing production audit table definition in the canonical migration chain. The table columns, PK/FK, and owner-only SELECT policy were compared read-only with production metadata.
+- Updated the backup workflow to include Auth records and Storage metadata in its restore rehearsal. It has not been executed because the required external storage credentials are not configured/verified.
+- All changes remain on `reconcile/main-dev-safety-2026-12-24`. No production migration, merge to `main`, Pages deployment, Edge Function deployment, or Android release was performed.
+
 ## Release decision
 
-**Not approved for full commercial launch yet.** The isolated Auth/RLS and migration-replay checks are green, but backup recovery, production RPC authorization review, operational notification setup, real-device Android tests, and end-to-end acceptance remain open.
+**Not approved for full commercial launch yet.** The isolated Auth/RLS and 419-migration replay are green, and the notification permission boundary has passed negative tests and owner assignment. The latest positive-path test is pending. Backup recovery, production application of approved migrations, remaining RPC authorization review, operational notification setup, real-device Android/QR tests, and end-to-end acceptance remain open.
