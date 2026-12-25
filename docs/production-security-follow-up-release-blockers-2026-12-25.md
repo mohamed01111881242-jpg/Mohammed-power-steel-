@@ -36,3 +36,24 @@ A catalog-wide query found 98 RLS-enabled base tables without policies; the advi
 
 ## Release boundary
 Production remains unchanged. Main remains unchanged. No migrations, grants, Auth settings, RLS policies, extension changes, or live pilot licenses were applied. No independent preview URL has been deployed. Commercial release remains blocked on isolated database verification, Auth password protection, atomic checkout end-to-end validation, and a safe independent preview deployment.
+
+## Additional read-only review — primary key and notification RPC (2026-12-25)
+
+### The single no-primary-key table
+A direct catalog check narrowed the advisor's no-primary-key finding to `public.maaref_conversation_participants` only. The table currently has zero rows. It has:
+- `conversation_id uuid NOT NULL`
+- `user_id uuid NULL`
+- `organization_id uuid NULL`
+- `participant_role text NOT NULL`
+- `last_read_at timestamptz NULL`
+- `joined_at timestamptz NOT NULL DEFAULT now()`
+- a UNIQUE constraint on `(conversation_id, user_id, participant_role)`
+- a check allowing a NULL user only when `participant_role = 'platform'`.
+
+The unique constraint does not fully substitute for a primary key because PostgreSQL permits multiple NULL values in a normal UNIQUE constraint. A possible correction needs an explicit product/data decision for platform participants (for example, whether exactly one platform participant per conversation/role is valid), followed by a migration design and isolated tests. No primary key or index was added to production.
+
+### Notification RPC boundary
+The live `admin_send_platform_notification(text, uuid, text, text, text, text, text[])` is SECURITY DEFINER with an empty search_path, but its current authorization gate is `private.has_platform_permission('reports.read')`. The owner-only proposal changes the authorization boundary to `private.is_platform_admin()`; it remains a proposal and has not been applied or runtime-tested. Before applying, compile and exercise the full function in a disposable database, including all target types, empty/NULL inputs, channel preferences, and recipient exclusions. In particular, the current validation should explicitly reject NULL `p_target_type` and NULL `p_sector` when target_type is `sector`; SQL three-valued logic can otherwise bypass a simple `NOT IN` check. Preserve the public storefront and unrelated notification RPCs.
+
+### Foreign-key lint disposition
+The 170 unindexed-FK notices remain informational, not a request to create 170 indexes. Several relate to audit/actor columns and optional history references; index choice must be based on actual filter/join workload, table size, write overhead, and lock-safe migration strategy. Do not bulk-create indexes in production. The 24 multiple-permissive-policy notices also remain individually classified; do not merge policies without proving identical access semantics.
