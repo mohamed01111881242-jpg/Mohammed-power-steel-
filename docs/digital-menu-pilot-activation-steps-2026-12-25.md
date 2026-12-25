@@ -107,3 +107,24 @@ The proposal now replaces that policy with a server-side \`private.restaurant_te
 - checkout remains separately gated by \`tenant.restaurant_checkout_pilot\`.
 
 The disposable PostgreSQL fixture now exercises direct tenant, reseller grace, branch, standalone marketplace, expired license, development-only product, missing catalog permission, staff, non-member, and anonymous ACL paths. This is proposal-only until the latest CI run passes. No production policy was changed.
+
+
+## Disposable PostgreSQL 17 verification result — 25 December 2026
+
+<https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51795197086> completed successfully on commit \`333b9f95052822c10ff2093d40e92253c41c65a3\`.
+
+Passed steps:
+- static safety and JavaScript syntax for checkout and restaurant workspace;
+- disposable live-schema fixture and inspected trigger dependency closure;
+- digital-menu catalog entitlement proposal compilation;
+- atomic checkout proposal compilation;
+- atomic order, authoritative pricing, idempotency/replay, payload mismatch, tenant authorization, rollback and notification/timeline regression;
+- anonymous checkout denial;
+- direct API RLS boundary checks;
+- concurrent same-key checkout tests.
+
+The same regression run passed the new digital-menu matrix: direct tenant, reseller/grace tenant, tenant branch, and standalone marketplace menu editing; denial for expired license, development-only product, missing catalog capability, staff and non-member; plus menu-status RPC and anonymous ACL checks.
+
+The owner-console static workflow also passed in run [51794831256](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51794831256), including the two-capability pilot preflight and owner-only permission controls.
+
+This is a successful disposable PostgreSQL test, not a production migration or live user/device acceptance. The digital-menu product remains \`in_development\`, the zero-price pilot plan and license do not exist in production, and the checkout release flag remains false. No production data/schema or deployment was changed.
