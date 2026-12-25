@@ -206,6 +206,13 @@ Deno.serve(async (req) => {
   }
   if (input.action !== "dispatch") return json({ error: "Unsupported action" }, 400);
 
+  // Expire old holds first so their lifecycle events enter the same outbox
+  // and can be delivered by this run. The RPC itself is bounded and uses SKIP LOCKED.
+  const { data: expiredHolds, error: expiryError } = await admin.rpc("booking_expire_stale_holds", {
+    p_limit: 100,
+  });
+  if (expiryError) return json({ error: "Booking hold cleanup unavailable" }, 503);
+
   const requested = Number(input.limit || 5);
   const limit = Number.isFinite(requested) ? Math.min(5, Math.max(1, Math.trunc(requested))) : 5;
   const { data: rows, error: claimError } = await admin.rpc("booking_claim_notification_outbox", {
@@ -240,6 +247,7 @@ Deno.serve(async (req) => {
 
   return json({
     success: failed === 0,
+    expired_holds: Number(expiredHolds || 0),
     claimed: rows?.length || 0,
     delivered,
     failed,
