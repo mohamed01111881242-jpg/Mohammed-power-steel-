@@ -79,5 +79,24 @@ begin
 end
 $owner_access$;
 
+-- Verify the owner can actually assign the new permission through the supported RPC.
+select public.admin_set_platform_staff(
+  'a1000000-0000-4000-8000-000000000001',
+  array['notifications.manage']::text[],
+  true
+);
+
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
+do $assigned_permission$
+begin
+  if not private.has_platform_permission('notifications.manage') then
+    raise exception 'Owner assignment did not grant notifications.manage';
+  end if;
+  if private.has_platform_permission('reports.read') then
+    raise exception 'notifications.manage unexpectedly grants reports.read';
+  end if;
+end
+$assigned_permission$;
+
 reset role;
 rollback;
