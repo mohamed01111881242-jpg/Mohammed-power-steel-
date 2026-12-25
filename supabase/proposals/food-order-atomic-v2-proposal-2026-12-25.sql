@@ -68,9 +68,6 @@ begin
   if p_customer_organization_id is null or p_restaurant_organization_id is null then
     raise exception 'Customer and restaurant are required' using errcode='22023';
   end if;
-  if not public.platform_feature_is_enabled('delivery_orders') then
-    raise exception 'Restaurant ordering is temporarily unavailable' using errcode='55000';
-  end if;
   if p_items is null or jsonb_typeof(p_items)<>'array'
      or jsonb_array_length(p_items)<1 or jsonb_array_length(p_items)>30 then
     raise exception 'The cart must contain between 1 and 30 items' using errcode='22023';
@@ -119,6 +116,11 @@ begin
   end if;
   if v_existing_request is not null then
     return v_existing_request;
+  end if;
+
+  -- Existing committed retries remain resolvable even if ordering is later paused.
+  if not public.platform_feature_is_enabled('delivery_orders') then
+    raise exception 'Restaurant ordering is temporarily unavailable' using errcode='55000';
   end if;
 
   -- Authorization is evaluated after an existing committed retry is resolved.
