@@ -9,6 +9,7 @@ const deploy = readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const remittanceProposal = readFileSync('supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql', 'utf8');
 const notificationAclProposal = readFileSync('supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql', 'utf8');
+const notificationOwnerGuardProposal = readFileSync('supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql', 'utf8');
 const financeDesign = readFileSync('docs/financial-idempotency-and-void-invoice-design-2026-12-25.md', 'utf8');
 const pilotHandler = js.slice(js.indexOf("$('pilotLicenseForm').addEventListener"), js.indexOf("$('planForm').addEventListener"));
 
@@ -97,3 +98,7 @@ console.log(JSON.stringify({
   commercialReleasePreview: 'preserved',
   customDomainCname: 'removed from artifact'
 }, null, 2));
+
+assert.match(notificationOwnerGuardProposal, /private\.is_platform_admin\(\)/i, 'Platform notification sending must require platform-admin authorization');
+assert.doesNotMatch(notificationOwnerGuardProposal, /has_platform_permission\s*\(\s*'reports\.read'\s*\)/i, 'Read-only reports permission must not authorize notification sending');
+assert.match(notificationOwnerGuardProposal, /security definer[\s\S]*?set search_path to ''/i, 'Notification send guard must preserve hardened SECURITY DEFINER search_path');
