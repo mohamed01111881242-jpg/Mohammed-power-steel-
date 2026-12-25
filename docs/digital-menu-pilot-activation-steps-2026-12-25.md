@@ -35,3 +35,11 @@ The atomic checkout UI remains fail-closed. The commercial entitlement tests run
 - `supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql`
 - `commercial-admin.html`
 - `commercial-owner.js`
+
+## Latest development verification — 2026-12-25
+- Owner console hardening commit: `e5125b95132bfed6c0f6d892062e674ebae3b000` (fixed tenant ID, fixed zero price, and exact active EGP `pilot_30d` plan checks).
+- Owner console cache version: `commercial-owner.js?v=8`.
+- Static regression assertions added for the tenant restriction, read-only zero price, exact plan requirements, dedicated capability, and fixed RPC amount.
+- Owner console safety workflow run `51704358461`: success, including HTML/JavaScript wiring checks and the added assertions.
+- Atomic checkout proposal workflow run `51704269328`: success, including disposable PostgreSQL proposal application, authorization, pricing, rollback, anon denial, direct API RLS, and concurrency checks.
+- These are development/fixture validations only. They do not constitute a production migration, tenant activation, or checkout release.
