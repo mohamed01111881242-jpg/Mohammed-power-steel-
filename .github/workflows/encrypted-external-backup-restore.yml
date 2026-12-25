@@ -60,9 +60,9 @@ jobs:
           chmod 700 "$WORK" "$RESTORE"
 
           supabase --version
+          aws --version
           supabase db dump --help >/dev/null
 
-          # Logical exports use Supabase's filtering; raw pg_dump is intentionally not used.
           supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/roles.sql" --role-only
           supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/schema.sql"
           supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/data.sql" --use-copy --data-only \
@@ -75,7 +75,6 @@ jobs:
           alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role;
           SQL
 
-          # Keep only user-defined policies and triggers on managed Auth/Storage tables.
           awk -v RS='' '/^CREATE (POLICY|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }' \
             "$WORK/auth_storage.sql" > "$WORK/custom-auth-storage.sql"
 
@@ -117,8 +116,8 @@ jobs:
           printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$WORK/backup-passphrase"
           gpg --batch --yes --pinentry-mode loopback --cipher-algo AES256 \
             --passphrase-file "$WORK/backup-passphrase" \
-          rm -f "$WORK/backup-passphrase"
             --symmetric --output "$WORK/maaref-db-backup.tar.gz.gpg" "$WORK/maaref-db-backup.tar.gz"
+          rm -f "$WORK/maaref-db-backup.tar.gz"
 
           export AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
           export AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
@@ -130,18 +129,17 @@ jobs:
             --endpoint-url "$BACKUP_S3_ENDPOINT" --only-show-errors
           cmp "$WORK/maaref-db-backup.tar.gz.gpg" "$WORK/downloaded-backup.gpg"
 
-          gpg --batch --yes --pinentry-mode loopback \
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file "$WORK/backup-passphrase" \
             --decrypt "$WORK/downloaded-backup.gpg" > "$WORK/restored-archive.tar.gz"
+          rm -f "$WORK/backup-passphrase"
           tar -tzf "$WORK/restored-archive.tar.gz" >/dev/null
           tar -xzf "$WORK/restored-archive.tar.gz" -C "$RESTORE"
           (cd "$RESTORE" && sha256sum -c SHA256SUMS)
 
-          echo "Encrypted backup uploaded and downloaded successfully: s3://$BACKUP_S3_BUCKET/$KEY"
-          echo "Beginning isolated restore rehearsal from the downloaded encrypted object."
+          echo "Encrypted backup uploaded and downloaded; archive checksums passed."
+          echo "Backup object key: $KEY"
 
       - name: Restore downloaded backup into a fresh isolated Supabase stack
-        env:
-          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         shell: bash
         run: |
           set -euo pipefail
@@ -161,14 +159,14 @@ jobs:
           psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -f "$RESTORE/counts.sql" > "$RESTORE/target-counts.tsv"
           diff -u "$RESTORE/source-counts.tsv" "$RESTORE/target-counts.tsv"
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select count(*) as restored_auth_users from auth.users;"
-          echo "PASS: encrypted object downloaded, decrypted, checksums verified, logical restore completed, and key table row counts match."
-          supabase stop --no-backup
+          echo "PASS: downloaded encrypted backup decrypted, checksums verified, logical restore completed, and key table row counts match."
 
-      - name: Stop local stack after failure
+      - name: Stop local stack and remove temporary plaintext
         if: always()
+        shell: bash
         run: |
           if [ -d "$RUNNER_TEMP/maaref-local-stack" ]; then
             cd "$RUNNER_TEMP/maaref-local-stack"
             supabase stop --no-backup || true
           fi
-          trap 'rm -rf "$WORK"' EXIT
+          rm -rf "$RUNNER_TEMP/maaref-backup" "$RUNNER_TEMP/maaref-restore" "$RUNNER_TEMP/maaref-local-stack"
