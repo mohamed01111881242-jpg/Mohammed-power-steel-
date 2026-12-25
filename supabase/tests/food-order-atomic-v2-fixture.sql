@@ -1,0 +1,106 @@
+-- Disposable PostgreSQL fixture only. Mirrors the live columns/constraints used by the proposal.
+\set ON_ERROR_STOP on
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists auth;
+create schema if not exists private;
+do $$ begin
+  if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
+  if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
+end $$;
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
+create table public.organizations(
+ id uuid primary key,
+ name text not null,
+ account_type text not null,
+ is_listed boolean not null default true
+);
+create table public.memberships(
+ id uuid primary key default gen_random_uuid(),
+ organization_id uuid not null references public.organizations(id),
+ user_id uuid not null,
+ member_role text not null default 'owner'
+);
+create or replace function private.is_org_member(p_org uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.memberships m where m.organization_id=p_org and m.user_id=(select auth.uid()))
+$$;
+create or replace function public.platform_feature_is_enabled(p_feature_key text) returns boolean
+language sql stable set search_path='' as $$ select true $$;
+
+create table public.service_requests(
+ id uuid primary key default gen_random_uuid(),
+ organization_id uuid not null references public.organizations(id) on delete cascade,
+ created_by uuid not null,
+ request_type text not null check(request_type in ('execution','contracting','manufacturing','materials','worker','product','other','food_order','delivery')),
+ title text not null,
+ details text not null,
+ city text,
+ budget_min numeric,
+ budget_max numeric check(budget_max is null or budget_max>=0),
+ status text not null default 'open' check(status in ('draft','open','in_progress','completed','cancelled')),
+ is_public boolean not null default true,
+ parent_request_id uuid references public.service_requests(id) on delete cascade,
+ delivery_fee_egp numeric check(delivery_fee_egp is null or delivery_fee_egp>=0),
+ delivery_priority text not null default 'standard' check(delivery_priority in ('standard','urgent')),
+ targeted_provider_organization_id uuid references public.organizations(id) on delete restrict,
+ created_at timestamptz not null default now()
+);
+create table public.restaurant_menu_items(
+ id uuid primary key default gen_random_uuid(),
+ organization_id uuid not null references public.organizations(id) on delete cascade,
+ name text not null check(length(trim(name))>0),
+ description text not null default '',
+ category text not null default 'عام',
+ price_egp numeric not null check(price_egp>=0),
+ image_url text,
+ is_available boolean not null default true,
+ display_order integer not null default 0,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ addons jsonb not null default '[]'::jsonb check(jsonb_typeof(addons)='array' and jsonb_array_length(addons)<=20),
+ price_options jsonb not null default '[]'::jsonb check(jsonb_typeof(price_options)='array')
+);
+create table public.restaurant_order_items(
+ id uuid primary key default gen_random_uuid(),
+ request_id uuid not null references public.service_requests(id) on delete cascade,
+ restaurant_organization_id uuid not null references public.organizations(id) on delete restrict,
+ menu_item_id uuid references public.restaurant_menu_items(id) on delete set null,
+ item_name text not null check(length(trim(item_name)) between 1 and 160),
+ variant_name text not null default 'السعر الأساسي' check(length(variant_name)<=120),
+ quantity integer not null check(quantity between 1 and 50),
+ unit_price_egp numeric not null check(unit_price_egp>=0),
+ addons jsonb not null default '[]'::jsonb check(jsonb_typeof(addons)='array' and jsonb_array_length(addons)<=20),
+ extras_total_egp numeric not null default 0 check(extras_total_egp>=0),
+ line_total_egp numeric not null check(line_total_egp>=0),
+ check(line_total_egp=round((unit_price_egp+extras_total_egp)*quantity,2))
+);
+create table public.delivery_handoff_details(
+ request_id uuid primary key references public.service_requests(id) on delete cascade,
+ contact_name text not null check(length(trim(contact_name)) between 2 and 120),
+ contact_phone text not null check(length(regexp_replace(contact_phone,'[^0-9]','','g')) between 8 and 15),
+ dropoff_address text not null check(length(trim(dropoff_address)) between 5 and 500),
+ dropoff_latitude double precision not null check(dropoff_latitude between -90 and 90),
+ dropoff_longitude double precision not null check(dropoff_longitude between -180 and 180),
+ updated_at timestamptz not null default now(),
+ dropoff_city text
+);
+grant usage on schema public,private,auth,extensions to anon,authenticated;
+grant execute on function auth.uid() to anon,authenticated;
+grant execute on function private.is_org_member(uuid) to anon,authenticated;
+grant execute on function public.platform_feature_is_enabled(text) to anon,authenticated;
+
+insert into public.organizations(id,name,account_type,is_listed) values
+('10000000-0000-4000-8000-000000000001','Fixture Customer','customer',true),
+('20000000-0000-4000-8000-000000000001','Fixture Restaurant','restaurant',true),
+('30000000-0000-4000-8000-000000000001','Other Customer','customer',true);
+insert into public.memberships(organization_id,user_id,member_role) values
+('10000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','owner');
+insert into public.restaurant_menu_items(
+ id,organization_id,name,price_egp,is_available,addons,price_options
+) values
+('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Fixture Sandwich',40,true,
+ '[{"name":"Tahina","price":5},{"name":"Pickle","price":3}]',
+ '[{"name":"Regular","price":50},{"name":"Double","price":80}]'),
+('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Unavailable Item',25,false,'[]','[]');
