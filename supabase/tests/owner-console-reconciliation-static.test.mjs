@@ -121,3 +121,14 @@ assert.match(sportsBookingProposal, /booking_customer_cancel[\s\S]*?customer_id=
 assert.match(sportsBookingProposal, /policy_snapshot/i, 'Reservation must preserve the policy shown at booking time');
 assert.match(sportsBookingProposal, /blocked_starts_at[\s\S]*?blocked_ends_at[\s\S]*?v_buffer_minutes/i, 'Resource cleanup buffers must be included in conflict detection');
 assert.match(sportsBookingProposal, /p_decision is null or p_decision not in/i, 'Booking decision RPC must reject NULL decisions');
+
+const bookingManagementProposal = readFileSync('supabase/proposals/booking-owner-management-rpcs-v1-proposal-2026-12-25.sql', 'utf8');
+
+assert.match(bookingManagementProposal, /private\.has_org_role\(p_organization_id,array\['owner','admin'\]\)/i, 'Booking provider registration must be owner/admin only');
+assert.match(bookingManagementProposal, /p_activity_code is null or p_activity_code not in/i, 'Booking provider registration must reject NULL activity codes');
+assert.match(bookingManagementProposal, /sports_venue[\s\S]*?ملعب[\s\S]*?منشأة رياضية/i, 'Sports provider registration must validate the sports specialty');
+assert.match(bookingManagementProposal, /private\.has_org_role\(v_org_id,array\['owner','admin','manager'\]\)/i, 'Resource and schedule writes must be scoped to venue managers');
+assert.match(bookingManagementProposal, /Add operating hours and at least one active price rule before activating this resource/i, 'Resource activation must require hours and prices');
+assert.match(bookingManagementProposal, /booking_owner_set_provider_status[\s\S]*?o\.is_listed and o\.is_verified[\s\S]*?booking_resource_hours[\s\S]*?booking_price_rules/i, 'Provider activation must require verification, listing, hours, and pricing');
+assert.match(bookingManagementProposal, /revoke all on function public\.booking_owner_save_resource[\s\S]*?from public,anon/i, 'Anonymous callers must not write booking resources');
+assert.match(bookingManagementProposal, /revoke all on function public\.booking_owner_save_price_rule[\s\S]*?from public,anon/i, 'Anonymous callers must not write booking prices');
