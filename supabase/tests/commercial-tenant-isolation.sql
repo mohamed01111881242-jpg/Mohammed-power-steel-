@@ -9,7 +9,8 @@ INSERT INTO auth.users(
 ('b3000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-a-owner@example.invalid','',now(),'{}','{}',now(),now()),
 ('b3000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-b-owner@example.invalid','',now(),'{}','{}',now(),now()),
 ('b3000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-a-invitee@example.invalid','',now(),'{}','{}',now(),now()),
-('b3000000-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-a-admin@example.invalid','',now(),'{}','{}',now(),now())
+('b3000000-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-a-admin@example.invalid','',now(),'{}','{}',now(),now()),
+('b3000000-0000-4000-8000-000000000005','00000000-0000-0000-0000-000000000000','authenticated','authenticated','tenant-a-second-invitee@example.invalid','',now(),'{}','{}',now(),now())
 ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO commercial.business_tenants(id,display_name,source_type,created_by,status)
@@ -119,7 +120,7 @@ DECLARE v_denied boolean:=false;
 BEGIN
   BEGIN
     PERFORM public.commercial_tenant_invite_member(
-      'b3100000-0000-4000-8000-000000000001','tenant-a-invitee@example.invalid','admin'
+      'b3100000-0000-4000-8000-000000000001','tenant-a-second-invitee@example.invalid','admin'
     );
   EXCEPTION WHEN SQLSTATE '42501' THEN v_denied:=true; END;
   IF NOT v_denied THEN RAISE EXCEPTION 'Tenant admin was allowed to appoint another admin'; END IF;
