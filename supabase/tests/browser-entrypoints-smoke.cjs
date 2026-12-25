@@ -23,6 +23,14 @@ const viewports = [
             localAssetFailures.push(request.url() + " :: " + (request.failure()?.errorText || "failed"));
           }
         });
+        page.on("response", response => {
+          const url = response.url();
+          if (url.startsWith("http://127.0.0.1:4173/") &&
+              response.status() >= 400 &&
+              url !== `http://127.0.0.1:4173/${path}`) {
+            localAssetFailures.push(url + " :: HTTP " + response.status());
+          }
+        });
         const response = await page.goto(`http://127.0.0.1:4173/${path}`, {
           waitUntil: "domcontentloaded", timeout: 30000
         });
