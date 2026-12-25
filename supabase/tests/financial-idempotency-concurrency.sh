@@ -74,11 +74,11 @@ else
   exit 1
 fi
 
-central_count="$("\${PSQL[@]}" -A -t -c "select count(*) from commercial.financial_ledger where invoice_id='30000000-0000-4000-8000-000000000003' and event_type='central_payment_confirmed';")"
-central_sum="$("\${PSQL[@]}" -A -t -c "select coalesce(sum(amount),0) from commercial.financial_ledger where invoice_id='30000000-0000-4000-8000-000000000003' and event_type='central_payment_confirmed';")"
-remit_count="$("\${PSQL[@]}" -A -t -c "select count(*) from commercial.settlement_records where invoice_id='30000000-0000-4000-8000-000000000004';")"
-remit_ledger_count="$("\${PSQL[@]}" -A -t -c "select count(*) from commercial.financial_ledger where invoice_id='30000000-0000-4000-8000-000000000004' and event_type='reseller_remittance_reported';")"
-remit_sum="$("\${PSQL[@]}" -A -t -c "select coalesce(sum(amount),0) from commercial.settlement_records where invoice_id='30000000-0000-4000-8000-000000000004';")"
+central_count="$("${PSQL[@]}" -A -t -c "select count(*) from commercial.financial_ledger where invoice_id='30000000-0000-4000-8000-000000000003' and event_type='central_payment_confirmed';")"
+central_sum="$("${PSQL[@]}" -A -t -c "select coalesce(sum(amount),0) from commercial.financial_ledger where invoice_id='30000000-0000-4000-8000-000000000003' and event_type='central_payment_confirmed';")"
+remit_count="$("${PSQL[@]}" -A -t -c "select count(*) from commercial.settlement_records where invoice_id='30000000-0000-4000-8000-000000000004';")"
+remit_ledger_count="$("${PSQL[@]}" -A -t -c "select count(*) from commercial.financial_ledger where invoice_id='30000000-0000-4000-8000-000000000004' and event_type='reseller_remittance_reported';")"
+remit_sum="$("${PSQL[@]}" -A -t -c "select coalesce(sum(amount),0) from commercial.settlement_records where invoice_id='30000000-0000-4000-8000-000000000004';")"
 test "$central_count" = "2"
 test "$central_sum" = "725.00"
 test "$remit_count" = "2"
