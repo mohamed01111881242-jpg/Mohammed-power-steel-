@@ -87,3 +87,12 @@ The Supabase production project was inspected using catalog/listing reads only. 
 - Keep the restaurant atomic checkout guard disabled until its dedicated pilot capability, server-side pricing, idempotency, and one-transaction order creation are validated against the actual live schema in an isolated database.
 - Keep sports booking inactive until the missing booking tables and RPCs are approved, migrated through the recovered migration history, and tested with real owner/customer accounts.
 - No production change, no merge to main, no license issuance, no edge-function deployment, and no public activation occurred.
+### Migration-history reconciliation detail
+A read-only comparison of the live Supabase migration ledger against the current development branch's supabase/migrations directory returned:
+- 415 live migration ledger entries versus 220 SQL files in the branch.
+- 93 exact version-and-name matches.
+- 88 additional live entries whose migration name exists in the branch but whose version prefix differs.
+- 234 live migration names with no same-name file in the branch.
+- 39 branch migration files whose names do not appear in the live ledger.
+- The live ledger's latest entry is 20261219195128; the branch directory's latest file is dated 2026-12-17.
+The repository path history contains 348 commits and includes multiple migration rename/alignment/removal operations. That is a potential recovery source, but it does not itself prove that every live migration body is recoverable or that a renamed file's contents are byte-for-byte the applied SQL. Do not mass-rename, synthesize, or apply migrations from filename similarity. Recovery must map each live version to its exact historical blob or an explicitly approved source, then verify order and dependencies.
