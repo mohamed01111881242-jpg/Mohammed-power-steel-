@@ -25,3 +25,21 @@ Read-only checks established:
 ## Important next gate
 
 This restores the historical source files exactly as recorded by the production migration ledger. Before any future `db push` or deployment, run the full 415-file sequence on a disposable PostgreSQL 17 database, then review the 41 pending files separately and promote only intentionally new migrations with fresh versions after the current production head. Do not run `supabase db push` until that validation passes.
+
+
+## Review of the 41 preserved branch-only migrations
+
+The 41 files remain outside `supabase/migrations` and were not executed or promoted automatically. A read-only inventory of production objects shows that many of their capabilities already exist in production under the canonical 415-migration history:
+- 16 of the representative tables named by the pending migrations already exist in production, including negotiation, restaurant menu, courier support/SOS/ratings/shifts, audit log, and unified support case tables.
+- 22 representative functions from the pending set already exist in production, including offer response, request completion, courier dispatch, moderation, handoff proof, courier support, SOS, ratings, demand/earnings, shift review, restaurant delivery, and support case RPCs.
+- Some live signatures differ from the pending file versions. Example: production `submit_courier_delivery_rating` accepts `p_assignment_id, p_source, p_rating, p_comment`; the pending file defines a different argument contract. Production `create_restaurant_food_order_delivery_request` also has a different signature from the older pending definition.
+- The bus commute pending set defines six new bus commute tables; those table names were not found in the sampled production inventory. They remain candidates for a separate feature migration review, not part of repairing the historical 415 applied migrations.
+
+Conclusion: these 41 files are not missing historical migration records. They are unapplied/alternate branch work, and some duplicate functionality that production already implements differently. Keeping them in `supabase/pending-migrations/` is intentional. Promote only after each file is reconciled against the live definitions, rewritten as a new forward-only migration where needed, and tested on disposable PostgreSQL.
+
+## Disposable replay workflow diagnostics
+
+- First attempt failed during `supabase start` while starting the full local stack; the migration replay step never ran.
+- Second attempt failed before database startup because `setup-cli` could not resolve `latest` due GitHub API rate limiting.
+- The workflow now pins the stable Supabase CLI version `2.122.1`, starts only the disposable local database, enables debug logs for startup/replay, and guards cleanup if CLI installation fails.
+- Current retry: run `51802978219` is in progress at the database-start step. No migration replay result is available yet.
