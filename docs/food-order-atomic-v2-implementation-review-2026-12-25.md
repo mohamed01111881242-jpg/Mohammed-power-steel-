@@ -48,9 +48,9 @@ A second fixture layer now recreates the inspected live INSERT-trigger path for 
 - `create_delivery_request_after_food_order`, whose inspected live body is currently a no-op.
 - `enqueue_restaurant_external_delivery_partners`, which returns without dispatch creation for a parent `food_order`.
 
-The regression script now runs under the actual `authenticated` database role (not the postgres owner role), sets the JWT subject claim, and checks the RPC execute ACL. Regression assertions require the expected notification, notification-job, and timeline rows on success; verify the live monthly quota trigger blocks a new order at the configured limit; and prove a late handoff failure rolls back those trigger side effects as well as the parent, items, and handoff.
+The regression script now runs under the actual `authenticated` database role (not the postgres owner role), sets the JWT subject claim, and checks the RPC execute ACL. A separate shell-level test switches to `anon` and verifies PostgreSQL returns `permission denied for function create_food_order_atomic_v2`. Regression assertions require the expected notification, notification-job, and timeline rows on success; verify the live monthly quota trigger blocks a new order at the configured limit; and prove a late handoff failure rolls back those trigger side effects as well as the parent, items, and handoff.
 
-This is a focused recreation of the live **INSERT path**, not a byte-for-byte database clone. The fixture still omits production RLS policy enforcement, auth.users foreign-key behavior, unrelated update-only triggers, external notification delivery, and unrelated indexes/dependencies. The new CI run must pass before this expanded test layer is considered verified.
+The checkout static test also verifies the browser keeps the same idempotency key after an ambiguous failure and clears it only after the RPC returns a committed request.\n\nThis is a focused recreation of the live **INSERT path**, not a byte-for-byte database clone. The fixture still omits production RLS policy enforcement, auth.users foreign-key behavior, unrelated update-only triggers, external notification delivery, and unrelated indexes/dependencies. The new CI run must pass before this expanded test layer is considered verified.
 
 ## Test coverage authored
 
