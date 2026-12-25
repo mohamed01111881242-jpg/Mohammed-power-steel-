@@ -34,8 +34,8 @@ assert.match(html, /toggle\?\.addEventListener\("click"/, 'Mobile owner navigati
 assert.doesNotMatch(js, /ownerNavToggle.*addEventListener/, 'Duplicate mobile navigation handler must not be present in owner JavaScript');
 assert.match(js, /savedCount\+\+/, 'Permission save must count successful writes for partial-failure reporting');
 assert.match(js, /await refreshAccessTargets\(\);suffix=/, 'Permission save must refresh actual state after a partial failure');
-assert.match(deploy, /workflow_dispatch:[\\s\\S]*?confirm_deploy:[\\s\\S]*?inputs\\.confirm_deploy == 'DEPLOY'/, 'Root Pages deployment must require explicit manual release confirmation');
-assert.doesNotMatch(deploy, /^\\s+push:/m, 'Root Pages must not deploy automatically on main pushes');
+assert.match(deploy, /workflow_dispatch:[\s\S]*?confirm_deploy:[\s\S]*?inputs\.confirm_deploy == 'DEPLOY'/, 'Root Pages deployment must require explicit manual release confirmation');
+assert.doesNotMatch(deploy, /^\s+push:/m, 'Root Pages must not deploy automatically on main pushes');
 assert.match(deploy, /release\/maaref-launch-2026-12-19/, 'Commercial release preview checkout was lost');
 assert.match(deploy, /rm -f _site\/CNAME/, 'Unapproved custom domain must stay out of Pages artifact');
 
