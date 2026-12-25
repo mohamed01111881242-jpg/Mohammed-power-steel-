@@ -28,7 +28,7 @@ assert.equal(syntax.status, 0, syntax.stderr || syntax.stdout || 'JavaScript syn
 const rpcNames = [...new Set([...js.matchAll(/\.rpc\('([^']+)'/g)].map((m) => m[1]))];
 assert.equal(rpcNames.length, 24, 'Unexpected owner RPC surface; review before changing this contract');
 
-assert.match(html, /commercial-owner\.js\?v=9/, 'Owner console script cache version was not bumped');
+assert.match(html, /commercial-owner\.js\?v=10/, 'Owner console script cache version was not bumped');
 assert.match(html, /toggle\?\.addEventListener\("click"/, 'Mobile owner navigation must have one HTML click handler');
 assert.doesNotMatch(js, /ownerNavToggle.*addEventListener/, 'Duplicate mobile navigation handler must not be present in owner JavaScript');
 assert.match(js, /savedCount\+\+/, 'Permission save must count successful writes for partial-failure reporting');
@@ -80,6 +80,17 @@ assert.match(js, /!!product&&product\.lifecycle_status==='pilot'/, 'Pilot issuan
 assert.match(js, /entitlement_key==='restaurants\.max'/, 'Pilot issuance must check restaurant capacity entitlement');
 assert.match(js, /Number\(row\?\.entitlement_value\)===1/, 'Pilot issuance must require exactly one restaurant entitlement');
 assert.match(js, /policy\?\.is_allowed===true/, 'Pilot issuance must require the dedicated tenant capability');
+assert.match(js, /tenant\.digital_menu_pilot/, 'Pilot issuance must require the dedicated digital-menu catalog capability');
+assert.match(js, /menuPolicy\?\.is_allowed===true/, 'Pilot issuance must require the menu catalog capability');
+assert.match(js, /checkoutPolicy\?\.is_allowed===true/, 'Pilot issuance must separately require checkout capability');
+assert.match(js, /tenant\.digital_menu_pilot','تعديل كتالوج المنيو التجريبي',true/, 'Owner permission catalog must expose the implemented digital-menu pilot capability');
+assert.match(js, /tenant\.restaurant_checkout_pilot','إتمام طلبات تجربة المنيو المحدودة',true/, 'Owner permission catalog must keep checkout capability separate');
+assert.match(menuPilotProposal, /private\.restaurant_tenant_menu_is_entitled/, 'Menu RLS proposal must include the server-side tenant entitlement helper');
+assert.match(menuPilotProposal, /tenant\.digital_menu_pilot/, 'Menu RLS proposal must use the dedicated catalog capability');
+assert.match(menuPilotProposal, /drop policy if exists "Restaurant managers manage menu"/, 'Menu RLS proposal must replace the original manager-only policy');
+assert.match(menuPilotProposal, /tenant_branches[\\s\\S]*?branch_status='active'/, 'Menu RLS proposal must scope tenant branches');
+assert.match(menuPilotProposal, /source_type='reseller'[\\s\\S]*?reseller_product_grants/, 'Menu RLS proposal must validate reseller grants');
+
 assert.match(js, /شروط التجربة غير مكتملة/, 'Pilot issuance must stop when readiness is incomplete');
 assert.match(html, /id="pilotLicensePrice"[^>]*readonly/, 'Pilot price must be read-only');
 assert.match(js, /filter\(t=>t\.id===pilotTenantId\)/, 'Pilot license selector must be restricted to the approved tenant');
