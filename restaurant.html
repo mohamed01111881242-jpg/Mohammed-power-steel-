@@ -134,8 +134,10 @@ async function chooseOrg(){
  $('#orgMeta').textContent=(o.city||'')+' · '+(canManage?'صلاحية إدارة':'صلاحية عرض فقط');
  menuManagementAllowed=false;
  if(canManage){
-  const {data,error}=await db.rpc('restaurant_menu_management_status',{p_restaurant_organization_id:current.organization_id});
-  menuManagementAllowed=!error&&data?.can_manage_menu===true;
+  try{
+   const {data,error}=await db.rpc('restaurant_menu_management_status',{p_restaurant_organization_id:current.organization_id});
+   menuManagementAllowed=!error&&data?.can_manage_menu===true;
+  }catch(_){menuManagementAllowed=false;}
  }
  document.querySelectorAll('#menuForm input,#menuForm textarea,#menuForm button').forEach(el=>el.disabled=!menuManagementAllowed);
  document.querySelectorAll('#hoursRows input,#saveHours,#pickupAddress,#detectPickupLocation,#savePickupLocation,#deliveryPartnerSelect,#deliveryPartnerPriority,#addDeliveryPartner').forEach(el=>el.disabled=!canManage);
