@@ -123,3 +123,67 @@ insert into public.restaurant_menu_items(
  '[{"name":"Tahina","price":5},{"name":"Pickle","price":3}]',
  '[{"name":"Regular","price":50},{"name":"Double","price":80}]'),
 ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Unavailable Item',25,false,'[]','[]');
+
+
+-- Live-equivalent RLS boundary for direct API table access.
+-- SECURITY DEFINER checkout is separately tested; these policies protect direct PostgREST writes.
+create or replace function private.has_org_role(p_org uuid,p_roles text[]) returns boolean
+language sql stable security definer set search_path='' as $role$
+ select exists(select 1 from public.memberships m where m.organization_id=p_org
+   and m.user_id=(select auth.uid()) and m.member_role=any(p_roles))
+$role$;
+create or replace function private.is_platform_admin() returns boolean
+language sql stable security definer set search_path='' as $admin$
+ select false
+$admin$;
+
+alter table public.organizations enable row level security;
+alter table public.memberships enable row level security;
+alter table public.service_requests enable row level security;
+alter table public.restaurant_menu_items enable row level security;
+alter table public.restaurant_order_items enable row level security;
+alter table public.delivery_handoff_details enable row level security;
+
+create policy fixture_organizations_member_select on public.organizations
+ for select to authenticated using (private.is_org_member(id) or private.is_platform_admin());
+create policy fixture_organizations_public_select on public.organizations
+ for select to anon using (is_listed=true);
+create policy fixture_memberships_self_select on public.memberships
+ for select to authenticated using (user_id=(select auth.uid()) or private.has_org_role(organization_id,array['owner','admin']));
+create policy fixture_service_requests_member_insert on public.service_requests
+ for insert to authenticated with check (
+   created_by=(select auth.uid())
+   and private.is_org_member(organization_id)
+   and public.platform_feature_is_enabled(case when request_type=any(array['food_order','delivery']) then 'delivery_orders' else 'marketplace_requests' end)
+ );
+create policy fixture_service_requests_member_select on public.service_requests
+ for select to authenticated using (private.is_org_member(organization_id) or private.is_platform_admin());
+create policy fixture_restaurant_menu_public_select on public.restaurant_menu_items
+ for select to anon,authenticated using (
+   is_available=true and exists(select 1 from public.organizations o
+    where o.id=organization_id and o.account_type='restaurant' and o.is_listed=true)
+ );
+create policy fixture_restaurant_menu_manager_all on public.restaurant_menu_items
+ for all to authenticated using (
+   exists(select 1 from public.memberships m where m.organization_id=organization_id
+    and m.user_id=(select auth.uid()) and m.member_role=any(array['owner','admin','manager']))
+ ) with check (
+   exists(select 1 from public.organizations o where o.id=organization_id and o.account_type='restaurant')
+   and exists(select 1 from public.memberships m where m.organization_id=organization_id
+    and m.user_id=(select auth.uid()) and m.member_role=any(array['owner','admin','manager']))
+ );
+create policy fixture_order_items_customer_insert on public.restaurant_order_items
+ for insert to authenticated with check (
+   exists(select 1 from public.service_requests r
+    where r.id=request_id and r.request_type='food_order'
+     and r.targeted_provider_organization_id=restaurant_organization_id
+     and private.is_org_member(r.organization_id) and r.created_by=(select auth.uid()))
+   and exists(select 1 from public.organizations o
+    where o.id=restaurant_organization_id and o.account_type='restaurant')
+ );
+create policy fixture_order_items_parties_select on public.restaurant_order_items
+ for select to authenticated using (
+  exists(select 1 from public.service_requests r where r.id=request_id
+   and (private.is_org_member(r.organization_id) or private.is_org_member(restaurant_organization_id)))
+ );
+-- Intentionally no direct INSERT policy or grant for delivery_handoff_details, matching live grants/policies.
