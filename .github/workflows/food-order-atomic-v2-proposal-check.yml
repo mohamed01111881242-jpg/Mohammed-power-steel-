@@ -46,5 +46,7 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql
       - name: Atomic order, pricing, authorization and rollback regression tests
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-regression.sql
+      - name: Anonymous role must be denied atomic checkout
+        run: bash supabase/tests/food-order-atomic-v2-anon-deny.sh
       - name: Concurrent same-key checkout tests
         run: bash supabase/tests/food-order-atomic-v2-concurrency.sh
