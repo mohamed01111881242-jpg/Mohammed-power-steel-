@@ -72,7 +72,13 @@ as $function$
 declare
   v_tenant_bound boolean;
 begin
-  if p_restaurant_organization_id is null then
+  if p_restaurant_organization_id is null or auth.uid() is null
+     or not exists(
+       select 1 from public.memberships m
+       where m.organization_id=p_restaurant_organization_id
+         and m.user_id=(select auth.uid())
+         and m.member_role in ('owner','admin','manager')
+     ) then
     return false;
   end if;
 
