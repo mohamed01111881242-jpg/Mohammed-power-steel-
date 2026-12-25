@@ -100,5 +100,7 @@ console.log(JSON.stringify({
 }, null, 2));
 
 assert.match(notificationOwnerGuardProposal, /private\.is_platform_admin\(\)/i, 'Platform notification sending must require platform-admin authorization');
+assert.match(notificationOwnerGuardProposal, /p_target_type is null or p_target_type not in/i, 'Notification send must reject NULL target type');
+assert.match(notificationOwnerGuardProposal, /p_target_type='sector' and \(p_sector is null or p_sector not in/i, 'Sector notification send must reject NULL sector');
 assert.doesNotMatch(notificationOwnerGuardProposal, /has_platform_permission\s*\(\s*'reports\.read'\s*\)/i, 'Read-only reports permission must not authorize notification sending');
 assert.match(notificationOwnerGuardProposal, /security definer[\s\S]*?set search_path to ''/i, 'Notification send guard must preserve hardened SECURITY DEFINER search_path');
