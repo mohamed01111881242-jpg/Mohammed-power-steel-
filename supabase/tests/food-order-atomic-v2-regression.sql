@@ -751,10 +751,14 @@ BEGIN
   SELECT count(*) INTO v_notifications FROM public.maaref_notifications
   WHERE user_id='90000000-0000-4000-8000-000000000002'
     AND payload->>'source'='admin';
-  SELECT count(*) INTO v_push FROM public.maaref_notification_jobs
-  WHERE user_id='90000000-0000-4000-8000-000000000002' AND channel='push';
-  SELECT count(*) INTO v_whatsapp FROM public.maaref_notification_jobs
-  WHERE user_id='90000000-0000-4000-8000-000000000002' AND channel='whatsapp';
+  SELECT count(*) INTO v_push FROM public.maaref_notification_jobs j
+  JOIN public.maaref_notifications n ON n.id=j.notification_id
+  WHERE n.user_id='90000000-0000-4000-8000-000000000002'
+    AND n.payload->>'source'='admin' AND j.channel='push';
+  SELECT count(*) INTO v_whatsapp FROM public.maaref_notification_jobs j
+  JOIN public.maaref_notifications n ON n.id=j.notification_id
+  WHERE n.user_id='90000000-0000-4000-8000-000000000002'
+    AND n.payload->>'source'='admin' AND j.channel='whatsapp';
   IF v_notifications<>1 OR v_push<>1 OR v_whatsapp<>0 THEN
     RAISE EXCEPTION 'admin notification persistence or WhatsApp consent gating failed';
   END IF;
