@@ -85,3 +85,40 @@ revoke all on function public.booking_enqueue_notification_event() from public,a
 
 comment on table public.booking_notification_outbox is
   'Transactional booking event outbox. Delivery is performed by a service worker; clients cannot read or mutate it.';
+
+create or replace function public.booking_claim_notification_outbox(p_limit integer default 25)
+returns setof public.booking_notification_outbox
+language plpgsql
+security definer
+set search_path=''
+as $function$
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'Service worker access required' using errcode='42501';
+  end if;
+
+  return query
+  with candidates as (
+    select o.id
+    from public.booking_notification_outbox o
+    where (
+      o.status in ('pending','failed') and o.available_at<=now()
+    ) or (
+      o.status='processing' and o.locked_until is not null and o.locked_until<=now()
+    )
+    order by o.available_at,o.created_at
+    for update skip locked
+    limit least(greatest(coalesce(p_limit,25),1),100)
+  )
+  update public.booking_notification_outbox o
+  set status='processing',
+      attempt_count=o.attempt_count+1,
+      locked_until=now()+interval '2 minutes'
+  from candidates c
+  where o.id=c.id
+  returning o.*;
+end;
+$function$;
+
+revoke all on function public.booking_claim_notification_outbox(integer) from public,anon,authenticated;
+grant execute on function public.booking_claim_notification_outbox(integer) to service_role;
