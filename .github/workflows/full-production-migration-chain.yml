@@ -634,3 +634,5 @@ jobs:
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
         run: supabase stop --no-backup
+
+# CI retrigger: execute the complete canonical replay and support-ticket regression on disposable PostgreSQL.
