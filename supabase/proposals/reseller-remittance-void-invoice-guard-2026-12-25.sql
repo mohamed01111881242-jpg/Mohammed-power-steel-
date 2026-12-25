@@ -114,8 +114,12 @@ begin
   where id = v_settlement.invoice_id
   for update;
 
-  if not found or v_invoice.status = 'void' then
-    raise exception 'void or missing invoice cannot have its remittance reviewed' using errcode = '22023';
+  if not found then
+    raise exception 'invoice for settlement was not found' using errcode = '22023';
+  end if;
+
+  if p_decision = 'confirm' and v_invoice.status = 'void' then
+    raise exception 'void invoice remittance cannot be confirmed' using errcode = '22023';
   end if;
 
   update commercial.settlement_records set
