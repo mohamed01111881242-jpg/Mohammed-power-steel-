@@ -11,6 +11,7 @@ const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const remittanceProposal = readFileSync('supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql', 'utf8');
 const notificationAclProposal = readFileSync('supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql', 'utf8');
 const notificationOwnerGuardProposal = readFileSync('supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql', 'utf8');
+const menuPilotProposal = readFileSync('supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql', 'utf8');
 const financeDesign = readFileSync('docs/financial-idempotency-and-void-invoice-design-2026-12-25.md', 'utf8');
 const pilotHandler = js.slice(js.indexOf("$('pilotLicenseForm').addEventListener"), js.indexOf("$('planForm').addEventListener"));
 
