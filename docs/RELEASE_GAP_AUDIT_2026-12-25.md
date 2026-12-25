@@ -247,3 +247,15 @@ A targeted read-only catalog/source-definition review covered the RPC names curr
 - The atomic food-order create path remains fail-closed in the customer checkout; the production order-create release flag is disabled. The public wrapper for restaurant delivery-request creation delegates to a private SECURITY DEFINER implementation with restaurant role checks and ready-order scoping.
 
 This was a bounded review of the restaurant/tenant RPC set, not a complete audit of all 303 authenticated-executable SECURITY DEFINER routines. No production grants or function definitions were changed.
+
+### 12. Restaurant delivery partner RPC permission mismatch (2026-12-25)
+
+The production catalog showed that these three SECURITY DEFINER routines had ACLs limited to `postgres` and `service_role`, with no EXECUTE for `authenticated`:
+
+- `list_restaurant_delivery_partners(uuid)`
+- `save_restaurant_delivery_partner(uuid, uuid, integer, boolean)`
+- `remove_restaurant_delivery_partner(uuid, uuid)`
+
+This contradicts the original canonical migration `20261201195401_restaurant_delivery_partners.sql`, which explicitly grants all three to `authenticated`. The UI calls all three directly from the signed-in restaurant workspace. Their definitions retain `SECURITY DEFINER`, empty `search_path`, and organization-role checks; the save routine also verifies restaurant and listed delivery-company account types.
+
+A development-only migration `20261225210000_restore_restaurant_delivery_partner_manager_rpc_grants.sql` now restores the original permission contract: revoke from `PUBLIC` and `anon`, grant to `authenticated`. A disposable SQL regression checks the three grants, anon denial, SECURITY DEFINER, empty search_path, and role guard. It is wired into the full migration-chain workflow, updated to 421 canonical migrations plus 14 disposable bootstraps. GitHub Actions run `51845018849` had reached disposable Supabase startup at the time of this update; the replay and new assertion are not yet counted as passing. No production grants were changed.
