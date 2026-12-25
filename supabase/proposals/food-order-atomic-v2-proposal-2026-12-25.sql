@@ -24,8 +24,7 @@ as $entitlement$
   select exists (
     select 1
     from commercial.tenant_organization_links tol
-    join commercial.business_tenants bt
-      on bt.id=tol.tenant_id
+    join commercial.business_tenants bt on bt.id=tol.tenant_id
     join commercial.tenant_branches tb
       on tb.tenant_id=bt.id
      and tb.brand_organization_id=tol.organization_id
@@ -47,7 +46,37 @@ as $entitlement$
       on le.license_id=tl.id
      and le.entitlement_key='restaurants.max'
      and jsonb_typeof(le.entitlement_value)='number'
-     and (le.entitlement_value #>> '{}') ~ '^[0-9]+([.][0-9]+)?
+     and (le.entitlement_value #>> '{}')::numeric>0
+    where tol.organization_id=bt.mapped_organization_id
+      and tol.organization_id=tb.brand_organization_id
+      and tol.unit_type='restaurant'
+      and tol.status='active'
+      and bt.status='active'
+      and (
+        (bt.source_type='direct' and bt.reseller_id is null and tl.reseller_id is null)
+        or
+        (bt.source_type='reseller' and bt.reseller_id is not null
+         and tl.reseller_id=bt.reseller_id
+         and exists (
+           select 1 from commercial.resellers rs
+           where rs.id=bt.reseller_id and rs.status='active'
+             and (rs.contract_starts_at is null or rs.contract_starts_at<=now())
+             and (rs.contract_ends_at is null or rs.contract_ends_at>=now())
+         )
+         and exists (
+           select 1 from commercial.reseller_product_grants rpg
+           where rpg.reseller_id=bt.reseller_id and rpg.product_id=pr.id
+             and rpg.revoked_at is null
+             and rpg.valid_from<=now()
+             and (rpg.valid_until is null or rpg.valid_until>=now())
+         ))
+      )
+  );
+$entitlement$;
+
+revoke all on function private.restaurant_tenant_checkout_is_entitled(uuid) from public,anon,authenticated;
+
+create or replace function public.create_food_order_atomic_v2(
   p_idempotency_key uuid,
   p_customer_organization_id uuid,
   p_restaurant_organization_id uuid,
