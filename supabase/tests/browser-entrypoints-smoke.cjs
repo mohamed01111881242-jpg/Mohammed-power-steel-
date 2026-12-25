@@ -142,6 +142,10 @@ const viewports = [
         status: 200,
         contentType: "application/javascript",
         body: `window.supabase = { createClient: () => ({
+          auth: {
+            getSession: async () => ({ data: { session: null }, error: null }),
+            onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } })
+          },
           rpc: async () => ({ data: ${publicFixtureJson}, error: null })
         }) };`
       })
