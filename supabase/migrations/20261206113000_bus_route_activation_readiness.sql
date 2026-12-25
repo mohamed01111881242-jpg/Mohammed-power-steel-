@@ -118,10 +118,15 @@ begin
  if v_route.is_active and (v_route.route_group_name is distinct from trim(p_route_group_name) or v_route.direction is distinct from p_direction or v_route.paired_route_id is distinct from p_paired_route_id) then
   raise exception 'أوقف الخط أولًا قبل تغيير مجموعة الخط أو اتجاهه أو ربطه';
  end if;
+ if v_route.paired_route_id is not null and v_route.paired_route_id is distinct from p_paired_route_id then
+  select * into v_pair from public.bus_routes where id=v_route.paired_route_id for update;
+  if found and v_pair.is_active then raise exception 'أوقف خط الاتجاه العكسي القديم قبل فك الارتباط أو تغييره'; end if;
+  update public.bus_routes set paired_route_id=null,updated_at=now() where id=v_route.paired_route_id and paired_route_id=p_route_id;
+ end if;
  if p_paired_route_id is not null then
   select * into v_pair from public.bus_routes where id=p_paired_route_id for update;
   if not found or v_pair.id=p_route_id then raise exception 'خط العودة/الذهاب المرتبط غير صالح'; end if;
-  if v_pair.is_active and v_pair.paired_route_id is distinct from p_route_id then raise exception 'أوقف الخط المقترن أولًا قبل تعديل الربط'; end if;
+  if v_pair.paired_route_id is not null and v_pair.paired_route_id is distinct from p_route_id then raise exception 'خط الاتجاه العكسي مرتبط بالفعل بخط آخر؛ راجع الربط أولًا'; end if;
   if v_pair.route_group_name is distinct from trim(p_route_group_name) then raise exception 'يجب أن يكون الخطان داخل نفس مجموعة الذهاب والعودة'; end if;
   if v_pair.direction=p_direction then raise exception 'الخط المرتبط يجب أن يكون في الاتجاه العكسي'; end if;
   if v_pair.service_area<>v_route.service_area then raise exception 'الخط المرتبط يجب أن يكون في نفس منطقة التشغيل'; end if;
