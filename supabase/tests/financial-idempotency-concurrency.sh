@@ -34,7 +34,7 @@ test "$remit_count" = "1"
 test "$remit_ledger_count" = "1"
 
 # Different idempotency keys compete for the remaining invoice balance.
-central_cap_a="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false); select set_config('test.platform_admin','true',false); select public.commercial_owner_confirm_central_payment_v2('30000000-0000-4000-8000-000000000003',600,'50000000-0000-4000-8000-000000000005','COMPETING-CENTRAL-A');"
+central_cap_a="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false); select set_config('test.platform_admin','true',false); select public.commercial_owner_confirm_central_payment_v2('30000000-0000-4000-8000-000000000003',600::numeric,'50000000-0000-4000-8000-000000000005','COMPETING-CENTRAL-A');"
 central_cap_b="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false); select set_config('test.platform_admin','true',false); select public.commercial_owner_confirm_central_payment_v2('30000000-0000-4000-8000-000000000003',600,'50000000-0000-4000-8000-000000000006','COMPETING-CENTRAL-B');"
 psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "$central_cap_a" >/tmp/central-cap-a.out 2>/tmp/central-cap-a.err &
 pid_a=$!
@@ -54,7 +54,7 @@ else
   exit 1
 fi
 
-remit_cap_a="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false); select public.commercial_reseller_report_remittance_v2('30000000-0000-4000-8000-000000000004',500,'50000000-0000-4000-8000-000000000009','COMPETING-REMITTANCE-A');"
+remit_cap_a="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false); select public.commercial_reseller_report_remittance_v2('30000000-0000-4000-8000-000000000004',500::numeric,'50000000-0000-4000-8000-000000000009','COMPETING-REMITTANCE-A');"
 remit_cap_b="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false); select public.commercial_reseller_report_remittance_v2('30000000-0000-4000-8000-000000000004',500,'50000000-0000-4000-8000-000000000010','COMPETING-REMITTANCE-B');"
 psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "$remit_cap_a" >/tmp/remit-cap-a.out 2>/tmp/remit-cap-a.err &
 pid_a=$!
