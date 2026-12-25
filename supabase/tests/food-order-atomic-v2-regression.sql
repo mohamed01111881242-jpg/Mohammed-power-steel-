@@ -39,6 +39,34 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'listed restaurant without commercial entitlement was accepted'; END IF;
 
+  -- An otherwise fully mapped tenant with an expired license must fail closed.
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000101',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000004',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,'expired license test'
+    );
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'restaurant with expired license was accepted'; END IF;
+
+  -- A valid-looking license cannot bypass a product that is still in development.
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000102',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000005',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,'development product test'
+    );
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'restaurant product still in development was accepted'; END IF;
+
   v_request := public.create_food_order_atomic_v2(
     v_key,
     '10000000-0000-4000-8000-000000000001',
