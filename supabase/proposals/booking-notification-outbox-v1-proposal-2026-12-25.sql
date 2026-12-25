@@ -30,6 +30,8 @@ create table if not exists public.booking_notification_outbox (
 -- stale pre-token workers cannot finish them.
 alter table public.booking_notification_outbox
   add column if not exists lease_token uuid;
+alter table public.booking_notification_outbox
+  drop constraint if exists booking_notification_outbox_status_check;
 update public.booking_notification_outbox
 set status=case when attempt_count>=8 then 'dead' else 'pending' end,
     attempt_count=least(attempt_count,8),
@@ -38,8 +40,6 @@ set status=case when attempt_count>=8 then 'dead' else 'pending' end,
 where status='failed'
    or (status='processing' and lease_token is null)
    or attempt_count>8;
-alter table public.booking_notification_outbox
-  drop constraint if exists booking_notification_outbox_status_check;
 alter table public.booking_notification_outbox
   add constraint booking_notification_outbox_status_check
   check (status in ('pending','processing','delivered','dead'));
