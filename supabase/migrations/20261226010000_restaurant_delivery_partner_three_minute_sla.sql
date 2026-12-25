@@ -251,7 +251,7 @@ BEGIN
     )
     AND NOT EXISTS (
       SELECT 1 FROM public.restaurant_external_delivery_dispatch earlier
-      JOIN public.delivery_route_details route
+      LEFT JOIN public.delivery_route_details route
         ON route.delivery_request_id=earlier.delivery_request_id
       WHERE earlier.delivery_request_id=d.delivery_request_id
         AND earlier.status='pending'
