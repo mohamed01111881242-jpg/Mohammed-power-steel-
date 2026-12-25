@@ -132,7 +132,7 @@ The current checks are not anonymous access: they require a signed-in session an
 
 ## Release decision
 
-**Not approved for full commercial launch yet.** The isolated Auth/RLS and 419-migration replay are green, and the notification permission boundary has passed negative tests and owner assignment. The positive-path notification manager test is included in run `51835076349`: the assigned manager searched the disposable fixture recipient and sent one in-app notification inside a transaction that rolled back. The run's job-step record confirms the delegated-permission boundary step succeeded. Backup recovery, production application of approved migrations, remaining RPC authorization review, operational notification setup, real-device Android/QR tests, and end-to-end acceptance remain open.
+**Not approved for full commercial launch yet.** The isolated Auth/RLS workflow is green, and the latest full replay run `51838197706` successfully replayed all 420 canonical migrations plus 14 test-only bootstraps, then passed both delegated notification-management and temporary-courier owner-guard regression tests. Earlier run `51835076349` also proved the positive path: an assigned notification manager searched a disposable fixture recipient and sent an in-app notification inside a transaction that rolled back. Backup recovery, production application of the four pending development migrations, the remaining RPC authorization review, operational notification setup, real-device Android/QR tests, and end-to-end acceptance remain open.
 
 
 ### 10. Temporary-courier admin RPC owner-guard reconciliation (2026-12-25)
