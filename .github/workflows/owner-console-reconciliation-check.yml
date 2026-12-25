@@ -7,6 +7,7 @@ on:
     paths:
       - 'provider.html'
       - 'admin.html'
+      - 'supabase/tests/admin-notification-permission-static.test.mjs'
       - 'customer.html'
       - 'commercial-admin.html'
       - 'commercial-owner.js'
