@@ -218,3 +218,6 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - An existing active cron job invokes the Maaref notification dispatcher every minute. The booking worker is a separate function, so it needs its own scheduled invocation after its deployment and the booking SQL are validated.
 - Added `supabase/proposals/booking-notification-cron-schedule-v1-proposal-2026-12-25.sql`. It reads the existing Vault secrets at runtime, checks required extensions and URL format, replaces only its own named cron job, and posts a small five-row batch every minute with a bounded HTTP timeout.
 - The cron proposal has NOT been run. It does not change the existing notification schedule. The new Edge Function has NOT been deployed.
+
+
+- Read-only production inventory confirms the existing Maaref notification dispatcher is deployed (version 11) and its own every-minute cron remains active. The new booking dispatcher is not deployed and the separate `maaref-booking-notification-dispatch-every-minute` cron job does not exist. The two Vault secret names required by the schedule proposal are present, but no job was scheduled and no secret values were read.
