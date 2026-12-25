@@ -59,7 +59,7 @@ assert.match(checkout, /لم يتم تنفيذ أي عملية حفظ/, 'Checkou
 assert.match(html, /id="pilotLicenseForm"/, 'Dedicated pilot license form must exist');
 assert.match(html, /id="pilotReadiness"/, 'Pilot readiness panel must exist');
 assert.match(js, /async function refreshPilotReadiness\(\)/, 'Pilot readiness preflight must be implemented');
-assert.match(js, /product\?\.lifecycle_status==='pilot'/, 'Pilot issuance must require pilot product lifecycle');
+assert.match(js, /product&&product\.lifecycle_status==='pilot'/, 'Pilot issuance must require pilot product lifecycle');
 assert.match(js, /entitlement_key==='restaurants\.max'/, 'Pilot issuance must check restaurant capacity entitlement');
 assert.match(js, /Number\(row\?\.entitlement_value\)===1/, 'Pilot issuance must require exactly one restaurant entitlement');
 assert.match(js, /policy\?\.is_allowed===true/, 'Pilot issuance must require the dedicated tenant capability');
