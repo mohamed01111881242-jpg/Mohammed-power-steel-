@@ -56,14 +56,19 @@ insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
  ('10000000-0000-4000-8000-000000000002'),
  ('10000000-0000-4000-8000-000000000003'),
- ('10000000-0000-4000-8000-000000000004')
+ ('10000000-0000-4000-8000-000000000004'),
+ ('10000000-0000-4000-8000-000000000005')
 on conflict do nothing;
 
 insert into public.organizations(id,account_type,specialties,is_listed,is_verified)
 values('20000000-0000-4000-8000-000000000001','company',array['sports_venue'],true,true)
 on conflict do nothing;
 
+insert into public.organizations(id,account_type,specialties,is_listed,is_verified)
+values('20000000-0000-4000-8000-000000000002','company',array['sports_venue'],true,true)
+on conflict do nothing;
+
 insert into public.memberships(user_id,organization_id,member_role) values
  ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','owner'),
- ('10000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','staff')
+ ('10000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000002','owner')
 on conflict do nothing;
