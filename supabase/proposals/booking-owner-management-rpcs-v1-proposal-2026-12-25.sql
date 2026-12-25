@@ -6,7 +6,7 @@ create or replace function public.booking_owner_register_provider(
   p_organization_id uuid,
   p_activity_code text,
   p_timezone text default 'Africa/Cairo',
-  p_cancellation_policy jsonb default '{}'::jsonb
+  p_cancellation_policy jsonb default '{"customer_cancel_cutoff_minutes":0}'::jsonb
 ) returns uuid
 language plpgsql security definer set search_path=''
 as $function$
@@ -22,7 +22,7 @@ begin
      or p_activity_code is null or p_activity_code not in ('sports_venue','clinic','salon','hotel','event_hall','rental')
      or p_timezone is null
      or not exists(select 1 from pg_catalog.pg_timezone_names where name=p_timezone)
-     or jsonb_typeof(coalesce(p_cancellation_policy,'{}'::jsonb))<>'object' then
+     or jsonb_typeof(coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb))<>'object' then
     raise exception 'Invalid booking provider configuration';
   end if;
   if not private.has_org_role(p_organization_id,array['owner','admin']) then
@@ -47,7 +47,7 @@ begin
     organization_id,activity_code,timezone,status,cancellation_policy,created_by
   ) values (
     p_organization_id,p_activity_code,p_timezone,'draft',
-    coalesce(p_cancellation_policy,'{}'::jsonb),(select auth.uid())
+    coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb),(select auth.uid())
   )
   on conflict(organization_id) do update
     set activity_code=excluded.activity_code,
