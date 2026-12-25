@@ -93,6 +93,15 @@ assert.match(entitlementRegression, /without digital-menu capability unexpectedl
 
 assert.match(entitlementRegression, /restaurant staff unexpectedly received catalog editing rights/);
 assert.match(entitlementRegression, /non-member unexpectedly received catalog editing rights/);
+assert.match(entitlementRegression, /scoped restaurant manager could not edit licensed catalog/);
+assert.match(entitlementRegression, /manager edited a different tenant restaurant/);
+assert.match(entitlementRegression, /manager entitlement helper leaked another tenant entitlement/);
+assert.match(entitlementRegression, /restaurant manager unexpectedly received tenant owner branch inventory/);
+assert.match(entitlementRegression, /scoped restaurant admin could not edit licensed catalog/);
+assert.match(entitlementRegression, /restaurant admin edited a different tenant restaurant/);
+assert.match(pilotPolicyProposal, /m\.member_role in \('owner','admin','manager'\)/);
+assert.match(pilotPolicyProposal, /m\.user_id=\(select auth\.uid\(\)\)/);
+
 
 
 const html = readFileSync('restaurant-checkout.html', 'utf8');
