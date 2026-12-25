@@ -182,3 +182,6 @@ assert.match(browserSmoke, /name: "desktop"/);
 assert.match(browserSmoke, /name: "mobile"/);
 assert.match(browserSmoke, /horizontalOverflow/);
 assert.match(browserSmoke, /localAssetFailures/);
+assert.match(browserSmoke, /atomic release disabled/);
+assert.match(browserSmoke, /rpcCalls !== 0/);
+assert.match(browserSmoke, /cartPreserved/);
