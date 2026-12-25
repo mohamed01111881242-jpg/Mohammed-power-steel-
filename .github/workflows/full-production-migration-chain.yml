@@ -11,6 +11,7 @@ on:
       - "supabase/tests/rls-no-policy-table-grants.sql"
       - "supabase/tests/commercial-tenant-isolation.sql"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
+      - "supabase/tests/support-ticket-assignment-audit-regression.sql"
       - ".github/workflows/full-production-migration-chain.yml"
   workflow_dispatch:
 
@@ -626,6 +627,9 @@ jobs:
 
       - name: Verify restaurant delivery partner RPC grants and security boundary on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
+
+      - name: Verify support ticket lifecycle, staff assignment, privacy, and audit history
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/support-ticket-assignment-audit-regression.sql
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
