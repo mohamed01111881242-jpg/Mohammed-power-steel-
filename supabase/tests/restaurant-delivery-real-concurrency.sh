@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${DATABASE_URL:?DATABASE_URL must point to disposable local Supabase PostgreSQL}"
-PSQL=(psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL")
+: "${SUPABASE_DB_CONTAINER:=supabase_db_maarefledger}"
+PSQL=(docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 "${PSQL[@]}" -f "$SCRIPT_DIR/restaurant-delivery-real-concurrency-fixture.sql"
 
@@ -14,7 +14,7 @@ user_b='91000000-0000-4000-8000-000000000002'
 # Both independent PostgreSQL sessions enter the actual authenticated RPC together.
 # Company B is queued behind A; whichever obtains the parent lock first must not
 # deadlock, bypass the active turn, or create an accepted offer.
-timeout 25s psql -X -A -t -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "
+timeout 25s docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -A -t -v ON_ERROR_STOP=1 -c "
   select set_config('request.jwt.claim.sub','$user_a',false);
   select public.respond_external_delivery_request('$request_id','$company_a',false,'concurrency fixture A');
 " >/tmp/maaref-delivery-concurrency-a.out 2>/tmp/maaref-delivery-concurrency-a.err &
@@ -39,7 +39,7 @@ fi
 # waiting_turn before A declined, or have declined after A advanced the queue.
 # In both cases it must not be accepted and there must be no duplicate offer.
 "${PSQL[@]}" -c "
-DO \\$assert\\$
+DO \$assert\$
 DECLARE a text; b text; accepted_count integer; offers_count integer;
 BEGIN
  SELECT status INTO a FROM public.restaurant_external_delivery_dispatch
@@ -61,6 +61,6 @@ BEGIN
    RAISE EXCEPTION 'decline-only concurrency test unexpectedly created accepted offers';
  END IF;
 END
-\\$assert\\$;
+\$assert\$;
 "
 printf 'real concurrent RPC sessions completed without deadlock; partner A rejected; partner B state=%s\n' "$("${PSQL[@]}" -A -t -c "select status from public.restaurant_external_delivery_dispatch where delivery_request_id='$request_id' and delivery_organization_id='$company_b';")"
