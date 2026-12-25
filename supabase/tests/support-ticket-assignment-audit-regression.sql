@@ -66,7 +66,7 @@ set role authenticated;
 
 select pg_temp.assert_support_test(
   (select count(*)=1 from public.support_list_queue(null,'customer') where case_id=:'support_case_id'::uuid),
-  'support agent with support.read can see the unassigned queue'
+  'support manager can see the unassigned queue'
 );
 select pg_temp.assert_support_test(
   public.support_claim_case(:'support_case_id'::uuid),
