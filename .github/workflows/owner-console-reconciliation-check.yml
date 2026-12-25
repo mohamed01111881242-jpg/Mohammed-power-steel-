@@ -68,3 +68,5 @@ jobs:
 # Re-run after correcting the booking dispatcher static test string.
 
 # Re-run static checks after updating service-role claim assertions.
+
+# Re-run booking scheduling and notification integration checks.
