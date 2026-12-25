@@ -9,6 +9,7 @@ const deploy = readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const remittanceProposal = readFileSync('supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql', 'utf8');
 const financeDesign = readFileSync('docs/financial-idempotency-and-void-invoice-design-2026-12-25.md', 'utf8');
+const pilotHandler = js.slice(js.indexOf("$('pilotLicenseForm').addEventListener"), js.indexOf("$('planForm').addEventListener"));
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(ids.length, new Set(ids).size, 'HTML contains duplicate IDs');
@@ -62,8 +63,8 @@ assert.match(js, /async function refreshPilotReadiness\(\)/, 'Pilot readiness pr
 assert.match(js, /let pilotReadinessSequence=0/, 'Pilot readiness checks must reject stale asynchronous results');
 assert.match(js, /const pilotReady=await refreshPilotReadiness\(\)/, 'Pilot license submit must consume the readiness result');
 assert.match(js, /finally\{await refreshPilotReadiness\(\);\}/, 'Pilot license button must be re-gated after submission');
-assert.doesNotMatch(js, /finally\{b\.disabled=false;\}/, 'Pilot submission must never blindly re-enable the license button');
-assert.match(js, /product&&product\.lifecycle_status==='pilot'/, 'Pilot issuance must require pilot product lifecycle');
+assert.doesNotMatch(pilotHandler, /b\.disabled=false/, 'Pilot submission must never blindly re-enable the license button');
+assert.match(js, /!!product&&product\.lifecycle_status==='pilot'/, 'Pilot issuance must require pilot product lifecycle');
 assert.match(js, /entitlement_key==='restaurants\.max'/, 'Pilot issuance must check restaurant capacity entitlement');
 assert.match(js, /Number\(row\?\.entitlement_value\)===1/, 'Pilot issuance must require exactly one restaurant entitlement');
 assert.match(js, /policy\?\.is_allowed===true/, 'Pilot issuance must require the dedicated tenant capability');
