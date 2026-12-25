@@ -245,6 +245,24 @@ BEGIN
   JOIN public.delivery_handoff_details h ON h.request_id=d.delivery_request_id
   WHERE d.delivery_organization_id=p_organization_id
     AND d.status='pending'
+    AND EXISTS (
+      SELECT 1 FROM public.delivery_coverage_areas own_origin
+      WHERE own_origin.organization_id=d.delivery_organization_id
+        AND own_origin.is_active
+        AND lower(trim(own_origin.city))=lower(trim(r.city))
+    )
+    AND (
+      coalesce((SELECT route.trip_type FROM public.delivery_route_details route
+        WHERE route.delivery_request_id=d.delivery_request_id LIMIT 1),'')<>'intercity'
+      OR EXISTS (
+        SELECT 1 FROM public.delivery_coverage_areas own_destination
+        JOIN public.delivery_route_details own_route
+          ON own_route.delivery_request_id=d.delivery_request_id
+        WHERE own_destination.organization_id=d.delivery_organization_id
+          AND own_destination.is_active
+          AND lower(trim(own_destination.city))=lower(trim(own_route.dropoff_city))
+      )
+    )
     AND NOT EXISTS (
       SELECT 1 FROM public.restaurant_external_delivery_dispatch accepted
       WHERE accepted.delivery_request_id=d.delivery_request_id AND accepted.status='accepted'
