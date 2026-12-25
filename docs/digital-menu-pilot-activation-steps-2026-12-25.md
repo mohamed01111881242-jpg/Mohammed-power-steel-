@@ -144,3 +144,10 @@ The development proposal adds these missing gates/RPCs and replaces the original
 Verification boundary: the latest full disposable PostgreSQL 17 food-order/menu run passed on commit \`b5a85b9a5c8569dd8e02bd783744a14d2788da6d\`; the owner-console static/typecheck run also passed on that commit. These are development-branch tests only. No production DDL, policies, grants, RPCs, or data were changed.
 
 **Release blocker remains:** apply/review the original migration-compatible proposal only after exact-schema replay and explicit approval. Until then, the existing production policy and missing menu-management preflight RPC mean the commercial digital-menu pilot is not ready to activate.
+
+
+## Branch workflow reconciliation — read-only production review
+
+The live production RPCs commercial_tenant_branch_dashboard and commercial_tenant_create_branch already exist. They require an active tenant owner/admin membership, tenant.manage_restaurants, an active linked brand restaurant, and a valid branches.max license entitlement. Branch creation copies the current menu and weekly hours into a new branch organization and intentionally does not copy pickup GPS coordinates. The proposed commercial_tenant_restaurant_branches_readonly RPC is a separate scoped inventory reader; it is not present in production yet. The development proposal and disposable regression verify owner/admin inventory access, manager denial, tenant isolation, and no access without the menu capability.
+
+This confirms that branch creation itself is not the missing production function. The missing parts are the dedicated menu entitlement on the menu write/publication/storefront paths, the menu-management preflight RPC, and the scoped read-only branch inventory RPC.
