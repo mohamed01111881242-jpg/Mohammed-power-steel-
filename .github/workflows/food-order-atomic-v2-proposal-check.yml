@@ -16,6 +16,13 @@ on:
       - "supabase/tests/food-order-atomic-v2-*"
       - "supabase/migrations/20261225190000_prevent_duplicate_targeted_restaurant_order_notifications.sql"
       - ".github/workflows/food-order-atomic-v2-proposal-check.yml"
+  pull_request:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
+    paths:
+      - ".github/workflows/food-order-atomic-v2-proposal-check.yml"
+      - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
+      - "supabase/tests/food-order-atomic-v2-*"
   workflow_dispatch:
 
 permissions:
