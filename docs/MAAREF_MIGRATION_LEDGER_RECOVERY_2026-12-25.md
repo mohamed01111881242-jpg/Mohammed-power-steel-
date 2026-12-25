@@ -43,3 +43,13 @@ Conclusion: these 41 files are not missing historical migration records. They ar
 - Second attempt failed before database startup because `setup-cli` could not resolve `latest` due GitHub API rate limiting.
 - The workflow now pins the stable Supabase CLI version `2.122.1`, starts only the disposable local database, enables debug logs for startup/replay, and guards cleanup if CLI installation fails.
 - Current retry: run `51802978219` is in progress at the database-start step. No migration replay result is available yet.
+
+
+## Exact Git object verification
+
+Beyond matching names, every SQL body was independently hashed using Git's blob SHA-1 format (`blob <byte-length>\\0<UTF-8 SQL>`). The computed hashes were compared with the 415 blob SHAs from the committed recursive Git tree:
+- 415/415 exact blob hash matches.
+- 0 SQL content mismatches.
+- 415 canonical migration blobs in the directory.
+This proves byte-for-byte identity between the SQL stored in the production ledger and the SQL files committed on the development branch, including UTF-8 content.
+
