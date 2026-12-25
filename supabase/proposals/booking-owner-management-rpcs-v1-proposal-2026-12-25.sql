@@ -259,12 +259,58 @@ begin
 end;
 $function$;
 
+
+create or replace function public.booking_owner_set_provider_status(
+  p_provider_id uuid,
+  p_status text
+) returns jsonb
+language plpgsql security definer set search_path=''
+as $function$
+declare
+  v_org_id uuid;
+begin
+  if (select auth.uid()) is null then raise exception 'Sign in is required' using errcode='42501'; end if;
+  if p_status is null or p_status not in ('draft','active','suspended') then
+    raise exception 'Invalid booking provider status';
+  end if;
+  select organization_id into v_org_id
+  from public.booking_providers where id=p_provider_id;
+  if not found then raise exception 'Booking provider not found'; end if;
+  if not private.has_org_role(v_org_id,array['owner','admin']) then
+    raise exception 'Organization owner or admin access required' using errcode='42501';
+  end if;
+  if p_status='active' and (
+    not exists(select 1 from public.organizations o where o.id=v_org_id and o.is_listed and o.is_verified)
+    or not exists(
+      select 1 from public.booking_resources r
+      where r.provider_id=p_provider_id and r.is_active
+        and exists(select 1 from public.booking_resource_hours h where h.resource_id=r.id)
+        and exists(select 1 from public.booking_price_rules pr where pr.resource_id=r.id and pr.is_active)
+    )
+    or exists(
+      select 1 from public.booking_resources r
+      where r.provider_id=p_provider_id and r.is_active
+        and (not exists(select 1 from public.booking_resource_hours h where h.resource_id=r.id)
+          or not exists(select 1 from public.booking_price_rules pr where pr.resource_id=r.id and pr.is_active))
+    )
+  ) then
+    raise exception 'Provider activation requires a verified listed organization and complete active resource hours and prices';
+  end if;
+  update public.booking_providers
+  set status=p_status,updated_at=now()
+  where id=p_provider_id;
+  return jsonb_build_object('provider_id',p_provider_id,'status',p_status);
+end;
+$function$;
+
 revoke all on function public.booking_owner_register_provider(uuid,text,text,jsonb) from public,anon;
 revoke all on function public.booking_owner_save_resource(uuid,uuid,text,text,integer,integer,integer,jsonb,boolean) from public,anon;
 revoke all on function public.booking_owner_save_hours(uuid,smallint,time,time,boolean) from public,anon;
 revoke all on function public.booking_owner_save_exception(uuid,date,boolean,time,time,text) from public,anon;
 revoke all on function public.booking_owner_save_price_rule(uuid,uuid,smallint,time,time,numeric,integer,integer,integer) from public,anon;
 
+revoke all on function public.booking_owner_set_provider_status(uuid,text) from public,anon;
+grant execute on function public.booking_owner_set_provider_status(uuid,text) to authenticated;
 grant execute on function public.booking_owner_register_provider(uuid,text,text,jsonb) to authenticated;
 grant execute on function public.booking_owner_save_resource(uuid,uuid,text,text,integer,integer,integer,jsonb,boolean) to authenticated;
 grant execute on function public.booking_owner_save_hours(uuid,smallint,time,time,boolean) to authenticated;
