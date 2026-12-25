@@ -14,7 +14,7 @@ const keyRemove=html.indexOf("sessionStorage.removeItem('maaref_food_order_idemp
 const finalized=html.indexOf('orderFinalized=true',html.indexOf("db.rpc('create_food_order_atomic_v2'"));
 assert.ok(keyRemove>finalized,'idempotency key must only be cleared after the atomic RPC returns a committed request');
 const submitCatch=html.indexOf("}catch(err){",finalized);
-const submitFinally=html.indexOf("}finally{submitting=false",submitCatch);
+const submitFinally=html.indexOf('finally{submitting=false',submitCatch);
 assert.ok(submitCatch>finalized&&submitFinally>submitCatch,'checkout error/finally handler must exist');
 assert.doesNotMatch(html.slice(submitCatch,submitFinally),/removeItem\('maaref_food_order_idempotency_key'\)/,
   'ambiguous or failed checkout must retain the same idempotency key for safe retry');
