@@ -8,6 +8,8 @@ on:
       - 'provider.html'
       - 'admin.html'
       - 'supabase/tests/admin-notification-permission-static.test.mjs'
+      - 'supabase/functions/maaref-notification-dispatcher/**'
+      - 'supabase/tests/notification-dispatcher-security-static.test.mjs'
       - 'supabase/tests/platform-notification-permission-boundary.sql'
       - 'supabase/migrations/20261225193000_separate_notification_management_permission.sql'
       - 'supabase/migrations/20261225193500_create_platform_admin_audit_log.sql'
@@ -72,10 +74,14 @@ jobs:
           deno-version: v2.x
       - name: Type-check booking notification Edge Function
         run: deno check supabase/functions/booking-notification-dispatcher/index.ts
+      - name: Type-check deployed notification dispatcher Edge Function
+        run: deno check supabase/functions/maaref-notification-dispatcher/index.ts
       - name: Check owner console JavaScript and HTML wiring
         run: node supabase/tests/owner-console-reconciliation-static.test.mjs
       - name: Check admin notification permission wiring
         run: node supabase/tests/admin-notification-permission-static.test.mjs
+      - name: Check notification dispatcher authentication and idempotency
+        run: node supabase/tests/notification-dispatcher-security-static.test.mjs
 
 # Re-run after tenant-scoped zero-cost digital menu pilot hardening.
 
