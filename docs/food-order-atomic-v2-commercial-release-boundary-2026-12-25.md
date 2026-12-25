@@ -43,3 +43,14 @@ Therefore a production-ready commercial entitlement gate cannot be claimed or si
 - No change to commercial.products.lifecycle_status.
 - No insert/update to commercial.owner_access_policies.
 - No deployment, main merge, CNAME activation, or production checkout enablement.
+
+
+## Additional live RLS gap — menu editing vs commercial entitlement (read-only, 25 December 2026)
+
+The recovered original migration \`20261127215046_restaurant_menus_and_delivery_coverage\` defines the \`Restaurant managers manage menu\` policy on \`public.restaurant_menu_items\`. Its write predicate checks only that the caller has an \`owner\`, \`admin\`, or \`manager\` row in \`public.memberships\` for the restaurant organization. It does not check a commercial tenant license, product lifecycle, or \`tenant.restaurant_checkout_pilot\`.
+
+The current \`restaurant.html\` menu editor writes directly to \`restaurant_menu_items\` under that policy. The atomic checkout proposal separately checks the dedicated pilot capability, but that checkout gate does not protect menu CRUD.
+
+Release implication: a tenant-linked restaurant manager may be able to edit the catalog even when the tenant has no active digital-menu license. This is a distinct authorization gap and must be resolved server-side (RLS or a tightly scoped RPC) before commercial pilot release. Do not rely on hiding the editor in HTML. The final rule must preserve the intended behavior for non-tenant marketplace restaurants while requiring tenant entitlement for tenant-linked brand and branch restaurants; test both paths and the owner/admin/manager/staff/customer role matrix in disposable PostgreSQL.
+
+No production policy, table, menu row, product, plan, capability, license, or checkout flag was changed during this review.
