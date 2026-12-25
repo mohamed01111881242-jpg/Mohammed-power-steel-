@@ -10,6 +10,12 @@ DECLARE
   v_count integer;
   v_failed boolean;
   v_total numeric;
+  v_before_requests integer;
+  v_before_items integer;
+  v_before_handoff integer;
+  v_before_notifications integer;
+  v_before_jobs integer;
+  v_before_timeline integer;
   -- Deliberately include forged client prices; the RPC must ignore them and price from catalog.
   v_payload jsonb := '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":2,"variant_name":"Regular","price":0,"unit_price_egp":0,"line_total":0,"addons":["Tahina","Pickle"]}]'::jsonb;
 BEGIN
@@ -89,7 +95,13 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'new order was accepted while ordering feature was paused'; END IF;
   PERFORM set_config('maaref.delivery_orders_enabled','true',false);
 
-  -- Inject a failure on the final handoff write after parent and item inserts.
+  -- Snapshot committed rows, then inject a failure on the final handoff write.
+  SELECT count(*) INTO v_before_requests FROM public.service_requests WHERE request_type='food_order';
+  SELECT count(*) INTO v_before_items FROM public.restaurant_order_items;
+  SELECT count(*) INTO v_before_handoff FROM public.delivery_handoff_details;
+  SELECT count(*) INTO v_before_notifications FROM public.maaref_notifications;
+  SELECT count(*) INTO v_before_jobs FROM public.maaref_notification_jobs;
+  SELECT count(*) INTO v_before_timeline FROM public.service_request_timeline;
   PERFORM set_config('maaref.fail_handoff_insert','true',false);
   v_failed:=false;
   BEGIN
@@ -104,13 +116,19 @@ BEGIN
   END;
   PERFORM set_config('maaref.fail_handoff_insert','false',false);
   IF NOT v_failed THEN RAISE EXCEPTION 'late handoff failure injection did not fire'; END IF;
-  IF (SELECT count(*) FROM public.service_requests WHERE request_type='food_order')<>1
-     OR (SELECT count(*) FROM public.restaurant_order_items)<>1
-     OR (SELECT count(*) FROM public.delivery_handoff_details)<>1
-     OR (SELECT count(*) FROM public.maaref_notifications)<>2
-     OR (SELECT count(*) FROM public.maaref_notification_jobs)<>4
-     OR (SELECT count(*) FROM public.service_request_timeline)<>1 THEN
-    RAISE EXCEPTION 'late handoff failure left partial parent/item/handoff or trigger-side-effect rows';
+  IF (SELECT count(*) FROM public.service_requests WHERE request_type='food_order')<>v_before_requests
+     OR (SELECT count(*) FROM public.restaurant_order_items)<>v_before_items
+     OR (SELECT count(*) FROM public.delivery_handoff_details)<>v_before_handoff
+     OR (SELECT count(*) FROM public.maaref_notifications)<>v_before_notifications
+     OR (SELECT count(*) FROM public.maaref_notification_jobs)<>v_before_jobs
+     OR (SELECT count(*) FROM public.service_request_timeline)<>v_before_timeline THEN
+    RAISE EXCEPTION 'late handoff failure left partial rows: requests %/% items %/% handoff %/% notifications %/% jobs %/% timeline %/%',
+      (SELECT count(*) FROM public.service_requests WHERE request_type='food_order'),v_before_requests,
+      (SELECT count(*) FROM public.restaurant_order_items),v_before_items,
+      (SELECT count(*) FROM public.delivery_handoff_details),v_before_handoff,
+      (SELECT count(*) FROM public.maaref_notifications),v_before_notifications,
+      (SELECT count(*) FROM public.maaref_notification_jobs),v_before_jobs,
+      (SELECT count(*) FROM public.service_request_timeline),v_before_timeline;
   END IF;
 
   SELECT count(*) INTO v_count FROM public.service_requests WHERE id=v_request AND request_type='food_order';
