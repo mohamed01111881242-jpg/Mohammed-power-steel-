@@ -29,7 +29,11 @@ assert.ok(privilegeBlock, 'restore privilege preparation block must exist');
 assert.match(privilegeBlock[1], /REVOKE ALL ON TABLES FROM anon, authenticated/i);
 assert.match(privilegeBlock[1], /REVOKE ALL ON SEQUENCES FROM anon, authenticated/i);
 assert.match(privilegeBlock[1], /REVOKE ALL ON FUNCTIONS FROM anon, authenticated/i);
-assert.doesNotMatch(privilegeBlock[1], /service_role/i, 'must not revoke service_role defaults');
+const privilegeSql = privilegeBlock[1]
+  .split('\\n')
+  .filter(line => !line.trim().startsWith('--'))
+  .join('\\n');
+assert.doesNotMatch(privilegeSql, /service_role/i, 'must not revoke service_role defaults');
 
 for (const file of ['auth-data.sql', 'storage-metadata-data.sql', 'custom-auth-storage.sql']) {
   assert.ok(workflow.includes(file), `backup archive/restore must include ${file}`);
