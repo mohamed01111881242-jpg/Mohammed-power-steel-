@@ -48,3 +48,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f supabase/tests/financial-idempotency-regression.sql
       - name: Concurrent retry tests
         run: bash supabase/tests/financial-idempotency-concurrency.sh
+
+# Re-run the isolated finance idempotency suite during the final cross-domain release audit.
