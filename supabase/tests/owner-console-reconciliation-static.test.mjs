@@ -119,6 +119,8 @@ assert.match(sportsBookingProposal, /private\.has_org_role\(v_org_id,array\['own
 assert.match(sportsBookingProposal, /revoke all on function public\.booking_create_reservation[\s\S]*?from public,anon/i, 'Anonymous callers must not create reservations');
 assert.match(sportsBookingProposal, /booking_customer_cancel[\s\S]*?customer_id=v_uid/i, 'Customer cancellation must be limited to the reservation owner');
 assert.match(sportsBookingProposal, /with expired as \([\s\S]*?event_type,reason[\s\S]*?'expired','pending_hold_timeout'/i, 'Opportunistic hold expiry must emit an audited expiration event');
+assert.match(sportsBookingProposal, /booking_reservations_expired_holds_idx[\s\S]*?on public\.booking_reservations\(hold_expires_at,id\)[\s\S]*?where status='pending'/i, 'Pending hold expiry sweeps must have a bounded lookup index');
+
 
 assert.match(sportsBookingProposal, /booking_providers_cancellation_policy_valid check[\s\S]*?between 0 and 10080/i, 'Provider cancellation cutoff must be a bounded integer in the persisted policy');
 assert.match(sportsBookingProposal, /policy_snapshot[\s\S]*?cancellation_cutoff_minutes/i, 'Customer cancellation must enforce the policy snapshot captured at booking time');
