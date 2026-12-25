@@ -325,3 +325,6 @@ A read-only production catalog review confirmed that `public.restaurant_external
 The following production RPCs were also checked: `get_restaurant_food_order_delivery_status(uuid)`, `list_external_delivery_partner_requests(uuid)`, `list_restaurant_external_delivery_status(uuid)`, `respond_external_delivery_request(uuid,uuid,boolean,text)`, and `admin_dispatch_restaurant_food_courier(uuid)`. All are SECURITY DEFINER, have an empty search_path, allow authenticated execution, and deny anon execution. This confirms their ACL shape only; tenant-role guards and full behavior still require regression tests.
 
 No production data, schema, grants, cron jobs, or function definitions were changed. A partner-response timeout must not be invented silently: align its duration with the intended commercial SLA before adding the timer and automatic fallback.
+
+
+A read-only aggregate against the live production dispatch table found exactly one `pending` partner-dispatch row, created at `2026-12-14 22:38:52+00`, and it is older than 30 minutes. No row IDs, customer details, or addresses were retrieved for this check, and no status was changed. This is direct evidence that a pending partner request can remain unresolved; it must be reviewed through an approved operational workflow after the response SLA/fallback behavior is defined.
