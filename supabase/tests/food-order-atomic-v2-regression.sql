@@ -31,6 +31,33 @@ BEGIN
     RAISE EXCEPTION 'same-key retry returned a different request ID';
   END IF;
 
+  -- A successful order remains retrievable after the platform pauses new orders.
+  PERFORM set_config('maaref.delivery_orders_enabled','false',false);
+  v_retry := public.create_food_order_atomic_v2(
+    v_key,
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+    v_payload,'fixture note'
+  );
+  IF v_request IS DISTINCT FROM v_retry THEN
+    RAISE EXCEPTION 'successful retry failed after ordering was paused';
+  END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000098',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000001',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,'new order while paused'
+    );
+  EXCEPTION WHEN SQLSTATE '55000' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'new order was accepted while ordering feature was paused'; END IF;
+  PERFORM set_config('maaref.delivery_orders_enabled','true',false);
+
   SELECT count(*) INTO v_count FROM public.service_requests WHERE id=v_request AND request_type='food_order';
   IF v_count<>1 THEN RAISE EXCEPTION 'expected one parent food order, got %',v_count; END IF;
   SELECT count(*),sum(line_total_egp) INTO v_count,v_total
