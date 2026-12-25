@@ -4,6 +4,7 @@ create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists auth;
 create schema if not exists private;
+create table if not exists auth.users(id uuid primary key);
 create schema if not exists commercial;
 
 -- Minimal exact-column commercial authorization fixture for the checkout gate.
@@ -82,6 +83,17 @@ create table public.organizations(
  city text,
  phone text
 );
+create table public.restaurant_pickup_locations(
+ restaurant_organization_id uuid primary key references public.organizations(id) on delete cascade,
+ pickup_address text not null check(char_length(trim(pickup_address)) between 3 and 300),
+ pickup_latitude double precision not null check(pickup_latitude between -90 and 90),
+ pickup_longitude double precision not null check(pickup_longitude between -180 and 180),
+ gps_accuracy_m double precision not null check(gps_accuracy_m between 0 and 100),
+ updated_by uuid references auth.users(id),
+ updated_at timestamptz not null default now()
+);
+alter table public.restaurant_pickup_locations enable row level security;
+revoke all on public.restaurant_pickup_locations from anon,authenticated;
 create table public.memberships(
  id uuid primary key default gen_random_uuid(),
  organization_id uuid not null references public.organizations(id),
