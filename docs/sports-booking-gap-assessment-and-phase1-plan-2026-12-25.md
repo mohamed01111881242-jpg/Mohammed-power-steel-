@@ -139,3 +139,12 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - No SQL was applied to production; isolated compilation and concurrency tests remain release blockers.
 
 - Phase 1 slot increment is now constrained to exactly 30 minutes in both the table proposal and owner resource RPC. This removes the earlier mismatch where 15/60-minute resources could be configured although create/availability only supported 30-minute slots.
+
+
+## Owner workspace read-access correction
+
+- Added `supabase/proposals/booking-owner-read-scope-v1-proposal-2026-12-25.sql`.
+- The base proposal exposed public reads for active/listed booking data but did not provide organization-scoped SELECT policies for draft providers and inactive resources/configuration.
+- This would have prevented an owner workspace from reliably reloading draft providers, inactive resources, schedules, exceptions, and price rules through the Data API.
+- The new proposal adds authenticated owner/admin/manager SELECT policies for those five configuration areas. It does not grant any direct writes and does not expose draft configuration to anonymous users.
+- Static assertions were added. SQL compilation and RLS runtime behavior remain unverified until an isolated database is available.
