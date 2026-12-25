@@ -5,9 +5,9 @@
 
 begin;
 
-revoke execute on function public.admin_list_notification_batches() from anon;
-revoke execute on function public.admin_search_notification_recipients(text) from anon;
-revoke execute on function public.admin_send_platform_notification(text, uuid, text, text, text, text, text[]) from anon;
+revoke all on function public.admin_list_notification_batches() from public, anon;
+revoke all on function public.admin_search_notification_recipients(text) from public, anon;
+revoke all on function public.admin_send_platform_notification(text, uuid, text, text, text, text, text[]) from public, anon;
 
 -- Preserve the signed-in caller paths and service-role automation paths.
 grant execute on function public.admin_list_notification_batches() to authenticated, service_role;
