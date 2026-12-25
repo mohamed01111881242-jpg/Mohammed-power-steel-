@@ -8,11 +8,11 @@ VALUES
  ('91000000-0000-4000-8000-000000000002')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.organizations(id,name,account_type,is_listed,city)
+INSERT INTO public.organizations(id,name,account_type,created_by,is_listed,city)
 VALUES
- ('92000000-0000-4000-8000-000000000001','Concurrency Fixture Restaurant','restaurant',true,'القاهرة'),
- ('92000000-0000-4000-8000-000000000002','Concurrency Fixture Delivery A','delivery_company',true,'القاهرة'),
- ('92000000-0000-4000-8000-000000000003','Concurrency Fixture Delivery B','delivery_company',true,'القاهرة')
+ ('92000000-0000-4000-8000-000000000001','Concurrency Fixture Restaurant','restaurant','91000000-0000-4000-8000-000000000001',true,'القاهرة'),
+ ('92000000-0000-4000-8000-000000000002','Concurrency Fixture Delivery A','delivery_company','91000000-0000-4000-8000-000000000001',true,'القاهرة'),
+ ('92000000-0000-4000-8000-000000000003','Concurrency Fixture Delivery B','delivery_company','91000000-0000-4000-8000-000000000002',true,'القاهرة')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.memberships(organization_id,user_id,member_role)
