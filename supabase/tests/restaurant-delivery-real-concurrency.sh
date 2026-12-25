@@ -19,7 +19,7 @@ timeout 25s docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres
   select public.respond_external_delivery_request('$request_id','$company_a',false,'concurrency fixture A');
 " >/tmp/maaref-delivery-concurrency-a.out 2>/tmp/maaref-delivery-concurrency-a.err &
 pid_a=$!
-timeout 25s psql -X -A -t -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "
+timeout 25s docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -A -t -v ON_ERROR_STOP=1 -c "
   select set_config('request.jwt.claim.sub','$user_b',false);
   select public.respond_external_delivery_request('$request_id','$company_b',false,'concurrency fixture B');
 " >/tmp/maaref-delivery-concurrency-b.out 2>/tmp/maaref-delivery-concurrency-b.err &
