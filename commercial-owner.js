@@ -29,9 +29,10 @@ async function refreshPilotReadiness(){
   const plan=(product?.plans||[]).find(p=>p.id===selectedPlanId&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
   const checkoutPolicy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.restaurant_checkout_pilot');
   const menuPolicy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.digital_menu_pilot');
-  const checks=[['الشركة نشطة',!!tenant&&tenant.status==='active'],['المنتج في حالة تجريبية',!!product&&product.lifecycle_status==='pilot'],['باقة مجانية فعالة لمدة التجربة',!!plan],['صلاحية تعديل المنيو مفعلة للشركة المستهدفة',menuPolicy?.is_allowed===true],['صلاحية إتمام الطلبات مفعلة للشركة المستهدفة',checkoutPolicy?.is_allowed===true]];
+  const profilePolicy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.manage_profile');
+  const checks=[['الشركة نشطة',!!tenant&&tenant.status==='active'],['المنتج في حالة تجريبية',!!product&&product.lifecycle_status==='pilot'],['باقة مجانية فعالة لمدة التجربة',!!plan],['صلاحية إدارة الهوية والنشر مفعلة',profilePolicy?.is_allowed===true],['صلاحية تعديل المنيو مفعلة للشركة المستهدفة',menuPolicy?.is_allowed===true],['صلاحية إتمام الطلبات مفعلة للشركة المستهدفة',checkoutPolicy?.is_allowed===true]];
   const show=(message,ready=false)=>{if(sequence!==pilotReadinessSequence)return false;status.classList.toggle('error',!ready);status.textContent=message;button.disabled=!ready||pilotLicenseSubmitting;return ready;};
-  if(!tenant||!product||!plan||menuPolicy?.is_allowed!==true||checkoutPolicy?.is_allowed!==true)return show('فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · '));
+  if(!tenant||!product||!plan||profilePolicy?.is_allowed!==true||menuPolicy?.is_allowed!==true||checkoutPolicy?.is_allowed!==true)return show('فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · '));
   try{
     const {data:rows,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:plan.id});if(error)throw error;
     if(sequence!==pilotReadinessSequence||selectedProductId!==$('pilotLicenseProduct').value||selectedPlanId!==$('pilotLicensePlan').value)return false;
