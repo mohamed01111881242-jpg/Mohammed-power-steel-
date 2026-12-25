@@ -12,6 +12,8 @@ This is a static release-readiness audit. It does not authorize production write
 - Food-order atomic-v2 checks run `51832388944`: completed successfully on disposable fixtures; this is not evidence that the feature is enabled for production tenants.
 - Full migration-chain run `51835076349`: completed successfully after adding positive-path assertions. The assigned notification manager successfully searched the fixture recipient and sent one in-app notification inside a transaction that rolled back.
 - Backup workflow static safety run `51835415927`: completed successfully. This validates the manual-only guard, Auth/Storage metadata dump coverage, privilege defaults, custom trigger/RLS extraction, archive checksums, and isolated restore ordering. It does NOT execute the external backup or restore rehearsal.
+- Owner/Edge Function source-safety run `51835933161`: completed successfully, including Deno type-check of the notification dispatcher and static assertions for its service-role/project/expiry checks, auth-check endpoint, bounded queue, and conditional job claim.
+- Compared all 10 ACTIVE production Edge Functions against repository source: 9 matched exactly. `maaref-notification-dispatcher` had deployed-only security hardening (project-bound service-role JWT claims and `auth-check`); its exact deployed source was synchronized into the development branch and now passes type/static checks. No Edge Function was redeployed.
 
 ## Blocking gaps found in repository/workflow review
 
