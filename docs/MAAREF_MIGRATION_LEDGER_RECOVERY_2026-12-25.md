@@ -53,3 +53,16 @@ Beyond matching names, every SQL body was independently hashed using Git's blob 
 - 415 canonical migration blobs in the directory.
 This proves byte-for-byte identity between the SQL stored in the production ledger and the SQL files committed on the development branch, including UTF-8 content.
 
+
+
+## Cron prerequisite found and isolated
+
+The failed clean replay exposed a real historical external prerequisite:
+- Migration `20261201200806_delivery_dispatch_background_worker` creates cron job 1 (`maaref-expired-delivery-dispatch`).
+- Migration `20261202231438_guard_notification_dispatch_secret` calls `cron.alter_job(job_id := 2, ...)`.
+- The production cron inventory confirms job 2 is `maaref-notification-dispatch-every-minute`, but its creation is not present in the 415-row migration ledger; it was provisioned outside that migration chain.
+- A clean disposable database therefore correctly failed when job 2 did not exist.
+
+The replay workflow now creates that one external prerequisite in a temporary, uncommitted test-only migration at version `20261202231437`, immediately before the historical guard migration. The canonical 415 SQL files remain untouched and their hashes remain exact. The workflow asserts 415 canonical records plus exactly one disposable bootstrap record (416 total). This fixture exists only inside the ephemeral CI checkout and is never sent to production.
+
+Latest retry after this correction: `51803549663`; pending runner execution at the time of this note.
