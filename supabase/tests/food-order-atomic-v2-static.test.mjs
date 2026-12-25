@@ -52,6 +52,9 @@ assert.match(entitlementRegression, /licensed tenant branch could not edit its b
 assert.match(entitlementRegression, /expired tenant license unexpectedly allowed catalog editing/);
 assert.match(entitlementRegression, /development-only product unexpectedly allowed catalog editing/);
 assert.match(entitlementRegression, /without dedicated digital-menu capability unexpectedly edited catalog/);
+assert.match(entitlementRegression, /licensed tenant menu owner could not insert a catalog item/);
+assert.match(entitlementRegression, /without digital-menu capability unexpectedly inserted a catalog item/);
+assert.match(entitlementRegression, /licensed tenant menu owner could not delete an unavailable catalog item/);
 assert.match(entitlementRegression, /restaurant staff unexpectedly received catalog editing rights/);
 assert.match(entitlementRegression, /non-member unexpectedly received catalog editing rights/);
 
