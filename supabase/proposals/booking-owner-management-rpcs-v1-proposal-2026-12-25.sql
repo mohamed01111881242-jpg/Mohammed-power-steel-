@@ -158,7 +158,7 @@ begin
   if not found or not private.has_org_role(v_org_id,array['owner','admin','manager']) then
     raise exception 'Venue manager access required' using errcode='42501';
   end if;
-  if p_weekday not between 0 and 6 or p_opens_at is null or p_closes_at is null
+  if p_weekday is null or p_weekday not between 0 and 6 or p_opens_at is null or p_closes_at is null
      or (not coalesce(p_is_closed,false) and p_opens_at>=p_closes_at) then
     raise exception 'Invalid weekly hours';
   end if;
@@ -240,8 +240,10 @@ begin
   if p_weekday is not null and p_weekday not between 0 and 6
      or p_starts_at is null or p_ends_at is null or p_starts_at>=p_ends_at
      or p_hourly_rate is null or p_hourly_rate<0
-     or p_min_duration_minutes not between 15 and 1440
-     or p_max_duration_minutes not between p_min_duration_minutes and 1440 then
+     or p_min_duration_minutes is null or p_min_duration_minutes not between 30 and 180
+     or mod(p_min_duration_minutes,30)<>0
+     or p_max_duration_minutes is null or p_max_duration_minutes not between p_min_duration_minutes and 180
+     or mod(p_max_duration_minutes,30)<>0 then
     raise exception 'Invalid booking price rule';
   end if;
   if p_rule_id is null then
