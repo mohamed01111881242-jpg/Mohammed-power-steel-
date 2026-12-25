@@ -14,10 +14,23 @@ function renderPilotLicenseControls(){
  renderPilotLicensePlans();
 }
 function renderPilotLicensePlans(){
- const product=(data.products||[]).find(p=>p.id===$('pilotLicenseProduct').value);
- const plans=(product?.plans||[]).filter(p=>p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
- $('pilotLicensePlan').innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+Number(p.price).toLocaleString('ar-EG')+' '+esc(p.currency)+'</option>').join('')||'<option value="">أنشئ باقة فعالة للمنتج أولاً</option>';
+  const product=(data.products||[]).find(p=>p.id===$('pilotLicenseProduct').value);
+  const plans=(product?.plans||[]).filter(p=>p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
+  $('pilotLicensePlan').innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+Number(p.price).toLocaleString('ar-EG')+' '+esc(p.currency)+'</option>').join('')||'<option value="">أنشئ باقة فعالة للمنتج أولاً</option>';
+  refreshPilotReadiness();
 }
+async function refreshPilotReadiness(){
+  const button=$('pilotLicenseButton'),status=$('pilotReadiness');button.disabled=true;
+  const tenantId='37750f99-02d4-436e-bb12-c26956b6601b';
+  const tenant=(accessTargets?.tenants||[]).find(t=>t.id===tenantId);
+  const product=(data.products||[]).find(p=>p.id===$('pilotLicenseProduct').value&&p.code==='digital_menu');
+  const plan=(product?.plans||[]).find(p=>p.id===$('pilotLicensePlan').value&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
+  const policy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.restaurant_checkout_pilot');
+  const checks=[['الشركة نشطة',!!tenant&&tenant.status==='active'],['المنتج في حالة تجريبية',!!product&&product.lifecycle_status==='pilot'],['باقة مجانية فعالة لمدة التجربة',!!plan],['صلاحية التجربة مفعلة للشركة المستهدفة',policy?.is_allowed===true]];
+  if(!tenant||!product||!plan||policy?.is_allowed!==true){status.classList.add('error');status.textContent='فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · ');return;}
+  try{const {data:rows,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:plan.id});if(error)throw error;const row=(rows||[]).find(x=>x.entitlement_key==='restaurants.max');const ready=Number(row?.entitlement_value)===1;checks.push(['restaurants.max = 1',ready]);status.classList.toggle('error',!ready);status.textContent='فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · ');button.disabled=!ready;}catch(error){status.classList.add('error');status.textContent='تعذر التحقق من الاستحقاق؛ الترخيص متوقف: '+(error.message||String(error));}
+}
+
 function render(){const rs=data.resellers||[],ps=data.products||[];$('summary').innerHTML=[['عدد الموزعين',rs.length],['الموزعون النشطون',rs.filter(r=>r.status==='active').length],['المنتجات في الكتالوج',ps.length]].map(x=>'<div class="stat"><span class="muted">'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join();
 $('commissionReseller').innerHTML=rs.map(r=>'<option value="'+r.id+'">'+esc(r.legal_name)+'</option>').join('')||'<option value="">لا يوجد موزعون</option>';$('grantReseller').innerHTML=rs.map(r=>'<option value="'+r.id+'">'+esc(r.legal_name)+' — '+esc(labels[r.status]||r.status)+'</option>').join('')||'<option value="">لا يوجد موزعون</option>';
 $('grantProduct').innerHTML=ps.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' — '+esc(labels[p.lifecycle_status]||p.lifecycle_status)+'</option>').join('')||'<option value="">لا توجد منتجات</option>';
@@ -114,11 +127,14 @@ $('productEditForm').addEventListener('submit',async e=>{e.preventDefault();cons
 $('planEditForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('savePlanButton');b.disabled=true;try{if(!confirm('تأكيد حفظ بيانات الباقة؟ التغيير لا يعدّل التراخيص السابقة.'))return;const {error}=await db.rpc('commercial_owner_update_product_plan',{p_plan_id:$('editPlanId').value,p_name:$('editPlanName').value.trim(),p_currency:$('editPlanCurrency').value,p_price:Number($('editPlanPrice').value),p_billing_period:$('editPlanPeriod').value,p_is_active:$('editPlanActive').value==='true'});if(error)throw error;msg('planEditStatus','تم حفظ تعديلات الباقة وتسجيل التغيير.');await load();}catch(e){msg('planEditStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 $('productList').addEventListener('click',async e=>{const editProduct=e.target.closest('[data-edit-product]');if(editProduct){const p=(data.products||[]).find(x=>x.id===editProduct.dataset.editProduct);if(!p)return;$('editProductId').value=p.id;$('editProductName').value=p.name||'';$('editProductDescription').value=p.description||'';$('editProductKind').value=p.product_kind||'module';$('editProductLifecycle').value=p.lifecycle_status||'planned';$('editProductVersion').value=p.version||'1.0.0';$('productEditForm').scrollIntoView({behavior:'smooth',block:'center'});return;}const editPlan=e.target.closest('[data-edit-plan]');if(editPlan){const p=(data.products||[]).flatMap(x=>x.plans||[]).find(x=>x.id===editPlan.dataset.editPlan);if(!p)return;$('editPlanId').value=p.id;$('editPlanName').value=p.name||'';$('editPlanPrice').value=p.price;$('editPlanCurrency').value=p.currency;$('editPlanPeriod').value=p.billing_period;$('editPlanActive').value=String(p.is_active);$('planEditForm').scrollIntoView({behavior:'smooth',block:'center'});return;}const b=e.target.closest('[data-save-lifecycle]');if(!b)return;if(!confirm('تأكيد تغيير حالة المنتج؟'))return;b.disabled=true;try{const sel=$('productList').querySelector('[data-lifecycle="'+b.dataset.saveLifecycle+'"]');const {error}=await db.rpc('commercial_owner_set_product_lifecycle',{p_product_id:b.dataset.saveLifecycle,p_lifecycle_status:sel.value});if(error)throw error;msg('appStatus','تم تحديث حالة المنتج.');await load();}catch(e){msg('appStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 $('pilotLicenseProduct').addEventListener('change',renderPilotLicensePlans);
+$('pilotLicensePlan').addEventListener('change',refreshPilotReadiness);
 $('pilotLicenseForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const b=$('pilotLicenseButton');b.disabled=true;
  try{
   const tenantId=$('pilotLicenseTenant').value,productId=$('pilotLicenseProduct').value,planId=$('pilotLicensePlan').value;
+   await refreshPilotReadiness();
+   if(b.disabled)throw new Error('شروط التجربة غير مكتملة؛ راجع قائمة الجاهزية قبل إصدار الترخيص.');
   if(tenantId!=='37750f99-02d4-436e-bb12-c26956b6601b')throw new Error('هذا النموذج مخصص لشركة الشرقاوي للكبدة فقط.');
   const product=(data.products||[]).find(p=>p.id===productId&&p.code==='digital_menu');
   const plan=(product?.plans||[]).find(p=>p.id===planId&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
