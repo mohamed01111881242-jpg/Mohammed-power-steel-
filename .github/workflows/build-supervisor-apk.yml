@@ -17,6 +17,12 @@ on:
       - 'maaref-sw.js'
       - 'maaref-icon.svg'
       - '.github/workflows/build-supervisor-apk.yml'
+  pull_request:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
+    paths:
+      - "supervisor.html"
+      - ".github/workflows/build-supervisor-apk.yml"
   workflow_dispatch:
 
 permissions:
