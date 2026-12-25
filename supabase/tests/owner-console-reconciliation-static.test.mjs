@@ -104,3 +104,20 @@ assert.match(notificationOwnerGuardProposal, /p_target_type is null or p_target_
 assert.match(notificationOwnerGuardProposal, /p_target_type='sector' and \(p_sector is null or p_sector not in/i, 'Sector notification send must reject NULL sector');
 assert.doesNotMatch(notificationOwnerGuardProposal, /has_platform_permission\s*\(\s*'reports\.read'\s*\)/i, 'Read-only reports permission must not authorize notification sending');
 assert.match(notificationOwnerGuardProposal, /security definer[\s\S]*?set search_path to ''/i, 'Notification send guard must preserve hardened SECURITY DEFINER search_path');
+
+const sportsBookingProposal = readFileSync('supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql', 'utf8');
+
+assert.match(sportsBookingProposal, /create extension if not exists btree_gist with schema extensions/i, 'Booking overlap protection must declare its btree_gist prerequisite');
+assert.match(sportsBookingProposal, /constraint booking_reservations_no_overlap\s+exclude using gist \(resource_id with =, blocked_during with &&\)/i, 'Active reservations must have a database-enforced non-overlap constraint including buffer time');
+assert.match(sportsBookingProposal, /unique \(customer_id,idempotency_key\)/i, 'Booking creation must have a customer-scoped idempotency key');
+assert.match(sportsBookingProposal, /pg_advisory_xact_lock\(hashtextextended/i, 'Booking retries must serialize by customer and idempotency key');
+assert.match(sportsBookingProposal, /idempotency_payload is distinct from v_payload/i, 'Booking idempotency must reject key reuse with changed payload');
+assert.match(sportsBookingProposal, /for update of r/i, 'Booking creation must lock the resource before validating availability');
+assert.match(sportsBookingProposal, /booking_price_rules[\s\S]*?hourly_rate[\s\S]*?v_amount := round\(v_rate/i, 'Booking price must be calculated from server-side price rules');
+assert.match(sportsBookingProposal, /hold_expires_at<=now\(\)/i, 'Expired pending holds must be cleared before availability is checked');
+assert.match(sportsBookingProposal, /private\.has_org_role\(v_org_id,array\['owner','admin','manager','staff'\]\)/i, 'Booking decisions must be scoped to venue staff membership');
+assert.match(sportsBookingProposal, /revoke all on function public\.booking_create_reservation[\s\S]*?from public,anon/i, 'Anonymous callers must not create reservations');
+assert.match(sportsBookingProposal, /booking_customer_cancel[\s\S]*?customer_id=v_uid/i, 'Customer cancellation must be limited to the reservation owner');
+assert.match(sportsBookingProposal, /policy_snapshot/i, 'Reservation must preserve the policy shown at booking time');
+assert.match(sportsBookingProposal, /blocked_starts_at[\s\S]*?blocked_ends_at[\s\S]*?v_buffer_minutes/i, 'Resource cleanup buffers must be included in conflict detection');
+assert.match(sportsBookingProposal, /p_decision is null or p_decision not in/i, 'Booking decision RPC must reject NULL decisions');
