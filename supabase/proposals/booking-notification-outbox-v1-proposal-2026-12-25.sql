@@ -121,7 +121,7 @@ as $function$
 declare
   v_expired_count integer;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'Service worker access required' using errcode='42501';
   end if;
 
@@ -161,7 +161,7 @@ security definer
 set search_path=''
 as $function$
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'Service worker access required' using errcode='42501';
   end if;
 
@@ -212,7 +212,7 @@ declare
   v_row public.booking_notification_outbox;
   v_safe_error text;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'Service worker access required' using errcode='42501';
   end if;
   if p_outbox_id is null or p_lease_token is null or p_delivered is null then
