@@ -7,6 +7,7 @@ DECLARE
   v_key uuid := '50000000-0000-4000-8000-000000000001';
   v_request uuid;
   v_retry uuid;
+  v_reseller_request uuid;
   v_count integer;
   v_failed boolean;
   v_total numeric;
@@ -23,6 +24,21 @@ BEGIN
     RAISE EXCEPTION 'regression must execute as authenticated, not postgres';
   END IF;
   PERFORM set_config('request.jwt.claim.sub',v_actor::text,false);
+
+  -- A listed restaurant with no tenant/license/entitlement mapping must fail closed.
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000099',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000002',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,'unlicensed restaurant test'
+    );
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'listed restaurant without commercial entitlement was accepted'; END IF;
+
   v_request := public.create_food_order_atomic_v2(
     v_key,
     '10000000-0000-4000-8000-000000000001',
@@ -206,6 +222,21 @@ BEGIN
   IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial order items: %',v_count; END IF;
   SELECT private.fixture_handoff_count() INTO v_count;
   IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial handoff rows: %',v_count; END IF;
+
+  -- A reseller tenant is accepted only with an active reseller, matching license,
+  -- active product grant, active branch, and positive restaurants.max entitlement.
+  v_payload := '[{"menu_item_id":"40000000-0000-4000-8000-000000000003","quantity":1,"variant_name":"السعر الأساسي","addons":[]}]'::jsonb;
+  v_reseller_request := public.create_food_order_atomic_v2(
+    '50000000-0000-4000-8000-000000000100',
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000003',
+    'Fixture Customer','01012345678','12 Reseller Street, Building 4',30.1,31.2,'Cairo',
+    v_payload,'reseller tenant entitlement test'
+  );
+  IF v_reseller_request IS NULL
+     OR NOT private.fixture_handoff_matches(v_reseller_request,'Cairo',30.1,31.2) THEN
+    RAISE EXCEPTION 'valid reseller tenant checkout did not commit parent and handoff';
+  END IF;
 
   IF has_function_privilege('anon','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') THEN
     RAISE EXCEPTION 'anon unexpectedly has atomic checkout EXECUTE';
