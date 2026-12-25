@@ -187,3 +187,13 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - The booking-create cleanup path now also emits an expiration event instead of silently changing a stale hold's status.
 - The service worker/provider itself is still not implemented here; these SQL contracts define safe claiming and settlement only. No push delivery is claimed.
 - Static tests cover lease ownership, retry limits/backoff, service-role ACL, and expiry event creation. SQL runtime and concurrency remain unverified until an isolated PostgreSQL environment is available.
+
+## Time-zone, pricing-overlap, and buffer consistency hardening
+
+- Reservation creation and availability now validate the provider timezone against `pg_timezone_names`.
+- Local dates whose UTC offset changes between local midnight and the following local midnight are excluded from this pilot, avoiding ambiguous/nonexistent local wall times on clock-change dates. Cross-midnight reservations remain out of scope.
+- Active price rules cannot overlap when they share resource, weekday scope (including global rules), and priority. Higher-priority and weekday-specific rules remain explicit override mechanisms; selection has a deterministic final ID tie-breaker.
+- Price-rule duration bounds are aligned with the implemented 30-minute pilot: 30–180 minutes in 30-minute increments. Owner RPC validation mirrors the database constraints.
+- Weekly-hours RPC now rejects a null weekday explicitly.
+- Fixed an availability over-restriction: the candidate slot was expanded by the resource buffer while the existing reservation interval was already expanded. Availability now compares the candidate's raw interval against the existing blocked interval; the exclusion constraint still enforces the symmetric buffer during creation.
+- These are proposal/static-test changes only. PostgreSQL compilation, DST edge cases, exclusion-constraint behavior, and concurrent price-rule writes still require isolated runtime validation.
