@@ -47,3 +47,5 @@ jobs:
 # Re-run after fail-closed pilot readiness race and submission-state regression coverage.
 
 # Re-run after final pilot readiness preflight behavior verification.
+
+# Run after the final pilot submit-handler closure and regression assertion correction.
