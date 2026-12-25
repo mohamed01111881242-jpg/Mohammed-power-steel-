@@ -353,3 +353,15 @@ A further read-only review of the live production helper and partner response ro
 - The restaurant delivery status/list and partner response RPCs remain authenticated-only at the ACL layer; their tenant guards must still be covered by database-backed tests.
 
 No production schema, function, ACL, cron, or data was changed. The partner response SLA and whether partner offers are intended to be sequential or concurrent are separate product decisions. Do not implement a queue/expiry change until both semantics are agreed and regression-tested.
+
+
+#### Clarification — partner priority enforcement boundary
+
+A deeper read of the live list/status RPCs refines the finding above:
+
+- `list_external_delivery_partner_requests(uuid)` does enforce a priority queue for the company UI: it suppresses a company's pending request while an earlier covered pending company exists.
+- `list_restaurant_external_delivery_status(uuid)` reports later pending companies as `waiting_turn`.
+- However, `respond_external_delivery_request(...)` does not repeat that lower-priority-pending check before accepting a caller's pending row. The queue is therefore enforced by the listing layer, but not authoritatively by the state-changing response RPC. A direct authenticated call by a later company that already has a pending row may bypass the intended order.
+- The correct remediation is to add the priority/coverage predicate inside the response transaction itself, lock the relevant queue rows in a consistent order, and test simultaneous responses. This remains a development-only proposal until isolated concurrency tests pass and production deployment is separately approved.
+
+This clarification supersedes any broad reading that the UI list itself lacks priority ordering. No production changes were made.
