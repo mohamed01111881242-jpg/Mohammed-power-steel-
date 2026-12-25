@@ -13,6 +13,7 @@ on:
       - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
       - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
       - 'supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql'
+      - 'supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql'
       - 'docs/financial-idempotency-and-void-invoice-design-2026-12-25.md'
   pull_request:
     branches: [main]
@@ -23,6 +24,7 @@ on:
       - '.github/workflows/deploy-pages.yml'
       - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
       - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
+      - 'supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql'
       - 'docs/financial-idempotency-and-void-invoice-design-2026-12-25.md'
 
 permissions:
