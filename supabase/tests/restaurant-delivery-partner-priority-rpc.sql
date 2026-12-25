@@ -59,3 +59,88 @@ BEGIN
  END IF;
 END
 $test$;
+
+
+-- SLA scheduler, authoritative deadline advancement, and inbox RPC contract.
+-- These are database-catalog assertions; live multi-session race simulation
+-- remains a separate integration-test requirement.
+DO $sla_contract$
+DECLARE
+ v_refresh oid;
+ v_refresh_def text;
+ v_list oid;
+ v_list_def text;
+ v_status_check text;
+BEGIN
+ SELECT p.oid INTO v_refresh
+ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname='private'
+   AND p.proname='refresh_restaurant_delivery_partner_sla'
+   AND p.pronargs=1 AND p.proargtypes='2950'::oidvector;
+ IF v_refresh IS NULL THEN
+   RAISE EXCEPTION 'missing private SLA advancement function';
+ END IF;
+ IF NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_refresh)
+   OR NOT coalesce((SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid=v_refresh),false) THEN
+   RAISE EXCEPTION 'SLA advancement must be SECURITY DEFINER with empty search_path';
+ END IF;
+ IF has_function_privilege('authenticated',v_refresh,'EXECUTE')
+   OR has_function_privilege('anon',v_refresh,'EXECUTE')
+   OR NOT has_function_privilege('service_role',v_refresh,'EXECUTE') THEN
+   RAISE EXCEPTION 'SLA advancement must be service_role-only';
+ END IF;
+ v_refresh_def:=pg_get_functiondef(v_refresh);
+ IF position('FOR UPDATE SKIP LOCKED' in upper(v_refresh_def))=0
+   OR position('response_deadline_at' in v_refresh_def)=0
+   OR position('interval ''3 minutes''' in v_refresh_def)=0
+   OR position('delivery_courier_assignments' in v_refresh_def)=0
+   OR position('platform_delivery_assignments' in v_refresh_def)=0
+   OR position('delivery_coverage_areas' in v_refresh_def)=0 THEN
+   RAISE EXCEPTION 'SLA advancement lost serialization, three-minute window, courier-first, or coverage rules';
+ END IF;
+
+ IF NOT EXISTS (
+   SELECT 1 FROM cron.job
+   WHERE jobname='maaref-restaurant-partner-three-minute-sla'
+     AND schedule='15 seconds'
+     AND command LIKE '%private.refresh_restaurant_delivery_partner_sla%'
+ ) THEN
+   RAISE EXCEPTION '15-second SLA advancement cron job is missing';
+ END IF;
+
+ SELECT p.oid INTO v_list
+ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname='public'
+   AND p.proname='list_external_delivery_partner_requests_sla'
+   AND p.pronargs=1 AND p.proargtypes='2950'::oidvector;
+ IF v_list IS NULL THEN
+   RAISE EXCEPTION 'missing SLA-aware delivery partner inbox RPC';
+ END IF;
+ IF NOT (SELECT prosecdef FROM pg_proc WHERE oid=v_list)
+   OR NOT coalesce((SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid=v_list),false) THEN
+   RAISE EXCEPTION 'partner inbox RPC must be SECURITY DEFINER with empty search_path';
+ END IF;
+ IF NOT has_function_privilege('authenticated',v_list,'EXECUTE')
+   OR has_function_privilege('anon',v_list,'EXECUTE') THEN
+   RAISE EXCEPTION 'partner inbox RPC must be authenticated-only';
+ END IF;
+ v_list_def:=pg_get_functiondef(v_list);
+ IF position('private.has_org_role' in v_list_def)=0
+   OR position('delivery_company' in v_list_def)=0
+   OR position('seconds_remaining' in v_list_def)=0
+   OR position('dropoff_city' in v_list_def)=0 THEN
+   RAISE EXCEPTION 'partner inbox RPC lost role, company, deadline, or intercity coverage checks';
+ END IF;
+
+ SELECT pg_get_constraintdef(c.oid) INTO v_status_check
+ FROM pg_constraint c
+ JOIN pg_class t ON t.oid=c.conrelid
+ JOIN pg_namespace n ON n.oid=t.relnamespace
+ WHERE n.nspname='public'
+   AND t.relname='restaurant_external_delivery_dispatch'
+   AND c.conname='restaurant_external_delivery_dispatch_status_check';
+ IF v_status_check IS NULL OR position('expired' in v_status_check)=0 THEN
+   RAISE EXCEPTION 'dispatch status constraint must include expired';
+ END IF;
+END
+$sla_contract$;
