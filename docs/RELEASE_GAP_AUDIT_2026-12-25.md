@@ -10,7 +10,8 @@ This is a static release-readiness audit. It does not authorize production write
 - Owner console safety run `51834895635`: completed successfully, including booking Edge Function type-check, owner-console wiring, and notification-permission static assertions.
 - Owner console safety run `51835076337`: completed successfully after extending the test to cover the new permission boundary SQL path.
 - Food-order atomic-v2 checks run `51832388944`: completed successfully on disposable fixtures; this is not evidence that the feature is enabled for production tenants.
-- A further positive-path notification test (delegated recipient search and in-app send) is being added and its full migration-chain run is pending.
+- Full migration-chain run `51835076349`: completed successfully after adding positive-path assertions. The assigned notification manager successfully searched the fixture recipient and sent one in-app notification inside a transaction that rolled back.
+- Backup workflow static safety run `51835415927`: completed successfully. This validates the manual-only guard, Auth/Storage metadata dump coverage, privilege defaults, custom trigger/RLS extraction, archive checksums, and isolated restore ordering. It does NOT execute the external backup or restore rehearsal.
 
 ## Blocking gaps found in repository/workflow review
 
