@@ -41,6 +41,7 @@ The disposable fixture is a focused structural fixture, **not** a full productio
 ## Test coverage authored
 
 - Same-key/same-payload retry returns the same request ID.
+- A committed retry still returns its original request ID if the platform pauses new ordering after the first commit; new keys are rejected while paused.
 - Same-key/different-payload retry is rejected.
 - Concurrent same-key submissions return one stable request ID and create one parent plus one set of child rows.
 - Catalog variant and add-on prices are resolved on the server.
