@@ -130,7 +130,7 @@ assert.ok(sportsBookingProposal.includes("~ '^(0|[1-9][0-9]{0,4})$'"), 'Cancella
 assert.match(sportsBookingProposal, /then \(cancellation_policy->>'customer_cancel_cutoff_minutes'\)::integer between 0 and 10080/i, 'Policy integer casts must be guarded against malformed JSON numbers');
 const bookingManagementPolicyText = readFileSync('supabase/proposals/booking-owner-management-rpcs-v1-proposal-2026-12-25.sql', 'utf8');
 assert.match(bookingManagementPolicyText, /p_cancellation_policy jsonb default '\{"customer_cancel_cutoff_minutes":0\}'::jsonb/i, 'Owner registration must default to the explicit cancellation policy');
-assert.match(bookingManagementPolicyText, /not \\(case[\\s\\S]*?then \\(coalesce\\(p_cancellation_policy[\\s\\S]*?between 0 and 10080[\\s\\S]*?else false[\\s\\S]*?end\\) then/i, 'Owner cancellation policy validation must guard integer casts');
+assert.match(bookingManagementPolicyText, /not \(case[\s\S]*?then \(coalesce\(p_cancellation_policy[\s\S]*?between 0 and 10080[\s\S]*?else false[\s\S]*?end\) then/i, 'Owner cancellation policy validation must guard integer casts');
 
 
 assert.match(sportsBookingProposal, /policy_snapshot/i, 'Reservation must preserve the policy shown at booking time');
