@@ -296,3 +296,10 @@ A fresh read-only catalog query against project `llkxjglbxxsrhagjfhqx` confirmed
 - The public catalog shows the delivery creation RPC authenticated-only and the partner response RPC security-definer. The private dispatch helper is not directly executable by anon/authenticated. A complete live dispatch journey still has not been proven.
 
 No production data or schema was changed. These findings are release blockers, not instructions to apply migrations automatically.
+
+
+### CI evidence added 2026-12-26
+
+- Delivery handoff/partner-dispatch static contract expansion and full JavaScript + Chromium entrypoint suite: run `51855475628`, completed successfully. The run validates source contracts and browser entrypoints; it is not a database-backed courier delivery acceptance test.
+- Encrypted backup/restore static safety assertions and full JavaScript + Chromium entrypoint suite: run `51855410581`, completed successfully. This does not execute the external encrypted backup/restore rehearsal.
+- Backup-only static workflow: run `51855410482`, completed successfully.
