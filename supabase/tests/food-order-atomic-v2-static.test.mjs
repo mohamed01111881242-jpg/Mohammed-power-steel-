@@ -17,6 +17,8 @@ assert.equal((proposal.match(/create or replace function public\.create_food_ord
 
 const entitlementRegression = readFileSync('supabase/tests/food-order-atomic-v2-regression.sql', 'utf8');
 assert.match(entitlementRegression, /unlicensed restaurant test/);
+assert.match(entitlementRegression, /expired license test/);
+assert.match(entitlementRegression, /development product test/);
 assert.match(entitlementRegression, /reseller tenant entitlement test/);
 
 const html = readFileSync('restaurant-checkout.html', 'utf8');
