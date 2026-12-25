@@ -119,6 +119,17 @@ A fresh Supabase issue/advisor read completed for security, performance, and hea
 
 Remediation priority: retain the current deny-by-default boundaries; add regression tests for table grants/schema USAGE; review the 303 callable routines in smaller groups (admin, courier, restaurant/order, tenant/commercial); optimize foreign-key indexes based on workload and existing composite indexes; do not drop unused indexes until query/traffic evidence is available. No production schema, grants, or data were changed during this pass.
 
+
+### 9. Focused review of owner-prefixed RPC authorization
+
+A narrower scan of authenticated-executable public SECURITY DEFINER routines whose names begin `admin_` found three temporary-courier administration RPCs whose authorization is implemented as `auth.uid() IS NOT NULL` plus an exact owner-email comparison, rather than the shared `private.is_platform_admin()` helper:
+
+- `admin_list_temp_courier_bookings()`
+- `admin_list_temp_courier_incidents()`
+- `admin_resolve_temp_courier_incident(uuid,text,text)`
+
+The current checks are not anonymous access: they require a signed-in session and the configured owner email. However, hard-coding an email into three privileged RPCs is brittle during account-email changes and creates a separate authorization convention. Recommended follow-up: migrate these checks to the canonical platform-owner helper, add positive owner and negative non-owner tests for all three, then replay the full migration chain before any production approval. No function definition was changed in production or development during this catalog-only review.
+
 ## Release decision
 
 **Not approved for full commercial launch yet.** The isolated Auth/RLS and 419-migration replay are green, and the notification permission boundary has passed negative tests and owner assignment. The positive-path notification manager test is included in run `51835076349`: the assigned manager searched the disposable fixture recipient and sent one in-app notification inside a transaction that rolled back. The run's job-step record confirms the delegated-permission boundary step succeeded. Backup recovery, production application of approved migrations, remaining RPC authorization review, operational notification setup, real-device Android/QR tests, and end-to-end acceptance remain open.
