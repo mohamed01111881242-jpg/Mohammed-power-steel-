@@ -3,7 +3,7 @@ set -euo pipefail
 : "${SUPABASE_DB_CONTAINER:=supabase_db_maarefledger}"
 PSQL=(docker exec -i "$SUPABASE_DB_CONTAINER" psql -U postgres -d postgres -X -v ON_ERROR_STOP=1)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-"${PSQL[@]}" -f "$SCRIPT_DIR/restaurant-delivery-real-concurrency-fixture.sql"
+"${PSQL[@]}" -f - < "$SCRIPT_DIR/restaurant-delivery-real-concurrency-fixture.sql"
 
 request_id='93000000-0000-4000-8000-000000000001'
 company_a='92000000-0000-4000-8000-000000000002'
