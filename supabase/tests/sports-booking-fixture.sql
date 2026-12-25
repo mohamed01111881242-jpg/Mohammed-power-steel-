@@ -39,6 +39,9 @@ create table public.memberships(
   primary key(user_id,organization_id,member_role)
 );
 
+-- Match the application's authenticated ability to resolve organization metadata in RLS predicates.
+grant select on public.organizations to anon,authenticated,service_role;
+
 create or replace function private.has_org_role(p_org_id uuid,p_roles text[])
 returns boolean language sql stable security definer set search_path=''
 as $$
