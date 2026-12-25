@@ -49,10 +49,11 @@ select case when (:'replay_booking'::jsonb->>'replayed')::boolean then 1 else 1/
 select case when (:'first_booking'::jsonb->>'reservation_id')=(:'replay_booking'::jsonb->>'reservation_id') then 1 else 1/0 end;
 
 -- Reusing an idempotency key with a changed interval must fail closed.
-do $$
+select set_config('test.booking_resource_id', :'resource_id', false);
+do $
 begin
   perform public.booking_create_reservation(
-    '$(resource_id)'::uuid,
+    current_setting('test.booking_resource_id')::uuid,
     (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 11 hours') at time zone 'Africa/Cairo',
     (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 12 hours') at time zone 'Africa/Cairo',
     '30000000-0000-4000-8000-000000000001'
