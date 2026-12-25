@@ -13,14 +13,14 @@ select public.booking_owner_save_resource(
  :'provider_id',null,'ملعب الاختبار','football_pitch',1,30,0,'{}'::jsonb,false
 ) as resource_id \gset
 
-select public.booking_owner_save_hours(:'resource_id',0,'00:00','23:59',false);
-select public.booking_owner_save_hours(:'resource_id',1,'00:00','23:59',false);
-select public.booking_owner_save_hours(:'resource_id',2,'00:00','23:59',false);
-select public.booking_owner_save_hours(:'resource_id',3,'00:00','23:59',false);
-select public.booking_owner_save_hours(:'resource_id',4,'00:00','23:59',false);
-select public.booking_owner_save_hours(:'resource_id',5,'00:00','23:59',false);
-select public.booking_owner_save_hours(:'resource_id',6,'00:00','23:59',false);
-select public.booking_owner_save_price_rule(:'resource_id',null,null,'00:00','23:59',600,30,180,0);
+select public.booking_owner_save_hours(:'resource_id',0::smallint,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',1::smallint,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',2::smallint,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',3::smallint,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',4::smallint,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',5::smallint,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',6::smallint,'00:00','23:59',false);
+select public.booking_owner_save_price_rule(:'resource_id',null,null::smallint,'00:00','23:59',600,30,180,0);
 select public.booking_owner_save_resource(
  :'provider_id',:'resource_id','ملعب الاختبار','football_pitch',1,30,0,'{}'::jsonb,true
 );
