@@ -6,6 +6,7 @@ on:
     branches: [reconcile/main-dev-safety-2026-12-24]
     paths:
       - 'provider.html'
+      - 'customer.html'
       - 'commercial-admin.html'
       - 'commercial-owner.js'
       - 'restaurant-checkout.html'
