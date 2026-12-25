@@ -29,7 +29,7 @@ assert.equal(syntax.status, 0, syntax.stderr || syntax.stdout || 'JavaScript syn
 const rpcNames = [...new Set([...js.matchAll(/\.rpc\('([^']+)'/g)].map((m) => m[1]))];
 assert.equal(rpcNames.length, 24, 'Unexpected owner RPC surface; review before changing this contract');
 
-assert.match(html, /commercial-owner\.js\?v=10/, 'Owner console script cache version was not bumped');
+assert.match(html, /commercial-owner\.js\?v=11/, 'Owner console script cache version was not bumped');
 assert.match(html, /toggle\?\.addEventListener\("click"/, 'Mobile owner navigation must have one HTML click handler');
 assert.doesNotMatch(js, /ownerNavToggle.*addEventListener/, 'Duplicate mobile navigation handler must not be present in owner JavaScript');
 assert.match(js, /savedCount\+\+/, 'Permission save must count successful writes for partial-failure reporting');
@@ -83,6 +83,8 @@ assert.match(js, /Number\(row\?\.entitlement_value\)===1/, 'Pilot issuance must 
 assert.match(js, /checkoutPolicy\?\.is_allowed===true/, 'Pilot issuance must require the dedicated checkout capability');
 assert.match(js, /tenant\.digital_menu_pilot/, 'Pilot issuance must require the dedicated digital-menu catalog capability');
 assert.match(js, /menuPolicy\?\.is_allowed===true/, 'Pilot issuance must require the menu catalog capability');
+assert.match(js, /profilePolicy\?\.is_allowed===true/, 'Pilot issuance must require company branding and publication permission');
+assert.match(js, /tenant\.manage_profile/, 'Pilot preflight must include the existing scoped profile capability');
 assert.match(js, /checkoutPolicy\?\.is_allowed===true/, 'Pilot issuance must separately require checkout capability');
 assert.match(js, /tenant\.digital_menu_pilot','تعديل كتالوج المنيو التجريبي',true/, 'Owner permission catalog must expose the implemented digital-menu pilot capability');
 assert.match(js, /tenant\.restaurant_checkout_pilot','إتمام طلبات تجربة المنيو المحدودة',true/, 'Owner permission catalog must keep checkout capability separate');
