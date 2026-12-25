@@ -39,6 +39,20 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'listed restaurant without commercial entitlement was accepted'; END IF;
 
+  -- A valid license and restaurants.max do not grant checkout without the dedicated pilot permission.
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000106',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000006',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,'missing pilot permission test'
+    );
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'valid restaurant license without pilot permission was accepted'; END IF;
+
   -- An otherwise fully mapped tenant with an expired license must fail closed.
   v_failed:=false;
   BEGIN
