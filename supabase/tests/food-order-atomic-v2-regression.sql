@@ -403,7 +403,7 @@ reset role;
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000005',false);
 set role authenticated;
 do $menu_manager_scope$
-declare v_rows integer; v_status jsonb;
+declare v_rows integer; v_status jsonb; v_denied boolean:=false;
 begin
   update public.restaurant_menu_items set price_egp=44
   where id='40000000-0000-4000-8000-000000000001';
@@ -420,6 +420,15 @@ begin
   if private.restaurant_tenant_menu_is_entitled('20000000-0000-4000-8000-000000000003') then
     raise exception 'manager entitlement helper leaked another tenant entitlement';
   end if;
+  begin
+    perform public.commercial_tenant_restaurant_branches_readonly(
+      'a1000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000001'
+    );
+  exception when sqlstate '42501' then
+    v_denied:=true;
+  end;
+  if not v_denied then raise exception 'restaurant manager unexpectedly received tenant owner branch inventory'; end if;
 end
 $menu_manager_scope$;
 reset role;
@@ -437,6 +446,10 @@ begin
   if (v_status->>'can_manage_menu')::boolean is distinct from true then
     raise exception 'scoped admin preflight did not confirm licensed catalog access';
   end if;
+  update public.restaurant_menu_items set price_egp=45
+  where id='40000000-0000-4000-8000-000000000001';
+  get diagnostics v_rows=row_count;
+  if v_rows<>0 then raise exception 'restaurant admin edited a different tenant restaurant'; end if;
 end
 $menu_admin_scope$;
 reset role;
