@@ -55,3 +55,5 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-rls-boundary.sql
       - name: Concurrent same-key checkout tests
         run: bash supabase/tests/food-order-atomic-v2-concurrency.sh
+
+# Re-run after tenant-scoped zero-cost digital menu pilot hardening.
