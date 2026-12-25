@@ -31,7 +31,7 @@ jobs:
           version: 2.122.1
 
       - name: Create ephemeral local Supabase configuration
-        run: supabase init --force
+        run: supabase init --force --project-id maarefledger
 
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
