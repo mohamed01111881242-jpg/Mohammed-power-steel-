@@ -89,7 +89,7 @@ Record evidence per journey: environment, test account role, exact action, expec
 - Added `20261225193000_separate_notification_management_permission.sql`: recipient PII search and broadcast sending now require `notifications.manage`, distinct from `reports.read`; owner-managed staff assignment supports the new permission.
 - Added `20261225193500_create_platform_admin_audit_log.sql`: records the existing production audit table definition in the canonical migration chain. The table columns, PK/FK, and owner-only SELECT policy were compared read-only with production metadata.
 - Updated the backup workflow to include Auth records and Storage metadata in its restore rehearsal. It has not been executed because the required external storage credentials are not configured/verified.
-- Read-only production migration inventory: 416 migrations are applied through `20261225181048`; the development branch has 419 canonical migrations. Three branch migrations are pending production application: `20261225190000` (targeted restaurant notification deduplication), `20261225193000` (dedicated notification-management permission), and `20261225193500` (canonical platform-admin audit table).
+- Read-only production migration inventory: 416 migrations are applied through `20261225181048`; the development branch had 419 canonical migrations at the time of that inventory. Four branch migrations are now pending production application: `20261225190000` (targeted restaurant notification deduplication), `20261225193000` (dedicated notification-management permission), and `20261225193500` (canonical platform-admin audit table).
 - All changes remain on `reconcile/main-dev-safety-2026-12-24`. No production migration, merge to `main`, Pages deployment, Edge Function deployment, or Android release was performed.
 
 
@@ -133,3 +133,17 @@ The current checks are not anonymous access: they require a signed-in session an
 ## Release decision
 
 **Not approved for full commercial launch yet.** The isolated Auth/RLS and 419-migration replay are green, and the notification permission boundary has passed negative tests and owner assignment. The positive-path notification manager test is included in run `51835076349`: the assigned manager searched the disposable fixture recipient and sent one in-app notification inside a transaction that rolled back. The run's job-step record confirms the delegated-permission boundary step succeeded. Backup recovery, production application of approved migrations, remaining RPC authorization review, operational notification setup, real-device Android/QR tests, and end-to-end acceptance remain open.
+
+
+### 10. Temporary-courier admin RPC owner-guard reconciliation (2026-12-25)
+
+Recovered the exact production definitions for:
+- `admin_list_temp_courier_bookings()`
+- `admin_list_temp_courier_incidents()`
+- `admin_resolve_temp_courier_incident(uuid,text,text)`
+
+The canonical source was the tracked snapshot migration `20261206140643_snapshot_missing_frontend_rpc_definitions.sql`; the live production definitions were also read-only compared against it. A development-only follow-up migration, `20261225200000_use_canonical_platform_admin_for_temp_courier_rpcs.sql`, preserves the function bodies and replaces only the hard-coded JWT email predicate with `private.is_platform_admin()`. All three use an empty fixed search_path and retain authenticated/service_role execution while denying anon and PUBLIC execution.
+
+Added `supabase/tests/temp-courier-admin-owner-guard.sql` to assert all three functions are SECURITY DEFINER, use the canonical helper, have an empty fixed search_path, deny anon/PUBLIC, and grant authenticated/service_role. The full migration-chain workflow was updated to expect 420 canonical migrations plus 14 disposable test bootstraps (434 total) and to execute this regression test. The new workflow run has not yet been confirmed; treat this as committed, pending CI validation.
+
+Production remains unchanged. The new migration is a fourth pending production migration; it has not been applied. No main merge or deployment was performed.
