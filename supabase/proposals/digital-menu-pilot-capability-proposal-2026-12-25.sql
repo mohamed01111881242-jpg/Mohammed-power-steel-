@@ -155,6 +155,36 @@ $function$;
 revoke all on function private.restaurant_tenant_menu_is_entitled(uuid) from public,anon,authenticated;
 grant execute on function private.restaurant_tenant_menu_is_entitled(uuid) to authenticated;
 
+-- Read-only UI preflight. RLS remains authoritative for every write.
+create or replace function public.restaurant_menu_management_status(
+  p_restaurant_organization_id uuid
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null
+     or not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
+     or not exists(
+       select 1 from public.organizations
+       where id=p_restaurant_organization_id and account_type='restaurant'
+     ) then
+    raise exception 'Restaurant manager access required' using errcode='42501';
+  end if;
+
+  return jsonb_build_object(
+    'can_manage_menu',
+    private.restaurant_tenant_menu_is_entitled(p_restaurant_organization_id)
+  );
+end;
+$function$;
+
+revoke all on function public.restaurant_menu_management_status(uuid) from public,anon;
+grant execute on function public.restaurant_menu_management_status(uuid) to authenticated;
+
 -- Preserve the existing manager membership check while adding the tenant license gate.
 drop policy if exists "Restaurant managers manage menu" on public.restaurant_menu_items;
 create policy "Restaurant managers manage entitled menu"
