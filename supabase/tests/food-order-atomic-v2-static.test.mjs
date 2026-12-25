@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+const entitlementRegression = readFileSync('supabase/tests/food-order-atomic-v2-regression.sql', 'utf8');
 const proposal = readFileSync('supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql', 'utf8');
 const pilotPolicyProposal = readFileSync('supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql', 'utf8');
 assert.match(pilotPolicyProposal, /tenant\.restaurant_checkout_pilot/);
@@ -28,7 +29,6 @@ assert.match(proposal, /rpg\.revoked_at is null/);
 assert.equal((proposal.match(/create or replace function public\.create_food_order_atomic_v2/g) || []).length, 1,
   'proposal must contain one atomic checkout RPC definition');
 
-const entitlementRegression = readFileSync('supabase/tests/food-order-atomic-v2-regression.sql', 'utf8');
 assert.match(entitlementRegression, /unlicensed restaurant test/);
 assert.match(entitlementRegression, /expired license test/);
 assert.match(entitlementRegression, /development product test/);
