@@ -18,7 +18,6 @@ assert.match(pilotPolicyProposal, /create policy "Restaurant managers manage ent
 assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_set_publication\(uuid,boolean\) from anon/);
 assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_restaurant_branches_readonly\(uuid,uuid\) from anon/);
 assert.match(fixture, /create role service_role nologin bypassrls/);
-assert.match(adminAnonProposal, /revoke all on function public\\.admin_send_platform_notification[\\s\\S]*?from public, anon/);
 assert.match(adminAnonProposal, /grant execute on function public\.admin_send_platform_notification[\s\S]*?to authenticated, service_role/);
 assert.match(adminOwnerProposal, /private\.is_platform_admin\(\)/);
 assert.doesNotMatch(adminOwnerProposal, /private\.has_platform_permission\('reports\.read'\)/);
@@ -171,12 +170,10 @@ console.log('checkout static safety and inline JavaScript syntax checks passed')
 assert.match(adminOwnerProposal, /if p_target_type is null or p_target_type not in \('all','sector','user'\)/);
 assert.match(adminOwnerProposal, /p_target_type='sector' and \(p_sector is null or p_sector not in \('customer','provider','restaurant','courier','delivery_company'\)\)/);
 assert.match(adminOwnerProposal, /if coalesce\(array_length\(p_channels,1\),0\)=0 or exists/);
-assert.match(adminAnonProposal, /revoke execute on function public\.admin_list_notification_batches\(\) from anon/);
-assert.match(adminAnonProposal, /revoke execute on function public\.admin_search_notification_recipients\(text\) from anon/);
-assert.match(adminAnonProposal, /revoke execute on function public\.admin_send_platform_notification\(text, uuid, text, text, text, text, text\[\]\) from anon/);
 assert.match(adminAnonProposal, /grant execute on function public\.admin_list_notification_batches\(\) to authenticated, service_role/);
 assert.match(adminAnonProposal, /grant execute on function public\.admin_search_notification_recipients\(text\) to authenticated, service_role/);
 
-assert.match(adminAnonProposal, /revoke all on function public\\.admin_list_notification_batches\\(\\) from public, anon/);
-assert.match(adminAnonProposal, /revoke all on function public\\.admin_search_notification_recipients\\(text\\) from public, anon/);
-assert.match(adminAnonProposal, /revoke all on function public\\.admin_send_platform_notification\\(text, uuid, text, text, text, text, text\\[\\]\\) from public, anon/);
+
+assert.match(adminAnonProposal, /revoke all on function public\.admin_list_notification_batches\(\) from public, anon/);
+assert.match(adminAnonProposal, /revoke all on function public\.admin_search_notification_recipients\(text\) from public, anon/);
+assert.match(adminAnonProposal, /revoke all on function public\.admin_send_platform_notification\(text, uuid, text, text, text, text, text\[\]\) from public, anon/);
