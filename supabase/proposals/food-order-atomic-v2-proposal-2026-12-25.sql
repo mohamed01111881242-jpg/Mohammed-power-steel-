@@ -35,8 +35,10 @@ as $entitlement$
       on tl.tenant_id=bt.id
      and tl.status in ('active','trialing','grace')
      and (tl.starts_at is null or tl.starts_at<=now())
-     and (tl.ends_at is null or tl.ends_at>=now()
-          or (tl.status='grace' and tl.grace_ends_at is not null and tl.grace_ends_at>=now()))
+     and (
+       (tl.status in ('active','trialing') and (tl.ends_at is null or tl.ends_at>=now()))
+       or (tl.status='grace' and tl.grace_ends_at is not null and tl.grace_ends_at>=now())
+     )
     join commercial.products pr
       on pr.id=tl.product_id
      and pr.code in ('digital_menu','maaref_core')
