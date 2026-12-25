@@ -8,6 +8,7 @@ const js = readFileSync('commercial-owner.js', 'utf8');
 const deploy = readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const remittanceProposal = readFileSync('supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql', 'utf8');
+const financeDesign = readFileSync('docs/financial-idempotency-and-void-invoice-design-2026-12-25.md', 'utf8');
 
 const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 assert.equal(ids.length, new Set(ids).size, 'HTML contains duplicate IDs');
@@ -42,6 +43,11 @@ assert.match(js, /status===expected/,'Collection and remittance reviews must ver
 assert.match(remittanceProposal, /v_invoice\.status = 'void'/,'Remittance proposal must guard void invoice status');
 assert.match(remittanceProposal, /p_decision = 'confirm' and v_invoice\.status = 'void'/,'Owner review must block confirmation but permit rejection on void invoices');
 assert.match(remittanceProposal, /SET search_path TO ''/,'Remittance proposal must preserve empty search_path');
+assert.match(remittanceProposal, /commercial_owner_review_collection_report/,'Collection report review proposal must be included');
+assert.match(remittanceProposal, /p_decision = 'verify' and v_invoice\.status = 'void'/,'Collection report verification must reject void invoices');
+assert.match(financeDesign, /unique constraint on `\(actor_user_id, operation_key, idempotency_key\)`/,'Idempotency design must scope a unique request key by actor and operation');
+assert.match(financeDesign, /Same actor\/key\/same payload repeated concurrently/,'Regression matrix must include concurrent retry tests');
+assert.match(financeDesign, /key reuse with different payload/,'Idempotency design must reject payload mismatch');
 assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'Restaurant checkout must remain fail-closed');
 assert.match(checkout, /if\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\)/, 'Checkout submit handler must stop before writes');
 assert.ok(checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.from('service_requests').insert("), 'Checkout guard must precede the first database write');
