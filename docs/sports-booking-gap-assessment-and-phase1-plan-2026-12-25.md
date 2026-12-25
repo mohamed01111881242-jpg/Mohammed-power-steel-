@@ -125,3 +125,15 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - The existing live organization inventory contains no sports-venue organization. The intended first venue must be a new isolated test fixture or a venue that registers later; no production organization was created or modified.
 - CI run `51773015966` completed successfully on commit `044b5c74247eba984eb73c4c6b68fee162425fae`; the static owner-console and booking-safety assertions passed.
 - Important: CI validates repository wiring and static assertions only. It does not compile or execute the proposed SQL. The SQL proposals remain unexecuted and are not production migrations.
+
+
+## Availability and owner-lock hardening batch
+
+- Added `supabase/proposals/booking-availability-and-owner-lock-hardening-v1-proposal-2026-12-25.sql`.
+- The availability RPC returns only resource/date/time/price facts; it does not expose customer identity or reservation details.
+- Availability excludes confirmed reservations, unexpired pending holds, and configured resource buffers. Expired pending holds are treated as available.
+- The availability RPC deliberately serves 30-minute slots only. The base reservation-create RPC still enforces 30-minute durations; resources configured for 15/60-minute increments are not exposed until both sides are changed and tested together.
+- Owner confirm/reject now performs organization authorization before acquiring a reservation row lock, then re-checks the organization scope after the lock.
+- Static assertions were added for the availability and lock-order protections. These are repository checks only, not SQL compilation or runtime evidence.
+- A live read-only metadata check confirmed `organizations.specialties` is `text[]`, `is_listed` and `is_verified` are non-null booleans, and the `memberships.member_role` values observed include `owner` and `staff`. The existing `private.has_org_role(uuid,text[])` function matches the proposal's call signature.
+- No SQL was applied to production; isolated compilation and concurrency tests remain release blockers.
