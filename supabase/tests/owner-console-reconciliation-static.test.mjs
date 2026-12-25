@@ -31,6 +31,13 @@ assert.match(deploy, /branches: \[main\]/, 'Root Pages deployment must remain ma
 assert.match(deploy, /release\/maaref-launch-2026-12-19/, 'Commercial release preview checkout was lost');
 assert.match(deploy, /rm -f _site\/CNAME/, 'Unapproved custom domain must stay out of Pages artifact');
 
+
+assert.match(js, /async function reloadFinanceAndVerify/,'Finance mutation flow must refresh and verify server state');
+assert.match(js, /تم إرسال العملية، لكن لم يظهر التغيير المتوقع/,'Finance UI must not claim success when refreshed state is missing');
+assert.match(js, /لا تعِد تنفيذ العملية قبل مراجعة سجل المالية/,'Finance UI must warn against blind retries after refresh failure');
+assert.match(js, /after-before>=amount-0\.005/,'Central payment verification must compare ledger totals before and after');
+assert.match(js, /status===expected/,'Collection and remittance reviews must verify resulting status');
+
 assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'Restaurant checkout must remain fail-closed');
 assert.match(checkout, /if\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\)/, 'Checkout submit handler must stop before writes');
 assert.ok(checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.from('service_requests').insert("), 'Checkout guard must precede the first database write');
