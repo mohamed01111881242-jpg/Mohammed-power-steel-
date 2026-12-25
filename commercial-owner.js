@@ -13,7 +13,7 @@ function renderPilotLicenseControls(){
  $('pilotLicenseProduct').innerHTML=products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+esc(p.lifecycle_status)+'</option>').join('')||'<option value="">منتج المنيو غير موجود</option>';
  renderPilotLicensePlans();
 }
-let pilotReadinessSequence=0;
+let pilotReadinessSequence=0,pilotLicenseSubmitting=false;
 function renderPilotLicensePlans(){
   const product=(data.products||[]).find(p=>p.id===$('pilotLicenseProduct').value);
   const plans=(product?.plans||[]).filter(p=>p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
@@ -29,7 +29,7 @@ async function refreshPilotReadiness(){
   const plan=(product?.plans||[]).find(p=>p.id===selectedPlanId&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
   const policy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.restaurant_checkout_pilot');
   const checks=[['الشركة نشطة',!!tenant&&tenant.status==='active'],['المنتج في حالة تجريبية',!!product&&product.lifecycle_status==='pilot'],['باقة مجانية فعالة لمدة التجربة',!!plan],['صلاحية التجربة مفعلة للشركة المستهدفة',policy?.is_allowed===true]];
-  const show=(message,ready=false)=>{if(sequence!==pilotReadinessSequence)return false;status.classList.toggle('error',!ready);status.textContent=message;button.disabled=!ready;return ready;};
+  const show=(message,ready=false)=>{if(sequence!==pilotReadinessSequence)return false;status.classList.toggle('error',!ready);status.textContent=message;button.disabled=!ready||pilotLicenseSubmitting;return ready;};
   if(!tenant||!product||!plan||policy?.is_allowed!==true)return show('فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · '));
   try{
     const {data:rows,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:plan.id});if(error)throw error;
@@ -139,6 +139,8 @@ $('pilotLicenseProduct').addEventListener('change',renderPilotLicensePlans);
 $('pilotLicensePlan').addEventListener('change',refreshPilotReadiness);
  $('pilotLicenseForm').addEventListener('submit',async e=>{
   e.preventDefault();
+  if(pilotLicenseSubmitting)return;
+  pilotLicenseSubmitting=true;
   const b=$('pilotLicenseButton');b.disabled=true;
   try{
    const tenantId=$('pilotLicenseTenant').value,productId=$('pilotLicenseProduct').value,planId=$('pilotLicensePlan').value;
@@ -155,7 +157,7 @@ $('pilotLicensePlan').addEventListener('change',refreshPilotReadiness);
    msg('pilotLicenseStatus','تم إصدار الترخيص التجريبي. المعرّف: '+licenseId+' — ينتهي '+ends.toLocaleDateString('ar-EG'));
    $('pilotLicenseForm').reset();await load();
   }catch(err){msg('pilotLicenseStatus',err.message||String(err),true);}
-  finally{await refreshPilotReadiness();}
+  finally{pilotLicenseSubmitting=false;await refreshPilotReadiness();}
  });
 $('planForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('planButton');b.disabled=true;try{const {data,error}=await db.rpc('commercial_owner_create_product_plan',{p_product_id:$('planProduct').value,p_code:$('planCode').value.trim(),p_name:$('planName').value.trim(),p_currency:$('planCurrency').value,p_price:Number($('planPrice').value),p_billing_period:$('planPeriod').value,p_is_active:$('planActive').value==='true'});if(error)throw error;msg('planStatus','تم إنشاء الباقة. المعرّف: '+data);$('planForm').reset();await load();}catch(e){msg('planStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 async function loadPlanEntitlements(){const id=$('entitlementPlan')?.value;if(!id){$('entitlementList').textContent='لا توجد باقات لإدارة استحقاقاتها.';return;}const {data:d,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:id});if(error)throw error;$('entitlementList').innerHTML=(d||[]).map(x=>'<div class="sub"><strong>'+esc(x.entitlement_key)+'</strong><div class="muted">'+esc(JSON.stringify(x.entitlement_value))+'</div></div>').join('')||'<p class="muted">لا توجد استحقاقات لهذه الباقة بعد.</p>';}
