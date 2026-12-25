@@ -165,3 +165,11 @@ assert.match(bookingOutboxProposal, /revoke all on public\.booking_notification_
 assert.ok(bookingOutboxProposal.includes("if coalesce(auth.role(),'') <> 'service_role'"), 'Outbox claim must require service role');
 assert.match(bookingOutboxProposal, /for update skip locked/i, 'Outbox worker must claim rows without duplicate concurrent processing');
 assert.match(bookingOutboxProposal, /locked_until=now\(\)\+interval '2 minutes'/i, 'Outbox worker must use expiring processing leases');
+
+const bookingPublicPrivacyProposal = readFileSync('supabase/proposals/booking-public-column-privacy-v1-proposal-2026-12-25.sql', 'utf8');
+assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_providers from anon/i, 'Anonymous users must not read all provider columns');
+assert.match(bookingPublicPrivacyProposal, /grant select \(id,organization_id,activity_code,timezone,status,created_at,updated_at\)[\s\S]*?to anon/i, 'Provider public reads must exclude creator and internal cancellation policy');
+assert.match(bookingPublicPrivacyProposal, /grant select \(id,provider_id,resource_name,resource_kind,capacity,slot_increment_minutes,is_active,created_at,updated_at\)[\s\S]*?to anon/i, 'Resource public reads must exclude internal metadata and buffer configuration');
+assert.match(bookingPublicPrivacyProposal, /grant select \(id,resource_id,weekday,opens_at,closes_at,is_closed\)[\s\S]*?to anon/i, 'Public weekly hours must expose only schedule fields');
+assert.match(bookingPublicPrivacyProposal, /grant select \(id,resource_id,exception_date,opens_at,closes_at,is_closed\)[\s\S]*?to anon/i, 'Public exceptions must exclude internal notes');
+assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booking_reservations,public\.booking_reservation_events from anon/i, 'Anonymous users must never read reservations or event history');
