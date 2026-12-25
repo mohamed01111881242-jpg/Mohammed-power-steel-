@@ -2023,7 +2023,7 @@ input:focus,select:focus,textarea:focus{border-color:#58a77b!important;box-shado
 const $s=id=>document.getElementById(id);
 const state={venues:[],resources:[],slot:null,resourceId:''};
 const note=(message,bad=false)=>{const el=$s('sportsCustomerStatus');if(el){el.textContent=message;el.style.background=bad?'#fff0ed':'#fff8e8';}};
-const localDate=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+const localDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const money=n=>Number(n).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
 async function loadVenues(){
  const host=$s('sportsCustomerVenue');if(!host||!window.supabase)return;
@@ -2055,8 +2055,8 @@ async function loadSlots(){
  try{
   const {data,error}=await db.rpc('booking_list_available_slots',{p_resource_id:resourceId,p_local_date:date});if(error)throw error;
   const slots=data?.slots||[];
-  host.innerHTML=slots.map((slot,i)=>'<button type="button" class="light" data-sports-slot="'+i+'" data-start="'+esc(slot.starts_at)+'" data-end="'+esc(slot.ends_at)+'" data-price="'+esc(slot.price_amount)+'">'+new Date(slot.starts_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' — '+money(slot.price_amount)+' جنيه / 30 دقيقة</button>').join('')||'<div class="empty">'+esc(data?.notice||'لا توجد مواعيد متاحة في هذا اليوم. اختر تاريخًا آخر.'); 
-  host.querySelectorAll('[data-sports-slot]').forEach(button=>button.addEventListener('click',()=>{host.querySelectorAll('[data-sports-slot]').forEach(b=>b.classList.remove('active'));button.classList.add('active');state.slot={start:button.dataset.start,end:button.dataset.end,price:Number(button.dataset.price)};note('الموعد المختار: '+new Date(state.slot.start).toLocaleString('ar-EG')+' — '+money(state.slot.price)+' جنيه. اضغط مرة أخرى على الموعد لإتمام الحجز بعد تسجيل الدخول.');button.textContent+=' · اضغط للتأكيد';button.addEventListener('click',createReservation,{once:true});}));
+  host.innerHTML=slots.map((slot,i)=>'<button type="button" class="light" data-sports-slot="'+i+'" data-start="'+esc(slot.starts_at)+'" data-end="'+esc(slot.ends_at)+'" data-price="'+esc(slot.price_amount)+'">'+new Date(slot.starts_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' — '+money(slot.price_amount)+' جنيه / 30 دقيقة</button>').join('')||'<div class="empty">'+esc(data?.notice||'لا توجد مواعيد متاحة في هذا اليوم. اختر تاريخًا آخر.')+'</div>'; 
+  host.querySelectorAll('[data-sports-slot]').forEach(button=>button.addEventListener('click',()=>{if(button.classList.contains('active')){createReservation();return;}host.querySelectorAll('[data-sports-slot]').forEach(b=>{b.classList.remove('active');b.textContent=b.textContent.replace(' · اضغط للتأكيد','');});button.classList.add('active');state.slot={start:button.dataset.start,end:button.dataset.end,price:Number(button.dataset.price)};note('الموعد المختار: '+new Date(state.slot.start).toLocaleString('ar-EG')+' — '+money(state.slot.price)+' جنيه. اضغط الموعد مرة أخرى لإتمام الحجز بعد تسجيل الدخول.');button.textContent+=' · اضغط للتأكيد';}));
  }catch(error){host.innerHTML='<div class="empty">تعذر تحميل المواعيد.</div>';note('تعذر التحقق من الإتاحة: '+(error.message||String(error)),true);}
 }
 async function createReservation(){
