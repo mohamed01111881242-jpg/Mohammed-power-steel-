@@ -57,6 +57,13 @@ assert.doesNotMatch(checkout, /db\.rpc\('save_food_order_handoff'/,'Checkout mus
 assert.match(checkout, /لم يتم تنفيذ أي عملية حفظ/, 'Checkout must explain that no write occurred while disabled');
 
 assert.match(html, /id="pilotLicenseForm"/, 'Dedicated pilot license form must exist');
+assert.match(html, /id="pilotReadiness"/, 'Pilot readiness panel must exist');
+assert.match(js, /async function refreshPilotReadiness\(\)/, 'Pilot readiness preflight must be implemented');
+assert.match(js, /p\.lifecycle_status==='pilot'/, 'Pilot issuance must require pilot product lifecycle');
+assert.match(js, /entitlement_key==='restaurants\.max'/, 'Pilot issuance must check restaurant capacity entitlement');
+assert.match(js, /Number\(row\?\.entitlement_value\)===1/, 'Pilot issuance must require exactly one restaurant entitlement');
+assert.match(js, /policy\?\.is_allowed===true/, 'Pilot issuance must require the dedicated tenant capability');
+assert.match(js, /شروط التجربة غير مكتملة/, 'Pilot issuance must stop when readiness is incomplete');
 assert.match(html, /id="pilotLicensePrice"[^>]*readonly/, 'Pilot price must be read-only');
 assert.match(js, /filter\(t=>t\.id===pilotTenantId\)/, 'Pilot license selector must be restricted to the approved tenant');
 assert.match(js, /p\.code==='pilot_30d'&&Number\(p\.price\)===0&&p\.currency==='EGP'/, 'Pilot plan selector must require the zero-price EGP pilot plan');
