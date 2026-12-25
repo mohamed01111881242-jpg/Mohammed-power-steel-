@@ -92,6 +92,19 @@ Record evidence per journey: environment, test account role, exact action, expec
 - Read-only production migration inventory: 416 migrations are applied through `20261225181048`; the development branch has 419 canonical migrations. Three branch migrations are pending production application: `20261225190000` (targeted restaurant notification deduplication), `20261225193000` (dedicated notification-management permission), and `20261225193500` (canonical platform-admin audit table).
 - All changes remain on `reconcile/main-dev-safety-2026-12-24`. No production migration, merge to `main`, Pages deployment, Edge Function deployment, or Android release was performed.
 
+
+### 7. Additional read-only SECURITY DEFINER catalog pass (2026-12-25)
+
+A second production catalog query enumerated SECURITY DEFINER routines in `public` and `private` and checked function ACLs, schema USAGE, and per-function search_path settings:
+
+- 330 routines in `public` and 76 in `private` were found.
+- All 406 have a function-level `search_path` setting; none were missing that setting in this catalog scan.
+- Exactly one public-schema routine is executable by `anon`: `commercial_public_tenant_storefront(text,text)`. Its public storefront purpose and tenant/license/domain checks were reviewed in the preceding pass.
+- Eighteen `private` routines show inherited/explicit `anon EXECUTE` privilege in the function ACL check, but `anon` has no `USAGE` on schema `private`; these are not callable by anon through normal schema-qualified SQL/PostgREST access. This is a privilege-hygiene observation, not evidence of anonymous access.
+- 303 public routines are executable by `authenticated`. A text-pattern heuristic marked a subset as lacking familiar auth/tenant guard tokens; this is not a vulnerability count because the check cannot understand helper calls, trigger execution context, or ownership logic. No bulk permission changes were made.
+
+This remains a catalog-level triage, not a per-routine security audit. Next review should prioritize externally callable, state-changing RPCs and test tenant A/B, staff, owner, and anon behavior on disposable fixtures. The production database was queried read-only.
+
 ## Release decision
 
 **Not approved for full commercial launch yet.** The isolated Auth/RLS and 419-migration replay are green, and the notification permission boundary has passed negative tests and owner assignment. The positive-path notification manager test is included in run `51835076349`: the assigned manager searched the disposable fixture recipient and sent one in-app notification inside a transaction that rolled back. The run's job-step record confirms the delegated-permission boundary step succeeded. Backup recovery, production application of approved migrations, remaining RPC authorization review, operational notification setup, real-device Android/QR tests, and end-to-end acceptance remain open.
