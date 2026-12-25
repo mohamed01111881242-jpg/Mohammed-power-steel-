@@ -175,3 +175,14 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - Updated the disposable replay verification to exclude twelve fixtures and require exactly `415|427`.
 - Workflow correction commit: `74fe7adc003b8689d96d7b91ec0ec05b12f434d9`. A new replay result is pending and must pass the final count before the clean-chain verification is complete.
 - No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
+
+
+## Replay follow-up — thirteenth disposable prerequisite and run 20 failure (25 December 2026)
+
+- Run 20 (`51814161475`) replayed the canonical chain through the temporary-courier hardening migration, then failed because `public.cancel_temp_courier_booking(uuid,text)` was absent before canonical migration `20261213125007_harden_temp_courier_and_bus_wallet_rpc_search_path.sql`.
+- Read-only production catalog inspection recovered the exact deployed PL/pgSQL function definition, including its login check, row lock, requester/manager authorization, cancellation-state guards, application withdrawal, event insert, and JSON result. No function body was invented.
+- The workflow already had the shift-request list fixture at version `20261213114650`; a duplicate later fixture was removed so the test-only count remains accurate.
+- Added the thirteenth CI-only prerequisite at `20261213125006_ci_bootstrap_cancel_temp_courier_booking.sql`, immediately before the canonical search-path hardening migration.
+- Verification now excludes thirteen fixture versions and requires `415|428`.
+- Workflow correction commit: `4159a9b77074124b26df5c4a82d50568a322ed8a`. A new replay is pending; do not mark the canonical chain verified until the final count passes.
+- No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
