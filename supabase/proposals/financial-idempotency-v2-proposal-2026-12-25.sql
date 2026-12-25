@@ -148,14 +148,6 @@ begin
     raise exception 'remittance amount must be at least one minor currency unit' using errcode='22023';
   end if;
 
-  select r.id into v_reseller_id
-  from commercial.resellers r
-  where r.owner_user_id=v_actor and r.status='active'
-  order by r.created_at desc limit 1;
-  if v_reseller_id is null then
-    raise exception 'active reseller account required' using errcode='42501';
-  end if;
-
   v_hash:=extensions.digest(convert_to(
     pg_catalog.jsonb_build_object(
       'invoice_id',p_invoice_id,
@@ -180,6 +172,16 @@ begin
   end if;
   if v_result is not null then
     return v_result::uuid;
+  end if;
+
+  -- Resolve current reseller access only for a new mutation. An identical retry
+  -- must return its committed result even if the reseller was later suspended.
+  select r.id into v_reseller_id
+  from commercial.resellers r
+  where r.owner_user_id=v_actor and r.status='active'
+  order by r.created_at desc limit 1;
+  if v_reseller_id is null then
+    raise exception 'active reseller account required' using errcode='42501';
   end if;
 
   select * into v_invoice
