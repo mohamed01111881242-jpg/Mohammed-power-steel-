@@ -122,6 +122,12 @@ assert.match(sportsBookingProposal, /booking_providers_cancellation_policy_valid
 assert.match(sportsBookingProposal, /policy_snapshot[\s\S]*?cancellation_cutoff_minutes/i, 'Customer cancellation must enforce the policy snapshot captured at booking time');
 assert.match(sportsBookingProposal, /starts_at-make_interval\(mins=>v_cancel_cutoff_minutes\)<=now\(\)/i, 'Cancellation must close at the configured cutoff, not merely at reservation start');
 assert.match(sportsBookingProposal, /saved cancellation policy is invalid/i, 'Malformed or legacy cancellation snapshots must fail closed');
+assert.ok(sportsBookingProposal.includes("~ '^(0|[1-9][0-9]{0,4})$'"), 'Cancellation policy regex must remain complete in SQL');
+assert.match(sportsBookingProposal, /then \(cancellation_policy->>'customer_cancel_cutoff_minutes'\)::integer between 0 and 10080/i, 'Policy integer casts must be guarded against malformed JSON numbers');
+const bookingManagementProposal = readFileSync('supabase/proposals/booking-owner-management-rpcs-v1-proposal-2026-12-25.sql', 'utf8');
+assert.match(bookingManagementProposal, /p_cancellation_policy jsonb default '\{"customer_cancel_cutoff_minutes":0\}'::jsonb/i, 'Owner registration must default to the explicit cancellation policy');
+assert.match(bookingManagementProposal, /not case[\s\S]*?then \(coalesce\(p_cancellation_policy[\s\S]*?between 0 and 10080[\s\S]*?else false[\s\S]*?end then/i, 'Owner cancellation policy validation must guard integer casts');
+
 
 assert.match(sportsBookingProposal, /policy_snapshot/i, 'Reservation must preserve the policy shown at booking time');
 assert.match(sportsBookingProposal, /blocked_starts_at[\s\S]*?blocked_ends_at[\s\S]*?v_buffer_minutes/i, 'Resource cleanup buffers must be included in conflict detection');
