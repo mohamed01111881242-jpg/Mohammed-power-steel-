@@ -399,6 +399,53 @@ end
 $menu_entitlement$;
 reset role;
 
+-- Manager/admin role matrix: authorized within the assigned restaurant, denied across tenants.
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000005',false);
+set role authenticated;
+do $menu_manager_scope$
+declare v_rows integer; v_status jsonb;
+begin
+  update public.restaurant_menu_items set price_egp=44
+  where id='40000000-0000-4000-8000-000000000001';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'scoped restaurant manager could not edit licensed catalog'; end if;
+  v_status:=public.restaurant_menu_management_status('20000000-0000-4000-8000-000000000001');
+  if (v_status->>'can_manage_menu')::boolean is distinct from true then
+    raise exception 'scoped manager preflight did not confirm licensed catalog access';
+  end if;
+  update public.restaurant_menu_items set price_egp=37
+  where id='40000000-0000-4000-8000-000000000003';
+  get diagnostics v_rows=row_count;
+  if v_rows<>0 then raise exception 'manager edited a different tenant restaurant'; end if;
+  begin
+    perform private.restaurant_tenant_menu_is_entitled('20000000-0000-4000-8000-000000000003');
+    raise exception 'manager entitlement helper leaked another tenant entitlement';
+  exception when insufficient_privilege then
+    raise;
+  when others then
+    if sqlerrm='manager entitlement helper leaked another tenant entitlement' then raise; end if;
+  end;
+end
+$menu_manager_scope$;
+reset role;
+
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000006',false);
+set role authenticated;
+do $menu_admin_scope$
+declare v_rows integer; v_status jsonb;
+begin
+  update public.restaurant_menu_items set price_egp=38
+  where id='40000000-0000-4000-8000-000000000003';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'scoped restaurant admin could not edit licensed catalog'; end if;
+  v_status:=public.restaurant_menu_management_status('20000000-0000-4000-8000-000000000003');
+  if (v_status->>'can_manage_menu')::boolean is distinct from true then
+    raise exception 'scoped admin preflight did not confirm licensed catalog access';
+  end if;
+end
+$menu_admin_scope$;
+reset role;
+
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000003',false);
 set role authenticated;
 do $menu_staff$
