@@ -305,6 +305,9 @@ insert into public.memberships(organization_id,user_id,member_role) values
 -- Digital-menu catalog editing is separately entitled from restaurant checkout.
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000002',false);
 set role authenticated;
+select private.restaurant_tenant_menu_is_entitled('20000000-0000-4000-8000-000000000001') as menu_entitled,
+       private.commercial_scope_access_allowed('tenant','a1000000-0000-4000-8000-000000000001','tenant.digital_menu_pilot') as catalog_capability,
+       exists(select 1 from public.memberships where organization_id='20000000-0000-4000-8000-000000000001' and user_id=auth.uid() and member_role in ('owner','admin','manager')) as org_manager_membership;
 do $menu_entitlement$
 declare
   v_rows integer;
