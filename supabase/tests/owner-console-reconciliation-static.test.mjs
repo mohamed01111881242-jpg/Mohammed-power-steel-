@@ -62,6 +62,7 @@ assert.match(js, /filter\(t=>t\.id===pilotTenantId\)/, 'Pilot license selector m
 assert.match(js, /p\.code==='pilot_30d'&&Number\(p\.price\)===0&&p\.currency==='EGP'/, 'Pilot plan selector must require the zero-price EGP pilot plan');
 assert.match(js, /p_purchased_price:0/, 'Pilot license RPC must always submit zero price');
 assert.match(js, /tenant\.restaurant_checkout_pilot/, 'Pilot must use the dedicated scoped capability');
+assert.match(js, /key==='tenant\.restaurant_checkout_pilot'&&id!=='37750f99-02d4-436e-bb12-c26956b6601b'/, 'Pilot capability must not be grantable to other tenants from owner console');
 
 console.log(JSON.stringify({
   htmlIds: ids.length,
