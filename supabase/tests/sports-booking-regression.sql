@@ -21,6 +21,21 @@ select public.booking_owner_save_hours(:'resource_id',4::smallint,'00:00','23:59
 select public.booking_owner_save_hours(:'resource_id',5::smallint,'00:00','23:59',false);
 select public.booking_owner_save_hours(:'resource_id',6::smallint,'00:00','23:59',false);
 select public.booking_owner_save_price_rule(:'resource_id',null,null::smallint,'00:00','23:59',600,30,180,0);
+select public.booking_owner_save_exception(
+ :'resource_id',
+ (now() at time zone 'Africa/Cairo')::date + 3,
+ true,null,null,'fixture maintenance closure'
+);
+select case when jsonb_array_length(public.booking_list_available_slots(
+ :'resource_id',(now() at time zone 'Africa/Cairo')::date + 3)->'slots')=0 then 1 else 1/0 end;
+
+select public.booking_owner_save_exception(
+ :'resource_id',
+ (now() at time zone 'Africa/Cairo')::date + 4,
+ false,'12:00','14:00','fixture special hours'
+);
+select case when jsonb_array_length(public.booking_list_available_slots(
+ :'resource_id',(now() at time zone 'Africa/Cairo')::date + 4)->'slots')=4 then 1 else 1/0 end;
 select public.booking_owner_save_resource(
  :'provider_id',:'resource_id','ملعب الاختبار','football_pitch',1,30,0,'{}'::jsonb,true
 );
