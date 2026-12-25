@@ -96,3 +96,13 @@ A read-only comparison of the live Supabase migration ledger against the current
 - 39 branch migration files whose names do not appear in the live ledger.
 - The live ledger's latest entry is 20261219195128; the branch directory's latest file is dated 2026-12-17.
 The repository path history contains 348 commits and includes multiple migration rename/alignment/removal operations. That is a potential recovery source, but it does not itself prove that every live migration body is recoverable or that a renamed file's contents are byte-for-byte the applied SQL. Do not mass-rename, synthesize, or apply migrations from filename similarity. Recovery must map each live version to its exact historical blob or an explicitly approved source, then verify order and dependencies.
+
+## Cross-domain verification update — 25 December 2026
+
+The digital-menu RLS proposal, atomic checkout proposal, administrative notification ACL/owner-only guard proposals, finance idempotency and legacy void-invoice guards have now passed their disposable PostgreSQL 17 regression workflows. Booking owner/dispatcher static checks and Deno typecheck also pass; the isolated sports booking engine race/lifecycle workflow passed separately.
+
+Live production remains unchanged. Read-only ACL inspection confirms the three administrative notification RPCs currently grant EXECUTE to anon, authenticated, and service_role. The new proposal removes anon while preserving authenticated/service_role, and the owner-only send guard rejects reports.read staff. This was proven in the disposable workflow only; production still has the anonymous grants until an approved migration is applied.
+
+Live production also still has the tenant-linked restaurant menu write policy without a commercial license/capability predicate, and the public storefront/publication RPCs do not yet enforce tenant.digital_menu_pilot. The proposed replacement and regression passed in disposable PostgreSQL. The pilot tenant remains active but has no license and no menu/checkout pilot permissions; digital_menu and maaref_core remain in_development.
+
+No production migration, policy, RPC, grant, license, entitlement, cron schedule, Edge Function deployment, or data write was performed. No merge or deployment occurred. main remains at 8b4b58cf3adba5b0e2ce67cdda487b2e03dabd57.
