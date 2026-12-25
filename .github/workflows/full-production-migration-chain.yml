@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - reconcile/main-dev-safety-2026-12-24
+      - work/partner-three-minute-sla-2026-12-26
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/platform-notification-permission-boundary.sql"
