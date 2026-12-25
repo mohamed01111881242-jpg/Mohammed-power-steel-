@@ -33,7 +33,7 @@ create table if not exists public.booking_resources (
     'clinic_room','practitioner','salon_chair','hotel_room','event_space','rental_asset'
   )),
   capacity integer not null default 1 check (capacity between 1 and 500),
-  slot_increment_minutes integer not null default 30 check (slot_increment_minutes in (15,30,60)),
+  slot_increment_minutes integer not null default 30 check (slot_increment_minutes = 30),
   buffer_minutes integer not null default 0 check (buffer_minutes between 0 and 120),
   metadata jsonb not null default '{}'::jsonb,
   is_active boolean not null default false,
