@@ -13,7 +13,7 @@ assert.match(pilotPolicyProposal, /commercial\.audit_log/);
 const ownerHtml = readFileSync('commercial-admin.html', 'utf8');
 const ownerJs = readFileSync('commercial-owner.js', 'utf8');
 assert.match(ownerHtml, /pilotLicenseForm/);
-assert.match(ownerHtml, /commercial-owner\.js\?v=7/);
+assert.match(ownerHtml, /commercial-owner\.js\?v=9/);
 assert.match(ownerJs, /tenant\.restaurant_checkout_pilot/);
 assert.match(ownerJs, /commercial_owner_issue_license/);
 assert.match(proposal, /private\.restaurant_tenant_checkout_is_entitled/);
