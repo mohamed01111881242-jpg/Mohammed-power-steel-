@@ -31,7 +31,7 @@ No production SQL was applied. No lifecycle status or owner access policy was ch
 
 The accepted entitlement representation in this proposal is a JSON numeric scalar for `restaurants.max`. Existing production data contained no license entitlement rows to establish another representation. If the commercial catalog intends an object shape such as `{limit: 10}`, that contract must be confirmed and tested before migration.
 
-CI run 42 failed because the first helper draft was truncated in the SQL file at a regex expression; this was corrected by using a numeric JSONB cast after checking `jsonb_typeof='number'`. CI run 43 is validating the corrected helper and direct/reseller regression cases. Do not treat the new gate as passed until that run completes successfully.
+CI run 42 exposed a truncated first helper draft; CI run 43 then exposed a duplicate appended function body. Both were corrected. CI run 44 passed proposal application and the full atomic order/pricing/authorization/rollback regression, including direct and reseller entitlement cases, but its RLS check had a stale expected public-menu count after the reseller fixture added a second available item. CI run 46 passed every step, including static checks, proposal application, direct/reseller authorization, rollback, anon denial, RLS boundaries, and concurrent same-key checkout. CI run 47 is rechecking the refined negative case where the restaurant has an active tenant, active organization link, and active branch but no license. Do not treat that final fixture refinement as verified until run 47 completes.
 
 ## Release remains blocked
 
