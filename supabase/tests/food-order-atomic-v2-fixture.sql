@@ -186,4 +186,9 @@ create policy fixture_order_items_parties_select on public.restaurant_order_item
   exists(select 1 from public.service_requests r where r.id=request_id
    and (private.is_org_member(r.organization_id) or private.is_org_member(restaurant_organization_id)))
  );
+grant select,insert on public.service_requests to authenticated;
+grant select,insert on public.restaurant_order_items to authenticated;
+grant select on public.restaurant_menu_items to anon,authenticated;
+grant select on public.organizations to anon,authenticated;
+grant select on public.memberships to authenticated;
 -- Intentionally no direct INSERT policy or grant for delivery_handoff_details, matching live grants/policies.
