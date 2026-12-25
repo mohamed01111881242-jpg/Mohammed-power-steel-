@@ -37,8 +37,10 @@ on:
       - 'supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql'
       - 'docs/financial-idempotency-and-void-invoice-design-2026-12-25.md'
   pull_request:
-    branches: [main]
+    branches: [main, reconcile/main-dev-safety-2026-12-24]
     paths:
+      - 'provider.html'
+      - '.github/workflows/owner-console-reconciliation-check.yml'
       - 'commercial-admin.html'
       - 'commercial-owner.js'
       - 'restaurant-checkout.html'
