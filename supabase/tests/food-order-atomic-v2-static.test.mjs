@@ -6,6 +6,9 @@ import { spawnSync } from 'node:child_process';
 
 const proposal = readFileSync('supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql', 'utf8');
 assert.match(proposal, /private\.restaurant_tenant_checkout_is_entitled/);
+assert.match(proposal, /tenant\.restaurant_checkout_pilot/);
+assert.doesNotMatch(proposal, /commercial_scope_access_allowed\(\s*'tenant',\s*bt\.id,\s*'tenant\.manage_restaurants'/);
+assert.match(entitlementRegression, /missing pilot permission test/);
 assert.match(proposal, /Restaurant commercial entitlement is missing/);
 assert.match(proposal, /tl\.status in \('active','trialing','grace'\)/);
 assert.match(proposal, /tl\.grace_ends_at is not null and tl\.grace_ends_at>=now\(\)/);
