@@ -145,3 +145,13 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 
 - Added `supabase/proposals/restaurant-menu-direct-access-license-guard-2026-12-25.sql` on the development branch. It proposes a fail-closed tenant-license helper for both linked restaurant organizations and branch organizations, revokes anonymous direct SELECT on `restaurant_menu_items`, routes anonymous storefront reads through the existing license-gated SECURITY DEFINER RPC, and requires the same eligible entitlement for authenticated customer reads and manager writes.
 - This is intentionally a proposal file, not a canonical migration. It has not been applied to production and has not yet passed isolated database replay or client compatibility tests. Before approval, verify all public menu clients use the storefront RPC and run RLS tests for anon, authenticated customers, tenant managers, expired licenses, unlicensed tenants, and branch tenants.
+
+
+## Replay follow-up — eleventh disposable prerequisite and run 18 failure (25 December 2026)
+
+- Run 18 (`51809252206`) completed with failure during migration replay, after the disposable PostgreSQL startup succeeded. The exact failing statement was `ALTER FUNCTION public.list_my_courier_support_tickets() SECURITY INVOKER` in canonical migration `20261213114546_make_my_courier_support_tickets_invoker.sql`; the function did not exist in the clean replay database.
+- Read-only production catalog inspection recovered the exact deployed zero-argument SQL function definition. It returns the courier's own support tickets and latest message metadata, filters by `auth.uid()`, is `STABLE`, and uses an empty search path. The definition was not guessed or edited.
+- Added an eleventh disposable CI-only prerequisite at `20261213114545_ci_bootstrap_list_my_courier_support_tickets.sql`, immediately before the canonical migration that changes its security mode. The fixture reproduces the observed production definition and exists only in the ephemeral CI checkout.
+- Updated the replay verification to exclude all eleven fixture versions and require exactly `415|426` (415 canonical migrations plus 11 test-only prerequisites). The 415 canonical SQL files remain unchanged.
+- Workflow correction commit: `b209c08d8ff1e77b71cca1caa0b23c51eb61d786`. A new successful replay has not yet been observed; the next Actions run must finish and print `415|426` before the historical chain can be called verified.
+- No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
