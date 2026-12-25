@@ -245,6 +245,12 @@ assert.match(bookingPublicPrivacyProposal, /revoke select on table public\.booki
 const providerHtml = readFileSync('provider.html', 'utf8');
 assert.match(providerHtml, /data-provider-page-link="sportsBooking"/, 'Provider navigation must expose the sports booking workspace');
 assert.match(providerHtml, /id="sportsBooking"/, 'Sports booking workspace page must exist');
+assert.match(providerHtml, /id="bookingReservationQueue"/, 'Sports owner workspace must expose the incoming reservation queue');
+assert.match(providerHtml, /booking_reservations[\s\S]*?booking_owner_decide/, 'Sports owner queue must read scoped reservations and submit server-side decisions');
+assert.match(providerHtml, /p_reservation_id:reservationId,p_decision:decision,p_reason:reason/, 'Owner decisions must use the exact reviewed RPC argument contract');
+assert.match(providerHtml, /id="bookingExceptionForm"/, 'Sports owner workspace must expose resource exception management');
+assert.match(providerHtml, /booking_owner_save_exception[\s\S]*?p_exception_date:[\s\S]*?p_is_closed:/, 'Resource exceptions must use the reviewed RPC contract');
+assert.match(providerHtml, /data-booking-decision="confirm"[\s\S]*?data-booking-decision="reject"/, 'Pending reservations must expose confirm and reject actions');
 for (const rpc of ['booking_owner_register_provider','booking_owner_save_resource','booking_owner_save_hours','booking_owner_save_price_rule']) {
   assert.ok(providerHtml.includes(rpc), 'Sports owner workspace must call ' + rpc);
 }
