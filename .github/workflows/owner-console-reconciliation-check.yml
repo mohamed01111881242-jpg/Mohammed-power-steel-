@@ -11,6 +11,10 @@ on:
       - '.github/workflows/deploy-pages.yml'
       - '.github/workflows/owner-console-reconciliation-check.yml'
       - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
+      - 'supabase/proposals/booking-*.sql'
+      - 'supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql'
+      - 'supabase/functions/booking-notification-dispatcher/**'
+      - 'docs/sports-booking-gap-assessment-and-phase1-plan-2026-12-25.md'
       - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
       - 'supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql'
       - 'supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql'
@@ -23,6 +27,10 @@ on:
       - 'restaurant-checkout.html'
       - '.github/workflows/deploy-pages.yml'
       - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
+      - 'supabase/proposals/booking-*.sql'
+      - 'supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql'
+      - 'supabase/functions/booking-notification-dispatcher/**'
+      - 'docs/sports-booking-gap-assessment-and-phase1-plan-2026-12-25.md'
       - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
       - 'supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql'
       - 'docs/financial-idempotency-and-void-invoice-design-2026-12-25.md'
@@ -40,6 +48,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check booking notification Edge Function
+        run: deno check supabase/functions/booking-notification-dispatcher/index.ts
       - name: Check owner console JavaScript and HTML wiring
         run: node supabase/tests/owner-console-reconciliation-static.test.mjs
 
