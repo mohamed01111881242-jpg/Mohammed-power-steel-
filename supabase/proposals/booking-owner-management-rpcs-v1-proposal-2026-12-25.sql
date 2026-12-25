@@ -89,7 +89,7 @@ begin
      or char_length(btrim(p_resource_name))>120
      or p_resource_kind is null
      or p_capacity not between 1 and 500
-     or p_slot_increment_minutes not in (15,30,60)
+     or p_slot_increment_minutes <> 30
      or p_buffer_minutes not between 0 and 120
      or jsonb_typeof(coalesce(p_metadata,'{}'::jsonb))<>'object' then
     raise exception 'Invalid booking resource details';
