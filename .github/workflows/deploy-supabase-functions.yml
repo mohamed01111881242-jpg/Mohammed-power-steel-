@@ -4,19 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       confirm_deploy:
-        description: "Type DEPLOY to deploy the Maaref Edge Functions"
+        description: "Type DEPLOY only after separate release approval"
         required: true
         type: string
-  push:
-    paths:
-      - ".github/deploy-supabase.trigger"
 
 permissions:
   contents: read
 
 jobs:
   deploy:
-    if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-supabase-now]')) || inputs.confirm_deploy == 'DEPLOY' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_deploy == 'DEPLOY' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
