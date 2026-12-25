@@ -327,6 +327,11 @@ begin
   get diagnostics v_rows=row_count;
   if v_rows<>1 then raise exception 'valid direct tenant menu owner could not edit catalog'; end if;
 
+  insert into public.restaurant_menu_items(id,organization_id,name,price_egp,is_available,addons,price_options)
+  values('40000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000001','Authorized inserted item',19,false,'[]','[]');
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'licensed tenant menu owner could not insert a catalog item'; end if;
+
   update public.restaurant_menu_items set price_egp=36
   where id='40000000-0000-4000-8000-000000000003';
   get diagnostics v_rows=row_count;
@@ -361,6 +366,19 @@ begin
   where id='40000000-0000-4000-8000-000000000009';
   get diagnostics v_rows=row_count;
   if v_rows<>0 then raise exception 'tenant without dedicated digital-menu capability unexpectedly edited catalog'; end if;
+
+  v_rows:=0;
+  begin
+    insert into public.restaurant_menu_items(id,organization_id,name,price_egp,is_available,addons,price_options)
+    values('40000000-0000-4000-8000-000000000011','20000000-0000-4000-8000-000000000009','Unauthorized inserted item',19,false,'[]','[]');
+  exception when insufficient_privilege then
+    v_rows:=1;
+  end;
+  if v_rows<>1 then raise exception 'tenant without digital-menu capability unexpectedly inserted a catalog item'; end if;
+
+  delete from public.restaurant_menu_items where id='40000000-0000-4000-8000-000000000002';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'licensed tenant menu owner could not delete an unavailable catalog item'; end if;
 
   if has_table_privilege('anon','public.restaurant_menu_items','UPDATE') then
     raise exception 'anon unexpectedly has direct menu update privilege';
