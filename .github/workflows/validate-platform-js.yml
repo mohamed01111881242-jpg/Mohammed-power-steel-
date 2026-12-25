@@ -45,7 +45,7 @@ jobs:
               inline_count = 0
               for html_file in html_files:
                   source = html_file.read_text(encoding="utf-8")
-                  scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script\\s*>", source, re.I)
+                  scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
                   for index, script in enumerate(scripts):
                       if not script.strip():
                           continue
