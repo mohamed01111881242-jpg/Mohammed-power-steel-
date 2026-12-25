@@ -62,3 +62,5 @@ jobs:
 # Re-run static checks for booking timezone, pricing overlap, and buffer consistency.
 
 # Re-run checks after booking worker integration and runtime-contract hardening.
+
+# Re-run static tests after ordering booking worker assertions correctly.
