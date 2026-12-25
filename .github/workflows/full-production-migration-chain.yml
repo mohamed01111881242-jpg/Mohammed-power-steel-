@@ -170,18 +170,38 @@ jobs:
           $bootstrap$;
           SQL
 
+      - name: Add disposable baseline stub for the externally provisioned courier shift-review RPC
+        run: |
+          cat > supabase/migrations/20261206091220_ci_bootstrap_courier_shift_review_rpc.sql <<'SQL'
+          create or replace function public.admin_review_courier_shift_request(
+            p_request_id uuid,
+            p_decision text,
+            p_note text default ''
+          )
+          returns boolean
+          language plpgsql security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or not private.is_platform_admin() then
+              raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+            end if;
+            return false;
+          end;
+          $bootstrap$;
+          SQL
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the four test-only bootstraps
+      - name: Verify all 415 canonical migrations and the five test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206090858')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206090858','20261206091220')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_four_test_bootstraps"
           echo "$result"
-          test "$result" = "415|419"
+          test "$result" = "415|420"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
