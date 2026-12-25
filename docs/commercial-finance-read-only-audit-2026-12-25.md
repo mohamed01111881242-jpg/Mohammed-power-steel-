@@ -62,3 +62,11 @@ Prepare an isolated, schema-grounded patch proposal and regression tests for F-0
 - The invoice row lock and amount caps prevent some over-collection races, but they do not make a retried request idempotent. A timeout followed by a retry may create a second valid-looking event if remaining balance permits.
 - Recommended server-side correction: introduce a caller-generated idempotency key with a payload hash, persist it under a unique constraint, and return the original result for an identical retry while rejecting key reuse with a different payload. Define retention and uniqueness scope before implementation.
 - Severity: High for payment integrity. No duplicate incident was established by this read-only review.
+
+
+## Follow-up findings — 2026-12-25
+- Expanded F-01: `public.commercial_owner_review_collection_report` also verifies a collection report without rejecting a void invoice. The isolated proposal now includes a guarded replacement for this function: verification is blocked on void invoices, while rejection remains possible.
+- F-04 confirmed from the live schema: neither `commercial.financial_ledger` nor `commercial.settlement_records` has a dedicated request idempotency key or uniqueness constraint. Central payment confirmation writes the supplied payment reference only into JSON metadata; remittance reporting inserts a fresh settlement record on each accepted call.
+- A separate design checkpoint now specifies the actor + operation + idempotency key + canonical payload hash contract and the required sequential/concurrent retry matrix.
+- No idempotency migration or live function replacement has been applied. The current public RPC signatures must be migrated carefully; leaving old callable signatures alongside new overloads would permit bypass and may create PostgREST ambiguity.
+- The latest static workflow run for the newest documentation/proposal commit was not returned by GitHub at the time of this check; no new CI pass is claimed for that commit.
