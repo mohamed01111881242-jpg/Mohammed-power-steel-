@@ -143,3 +143,84 @@ $function$;
 
 -- Existing SECURITY DEFINER/search_path and grants are intentionally preserved.
 -- This file is a review artifact, not an approved migration. Do not execute it on production.
+
+
+-- Also guard collection-report verification: a report may be rejected to close
+-- it, but must never be verified as a payment against a void invoice.
+CREATE OR REPLACE FUNCTION public.commercial_owner_review_collection_report(
+  p_report_id uuid,
+  p_decision text,
+  p_note text DEFAULT NULL::text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+declare
+  v_report commercial.collection_reports%rowtype;
+  v_invoice commercial.invoices%rowtype;
+  v_confirmed numeric(12,2);
+begin
+  if not private.is_platform_admin() then
+    raise exception 'platform owner permission required' using errcode = '42501';
+  end if;
+
+  if p_decision not in ('verify','reject') then
+    raise exception 'decision must be verify or reject' using errcode = '22023';
+  end if;
+
+  select * into v_report
+  from commercial.collection_reports
+  where id = p_report_id
+  for update;
+
+  if not found or v_report.status <> 'reported' then
+    raise exception 'pending collection report not found' using errcode = '22023';
+  end if;
+
+  select * into v_invoice
+  from commercial.invoices
+  where id = v_report.invoice_id
+  for update;
+
+  if not found then
+    raise exception 'invoice for collection report was not found' using errcode = '22023';
+  end if;
+
+  if p_decision = 'verify' and v_invoice.status = 'void' then
+    raise exception 'void invoice collection report cannot be verified' using errcode = '22023';
+  end if;
+
+  update commercial.collection_reports set
+    status = case when p_decision = 'verify' then 'verified' else 'rejected' end,
+    reviewed_by = auth.uid(),
+    reviewed_at = now(),
+    review_note = nullif(btrim(coalesce(p_note,'')), '')
+  where id = p_report_id;
+
+  if p_decision = 'verify' then
+    select coalesce(sum(reported_amount),0) into v_confirmed
+    from commercial.collection_reports
+    where invoice_id = v_invoice.id and status = 'verified';
+
+    update commercial.invoices set
+      status = case when v_confirmed >= amount then 'paid'
+                    when v_confirmed > 0 then 'partially_paid'
+                    else status end
+    where id = v_invoice.id;
+  end if;
+
+  insert into commercial.financial_ledger(
+    invoice_id,reseller_id,tenant_id,event_type,amount,currency,actor_user_id,reference_id,metadata
+  ) values (
+    v_invoice.id,v_invoice.reseller_id,v_invoice.tenant_id,
+    case when p_decision = 'verify' then 'reseller_collection_verified'
+         else 'collection_report_rejected' end,
+    case when p_decision = 'verify' then v_report.reported_amount
+         else -v_report.reported_amount end,
+    v_invoice.currency,auth.uid(),p_report_id,
+    pg_catalog.jsonb_build_object('review_note',p_note)
+  );
+end;
+$function$;
