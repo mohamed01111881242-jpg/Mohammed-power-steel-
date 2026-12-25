@@ -4,6 +4,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+const proposal = readFileSync('supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql', 'utf8');
+assert.match(proposal, /private\.restaurant_tenant_checkout_is_entitled/);
+assert.match(proposal, /Restaurant commercial entitlement is missing/);
+assert.match(proposal, /tl\.status in \('active','trialing','grace'\)/);
+assert.match(proposal, /tl\.grace_ends_at is not null and tl\.grace_ends_at>=now\(\)/);
+assert.match(proposal, /pr\.lifecycle_status in \('pilot','available'\)/);
+assert.match(proposal, /le\.entitlement_key='restaurants\.max'/);
+assert.match(proposal, /rpg\.revoked_at is null/);
+assert.equal((proposal.match(/create or replace function public\.create_food_order_atomic_v2/g) || []).length, 1,
+  'proposal must contain one atomic checkout RPC definition');
+
+const entitlementRegression = readFileSync('supabase/tests/food-order-atomic-v2-regression.sql', 'utf8');
+assert.match(entitlementRegression, /unlicensed restaurant test/);
+assert.match(entitlementRegression, /reseller tenant entitlement test/);
+
 const html = readFileSync('restaurant-checkout.html', 'utf8');
 assert.match(html, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/);
 assert.match(html, /db\.rpc\('create_food_order_atomic_v2'/);
