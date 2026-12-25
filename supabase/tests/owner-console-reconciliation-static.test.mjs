@@ -206,7 +206,7 @@ assert.match(bookingOutboxProposal, /add column if not exists lease_token uuid/i
 assert.match(bookingOutboxProposal, /check \(status in \('pending','processing','delivered','dead'\)\)/i, 'Outbox status must include a terminal dead-letter state only');
 assert.match(bookingOutboxProposal, /check \(attempt_count between 0 and 8\)/i, 'Outbox attempts must be bounded');
 
-assert.ok(bookingOutboxProposal.includes("if coalesce(auth.role(),'') <> 'service_role'"), 'Outbox claim must require service role');
+assert.ok(bookingOutboxProposal.includes("if coalesce(auth.jwt()->>'role','') <> 'service_role'"), 'Outbox claim must require the current service-role JWT claim');
 assert.match(bookingOutboxProposal, /for update skip locked/i, 'Outbox worker must claim rows without duplicate concurrent processing');
 assert.match(bookingOutboxProposal, /locked_until=now\(\)\+interval '2 minutes'/i, 'Outbox worker must use expiring processing leases');
 assert.match(bookingOutboxProposal, /lease_token uuid/i, 'Each claimed notification must have a unique lease token');
