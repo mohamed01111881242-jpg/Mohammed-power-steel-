@@ -340,3 +340,16 @@ A subsequent read-only query successfully retrieved the live production definiti
 - These live definitions confirm the partner pending-expiry gap rather than merely leaving it uncertain. The current pending row noted above may remain stuck until an authorized company responds or an approved operational intervention occurs.
 
 No production data, schema, grants, cron jobs, or function definitions were changed. Do not conflate the 30-minute accepted-company courier-assignment timeout or 90-minute customer request deadline with a partner company's initial response SLA. A separate explicit SLA is still required before implementing pending-partner expiry and fallback.
+
+
+### Partner dispatch priority and live RPC ACL follow-up — 2026-12-26
+
+A further read-only review of the live production helper and partner response routine found a second dispatch-control gap:
+
+- `enqueue_restaurant_delivery_companies_for_route()` creates pending dispatch rows for up to 20 covered companies in one pass. The live `respond_external_delivery_request(...)` routine locks the request and the caller's own partner row and validates company membership, but it does not check whether a lower `partner_priority` company is still pending before allowing this company to accept. The current behavior is therefore concurrent partner offers, not a strictly sequential priority queue.
+- On rejection, the routine calls `private.dispatch_ready_restaurant_food_order(uuid)`. The live helper attempts the free Maaref courier lane; it does not itself select and release the next pending company by priority. The comment claiming that the next eligible partner keeps priority is not implemented by that helper.
+- The helper cancels pending partner rows when it offers the task to a free courier, and restores a narrowly matching cancelled row to pending when no free courier is available. This is not an expiry mechanism and does not guarantee partner priority.
+- The live ACL check shows `save_delivery_route_quote(...)` is SECURITY DEFINER, has an empty search_path, and is not executable by anon/authenticated (service_role only). The client cannot invoke it directly; the trusted backend/service path must be verified as the intended quote writer.
+- The restaurant delivery status/list and partner response RPCs remain authenticated-only at the ACL layer; their tenant guards must still be covered by database-backed tests.
+
+No production schema, function, ACL, cron, or data was changed. The partner response SLA and whether partner offers are intended to be sequential or concurrent are separate product decisions. Do not implement a queue/expiry change until both semantics are agreed and regression-tested.
