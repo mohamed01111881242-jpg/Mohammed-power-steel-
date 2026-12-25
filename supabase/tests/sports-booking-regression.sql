@@ -68,4 +68,43 @@ select public.booking_list_available_slots(
  :'resource_id',
  (now() at time zone 'Africa/Cairo')::date + 2
 );
+
+-- A customer may book but must not register or administer a provider.
+do $customer_acl$
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform public.booking_owner_register_provider(
+      '20000000-0000-4000-8000-000000000001',
+      'sports_venue','Africa/Cairo',
+      '{"customer_cancel_cutoff_minutes":0}'::jsonb
+    );
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'Customer unexpectedly received venue administration access';
+  end if;
+end $customer_acl$;
 reset role;
+
+-- Verify least-privilege grants independently of the current test role.
+do $acl$
+begin
+  if has_function_privilege('anon','public.booking_create_reservation(uuid,timestamptz,timestamptz,uuid)','EXECUTE') then
+    raise exception 'anon must not execute reservation creation';
+  end if;
+  if has_function_privilege('anon','public.booking_owner_register_provider(uuid,text,text,jsonb)','EXECUTE') then
+    raise exception 'anon must not execute provider administration';
+  end if;
+  if has_table_privilege('anon','public.booking_reservations','SELECT') then
+    raise exception 'anon must not read private reservations';
+  end if;
+  if has_table_privilege('authenticated','public.booking_reservations','INSERT') then
+    raise exception 'authenticated users must not insert reservations directly';
+  end if;
+  if not has_column_privilege('anon','public.booking_resources','resource_name','SELECT') then
+    raise exception 'anon should retain access to the safe public resource name';
+  end if;
+end $acl$;
