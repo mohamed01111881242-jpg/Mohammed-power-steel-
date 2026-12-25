@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const html = readFileSync('restaurant-checkout.html', 'utf8');
+assert.match(html, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/);
+assert.match(html, /db\.rpc\('create_food_order_atomic_v2'/);
+assert.match(html, /maaref_food_order_idempotency_key/);
+assert.match(html, /sessionStorage\.setItem\('maaref_food_order_idempotency_key'/);
+assert.match(html, /sessionStorage\.removeItem\('maaref_food_order_idempotency_key'/);
+assert.match(html, /رقم الطلب: '\+orderCreatedId/);
+assert.doesNotMatch(html, /db\.from\('service_requests'\)\.insert/);
+assert.doesNotMatch(html, /db\.from\('restaurant_order_items'\)\.insert/);
+assert.doesNotMatch(html, /db\.rpc\('save_food_order_handoff'/);
+
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert.equal(inlineScripts.length, 1, 'expected one inline checkout script');
+const temp = join(tmpdir(), 'maaref-restaurant-checkout-inline.js');
+writeFileSync(temp, inlineScripts[0][1]);
+const syntax = spawnSync(process.execPath, ['--check', temp], { encoding: 'utf8' });
+unlinkSync(temp);
+assert.equal(syntax.status, 0, syntax.stderr || syntax.stdout);
+console.log('checkout static safety and inline JavaScript syntax checks passed');
