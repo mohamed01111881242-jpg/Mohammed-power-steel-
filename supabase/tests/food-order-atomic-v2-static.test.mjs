@@ -18,7 +18,7 @@ assert.match(pilotPolicyProposal, /create policy "Restaurant managers manage ent
 assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_set_publication\(uuid,boolean\) from anon/);
 assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_restaurant_branches_readonly\(uuid,uuid\) from anon/);
 assert.match(fixture, /create role service_role nologin bypassrls/);
-assert.match(adminAnonProposal, /revoke execute on function public\.admin_send_platform_notification[\s\S]*?from anon/);
+assert.match(adminAnonProposal, /revoke all on function public\\.admin_send_platform_notification[\\s\\S]*?from public, anon/);
 assert.match(adminAnonProposal, /grant execute on function public\.admin_send_platform_notification[\s\S]*?to authenticated, service_role/);
 assert.match(adminOwnerProposal, /private\.is_platform_admin\(\)/);
 assert.doesNotMatch(adminOwnerProposal, /private\.has_platform_permission\('reports\.read'\)/);
