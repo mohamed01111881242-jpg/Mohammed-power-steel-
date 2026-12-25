@@ -168,8 +168,9 @@ assert.match(bookingHardeningProposal, /blocked_during && tstzrange/i, 'Availabi
 assert.match(bookingHardeningProposal, /price_amount',round\(x\.hourly_rate::numeric\/2,2\)/i, 'Availability must show server-side half-hour price');
 assert.match(bookingHardeningProposal, /revoke all on function public\.booking_list_available_slots\(uuid,date\) from public,anon/i, 'Availability RPC must explicitly revoke default execution grants');
 assert.match(bookingHardeningProposal, /grant execute on function public\.booking_list_available_slots\(uuid,date\) to anon,authenticated/i, 'Only public availability RPC may be called without authentication');
-assert.ok(bookingHardeningProposal.indexOf('if not private.has_org_role(v_org_id') < bookingHardeningProposal.indexOf('for update of b'), 'Owner authorization must happen before locking a booking row');
-assert.match(bookingHardeningProposal, /select b,p\.organization_id into v_booking,v_locked_org_id/i, 'Owner decision must lock a composite booking row and re-read its organization');
+assert.ok(bookingHardeningProposal.indexOf('if not private.has_org_role(v_org_id') < bookingHardeningProposal.indexOf('for update;'), 'Owner authorization must happen before locking a booking row');
+assert.match(bookingHardeningProposal, /select b\.\* into v_booking[\s\S]*?for update;/i, 'Owner decision must lock the reservation row without an invalid multi-target composite INTO');
+assert.match(bookingHardeningProposal, /select p\.organization_id into v_locked_org_id/i, 'Owner decision must re-read organization scope after lock acquisition');
 assert.match(bookingHardeningProposal, /v_locked_org_id is distinct from v_org_id/i, 'Owner decision must re-check organization scope after lock acquisition');
 
 assert.match(sportsBookingProposal, /slot_increment_minutes integer not null default 30 check \(slot_increment_minutes = 30\)/i, 'Phase 1 booking schema must enforce the only supported 30-minute increment');
