@@ -376,4 +376,4 @@ end
 $menu_nonmember$;
 reset role;
 
-RAISE NOTICE 'digital menu RLS: direct and reseller tenants, branches, standalone marketplace, expired/development/missing-capability denial, staff and non-member denial, anon ACL passed';
+do $ begin raise notice 'digital menu RLS: direct and reseller tenants, branches, standalone marketplace, expired/development/missing-capability denial, staff and non-member denial, anon ACL passed'; end $;
