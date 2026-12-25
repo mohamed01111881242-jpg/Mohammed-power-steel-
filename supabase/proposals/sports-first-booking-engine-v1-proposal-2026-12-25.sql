@@ -23,7 +23,6 @@ create table if not exists public.booking_providers (
     jsonb_typeof(cancellation_policy)='object'
     and cancellation_policy ? 'customer_cancel_cutoff_minutes'
     and jsonb_typeof(cancellation_policy->'customer_cancel_cutoff_minutes')='number'
-    and jsonb_object_length(cancellation_policy)=1
     and case
       when (cancellation_policy->>'customer_cancel_cutoff_minutes') ~ '^(0|[1-9][0-9]{0,4})$'
       then (cancellation_policy->>'customer_cancel_cutoff_minutes')::integer between 0 and 10080
