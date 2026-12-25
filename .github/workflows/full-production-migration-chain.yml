@@ -636,3 +636,5 @@ jobs:
         run: supabase stop --no-backup
 
 # CI retrigger: execute the complete canonical replay and support-ticket regression on disposable PostgreSQL.
+
+# Support regression fixture correction: retrigger isolated replay validation.
