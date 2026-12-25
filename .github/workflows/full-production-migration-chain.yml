@@ -25,18 +25,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Supabase CLI
+        id: cli
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.122.1
 
       - name: Create ephemeral local Supabase configuration
         run: supabase init --force
 
       - name: Start only the disposable local PostgreSQL database
-        run: supabase db start
+        run: supabase db start --debug
 
       - name: Replay all 415 production migrations from an empty database
-        run: supabase db reset --local
+        run: supabase db reset --local --debug
 
       - name: Verify migration history count in disposable database
         run: |
@@ -44,5 +45,5 @@ jobs:
           cat migration-ledger-result.json
 
       - name: Stop disposable local Supabase stack
-        if: always()
+        if: always() && steps.cli.outcome == 'success'
         run: supabase stop --no-backup
