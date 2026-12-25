@@ -2,30 +2,17 @@ name: Validate Maaref web JavaScript
 
 on:
   push:
-    branches: [main, integration/maaref-release]
+    branches: [main, integration/maaref-release, reconcile/main-dev-safety-2026-12-24]
     paths:
-      - "index.html"
-      - "customer.html"
-      - "restaurant-checkout.html"
-      - "restaurant.html"
-      - "provider.html"
-      - "courier.html"
-      - "business-tools.html"
-      - "admin.html"
-      - "bus-admin.html"
-      - "bus.html"
-      - "bus-routes-admin.html"
-      - "city-admin.html"
-      - "app.html"
-      - "qafla.html"
-      - "supervisor.html"
-      - "customer-workspace.js"
+      - "*.html"
       - "*.js"
-      - "maaref-temp-courier.js"
+      - "*.mjs"
+      - "supabase/functions/**/*.ts"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
+      - ".github/workflows/deploy-supabase-functions.yml"
   pull_request:
-    branches: [main]
+    branches: [main, reconcile/main-dev-safety-2026-12-24]
 
 permissions:
   contents: read
@@ -40,7 +27,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check inline and standalone JavaScript syntax
+      - name: Check every root HTML inline script and standalone JavaScript file
         shell: bash
         run: |
           python3 - <<'PY'
@@ -49,21 +36,36 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
+          html_files = sorted(Path(".").glob("*.html"))
+          js_files = sorted(Path(".").glob("*.js")) + sorted(Path(".").glob("*.mjs"))
+          if not html_files:
+              raise SystemExit("No root HTML entrypoints were found.")
+
           with tempfile.TemporaryDirectory() as temp:
-              count = 0
-              for name in files:
-                  source = Path(name).read_text(encoding="utf-8")
-                  scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
+              inline_count = 0
+              for html_file in html_files:
+                  source = html_file.read_text(encoding="utf-8")
+                  scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script\\s*>", source, re.I)
                   for index, script in enumerate(scripts):
                       if not script.strip():
                           continue
-                      target = Path(temp) / f"{Path(name).stem}-{index}.js"
+                      target = Path(temp) / f"{html_file.stem}-{index}.js"
                       target.write_text(script, encoding="utf-8")
                       subprocess.run(["node", "--check", str(target)], check=True)
-                      count += 1
-              for standalone in sorted(Path(".").glob("*.js")):
+                      inline_count += 1
+
+              for standalone in js_files:
                   subprocess.run(["node", "--check", str(standalone)], check=True)
-                  count += 1
-              print(f"JavaScript syntax OK: {count} inline and standalone script files checked.")
+
+              print(
+                  f"JavaScript syntax OK: {len(html_files)} HTML entrypoints, "
+                  f"{inline_count} inline scripts, and {len(js_files)} standalone JS/MJS files."
+              )
           PY
+      - name: Verify required platform entrypoints exist
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in index.html customer.html restaurant.html restaurant-checkout.html provider.html courier.html admin.html commercial-admin.html; do
+            test -s "$file" || { echo "Missing or empty required entrypoint: $file"; exit 1; }
+          done
