@@ -25,11 +25,11 @@ begin
      or jsonb_typeof(coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb))<>'object'
      or not (coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb) ? 'customer_cancel_cutoff_minutes')
      or jsonb_typeof(coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb)->'customer_cancel_cutoff_minutes')<>'number'
-     or not case
+     or not (case
        when (coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb)->>'customer_cancel_cutoff_minutes') ~ '^(0|[1-9][0-9]{0,4})$'
        then (coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb)->>'customer_cancel_cutoff_minutes')::integer between 0 and 10080
        else false
-     end then
+     end) then
     raise exception 'Invalid booking provider configuration';
   end if;
   if not private.has_org_role(p_organization_id,array['owner','admin']) then
