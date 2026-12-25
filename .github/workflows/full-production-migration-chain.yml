@@ -595,40 +595,18 @@ jobs:
           $function$;
           SQL
 
-      - name: Restore the production platform-admin audit table as a disposable replay prerequisite
-        run: |
-          cat > supabase/migrations/20261225193500_ci_bootstrap_platform_admin_audit_log.sql <<'SQL'
-          CREATE TABLE public.platform_admin_audit_log (
-            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-            actor_user_id uuid NOT NULL REFERENCES auth.users(id),
-            action text NOT NULL,
-            entity_type text NOT NULL,
-            entity_id uuid,
-            details jsonb NOT NULL DEFAULT '{}'::jsonb,
-            created_at timestamptz NOT NULL DEFAULT now()
-          );
-          ALTER TABLE public.platform_admin_audit_log ENABLE ROW LEVEL SECURITY;
-          CREATE POLICY platform_admin_audit_read
-            ON public.platform_admin_audit_log
-            FOR SELECT TO authenticated
-            USING (private.is_platform_admin());
-          REVOKE ALL ON public.platform_admin_audit_log FROM anon, authenticated;
-          GRANT SELECT ON public.platform_admin_audit_log TO authenticated;
-          GRANT ALL ON public.platform_admin_audit_log TO service_role;
-          SQL
-
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
-      - name: Replay the exact 418 canonical production migrations with the disposable cron prerequisite
+      - name: Replay the exact 419 canonical production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 418 canonical migrations and the fifteen test-only bootstraps
+      - name: Verify all 419 canonical migrations and the fourteen test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061','20261225193500')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
-          echo "canonical_migrations|total_with_fifteen_test_bootstraps"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_fourteen_test_bootstraps"
           echo "$result"
-          test "$result" = "418|433"
+          test "$result" = "419|433"
 
       - name: Verify delegated notification permission boundary on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-notification-permission-boundary.sql
