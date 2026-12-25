@@ -65,3 +65,24 @@ The original manager-only menu write policy has been replaced in the proposal wi
 The owner console exposes both as distinct permissions, restricts them to the approved pilot tenant, and requires both before issuing a zero-price 30-day pilot license. The restaurant workspace calls the read-only \`restaurant_menu_management_status(uuid)\` preflight, disables the menu form on any error or denial, and hides edit/toggle/delete controls when not entitled. The RLS policy remains authoritative, so direct API calls are denied even if a client bypasses the UI.
 
 The disposable fixture now includes direct and reseller tenants, grace and expired licenses, a development-only product, a branch organization, a standalone marketplace restaurant, a tenant missing the catalog capability, and owner/staff/non-member actors. Regression checks cover the helper, preflight RPC, direct menu UPDATE, and anon ACL. The full CI run is still the release gate; no live policy or UI deployment has been applied.
+
+
+## Disposable PostgreSQL 17 verification result — 25 December 2026
+
+<https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51795197086> completed successfully on commit \`333b9f95052822c10ff2093d40e92253c41c65a3\`.
+
+Passed steps:
+- static safety and JavaScript syntax for checkout and restaurant workspace;
+- disposable live-schema fixture and inspected trigger dependency closure;
+- digital-menu catalog entitlement proposal compilation;
+- atomic checkout proposal compilation;
+- atomic order, authoritative pricing, idempotency/replay, payload mismatch, tenant authorization, rollback and notification/timeline regression;
+- anonymous checkout denial;
+- direct API RLS boundary checks;
+- concurrent same-key checkout tests.
+
+The same regression run passed the new digital-menu matrix: direct tenant, reseller/grace tenant, tenant branch, and standalone marketplace menu editing; denial for expired license, development-only product, missing catalog capability, staff and non-member; plus menu-status RPC and anonymous ACL checks.
+
+The owner-console static workflow also passed in run [51794831256](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51794831256), including the two-capability pilot preflight and owner-only permission controls.
+
+This is a successful disposable PostgreSQL test, not a production migration or live user/device acceptance. The digital-menu product remains \`in_development\`, the zero-price pilot plan and license do not exist in production, and the checkout release flag remains false. No production data/schema or deployment was changed.
