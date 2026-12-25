@@ -96,6 +96,9 @@ SELECT set_config('request.jwt.claim.sub','b3000000-0000-4000-8000-000000000003'
 SELECT set_config('request.jwt.claims','{"sub":"b3000000-0000-4000-8000-000000000003","email":"tenant-a-invitee@example.invalid","role":"authenticated"}',true);
 SELECT public.commercial_tenant_accept_member_invitation('b3100000-0000-4000-8000-000000000001');
 
+-- Verify the resulting row as the privileged test runner; the application role
+-- intentionally has no direct USAGE on the commercial schema.
+RESET ROLE;
 DO $accepted$
 BEGIN
   IF NOT EXISTS (
@@ -113,6 +116,7 @@ END
 $accepted$;
 
 -- A tenant administrator may invite members, but may not grant admin privileges.
+SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','b3000000-0000-4000-8000-000000000004',true);
 SELECT set_config('request.jwt.claims','{"sub":"b3000000-0000-4000-8000-000000000004","email":"tenant-a-admin@example.invalid","role":"authenticated"}',true);
 DO $admin$
