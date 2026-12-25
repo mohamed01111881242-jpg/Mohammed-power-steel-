@@ -137,3 +137,5 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Static assertions were added for the availability and lock-order protections. These are repository checks only, not SQL compilation or runtime evidence.
 - A live read-only metadata check confirmed `organizations.specialties` is `text[]`, `is_listed` and `is_verified` are non-null booleans, and the `memberships.member_role` values observed include `owner` and `staff`. The existing `private.has_org_role(uuid,text[])` function matches the proposal's call signature.
 - No SQL was applied to production; isolated compilation and concurrency tests remain release blockers.
+
+- Phase 1 slot increment is now constrained to exactly 30 minutes in both the table proposal and owner resource RPC. This removes the earlier mismatch where 15/60-minute resources could be configured although create/availability only supported 30-minute slots.
