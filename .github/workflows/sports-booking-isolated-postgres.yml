@@ -64,4 +64,50 @@ jobs:
           test -n "$resource_id"
           echo "BOOKING_RESOURCE_ID=$resource_id" >> "$GITHUB_ENV"
       - name: Race two customers for the same slot
-        run: bash supabase/tests/sports-booking-concurrency.sh
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          make_sql() {
+            local uid="$1"
+            local key="$2"
+            cat <<SQL
+          select set_config('request.jwt.claim.sub','${uid}',false);
+          select set_config('request.jwt.claims','{"role":"authenticated"}',false);
+          set role authenticated;
+          select public.booking_create_reservation(
+            '$BOOKING_RESOURCE_ID'::uuid,
+            (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 12 hours') at time zone 'Africa/Cairo',
+            (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 13 hours') at time zone 'Africa/Cairo',
+            '${key}'::uuid
+          );
+          SQL
+          }
+          make_sql '10000000-0000-4000-8000-000000000003' '40000000-0000-4000-8000-000000000001' > "$tmp/a.sql"
+          make_sql '10000000-0000-4000-8000-000000000004' '40000000-0000-4000-8000-000000000002' > "$tmp/b.sql"
+          (psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$tmp/a.sql" >"$tmp/a.out" 2>"$tmp/a.err"; echo $? >"$tmp/a.status") &
+          pid_a=$!
+          (psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$tmp/b.sql" >"$tmp/b.out" 2>"$tmp/b.err"; echo $? >"$tmp/b.status") &
+          pid_b=$!
+          wait "$pid_a" || true
+          wait "$pid_b" || true
+          successes=0
+          conflicts=0
+          for side in a b; do
+            if [[ -f "$tmp/$side.status" ]] && [[ "$(cat "$tmp/$side.status")" == "0" ]]; then
+              successes=$((successes+1))
+            elif grep -Eqi 'just reserved by someone else|exclusion constraint|duplicate key' "$tmp/$side.err"; then
+              conflicts=$((conflicts+1))
+            else
+              cat "$tmp/$side.out" "$tmp/$side.err" >&2
+              echo "Unexpected booking race outcome for session $side" >&2
+              exit 1
+            fi
+          done
+          if [[ "$successes" -ne 1 || "$conflicts" -ne 1 ]]; then
+            echo "Expected exactly one success and one conflict; got success=$successes conflict=$conflicts" >&2
+            cat "$tmp/a.out" "$tmp/a.err" "$tmp/b.out" "$tmp/b.err" >&2
+            exit 1
+          fi
+          echo "PASS: two customers raced for the same field/time; exactly one reservation succeeded."
