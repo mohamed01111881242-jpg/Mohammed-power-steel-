@@ -143,7 +143,7 @@ BEGIN
   v_failed:=false;
   BEGIN
     PERFORM public.commercial_reseller_report_remittance(
-      '30000000-0000-4000-8000-000000000002',1,'VOID-LEGACY-REMITTANCE');
+      '30000000-0000-4000-8000-000000000002',1::numeric,'VOID-LEGACY-REMITTANCE');
   EXCEPTION WHEN SQLSTATE '22023' THEN
     v_failed:=true;
   END;
