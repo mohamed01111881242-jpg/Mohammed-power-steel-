@@ -767,3 +767,24 @@ $admin_notification_owner$;
 reset role;
 
 DO $admin_notification_notice$ BEGIN RAISE NOTICE 'administrative notifications: anon revoked, authenticated/service_role preserved, reports.read staff denied, owner send and consent-aware channels passed'; END $admin_notification_notice$;
+
+-- Verify inherited PUBLIC EXECUTE is removed, not only a direct anon grant.
+DO $admin_notification_acl$
+BEGIN
+  IF has_function_privilege('anon','public.admin_list_notification_batches()','EXECUTE')
+     OR has_function_privilege('anon','public.admin_search_notification_recipients(text)','EXECUTE')
+     OR has_function_privilege('anon','public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous execution remains available through a direct or inherited grant';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.admin_list_notification_batches()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.admin_search_notification_recipients(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated notification RPC execution was not preserved';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.admin_list_notification_batches()','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.admin_search_notification_recipients(text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role notification RPC execution was not preserved';
+  END IF;
+END
+$admin_notification_acl$;
