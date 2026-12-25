@@ -132,3 +132,16 @@ assert.match(bookingManagementProposal, /Add operating hours and at least one ac
 assert.match(bookingManagementProposal, /booking_owner_set_provider_status[\s\S]*?o\.is_listed and o\.is_verified[\s\S]*?booking_resource_hours[\s\S]*?booking_price_rules/i, 'Provider activation must require verification, listing, hours, and pricing');
 assert.match(bookingManagementProposal, /revoke all on function public\.booking_owner_save_resource[\s\S]*?from public,anon/i, 'Anonymous callers must not write booking resources');
 assert.match(bookingManagementProposal, /revoke all on function public\.booking_owner_save_price_rule[\s\S]*?from public,anon/i, 'Anonymous callers must not write booking prices');
+
+
+const bookingHardeningProposal = readFileSync('supabase/proposals/booking-availability-and-owner-lock-hardening-v1-proposal-2026-12-25.sql', 'utf8');
+assert.match(bookingHardeningProposal, /create or replace function public\.booking_list_available_slots\(p_resource_id uuid,\s*p_local_date date\)/i, 'Customer booking must have a server availability RPC');
+assert.match(bookingHardeningProposal, /r\.slot_increment_minutes=30/i, 'Availability must fail closed for slot increments not supported by create RPC');
+assert.match(bookingHardeningProposal, /b\.status='confirmed' or b\.hold_expires_at>now\(\)/i, 'Expired pending holds must not block customer availability');
+assert.match(bookingHardeningProposal, /blocked_during && tstzrange/i, 'Availability must account for resource buffer intervals');
+assert.match(bookingHardeningProposal, /price_amount',round\(x\.hourly_rate::numeric\/2,2\)/i, 'Availability must show server-side half-hour price');
+assert.match(bookingHardeningProposal, /revoke all on function public\.booking_list_available_slots\(uuid,date\) from public,anon/i, 'Availability RPC must explicitly revoke default execution grants');
+assert.match(bookingHardeningProposal, /grant execute on function public\.booking_list_available_slots\(uuid,date\) to anon,authenticated/i, 'Only public availability RPC may be called without authentication');
+assert.ok(bookingHardeningProposal.indexOf('if not private.has_org_role(v_org_id') < bookingHardeningProposal.indexOf('for update of b'), 'Owner authorization must happen before locking a booking row');
+assert.match(bookingHardeningProposal, /select b,p\.organization_id into v_booking,v_locked_org_id/i, 'Owner decision must lock a composite booking row and re-read its organization');
+assert.match(bookingHardeningProposal, /v_locked_org_id is distinct from v_org_id/i, 'Owner decision must re-check organization scope after lock acquisition');
