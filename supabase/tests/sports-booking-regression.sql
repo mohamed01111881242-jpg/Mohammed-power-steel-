@@ -204,10 +204,38 @@ select public.booking_owner_decide(
   current_setting('test.booking_reservation_id')::uuid,'confirm','fixture_owner_confirmation'
 );
 reset role;
+
+-- A confirmed reservation must disappear from public availability.
+select pg_temp.assert_booking_test(
+  not exists (
+    select 1
+    from jsonb_array_elements(public.booking_list_available_slots(
+      current_setting('test.booking_resource_id')::uuid,
+      (now() at time zone 'Africa/Cairo')::date + 2
+    )->'slots') slot
+    where (slot->>'starts_at')::timestamptz =
+      ((date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 10 hours') at time zone 'Africa/Cairo')
+  ),
+  'confirmed reservation remained visible as an available slot'
+);
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 set role authenticated;
 select public.booking_customer_cancel(current_setting('test.booking_reservation_id')::uuid);
 reset role;
+
+-- A valid customer cancellation must reopen the exact slot in public availability.
+select pg_temp.assert_booking_test(
+  exists (
+    select 1
+    from jsonb_array_elements(public.booking_list_available_slots(
+      current_setting('test.booking_resource_id')::uuid,
+      (now() at time zone 'Africa/Cairo')::date + 2
+    )->'slots') slot
+    where (slot->>'starts_at')::timestamptz =
+      ((date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 10 hours') at time zone 'Africa/Cairo')
+  ),
+  'cancelled reservation did not reopen its availability slot'
+);
 
 -- The created, confirmed, and cancelled events each enqueue one customer and one
 -- organization notification. The outbox is service-role-only and lease protected.
