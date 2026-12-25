@@ -26,7 +26,8 @@ assert.match(customer, /restaurantCart\.push\(\{cartKey,name:item\.name,itemId:i
 assert.match(customer, /addons:chosen/);
 assert.match(html, /menu_item_id:x\.itemId\|\|null/);
 assert.match(html, /variant_name:x\.variantName\|\|'السعر الأساسي'/);
-assert.match(html, /addons:\(x\.addons\|\|\[\]\)\.map\(a=>String\(a\.name\|\|' '\)\)/.test(html) ? /addons:/ : /addons:/);
+assert.ok(html.includes("addons:(x.addons||[]).map(a=>String(a.name||''))"),
+  'checkout must serialize add-on names, not client-supplied prices');
 
 const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(inlineScripts.length, 1, 'expected one inline checkout script');
