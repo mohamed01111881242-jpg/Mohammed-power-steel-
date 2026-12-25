@@ -7,7 +7,11 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}") as Record<string, string>;
+const legacyServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+// SUPABASE_SECRET_KEYS maps "default" to an environment-variable NAME, not the key value.
+const resolvedSecretKeys = Object.values(secretKeys).map((envName) => Deno.env.get(envName) || "").filter(Boolean);
+const serviceRoleKey = (secretKeys["default"] ? Deno.env.get(secretKeys["default"]) : "") || legacyServiceRoleKey;
 const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
@@ -49,13 +53,31 @@ Deno.serve(async (req) => {
     return json({ vapid_public_key: publicKey });
   }
 
-  if (input.action !== "dispatch") return json({ error: "Unsupported action" }, 400);
+  if (input.action !== "dispatch" && input.action !== "auth-check") return json({ error: "Unsupported action" }, 400);
   const expectedSecret = Deno.env.get("MAAREF_DISPATCH_SECRET");
   const suppliedSecret = req.headers.get("x-maaref-dispatch-secret");
   const bearerToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  const isServiceRoleCall = bearerToken.length > 0 && bearerToken === serviceRoleKey;
+  const apiKey = req.headers.get("apikey") || "";
+  // verify_jwt=true validates the Bearer JWT signature before this handler runs.
+  // We then restrict this worker endpoint to this project's service_role claim.
+  let bearerClaims: Record<string, unknown> = {};
+  try {
+    const payloadPart = bearerToken.split(".")[1] || "";
+    const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    bearerClaims = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+  } catch { bearerClaims = {}; }
+  const isServiceRoleCall =
+    bearerClaims.role === "service_role" &&
+    bearerClaims.iss === "supabase" &&
+    bearerClaims.ref === "llkxjglbxxsrhagjfhqx" &&
+    Number(bearerClaims.exp || 0) * 1000 > Date.now();
   const isSharedSecretCall = Boolean(expectedSecret && suppliedSecret && suppliedSecret === expectedSecret);
   if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
+  if (input.action === "auth-check") {
+    const { count, error } = await admin.from("maaref_notification_jobs").select("id", { count: "exact", head: true });
+    if (error) return json({ success: false, authenticated: true, database_access: false, error: error.message }, 500);
+    return json({ success: true, authenticated: true, database_access: true, pending_queue_visible: typeof count === "number", mode: isServiceRoleCall ? "service-role" : "shared-secret" });
+  }
 
   const now = new Date().toISOString();
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
