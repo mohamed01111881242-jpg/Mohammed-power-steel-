@@ -273,3 +273,13 @@ This section supersedes the prior note that the lifecycle regression was merely 
 Status: ENGINEERING VALIDATION PASSED; PRODUCT DELIVERY NOT COMPLETE; NOT READY FOR CUSTOMER LAUNCH.
 
 The next implementation work is the venue owner workspace and customer booking journey, but these must be built against the reviewed RPC contract and then tested against an isolated database with real owner/customer accounts. Only after that may the migration and worker deployment be proposed for explicit approval. Production writes, main merge, Pages deployment, domain activation, and commercial pilot activation remain outside this checkpoint.
+
+## Venue owner workspace implementation checkpoint — 25 December 2026
+
+- Added a dedicated `sportsBooking` page to `provider.html`, visible to authenticated company/workshop accounts with owner/admin/manager membership.
+- The workspace checks for the booking provider schema before attempting writes. If the booking proposal has not been installed, it fails closed with a clear status and performs no mutations.
+- Added owner workflows for registering a sports venue provider, creating inactive field/court resources, saving resource-specific weekly hours, and saving server-side hourly price rules.
+- New resources are always created inactive. The UI does not expose a public activation action; server-side provider activation still requires a listed/verified organization and complete active resource hours/prices.
+- Added a static CI guard for the new page, expected RPC wiring, inactive-by-default resource creation, and inline JavaScript syntax parsing. The first CI attempt exposed an over-strong test assertion; that assertion was removed to match the actual server-side activation guard. A clean follow-up run is still required before this UI change can be marked validated.
+- This is a development-branch UI implementation only. It is not deployed, the SQL proposals remain unapplied, and no production writes or public booking activation occurred.
+- Customer discovery/availability/reservation UI, reservation queue display and decision controls, and real account/device end-to-end testing remain outstanding.
