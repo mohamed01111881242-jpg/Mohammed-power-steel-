@@ -100,12 +100,16 @@ BEGIN
   END IF;
 
   -- Production AFTER INSERT triggers must atomically create restaurant notifications and timeline.
-  IF (SELECT count(*) FROM public.maaref_notifications)<>2
-     OR (SELECT count(*) FROM public.maaref_notification_jobs)<>4
+  IF (SELECT count(*) FROM public.maaref_notifications)<>3
+     OR (SELECT count(*) FROM public.maaref_notification_jobs)<>6
+     OR (SELECT count(*) FROM public.maaref_notifications WHERE event_key='request:'||v_request::text)<>1
+     OR (SELECT count(*) FROM public.maaref_notifications WHERE event_key='restaurant-food-order:'||v_request::text)<>2
      OR (SELECT count(*) FROM public.service_request_timeline WHERE request_id=v_request AND event_type='request_created')<>1 THEN
-    RAISE EXCEPTION 'production notification/timeline trigger side effects mismatch: notifications %, jobs %, timeline %',
+    RAISE EXCEPTION 'production notification/timeline trigger side effects mismatch: notifications %, jobs %, generic matches %, targeted alerts %, timeline %',
       (SELECT count(*) FROM public.maaref_notifications),
       (SELECT count(*) FROM public.maaref_notification_jobs),
+      (SELECT count(*) FROM public.maaref_notifications WHERE event_key='request:'||v_request::text),
+      (SELECT count(*) FROM public.maaref_notifications WHERE event_key='restaurant-food-order:'||v_request::text),
       (SELECT count(*) FROM public.service_request_timeline WHERE request_id=v_request AND event_type='request_created');
   END IF;
 
