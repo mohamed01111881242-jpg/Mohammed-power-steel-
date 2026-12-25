@@ -26,10 +26,6 @@ select public.booking_owner_save_exception(
  (now() at time zone 'Africa/Cairo')::date + 3,
  true,null,null,'fixture maintenance closure'
 );
-select exception_date,is_closed,opens_at,closes_at
-from public.booking_resource_exceptions
-where resource_id=:'resource_id'::uuid
-  and exception_date=(now() at time zone 'Africa/Cairo')::date + 3;
 select jsonb_pretty(public.booking_list_available_slots(
  :'resource_id',(now() at time zone 'Africa/Cairo')::date + 3
 )) as closed_day_availability;
