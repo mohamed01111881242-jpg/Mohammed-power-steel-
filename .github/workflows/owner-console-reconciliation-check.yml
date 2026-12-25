@@ -87,3 +87,5 @@ jobs:
 # Type-check the booking notification Edge Function as part of safety CI.
 
 # Validate booking worker readiness and retry-state handling.
+
+# Validate bounded stale-hold cleanup in the scheduled booking notification worker.
