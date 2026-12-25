@@ -162,6 +162,6 @@ assert.match(bookingOutboxProposal, /unique\(event_id,recipient_scope\)/i, 'Book
 assert.match(bookingOutboxProposal, /after insert on public\.booking_reservation_events/i, 'Booking event insertion must enqueue notification intents transactionally');
 assert.match(bookingOutboxProposal, /recipient_user_id uuid references auth\.users/i, 'Customer notifications must be scoped to a user identity');
 assert.match(bookingOutboxProposal, /revoke all on public\.booking_notification_outbox from public,anon,authenticated/i, 'Clients must not access the notification outbox');
-assert.match(bookingOutboxProposal, /coalesce\(auth\.role\(\),' '\) <> 'service_role'/i, 'Outbox claim must require service role');
+assert.ok(bookingOutboxProposal.includes("if coalesce(auth.role(),'') <> 'service_role'"), 'Outbox claim must require service role');
 assert.match(bookingOutboxProposal, /for update skip locked/i, 'Outbox worker must claim rows without duplicate concurrent processing');
 assert.match(bookingOutboxProposal, /locked_until=now\(\)\+interval '2 minutes'/i, 'Outbox worker must use expiring processing leases');
