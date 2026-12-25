@@ -40,3 +40,6 @@ Read-only catalog inspection of the live Supabase project. No DDL, DML, grants, 
 ## Follow-up validation
 - Queried current table rows and role privileges: five generic feature flags; anonymous SELECT only; no anonymous write privileges.
 - Current public exposure is limited to the intended feature-state contract. No policy change is recommended.
+
+## Additional RLS-no-policy cross-check
+A separate catalog query across all schemas counted 98 RLS-enabled base tables with no policies (the Supabase security advisor reports 73 in its advisor scope). The six tables with direct anon/authenticated table grants were all in the managed `storage` schema (`buckets`, `buckets_analytics`, `buckets_vectors`, `s3_multipart_uploads`, `s3_multipart_uploads_parts`, `vector_indexes`). Two managed storage tables expose write grants at the SQL privilege layer, but RLS has no policies, so row access is denied by default. Do not change Supabase-managed Storage grants or policies as part of this application audit; validate through Storage API semantics if a concrete issue appears.
