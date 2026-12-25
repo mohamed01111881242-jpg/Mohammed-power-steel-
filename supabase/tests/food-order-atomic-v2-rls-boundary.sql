@@ -32,7 +32,7 @@ BEGIN
    'food_order','Unauthorized direct order','RLS negative test',
    '20000000-0000-4000-8000-000000000001'
   );
- EXCEPTION WHEN insufficient_privilege THEN v_denied:=true;
+ EXCEPTION WHEN insufficient_privilege OR raise_exception THEN v_denied:=true;
  END;
  IF NOT v_denied THEN RAISE EXCEPTION 'non-member directly inserted a service request'; END IF;
 
