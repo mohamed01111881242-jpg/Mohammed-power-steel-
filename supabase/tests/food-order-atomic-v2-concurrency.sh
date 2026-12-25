@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "\${DATABASE_URL:?DATABASE_URL is required}"
+: "${DATABASE_URL:?DATABASE_URL is required}"
 SQL="select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',false); select public.create_food_order_atomic_v2('50000000-0000-4000-8000-000000000099','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo','[{\"menu_item_id\":\"40000000-0000-4000-8000-000000000001\",\"quantity\":1,\"variant_name\":\"Regular\",\"addons\":[\"Tahina\"]}]'::jsonb,'concurrency');"
 psql -X -A -t -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "$SQL" > /tmp/order-a.out &
 pid_a=$!
