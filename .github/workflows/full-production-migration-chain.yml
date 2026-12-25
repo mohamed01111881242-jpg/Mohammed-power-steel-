@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/platform-notification-permission-boundary.sql"
+      - "supabase/tests/temp-courier-admin-owner-guard.sql"
       - ".github/workflows/full-production-migration-chain.yml"
   workflow_dispatch:
 
@@ -598,18 +599,21 @@ jobs:
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
-      - name: Replay the exact 419 canonical production migrations with the disposable cron prerequisite
+      - name: Replay the exact 420 canonical production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 419 canonical migrations and the fourteen test-only bootstraps
+      - name: Verify all 420 canonical migrations and the fourteen test-only bootstraps
         run: |
           result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_fourteen_test_bootstraps"
           echo "$result"
-          test "$result" = "419|433"
+          test "$result" = "420|434"
 
       - name: Verify delegated notification permission boundary on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-notification-permission-boundary.sql
+
+      - name: Verify temporary-courier admin owner guard boundary on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/temp-courier-admin-owner-guard.sql
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
