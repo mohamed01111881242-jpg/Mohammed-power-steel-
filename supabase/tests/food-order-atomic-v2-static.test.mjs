@@ -10,6 +10,14 @@ assert.match(html, /db\.rpc\('create_food_order_atomic_v2'/);
 assert.match(html, /maaref_food_order_idempotency_key/);
 assert.match(html, /sessionStorage\.setItem\('maaref_food_order_idempotency_key'/);
 assert.match(html, /sessionStorage\.removeItem\('maaref_food_order_idempotency_key'/);
+const keyRemove=html.indexOf("sessionStorage.removeItem('maaref_food_order_idempotency_key')");
+const finalized=html.indexOf('orderFinalized=true',html.indexOf("db.rpc('create_food_order_atomic_v2'"));
+assert.ok(keyRemove>finalized,'idempotency key must only be cleared after the atomic RPC returns a committed request');
+const submitCatch=html.indexOf("}catch(err){",finalized);
+const submitFinally=html.indexOf("}finally{submitting=false",submitCatch);
+assert.ok(submitCatch>finalized&&submitFinally>submitCatch,'checkout error/finally handler must exist');
+assert.doesNotMatch(html.slice(submitCatch,submitFinally),/removeItem\('maaref_food_order_idempotency_key'\)/,
+  'ambiguous or failed checkout must retain the same idempotency key for safe retry');
 assert.match(html, /رقم الطلب: '\+orderCreatedId/);
 assert.doesNotMatch(html, /db\.from\('service_requests'\)\.insert/);
 assert.doesNotMatch(html, /db\.from\('restaurant_order_items'\)\.insert/);
