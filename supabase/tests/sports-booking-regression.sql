@@ -26,6 +26,7 @@ select public.booking_owner_save_resource(
 );
 select public.booking_owner_set_provider_status(:'provider_id','active');
 
+\echo SPORTS_BOOKING_RESOURCE_ID=:'resource_id'
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 set role authenticated;
