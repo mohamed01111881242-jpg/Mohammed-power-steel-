@@ -60,7 +60,7 @@ function renderAccessControls(){
  const id=$('accessScopeId').value,policies=accessTargets?.policies||[];
  $('accessPermissionList').innerHTML=(accessCatalog[type]||[]).map(([key,label,implemented])=>{
   const row=policies.find(p=>p.scope_type===type&&p.scope_id===id&&p.capability_key===key);
-  return '<label class="field sub"><span><input type="checkbox" data-access-key="'+key+'" '+(row?.is_allowed?'checked':'')+' '+(!id||!implemented?'disabled':'')+'> '+label+'</span><small class="muted">'+(implemented?'مربوطة بالتحقق من قاعدة البيانات':'قيد الربط — لن يتم تفعيلها قبل اكتمال حماية وظائفها')+'</small><small class="muted">'+key+'</small></label>';
+  return '<label class="field sub"><span><input type="checkbox" data-access-key="'+key+'" '+(row?.is_allowed?'checked':'')+' '+(!id||!implemented||(key==='tenant.restaurant_checkout_pilot'&&id!=='37750f99-02d4-436e-bb12-c26956b6601b')?'disabled':'')+'> '+label+'</span><small class="muted">'+(implemented?'مربوطة بالتحقق من قاعدة البيانات':'قيد الربط — لن يتم تفعيلها قبل اكتمال حماية وظائفها')+'</small><small class="muted">'+key+'</small></label>';
  }).join('');
 }
 async function refreshAccessTargets(){
