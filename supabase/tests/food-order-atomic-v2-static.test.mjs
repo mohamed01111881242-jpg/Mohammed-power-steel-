@@ -8,6 +8,8 @@ const entitlementRegression = readFileSync('supabase/tests/food-order-atomic-v2-
 const proposal = readFileSync('supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql', 'utf8');
 const pilotPolicyProposal = readFileSync('supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql', 'utf8');
 const fixture = readFileSync('supabase/tests/food-order-atomic-v2-fixture.sql', 'utf8');
+const adminAnonProposal = readFileSync('supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql', 'utf8');
+const adminOwnerProposal = readFileSync('supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql', 'utf8');
 const restaurantWorkspace = readFileSync('restaurant.html', 'utf8');
 assert.match(pilotPolicyProposal, /tenant\.restaurant_checkout_pilot/);
 assert.match(pilotPolicyProposal, /tenant\.digital_menu_pilot/);
@@ -16,6 +18,13 @@ assert.match(pilotPolicyProposal, /create policy "Restaurant managers manage ent
 assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_set_publication\(uuid,boolean\) from anon/);
 assert.match(pilotPolicyProposal, /revoke execute on function public\.commercial_tenant_restaurant_branches_readonly\(uuid,uuid\) from anon/);
 assert.match(fixture, /create role service_role nologin bypassrls/);
+assert.match(adminAnonProposal, /revoke execute on function public\.admin_send_platform_notification[\s\S]*?from anon/);
+assert.match(adminAnonProposal, /grant execute on function public\.admin_send_platform_notification[\s\S]*?to authenticated, service_role/);
+assert.match(adminOwnerProposal, /private\.is_platform_admin\(\)/);
+assert.doesNotMatch(adminOwnerProposal, /private\.has_platform_permission\('reports\.read'\)/);
+assert.match(entitlementRegression, /reports\.read staff member unexpectedly sent a platform notification/);
+assert.match(entitlementRegression, /WhatsApp consent gating failed/);
+
 
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_public_tenant_storefront/);
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_tenant_set_publication/);
