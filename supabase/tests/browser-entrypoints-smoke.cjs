@@ -267,6 +267,125 @@ const viewports = [
       pageErrors: editorErrors
     });
     await restaurantEditor.close();
+
+    // Exercise tenant menu QR generation, PNG download, and print flow with disposable tenant fixtures.
+    const qrManager = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+    const qrErrors = [];
+    qrManager.on("pageerror", error => qrErrors.push(error.message));
+    await qrManager.addInitScript(() => {
+      window.__qrCanvasUrl = null;
+      window.__qrDownloadUrl = null;
+      window.__printedQr = false;
+      window.QRCode = {
+        toCanvas: (canvas, url, options, callback) => {
+          window.__qrCanvasUrl = url;
+          const context = canvas.getContext("2d");
+          context.fillStyle = "#211f1d";
+          context.fillRect(8, 8, 24, 24);
+          callback(null);
+        },
+        toDataURL: (url, options, callback) => callback(null, "data:image/png;base64,aGVsbG8=")
+      };
+      const originalCreateElement = document.createElement.bind(document);
+      document.createElement = (tagName, options) => {
+        const element = originalCreateElement(tagName, options);
+        if (String(tagName).toLowerCase() === "a") {
+          const originalClick = element.click.bind(element);
+          element.click = () => { window.__qrDownloadUrl = element.href; originalClick(); };
+        }
+        return element;
+      };
+    });
+    await qrManager.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2*", route =>
+      route.fulfill({
+        status: 200, contentType: "application/javascript",
+        body: `window.supabase = { createClient: () => ({
+          auth: {
+            getSession: async () => ({ data: { session: { user: { id: "30000000-0000-4000-8000-000000000030" } } }, error: null }),
+            onAuthStateChange: () => ({})
+          },
+          rpc: async (name) => {
+            const fixtures = {
+              commercial_tenant_my_companies: [{ tenant_id: "40000000-0000-4000-8000-000000000030" }],
+              commercial_tenant_dashboard: {
+                tenant_id: "40000000-0000-4000-8000-000000000030",
+                mapped_organization_id: "10000000-0000-4000-8000-000000000030",
+                legal_name: "QR Fixture",
+                can_manage_profile: true,
+                can_manage_restaurants: false,
+                branding: { brand_name: "QR Fixture", public_enabled: true, public_slug: "qr-fixture", custom_domain: null, custom_domain_status: null }
+              },
+              commercial_tenant_restaurant_branches_readonly: { branches: [] },
+              restaurant_menu_management_status: { can_manage_menu: true },
+              list_restaurant_orders: [],
+              get_restaurant_dashboard_metrics: { daily: [] },
+              get_restaurant_weekly_hours: [],
+              get_restaurant_pickup_location: null,
+              list_restaurant_delivery_company_options: [],
+              list_restaurant_delivery_partners: []
+            };
+            return { data: Object.prototype.hasOwnProperty.call(fixtures, name) ? fixtures[name] : null, error: null };
+          },
+          from: (table) => ({
+            select() { return this; }, eq() { return this; }, order() { return this; },
+            then(resolve, reject) {
+              const data = table === "memberships" ? [{
+                organization_id: "10000000-0000-4000-8000-000000000030",
+                member_role: "owner",
+                organizations: { id: "10000000-0000-4000-8000-000000000030", name: "QR Fixture", account_type: "restaurant", city: "Cairo" }
+              }] : [];
+              return Promise.resolve({ data, error: null }).then(resolve, reject);
+            }
+          })
+        }) };`
+      })
+    );
+    await qrManager.route("http://127.0.0.1:4173/maaref-notifications.js*", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
+    await qrManager.goto("http://127.0.0.1:4173/restaurant.html", {
+      waitUntil: "domcontentloaded", timeout: 30000
+    });
+    await qrManager.locator("#app:not(.hidden)").waitFor({ state: "visible", timeout: 10000 });
+    await qrManager.locator('button[data-page="brand"]').click();
+    await qrManager.waitForFunction(() => window.__qrCanvasUrl !== null, null, { timeout: 10000 });
+    const expectedQrUrl = await qrManager.evaluate(() => window.__qrCanvasUrl);
+    const qrButtons = {
+      downloadDisabled: await qrManager.locator("#downloadMenuQr").isDisabled(),
+      printDisabled: await qrManager.locator("#printMenuQr").isDisabled()
+    };
+    const downloadPromise = qrManager.waitForEvent("download", { timeout: 10000 });
+    await qrManager.locator("#downloadMenuQr").click();
+    const download = await downloadPromise;
+    const downloadedFilename = download.suggestedFilename();
+    const downloadUrl = await qrManager.evaluate(() => window.__qrDownloadUrl);
+    await qrManager.addInitScript(() => {
+      window.print = () => { if (window.opener) window.opener.__printedQr = true; };
+    });
+    const popupPromise = qrManager.waitForEvent("popup", { timeout: 10000 });
+    await qrManager.locator("#printMenuQr").click();
+    const printPopup = await popupPromise;
+    await printPopup.waitForLoadState("domcontentloaded").catch(() => {});
+    const printTitle = await printPopup.title();
+    const printImagePresent = await printPopup.locator("img").count();
+    const printHeading = await printPopup.locator("h1").innerText().catch(() => "");
+    if (!expectedQrUrl.includes("restaurant.html?menu=qr-fixture")) failures.push("tenant QR: generated QR did not encode the published menu URL");
+    if (qrButtons.downloadDisabled || qrButtons.printDisabled) failures.push("tenant QR: download/print controls remained disabled for a published menu");
+    if (downloadedFilename !== "maaref-menu-qr.png" || !String(downloadUrl).startsWith("data:image/png")) failures.push("tenant QR: PNG download did not produce the expected named image");
+    if (printTitle !== "QR المنيو" || printImagePresent !== 1 || !printHeading.includes("QR Fixture")) failures.push("tenant QR: print view did not contain the branded QR image and heading");
+    if (qrErrors.length) failures.push("tenant QR page errors: " + qrErrors.join(" | "));
+    results.push({
+      path: "restaurant.html",
+      scenario: "published tenant QR generation, PNG download, and print preview",
+      encodedPublishedUrl: expectedQrUrl,
+      downloadedFilename,
+      printTitle,
+      printImagePresent,
+      printHeading,
+      pageErrors: qrErrors
+    });
+    await printPopup.close();
+    await qrManager.close();
   } finally {
     await browser.close();
   }
