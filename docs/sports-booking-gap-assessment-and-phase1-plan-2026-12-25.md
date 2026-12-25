@@ -303,3 +303,14 @@ The next implementation work is the venue owner workspace and customer booking j
 - Added static assertions for queue, decision RPC arguments, exception form/RPC wiring, and confirm/reject controls.
 - GitHub Actions run [51784494335](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51784494335) completed successfully. Deno type-check and owner/customer HTML/JavaScript static wiring checks passed.
 - This is still development-branch work. Booking SQL remains proposal-only; no production migration, data write, worker deployment, public activation, or Android end-to-end test occurred. The CI result validates syntax and static wiring, not live account behavior.
+
+
+## Isolated PostgreSQL regression hardening — 25 December 2026
+
+- The first green-looking run after the closure-test change was not accepted as valid: the regression command piped psql into tee without pipefail, which could mask a SQL failure. The log exposed a service-role-only outbox table being read directly by the test.
+- Reworked the outbox assertion to verify each booking_finish_notification_outbox RPC result (status=delivered) instead of bypassing the intended table ACL.
+- Added set -o pipefail to the workflow so any SQL regression failure fails the CI step rather than being hidden by tee.
+- Replaced planner-folded 1/0 test assertions with explicit PL/pgSQL assertions.
+- Verified run [51785932249](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51785932249): PostgreSQL 17 fixture and all proposal compilation passed; provider setup, closed-day availability, special-hours availability, idempotent replay, owner confirmation, customer cancellation, six outbox deliveries with stale-lease rejection, and the two-customer same-slot race all passed. The race produced exactly one success and one expected conflict.
+- The disposable workflow remains a proposal/fixture test only. It does not validate production migration compatibility or replace a real isolated clone of the production schema.
+- No production SQL was applied, no notification worker was deployed, and no public booking entitlement was enabled.
