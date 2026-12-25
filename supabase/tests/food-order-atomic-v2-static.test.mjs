@@ -16,6 +16,9 @@ assert.match(pilotPolicyProposal, /create policy "Restaurant managers manage ent
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_public_tenant_storefront/);
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_tenant_set_publication/);
 assert.match(pilotPolicyProposal, /create or replace function public\.commercial_tenant_restaurant_branches_readonly/);
+assert.match(pilotPolicyProposal, /revoke all on function public\.commercial_tenant_set_publication\(uuid,boolean\) from public,anon/);
+assert.match(pilotPolicyProposal, /revoke all on function public\.commercial_tenant_restaurant_branches_readonly\(uuid,uuid\) from public,anon/);
+
 assert.match(pilotPolicyProposal, /digital menu publishing has not been enabled by the platform owner/);
 assert.match(pilotPolicyProposal, /commercial_scope_access_allowed\([\s\S]*?'tenant',t\.id,'tenant\.digital_menu_pilot'/);
 
