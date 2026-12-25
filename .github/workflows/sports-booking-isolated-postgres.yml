@@ -60,7 +60,7 @@ jobs:
       - name: Exercise provider setup, reservation idempotency and availability
         run: |
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/sports-booking-regression.sql | tee /tmp/booking-regression.log
-          resource_id="$(sed -n 's/^SPORTS_BOOKING_RESOURCE_ID=//p' /tmp/booking-regression.log | tail -n1)"
+          resource_id="$(sed -n 's/^SPORTS_BOOKING_RESOURCE_ID=//p' /tmp/booking-regression.log | tail -n1 | tr -d "'")"
           test -n "$resource_id"
           echo "BOOKING_RESOURCE_ID=$resource_id" >> "$GITHUB_ENV"
       - name: Race two customers for the same slot
