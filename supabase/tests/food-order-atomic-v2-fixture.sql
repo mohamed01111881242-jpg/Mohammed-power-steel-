@@ -183,9 +183,22 @@ insert into public.organizations(id,name,account_type,is_listed) values
 ('20000000-0000-4000-8000-000000000003','Reseller Restaurant','restaurant',true),
 ('20000000-0000-4000-8000-000000000004','Expired License Restaurant','restaurant',true),
 ('20000000-0000-4000-8000-000000000005','Development Product Restaurant','restaurant',true),
-('20000000-0000-4000-8000-000000000006','Missing Pilot Permission Restaurant','restaurant',true);
+('20000000-0000-4000-8000-000000000006','Missing Checkout Permission Restaurant','restaurant',true),
+('20000000-0000-4000-8000-000000000007','Standalone Marketplace Restaurant','restaurant',true),
+('20000000-0000-4000-8000-000000000008','Tenant Branch Restaurant','restaurant',true),
+('20000000-0000-4000-8000-000000000009','Missing Menu Pilot Permission Restaurant','restaurant',true);
 insert into public.memberships(organization_id,user_id,member_role) values
 ('10000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','owner');
+insert into public.memberships(organization_id,user_id,member_role) values
+('20000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000003','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000004','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000005','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000006','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000007','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000008','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000009','90000000-0000-4000-8000-000000000002','owner'),
+('20000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000003','staff');
 insert into commercial.products(id,code,lifecycle_status) values
 ('a0000000-0000-4000-8000-000000000001','digital_menu','pilot'),
 ('a0000000-0000-4000-8000-000000000002','maaref_core','in_development');
@@ -195,7 +208,8 @@ insert into commercial.business_tenants(id,source_type,reseller_id,status,mapped
 ('a1000000-0000-4000-8000-000000000003','direct',null,'active','20000000-0000-4000-8000-000000000002'),
 ('a1000000-0000-4000-8000-000000000004','direct',null,'active','20000000-0000-4000-8000-000000000004'),
 ('a1000000-0000-4000-8000-000000000005','direct',null,'active','20000000-0000-4000-8000-000000000005'),
-('a1000000-0000-4000-8000-000000000006','direct',null,'active','20000000-0000-4000-8000-000000000006');
+('a1000000-0000-4000-8000-000000000006','direct',null,'active','20000000-0000-4000-8000-000000000006'),
+('a1000000-0000-4000-8000-000000000007','direct',null,'active','20000000-0000-4000-8000-000000000009');
 insert into commercial.resellers(id,status,contract_starts_at,contract_ends_at) values
 ('a3000000-0000-4000-8000-000000000001','active',now()-interval '1 day',now()+interval '30 days');
 insert into commercial.reseller_product_grants(reseller_id,product_id,valid_from,valid_until,revoked_at) values
@@ -206,33 +220,46 @@ insert into commercial.tenant_organization_links(tenant_id,organization_id,unit_
 ('a1000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000002','restaurant','active'),
 ('a1000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000004','restaurant','active'),
 ('a1000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000005','restaurant','active'),
-('a1000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','restaurant','active');
+('a1000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','restaurant','active'),
+('a1000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000009','restaurant','active');
 insert into commercial.tenant_branches(tenant_id,brand_organization_id,branch_organization_id,branch_status) values
 ('a1000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','active'),
 ('a1000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','active'),
 ('a1000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','active'),
 ('a1000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000004','active'),
 ('a1000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000005','active'),
-('a1000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','active');
+('a1000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','active'),
+('a1000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000008','active'),
+('a1000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000009','20000000-0000-4000-8000-000000000009','active');
 insert into commercial.tenant_licenses(id,tenant_id,product_id,reseller_id,status,starts_at,ends_at,grace_ends_at) values
 ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000001',null,'active',now()-interval '1 day',now()+interval '30 days',null),
 ('a2000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','a3000000-0000-4000-8000-000000000001','grace',now()-interval '30 days',now()-interval '1 day',now()+interval '7 days'),
 ('a2000000-0000-4000-8000-000000000004','a1000000-0000-4000-8000-000000000004','a0000000-0000-4000-8000-000000000001',null,'active',now()-interval '30 days',now()-interval '1 day',null),
 ('a2000000-0000-4000-8000-000000000005','a1000000-0000-4000-8000-000000000005','a0000000-0000-4000-8000-000000000002',null,'active',now()-interval '1 day',now()+interval '30 days',null),
-('a2000000-0000-4000-8000-000000000006','a1000000-0000-4000-8000-000000000006','a0000000-0000-4000-8000-000000000001',null,'trialing',now()-interval '1 day',now()+interval '30 days',null);
+('a2000000-0000-4000-8000-000000000006','a1000000-0000-4000-8000-000000000006','a0000000-0000-4000-8000-000000000001',null,'trialing',now()-interval '1 day',now()+interval '30 days',null),
+('a2000000-0000-4000-8000-000000000007','a1000000-0000-4000-8000-000000000007','a0000000-0000-4000-8000-000000000001',null,'active',now()-interval '1 day',now()+interval '30 days',null);
 insert into commercial.license_entitlements(license_id,entitlement_key,entitlement_value) values
 ('a2000000-0000-4000-8000-000000000001','restaurants.max','10'::jsonb),
 ('a2000000-0000-4000-8000-000000000002','restaurants.max','10'::jsonb),
 ('a2000000-0000-4000-8000-000000000004','restaurants.max','10'::jsonb),
 ('a2000000-0000-4000-8000-000000000005','restaurants.max','10'::jsonb),
-('a2000000-0000-4000-8000-000000000006','restaurants.max','1'::jsonb);
+('a2000000-0000-4000-8000-000000000006','restaurants.max','1'::jsonb),
+('a2000000-0000-4000-8000-000000000007','restaurants.max','1'::jsonb);
 
 insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,is_allowed) values
 ('tenant','a1000000-0000-4000-8000-000000000001','tenant.restaurant_checkout_pilot',true),
 ('tenant','a1000000-0000-4000-8000-000000000002','tenant.restaurant_checkout_pilot',true),
 ('tenant','a1000000-0000-4000-8000-000000000003','tenant.restaurant_checkout_pilot',true),
 ('tenant','a1000000-0000-4000-8000-000000000004','tenant.restaurant_checkout_pilot',true),
-('tenant','a1000000-0000-4000-8000-000000000005','tenant.restaurant_checkout_pilot',true);
+('tenant','a1000000-0000-4000-8000-000000000005','tenant.restaurant_checkout_pilot',true),
+('tenant','a1000000-0000-4000-8000-000000000007','tenant.restaurant_checkout_pilot',true);
+insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,is_allowed) values
+('tenant','a1000000-0000-4000-8000-000000000001','tenant.digital_menu_pilot',true),
+('tenant','a1000000-0000-4000-8000-000000000002','tenant.digital_menu_pilot',true),
+('tenant','a1000000-0000-4000-8000-000000000003','tenant.digital_menu_pilot',true),
+('tenant','a1000000-0000-4000-8000-000000000004','tenant.digital_menu_pilot',true),
+('tenant','a1000000-0000-4000-8000-000000000005','tenant.digital_menu_pilot',true),
+('tenant','a1000000-0000-4000-8000-000000000006','tenant.digital_menu_pilot',true);
 
 insert into public.restaurant_menu_items(
  id,organization_id,name,price_egp,is_available,addons,price_options
@@ -241,7 +268,13 @@ insert into public.restaurant_menu_items(
  '[{"name":"Tahina","price":5},{"name":"Pickle","price":3}]',
  '[{"name":"Regular","price":50},{"name":"Double","price":80}]'),
 ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Unavailable Item',25,false,'[]','[]'),
-('40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','Reseller Fixture Sandwich',35,true,'[]','[]');
+('40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','Reseller Fixture Sandwich',35,true,'[]','[]'),
+('40000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000004','Expired License Item',25,true,'[]','[]'),
+('40000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000005','Development Product Item',25,true,'[]','[]'),
+('40000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000006','No Checkout Permission Item',25,true,'[]','[]'),
+('40000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000007','Standalone Item',25,true,'[]','[]'),
+('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000008','Tenant Branch Item',25,true,'[]','[]'),
+('40000000-0000-4000-8000-000000000009','20000000-0000-4000-8000-000000000009','No Menu Permission Item',25,true,'[]','[]');
 
 
 -- Focused RLS boundary fixture for direct API table access; this is not a full clone of every live policy.
@@ -282,7 +315,7 @@ create policy fixture_restaurant_menu_public_select on public.restaurant_menu_it
    is_available=true and exists(select 1 from public.organizations o
     where o.id=organization_id and o.account_type='restaurant' and o.is_listed=true)
  );
-create policy fixture_restaurant_menu_manager_all on public.restaurant_menu_items
+create policy "Restaurant managers manage menu" on public.restaurant_menu_items
  for all to authenticated using (
    exists(select 1 from public.memberships m where m.organization_id=organization_id
     and m.user_id=(select auth.uid()) and m.member_role=any(array['owner','admin','manager']))
@@ -308,6 +341,7 @@ create policy fixture_order_items_parties_select on public.restaurant_order_item
 grant select,insert on public.service_requests to authenticated;
 grant select,insert on public.restaurant_order_items to authenticated;
 grant select on public.restaurant_menu_items to anon,authenticated;
+grant insert,update,delete on public.restaurant_menu_items to authenticated;
 grant select on public.organizations to anon,authenticated;
 grant select on public.memberships to authenticated;
 -- Intentionally no direct INSERT policy or grant for delivery_handoff_details, matching live grants/policies.
