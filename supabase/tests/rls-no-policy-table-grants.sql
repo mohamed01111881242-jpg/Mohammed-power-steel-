@@ -1,6 +1,6 @@
 -- Disposable local PostgreSQL only.
 -- Guard against API roles receiving direct access to RLS-enabled tables with no policies.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 DO $guard$
 DECLARE
   v_item record;
