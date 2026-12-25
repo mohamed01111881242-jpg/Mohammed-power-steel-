@@ -128,3 +128,19 @@ The same regression run passed the new digital-menu matrix: direct tenant, resel
 The owner-console static workflow also passed in run [51794831256](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51794831256), including the two-capability pilot preflight and owner-only permission controls.
 
 This is a successful disposable PostgreSQL test, not a production migration or live user/device acceptance. The digital-menu product remains \`in_development\`, the zero-price pilot plan and license do not exist in production, and the checkout release flag remains false. No production data/schema or deployment was changed.
+
+
+## Production policy and RPC reconciliation — read-only verification 25 December 2026
+
+Live Supabase inspection confirms:
+- \`public.restaurant_menu_items\` has RLS enabled and retains the original \`Restaurant managers manage menu\` policy. Its write predicate checks only an organization membership role of owner/admin/manager; it does not check tenant license status or \`tenant.digital_menu_pilot\`.
+- Authenticated has table INSERT/UPDATE privileges; anon does not. Thus RLS is the decisive boundary and the original policy is insufficient for tenant-linked restaurants.
+- \`public.commercial_public_tenant_storefront(text,text)\` exists in production and validates tenant active status, license lifecycle/status/dates, positive \`restaurants.max\`, public slug or verified custom domain. Its live definition does not yet check the dedicated \`tenant.digital_menu_pilot\` capability.
+- \`public.commercial_tenant_set_publication(uuid,boolean)\` exists and requires an active owner, \`tenant.manage_profile\`, eligible license, public slug/verified domain, and a listed restaurant with an available item. Its live definition does not yet check \`tenant.digital_menu_pilot\`.
+- \`public.restaurant_menu_management_status(uuid)\` is absent in production. \`public.commercial_tenant_restaurant_branches_readonly(uuid,uuid)\` is also absent. The development UI calls the former and therefore intentionally fails closed when it is missing.
+
+The development proposal adds these missing gates/RPCs and replaces the original menu write policy. Its disposable PostgreSQL regression now covers direct and reseller/grace licenses, menu-only without checkout, standalone marketplace compatibility, active branch catalog editing, expired/development/no-capability denial, insert/update/delete, owner/admin/manager scope, cross-tenant denial, staff/non-member denial, public storefront, publish/unpublish, verified-domain-only behavior, and tenant-owner branch inventory isolation.
+
+Verification boundary: the latest full disposable PostgreSQL 17 food-order/menu run passed on commit \`b5a85b9a5c8569dd8e02bd783744a14d2788da6d\`; the owner-console static/typecheck run also passed on that commit. These are development-branch tests only. No production DDL, policies, grants, RPCs, or data were changed.
+
+**Release blocker remains:** apply/review the original migration-compatible proposal only after exact-schema replay and explicit approval. Until then, the existing production policy and missing menu-management preflight RPC mean the commercial digital-menu pilot is not ready to activate.
