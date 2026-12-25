@@ -32,8 +32,8 @@ jobs:
       - name: Create ephemeral local Supabase configuration
         run: supabase init --force
 
-      - name: Start disposable local Supabase stack
-        run: supabase start
+      - name: Start only the disposable local PostgreSQL database
+        run: supabase db start
 
       - name: Replay all 415 production migrations from an empty database
         run: supabase db reset --local
