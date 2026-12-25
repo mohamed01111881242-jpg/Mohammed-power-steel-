@@ -90,6 +90,8 @@ assert.match(menuPilotProposal, /private\.restaurant_tenant_menu_is_entitled/, '
 assert.match(menuPilotProposal, /tenant\.digital_menu_pilot/, 'Menu RLS proposal must use the dedicated catalog capability');
 assert.match(menuPilotProposal, /drop policy if exists "Restaurant managers manage menu"/, 'Menu RLS proposal must replace the original manager-only policy');
 assert.match(menuPilotProposal, /tenant_branches[\s\S]*?branch_status='active'/, 'Menu RLS proposal must scope tenant branches');
+assert.match(menuPilotProposal, /mapped_organization_id=p_restaurant_organization_id/, 'Menu RLS proposal must also protect legacy mapped tenant organizations');
+assert.match(menuPilotProposal, /where o\.id=restaurant_menu_items\.organization_id and o\.account_type='restaurant'/, 'Menu RLS USING must verify restaurant organization type');
 assert.match(menuPilotProposal, /source_type='reseller'[\s\S]*?reseller_product_grants/, 'Menu RLS proposal must validate reseller grants');
 
 assert.match(js, /شروط التجربة غير مكتملة/, 'Pilot issuance must stop when readiness is incomplete');
