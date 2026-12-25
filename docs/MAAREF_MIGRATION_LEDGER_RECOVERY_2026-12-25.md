@@ -242,3 +242,10 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - The direct-menu RLS suite passed, including anonymous denial, licensed customer access, licensed owner/branch writes, expired/unlicensed tenant denial, missing pilot capability denial, and cross-tenant isolation.
 - The following atomic checkout regression exposed a fixture-only UUID collision: the newly added unlicensed-menu row reused an ID reserved by the existing atomic-order regression.
 - Moved the unlicensed fixture row to an unused UUID. The test remains transactional and rolls back its temporary memberships and writes. No production data or schema was affected.
+
+
+## Direct API boundary regression aligned with the menu license guard (25 December 2026)
+
+- Updated the legacy anon RLS boundary test: it previously expected anonymous users to query `restaurant_menu_items` directly, which conflicts with the new license-safe design.
+- It now asserts that anon has no direct SELECT grant and that direct table reads are denied, while preserving the separate order-item and delivery-handoff write-denial checks.
+- Public menu delivery remains intended through the existing license-gated SECURITY DEFINER storefront RPC, not anonymous direct table access.
