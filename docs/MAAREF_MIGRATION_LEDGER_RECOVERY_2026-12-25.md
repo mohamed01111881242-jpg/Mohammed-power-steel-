@@ -228,3 +228,10 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - Preserved standalone marketplace restaurant behavior; tenant-bound organizations cannot use the standalone fallback.
 - Expanded disposable RLS coverage to include a valid license without digital-menu pilot permission and an available menu row on an unlicensed tenant. The direct guard runs after the digital-menu capability proposal so final policy composition is tested.
 - These changes remain CI/proposal-only. Production grants, policies, functions, and data remain unchanged.
+
+
+## Menu RLS regression isolation correction (25 December 2026)
+
+- The first expanded direct-menu regression stopped at a malformed multi-row membership fixture; no production or persistent database was affected.
+- Corrected the multi-row fixture and wrapped the complete test in a transaction ending with `ROLLBACK`, preventing test memberships or catalog rows from leaking into the later atomic checkout regression.
+- The menu proposal and direct-table guard applied successfully in disposable PostgreSQL before the fixture syntax error. The complete suite is rerunning with corrected test isolation.
