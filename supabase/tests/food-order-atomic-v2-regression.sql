@@ -1,0 +1,117 @@
+-- Disposable PostgreSQL regression checks for create_food_order_atomic_v2.
+\set ON_ERROR_STOP on
+DO $$
+DECLARE
+  v_actor uuid := '90000000-0000-4000-8000-000000000001';
+  v_key uuid := '50000000-0000-4000-8000-000000000001';
+  v_request uuid;
+  v_retry uuid;
+  v_count integer;
+  v_failed boolean;
+  v_total numeric;
+  v_payload jsonb := '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":2,"variant_name":"Regular","addons":["Tahina","Pickle"]}]'::jsonb;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub',v_actor::text,false);
+  v_request := public.create_food_order_atomic_v2(
+    v_key,
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+    v_payload,'fixture note'
+  );
+  v_retry := public.create_food_order_atomic_v2(
+    v_key,
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000001',
+    'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+    v_payload,'fixture note'
+  );
+  IF v_request IS DISTINCT FROM v_retry THEN
+    RAISE EXCEPTION 'same-key retry returned a different request ID';
+  END IF;
+
+  SELECT count(*) INTO v_count FROM public.service_requests WHERE id=v_request AND request_type='food_order';
+  IF v_count<>1 THEN RAISE EXCEPTION 'expected one parent food order, got %',v_count; END IF;
+  SELECT count(*),sum(line_total_egp) INTO v_count,v_total
+    FROM public.restaurant_order_items WHERE request_id=v_request;
+  IF v_count<>1 OR v_total<>116 THEN
+    RAISE EXCEPTION 'server catalog calculation mismatch: item_count %, total %',v_count,v_total;
+  END IF;
+  IF NOT EXISTS(
+    SELECT 1 FROM public.restaurant_order_items
+    WHERE request_id=v_request AND unit_price_egp=50 AND extras_total_egp=8
+      AND addons='[{"name":"Tahina","price":5},{"name":"Pickle","price":3}]'::jsonb
+  ) THEN RAISE EXCEPTION 'authoritative variant/add-on snapshot was not stored'; END IF;
+  IF NOT EXISTS(
+    SELECT 1 FROM public.delivery_handoff_details
+    WHERE request_id=v_request AND dropoff_city='Cairo' AND dropoff_latitude=30.1 AND dropoff_longitude=31.2
+  ) THEN RAISE EXCEPTION 'handoff details were not committed'; END IF;
+  IF EXISTS(SELECT 1 FROM public.service_requests WHERE parent_request_id=v_request AND request_type='delivery') THEN
+    RAISE EXCEPTION 'delivery child must not be created before restaurant-ready';
+  END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      v_key,'10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":3,"variant_name":"Regular","addons":["Tahina","Pickle"]}]'::jsonb,
+      'fixture note'
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'same key with different payload was not rejected'; END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000002',
+      '30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,null
+    );
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'cross-tenant customer organization was accepted'; END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000003',
+      '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":1,"variant_name":"Regular","addons":["Free Extra"]}]'::jsonb,
+      null
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'forged add-on was accepted'; END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000004',
+      '10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      '[{"menu_item_id":"40000000-0000-4000-8000-000000000002","quantity":1,"variant_name":"السعر الأساسي","addons":[]}]'::jsonb,
+      null
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'unavailable menu item was accepted'; END IF;
+
+  SELECT count(*) INTO v_count FROM public.service_requests WHERE request_type='food_order';
+  IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial parent orders: %',v_count; END IF;
+  SELECT count(*) INTO v_count FROM public.restaurant_order_items;
+  IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial order items: %',v_count; END IF;
+  SELECT count(*) INTO v_count FROM public.delivery_handoff_details;
+  IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial handoff rows: %',v_count; END IF;
+
+  IF has_function_privilege('anon','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon unexpectedly has atomic checkout EXECUTE';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated is missing atomic checkout EXECUTE';
+  END IF;
+  RAISE NOTICE 'atomic order, authoritative pricing, handoff, retry, mismatch, tenant isolation, forged add-on, unavailable item, rollback, no-early-delivery and ACL checks passed';
+END $$;
