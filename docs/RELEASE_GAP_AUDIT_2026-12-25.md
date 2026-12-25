@@ -86,6 +86,7 @@ Record evidence per journey: environment, test account role, exact action, expec
 - Added `20261225193000_separate_notification_management_permission.sql`: recipient PII search and broadcast sending now require `notifications.manage`, distinct from `reports.read`; owner-managed staff assignment supports the new permission.
 - Added `20261225193500_create_platform_admin_audit_log.sql`: records the existing production audit table definition in the canonical migration chain. The table columns, PK/FK, and owner-only SELECT policy were compared read-only with production metadata.
 - Updated the backup workflow to include Auth records and Storage metadata in its restore rehearsal. It has not been executed because the required external storage credentials are not configured/verified.
+- Read-only production migration inventory: 416 migrations are applied through `20261225181048`; the development branch has 419 canonical migrations. Three branch migrations are pending production application: `20261225190000` (targeted restaurant notification deduplication), `20261225193000` (dedicated notification-management permission), and `20261225193500` (canonical platform-admin audit table).
 - All changes remain on `reconcile/main-dev-safety-2026-12-24`. No production migration, merge to `main`, Pages deployment, Edge Function deployment, or Android release was performed.
 
 ## Release decision
