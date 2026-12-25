@@ -23,6 +23,21 @@ Read-only inspection confirmed:
 - The delivery-creation trigger body currently returns NEW without creating a child. The RPC does not rely on it and does not create a delivery child.
 - The current schema has no dedicated restaurant branch table or branch identifier on menu items/orders. Branch validation is therefore not claimed or simulated in this proposal.
 
+## Exact live-schema reconciliation (read-only, 2026-12-25)
+
+The following were checked against the active database without writing to it:
+
+- The columns written by the RPC match the live `service_requests` table, including `targeted_provider_organization_id`, `budget_max`, and current request-type/status constraints.
+- The live item table has the same parent-request FK, restaurant FK, nullable menu-item FK, quantity range, add-on JSON array limit, variant-name length, and computed line-total check used by the proposal.
+- The live handoff table is keyed by `request_id` and enforces name length 2–120, phone digit count 8–15, address length 5–500, and latitude/longitude ranges. The proposal validates these before insertion.
+- The live catalog has `price_egp`, `price_options`, `addons`, availability, and restaurant organization ownership; the proposal uses those columns and locks the selected menu row while deriving prices.
+- The live customer insert policy requires membership and `platform_feature_is_enabled('delivery_orders')`. A read-only check returned this feature as enabled. The proposal independently checks the feature and customer membership; the checkout UI remains fail-closed.
+- Live `service_requests` insert triggers include monthly subscription-limit enforcement, matching-provider notifications, targeted restaurant notifications, and request timeline capture. They execute inside the same transaction as the parent insert; a downstream failure rolls the complete RPC back.
+- The current live `create_delivery_request_after_food_order` trigger body is a no-op (`RETURN NEW`), despite a historical migration having contained automatic child creation. The proposal intentionally does not create a delivery child; restaurant-ready dispatch remains a separate lifecycle step.
+- The inspected live policy set has no direct INSERT policies for `restaurant_order_items` or `delivery_handoff_details`. This is compatible with the proposed SECURITY DEFINER RPC, but the final production review must still verify the function owner, execute grants, RLS bypass behavior, and all trigger dependencies on the deployment role.
+
+The disposable fixture is a focused structural fixture, **not** a full production clone: it does not recreate all live RLS policies, notification/timeline/subscription trigger dependencies, the `auth.users` FK, or every production index. Passing CI proves isolated function behavior against the represented schema, not a complete production migration replay.
+
 ## Test coverage authored
 
 - Same-key/same-payload retry returns the same request ID.
