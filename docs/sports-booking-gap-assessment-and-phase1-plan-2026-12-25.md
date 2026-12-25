@@ -198,6 +198,8 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Fixed an availability over-restriction: the candidate slot was expanded by the resource buffer while the existing reservation interval was already expanded. Availability now compares the candidate's raw interval against the existing blocked interval; the exclusion constraint still enforces the symmetric buffer during creation.
 - These are proposal/static-test changes only. PostgreSQL compilation, DST edge cases, exclusion-constraint behavior, and concurrent price-rule writes still require isolated runtime validation.
 
+- Read-only SQL probe on the live PostgreSQL timezone database confirmed the Cairo date guard marks 2027-04-30 and 2027-10-28 as transition dates, while adjacent dates remain available. This validates the offset comparison expression against the current server tzdata only; it is not a runtime test of the proposed reservation RPC.
+
 ## Booking notification dispatcher integration — branch-only
 
 - Read-only production metadata confirmed the existing Maaref notification tables, their `system` category, unique `(user_id,event_key)` key, and the `maaref_notifications` insert trigger that creates push/WhatsApp delivery jobs.
