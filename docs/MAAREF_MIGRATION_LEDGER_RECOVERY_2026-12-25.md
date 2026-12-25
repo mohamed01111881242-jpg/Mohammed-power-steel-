@@ -249,3 +249,13 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - Updated the legacy anon RLS boundary test: it previously expected anonymous users to query `restaurant_menu_items` directly, which conflicts with the new license-safe design.
 - It now asserts that anon has no direct SELECT grant and that direct table reads are denied, while preserving the separate order-item and delivery-handoff write-denial checks.
 - Public menu delivery remains intended through the existing license-gated SECURITY DEFINER storefront RPC, not anonymous direct table access.
+
+
+## Final isolated proposal suite result — run 27 (25 December 2026)
+
+- Run `51822805480` completed successfully on commit `14616dc96f28e28f6680a6ba9dfabf16f67f5676`.
+- Direct restaurant menu table license regression passed: anon direct SELECT denied; licensed customer read; licensed owner and active branch writes; expired and unlicensed tenant denial; missing digital-menu pilot capability denial; cross-tenant write isolation.
+- The menu regression ran inside a transaction and rolled back its temporary memberships/catalog writes.
+- Atomic order pricing/authorization/rollback regression passed; anon atomic checkout denial passed; direct API RLS boundary passed under the new no-anon-table-read rule; concurrent same-key checkout tests passed.
+- Administrative notification ACL and owner-only send tests passed within the regression suite. All tests ran on disposable PostgreSQL only.
+- No production grants, policies, functions, licenses, orders, or data were changed. The proposals remain un-deployed pending explicit approval and real client compatibility review.
