@@ -319,5 +319,11 @@ where id='20000000-0000-4000-8000-000000000001';
 insert into public.memberships(organization_id,user_id,member_role)
 values('20000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000001','owner');
 
+-- Keep one other matching restaurant in Cairo to prove generic matching still works.
+update public.organizations set city='Cairo',created_by='80000000-0000-4000-8000-000000000002'
+where id='20000000-0000-4000-8000-000000000007';
+insert into public.memberships(organization_id,user_id,member_role)
+values('20000000-0000-4000-8000-000000000007','90000000-0000-4000-8000-000000000015','owner');
+
 -- The regression script runs as the authenticated API role, not as postgres.
 grant select,update on all tables in schema public to authenticated;
