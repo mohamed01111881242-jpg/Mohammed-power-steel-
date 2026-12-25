@@ -109,3 +109,12 @@ Production remains read-only throughout this work. No merge to `main`, no produc
 - Added a ninth disposable CI-only prerequisite at `20261213000657_ci_bootstrap_provider_review_moderation_status.sql` to the workflow, reproducing only that observed column/default/check before the failing migration. Canonical migration files remain unchanged. Verification target is now 415 canonical rows + 9 test-only rows = 424 total.
 - Workflow change commit: `b9fd6c9f9d2264ccbedc00d94d136465dd4c3657`. No new run was visible immediately after the push; replay remains unverified until a run completes successfully.
 - No production DDL/DML, migration apply, merge, or main-branch change was performed.
+
+
+## Replay follow-up — tenth disposable prerequisite (25 December 2026)
+
+- Run `51808051051` checked out commit `b9fd6c9f9d2264ccbedc00d94d136465dd4c3657`, started the disposable local PostgreSQL stack, and applied migrations through `20261213113952_secure_own_courier_rating_summary_invoker.sql`. It then failed because `public.courier_delivery_ratings` was absent in the clean replay database when that migration attempted to drop an existing policy.
+- Recovered the original table/function definition from the exact repository source `supabase/pending-migrations/20261206023000_courier_delivery_ratings.sql` and verified the production table columns read-only. This migration was not part of the canonical 415 ledger rows; the source remains pending and was not promoted into the canonical migration history.
+- Added that exact source as a disposable CI-only fixture at `20261206023000_ci_bootstrap_courier_delivery_ratings.sql`, before dependent canonical migrations. The workflow now excludes ten fixture versions from the canonical count and expects `415|425`. Canonical migration files and production remain untouched.
+- Workflow update commit: `b629107d09008570caebd6fb6e2ff09606512dde`. No run was visible immediately after the push; this replay is not yet verified.
+- No production DDL/DML, migration apply, merge, or main-branch change was performed.
