@@ -7,6 +7,8 @@ on:
     paths:
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql"
+      - "supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql"
+      - "supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql"
       - "commercial-admin.html"
       - "commercial-owner.js"
       - "restaurant.html"
@@ -46,6 +48,10 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-fixture.sql
       - name: Install inspected production request-trigger dependency closure
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-production-trigger-closure.sql
+      - name: Apply administrative notification ACL and owner-only send guards to disposable PostgreSQL only
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/admin-notification-owner-only-send-guard-2026-12-25.sql
       - name: Apply digital-menu catalog entitlement proposal to disposable PostgreSQL only
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql
       - name: Apply proposal to disposable PostgreSQL only
