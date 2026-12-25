@@ -183,6 +183,12 @@ assert.match(bookingOwnerReadProposal, /for select to authenticated/i, 'Draft bo
 assert.match(bookingOwnerReadProposal, /private\.has_org_role\(organization_id,array\['owner','admin','manager'\]\)/i, 'Provider configuration reads must be organization scoped');
 assert.doesNotMatch(bookingOwnerReadProposal, /for select to anon[\s\S]*?private\.has_org_role/i, 'Anonymous users must not receive owner-scoped booking configuration');
 
+const bookingCronProposal = readFileSync('supabase/proposals/booking-notification-cron-schedule-v1-proposal-2026-12-25.sql', 'utf8');
+assert.match(bookingCronProposal, /cron\.schedule\([\s\S]*?maaref-booking-notification-dispatch-every-minute[\s\S]*?\* \* \* \* \*/i, 'Booking notification worker must have a bounded one-minute scheduler proposal');
+assert.match(bookingCronProposal, /vault\.decrypted_secrets[\s\S]*?maaref_project_url[\s\S]*?maaref_service_role_key/i, 'Scheduler must read existing Vault secrets without embedding credentials');
+assert.match(bookingCronProposal, /functions\/v1\/booking-notification-dispatcher/i, 'Scheduler must call the dedicated booking worker');
+assert.match(bookingCronProposal, /timeout_milliseconds := 15000/i, 'Scheduler HTTP calls must use a bounded timeout');
+assert.doesNotMatch(bookingCronProposal, /eyJ[a-zA-Z0-9_-]{20,}\./, 'Scheduler proposal must not embed a JWT or service-role secret');
 const bookingDispatcher = readFileSync('supabase/functions/booking-notification-dispatcher/index.ts', 'utf8');
 assert.match(bookingDispatcher, /booking_claim_notification_outbox/i, 'Booking notification worker must claim rows through the lease RPC');
 assert.match(bookingDispatcher, /booking_finish_notification_outbox/i, 'Booking notification worker must finish rows through the lease-checked RPC');
