@@ -22,7 +22,15 @@ begin
      or p_activity_code is null or p_activity_code not in ('sports_venue','clinic','salon','hotel','event_hall','rental')
      or p_timezone is null
      or not exists(select 1 from pg_catalog.pg_timezone_names where name=p_timezone)
-     or jsonb_typeof(coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb))<>'object' then
+     or jsonb_typeof(coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb))<>'object'
+     or not (coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb) ? 'customer_cancel_cutoff_minutes')
+     or jsonb_typeof(coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb)->'customer_cancel_cutoff_minutes')<>'number'
+     or jsonb_object_length(coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb))<>1
+     or not case
+       when (coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb)->>'customer_cancel_cutoff_minutes') ~ '^(0|[1-9][0-9]{0,4})$'
+       then (coalesce(p_cancellation_policy,'{"customer_cancel_cutoff_minutes":0}'::jsonb)->>'customer_cancel_cutoff_minutes')::integer between 0 and 10080
+       else false
+     end then
     raise exception 'Invalid booking provider configuration';
   end if;
   if not private.has_org_role(p_organization_id,array['owner','admin']) then
