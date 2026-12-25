@@ -46,6 +46,9 @@ begin
   where p.id=v_resource.provider_id and p.status='active';
 
   if not found then raise exception 'Booking provider is not active'; end if;
+  if not exists(select 1 from pg_catalog.pg_timezone_names where name=v_provider.timezone) then
+    raise exception 'Venue timezone is invalid';
+  end if;
 
   select h.opens_at,h.closes_at,h.is_closed
   into v_open,v_close,v_closed
@@ -69,6 +72,14 @@ begin
 
   if v_closed or v_open is null or v_close is null or v_open>=v_close then
     return jsonb_build_object('resource_id',p_resource_id,'date',p_local_date,'slots','[]'::jsonb);
+  end if;
+  if ((p_local_date::timestamp at time zone v_provider.timezone)
+        - (p_local_date::timestamp at time zone 'UTC'))
+     <> (((p_local_date+1)::timestamp at time zone v_provider.timezone)
+        - ((p_local_date+1)::timestamp at time zone 'UTC')) then
+    return jsonb_build_object('resource_id',p_resource_id,'date',p_local_date,
+      'timezone',v_provider.timezone,'slots','[]'::jsonb,
+      'notice','Bookings are unavailable on timezone transition dates');
   end if;
 
   select coalesce(jsonb_agg(
@@ -98,7 +109,7 @@ begin
         and r.starts_at<=g.slot_local::time
         and r.ends_at>=g.slot_local::time + interval '30 minutes'
         and 30 between r.min_duration_minutes and r.max_duration_minutes
-      order by (r.weekday is not null) desc,r.priority desc,r.created_at
+      order by (r.weekday is not null) desc,r.priority desc,r.created_at,r.id
       limit 1
     ) pr on true
     where g.slot_local at time zone v_provider.timezone > now()
@@ -109,10 +120,8 @@ begin
           and b.status in ('pending','confirmed')
           and (b.status='confirmed' or b.hold_expires_at>now())
           and b.blocked_during && tstzrange(
-            (g.slot_local at time zone v_provider.timezone)
-              - make_interval(mins=>v_resource.buffer_minutes),
-            ((g.slot_local + interval '30 minutes') at time zone v_provider.timezone)
-              + make_interval(mins=>v_resource.buffer_minutes),
+            g.slot_local at time zone v_provider.timezone,
+            (g.slot_local + interval '30 minutes') at time zone v_provider.timezone,
             '[)'
           )
       )
