@@ -1,0 +1,24 @@
+name: Backup and restore safety checks
+
+on:
+  push:
+    branches: [reconcile/main-dev-safety-2026-12-24]
+    paths:
+      - '.github/workflows/encrypted-external-backup-restore.yml'
+      - '.github/workflows/backup-restore-static-check.yml'
+      - 'docs/backup-restore-setup.md'
+      - 'supabase/tests/backup-restore-workflow-static.test.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  backup-restore-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify backup workflow safety and restore coverage
+        run: node supabase/tests/backup-restore-workflow-static.test.mjs
