@@ -45,3 +45,5 @@ jobs:
 # Validate tenant-specific pilot permission and fixed zero-cost license safeguards.
 
 # Re-run after fail-closed pilot readiness race and submission-state regression coverage.
+
+# Re-run after final pilot readiness preflight behavior verification.
