@@ -183,6 +183,8 @@ assert.match(bookingOwnerReadProposal, /for select to authenticated/i, 'Draft bo
 assert.match(bookingOwnerReadProposal, /private\.has_org_role\(organization_id,array\['owner','admin','manager'\]\)/i, 'Provider configuration reads must be organization scoped');
 assert.doesNotMatch(bookingOwnerReadProposal, /for select to anon[\s\S]*?private\.has_org_role/i, 'Anonymous users must not receive owner-scoped booking configuration');
 
+assert.match(bookingOutboxProposal, /auth\.jwt\(\)->>'role'/i, 'Service worker authorization must use the current JWT role claim');
+assert.doesNotMatch(bookingOutboxProposal, /auth\.role\(\)/i, 'Deprecated auth.role() must not be used for worker authorization');
 const bookingOutboxProposal = readFileSync('supabase/proposals/booking-notification-outbox-v1-proposal-2026-12-25.sql', 'utf8');
 assert.match(bookingOutboxProposal, /unique\(event_id,recipient_scope\)/i, 'Booking outbox must be idempotent per event and recipient scope');
 assert.match(bookingOutboxProposal, /after insert on public\.booking_reservation_events/i, 'Booking event insertion must enqueue notification intents transactionally');
