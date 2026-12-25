@@ -1061,6 +1061,16 @@ async function loadSportsBooking(){
   bookingState.resources=resources||[];bookingResourceOptions();
   $('#bookingResourceCount').textContent=bookingState.resources.length+' ملعب';
   $('#bookingResourceList').innerHTML=bookingState.resources.map(r=>'<article class="reseller"><div class="head"><strong>'+esc(r.resource_name)+'</strong><span class="pill">'+(r.is_active?'نشط':'غير نشط')+'</span></div><div class="muted">النوع: '+esc(r.resource_kind)+' · السعة: '+r.capacity+' · فاصل: '+r.buffer_minutes+' دقيقة</div></article>').join('')||'<div class="empty">أضف أول ملعب للبدء.</div>';
+  const resourceIds=bookingState.resources.map(r=>r.id);
+  if(resourceIds.length){
+   const {data:reservations,error:reservationError}=await db.from('booking_reservations').select('id,resource_id,starts_at,ends_at,status,price_amount,currency,hold_expires_at').in('resource_id',resourceIds).order('starts_at',{ascending:true}).limit(100);
+   if(reservationError)throw reservationError;
+   const resourceNames=new Map(bookingState.resources.map(r=>[r.id,r.resource_name]));
+   $('#bookingReservationQueue').innerHTML=(reservations||[]).map(b=>'<article class="reseller"><div class="head"><strong>حجز '+esc(b.id.slice(0,8))+' · '+esc(resourceNames.get(b.resource_id)||'ملعب')+'</strong><span class="pill">'+esc(b.status)+'</span></div><div class="muted">'+new Date(b.starts_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'})+' — '+new Date(b.ends_at).toLocaleTimeString('ar-EG',{timeStyle:'short'})+' · '+Number(b.price_amount).toFixed(2)+' '+esc(b.currency||'EGP')+'</div>'+(b.status==='pending'?'<div class="actions"><button type="button" data-booking-decision="confirm" data-reservation-id="'+esc(b.id)+'">قبول الحجز</button><button type="button" class="light" data-booking-decision="reject" data-reservation-id="'+esc(b.id)+'">رفض</button></div>':'')+'</article>').join('')||'<div class="empty">لا توجد حجوزات حتى الآن.</div>';
+   const {data:exceptions,error:exceptionError}=await db.from('booking_resource_exceptions').select('id,resource_id,exception_date,opens_at,closes_at,is_closed,note').in('resource_id',resourceIds).order('exception_date',{ascending:true}).limit(100);
+   if(exceptionError)throw exceptionError;
+   $('#bookingExceptionList').innerHTML=(exceptions||[]).map(x=>'<div class="reseller"><strong>'+esc(resourceNames.get(x.resource_id)||'ملعب')+' · '+esc(x.exception_date)+'</strong><div class="muted">'+(x.is_closed?'مغلق بالكامل':'ساعات خاصة '+esc(x.opens_at||'')+'–'+esc(x.closes_at||''))+(x.note?' · '+esc(x.note):'')+'</div></div>').join('')||'<div class="empty">لا توجد استثناءات مسجلة.</div>';
+  }else{$('#bookingReservationQueue').innerHTML='<div class="empty">أضف ملعبًا أولًا.</div>';}
   $('#bookingTimezone').value=bookingState.provider.timezone||'Africa/Cairo';
   $('#bookingActivationStatus').textContent='حالة المنشأة: '+bookingState.provider.status+' — لا يوجد تفعيل عام تلقائي.';
   bookingNotice('تم تحميل بيانات إدارة الحجوزات. راجع الساعات والأسعار قبل أي تفعيل.');
@@ -1070,6 +1080,28 @@ async function loadSportsBooking(){
  }
 }
 $('#bookingRefresh')?.addEventListener('click',loadSportsBooking);
+$('#bookingQueueRefresh')?.addEventListener('click',loadSportsBooking);
+$('#bookingReservationQueue')?.addEventListener('click',async e=>{
+ const button=e.target.closest('[data-booking-decision]');if(!button)return;
+ const decision=button.dataset.bookingDecision,reservationId=button.dataset.reservationId;
+ let reason=null;
+ if(decision==='reject'){reason=prompt('اكتب سبب رفض الحجز (سيظهر ضمن سجل الحجز):');if(reason===null)return;reason=reason.trim();if(!reason||reason.length>500)return bookingNotice('سبب الرفض مطلوب وبحد أقصى 500 حرف.',true);}
+ if(!confirm(decision==='confirm'?'تأكيد قبول طلب الحجز؟':'تأكيد رفض طلب الحجز؟'))return;
+ button.disabled=true;
+ try{const {data,error}=await db.rpc('booking_owner_decide',{p_reservation_id:reservationId,p_decision:decision,p_reason:reason});if(error)throw error;bookingNotice('تم تحديث الحجز إلى: '+(data?.status||'محدث')+'.');await loadSportsBooking();}
+ catch(error){bookingNotice('تعذر تحديث الحجز؛ ربما انتهت مهلة الحجز أو تغيرت حالته. '+(error.message||String(error)),true);button.disabled=false;}
+});
+$('#bookingExceptionForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();const form=e.currentTarget,v=Object.fromEntries(new FormData(form).entries());
+ const closed=v.mode==='closed';
+ if(!v.resource||!v.date)return bookingNotice('اختر الملعب والتاريخ.',true);
+ if(!closed&&(!v.opens||!v.closes||v.opens>=v.closes))return bookingNotice('ساعات الاستثناء غير صحيحة.',true);
+ if((v.note||'').length>500)return bookingNotice('الملاحظة تتجاوز 500 حرف.',true);
+ const button=form.querySelector('button[type="submit"]');button.disabled=true;
+ try{const {data,error}=await db.rpc('booking_owner_save_exception',{p_resource_id:v.resource,p_exception_date:v.date,p_is_closed:closed,p_opens_at:closed?null:v.opens,p_closes_at:closed?null:v.closes,p_note:v.note.trim()||null});if(error)throw error;if(!data)throw new Error('لم يرجع الخادم معرّف الاستثناء.');form.reset();await loadSportsBooking();bookingNotice('تم حفظ الاستثناء وتطبيقه على إتاحة المواعيد.');}
+ catch(error){bookingNotice('تعذر حفظ الاستثناء: '+(error.message||String(error)),true);}finally{button.disabled=false;}
+});
+
 $('#bookingOrg')?.addEventListener('change',loadSportsBooking);
 $('#bookingRegisterProvider')?.addEventListener('click',async()=>{
  const organizationId=bookingOrgId();if(!organizationId)return bookingNotice('لا يوجد نشاط مؤهل.',true);
