@@ -5,6 +5,8 @@ create extension if not exists pgcrypto with schema extensions;
 create schema if not exists auth;
 create schema if not exists private;
 create table if not exists auth.users(id uuid primary key);
+alter table auth.users add column if not exists email text;
+alter table auth.users add column if not exists raw_user_meta_data jsonb not null default '{}'::jsonb;
 create schema if not exists commercial;
 
 -- Minimal exact-column commercial authorization fixture for the checkout gate.
@@ -109,6 +111,53 @@ create table public.restaurant_operating_hours(
 );
 alter table public.restaurant_operating_hours enable row level security;
 revoke all on public.restaurant_operating_hours from anon,authenticated;
+
+create table public.profiles(
+ id uuid primary key,
+ full_name text not null default '',
+ phone text
+);
+create table public.platform_admins(
+ user_id uuid primary key,
+ granted_at timestamptz not null default now(),
+ note text
+);
+create table public.platform_admin_staff(
+ user_id uuid primary key,
+ permissions text[] not null default '{}',
+ is_active boolean not null default true
+);
+create table public.platform_courier_profiles(user_id uuid primary key);
+create table public.delivery_courier_profiles(courier_user_id uuid primary key);
+create table public.maaref_notification_preferences(
+ user_id uuid primary key,
+ push_enabled boolean not null default false,
+ whatsapp_enabled boolean not null default false,
+ whatsapp_phone text,
+ whatsapp_consent_at timestamptz
+);
+
+-- Match the deployed baseline grants before the anon guard and owner-only send proposals run.
+create or replace function public.admin_list_notification_batches()
+returns table(batch_id uuid,title text,body text,target_type text,sector text,created_at timestamptz,
+ recipient_count bigint,read_count bigint,push_sent bigint,push_pending bigint,
+ whatsapp_sent bigint,whatsapp_pending bigint,whatsapp_failed bigint)
+language sql as $stub$ select null::uuid,null::text,null::text,null::text,null::text,null::timestamptz,
+ 0::bigint,0::bigint,0::bigint,0::bigint,0::bigint,0::bigint,0::bigint where false $stub$;
+create or replace function public.admin_search_notification_recipients(p_query text)
+returns table(user_id uuid,display_name text,email text,phone text,account_type text)
+language sql as $stub$ select null::uuid,null::text,null::text,null::text,null::text where false $stub$;
+create or replace function public.admin_send_platform_notification(
+ p_target_type text,p_user_id uuid,p_sector text,p_title text,p_body text,
+ p_target_path text default '/'::text,p_channels text[] default array['in_app'::text]
+)
+returns jsonb language sql as $stub$ select '{}'::jsonb $stub$;
+revoke all on function public.admin_list_notification_batches() from public;
+revoke all on function public.admin_search_notification_recipients(text) from public;
+revoke all on function public.admin_send_platform_notification(text,uuid,text,text,text,text,text[]) from public;
+grant execute on function public.admin_list_notification_batches() to anon,authenticated,service_role;
+grant execute on function public.admin_search_notification_recipients(text) to anon,authenticated,service_role;
+grant execute on function public.admin_send_platform_notification(text,uuid,text,text,text,text,text[]) to anon,authenticated,service_role;
 
 create table public.memberships(
  id uuid primary key default gen_random_uuid(),
@@ -344,7 +393,7 @@ language sql stable security definer set search_path='' as $role$
 $role$;
 create or replace function private.is_platform_admin() returns boolean
 language sql stable security definer set search_path='' as $admin$
- select false
+ select coalesce(nullif(current_setting('test.platform_admin',true),''),'false')::boolean
 $admin$;
 
 alter table public.organizations enable row level security;
