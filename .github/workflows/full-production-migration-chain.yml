@@ -39,13 +39,36 @@ jobs:
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
-      - name: Replay all 415 production migrations from an empty database
+      - name: Add disposable bootstrap for the externally provisioned cron job
+        run: |
+          cat > supabase/migrations/20261202231437_ci_bootstrap_notification_dispatch_job.sql <<'SQL'
+          do $
+          declare
+            v_job_id bigint;
+          begin
+            if not exists (select 1 from cron.job where jobid = 2) then
+              v_job_id := cron.schedule(
+                'maaref-notification-dispatch-every-minute',
+                '* * * * *',
+                'select 1;'
+              );
+              if v_job_id <> 2 then
+                raise exception 'Expected notification cron bootstrap job 2, got %', v_job_id;
+              end if;
+            end if;
+          end
+          $;
+          SQL
+
+      - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify migration history count in disposable database
+      - name: Verify all 415 canonical migrations and the single test-only bootstrap
         run: |
-          supabase db query --local --output json "select count(*) as applied_migrations, min(version) as first_version, max(version) as last_version from supabase_migrations.schema_migrations;" > migration-ledger-result.json
-          cat migration-ledger-result.json
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version <> '20261202231437') || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_test_bootstrap"
+          echo "$result"
+          test "$result" = "415|416"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
