@@ -105,6 +105,20 @@ A second production catalog query enumerated SECURITY DEFINER routines in `publi
 
 This remains a catalog-level triage, not a per-routine security audit. Next review should prioritize externally callable, state-changing RPCs and test tenant A/B, staff, owner, and anon behavior on disposable fixtures. The production database was queried read-only.
 
+
+### 8. Supabase advisor refresh and RLS exposure verification (2026-12-25)
+
+A fresh Supabase issue/advisor read completed for security, performance, and health. Health returned no findings. Current advisor findings include:
+
+- 1 anonymous-executable SECURITY DEFINER routine: the intentional public storefront RPC `public.commercial_public_tenant_storefront(text,text)`.
+- 303 authenticated-executable SECURITY DEFINER routines. This is an exposure inventory, not a count of vulnerabilities; the routines must be reviewed according to their intended caller and internal authorization checks. No blanket revoke was performed.
+- Leaked-password protection is disabled. The current Supabase Free plan does not provide the Pro+ leaked-password protection setting; do not upgrade solely to clear this warning.
+- `pg_net` remains installed in `public`; do not move it until extension dependencies and scheduled HTTP jobs are tested in an isolated environment.
+- 24 multiple-permissive-policy findings, 170 unindexed foreign-key findings, and 114 unused-index findings. These are optimization/review candidates, not permission to merge policies or drop indexes automatically.
+- 73 RLS-enabled tables without policies (26 commercial, 46 public, 1 private). A separate catalog privilege check confirmed zero of those tables have direct table grants to `anon` or `authenticated`. The `commercial` schema has no USAGE grant for either API role; the `private` schema has no USAGE for anon, and its no-policy table has no direct API grants. Therefore these advisor INFO findings do not currently demonstrate a direct PostgREST table exposure.
+
+Remediation priority: retain the current deny-by-default boundaries; add regression tests for table grants/schema USAGE; review the 303 callable routines in smaller groups (admin, courier, restaurant/order, tenant/commercial); optimize foreign-key indexes based on workload and existing composite indexes; do not drop unused indexes until query/traffic evidence is available. No production schema, grants, or data were changed during this pass.
+
 ## Release decision
 
 **Not approved for full commercial launch yet.** The isolated Auth/RLS and 419-migration replay are green, and the notification permission boundary has passed negative tests and owner assignment. The positive-path notification manager test is included in run `51835076349`: the assigned manager searched the disposable fixture recipient and sent one in-app notification inside a transaction that rolled back. The run's job-step record confirms the delegated-permission boundary step succeeded. Backup recovery, production application of approved migrations, remaining RPC authorization review, operational notification setup, real-device Android/QR tests, and end-to-end acceptance remain open.
