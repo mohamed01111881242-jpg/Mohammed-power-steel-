@@ -42,6 +42,12 @@ jobs:
         with:
           version: 3.6.0
 
+      - name: Install PostgreSQL client for managed-schema data
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          pg_dump --version
+
       - name: Export, encrypt, upload, download, decrypt, and verify backup
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -69,10 +75,20 @@ jobs:
             -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
           supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK/auth_storage.sql" --schema auth,storage
 
+          # Supabase CLI db dump excludes managed schemas from normal dumps.
+          # Capture Auth records and Storage metadata explicitly with pg_dump.
+          pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-privileges \
+            --schema=auth --file="$WORK/auth-data.sql"
+          pg_dump "$SUPABASE_DB_URL" --data-only --no-owner --no-privileges \
+            --table=storage.buckets --table=storage.objects \
+            --file="$WORK/storage-metadata-data.sql"
+
           cat > "$WORK/privileges.sql" <<'SQL'
-          alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated, service_role;
-          alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated, service_role;
-          alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role;
+          -- Match Supabase restore guidance: remove target defaults only for anon/authenticated.
+          -- Keep service_role defaults intact.
+          alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+          alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+          alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
           SQL
 
           awk -v RS='' '/^CREATE (POLICY|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }' \
@@ -102,15 +118,16 @@ jobs:
 
           cat > "$WORK/README.txt" <<'TXT'
           Maaref encrypted logical database backup.
-          Includes Supabase-filtered roles, schema, data, auth/storage table data,
-          plus extracted user-defined Auth/Storage policies and triggers.
+          Includes Supabase-filtered roles, public schema/data, all Auth schema data,
+          Storage bucket/object metadata, plus extracted user-defined Auth/Storage
+          policies and triggers.
           Excludes binary Storage object contents, Edge Function deployments,
           Vault secrets, project Auth/provider settings, SMTP configuration,
           and active cron job recreation. These require separate recovery steps.
           Restore rehearsal uses a fresh local Supabase stack; it does not write to production.
           TXT
-          (cd "$WORK" && sha256sum roles.sql schema.sql data.sql auth_storage.sql custom-auth-storage.sql source-counts.tsv README.txt > SHA256SUMS)
-          tar -C "$WORK" -czf "$WORK/maaref-db-backup.tar.gz" roles.sql schema.sql data.sql auth_storage.sql custom-auth-storage.sql privileges.sql counts.sql source-counts.tsv SHA256SUMS README.txt
+          (cd "$WORK" && sha256sum roles.sql schema.sql data.sql auth_storage.sql auth-data.sql storage-metadata-data.sql custom-auth-storage.sql source-counts.tsv README.txt > SHA256SUMS)
+          tar -C "$WORK" -czf "$WORK/maaref-db-backup.tar.gz" roles.sql schema.sql data.sql auth_storage.sql auth-data.sql storage-metadata-data.sql custom-auth-storage.sql privileges.sql counts.sql source-counts.tsv SHA256SUMS README.txt
 
           umask 077
           printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$WORK/backup-passphrase"
@@ -155,7 +172,9 @@ jobs:
             --file "$RESTORE/schema.sql" \
             --file "$RESTORE/custom-auth-storage.sql" \
             --command 'SET session_replication_role = replica' \
-            --file "$RESTORE/data.sql"
+            --file "$RESTORE/auth-data.sql" \
+            --file "$RESTORE/data.sql" \
+            --file "$RESTORE/storage-metadata-data.sql"
           psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -f "$RESTORE/counts.sql" > "$RESTORE/target-counts.tsv"
           diff -u "$RESTORE/source-counts.tsv" "$RESTORE/target-counts.tsv"
           psql "$DB_URL" -X -v ON_ERROR_STOP=1 -c "select count(*) as restored_auth_users from auth.users;"
