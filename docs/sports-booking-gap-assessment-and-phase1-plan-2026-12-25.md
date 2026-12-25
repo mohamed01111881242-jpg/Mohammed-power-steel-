@@ -283,3 +283,12 @@ The next implementation work is the venue owner workspace and customer booking j
 - Added a static CI guard for the new page, expected RPC wiring, inactive-by-default resource creation, and inline JavaScript syntax parsing. The first CI attempt exposed an over-strong test assertion; that assertion was removed to match the actual server-side activation guard. A clean follow-up run is still required before this UI change can be marked validated.
 - This is a development-branch UI implementation only. It is not deployed, the SQL proposals remain unapplied, and no production writes or public booking activation occurred.
 - Customer discovery/availability/reservation UI, reservation queue display and decision controls, and real account/device end-to-end testing remain outstanding.
+
+## Customer booking UI and combined static validation — 25 December 2026
+
+- Added a customer-facing sports booking section in `customer.html`: it lists only active, verified, publicly listed sports venues; loads active fields; requests server-generated availability and prices; requires authentication before creating a reservation; and lists the signed-in customer's reservations with policy-enforced cancellation.
+- Customer date selection is explicitly interpreted in `Africa/Cairo`, matching the sports pilot provider default. Availability and price are never calculated or trusted from browser-side rules; the UI displays the server RPC result.
+- Reservation creation uses the server RPC and a fresh UUID idempotency key. The UI requires a second tap on the selected slot to confirm the booking action and displays the returned reservation reference/status.
+- Static workflow run [51784034100](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51784034100) completed successfully. It passed the Deno type-check for the booking notification Edge Function and the combined owner/customer HTML and JavaScript wiring checks, including parsing the new inline controllers.
+- The UI is still gated by database availability: because the booking SQL proposals have not been installed, the live production customer page will report that bookings are unavailable rather than attempting writes. No production data was changed.
+- Still outstanding: owner reservation queue with confirm/reject/reason actions, resource activation/closure management UI, customer real-time end-to-end flow against an installed isolated schema, Edge Function deployment and actual notification delivery, Android device acceptance, and approved pilot deployment.
