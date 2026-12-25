@@ -57,3 +57,5 @@ jobs:
         run: bash supabase/tests/food-order-atomic-v2-concurrency.sh
 
 # Re-run after tenant-scoped zero-cost digital menu pilot hardening.
+
+# Validate tenant-specific pilot permission and fixed zero-cost license safeguards.
