@@ -50,4 +50,17 @@ assert.match(workflow, /diff -u "\$RESTORE\/source-counts\.tsv" "\$RESTORE\/targ
 assert.doesNotMatch(workflow, /supabase (db push|migration up|functions deploy)/, 'backup workflow must not mutate production');
 assert.match(docs, /Binary Storage object contents/, 'docs must state that binary Storage files are excluded');
 
+
+assert.match(workflow, /set \+x/, 'secret-bearing shell section must disable command tracing');
+assert.match(workflow, /umask 077/, 'backup artifacts must be created with restrictive file permissions');
+assert.match(workflow, /chmod 700 "\$WORK" "\$RESTORE"/, 'temporary backup and restore directories must be private');
+assert.match(workflow, /gpg --batch --yes --pinentry-mode loopback --cipher-algo AES256/, 'backup archive must be encrypted with AES-256');
+assert.match(workflow, /cmp "\$WORK\/maaref-db-backup\.tar\.gz\.gpg" "\$WORK\/downloaded-backup\.gpg"/, 'uploaded object must be downloaded and byte-compared before restore');
+assert.match(workflow, /supabase init --force[\s\S]*?supabase start[\s\S]*?eval "\$\(supabase status -o env\)"/, 'restore target must be a fresh local Supabase stack');
+assert.match(workflow, /psql "\$DB_URL"/, 'restore must target the local stack DB_URL, never the remote source URL');
+assert.match(workflow, /rm -f "\$WORK\/backup-passphrase"/, 'temporary plaintext passphrase file must be removed after decryption');
+assert.match(workflow, /sha256sum -c SHA256SUMS/, 'restored archive must pass its internal checksum manifest');
+assert.match(workflow, /diff -u "\$RESTORE\/source-counts\.tsv" "\$RESTORE\/target-counts\.tsv"/, 'isolated restore must match source row counts');
+assert.match(workflow, /timeout-minutes: 90/, 'long restore rehearsal must have a bounded execution time');
+
 console.log('PASS: encrypted backup workflow remains manual, read-only at source, includes durable Auth/Storage metadata, preserves least-privilege defaults, and verifies isolated restore.');
