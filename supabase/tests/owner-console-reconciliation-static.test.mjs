@@ -22,9 +22,9 @@ const syntax = spawnSync(process.execPath, ['--check', 'commercial-owner.js'], {
 assert.equal(syntax.status, 0, syntax.stderr || syntax.stdout || 'JavaScript syntax check failed');
 
 const rpcNames = [...new Set([...js.matchAll(/\.rpc\('([^']+)'/g)].map((m) => m[1]))];
-assert.equal(rpcNames.length, 23, 'Unexpected owner RPC surface; review before changing this contract');
+assert.equal(rpcNames.length, 24, 'Unexpected owner RPC surface; review before changing this contract');
 
-assert.match(html, /commercial-owner\.js\?v=6/, 'Owner console script cache version was not bumped');
+assert.match(html, /commercial-owner\.js\?v=7/, 'Owner console script cache version was not bumped');
 assert.match(html, /toggle\?\.addEventListener\("click"/, 'Mobile owner navigation must have one HTML click handler');
 assert.doesNotMatch(js, /ownerNavToggle.*addEventListener/, 'Duplicate mobile navigation handler must not be present in owner JavaScript');
 assert.match(js, /savedCount\+\+/, 'Permission save must count successful writes for partial-failure reporting');
