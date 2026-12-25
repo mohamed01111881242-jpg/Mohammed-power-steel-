@@ -83,6 +83,9 @@ begin
     union all
     select 1 from commercial.tenant_branches b
     where b.branch_organization_id=p_restaurant_organization_id
+    union all
+    select 1 from commercial.business_tenants t
+    where t.mapped_organization_id=p_restaurant_organization_id
   ) into v_tenant_bound;
 
   -- Standalone marketplace restaurants keep their existing organization-role workflow.
@@ -99,6 +102,11 @@ begin
       from commercial.tenant_organization_links x
       where x.organization_id=p_restaurant_organization_id
         and x.unit_type='restaurant' and x.status='active'
+      union all
+      select t.id,false as is_branch
+      from commercial.business_tenants t
+      where t.mapped_organization_id=p_restaurant_organization_id
+        and t.status='active'
       union all
       select b.tenant_id,true as is_branch
       from commercial.tenant_branches b
@@ -192,6 +200,10 @@ on public.restaurant_menu_items
 for all to authenticated
 using (
   exists(
+    select 1 from public.organizations o
+    where o.id=restaurant_menu_items.organization_id and o.account_type='restaurant'
+  )
+  and exists(
     select 1 from public.memberships m
     where m.organization_id=restaurant_menu_items.organization_id
       and m.user_id=(select auth.uid())
