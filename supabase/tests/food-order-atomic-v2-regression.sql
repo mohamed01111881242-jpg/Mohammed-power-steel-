@@ -98,7 +98,7 @@ BEGIN
   -- Snapshot committed rows, then inject a failure on the final handoff write.
   SELECT count(*) INTO v_before_requests FROM public.service_requests WHERE request_type='food_order';
   SELECT count(*) INTO v_before_items FROM public.restaurant_order_items;
-  SELECT count(*) INTO v_before_handoff FROM public.delivery_handoff_details;
+  SELECT private.fixture_handoff_count() INTO v_before_handoff;
   SELECT count(*) INTO v_before_notifications FROM public.maaref_notifications;
   SELECT count(*) INTO v_before_jobs FROM public.maaref_notification_jobs;
   SELECT count(*) INTO v_before_timeline FROM public.service_request_timeline;
@@ -118,14 +118,14 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'late handoff failure injection did not fire'; END IF;
   IF (SELECT count(*) FROM public.service_requests WHERE request_type='food_order')<>v_before_requests
      OR (SELECT count(*) FROM public.restaurant_order_items)<>v_before_items
-     OR (SELECT count(*) FROM public.delivery_handoff_details)<>v_before_handoff
+     OR private.fixture_handoff_count()<>v_before_handoff
      OR (SELECT count(*) FROM public.maaref_notifications)<>v_before_notifications
      OR (SELECT count(*) FROM public.maaref_notification_jobs)<>v_before_jobs
      OR (SELECT count(*) FROM public.service_request_timeline)<>v_before_timeline THEN
     RAISE EXCEPTION 'late handoff failure left partial rows: requests %/% items %/% handoff %/% notifications %/% jobs %/% timeline %/%',
       (SELECT count(*) FROM public.service_requests WHERE request_type='food_order'),v_before_requests,
       (SELECT count(*) FROM public.restaurant_order_items),v_before_items,
-      (SELECT count(*) FROM public.delivery_handoff_details),v_before_handoff,
+      private.fixture_handoff_count(),v_before_handoff,
       (SELECT count(*) FROM public.maaref_notifications),v_before_notifications,
       (SELECT count(*) FROM public.maaref_notification_jobs),v_before_jobs,
       (SELECT count(*) FROM public.service_request_timeline),v_before_timeline;
@@ -143,10 +143,9 @@ BEGIN
     WHERE request_id=v_request AND unit_price_egp=50 AND extras_total_egp=8
       AND addons='[{"name":"Tahina","price":5},{"name":"Pickle","price":3}]'::jsonb
   ) THEN RAISE EXCEPTION 'authoritative variant/add-on snapshot was not stored'; END IF;
-  IF NOT EXISTS(
-    SELECT 1 FROM public.delivery_handoff_details
-    WHERE request_id=v_request AND dropoff_city='Cairo' AND dropoff_latitude=30.1 AND dropoff_longitude=31.2
-  ) THEN RAISE EXCEPTION 'handoff details were not committed'; END IF;
+  IF NOT private.fixture_handoff_matches(v_request,'Cairo',30.1,31.2) THEN
+    RAISE EXCEPTION 'handoff details were not committed';
+  END IF;
   IF EXISTS(SELECT 1 FROM public.service_requests WHERE parent_request_id=v_request AND request_type='delivery') THEN
     RAISE EXCEPTION 'delivery child must not be created before restaurant-ready';
   END IF;
@@ -205,7 +204,7 @@ BEGIN
   IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial parent orders: %',v_count; END IF;
   SELECT count(*) INTO v_count FROM public.restaurant_order_items;
   IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial order items: %',v_count; END IF;
-  SELECT count(*) INTO v_count FROM public.delivery_handoff_details;
+  SELECT private.fixture_handoff_count() INTO v_count;
   IF v_count<>1 THEN RAISE EXCEPTION 'failed transactions left partial handoff rows: %',v_count; END IF;
 
   IF has_function_privilege('anon','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') THEN
