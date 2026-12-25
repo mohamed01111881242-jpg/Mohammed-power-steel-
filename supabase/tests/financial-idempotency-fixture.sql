@@ -86,6 +86,23 @@ CREATE TABLE commercial.settlement_records(
      or (status<>'pending' and confirmed_by is not null and confirmed_at is not null))
 );
 
+
+CREATE TABLE commercial.collection_reports(
+ id uuid primary key default extensions.gen_random_uuid(),
+ invoice_id uuid not null,
+ reseller_id uuid not null,
+ reported_amount numeric(12,2) not null check(reported_amount>0),
+ currency text not null check(currency ~ '^[A-Z]{3}$'),
+ payment_reference text,
+ report_note text,
+ status text not null default 'reported' check(status in ('reported','verified','rejected')),
+ reported_by uuid not null,
+ reported_at timestamptz not null default now(),
+ reviewed_by uuid,
+ reviewed_at timestamptz,
+ review_note text
+);
+
 INSERT INTO commercial.resellers(id,owner_user_id,legal_name,status,collection_mode) VALUES
 ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','Fixture Reseller','active','reseller');
 INSERT INTO commercial.invoices(
