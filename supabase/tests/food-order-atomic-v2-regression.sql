@@ -308,12 +308,16 @@ set role authenticated;
 select private.restaurant_tenant_menu_is_entitled('20000000-0000-4000-8000-000000000001') as menu_entitled,
        private.commercial_scope_access_allowed('tenant','a1000000-0000-4000-8000-000000000001','tenant.digital_menu_pilot') as catalog_capability,
        exists(select 1 from public.memberships where organization_id='20000000-0000-4000-8000-000000000001' and user_id=auth.uid() and member_role in ('owner','admin','manager')) as org_manager_membership;
+do $menu_status$
+begin
 if (public.restaurant_menu_management_status('20000000-0000-4000-8000-000000000001')->>'can_manage_menu')::boolean is distinct from true then
   raise exception 'authorized tenant owner menu preflight did not return true';
 end if;
 if (public.restaurant_menu_management_status('20000000-0000-4000-8000-000000000009')->>'can_manage_menu')::boolean is distinct from false then
   raise exception 'missing catalog capability menu preflight did not return false';
 end if;
+end
+$menu_status$;
 do $menu_entitlement$
 declare
   v_rows integer;
