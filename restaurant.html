@@ -291,23 +291,28 @@ async function loadTenantBranchDashboard(){
  const list=$('#tenantBranchesList');
  const form=$('#tenantBranchForm');
  if(!tenantContext){notice.textContent='لا يوجد ربط تجاري لهذا المطعم.';list.innerHTML='';form.classList.add('hidden');return;}
- const dash=tenantContext;
- if(dash.can_manage_restaurants!==true||!dash.mapped_organization_id){
-  notice.textContent='عرض وإدارة الفروع غير مفعّل في الصلاحيات أو الباقة الحالية. لا يمكن إنشاء فروع من هذه التجربة.';
-  list.innerHTML='<div class="empty">إدارة الفروع متاحة بعد تفعيل صلاحية إدارة المطاعم وحد الفروع في الترخيص.</div>';
+ const args={p_tenant_id:tenantContext.tenant_id,p_brand_organization_id:tenantContext.mapped_organization_id};
+ const {data:readOnly,error:readError}=await db.rpc('commercial_tenant_restaurant_branches_readonly',args);
+ if(readError){
+  notice.textContent='تعذر عرض الفروع: '+readError.message;
+  list.innerHTML='<div class="empty">تحقق من صلاحية لوحة المنيو التجارية.</div>';
   form.classList.add('hidden');
   return;
  }
- const {data,error}=await db.rpc('commercial_tenant_branch_dashboard',{
-  p_tenant_id:dash.tenant_id,
-  p_brand_organization_id:dash.mapped_organization_id
- });
- if(error){notice.textContent='تعذر تحميل الفروع: '+error.message;list.innerHTML='';form.classList.add('hidden');return;}
- tenantBranchDashboard=data;
- const branches=Array.isArray(data?.branches)?data.branches:[];
+ tenantBranchDashboard=readOnly;
+ const branches=Array.isArray(readOnly?.branches)?readOnly.branches:[];
  list.innerHTML=branches.length?branches.map(b=>'<article class="menu-item"><div class="order-top"><strong>'+esc(b.name||'فرع')+'</strong><span class="pill">'+esc(b.status||'—')+'</span></div><p class="muted">'+esc([b.city,b.phone].filter(Boolean).join(' · '))+'</p><p class="muted">الأصناف: '+Number(b.menu_item_count||0)+' · ساعات العمل: '+Number(b.weekly_hours_count||0)+' · نقطة استلام: '+(b.has_pickup_location?'محددة':'غير محددة')+'</p></article>').join(''):'<div class="empty">لا توجد فروع مرتبطة بهذه العلامة.</div>';
+ if(tenantContext.can_manage_restaurants!==true){
+  $('#tenantBranchQuota').textContent='عرض فقط';
+  notice.textContent='يمكنك عرض الفروع المرتبطة بالعلامة. إنشاء فروع جديدة يحتاج صلاحية إدارة المطاعم وباقة تتضمن حد الفروع.';
+  form.classList.add('hidden');
+  return;
+ }
+ const {data,error}=await db.rpc('commercial_tenant_branch_dashboard',args);
+ if(error){notice.textContent='تعذر تحميل حدود إدارة الفروع: '+error.message;form.classList.add('hidden');return;}
+ tenantBranchDashboard={...readOnly,...data};
  $('#tenantBranchQuota').textContent='الفروع: '+Number(data.branch_count||0)+' / '+Number(data.branch_limit||0);
- const isBrand=String(current?.organization_id||'')===String(dash.mapped_organization_id||'');
+ const isBrand=String(current?.organization_id||'')===String(tenantContext.mapped_organization_id||'');
  const canCreate=isBrand&&data.can_create_branch===true;
  notice.textContent=canCreate?'يمكن إضافة فرع جديد. سيتم نسخ المنيو ومواعيد العمل، ولن يتم نسخ موقع الاستلام.':'عرض الفروع متاح؛ إضافة فرع غير متاحة حاليًا أو وصلت إلى الحد المسموح.';
  form.classList.toggle('hidden',!canCreate);
@@ -325,8 +330,8 @@ async function loadTenantBranding(){
    const {data:dashboard,error}=await db.rpc('commercial_tenant_dashboard',{p_tenant_id:company.tenant_id});
    if(error||!dashboard)continue;
    let matches=String(dashboard.mapped_organization_id||'')===String(current.organization_id);
-   if(!matches&&dashboard.can_manage_restaurants===true&&dashboard.mapped_organization_id){
-    const {data:branches}=await db.rpc('commercial_tenant_branch_dashboard',{p_tenant_id:company.tenant_id,p_brand_organization_id:dashboard.mapped_organization_id});
+   if(!matches&&dashboard.mapped_organization_id){
+    const {data:branches}=await db.rpc('commercial_tenant_restaurant_branches_readonly',{p_tenant_id:company.tenant_id,p_brand_organization_id:dashboard.mapped_organization_id});
     matches=Array.isArray(branches?.branches)&&branches.branches.some(b=>String(b.branch_organization_id)===String(current.organization_id));
    }
    if(matches){tenantContext=dashboard;break;}
