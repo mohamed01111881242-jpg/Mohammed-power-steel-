@@ -169,3 +169,12 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Static assertions were added; this remains a SQL proposal pending isolated privilege/RLS verification.
 
 - The anonymous column restriction also revokes inherited `PUBLIC` table-level SELECT privileges before granting the explicit safe column lists, preventing a broad PUBLIC grant from bypassing the intended restriction.
+
+## Cancellation policy enforcement batch
+
+- The provider policy now has one explicit, bounded pilot setting: `customer_cancel_cutoff_minutes` (0–10,080). Zero preserves cancellation until the reservation start; positive values close customer cancellation that many minutes before the start.
+- The policy is copied into `booking_reservations.policy_snapshot` at creation. Customer cancellation evaluates that snapshot, not the provider's current policy, so later owner edits cannot retroactively change an existing reservation.
+- Missing, malformed, non-integer, or out-of-range snapshots fail closed and direct the customer to contact the venue. This avoids silently granting cancellation when the policy cannot be interpreted.
+- Owner provider registration defaults to the explicit zero-minute policy and validates the configured value. The database constraint remains the final guard.
+- Static assertions cover policy bounds, immutable snapshot enforcement, cutoff comparison, and fail-closed behavior.
+- Proposal and tests remain branch-only. No SQL compilation/runtime test or production write has occurred; isolated database validation remains mandatory.
