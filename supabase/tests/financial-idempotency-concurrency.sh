@@ -3,7 +3,7 @@ set -euo pipefail
 : "${DATABASE_URL:?DATABASE_URL is required}"
 PSQL=(psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL")
 
-central_sql="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false); select public.commercial_owner_confirm_central_payment_v2('30000000-0000-4000-8000-000000000003',125,'50000000-0000-4000-8000-000000000003','CONCURRENT-CENTRAL');"
+central_sql="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false); select set_config('test.platform_admin','true',false); select public.commercial_owner_confirm_central_payment_v2('30000000-0000-4000-8000-000000000003',125,'50000000-0000-4000-8000-000000000003','CONCURRENT-CENTRAL');"
 remittance_sql="select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false); select public.commercial_reseller_report_remittance_v2('30000000-0000-4000-8000-000000000004',125,'50000000-0000-4000-8000-000000000004','CONCURRENT-WIRE');"
 
 psql -X -A -t -v ON_ERROR_STOP=1 "$DATABASE_URL" -c "$central_sql" > /tmp/central-a.out &
