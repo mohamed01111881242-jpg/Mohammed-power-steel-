@@ -9,7 +9,8 @@ DECLARE
   v_count integer;
   v_failed boolean;
   v_total numeric;
-  v_payload jsonb := '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":2,"variant_name":"Regular","addons":["Tahina","Pickle"]}]'::jsonb;
+  -- Deliberately include forged client prices; the RPC must ignore them and price from catalog.
+  v_payload jsonb := '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":2,"variant_name":"Regular","price":0,"unit_price_egp":0,"line_total":0,"addons":["Tahina","Pickle"]}]'::jsonb;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub',v_actor::text,false);
   v_request := public.create_food_order_atomic_v2(
