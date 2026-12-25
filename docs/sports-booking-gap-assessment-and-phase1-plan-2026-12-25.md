@@ -178,3 +178,12 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Owner provider registration defaults to the explicit zero-minute policy and validates the configured value. The database constraint remains the final guard.
 - Static assertions cover policy bounds, immutable snapshot enforcement, cutoff comparison, and fail-closed behavior.
 - Proposal and tests remain branch-only. No SQL compilation/runtime test or production write has occurred; isolated database validation remains mandatory.
+
+## Notification worker lifecycle and hold-expiry batch
+
+- Hardened the outbox worker protocol with a fresh UUID lease token on every claim. A worker can complete only while its exact token is current and its two-minute lease remains valid; stale workers cannot acknowledge a reclaimed task.
+- Added an explicit completion RPC. Successful delivery becomes terminal `delivered`; failed delivery is retried with bounded exponential backoff, and the eighth failed attempt becomes terminal `dead`. Error details are restricted to short machine-readable codes rather than storing provider response bodies or personal data.
+- Added a service-role-only bounded hold-expiry sweeper. It marks expired pending reservations, inserts the corresponding `expired` event in the same transaction, and therefore triggers customer/venue outbox intents atomically.
+- The booking-create cleanup path now also emits an expiration event instead of silently changing a stale hold's status.
+- The service worker/provider itself is still not implemented here; these SQL contracts define safe claiming and settlement only. No push delivery is claimed.
+- Static tests cover lease ownership, retry limits/backoff, service-role ACL, and expiry event creation. SQL runtime and concurrency remain unverified until an isolated PostgreSQL environment is available.
