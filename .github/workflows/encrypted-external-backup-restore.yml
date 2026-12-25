@@ -58,7 +58,6 @@ jobs:
           RESTORE="$RUNNER_TEMP/maaref-restore"
           mkdir -p "$WORK" "$RESTORE"
           chmod 700 "$WORK" "$RESTORE"
-          trap 'rm -rf "$WORK" "$RESTORE"' EXIT
 
           supabase --version
           supabase db dump --help >/dev/null
@@ -118,8 +117,8 @@ jobs:
           printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE" > "$WORK/backup-passphrase"
           gpg --batch --yes --pinentry-mode loopback --cipher-algo AES256 \
             --passphrase-file "$WORK/backup-passphrase" \
+          rm -f "$WORK/backup-passphrase"
             --symmetric --output "$WORK/maaref-db-backup.tar.gz.gpg" "$WORK/maaref-db-backup.tar.gz"
-          rm -f "$WORK/backup-passphrase" "$WORK/maaref-db-backup.tar.gz"
 
           export AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID"
           export AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY"
@@ -132,7 +131,6 @@ jobs:
           cmp "$WORK/maaref-db-backup.tar.gz.gpg" "$WORK/downloaded-backup.gpg"
 
           gpg --batch --yes --pinentry-mode loopback \
-            --passphrase <(printf '%s' "$BACKUP_ENCRYPTION_PASSPHRASE") \
             --decrypt "$WORK/downloaded-backup.gpg" > "$WORK/restored-archive.tar.gz"
           tar -tzf "$WORK/restored-archive.tar.gz" >/dev/null
           tar -xzf "$WORK/restored-archive.tar.gz" -C "$RESTORE"
@@ -173,3 +171,4 @@ jobs:
             cd "$RUNNER_TEMP/maaref-local-stack"
             supabase stop --no-backup || true
           fi
+          trap 'rm -rf "$WORK"' EXIT
