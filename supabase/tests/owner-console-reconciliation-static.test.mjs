@@ -50,9 +50,9 @@ assert.match(remittanceProposal, /p_decision = 'confirm' and v_invoice\.status =
 assert.match(remittanceProposal, /SET search_path TO ''/,'Remittance proposal must preserve empty search_path');
 assert.match(remittanceProposal, /commercial_owner_review_collection_report/,'Collection report review proposal must be included');
 assert.match(remittanceProposal, /p_decision = 'verify' and v_invoice\.status = 'void'/,'Collection report verification must reject void invoices');
-assert.ok(notificationAclProposal.toLowerCase().includes('revoke execute on function public.admin_list_notification_batches() from anon'), 'Notification ACL proposal must revoke anonymous batch-list execution');
-assert.ok(notificationAclProposal.toLowerCase().includes('revoke execute on function public.admin_search_notification_recipients(text) from anon'), 'Notification ACL proposal must revoke anonymous recipient-search execution');
-assert.ok(notificationAclProposal.toLowerCase().includes('revoke execute on function public.admin_send_platform_notification(text, uuid, text, text, text, text, text[]) from anon'), 'Notification ACL proposal must revoke anonymous send execution');
+assert.ok(notificationAclProposal.toLowerCase().includes('revoke all on function public.admin_list_notification_batches() from public, anon'), 'Notification ACL proposal must revoke anonymous batch-list execution');
+assert.ok(notificationAclProposal.toLowerCase().includes('revoke all on function public.admin_search_notification_recipients(text) from public, anon'), 'Notification ACL proposal must revoke anonymous recipient-search execution');
+assert.ok(notificationAclProposal.toLowerCase().includes('revoke all on function public.admin_send_platform_notification(text, uuid, text, text, text, text, text[]) from public, anon'), 'Notification ACL proposal must revoke anonymous send execution');
 assert.ok(/grant execute on function public\.admin_send_platform_notification[\s\S]*?to authenticated, service_role/i.test(notificationAclProposal), 'Notification ACL proposal must preserve authenticated and service-role access');
 assert.doesNotMatch(notificationAclProposal, /commercial_public_tenant_storefront/i, 'Public storefront must not be included in admin ACL revocations');
 
