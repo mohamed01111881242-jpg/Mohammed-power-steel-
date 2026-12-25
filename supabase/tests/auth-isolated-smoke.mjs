@@ -40,7 +40,15 @@ try {
   const denied = await request("/auth/v1/admin/users", {method:"GET"});
   assert.equal(denied.response.status, 401, "anon must not access Auth admin API");
 
-  for (const user of users) {
+  const signup = await request("/auth/v1/signup", {
+    method:"POST", body:{email:users[0].email,password}
+  });
+  assert.ok(signup.response.ok, `public signup failed: ${signup.response.status} ${signup.text}`);
+  users[0].id = signup.data?.user?.id ?? signup.data?.id;
+  assert.ok(users[0].id, "public signup must return a user id");
+  created.push(users[0].id);
+
+  for (const user of users.slice(1)) {
     const made = await adminCall("/auth/v1/admin/users", "POST", {
       email:user.email, password, email_confirm:true,
       app_metadata:{platform_role:user.role}
@@ -79,7 +87,7 @@ try {
   assert.ok(anonymous.response.ok, "anon request should be handled by PostgREST");
   assert.deepEqual(anonymous.data, [], "anon must see no protected rows");
 
-  console.log("PASS: isolated Auth user creation and email/password login (3 accounts)");
+  console.log("PASS: public signup, admin-created test accounts, and email/password login (3 accounts)");
   console.log("PASS: anonymous Auth admin API denial");
   console.log("PASS: authenticated owner row isolation (A/B)");
   console.log("PASS: app_metadata admin policy path");
