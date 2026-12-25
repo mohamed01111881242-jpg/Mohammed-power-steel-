@@ -31,6 +31,33 @@ BEGIN
     RAISE EXCEPTION 'same-key retry returned a different request ID';
   END IF;
 
+  -- Production AFTER INSERT triggers must atomically create restaurant notifications and timeline.
+  IF (SELECT count(*) FROM public.maaref_notifications)<>2
+     OR (SELECT count(*) FROM public.maaref_notification_jobs)<>4
+     OR (SELECT count(*) FROM public.service_request_timeline WHERE request_id=v_request AND event_type='request_created')<>1 THEN
+    RAISE EXCEPTION 'production notification/timeline trigger side effects did not match expected rows';
+  END IF;
+
+  -- The production BEFORE INSERT subscription-limit trigger must still enforce the free-plan quota.
+  UPDATE public.subscription_plans
+  SET features=jsonb_set(features,'{monthly_requests}','1'::jsonb)
+  WHERE code='free';
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000096',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000001',
+      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
+      v_payload,'quota limit test'
+    );
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'production monthly request quota trigger was bypassed'; END IF;
+  UPDATE public.subscription_plans
+  SET features=jsonb_set(features,'{monthly_requests}','1000'::jsonb)
+  WHERE code='free';
+
   -- A successful order remains retrievable after the platform pauses new orders.
   PERFORM set_config('maaref.delivery_orders_enabled','false',false);
   v_retry := public.create_food_order_atomic_v2(
@@ -75,8 +102,11 @@ BEGIN
   IF NOT v_failed THEN RAISE EXCEPTION 'late handoff failure injection did not fire'; END IF;
   IF (SELECT count(*) FROM public.service_requests WHERE request_type='food_order')<>1
      OR (SELECT count(*) FROM public.restaurant_order_items)<>1
-     OR (SELECT count(*) FROM public.delivery_handoff_details)<>1 THEN
-    RAISE EXCEPTION 'late handoff failure left partial parent/item/handoff rows';
+     OR (SELECT count(*) FROM public.delivery_handoff_details)<>1
+     OR (SELECT count(*) FROM public.maaref_notifications)<>2
+     OR (SELECT count(*) FROM public.maaref_notification_jobs)<>4
+     OR (SELECT count(*) FROM public.service_request_timeline)<>1 THEN
+    RAISE EXCEPTION 'late handoff failure left partial parent/item/handoff or trigger-side-effect rows';
   END IF;
 
   SELECT count(*) INTO v_count FROM public.service_requests WHERE id=v_request AND request_type='food_order';
@@ -162,5 +192,5 @@ BEGIN
   IF NOT has_function_privilege('authenticated','public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated is missing atomic checkout EXECUTE';
   END IF;
-  RAISE NOTICE 'atomic order, authoritative pricing, handoff, retry, mismatch, tenant isolation, forged add-on, unavailable item, rollback, no-early-delivery and ACL checks passed';
+  RAISE NOTICE 'atomic order, authoritative pricing, handoff, retry, mismatch, tenant isolation, forged add-on, unavailable item, production quota/notification/timeline triggers, rollback of trigger side effects, no-early-delivery and ACL checks passed';
 END $$;
