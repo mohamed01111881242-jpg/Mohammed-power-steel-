@@ -20,14 +20,6 @@ insert into auth.users(
  ('90000000-0000-4000-8000-000000000003','authenticated','authenticated','support-agent-two@maaref.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
 on conflict (id) do nothing;
 
--- The fixture is inserted as the disposable database owner, not through an API role.
-insert into public.platform_admin_staff(user_id,permissions,is_active,granted_by)
-values
- ('90000000-0000-4000-8000-000000000002',array['support.read']::text[],true,'90000000-0000-4000-8000-000000000001'),
- ('90000000-0000-4000-8000-000000000003',array['support.read']::text[],true,'90000000-0000-4000-8000-000000000001')
-on conflict (user_id) do update
-set permissions=excluded.permissions,is_active=true,updated_at=now();
-
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"role":"authenticated"}',false);
 set role authenticated;
@@ -51,7 +43,7 @@ do $requester_internal_note$
 begin
   begin
     perform public.support_reply_case(
-      :'support_case_id'::uuid,'forbidden internal note',null,true
+      current_setting('test.support_case_id')::uuid,'forbidden internal note',null,true
     );
     raise exception 'requester unexpectedly created an internal note';
   exception when others then
@@ -61,6 +53,14 @@ end
 $requester_internal_note$;
 
 reset role;
+-- Insert the agent fixtures only after case creation, so the case starts unassigned.
+insert into public.platform_admin_staff(user_id,permissions,is_active,granted_by)
+values
+ ('90000000-0000-4000-8000-000000000002',array['support.read','support.manage']::text[],true,'90000000-0000-4000-8000-000000000001'),
+ ('90000000-0000-4000-8000-000000000003',array['support.read']::text[],true,'90000000-0000-4000-8000-000000000001')
+on conflict (user_id) do update
+set permissions=excluded.permissions,is_active=true,updated_at=now();
+
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000002',false);
 set role authenticated;
 
@@ -132,7 +132,7 @@ select pg_temp.assert_support_test(
 do $closed_case$
 begin
   begin
-    perform public.support_reply_case(:'support_case_id'::uuid,'late reply',null,false);
+    perform public.support_reply_case(current_setting('test.support_case_id')::uuid,'late reply',null,false);
     raise exception 'requester unexpectedly replied to a resolved case';
   exception when others then
     if sqlerrm not like '%This case is closed%' then raise; end if;
