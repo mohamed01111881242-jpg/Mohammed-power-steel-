@@ -85,6 +85,8 @@ assert.match(entitlementRegression, /licensed tenant menu owner could not delete
 assert.match(entitlementRegression, /tenant without digital-menu capability unexpectedly published a storefront/);
 assert.match(entitlementRegression, /digital menu storefront must not require checkout permission/);
 assert.match(entitlementRegression, /unverified custom domain unexpectedly published a storefront/);
+assert.match(entitlementRegression, /verified custom domain did not resolve its licensed digital-menu storefront/);
+assert.match(entitlementRegression, /non-member entitlement helper exposed another restaurant license/);
 assert.match(entitlementRegression, /authorized digital-menu tenant could not publish storefront/);
 assert.match(entitlementRegression, /without digital-menu capability unexpectedly published storefront/);
 assert.match(entitlementRegression, /owner could not unpublish storefront after capability was revoked/);
