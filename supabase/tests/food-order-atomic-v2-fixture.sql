@@ -313,7 +313,7 @@ insert into commercial.tenant_memberships(tenant_id,user_id,member_role,membersh
 
 insert into commercial.tenant_branding(tenant_id,brand_name,public_slug,custom_domain,custom_domain_status,public_enabled) values
 ('a1000000-0000-4000-8000-000000000001','Fixture Digital Menu','fixture-menu','pending.fixture.test','pending',true),
-('a1000000-0000-4000-8000-000000000002','Fixture Reseller Menu','reseller-menu',null,'not_configured',true),
+('a1000000-0000-4000-8000-000000000002','Fixture Reseller Menu','reseller-menu','verified.fixture.test','verified',true),
 ('a1000000-0000-4000-8000-000000000004','Expired Fixture Menu','expired-menu',null,'not_configured',true),
 ('a1000000-0000-4000-8000-000000000005','Development Fixture Menu','development-menu',null,'not_configured',true),
 ('a1000000-0000-4000-8000-000000000006','Menu Without Checkout','menu-only',null,'not_configured',true),
