@@ -308,6 +308,66 @@ with check (
 );
 
 
+-- Read-only branch inventory is available to the tenant owner/admin during the menu pilot.
+create or replace function public.commercial_tenant_restaurant_branches_readonly(
+  p_tenant_id uuid,
+  p_brand_organization_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_role text; v_result jsonb;
+begin
+ if auth.uid() is null then
+  raise exception 'authentication required' using errcode='42501';
+ end if;
+ select m.member_role into v_role
+ from commercial.tenant_memberships m
+ join commercial.business_tenants t on t.id=m.tenant_id
+ where m.tenant_id=p_tenant_id and m.user_id=auth.uid()
+  and m.membership_status='active' and t.status='active'
+  and m.member_role in ('owner','admin')
+ limit 1;
+ if v_role is null
+   or not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.view_dashboard')
+   or not private.commercial_scope_access_allowed('tenant',p_tenant_id,'tenant.digital_menu_pilot') then
+  raise exception 'tenant menu dashboard access required' using errcode='42501';
+ end if;
+ if not exists(
+  select 1 from commercial.tenant_organization_links x
+  join public.organizations o on o.id=x.organization_id
+  where x.tenant_id=p_tenant_id and x.organization_id=p_brand_organization_id
+   and x.unit_type='restaurant' and x.status='active' and o.account_type='restaurant'
+ ) then
+  raise exception 'brand restaurant is not linked to this tenant' using errcode='42501';
+ end if;
+
+ select jsonb_build_object(
+  'tenant_id',p_tenant_id,
+  'brand_organization_id',p_brand_organization_id,
+  'branches',coalesce((
+   select jsonb_agg(jsonb_build_object(
+    'branch_organization_id',b.branch_organization_id,
+    'name',o.name,'city',o.city,'phone',o.phone,'is_listed',o.is_listed,
+    'status',b.branch_status,
+    'menu_item_count',(select count(*) from public.restaurant_menu_items mi where mi.organization_id=o.id),
+    'has_pickup_location',exists(select 1 from public.restaurant_pickup_locations pl where pl.restaurant_organization_id=o.id),
+    'weekly_hours_count',(select count(*) from public.restaurant_operating_hours h where h.restaurant_organization_id=o.id)
+   ) order by o.name)
+   from commercial.tenant_branches b
+   join public.organizations o on o.id=b.branch_organization_id
+   where b.tenant_id=p_tenant_id and b.brand_organization_id=p_brand_organization_id
+  ),'[]'::jsonb)
+ ) into v_result;
+ return v_result;
+end;
+$function$;
+
+revoke all on function public.commercial_tenant_restaurant_branches_readonly(uuid,uuid) from public,anon;
+grant execute on function public.commercial_tenant_restaurant_branches_readonly(uuid,uuid) to authenticated;
+
 -- Publication must require both the profile permission and the digital-menu catalog capability.
 create or replace function public.commercial_tenant_set_publication(
   p_tenant_id uuid,
