@@ -123,7 +123,7 @@ jobs:
             20261219000800_commercial_product_catalog_admin.sql \
             20261219000900_commercial_product_catalog_seed_and_read.sql \
             20261219001000_commercial_tenant_identity_domains.sql \
-            20261219001100_commercial_logo_storage.sql \\
+            20261219001100_commercial_logo_storage.sql \
             20261219001200_commercial_public_branding_resolver.sql
           do
             echo "Applying $migration"
