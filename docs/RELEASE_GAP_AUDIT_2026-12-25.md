@@ -328,3 +328,15 @@ No production data, schema, grants, cron jobs, or function definitions were chan
 
 
 A read-only aggregate against the live production dispatch table found exactly one `pending` partner-dispatch row, created at `2026-12-14 22:38:52+00`, and it is older than 30 minutes. No row IDs, customer details, or addresses were retrieved for this check, and no status was changed. This is direct evidence that a pending partner request can remain unresolved; it must be reviewed through an approved operational workflow after the response SLA/fallback behavior is defined.
+
+
+### Exact live delivery worker/body verification — 2026-12-26
+
+A subsequent read-only query successfully retrieved the live production definitions of `public.process_expired_delivery_dispatches()`, `public.respond_external_delivery_request(...)`, and `public.get_restaurant_food_order_delivery_status(uuid)`:
+
+- The live expiry worker explicitly processes (1) legacy company-courier 45-second offers, (2) accepted company offers that have not assigned a courier within 30 minutes, and (3) open delivery requests at the 90-minute customer deadline. It contains no query or update against `public.restaurant_external_delivery_dispatch` to expire a pending partner-company offer.
+- The live partner response RPC first validates delivery-company manager membership and locks the delivery request/partner row. A rejection marks that partner rejected and re-enters the ordered dispatch helper. Acceptance requires a currently unexpired company route quote, creates an accepted offer, and cancels competing pending partner rows. The live function also invokes the free-courier-first helper before accepting a company offer; this is an important distinction from earlier migration snapshots.
+- The live restaurant status RPC verifies restaurant owner/admin/manager membership, returns partner names/status and courier assignment state, and does not return customer dropoff address, phone, or contact name.
+- These live definitions confirm the partner pending-expiry gap rather than merely leaving it uncertain. The current pending row noted above may remain stuck until an authorized company responds or an approved operational intervention occurs.
+
+No production data, schema, grants, cron jobs, or function definitions were changed. Do not conflate the 30-minute accepted-company courier-assignment timeout or 90-minute customer request deadline with a partner company's initial response SLA. A separate explicit SLA is still required before implementing pending-partner expiry and fallback.
