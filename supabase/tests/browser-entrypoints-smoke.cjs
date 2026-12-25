@@ -345,6 +345,8 @@ const viewports = [
       waitUntil: "domcontentloaded", timeout: 30000
     });
     await partnerManager.locator("#app:not(.hidden)").waitFor({ state: "visible", timeout: 10000 });
+    await partnerManager.locator('[data-page="orders"]').click();
+    await partnerManager.locator("#orders.active").waitFor({ state: "visible", timeout: 10000 });
     await partnerManager.locator("#deliveryPartnerSelect option[value='50000000-0000-4000-8000-000000000040']").waitFor({ state: "attached", timeout: 10000 });
     await partnerManager.locator("#deliveryPartnerSelect").selectOption("50000000-0000-4000-8000-000000000040");
     await partnerManager.locator("#deliveryPartnerPriority").fill("3");
