@@ -233,8 +233,6 @@ BEGIN
     RAISE EXCEPTION 'void invoice remittance was recorded as confirmed';
   END IF;
 
-  UPDATE commercial.invoices SET status='void'
-  WHERE id='30000000-0000-4000-8000-000000000004';
   INSERT INTO commercial.collection_reports(
     id,invoice_id,reseller_id,reported_amount,currency,status,reported_by
   ) VALUES (
@@ -260,7 +258,7 @@ BEGIN
   END IF;
   IF EXISTS(
     SELECT 1 FROM commercial.financial_ledger
-    WHERE invoice_id='30000000-0000-4000-8000-000000000004'
+    WHERE invoice_id='30000000-0000-4000-8000-000000000002'
       AND event_type='reseller_collection_verified'
   ) THEN
     RAISE EXCEPTION 'void invoice collection report was recorded as verified';
