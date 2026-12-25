@@ -6,6 +6,9 @@ on:
       - reconcile/main-dev-safety-2026-12-24
     paths:
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
+      - "supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql"
+      - "commercial-admin.html"
+      - "commercial-owner.js"
       - "supabase/tests/food-order-atomic-v2-*"
       - ".github/workflows/food-order-atomic-v2-proposal-check.yml"
   workflow_dispatch:
