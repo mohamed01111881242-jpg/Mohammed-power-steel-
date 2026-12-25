@@ -97,8 +97,78 @@ select public.booking_list_available_slots(
  (now() at time zone 'Africa/Cairo')::date + 2
 );
 
--- A customer may book but must not register or administer a provider.
+-- A customer without organization membership cannot administer or inspect another tenant's bookings.
 do $customer_acl$
+declare
+  v_denied boolean := false;
+  v_reservation_id uuid := (:'first_booking'::jsonb->>'reservation_id')::uuid;
+begin
+  begin
+    perform public.booking_owner_register_provider(
+      '20000000-0000-4000-8000-000000000001',
+      'sports_venue','Africa/Cairo',
+      '{"customer_cancel_cutoff_minutes":0}'::jsonb
+    );
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'Customer unexpectedly received provider registration access';
+  end if;
+
+  v_denied := false;
+  begin
+    perform public.booking_owner_decide(v_reservation_id,'confirm','customer_escalation_attempt');
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'Customer unexpectedly received owner decision access';
+  end if;
+
+  v_denied := false;
+  begin
+    perform public.booking_owner_save_exception(
+      :'resource_id',(now() at time zone 'Africa/Cairo')::date + 5,
+      true,null,null,'unauthorized customer edit'
+    );
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'Customer unexpectedly edited venue operating exceptions';
+  end if;
+end $customer_acl$;
+
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+select set_config('request.jwt.claims','{"role":"authenticated"}',false);
+set role authenticated;
+do $tenant_isolation$
+declare
+  v_visible integer;
+  v_reservation_id uuid := current_setting('test.booking_reservation_id',true)::uuid;
+  v_denied boolean := false;
+begin
+  select count(*) into v_visible
+  from public.booking_reservations
+  where id=v_reservation_id;
+  if v_visible<>0 then
+    raise exception 'Unrelated tenant owner can read another venue reservation';
+  end if;
+
+  begin
+    perform public.booking_owner_decide(v_reservation_id,'confirm','cross_tenant_attempt');
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then
+    raise exception 'Unrelated tenant owner unexpectedly decided another venue reservation';
+  end if;
+end $tenant_isolation$;
+reset role;
+
+-- Customer ACL checks completed.\n
 declare
   v_denied boolean := false;
 begin
