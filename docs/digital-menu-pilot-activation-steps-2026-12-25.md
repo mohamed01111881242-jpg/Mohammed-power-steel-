@@ -56,3 +56,10 @@ This panel is not a substitute for server-side authorization. The license RPC an
 ## Duplicate-submit hardening (2026-12-25)
 
 The pilot license form now has an explicit in-flight submission guard. A second submit is ignored while the first request is pending, and asynchronous readiness refreshes cannot re-enable the submit button until the issuance attempt finishes. The static owner-console regression test asserts the in-flight guard, the final readiness recheck, and the disabled-state invariant. This is a UI safety layer only; server-side authorization remains authoritative. No production rows were changed.
+
+## Live production catalog reconciliation — read-only checkpoint (2026-12-25 13:17 UTC)
+- Confirmed the live product row exists: code digital_menu, name المنيو الإلكتروني, product_kind standalone, lifecycle_status in_development, owner_controlled true.
+- No product_plans row is currently attached to digital_menu. The proposed pilot_30d EGP 0 plan is not live.
+- The production commercial schema does contain tenant_branding (brand name, logo, colors, public slug/domain and public_enabled) and tenant_branches (tenant, brand organization, branch organization, branch status). These may be reused after confirming restaurant tenant/organization mapping; do not create duplicate branch/branding systems without that reconciliation.
+- The live restaurant menu data table is restaurant_menu_items with item fields, addons JSONB and price_options JSONB. No separate restaurant_menus or restaurant_menu_categories table was returned by the live table inventory. A public menu publication/QR flow must therefore be verified against existing storefront/branding routes or designed as a reviewed additive schema before pilot activation.
+- The product lifecycle, plan, scoped capability and trial license remain unchanged in production. No pilot license was issued and checkout remains fail-closed.
