@@ -8,6 +8,7 @@ const entitlementRegression = readFileSync('supabase/tests/food-order-atomic-v2-
 const proposal = readFileSync('supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql', 'utf8');
 const pilotPolicyProposal = readFileSync('supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql', 'utf8');
 const fixture = readFileSync('supabase/tests/food-order-atomic-v2-fixture.sql', 'utf8');
+const restaurantWorkspace = readFileSync('restaurant.html', 'utf8');
 assert.match(pilotPolicyProposal, /tenant\.restaurant_checkout_pilot/);
 assert.match(pilotPolicyProposal, /tenant\.digital_menu_pilot/);
 assert.match(pilotPolicyProposal, /private\.restaurant_tenant_menu_is_entitled/);
@@ -21,6 +22,11 @@ assert.match(ownerHtml, /commercial-owner\.js\?v=10/);
 assert.match(ownerJs, /tenant\.restaurant_checkout_pilot/);
 assert.match(ownerJs, /tenant\.digital_menu_pilot/);
 assert.match(ownerJs, /menuPolicy\?\.is_allowed===true/);
+assert.match(restaurantWorkspace, /restaurant_menu_management_status/);
+assert.match(restaurantWorkspace, /menuManagementAllowed=!error&&data\?\.can_manage_menu===true/);
+assert.match(restaurantWorkspace, /!menuManagementAllowed\|\|!\['owner','admin','manager'\]\.includes\(current\.member_role\)/);
+assert.match(restaurantWorkspace, /menuManagementNotice/);
+
 assert.match(ownerJs, /commercial_owner_issue_license/);
 assert.match(proposal, /private\.restaurant_tenant_checkout_is_entitled/);
 assert.match(proposal, /tenant\.restaurant_checkout_pilot/);
@@ -90,4 +96,13 @@ writeFileSync(temp, inlineScripts[0][1]);
 const syntax = spawnSync(process.execPath, ['--check', temp], { encoding: 'utf8' });
 unlinkSync(temp);
 assert.equal(syntax.status, 0, syntax.stderr || syntax.stdout);
+const restaurantInlineScripts = [...restaurantWorkspace.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+assert.ok(restaurantInlineScripts.length > 0, 'restaurant workspace must contain an inline controller');
+for (let i = 0; i < restaurantInlineScripts.length; i++) {
+  const restaurantTemp = join(tmpdir(), 'maaref-restaurant-workspace-inline-' + i + '.js');
+  writeFileSync(restaurantTemp, restaurantInlineScripts[i][1]);
+  const restaurantSyntax = spawnSync(process.execPath, ['--check', restaurantTemp], { encoding: 'utf8' });
+  unlinkSync(restaurantTemp);
+  assert.equal(restaurantSyntax.status, 0, restaurantSyntax.stderr || restaurantSyntax.stdout);
+}
 console.log('checkout static safety and inline JavaScript syntax checks passed');
