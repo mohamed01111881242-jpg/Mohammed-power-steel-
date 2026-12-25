@@ -156,6 +156,7 @@ $('pilotLicensePlan').addEventListener('change',refreshPilotReadiness);
    $('pilotLicenseForm').reset();await load();
   }catch(err){msg('pilotLicenseStatus',err.message||String(err),true);}
   finally{await refreshPilotReadiness();}
+ });
 $('planForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('planButton');b.disabled=true;try{const {data,error}=await db.rpc('commercial_owner_create_product_plan',{p_product_id:$('planProduct').value,p_code:$('planCode').value.trim(),p_name:$('planName').value.trim(),p_currency:$('planCurrency').value,p_price:Number($('planPrice').value),p_billing_period:$('planPeriod').value,p_is_active:$('planActive').value==='true'});if(error)throw error;msg('planStatus','تم إنشاء الباقة. المعرّف: '+data);$('planForm').reset();await load();}catch(e){msg('planStatus',e.message||String(e),true);}finally{b.disabled=false;}});
 async function loadPlanEntitlements(){const id=$('entitlementPlan')?.value;if(!id){$('entitlementList').textContent='لا توجد باقات لإدارة استحقاقاتها.';return;}const {data:d,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:id});if(error)throw error;$('entitlementList').innerHTML=(d||[]).map(x=>'<div class="sub"><strong>'+esc(x.entitlement_key)+'</strong><div class="muted">'+esc(JSON.stringify(x.entitlement_value))+'</div></div>').join('')||'<p class="muted">لا توجد استحقاقات لهذه الباقة بعد.</p>';}
 $('entitlementPlan').addEventListener('change',()=>loadPlanEntitlements().catch(e=>msg('entitlementStatus',e.message||String(e),true)));
