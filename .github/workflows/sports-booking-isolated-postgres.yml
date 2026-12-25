@@ -59,6 +59,7 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/booking-notification-outbox-v1-proposal-2026-12-25.sql
       - name: Exercise provider setup, reservation idempotency and availability
         run: |
+          set -o pipefail
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/sports-booking-regression.sql | tee /tmp/booking-regression.log
           resource_id="$(sed -n 's/^SPORTS_BOOKING_RESOURCE_ID=//p' /tmp/booking-regression.log | tail -n1 | tr -d "'")"
           test -n "$resource_id"
