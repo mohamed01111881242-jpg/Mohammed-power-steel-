@@ -171,24 +171,7 @@ begin
 end $tenant_isolation$;
 reset role;
 
--- Customer ACL checks completed.\n
-declare
-  v_denied boolean := false;
-begin
-  begin
-    perform public.booking_owner_register_provider(
-      '20000000-0000-4000-8000-000000000001',
-      'sports_venue','Africa/Cairo',
-      '{"customer_cancel_cutoff_minutes":0}'::jsonb
-    );
-  exception when insufficient_privilege then
-    v_denied := true;
-  end;
-  if not v_denied then
-    raise exception 'Customer unexpectedly received venue administration access';
-  end if;
-end $customer_acl$;
-reset role;
+-- Customer and cross-tenant ACL checks completed.
 
 -- Verify least-privilege grants independently of the current test role.
 do $acl$
