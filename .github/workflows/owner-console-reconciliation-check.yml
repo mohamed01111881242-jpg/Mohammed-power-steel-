@@ -60,3 +60,5 @@ jobs:
 # Re-run checks after indexing the hold-expiry worker path.
 
 # Re-run static checks for booking timezone, pricing overlap, and buffer consistency.
+
+# Re-run checks after booking worker integration and runtime-contract hardening.
