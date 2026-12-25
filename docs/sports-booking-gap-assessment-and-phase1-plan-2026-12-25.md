@@ -292,3 +292,14 @@ The next implementation work is the venue owner workspace and customer booking j
 - Static workflow run [51784034100](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51784034100) completed successfully. It passed the Deno type-check for the booking notification Edge Function and the combined owner/customer HTML and JavaScript wiring checks, including parsing the new inline controllers.
 - The UI is still gated by database availability: because the booking SQL proposals have not been installed, the live production customer page will report that bookings are unavailable rather than attempting writes. No production data was changed.
 - Still outstanding: owner reservation queue with confirm/reject/reason actions, resource activation/closure management UI, customer real-time end-to-end flow against an installed isolated schema, Edge Function deployment and actual notification delivery, Android device acceptance, and approved pilot deployment.
+
+
+## Owner reservation operations and resource exceptions — 25 December 2026
+
+- Extended the provider sports workspace with an incoming reservation queue, showing only operational booking facts (resource, reservation reference, start/end, amount, status); customer contact details are not exposed.
+- Pending reservations now offer confirm/reject actions through the reviewed booking_owner_decide(p_reservation_id,p_decision,p_reason) RPC contract. Rejection requires a bounded non-empty reason in the UI. The server remains authoritative for membership, pending status, and hold-expiry checks.
+- Added resource exception management through the reviewed booking_owner_save_exception(p_resource_id,p_exception_date,p_is_closed,p_opens_at,p_closes_at,p_note) contract. Owners/managers can mark a full-day closure or submit replacement hours, with a bounded internal note.
+- The workspace reloads the reservation queue and exception list from the organization-scoped RLS reads. These queries fail closed if the booking proposal/RLS layer is absent.
+- Added static assertions for queue, decision RPC arguments, exception form/RPC wiring, and confirm/reject controls.
+- GitHub Actions run [51784494335](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51784494335) completed successfully. Deno type-check and owner/customer HTML/JavaScript static wiring checks passed.
+- This is still development-branch work. Booking SQL remains proposal-only; no production migration, data write, worker deployment, public activation, or Android end-to-end test occurred. The CI result validates syntax and static wiring, not live account behavior.
