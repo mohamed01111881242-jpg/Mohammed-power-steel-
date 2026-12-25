@@ -206,6 +206,9 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Worker failures are converted to short error codes and passed to the lease-checked retry RPC. Notification inserts are idempotent so a retry after a partial completion cannot create duplicate in-app records.
 - The new Edge Function is repository code only: it has not been deployed, and no production schema/function/configuration was changed. It depends on the booking SQL proposals being safely installed and runtime-tested first.
 
+- Hardened the dispatcher's `auth-check`: it now performs a read-only probe of the booking outbox table and reports `database_ready=false` until the migration exists. This prevents a successful JWT-only check from being mistaken for a fully installed worker.
+- The worker now reports when it cannot persist a retry/dead-letter result, rather than silently labelling that row retryable.
+
 ## Booking worker scheduling preflight — read-only findings and proposal
 
 - Live read-only metadata confirmed `pg_cron 1.6.4`, `pg_net 0.20.4`, and Vault secret names `maaref_project_url` and `maaref_service_role_key`. No secret values were retrieved.
