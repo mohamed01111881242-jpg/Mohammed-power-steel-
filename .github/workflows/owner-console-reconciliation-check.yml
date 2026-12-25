@@ -83,3 +83,5 @@ jobs:
 # Re-run static checks after updating service-role claim assertions.
 
 # Re-run booking scheduling and notification integration checks.
+
+# Type-check the booking notification Edge Function as part of safety CI.
