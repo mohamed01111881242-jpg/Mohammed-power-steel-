@@ -476,48 +476,68 @@ jobs:
           $function$;
           SQL
 
-      - name: Restore the exact production courier shift request list RPC as a disposable replay prerequisite
+      - name: Restore the exact production temporary-courier cancellation RPC as a disposable replay prerequisite
         run: |
-          cat > supabase/migrations/20261213114702_ci_bootstrap_list_my_courier_shift_requests.sql <<'SQL'
-          CREATE OR REPLACE FUNCTION public.list_my_courier_shift_requests()
-          RETURNS TABLE(
-            request_id uuid,
-            requester_user_id uuid,
-            counterpart_user_id uuid,
-            courier_source text,
-            organization_id uuid,
-            request_type text,
-            starts_at timestamptz,
-            ends_at timestamptz,
-            note text,
-            status text,
-            review_note text,
-            created_at timestamptz,
-            is_counterpart boolean
+          cat > supabase/migrations/20261213125006_ci_bootstrap_cancel_temp_courier_booking.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.cancel_temp_courier_booking(
+            p_booking_id uuid,
+            p_reason text DEFAULT ''::text
           )
-          LANGUAGE sql
-          STABLE
+          RETURNS jsonb
+          LANGUAGE plpgsql
+          SECURITY DEFINER
           SET search_path TO ''
           AS $function$
-            SELECT
-              s.id,
-              s.requester_user_id,
-              s.counterpart_user_id,
-              s.courier_source,
-              s.organization_id,
-              s.request_type,
-              s.starts_at,
-              s.ends_at,
-              s.note,
-              s.status,
-              s.review_note,
-              s.created_at,
-              s.counterpart_user_id = (SELECT auth.uid())
-            FROM public.courier_shift_requests s
-            WHERE s.requester_user_id = (SELECT auth.uid())
-               OR s.counterpart_user_id = (SELECT auth.uid())
-            ORDER BY s.created_at DESC
-            LIMIT 50;
+          DECLARE
+            b public.maaref_temp_courier_bookings%rowtype;
+          BEGIN
+            IF auth.uid() IS NULL THEN
+              RAISE EXCEPTION 'يجب تسجيل الدخول';
+            END IF;
+
+            SELECT * INTO b
+            FROM public.maaref_temp_courier_bookings
+            WHERE id = p_booking_id
+            FOR UPDATE;
+
+            IF NOT FOUND THEN
+              RAISE EXCEPTION 'الحجز غير موجود';
+            END IF;
+
+            IF NOT (
+              b.requester_user_id = auth.uid()
+              OR public.maaref_temp_courier_is_requester(auth.uid(), b.requester_organization_id)
+            ) THEN
+              RAISE EXCEPTION 'الإلغاء متاح لصاحب الحجز أو مدير النشاط فقط';
+            END IF;
+
+            IF b.status NOT IN ('open', 'booked') THEN
+              RAISE EXCEPTION 'لا يمكن إلغاء الحجز بعد بدء العمل؛ افتح اعتراضًا إذا لزم الأمر';
+            END IF;
+
+            IF b.status = 'booked' AND b.starts_at <= now() THEN
+              RAISE EXCEPTION 'بدأ موعد العمل؛ استخدم الاعتراض بدل الإلغاء';
+            END IF;
+
+            UPDATE public.maaref_temp_courier_bookings
+            SET status = 'cancelled', updated_at = now()
+            WHERE id = p_booking_id;
+
+            UPDATE public.maaref_temp_courier_applications
+            SET status = 'withdrawn', updated_at = now()
+            WHERE booking_id = p_booking_id
+              AND status IN ('submitted', 'accepted');
+
+            INSERT INTO public.maaref_temp_courier_events(
+              booking_id, actor_user_id, event_type, details
+            )
+            VALUES (
+              p_booking_id, auth.uid(), 'booking_cancelled',
+              jsonb_build_object('reason', left(coalesce(p_reason, ''), 500))
+            );
+
+            RETURN jsonb_build_object('status', 'cancelled');
+          END;
           $function$;
           SQL
 
@@ -527,12 +547,12 @@ jobs:
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the twelve test-only bootstraps
+      - name: Verify all 415 canonical migrations and the thirteen test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
-          echo "canonical_migrations|total_with_twelve_test_bootstraps"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650','20261213125006')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_thirteen_test_bootstraps"
           echo "$result"
-          test "$result" = "415|427"
+          test "$result" = "415|428"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
