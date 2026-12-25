@@ -1,0 +1,61 @@
+name: Sports booking isolated PostgreSQL validation
+on:
+  push:
+    branches: [reconcile/main-dev-safety-2026-12-24]
+    paths:
+      - 'supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql'
+      - 'supabase/proposals/booking-owner-management-rpcs-v1-proposal-2026-12-25.sql'
+      - 'supabase/proposals/booking-availability-and-owner-lock-hardening-v1-proposal-2026-12-25.sql'
+      - 'supabase/proposals/booking-owner-read-scope-v1-proposal-2026-12-25.sql'
+      - 'supabase/proposals/booking-public-column-privacy-v1-proposal-2026-12-25.sql'
+      - 'supabase/proposals/booking-notification-outbox-v1-proposal-2026-12-25.sql'
+      - 'supabase/tests/sports-booking-*'
+      - '.github/workflows/sports-booking-isolated-postgres.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql'
+      - 'supabase/proposals/booking-*.sql'
+      - 'supabase/tests/sports-booking-*'
+      - '.github/workflows/sports-booking-isolated-postgres.yml'
+permissions:
+  contents: read
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_booking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_booking_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_booking_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Build disposable auth and organization fixture
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/sports-booking-fixture.sql
+      - name: Compile core booking engine
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql
+      - name: Compile owner management RPCs
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/booking-owner-management-rpcs-v1-proposal-2026-12-25.sql
+      - name: Compile availability and owner lock hardening
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/booking-availability-and-owner-lock-hardening-v1-proposal-2026-12-25.sql
+      - name: Compile owner read scope and public privacy grants
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/booking-owner-read-scope-v1-proposal-2026-12-25.sql
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/booking-public-column-privacy-v1-proposal-2026-12-25.sql
+      - name: Compile notification outbox, lease and retry RPCs
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/booking-notification-outbox-v1-proposal-2026-12-25.sql
+      - name: Exercise provider setup, reservation idempotency and availability
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/sports-booking-regression.sql
