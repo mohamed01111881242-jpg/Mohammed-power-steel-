@@ -1,3 +1,12 @@
+create or replace function pg_temp.assert_booking_test(p_ok boolean,p_message text)
+returns void language plpgsql as $$
+begin
+  if not coalesce(p_ok,false) then
+    raise exception 'Booking regression failed: %',p_message;
+  end if;
+end;
+$$;
+
 \set ON_ERROR_STOP on
 -- Compile and exercise the booking RPCs against a disposable PostgreSQL instance.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
@@ -34,17 +43,16 @@ select public.booking_owner_save_exception(
 select jsonb_pretty(public.booking_list_available_slots(
  :'resource_id',(now() at time zone 'Africa/Cairo')::date + 3
 )) as closed_day_availability;
-select case when jsonb_array_length(public.booking_list_available_slots(
- :'resource_id',(now() at time zone 'Africa/Cairo')::date + 3)->'slots')=0
- then 1 else 1/0 end;
+select pg_temp.assert_booking_test(jsonb_array_length(public.booking_list_available_slots(
+ :'resource_id',(now() at time zone 'Africa/Cairo')::date + 3)->'slots')=0,'full-day closure returns no slots');
 
 select public.booking_owner_save_exception(
  :'resource_id',
  (now() at time zone 'Africa/Cairo')::date + 4,
  false,'12:00','14:00','fixture special hours'
 );
-select case when jsonb_array_length(public.booking_list_available_slots(
- :'resource_id',(now() at time zone 'Africa/Cairo')::date + 4)->'slots')=4 then 1 else 1/0 end;
+select pg_temp.assert_booking_test(jsonb_array_length(public.booking_list_available_slots(
+ :'resource_id',(now() at time zone 'Africa/Cairo')::date + 4)->'slots')=4,'exception hours return four half-hour slots');
 
 \echo SPORTS_BOOKING_RESOURCE_ID=:'resource_id'
 reset role;
@@ -66,8 +74,8 @@ select public.booking_create_reservation(
  '30000000-0000-4000-8000-000000000001'
 ) as replay_booking \gset
 
-select case when (:'replay_booking'::jsonb->>'replayed')::boolean then 1 else 1/0 end;
-select case when (:'first_booking'::jsonb->>'reservation_id')=(:'replay_booking'::jsonb->>'reservation_id') then 1 else 1/0 end;
+select pg_temp.assert_booking_test((:'replay_booking'::jsonb->>'replayed')::boolean,'same idempotency key replays');
+select pg_temp.assert_booking_test((:'first_booking'::jsonb->>'reservation_id')=(:'replay_booking'::jsonb->>'reservation_id'),'replay returns same reservation');
 
 -- Reusing an idempotency key with a changed interval must fail closed.
 select set_config('test.booking_resource_id', :'resource_id', false);
@@ -151,7 +159,7 @@ select set_config('request.jwt.claims','{"role":"service_role"}',false);
 set role service_role;
 create temporary table claimed_booking_notifications as
 select * from public.booking_claim_notification_outbox(20);
-select case when (select count(*) from claimed_booking_notifications)=6 then 1 else 1/0 end;
+select pg_temp.assert_booking_test((select count(*) from claimed_booking_notifications)=6,'six lifecycle notifications are claimable');
 
 do $outbox_lease$
 declare
@@ -177,7 +185,7 @@ begin
   if v_finished<>6 then raise exception 'Expected six notification deliveries'; end if;
 end $outbox_lease$;
 
-select case when (
+select pg_temp.assert_booking_test((
   select count(*) from public.booking_notification_outbox where status='delivered'
-)=6 then 1 else 1/0 end;
+)=6,'six lifecycle notifications are delivered');
 reset role;
