@@ -95,8 +95,12 @@ jobs:
           alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
           SQL
 
-          awk -v RS='' '/^CREATE (POLICY|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / && !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }' \
-            "$WORK/auth_storage.sql" > "$WORK/custom-auth-storage.sql"
+          awk -v RS='' '
+            /^CREATE (POLICY|TRIGGER|OR REPLACE TRIGGER|CONSTRAINT TRIGGER) / &&
+              !/EXECUTE FUNCTION "(auth|storage)"\./ { print $0 "\n" }
+            /^ALTER TABLE .* ENABLE ROW LEVEL SECURITY;$/ { print $0 "\n" }
+            /^ALTER TABLE .* FORCE ROW LEVEL SECURITY;$/ { print $0 "\n" }
+          ' "$WORK/auth_storage.sql" > "$WORK/custom-auth-storage.sql"
 
           cat > "$WORK/counts.sql" <<'SQL'
           \set ON_ERROR_STOP on
