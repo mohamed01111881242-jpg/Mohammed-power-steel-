@@ -234,3 +234,16 @@ The earlier validation-status notes above describe the state when the proposal w
 - ACL checks passed: anonymous users cannot create reservations or administer providers, cannot read private reservations, and authenticated users cannot insert reservations directly.
 - This run did not yet exercise the complete reservation lifecycle (owner confirmation, customer cancellation, outbox claim/finish, stale lease rejection); a follow-up regression extension is now queued in run 51782921121.
 - This remains a disposable fixture, not a production clone. No production migration, production write, worker deployment, public listing, real-device test, or launch authorization has occurred.
+
+
+## Validation update — full lifecycle and notification outbox — 25 December 2026
+
+This section supersedes the prior note that the lifecycle regression was merely queued:
+
+- GitHub Actions run [51782921121](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/51782921121) completed successfully on the development branch.
+- The disposable PostgreSQL 17 job compiled all six booking proposal layers and passed provider/resource setup, reservation idempotency/replay, changed-payload rejection, availability, and the two-customer same-slot race (exactly one success and one conflict).
+- The expanded regression then confirmed venue-owner confirmation, customer cancellation, and creation of the expected six notification outbox rows for the created/confirmed/cancelled events (customer plus organization recipient for each event).
+- A stale lease token was rejected; all six current lease tokens completed successfully, and the test verified six rows reached delivered state.
+- ACL checks continued to pass: anonymous users cannot create reservations or administer providers or read private reservations; authenticated users cannot insert reservation rows directly.
+- These are isolated PostgreSQL 17 fixture results only. The fixture is not a full production clone, and the run does not prove real email/push/WhatsApp delivery, Edge Function deployment, UI behavior, or Android device behavior.
+- No production SQL, production data, main branch, deployment, or public pilot activation was changed by this validation.
