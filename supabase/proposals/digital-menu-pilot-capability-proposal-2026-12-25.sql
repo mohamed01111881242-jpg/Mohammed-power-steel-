@@ -38,7 +38,7 @@ begin
     'tenant.manage_branches','tenant.manage_catalog','tenant.manage_orders',
     'tenant.view_finance','tenant.view_reports','tenant.manage_integrations',
     'tenant.manage_restaurants','tenant.manage_delivery',
-    'tenant.restaurant_checkout_pilot'
+    'tenant.restaurant_checkout_pilot','tenant.digital_menu_pilot'
   )) then
     raise exception 'capability is not in the approved permission catalog' using errcode='22023';
   end if;
@@ -56,3 +56,129 @@ $function$;
 
 revoke all on function public.commercial_owner_set_access_policy(text,uuid,text,boolean) from public, anon;
 grant execute on function public.commercial_owner_set_access_policy(text,uuid,text,boolean) to authenticated;
+
+
+-- Separate permission for catalog editing. Checkout remains separately controlled by
+-- tenant.restaurant_checkout_pilot. Neither permission grants branch creation or order administration.
+create or replace function private.restaurant_tenant_menu_is_entitled(
+  p_restaurant_organization_id uuid
+)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_tenant_bound boolean;
+begin
+  if p_restaurant_organization_id is null then
+    return false;
+  end if;
+
+  -- Any current or historical tenant binding removes the direct-marketplace fallback.
+  select exists(
+    select 1 from commercial.tenant_organization_links x
+    where x.organization_id=p_restaurant_organization_id and x.unit_type='restaurant'
+    union all
+    select 1 from commercial.tenant_branches b
+    where b.branch_organization_id=p_restaurant_organization_id
+  ) into v_tenant_bound;
+
+  -- Standalone marketplace restaurants keep their existing organization-role workflow.
+  if not v_tenant_bound then
+    return true;
+  end if;
+
+  -- Tenant-linked brand restaurants and branches require an active, correctly scoped
+  -- digital-menu license plus the dedicated catalog-pilot permission.
+  return exists(
+    select 1
+    from (
+      select x.tenant_id,false as is_branch
+      from commercial.tenant_organization_links x
+      where x.organization_id=p_restaurant_organization_id
+        and x.unit_type='restaurant' and x.status='active'
+      union all
+      select b.tenant_id,true as is_branch
+      from commercial.tenant_branches b
+      join commercial.tenant_organization_links x
+        on x.tenant_id=b.tenant_id
+       and x.organization_id=b.brand_organization_id
+       and x.unit_type='restaurant'
+       and x.status='active'
+      where b.branch_organization_id=p_restaurant_organization_id
+        and b.branch_status='active'
+    ) mapping
+    join commercial.business_tenants t on t.id=mapping.tenant_id
+    join commercial.tenant_licenses l on l.tenant_id=t.id
+    join commercial.products p on p.id=l.product_id
+    join commercial.license_entitlements le on le.license_id=l.id
+    where t.status='active'
+      and p.code in ('digital_menu','maaref_core')
+      and p.lifecycle_status in ('pilot','available')
+      and l.status in ('active','trialing','grace')
+      and (l.starts_at is null or l.starts_at<=now())
+      and (
+        (l.status in ('active','trialing') and (l.ends_at is null or l.ends_at>now()))
+        or (l.status='grace' and l.grace_ends_at is not null and l.grace_ends_at>now())
+      )
+      and (l.grace_ends_at is null or l.grace_ends_at>now())
+      and le.entitlement_key='restaurants.max'
+      and jsonb_typeof(le.entitlement_value)='number'
+      and (le.entitlement_value #>> '{}')::numeric>0
+      and private.commercial_scope_access_allowed(
+        'tenant',t.id,'tenant.digital_menu_pilot'
+      )
+      and (
+        (t.source_type='direct' and t.reseller_id is null and l.reseller_id is null)
+        or
+        (t.source_type='reseller' and t.reseller_id is not null
+          and l.reseller_id=t.reseller_id
+          and exists(
+            select 1 from commercial.resellers rs
+            where rs.id=t.reseller_id and rs.status='active'
+              and (rs.contract_starts_at is null or rs.contract_starts_at<=now())
+              and (rs.contract_ends_at is null or rs.contract_ends_at>=now())
+          )
+          and exists(
+            select 1 from commercial.reseller_product_grants rpg
+            where rpg.reseller_id=t.reseller_id and rpg.product_id=p.id
+              and rpg.revoked_at is null and rpg.valid_from<=now()
+              and (rpg.valid_until is null or rpg.valid_until>=now())
+          ))
+      )
+  );
+end;
+$function$;
+
+revoke all on function private.restaurant_tenant_menu_is_entitled(uuid) from public,anon,authenticated;
+grant execute on function private.restaurant_tenant_menu_is_entitled(uuid) to authenticated;
+
+-- Preserve the existing manager membership check while adding the tenant license gate.
+drop policy if exists "Restaurant managers manage menu" on public.restaurant_menu_items;
+create policy "Restaurant managers manage entitled menu"
+on public.restaurant_menu_items
+for all to authenticated
+using (
+  exists(
+    select 1 from public.memberships m
+    where m.organization_id=restaurant_menu_items.organization_id
+      and m.user_id=(select auth.uid())
+      and m.member_role in ('owner','admin','manager')
+  )
+  and private.restaurant_tenant_menu_is_entitled(restaurant_menu_items.organization_id)
+)
+with check (
+  exists(
+    select 1 from public.organizations o
+    where o.id=restaurant_menu_items.organization_id and o.account_type='restaurant'
+  )
+  and exists(
+    select 1 from public.memberships m
+    where m.organization_id=restaurant_menu_items.organization_id
+      and m.user_id=(select auth.uid())
+      and m.member_role in ('owner','admin','manager')
+  )
+  and private.restaurant_tenant_menu_is_entitled(restaurant_menu_items.organization_id)
+);
