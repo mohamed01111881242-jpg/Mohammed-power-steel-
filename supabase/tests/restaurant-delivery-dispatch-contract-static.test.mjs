@@ -144,7 +144,7 @@ assert.match(providerDashboard, /data-external-accept/);
 
 // The countdown must use the server deadline (not a drifting local counter),
 // refresh once per second, and disable both actions exactly at expiry.
-assert.match(providerDashboard, /Date\.parse\(node\.dataset\.responseDeadlineAt\|\|''\)/);
+assert.match(providerDashboard, /Date\.parse\(node\\.dataset\\.partnerSlaDeadline\|\|''\)/);
 assert.match(providerDashboard, /Math\.ceil\(\(deadline-Date\.now\(\)\)\/1000\)/);
 assert.match(providerDashboard, /card\?\.querySelectorAll\('\[data-external-accept,\[data-external-reject\]'\)\.forEach\(button=>button\.disabled=seconds===0\)/);
 assert.match(providerDashboard, /setInterval\(tickPartnerSla,1000\)/);
