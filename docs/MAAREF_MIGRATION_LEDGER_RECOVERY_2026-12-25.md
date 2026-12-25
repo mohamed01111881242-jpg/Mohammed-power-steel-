@@ -186,3 +186,12 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - Verification now excludes thirteen fixture versions and requires `415|428`.
 - Workflow correction commit: `4159a9b77074124b26df5c4a82d50568a322ed8a`. A new replay is pending; do not mark the canonical chain verified until the final count passes.
 - No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
+
+
+## Read-only revalidation of commercial release blockers (25 December 2026)
+
+- Rechecked production grants and RLS without writes. `anon` still has direct `SELECT` on `public.restaurant_menu_items`; the public SELECT policy still exposes available items for listed restaurant organizations without checking a commercial menu entitlement.
+- Authenticated users still have table-level SELECT/INSERT/UPDATE/DELETE grants on `restaurant_menu_items`; row-level manager policy checks membership role but does not include the commercial entitlement gate.
+- `anon` still has EXECUTE on `admin_send_platform_notification`, `admin_search_notification_recipients`, and `admin_list_notification_batches`.
+- The proposal files for menu direct-access license enforcement and admin notification RPC revocation remain proposal-only. These are release blockers until tested against a disposable database and explicitly approved for deployment.
+- This revalidation was read-only; no production grants, policies, functions, data, or licenses were changed.
