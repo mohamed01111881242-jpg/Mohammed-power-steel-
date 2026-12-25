@@ -188,6 +188,85 @@ const viewports = [
       pageErrors: publicMenuErrors
     });
     await publicMenu.close();
+
+    // Exercise the restaurant menu editor with a disposable authenticated UI fixture.
+    const restaurantEditor = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    const editorErrors = [];
+    restaurantEditor.on("pageerror", error => editorErrors.push(error.message));
+    await restaurantEditor.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2*", route =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/javascript",
+        body: `window.supabase = { createClient: () => ({
+          auth: {
+            getSession: async () => ({ data: { session: { user: { id: "30000000-0000-4000-8000-000000000020" } } }, error: null }),
+            onAuthStateChange: () => ({})
+          },
+          rpc: async (name) => {
+            const fixtures = {
+              restaurant_menu_management_status: { can_manage_menu: true },
+              list_restaurant_orders: [],
+              get_restaurant_dashboard_metrics: { daily: [] },
+              get_restaurant_weekly_hours: [],
+              get_restaurant_pickup_location: null,
+              list_restaurant_delivery_company_options: [],
+              list_restaurant_delivery_partners: [],
+              commercial_tenant_my_companies: []
+            };
+            return { data: Object.prototype.hasOwnProperty.call(fixtures, name) ? fixtures[name] : null, error: null };
+          },
+          from: (table) => {
+            const builder = {
+              select() { return this; }, eq() { return this; }, order() { return this; },
+              insert(row) { if (table === "restaurant_menu_items") window.__menuSavedRow = row; return this; },
+              update() { return this; }, delete() { return this; },
+              then(resolve, reject) {
+                const data = table === "memberships" ? [{
+                  organization_id: "10000000-0000-4000-8000-000000000020",
+                  member_role: "owner",
+                  organizations: { id: "10000000-0000-4000-8000-000000000020", name: "Fixture Restaurant", account_type: "restaurant", city: "Cairo" }
+                }] : [];
+                return Promise.resolve({ data, error: null }).then(resolve, reject);
+              }
+            };
+            return builder;
+          }
+        }) };`
+      })
+    );
+    await restaurantEditor.route("http://127.0.0.1:4173/maaref-notifications.js*", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
+    await restaurantEditor.route("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/**", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
+    await restaurantEditor.goto("http://127.0.0.1:4173/restaurant.html", {
+      waitUntil: "domcontentloaded", timeout: 30000
+    });
+    await restaurantEditor.locator("#app:not(.hidden)").waitFor({ state: "visible", timeout: 10000 });
+    await restaurantEditor.locator('button[data-page="menu"]').click();
+    await restaurantEditor.locator("#menuForm").waitFor({ state: "visible", timeout: 10000 });
+    await restaurantEditor.locator("#menuName").fill("وجبة اختبار");
+    await restaurantEditor.locator("#menuCategory").fill("وجبات");
+    await restaurantEditor.locator("#menuPrice").fill("75");
+    await restaurantEditor.locator("#menuOptions").fill("صغير: ٨٠٫٥\nكبير: ١٢٠");
+    await restaurantEditor.locator("#menuAddons").fill("جبنة: ١٥\nصوص: ١٠");
+    await restaurantEditor.locator("#saveMenu").click();
+    await restaurantEditor.waitForFunction(() => window.__menuSavedRow?.name === "وجبة اختبار", null, { timeout: 10000 });
+    const savedMenuRow = await restaurantEditor.evaluate(() => window.__menuSavedRow);
+    if (savedMenuRow.organization_id !== "10000000-0000-4000-8000-000000000020") failures.push("restaurant menu editor: saved item was not scoped to the selected restaurant");
+    if (savedMenuRow.price_options?.[0]?.price !== 80.5 || savedMenuRow.price_options?.[1]?.price !== 120) failures.push("restaurant menu editor: Arabic numerals/decimal sizes were not parsed correctly");
+    if (savedMenuRow.addons?.[0]?.price !== 15 || savedMenuRow.addons?.[1]?.price !== 10) failures.push("restaurant menu editor: Arabic addon prices were not parsed correctly");
+    if (editorErrors.length) failures.push("restaurant menu editor page errors: " + editorErrors.join(" | "));
+    results.push({
+      path: "restaurant.html",
+      scenario: "owner adds menu item with Arabic size/add-on prices",
+      organizationScoped: savedMenuRow.organization_id === "10000000-0000-4000-8000-000000000020",
+      parsedSizes: savedMenuRow.price_options,
+      parsedAddons: savedMenuRow.addons,
+      pageErrors: editorErrors
+    });
+    await restaurantEditor.close();
   } finally {
     await browser.close();
   }
