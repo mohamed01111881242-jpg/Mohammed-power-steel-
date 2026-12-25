@@ -179,7 +179,8 @@ begin
       from jsonb_array_elements(v_menu.price_options) opt
       where opt->>'name'=v_variant_name
         and coalesce(opt->>'name','')<>''
-        and coalesce(opt->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?
+        and coalesce(opt->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$';
+      if v_match_count<>1 or v_unit_price is null or v_unit_price<0 then
         raise exception 'Selected price option is invalid for %',v_menu.name using errcode='22023';
       end if;
     else
@@ -209,7 +210,8 @@ begin
       from jsonb_array_elements(v_menu.addons) a
       where a->>'name'=v_addon_name
         and coalesce(a->>'name','')<>''
-        and coalesce(a->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?
+        and coalesce(a->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$';
+      if v_match_count<>1 or v_addon_price is null or v_addon_price<0 then
         raise exception 'An add-on is invalid for %',v_menu.name using errcode='22023';
       end if;
       v_extras := v_extras+v_addon_price;
