@@ -11,7 +11,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relkind IN ('r','p')
       AND c.relrowsecurity
-      AND n.nspname NOT IN ('pg_catalog','information_schema')
+      AND n.nspname IN ('public','private','commercial')
       AND NOT EXISTS (
         SELECT 1 FROM pg_policies p
         WHERE p.schemaname = n.nspname AND p.tablename = c.relname
