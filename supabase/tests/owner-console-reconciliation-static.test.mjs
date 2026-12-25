@@ -50,7 +50,10 @@ assert.match(financeDesign, /Same actor\/key\/same payload repeated concurrently
 assert.match(financeDesign, /key reuse with different payload/,'Idempotency design must reject payload mismatch');
 assert.match(checkout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/, 'Restaurant checkout must remain fail-closed');
 assert.match(checkout, /if\(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED\)/, 'Checkout submit handler must stop before writes');
-assert.ok(checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.from('service_requests').insert("), 'Checkout guard must precede the first database write');
+assert.ok(checkout.indexOf("if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED)") < checkout.indexOf("db.rpc('create_food_order_atomic_v2'"), 'Checkout guard must precede the atomic RPC');
+assert.doesNotMatch(checkout, /db\.from\('service_requests'\)\.insert/,'Checkout must not create parent orders through the legacy client write');
+assert.doesNotMatch(checkout, /db\.from\('restaurant_order_items'\)\.insert/,'Checkout must not write item rows separately');
+assert.doesNotMatch(checkout, /db\.rpc\('save_food_order_handoff'/,'Checkout must not save handoff in a separate RPC');
 assert.match(checkout, /لم يتم تنفيذ أي عملية حفظ/, 'Checkout must explain that no write occurred while disabled');
 
 console.log(JSON.stringify({
