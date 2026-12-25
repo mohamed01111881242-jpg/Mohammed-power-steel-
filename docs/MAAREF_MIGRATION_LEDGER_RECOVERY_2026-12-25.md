@@ -100,3 +100,12 @@ The verification step now requires exactly `415|423`: 415 canonical ledger rows 
 The preceding run `51806637001` failed because `maaref_temp_courier_incidents` was absent in the clean database. A new run for the updated workflow has not yet been observed. A GitHub Actions dispatch attempt through the browser automation service did not start because its separate wallet balance is negative; no run was created by that attempt. The next gate is to dispatch the workflow on this branch and confirm its final verification output `415|423`.
 
 Production remains read-only throughout this work. No merge to `main`, no production migration, no checkout activation, and no live menu/booking feature enablement occurred.
+
+
+## Replay follow-up — ninth disposable prerequisite (25 December 2026)
+
+- Run `51807219853` (commit `09f734c95b2f9725619914390af6f7bd33b7db37`) successfully started the disposable local PostgreSQL stack and replayed the canonical chain through migration `20261213000658_restrict_anonymous_public_table_column_access.sql`, then stopped at its column-level grant for `provider_reviews.moderation_status` because the column was absent in the clean replay schema.
+- Read-only inspection of production `information_schema.columns` confirmed `provider_reviews.moderation_status` exists there as `text NOT NULL DEFAULT 'pending'`; read-only constraint inspection confirmed allowed values `pending`, `approved`, and `rejected`. The canonical table-creation migration `20261127234440_verified_customer_reviews_foundation.sql` does not create this column.
+- Added a ninth disposable CI-only prerequisite at `20261213000657_ci_bootstrap_provider_review_moderation_status.sql` to the workflow, reproducing only that observed column/default/check before the failing migration. Canonical migration files remain unchanged. Verification target is now 415 canonical rows + 9 test-only rows = 424 total.
+- Workflow change commit: `b9fd6c9f9d2264ccbedc00d94d136465dd4c3657`. No new run was visible immediately after the push; replay remains unverified until a run completes successfully.
+- No production DDL/DML, migration apply, merge, or main-branch change was performed.
