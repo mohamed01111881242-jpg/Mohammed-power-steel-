@@ -19,7 +19,7 @@ concurrency:
 jobs:
   replay-all-production-migrations:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Check out development branch
         uses: actions/checkout@v4
@@ -36,13 +36,10 @@ jobs:
           sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
           grep '^project_id' supabase/config.toml
 
-      - name: Start only the disposable local PostgreSQL database
-        run: supabase db start --debug
-
       - name: Add disposable bootstrap for the externally provisioned cron job
         run: |
           cat > supabase/migrations/20261202231437_ci_bootstrap_notification_dispatch_job.sql <<'SQL'
-          do $
+          do $bootstrap$
           declare
             v_job_id bigint;
           begin
@@ -57,8 +54,11 @@ jobs:
               end if;
             end if;
           end
-          $;
+          $bootstrap$;
           SQL
+
+      - name: Start only the disposable local PostgreSQL database
+        run: supabase db start --debug
 
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
