@@ -38,6 +38,20 @@ The following were checked against the active database without writing to it:
 
 The disposable fixture is a focused structural fixture, **not** a full production clone: it does not recreate all live RLS policies, notification/timeline/subscription trigger dependencies, the `auth.users` FK, or every production index. Passing CI proves isolated function behavior against the represented schema, not a complete production migration replay.
 
+## Production INSERT-trigger dependency closure added
+
+A second fixture layer now recreates the inspected live INSERT-trigger path for `service_requests` before applying the proposal:
+
+- `enforce_request_plan_limit` and its free-plan lookup path, including `get_organization_subscription_access`, `private.is_org_member`, and the monthly request quota.
+- `maaref_notify_matching_providers_after_insert` and `maaref_notify_targeted_restaurant_food_order`, with the live notification queue helper and its push/WhatsApp job rows.
+- `service_request_timeline_capture`, writing the request-created timeline event.
+- `create_delivery_request_after_food_order`, whose inspected live body is currently a no-op.
+- `enqueue_restaurant_external_delivery_partners`, which returns without dispatch creation for a parent `food_order`.
+
+Regression assertions now require the expected notification, notification-job, and timeline rows on success; verify the live monthly quota trigger blocks a new order at the configured limit; and prove a late handoff failure rolls back those trigger side effects as well as the parent, items, and handoff.
+
+This is a focused recreation of the live **INSERT path**, not a byte-for-byte database clone. The fixture still omits production RLS policy enforcement, auth.users foreign-key behavior, unrelated update-only triggers, external notification delivery, and unrelated indexes/dependencies. The new CI run must pass before this expanded test layer is considered verified.
+
 ## Test coverage authored
 
 - Same-key/same-payload retry returns the same request ID.
