@@ -260,18 +260,64 @@ jobs:
           $bootstrap$;
           SQL
 
+      - name: Add disposable baseline for the externally provisioned temporary-courier incidents table
+        run: |
+          cat > supabase/migrations/20261206140642_ci_bootstrap_temp_courier_incidents.sql <<'SQL'
+          create table public.maaref_temp_courier_incidents (
+            id uuid primary key default gen_random_uuid(),
+            booking_id uuid not null references public.maaref_temp_courier_bookings(id) on delete cascade,
+            reported_by uuid not null references auth.users(id) on delete restrict,
+            incident_type text not null check (incident_type in ('late','no_show','payment','safety','work_scope','damage','other')),
+            description text not null check (length(trim(description)) between 5 and 2000),
+            evidence jsonb not null default '[]'::jsonb,
+            status text not null default 'open' check (status in ('open','under_review','resolved','rejected')),
+            resolution_note text not null default '',
+            resolved_by uuid references auth.users(id) on delete set null,
+            resolved_at timestamptz,
+            created_at timestamptz not null default now(),
+            status_before_dispute text
+          );
+          create index maaref_temp_courier_incidents_booking_idx
+            on public.maaref_temp_courier_incidents(booking_id, created_at desc);
+          alter table public.maaref_temp_courier_incidents enable row level security;
+          create policy maaref_temp_incident_participant_read
+            on public.maaref_temp_courier_incidents
+            for select to authenticated
+            using (
+              reported_by = (select auth.uid())
+              or exists (
+                select 1
+                from public.maaref_temp_courier_bookings b
+                where b.id = maaref_temp_courier_incidents.booking_id
+                  and (
+                    b.requester_user_id = (select auth.uid())
+                    or b.selected_courier_user_id = (select auth.uid())
+                    or exists (
+                      select 1 from public.memberships m
+                      where m.organization_id = b.requester_organization_id
+                        and m.user_id = (select auth.uid())
+                        and m.member_role in ('owner','admin','manager')
+                    )
+                  )
+              )
+            );
+          revoke all on public.maaref_temp_courier_incidents from anon, authenticated;
+          grant select on public.maaref_temp_courier_incidents to authenticated;
+          grant all on public.maaref_temp_courier_incidents to service_role;
+          SQL
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the seven test-only bootstraps
+      - name: Verify all 415 canonical migrations and the eight test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_seven_test_bootstraps"
           echo "$result"
-          test "$result" = "415|422"
+          test "$result" = "415|423"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
