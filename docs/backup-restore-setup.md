@@ -4,12 +4,13 @@
 
 Run `.github/workflows/encrypted-external-backup-restore.yml` manually after configuring repository Actions secrets. The workflow:
 
-1. Exports Supabase-filtered roles, schema, data, and user-defined Auth/Storage policies and triggers using Supabase CLI.
-2. Captures exact row counts for public tables plus `auth.users`, `storage.buckets`, and `storage.objects`.
-3. Creates a SHA-256 manifest and encrypts the archive with GPG AES-256.
-4. Uploads the encrypted archive to a private S3-compatible bucket, downloads the same object, and compares the bytes.
-5. Decrypts the downloaded copy, verifies archive checksums, restores into a fresh local Supabase stack, and compares row counts.
-6. Stops the disposable stack and removes plaintext temporary files.
+1. Exports Supabase-filtered roles, public schema/data, and user-defined Auth/Storage policies and triggers using Supabase CLI.
+2. Exports Auth schema records and Storage bucket/object metadata separately with `pg_dump`, because the Supabase CLI dump excludes managed schemas by default.
+3. Captures exact row counts for public tables plus `auth.users`, `storage.buckets`, and `storage.objects`.
+4. Creates a SHA-256 manifest and encrypts the archive with GPG AES-256.
+5. Uploads the encrypted archive to a private S3-compatible bucket, downloads the same object, and compares the bytes.
+6. Decrypts the downloaded copy, verifies archive checksums, restores into a fresh local Supabase stack, and compares row counts.
+7. Stops the disposable stack and removes plaintext temporary files.
 
 ## Required GitHub Actions secrets
 
