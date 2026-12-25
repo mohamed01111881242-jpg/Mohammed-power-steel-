@@ -660,13 +660,26 @@ async function loadExternalPartnerRequests(companyIds){
  const target=$('#externalPartnerRequests');if(!target)return;
  if(!companyIds.length){target.innerHTML='<div class="empty">لا توجد شركة توصيل مرتبطة بالحساب.</div>';return;}
  const results=await Promise.all(companyIds.map(async organizationId=>{
-  const {data,error}=await db.rpc('list_external_delivery_partner_requests',{p_organization_id:organizationId});
+  const {data,error}=await db.rpc('list_external_delivery_partner_requests_sla',{p_organization_id:organizationId});
   return {organizationId,data:data||[],error};
  }));
  const errors=results.filter(x=>x.error);
  const rows=results.flatMap(x=>x.data.map(row=>({...row,companyOrganizationId:x.organizationId})));
  if(errors.length&&!rows.length){target.innerHTML='<div class="notice">تعذر تحميل طلبات الشراكة: '+esc(errors[0].error.message)+'</div>';return;}
- target.innerHTML=rows.map(x=>'<article class="item"><strong>'+esc(x.request_title)+'</strong><p class="muted">المطعم: '+esc(x.restaurant_name)+' · '+esc(x.request_city||'')+' · أولوية الشراكة '+Number(x.partner_priority)+'</p><p>الاستلام: '+esc(x.pickup_address)+'<br>التسليم: '+esc(x.dropoff_address)+'</p><p class="muted">'+esc(x.request_details||'')+'</p><div class="actions"><button type="button" data-external-accept="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">احسب السعر ووافق</button><button type="button" class="light" data-external-reject="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">اعتذار عن الطلب</button></div></article>').join('')||'<div class="empty">لا توجد طلبات خارجية معلقة من المطاعم الشريكة.</div>';
+ target.innerHTML=rows.map(x=>{const remaining=x.seconds_remaining==null?null:Math.max(0,Number(x.seconds_remaining));const sla=remaining===null?'يبدأ عدّ المهلة عند وصول الدور وعدم وجود مندوب معارف نشط':remaining>0?'المهلة المتبقية: '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')+' دقيقة':'انتهت المهلة؛ يجري تمرير الدور للشركة التالية';const disabled=remaining!==null&&remaining<=0?' disabled':'';return '<article class="item"><strong>'+esc(x.request_title)+'</strong><p class="muted">المطعم: '+esc(x.restaurant_name)+' · '+esc(x.request_city||'')+' · أولوية الشراكة '+Number(x.partner_priority)+'</p><p><strong data-partner-sla-deadline="'+esc(x.response_deadline_at||'')+'">'+esc(sla)+'</strong></p><p>الاستلام: '+esc(x.pickup_address)+'<br>التسليم: '+esc(x.dropoff_address)+'</p><p class="muted">'+esc(x.request_details||'')+'</p><div class="actions"><button type="button" data-external-accept="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'"'+disabled+'>احسب السعر ووافق</button><button type="button" class="light" data-external-reject="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'"'+disabled+'>اعتذار عن الطلب</button></div></article>';}).join('')||'<div class="empty">لا توجد طلبات خارجية معلقة من المطاعم الشريكة.</div>';
+ if(window.maarefPartnerSlaTimer)clearInterval(window.maarefPartnerSlaTimer);
+ const tickPartnerSla=()=>{
+  target.querySelectorAll('[data-partner-sla-deadline]').forEach(node=>{
+   const deadline=Date.parse(node.dataset.partnerSlaDeadline||'');
+   if(!Number.isFinite(deadline))return;
+   const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+   node.textContent=seconds>0?'المهلة المتبقية: '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' دقيقة':'انتهت المهلة؛ يجري تمرير الدور للشركة التالية';
+   const card=node.closest('.item');
+   card?.querySelectorAll('[data-external-accept],[data-external-reject]').forEach(button=>button.disabled=seconds===0);
+  });
+ };
+ tickPartnerSla();
+ window.maarefPartnerSlaTimer=setInterval(tickPartnerSla,1000);
 }
 $('#externalPartnerRequests')?.addEventListener('click',async e=>{
  const accept=e.target.closest('[data-external-accept]'),reject=e.target.closest('[data-external-reject]');

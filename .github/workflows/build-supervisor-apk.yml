@@ -17,6 +17,12 @@ on:
       - 'maaref-sw.js'
       - 'maaref-icon.svg'
       - '.github/workflows/build-supervisor-apk.yml'
+  pull_request:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
+    paths:
+      - "supervisor.html"
+      - ".github/workflows/build-supervisor-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -57,7 +63,16 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency resolution failed; retrying after backoff (attempt $attempt/3)."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
       - name: Upload supervisor APK
         uses: actions/upload-artifact@v4
         with:

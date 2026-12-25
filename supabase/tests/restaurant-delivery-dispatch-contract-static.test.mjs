@@ -5,6 +5,8 @@ const coverageRouting = readFileSync(
   'supabase/migrations/20261212165342_route_restaurant_delivery_by_company_coverage.sql',
   'utf8'
 );
+const providerDashboard = readFileSync('provider.html', 'utf8');
+
 const partnerFirstDispatch = readFileSync(
   'supabase/migrations/20261214145948_restaurant_delivery_partner_first_dispatch_v2.sql',
   'utf8'
@@ -133,4 +135,19 @@ assert.doesNotMatch(partnerStatus, /dropoff_address|contact_phone|contact_name/i
 assert.match(partnerMonitor, /private\.is_platform_admin\(\)/i);
 assert.match(partnerMonitor, /restaurant_external_delivery_dispatch/i);
 
-console.log('restaurant delivery routing, partner-first fallback, handoff privacy, admin audit, and partner scope contracts passed');
+// The delivery-company inbox uses the SLA-aware RPC and displays the active timer.
+assert.match(providerDashboard, /list_external_delivery_partner_requests_sla/);
+assert.match(providerDashboard, /seconds_remaining/);
+assert.match(providerDashboard, /المهلة المتبقية/);
+assert.match(providerDashboard, /data-external-accept/);
+
+
+// The countdown must use the server deadline (not a drifting local counter),
+// refresh once per second, and disable both actions exactly at expiry.
+assert.ok(providerDashboard.includes("Date.parse(node.dataset.partnerSlaDeadline||'')"));
+assert.ok(providerDashboard.includes("Math.ceil((deadline-Date.now())/1000)"));
+assert.ok(providerDashboard.includes("button.disabled=seconds===0"));
+assert.ok(providerDashboard.includes("setInterval(tickPartnerSla,1000)"));
+assert.ok(providerDashboard.includes("loadDeliveryDispatch();}},15000"));
+
+console.log('restaurant delivery routing, partner-first fallback, handoff privacy, admin audit, partner scope, and SLA countdown contracts passed');

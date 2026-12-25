@@ -9,6 +9,14 @@ on:
       - 'docs/backup-restore-setup.md'
       - 'supabase/tests/backup-restore-workflow-static.test.mjs'
 
+  pull_request:
+    branches: [reconcile/main-dev-safety-2026-12-24]
+    paths:
+      - ".github/workflows/backup-restore-static-check.yml"
+      - ".github/workflows/encrypted-external-backup-restore.yml"
+      - "docs/backup-restore-setup.md"
+      - "supabase/tests/backup-restore-workflow-static.test.mjs"
+
 permissions:
   contents: read
 

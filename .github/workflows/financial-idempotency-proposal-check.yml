@@ -12,6 +12,13 @@ on:
       - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
       - '.github/workflows/financial-idempotency-proposal-check.yml'
 
+  pull_request:
+    branches: [reconcile/main-dev-safety-2026-12-24]
+    paths:
+      - ".github/workflows/financial-idempotency-proposal-check.yml"
+      - "supabase/proposals/financial-idempotency-v2-proposal-2026-12-25.sql"
+      - "supabase/tests/financial-idempotency-*"
+
 permissions:
   contents: read
 

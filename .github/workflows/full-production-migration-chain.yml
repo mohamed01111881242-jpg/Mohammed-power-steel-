@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - reconcile/main-dev-safety-2026-12-24
+      - work/partner-three-minute-sla-2026-12-26
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/platform-notification-permission-boundary.sql"
@@ -12,8 +13,12 @@ on:
       - "supabase/tests/commercial-tenant-isolation.sql"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
+      - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
       - "supabase/tests/support-ticket-assignment-audit-regression.sql"
       - ".github/workflows/full-production-migration-chain.yml"
+  pull_request:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
   workflow_dispatch:
 
 permissions:
@@ -604,15 +609,15 @@ jobs:
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
-      - name: Replay the exact 421 canonical production migrations with disposable prerequisites
+      - name: Replay the exact 422 canonical production migrations with disposable prerequisites
         run: supabase db reset --local --debug
 
-      - name: Verify all 421 canonical migrations and the fourteen test-only bootstraps
+      - name: Verify all 424 canonical migrations and the fourteen test-only bootstraps
         run: |
           result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_fourteen_test_bootstraps"
           echo "$result"
-          test "$result" = "422|436"
+          test "$result" = "424|438"
 
       - name: Verify delegated notification permission boundary on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-notification-permission-boundary.sql
@@ -631,6 +636,9 @@ jobs:
 
       - name: Verify authoritative restaurant delivery partner priority and response RPC serialization
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-priority-rpc.sql
+
+      - name: Verify three-minute restaurant delivery partner response SLA and timer permissions
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-three-minute-sla.sql
 
       - name: Verify support ticket lifecycle, staff assignment, privacy, and audit history
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/support-ticket-assignment-audit-regression.sql

@@ -8,6 +8,13 @@ on:
       - ".github/workflows/isolated-auth-rls-tests.yml"
       - "supabase/tests/auth-isolated-rls-fixture.sql"
       - "supabase/tests/auth-isolated-smoke.mjs"
+  pull_request:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
+    paths:
+      - ".github/workflows/isolated-auth-rls-tests.yml"
+      - "supabase/tests/auth-isolated-rls-fixture.sql"
+      - "supabase/tests/auth-isolated-smoke.mjs"
   workflow_dispatch:
 
 permissions:
