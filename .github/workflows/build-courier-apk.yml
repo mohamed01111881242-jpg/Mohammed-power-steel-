@@ -9,6 +9,14 @@ on:
       - 'maaref-temp-courier.js'
       - 'provider.html'
       - '.github/workflows/build-courier-apk.yml'
+  pull_request:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
+    paths:
+      - "courier.html"
+      - "provider.html"
+      - "maaref-temp-courier.js"
+      - ".github/workflows/build-courier-apk.yml"
   workflow_dispatch:
 
 permissions:
