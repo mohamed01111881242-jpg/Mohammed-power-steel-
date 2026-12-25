@@ -45,6 +45,8 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-fixture.sql
       - name: Install inspected production request-trigger dependency closure
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-production-trigger-closure.sql
+      - name: Apply digital-menu catalog entitlement proposal to disposable PostgreSQL only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/digital-menu-pilot-capability-proposal-2026-12-25.sql
       - name: Apply proposal to disposable PostgreSQL only
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql
       - name: Atomic order, pricing, authorization and rollback regression tests
