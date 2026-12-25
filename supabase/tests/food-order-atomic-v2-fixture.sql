@@ -417,7 +417,7 @@ create policy fixture_service_requests_member_insert on public.service_requests
  );
 create policy fixture_service_requests_member_select on public.service_requests
  for select to authenticated using (private.is_org_member(organization_id) or private.is_platform_admin());
-create policy fixture_restaurant_menu_public_select on public.restaurant_menu_items
+create policy "Public can view listed restaurant menus" on public.restaurant_menu_items
  for select to anon,authenticated using (
    is_available=true and exists(select 1 from public.organizations o
     where o.id=organization_id and o.account_type='restaurant' and o.is_listed=true)

@@ -205,3 +205,18 @@ A follow-up read-only inspection of the deployed function definitions confirmed 
 - Updated the disposable verification to exclude fourteen fixture versions and require `415|429`.
 - Workflow correction commit: `c28d349cfbcaf42f762cfe9c0d9ff05c08fc073f`. The next replay result is pending; the chain is not verified until the final count passes.
 - Run 22 did not reach migration verification. No production DDL/DML, no production migration apply, no main merge, and no deployment occurred.
+
+
+## Run 23 — canonical migration chain verified (25 December 2026)
+
+- Run `51821855909` completed successfully on commit `c28d349cfbcaf42f762cfe9c0d9ff05c08fc073f`.
+- Disposable PostgreSQL startup passed; the exact 415 canonical migrations replayed successfully; all fourteen CI-only prerequisites were excluded from the canonical count.
+- Final verification output: `415|429` (415 canonical migrations plus fourteen disposable prerequisites).
+- Disposable Supabase stack stopped successfully. This verifies clean replay of the canonical migration chain under the documented CI fixture set; it does not imply that pending proposals were deployed or that production was modified.
+- No production DDL/DML, no main merge, and no deployment occurred.
+
+## Direct menu-table license guard — isolated CI coverage added
+
+- Added focused regression coverage for anonymous direct-table denial, licensed customer visibility, licensed tenant-owner writes, active branch inheritance, expired/unlicensed tenant denial, and cross-tenant write isolation.
+- The disposable baseline policy now uses the exact production policy name so the proposal's DROP/CREATE behavior is exercised rather than leaving a duplicate permissive fixture policy.
+- The menu guard proposal is applied only inside disposable PostgreSQL. No production grants or RLS policies were changed.
