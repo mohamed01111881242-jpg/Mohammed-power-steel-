@@ -339,7 +339,7 @@ jobs:
            p_assignment_id uuid,p_source text,p_rating smallint,p_comment text default ''
           ) returns jsonb
           language plpgsql security definer set search_path=''
-          as $
+          as $$
           declare v_request uuid;v_courier uuid;v_status text;v_customer uuid;v_ratee uuid;v_role text;v_rating_id uuid;
           begin
            if auth.uid() is null then raise exception 'يجب تسجيل الدخول'; end if;
@@ -368,12 +368,12 @@ jobs:
             jsonb_build_object('rating_id',v_rating_id,'rating',p_rating,'rater_role',v_role));
            return jsonb_build_object('rating_id',v_rating_id,'rater_role',v_role,'rating',p_rating);
           end;
-          $;
+          $$;
           
           create or replace function public.get_my_courier_rating_summary()
           returns jsonb
           language sql stable security definer set search_path=''
-          as $
+          as $$
            select jsonb_build_object(
             'average_rating',coalesce(round(avg(r.rating)::numeric,2),0),
             'rating_count',count(r.id),
@@ -381,7 +381,7 @@ jobs:
            )
            from public.courier_delivery_ratings r
            where r.ratee_user_id=(select auth.uid()) and r.rater_role='customer';
-          $;
+          $$;
           revoke all on function public.submit_courier_delivery_rating(uuid,text,smallint,text) from public,anon;
           revoke all on function public.get_my_courier_rating_summary() from public,anon;
           grant execute on function public.submit_courier_delivery_rating(uuid,text,smallint,text) to authenticated;
