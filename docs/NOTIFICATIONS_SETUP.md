@@ -22,45 +22,24 @@ npx web-push generate-vapid-keys
 
 بعد ذلك افتح صفحة العميل أو مقدم الخدمة أو المندوب من رابط HTTPS، سجّل الدخول، وافتح «الإشعارات» ثم اضغط «تفعيل إشعارات الهاتف» واسمح للمتصفح بإظهارها. كل جهاز يحتاج تفعيلًا مستقلًا.
 
-## 2) تشغيل عامل الإرسال المجدول
+## 2) حالة عامل الإرسال المجدول
 
-وظيفة `maaref-notification-dispatcher` منشورة باسم:
-`/functions/v1/maaref-notification-dispatcher`
+- وظيفة `maaref-notification-dispatcher` منشورة ونشطة في الإنتاج، الإصدار 11، مع `verify_jwt=true`.
+- عامل `pg_cron` موجود بالفعل باسم `maaref-notification-dispatch-every-minute`، ومفعّل كل دقيقة (job id 2).
+- تم التحقق قراءةً فقط من وجود اسمي السرّين في Vault: `maaref_project_url` و`maaref_service_role_key`. لم تتم قراءة قيمهما أو عرضهما.
+- سجلات آخر 24 ساعة أظهرت 1,440 تشغيلًا ناجحًا للجدولة، و360 استجابة HTTP 200 من وظيفة الإرسال. الاستجابة التشغيلية كانت `scanned=0` و`sent=0`؛ أي أن الاتصال يعمل لكن لم توجد مهام إرسال معلّقة وقت الفحص.
+- لا تُعد إنشاء cron job أو إضافة مفاتيح الخدمة مرة أخرى؛ الجدولة الحالية موجودة بالفعل. وظيفة العامل تقبل JWT يحمل `service_role` تابعًا لمشروع معارف، أو سر `MAAREF_DISPATCH_SECRET` الاختياري، وتتحقق من هوية المشروع وانتهاء الرمز.
 
-تم تفعيل امتداد `pg_net` في قاعدة البيانات، وامتدادا `pg_cron` و`supabase_vault` موجودان بالفعل. وظيفة الإرسال لا تقبل التشغيل المجدول إلا إذا وصلها مفتاح الخدمة السري نفسه عبر ترويسة Authorization، أو سر `MAAREF_DISPATCH_SECRET` اختياريًا.
+### المطلوب لإثبات وصول Push فعليًا
 
-بعد إدخال مفاتيح VAPID وأسرار WhatsApp التي تحتاجها، نفّذ في SQL Editor. استبدل فقط `YOUR_SUPABASE_SERVICE_ROLE_KEY` بمفتاح service_role من إعدادات مشروع Supabase. أدخل المفتاح داخل SQL Editor ولا ترسله في المحادثة أو تضعه في GitHub:
+أضف الأسرار التالية في Supabase Dashboard → Edge Functions → Secrets، دون وضعها في GitHub أو إرسالها في المحادثة:
+- `MAAREF_VAPID_PUBLIC_KEY`
+- `MAAREF_VAPID_PRIVATE_KEY`
+- `MAAREF_VAPID_SUBJECT`
 
-```sql
-select vault.create_secret('https://llkxjglbxxsrhagjfhqx.supabase.co', 'maaref_project_url');
-select vault.create_secret('YOUR_SUPABASE_SERVICE_ROLE_KEY', 'maaref_service_role_key');
+بعد ذلك افتح صفحات معارف من رابط HTTPS، وسجّل الدخول، ثم اضغط «تفعيل إشعارات الهاتف» من كل جهاز واسمح بإشعارات المتصفح. كل جهاز يحتاج اشتراكًا مستقلًا.
 
-select cron.schedule(
-  'maaref-notification-dispatch-every-minute',
-  '* * * * *',
-  $$
-  select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'maaref_project_url')
-      || '/functions/v1/maaref-notification-dispatcher',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' ||
-        (select decrypted_secret from vault.decrypted_secrets where name = 'maaref_service_role_key')
-    ),
-    body := '{"action":"dispatch"}'::jsonb
-  );
-  $$
-);
-```
-
-هذا الجدول يشغّل عامل الإرسال كل دقيقة. راجع حالة الجدولة:
-```sql
-select * from cron.job where jobname = 'maaref-notification-dispatch-every-minute';
-```
-ولإيقافها:
-```sql
-select cron.unschedule('maaref-notification-dispatch-every-minute');
-```
+**آخر فحص إنتاجي:** صفر اشتراكات Push مسجلة، مع 8 حسابات مفعّل لديها تفضيل Push، وصفر موافقات WhatsApp. لذلك لم يثبت وصول إشعار Push إلى جهاز حقيقي حتى الآن.
 
 ## 3) ربط WhatsApp Cloud API
 
