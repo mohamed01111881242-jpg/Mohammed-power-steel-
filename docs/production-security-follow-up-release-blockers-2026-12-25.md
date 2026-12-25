@@ -112,7 +112,7 @@ No production migration, policy, RPC, grant, license, entitlement, cron schedule
 
 A second read-only pass checked the current branch head and historical GitHub path records:
 
-- Current development head: `9a0d863b05561a3c82dd6237d137ba7bcb5ab040`; `main` remains `8b4b58cf3adba5b0e2ce67cdda487b2e03dabd57` (478 commits ahead, 0 behind).
+- Code head inspected before this documentation-only checkpoint: `9a0d863b05561a3c82dd6237d137ba7bcb5ab040`; the documentation update is now at `94bd2e937db6c743e38196555ba26d3ddda875e7`. `main` remains `8b4b58cf3adba5b0e2ce67cdda487b2e03dabd57` (479 commits ahead, 0 behind after this documentation-only update).
 - Production migration ledger still reports 415 applied entries; the development branch has 220 files in `supabase/migrations`, with the previously recorded exact-version/name and logical-name gaps above.
 - GitHub path-history lookups returned no commits for representative missing production migrations: the commercial catalog foundation, owner-control RPCs, public tenant storefront, commercial support L2/team privacy, and admin notification center. Therefore these exact migration bodies are not recoverable from those expected repository paths/history. This does not prove that no external approved archive exists; it does prove that filename reconstruction or a mass rename would be unsafe.
 - The branch's current head has no push-triggered workflow run. The latest observed passing owner-console run `51800542284` belongs to predecessor commit `69c8d8523796b2f86f77032c6af9f1a1e3a659e9`, not the current head. Do not describe the current head as CI-verified.
