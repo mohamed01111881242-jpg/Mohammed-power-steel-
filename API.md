@@ -34,3 +34,14 @@ Migrations:
 
 ## Existing route booking APIs
 New trips snapshot the route group and direction into `bus_trips.route_label` (e.g. `مجموعة الخط · ذهاب · اسم المسار`) so customers can distinguish outbound and return trips. The route stop, segment fare, capacity and waitlist RPCs are defined in the corresponding timestamped SQL migrations under `supabase/migrations/`. This file should be updated whenever a public RPC or database contract changes.
+
+## Bus route activation and safe editing
+
+Migration: `20261206113000_bus_route_activation_readiness.sql`
+
+- New routes are always saved inactive. The route-save RPC does not change activation state; only `bus_admin_set_route_active(p_route_id, p_is_active)` may activate or deactivate a route.
+- Activation requires an active fare rule, a named route group, at least two active stops, a boarding-capable first stop, an alighting-capable last stop, non-decreasing stop times, and a positive fare for every valid downstream boarding-to-alighting pair.
+- A linked outbound/return pair must be reciprocal, belong to the same service area and route group, and have opposite directions.
+- Route stops, segment fares, and route identity/direction cannot be edited while a route is active. Deactivation is blocked while open/full trips exist.
+- Route activation/deactivation is recorded in `platform_admin_audit_log`. The database RPC is authoritative; frontend readiness checks are advisory only.
+- Administrative route RPC execution is restricted to authenticated users and each function independently checks `transport.manage`.
