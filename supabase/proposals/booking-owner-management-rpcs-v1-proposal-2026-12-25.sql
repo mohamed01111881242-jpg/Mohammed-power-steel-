@@ -19,7 +19,7 @@ begin
     raise exception 'Sign in is required' using errcode='42501';
   end if;
   if p_organization_id is null
-     or p_activity_code not in ('sports_venue','clinic','salon','hotel','event_hall','rental')
+     or p_activity_code is null or p_activity_code not in ('sports_venue','clinic','salon','hotel','event_hall','rental')
      or p_timezone is null
      or not exists(select 1 from pg_catalog.pg_timezone_names where name=p_timezone)
      or jsonb_typeof(coalesce(p_cancellation_policy,'{}'::jsonb))<>'object' then
@@ -87,6 +87,7 @@ begin
   end if;
   if nullif(btrim(coalesce(p_resource_name,'')),'') is null
      or char_length(btrim(p_resource_name))>120
+     or p_resource_kind is null
      or p_capacity not between 1 and 500
      or p_slot_increment_minutes not in (15,30,60)
      or p_buffer_minutes not between 0 and 120
@@ -97,6 +98,16 @@ begin
      and p_resource_kind not in ('sports_field','football_pitch','padel_court','tennis_court') then
     raise exception 'Resource type is not valid for a sports venue';
   end if;
+  if coalesce(p_is_active,false) and (
+       not exists(select 1 from public.booking_resource_hours h where h.resource_id=p_resource_id)
+       or not exists(select 1 from public.booking_price_rules pr where pr.resource_id=p_resource_id and pr.is_active)
+     ) and p_resource_id is not null then
+    raise exception 'Add operating hours and at least one active price rule before activating this resource';
+  end if;
+  if p_resource_id is null and coalesce(p_is_active,false) then
+    raise exception 'Create the resource inactive, then add its hours and prices before activation';
+  end if;
+
   if p_resource_id is null then
     insert into public.booking_resources(
       provider_id,resource_name,resource_kind,capacity,slot_increment_minutes,
