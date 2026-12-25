@@ -30,6 +30,18 @@ assert.match(restaurantWorkspace, /restaurant_menu_management_status/);
 assert.match(restaurantWorkspace, /menuManagementAllowed=!error&&data\?\.can_manage_menu===true/);
 assert.match(restaurantWorkspace, /!menuManagementAllowed\|\|!\['owner','admin','manager'\]\.includes\(current\.member_role\)/);
 assert.match(restaurantWorkspace, /menuManagementNotice/);
+assert.match(restaurantWorkspace, /publicMenuSlug\|\|publicMenuCustom/);
+assert.match(restaurantWorkspace, /commercial_public_tenant_storefront/);
+assert.match(restaurantWorkspace, /commercial_tenant_my_companies/);
+assert.match(restaurantWorkspace, /commercial_tenant_update_branding/);
+assert.match(restaurantWorkspace, /commercial_tenant_set_publication/);
+assert.match(restaurantWorkspace, /commercial_tenant_branch_dashboard/);
+assert.match(restaurantWorkspace, /commercial_tenant_create_branch/);
+assert.match(restaurantWorkspace, /QRCode\.toCanvas/);
+assert.match(restaurantWorkspace, /downloadTenantQr/);
+assert.match(restaurantWorkspace, /printTenantQr/);
+assert.match(restaurantWorkspace, /إتمام الطلب الإلكتروني سيظهر بعد تفعيل تجربة الطلبات/);
+
 
 assert.match(ownerJs, /commercial_owner_issue_license/);
 assert.match(proposal, /private\.restaurant_tenant_checkout_is_entitled/);
