@@ -11,7 +11,10 @@ on:
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
       - ".github/workflows/deploy-supabase-functions.yml"
-      - "supabase/tests/browser-entrypoints-smoke.cjs"
+      - "supabase/tests/**/*.mjs"
+      - "supabase/tests/**/*.cjs"
+      - "supabase/tests/**/*.sql"
+      - "supabase/proposals/**/*.sql"
   pull_request:
     branches: [main, reconcile/main-dev-safety-2026-12-24]
 
