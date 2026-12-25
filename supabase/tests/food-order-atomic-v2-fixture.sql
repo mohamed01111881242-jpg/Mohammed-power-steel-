@@ -91,6 +91,20 @@ create table public.delivery_handoff_details(
  updated_at timestamptz not null default now(),
  dropoff_city text
 );
+
+-- Failure injection proves that a late handoff-write error rolls back all parent/child rows.
+create or replace function private.fixture_fail_handoff_insert() returns trigger
+language plpgsql set search_path='' as $fixture$
+begin
+ if coalesce(current_setting('maaref.fail_handoff_insert',true),'false')='true' then
+  raise exception 'fixture injected handoff failure' using errcode='55000';
+ end if;
+ return new;
+end
+$fixture$;
+create trigger fixture_fail_handoff_insert
+before insert on public.delivery_handoff_details
+for each row execute function private.fixture_fail_handoff_insert();
 grant usage on schema public,private,auth,extensions to anon,authenticated;
 grant execute on function auth.uid() to anon,authenticated;
 grant execute on function private.is_org_member(uuid) to anon,authenticated;
