@@ -118,6 +118,11 @@ assert.match(sportsBookingProposal, /hold_expires_at<=now\(\)/i, 'Expired pendin
 assert.match(sportsBookingProposal, /private\.has_org_role\(v_org_id,array\['owner','admin','manager','staff'\]\)/i, 'Booking decisions must be scoped to venue staff membership');
 assert.match(sportsBookingProposal, /revoke all on function public\.booking_create_reservation[\s\S]*?from public,anon/i, 'Anonymous callers must not create reservations');
 assert.match(sportsBookingProposal, /booking_customer_cancel[\s\S]*?customer_id=v_uid/i, 'Customer cancellation must be limited to the reservation owner');
+assert.match(sportsBookingProposal, /booking_providers_cancellation_policy_valid check[\s\S]*?between 0 and 10080/i, 'Provider cancellation cutoff must be a bounded integer in the persisted policy');
+assert.match(sportsBookingProposal, /policy_snapshot[\s\S]*?cancellation_cutoff_minutes/i, 'Customer cancellation must enforce the policy snapshot captured at booking time');
+assert.match(sportsBookingProposal, /starts_at-make_interval\(mins=>v_cancel_cutoff_minutes\)<=now\(\)/i, 'Cancellation must close at the configured cutoff, not merely at reservation start');
+assert.match(sportsBookingProposal, /saved cancellation policy is invalid/i, 'Malformed or legacy cancellation snapshots must fail closed');
+
 assert.match(sportsBookingProposal, /policy_snapshot/i, 'Reservation must preserve the policy shown at booking time');
 assert.match(sportsBookingProposal, /blocked_starts_at[\s\S]*?blocked_ends_at[\s\S]*?v_buffer_minutes/i, 'Resource cleanup buffers must be included in conflict detection');
 assert.match(sportsBookingProposal, /p_decision is null or p_decision not in/i, 'Booking decision RPC must reject NULL decisions');
