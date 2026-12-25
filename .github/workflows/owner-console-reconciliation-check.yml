@@ -66,3 +66,5 @@ jobs:
 # Re-run static tests after ordering booking worker assertions correctly.
 
 # Re-run after correcting the booking dispatcher static test string.
+
+# Re-run static checks after updating service-role claim assertions.
