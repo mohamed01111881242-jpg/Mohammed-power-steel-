@@ -247,3 +247,29 @@ This section supersedes the prior note that the lifecycle regression was merely 
 - ACL checks continued to pass: anonymous users cannot create reservations or administer providers or read private reservations; authenticated users cannot insert reservation rows directly.
 - These are isolated PostgreSQL 17 fixture results only. The fixture is not a full production clone, and the run does not prove real email/push/WhatsApp delivery, Edge Function deployment, UI behavior, or Android device behavior.
 - No production SQL, production data, main branch, deployment, or public pilot activation was changed by this validation.
+
+## Delivery checkpoint and remaining release gates — 25 December 2026
+
+### Verified complete in the development branch
+
+- PostgreSQL 17 disposable CI compiled the booking core, owner-management RPCs, availability/locking, owner read scope, public-column privacy, and notification outbox/lease/retry proposal layers.
+- Regression suite passed owner/provider/resource setup, 30-minute schedule and price setup, reservation create/replay, changed-payload rejection, and availability listing.
+- Two independent customer sessions racing for the same resource and interval produced exactly one success and one expected conflict.
+- Full lifecycle regression passed venue-owner confirmation, customer cancellation, six expected outbox events/recipient rows, stale lease-token rejection, and successful completion of all six current leases.
+- ACL regression passed for anonymous and authenticated roles.
+- Owner console reconciliation workflow 51783303297 passed, including owner-console HTML/JavaScript wiring checks and Deno type-checking of the booking notification Edge Function.
+
+### Not delivered / must not be represented as ready
+
+- No sports booking owner or customer UI routes have been implemented and tested end-to-end. The existing customer/provider surfaces do not yet provide a complete venue inventory/calendar/reservation journey.
+- The booking SQL files remain proposals; none has been applied to production. CI uses a disposable fixture and is not a full clone of production.
+- The booking notification Edge Function is type-checked only; it is not deployed. The booking cron proposal is not scheduled. No actual in-app, push, or WhatsApp delivery has been verified for booking events.
+- No sports venue pilot entitlement, public listing, payment, production data, or production migration has been activated.
+- No Android installation, owner/customer device journey, camera/GPS, background notification, or real-device acceptance test has been completed for this booking feature.
+- No public preview/deployment URL exists for this feature. Repository and workflow links are engineering references, not an app users can operate.
+
+### Release decision
+
+Status: ENGINEERING VALIDATION PASSED; PRODUCT DELIVERY NOT COMPLETE; NOT READY FOR CUSTOMER LAUNCH.
+
+The next implementation work is the venue owner workspace and customer booking journey, but these must be built against the reviewed RPC contract and then tested against an isolated database with real owner/customer accounts. Only after that may the migration and worker deployment be proposed for explicit approval. Production writes, main merge, Pages deployment, domain activation, and commercial pilot activation remain outside this checkpoint.
