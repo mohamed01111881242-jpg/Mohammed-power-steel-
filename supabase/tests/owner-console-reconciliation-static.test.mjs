@@ -175,6 +175,11 @@ assert.match(bookingOutboxProposal, /unique\(event_id,recipient_scope\)/i, 'Book
 assert.match(bookingOutboxProposal, /after insert on public\.booking_reservation_events/i, 'Booking event insertion must enqueue notification intents transactionally');
 assert.match(bookingOutboxProposal, /recipient_user_id uuid references auth\.users/i, 'Customer notifications must be scoped to a user identity');
 assert.match(bookingOutboxProposal, /revoke all on public\.booking_notification_outbox from public,anon,authenticated/i, 'Clients must not access the notification outbox');
+assert.doesNotMatch(bookingOutboxProposal, /grant (select|insert|update|delete)[^;]*booking_notification_outbox to service_role/i, 'Service workers must use lease-checked RPCs instead of direct outbox table writes');
+assert.match(bookingOutboxProposal, /add column if not exists lease_token uuid/i, 'Outbox proposal must upgrade earlier test drafts with lease tokens');
+assert.match(bookingOutboxProposal, /check \(status in \('pending','processing','delivered','dead'\)\)/i, 'Outbox status must include a terminal dead-letter state only');
+assert.match(bookingOutboxProposal, /check \(attempt_count between 0 and 8\)/i, 'Outbox attempts must be bounded');
+
 assert.ok(bookingOutboxProposal.includes("if coalesce(auth.role(),'') <> 'service_role'"), 'Outbox claim must require service role');
 assert.match(bookingOutboxProposal, /for update skip locked/i, 'Outbox worker must claim rows without duplicate concurrent processing');
 assert.match(bookingOutboxProposal, /locked_until=now\(\)\+interval '2 minutes'/i, 'Outbox worker must use expiring processing leases');
