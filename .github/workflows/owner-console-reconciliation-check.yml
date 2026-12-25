@@ -41,3 +41,5 @@ jobs:
         run: node supabase/tests/owner-console-reconciliation-static.test.mjs
 
 # Re-run after tenant-scoped zero-cost digital menu pilot hardening.
+
+# Validate tenant-specific pilot permission and fixed zero-cost license safeguards.
