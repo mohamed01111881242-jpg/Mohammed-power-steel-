@@ -251,7 +251,7 @@ for (const rpc of ['booking_owner_register_provider','booking_owner_save_resourc
 assert.match(providerHtml, /booking_providers[\s\S]*?booking_resources/, 'Sports owner workspace must read provider and resource configuration');
 assert.match(providerHtml, /p_is_active:false/, 'New resources must remain inactive until schedules and prices are configured');
 assert.match(providerHtml, /Provider activation requires/i, 'Provider activation remains guarded by server-side completeness checks');
-const inlineScripts = [...providerHtml.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const inlineScripts = [...providerHtml.matchAll(/<script(?![^>]*\\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
 for (let i = 0; i < inlineScripts.length; i++) {
   const source = inlineScripts[i][1].trim();
   if (source) new Script(source, { filename: 'provider-inline-' + i + '.js' });
