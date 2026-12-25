@@ -191,6 +191,9 @@ assert.match(bookingCronProposal, /timeout_milliseconds := 15000/i, 'Scheduler H
 assert.doesNotMatch(bookingCronProposal, /eyJ[a-zA-Z0-9_-]{20,}\./, 'Scheduler proposal must not embed a JWT or service-role secret');
 const bookingDispatcher = readFileSync('supabase/functions/booking-notification-dispatcher/index.ts', 'utf8');
 assert.match(bookingDispatcher, /booking_claim_notification_outbox/i, 'Booking notification worker must claim rows through the lease RPC');
+assert.match(bookingDispatcher, /action === "auth-check"[\s\S]*?booking_notification_outbox[\s\S]*?database_ready: true/i, 'Worker auth-check must verify the booking outbox schema before reporting ready');
+assert.match(bookingDispatcher, /retryError \? "lease_or_retry_update_failed" : "retry_or_dead"/i, 'Worker must surface failures to record a retry instead of silently swallowing them');
+
 assert.match(bookingDispatcher, /booking_finish_notification_outbox/i, 'Booking notification worker must finish rows through the lease-checked RPC');
 assert.match(bookingDispatcher, /claims\.role === "service_role"[\s\S]*?claims\.ref === projectRef/i, "Booking notification worker must require this project service-role JWT");
 assert.match(bookingDispatcher, /member_role", \["owner", "admin", "manager", "staff"\]/i, 'Organization booking notices must be limited to organization members');
