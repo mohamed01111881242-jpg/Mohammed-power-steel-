@@ -8,6 +8,7 @@ const js = readFileSync('commercial-owner.js', 'utf8');
 const deploy = readFileSync('.github/workflows/deploy-pages.yml', 'utf8');
 const checkout = readFileSync('restaurant-checkout.html', 'utf8');
 const remittanceProposal = readFileSync('supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql', 'utf8');
+const notificationAclProposal = readFileSync('supabase/proposals/admin-notification-anon-execution-guard-2026-12-25.sql', 'utf8');
 const financeDesign = readFileSync('docs/financial-idempotency-and-void-invoice-design-2026-12-25.md', 'utf8');
 const pilotHandler = js.slice(js.indexOf("$('pilotLicenseForm').addEventListener"), js.indexOf("$('planForm').addEventListener"));
 
@@ -46,6 +47,12 @@ assert.match(remittanceProposal, /p_decision = 'confirm' and v_invoice\.status =
 assert.match(remittanceProposal, /SET search_path TO ''/,'Remittance proposal must preserve empty search_path');
 assert.match(remittanceProposal, /commercial_owner_review_collection_report/,'Collection report review proposal must be included');
 assert.match(remittanceProposal, /p_decision = 'verify' and v_invoice\.status = 'void'/,'Collection report verification must reject void invoices');
+assert.match(notificationAclProposal, /revoke execute on function public\\.admin_list_notification_batches\\(\\) from anon/i, 'Notification ACL proposal must revoke anonymous batch-list execution');
+assert.match(notificationAclProposal, /revoke execute on function public\\.admin_search_notification_recipients\\(text\\) from anon/i, 'Notification ACL proposal must revoke anonymous recipient-search execution');
+assert.match(notificationAclProposal, /revoke execute on function public\\.admin_send_platform_notification\\(text, uuid, text, text, text, text, text\\[\\]\\) from anon/i, 'Notification ACL proposal must revoke anonymous send execution');
+assert.match(notificationAclProposal, /grant execute on function public\\.admin_send_platform_notification[\\s\\S]*?to authenticated, service_role/i, 'Notification ACL proposal must preserve authenticated and service-role access');
+assert.doesNotMatch(notificationAclProposal, /commercial_public_tenant_storefront/i, 'Public storefront must not be included in admin ACL revocations');
+
 assert.match(financeDesign, /unique constraint on `\(actor_user_id, operation_key, idempotency_key\)`/,'Idempotency design must scope a unique request key by actor and operation');
 assert.match(financeDesign, /Same actor\/key\/same payload repeated concurrently/,'Regression matrix must include concurrent retry tests');
 assert.match(financeDesign, /key reuse with different payload/,'Idempotency design must reject payload mismatch');
