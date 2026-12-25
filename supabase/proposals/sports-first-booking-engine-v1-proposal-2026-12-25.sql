@@ -364,10 +364,15 @@ begin
     raise exception 'No active price rule covers the selected time and duration';
   end if;
 
-  update public.booking_reservations
-  set status='expired',updated_at=now()
-  where resource_id=p_resource_id and status='pending'
-    and hold_expires_at<=now();
+  with expired as (
+    update public.booking_reservations
+    set status='expired',hold_expires_at=null,updated_at=now()
+    where resource_id=p_resource_id and status='pending'
+      and hold_expires_at<=now()
+    returning id
+  )
+  insert into public.booking_reservation_events(reservation_id,actor_user_id,event_type,reason)
+  select id,null,'expired','pending_hold_timeout' from expired;
 
   v_amount := round(v_rate*(v_minutes::numeric/60),2);
 
