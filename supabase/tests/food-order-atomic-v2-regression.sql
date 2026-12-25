@@ -485,4 +485,45 @@ end
 $public_menu_storefront$;
 reset role;
 
+-- Publishing requires profile and digital-menu capabilities; unpublishing remains available to the owner.
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+do $tenant_publication$
+declare v_result jsonb; v_denied boolean:=false;
+begin
+  v_result:=public.commercial_tenant_set_publication(
+    'a1000000-0000-4000-8000-000000000001',true
+  );
+  if (v_result->>'public_enabled')::boolean is distinct from true then
+    raise exception 'authorized digital-menu tenant could not publish storefront';
+  end if;
+
+  begin
+    perform public.commercial_tenant_set_publication(
+      'a1000000-0000-4000-8000-000000000007',true
+    );
+  exception when sqlstate '42501' then
+    v_denied:=true;
+  end;
+  if not v_denied then
+    raise exception 'tenant without digital-menu capability unexpectedly published storefront';
+  end if;
+
+  v_result:=public.commercial_tenant_set_publication(
+    'a1000000-0000-4000-8000-000000000007',false
+  );
+  if (v_result->>'public_enabled')::boolean is distinct from false then
+    raise exception 'owner could not unpublish storefront after capability was revoked';
+  end if;
+
+  if not has_function_privilege('authenticated','public.commercial_tenant_set_publication(uuid,boolean)','EXECUTE') then
+    raise exception 'authenticated owner missing publication RPC execute';
+  end if;
+  if has_function_privilege('anon','public.commercial_tenant_set_publication(uuid,boolean)','EXECUTE') then
+    raise exception 'anon unexpectedly has tenant publication RPC execute';
+  end if;
+end
+$tenant_publication$;
+reset role;
+
 -- All digital menu RLS assertions above must complete without exception.
