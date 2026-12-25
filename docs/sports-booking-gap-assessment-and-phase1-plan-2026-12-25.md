@@ -114,3 +114,14 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - The SQL has NOT been applied or executed. This runtime has no local PostgreSQL client/server or Docker, and the current free Supabase organization has no isolated project slot. Therefore SQL compilation, RLS behavior, concurrency races, and real notification delivery remain unverified.
 - The first isolated test must verify extension installation, SQL compilation, timezone validity, RLS behavior, two concurrent overlapping requests, adjacent intervals, resource buffers, idempotent retries, payload mismatch, hold expiry, and owner/customer isolation.
 - The draft intentionally keeps booking-provider/resource writes behind a future reviewed owner-management RPC layer; do not expose direct table writes or ship a UI that pretends those controls already work.
+
+
+## Additional implementation batch
+
+- Added a shared booking-engine SQL proposal at `supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql`. It defines provider/resource inventory, resource-specific weekly hours and date exceptions, price rules, reservations, immutable reservation events, scoped read policies, server-side price calculation, idempotent creation, customer cancellation, and venue confirmation/rejection.
+- Added a separate owner-management RPC proposal at `supabase/proposals/booking-owner-management-rpcs-v1-proposal-2026-12-25.sql` for provider registration, resource CRUD, weekly hours, date exceptions, pricing, and gated provider activation.
+- Resource conflict detection includes cleanup buffers and a database exclusion constraint. The create RPC also serializes retries by customer/idempotency key, locks the resource before checking availability, computes price on the server, and rejects changed-payload key reuse.
+- Resource activation requires at least one weekly schedule and one active price rule. Provider activation requires a listed and verified organization and complete configuration for active resources.
+- The existing live organization inventory contains no sports-venue organization. The intended first venue must be a new isolated test fixture or a venue that registers later; no production organization was created or modified.
+- CI run `51773015966` completed successfully on commit `044b5c74247eba984eb73c4c6b68fee162425fae`; the static owner-console and booking-safety assertions passed.
+- Important: CI validates repository wiring and static assertions only. It does not compile or execute the proposed SQL. The SQL proposals remain unexecuted and are not production migrations.
