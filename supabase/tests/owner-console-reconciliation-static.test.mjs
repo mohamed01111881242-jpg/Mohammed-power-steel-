@@ -186,7 +186,7 @@ assert.doesNotMatch(bookingOwnerReadProposal, /for select to anon[\s\S]*?private
 const bookingDispatcher = readFileSync('supabase/functions/booking-notification-dispatcher/index.ts', 'utf8');
 assert.match(bookingDispatcher, /booking_claim_notification_outbox/i, 'Booking notification worker must claim rows through the lease RPC');
 assert.match(bookingDispatcher, /booking_finish_notification_outbox/i, 'Booking notification worker must finish rows through the lease-checked RPC');
-assert.match(bookingDispatcher, /claims\.role === "service_role"[\s\S]*?claims\.ref === projectRef/i, 'Booking notification worker must require this project's service-role JWT');
+assert.match(bookingDispatcher, /claims\.role === "service_role"[\s\S]*?claims\.ref === projectRef/i, "Booking notification worker must require this project service-role JWT");
 assert.match(bookingDispatcher, /member_role", \["owner", "admin", "manager", "staff"\]/i, 'Organization booking notices must be limited to organization members');
 assert.match(bookingDispatcher, /maaref_notifications[\s\S]*?onConflict: "user_id,event_key"[\s\S]*?ignoreDuplicates: true/i, 'Notification fan-out must be idempotent per recipient and booking event');
 assert.match(bookingDispatcher, /in_app_enabled/i, 'Booking notification worker must respect in-app notification preferences');
