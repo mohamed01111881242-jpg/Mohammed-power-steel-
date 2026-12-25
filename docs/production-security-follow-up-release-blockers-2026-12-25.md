@@ -57,3 +57,11 @@ The live `admin_send_platform_notification(text, uuid, text, text, text, text, t
 
 ### Foreign-key lint disposition
 The 170 unindexed-FK notices remain informational, not a request to create 170 indexes. Several relate to audit/actor columns and optional history references; index choice must be based on actual filter/join workload, table size, write overhead, and lock-safe migration strategy. Do not bulk-create indexes in production. The 24 multiple-permissive-policy notices also remain individually classified; do not merge policies without proving identical access semantics.
+
+### Notification RPC ACL snapshot
+A fresh read-only privilege check confirmed that all three administrative notification RPCs currently grant EXECUTE to `anon`, `authenticated`, and `service_role`:
+- `admin_list_notification_batches()`
+- `admin_search_notification_recipients(text)`
+- `admin_send_platform_notification(text, uuid, text, text, text, text, text[])`
+
+All three are SECURITY DEFINER with an empty `search_path`. The ACL proposal's signatures match the live catalog, and it revokes only anonymous execution while explicitly preserving authenticated and service-role execution. This remains unapplied; browser/server caller compatibility still needs isolated verification.
