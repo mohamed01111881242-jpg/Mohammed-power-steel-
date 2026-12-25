@@ -48,5 +48,7 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-regression.sql
       - name: Anonymous role must be denied atomic checkout
         run: bash supabase/tests/food-order-atomic-v2-anon-deny.sh
+      - name: Direct API RLS boundary regression
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-rls-boundary.sql
       - name: Concurrent same-key checkout tests
         run: bash supabase/tests/food-order-atomic-v2-concurrency.sh
