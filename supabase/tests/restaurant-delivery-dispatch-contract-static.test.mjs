@@ -31,7 +31,7 @@ assert.match(coverageRouting, /on conflict \(delivery_request_id, delivery_organ
 
 // Dispatch is gated on the parent food order being ready, and a still-eligible
 // partner must get its response window before any free courier is offered.
-assert.match(partnerFirstDispatch, /op\.status is distinct from 'ready'/i);
+assert.match(partnerFirstDispatch, /v_parent_stage is distinct from 'ready'/i);
 assert.match(partnerFirstDispatch, /parent\.targeted_provider_organization_id=v_req\.organization_id/i);
 assert.match(partnerFirstDispatch, /return jsonb_build_object\('state','waiting_company_partner'\)/i);
 assert.match(partnerFirstDispatch, /v_trip_type<>'intercity'[\s\S]*?dest_area\.city[\s\S]*?v_dropoff_city/i);
