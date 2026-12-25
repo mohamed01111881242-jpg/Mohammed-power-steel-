@@ -92,6 +92,26 @@ create table public.delivery_handoff_details(
  dropoff_city text
 );
 
+-- Test-only SECURITY DEFINER probes preserve production-like denial of direct handoff SELECT.
+create or replace function private.fixture_handoff_count() returns integer
+language sql security definer set search_path='' as $probe$
+ select count(*)::integer from public.delivery_handoff_details;
+$probe$;
+create or replace function private.fixture_handoff_matches(
+ p_request_id uuid,p_city text,p_latitude double precision,p_longitude double precision
+) returns boolean
+language sql security definer set search_path='' as $probe$
+ select exists(
+  select 1 from public.delivery_handoff_details
+  where request_id=p_request_id and dropoff_city=p_city
+    and dropoff_latitude=p_latitude and dropoff_longitude=p_longitude
+ );
+$probe$;
+revoke all on function private.fixture_handoff_count() from public;
+revoke all on function private.fixture_handoff_matches(uuid,text,double precision,double precision) from public;
+grant execute on function private.fixture_handoff_count() to authenticated;
+grant execute on function private.fixture_handoff_matches(uuid,text,double precision,double precision) to authenticated;
+
 -- Failure injection proves that a late handoff-write error rolls back all parent/child rows.
 create or replace function private.fixture_fail_handoff_insert() returns trigger
 language plpgsql set search_path='' as $fixture$
