@@ -106,3 +106,18 @@ Live production remains unchanged. Read-only ACL inspection confirms the three a
 Live production also still has the tenant-linked restaurant menu write policy without a commercial license/capability predicate, and the public storefront/publication RPCs do not yet enforce tenant.digital_menu_pilot. The proposed replacement and regression passed in disposable PostgreSQL. The pilot tenant remains active but has no license and no menu/checkout pilot permissions; digital_menu and maaref_core remain in_development.
 
 No production migration, policy, RPC, grant, license, entitlement, cron schedule, Edge Function deployment, or data write was performed. No merge or deployment occurred. main remains at 8b4b58cf3adba5b0e2ce67cdda487b2e03dabd57.
+
+
+## Migration recovery checkpoint — 25 December 2026, 16:40 Cairo time
+
+A second read-only pass checked the current branch head and historical GitHub path records:
+
+- Current development head: `9a0d863b05561a3c82dd6237d137ba7bcb5ab040`; `main` remains `8b4b58cf3adba5b0e2ce67cdda487b2e03dabd57` (478 commits ahead, 0 behind).
+- Production migration ledger still reports 415 applied entries; the development branch has 220 files in `supabase/migrations`, with the previously recorded exact-version/name and logical-name gaps above.
+- GitHub path-history lookups returned no commits for representative missing production migrations: the commercial catalog foundation, owner-control RPCs, public tenant storefront, commercial support L2/team privacy, and admin notification center. Therefore these exact migration bodies are not recoverable from those expected repository paths/history. This does not prove that no external approved archive exists; it does prove that filename reconstruction or a mass rename would be unsafe.
+- The branch's current head has no push-triggered workflow run. The latest observed passing owner-console run `51800542284` belongs to predecessor commit `69c8d8523796b2f86f77032c6af9f1a1e3a659e9`, not the current head. Do not describe the current head as CI-verified.
+- The food-order workflow only triggers for a defined set of code/test paths or manual dispatch; this connector has no workflow-dispatch action. No synthetic dispatch or unverified test claim is made.
+
+### Safe decision
+
+Do not apply any production migration, recreate missing historical migration files from live schema guesses, toggle checkout, deploy cron/Edge Functions, or merge to `main`. Continue only with source-backed recovery from an approved archive/export or a separately reviewed schema baseline, then run the full ordered migration chain on disposable PostgreSQL 17. The five path-history checks above are evidence of a recovery gap, not permission to fabricate SQL.
