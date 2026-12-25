@@ -255,3 +255,15 @@ for (let i = 0; i < inlineScripts.length; i++) {
   const source = inlineScripts[i][1].trim();
   if (source) new Script(source, { filename: 'provider-inline-' + i + '.js' });
 }
+
+
+// Customer sports booking surface: validate RPC contracts and script syntax.
+const customerHtml = readFileSync('customer.html', 'utf8');
+assert.match(customerHtml, /id="sportsBookingCustomer"/, 'Customer marketplace must expose the sports booking section');
+for (const rpc of ['booking_list_available_slots','booking_create_reservation','booking_customer_cancel']) {
+  assert.ok(customerHtml.includes(rpc), 'Customer sports booking flow must call ' + rpc);
+}
+assert.match(customerHtml, /timeZone:'Africa\\/Cairo'/, 'Customer date selection must use the venue timezone');
+const customerBookingScript = customerHtml.match(/<script id="maaref-sports-customer-booking-v1">([\\s\\S]*?)<\\/script>/);
+assert.ok(customerBookingScript, 'Customer sports booking controller must be present');
+new Script(customerBookingScript[1], { filename: 'customer-sports-booking.js' });
