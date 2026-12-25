@@ -27,10 +27,11 @@ async function refreshPilotReadiness(){
   const tenant=(accessTargets?.tenants||[]).find(t=>t.id===tenantId);
   const product=(data.products||[]).find(p=>p.id===selectedProductId&&p.code==='digital_menu');
   const plan=(product?.plans||[]).find(p=>p.id===selectedPlanId&&p.is_active&&p.code==='pilot_30d'&&Number(p.price)===0&&p.currency==='EGP');
-  const policy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.restaurant_checkout_pilot');
-  const checks=[['الشركة نشطة',!!tenant&&tenant.status==='active'],['المنتج في حالة تجريبية',!!product&&product.lifecycle_status==='pilot'],['باقة مجانية فعالة لمدة التجربة',!!plan],['صلاحية التجربة مفعلة للشركة المستهدفة',policy?.is_allowed===true]];
+  const checkoutPolicy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.restaurant_checkout_pilot');
+  const menuPolicy=(accessTargets?.policies||[]).find(p=>p.scope_type==='tenant'&&p.scope_id===tenantId&&p.capability_key==='tenant.digital_menu_pilot');
+  const checks=[['الشركة نشطة',!!tenant&&tenant.status==='active'],['المنتج في حالة تجريبية',!!product&&product.lifecycle_status==='pilot'],['باقة مجانية فعالة لمدة التجربة',!!plan],['صلاحية تعديل المنيو مفعلة للشركة المستهدفة',menuPolicy?.is_allowed===true],['صلاحية إتمام الطلبات مفعلة للشركة المستهدفة',checkoutPolicy?.is_allowed===true]];
   const show=(message,ready=false)=>{if(sequence!==pilotReadinessSequence)return false;status.classList.toggle('error',!ready);status.textContent=message;button.disabled=!ready||pilotLicenseSubmitting;return ready;};
-  if(!tenant||!product||!plan||policy?.is_allowed!==true)return show('فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · '));
+  if(!tenant||!product||!plan||menuPolicy?.is_allowed!==true||checkoutPolicy?.is_allowed!==true)return show('فحص الجاهزية: '+checks.map(([label,ok])=>(ok?'✓ ':'✗ ')+label).join(' · '));
   try{
     const {data:rows,error}=await db.rpc('commercial_owner_plan_entitlements',{p_plan_id:plan.id});if(error)throw error;
     if(sequence!==pilotReadinessSequence||selectedProductId!==$('pilotLicenseProduct').value||selectedPlanId!==$('pilotLicensePlan').value)return false;
@@ -70,7 +71,8 @@ const accessCatalog={
   ['tenant.view_reports','عرض التقارير',false],
   ['tenant.manage_integrations','إدارة التكاملات',false],
   ['tenant.manage_restaurants','إنشاء وإدارة وحدات المطاعم والفروع',false],
-  ['tenant.restaurant_checkout_pilot','استخدام تجربة المنيو والطلبات المحدودة',true],
+  ['tenant.digital_menu_pilot','تعديل كتالوج المنيو التجريبي',true],
+  ['tenant.restaurant_checkout_pilot','إتمام طلبات تجربة المنيو المحدودة',true],
   ['tenant.manage_delivery','إنشاء وإدارة وحدات شركات التوصيل',false]
  ]
 };
@@ -82,7 +84,7 @@ function renderAccessControls(){
  const id=$('accessScopeId').value,policies=accessTargets?.policies||[];
  $('accessPermissionList').innerHTML=(accessCatalog[type]||[]).map(([key,label,implemented])=>{
   const row=policies.find(p=>p.scope_type===type&&p.scope_id===id&&p.capability_key===key);
-  return '<label class="field sub"><span><input type="checkbox" data-access-key="'+key+'" '+(row?.is_allowed?'checked':'')+' '+(!id||!implemented||(key==='tenant.restaurant_checkout_pilot'&&id!=='37750f99-02d4-436e-bb12-c26956b6601b')?'disabled':'')+'> '+label+'</span><small class="muted">'+(implemented?'مربوطة بالتحقق من قاعدة البيانات':'قيد الربط — لن يتم تفعيلها قبل اكتمال حماية وظائفها')+'</small><small class="muted">'+key+'</small></label>';
+  return '<label class="field sub"><span><input type="checkbox" data-access-key="'+key+'" '+(row?.is_allowed?'checked':'')+' '+(!id||!implemented||(['tenant.restaurant_checkout_pilot','tenant.digital_menu_pilot'].includes(key)&&id!=='37750f99-02d4-436e-bb12-c26956b6601b')?'disabled':'')+'> '+label+'</span><small class="muted">'+(implemented?'مربوطة بالتحقق من قاعدة البيانات':'قيد الربط — لن يتم تفعيلها قبل اكتمال حماية وظائفها')+'</small><small class="muted">'+key+'</small></label>';
  }).join('');
 }
 async function refreshAccessTargets(){
