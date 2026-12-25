@@ -236,7 +236,7 @@ BEGIN
   INSERT INTO commercial.collection_reports(
     id,invoice_id,reseller_id,reported_amount,currency,status,reported_by
   ) VALUES (
-    v_report_id,'30000000-0000-4000-8000-000000000004',
+    v_report_id,'30000000-0000-4000-8000-000000000002',
     '20000000-0000-4000-8000-000000000001',100,'EGP','reported',
     '10000000-0000-4000-8000-000000000002'
   );
