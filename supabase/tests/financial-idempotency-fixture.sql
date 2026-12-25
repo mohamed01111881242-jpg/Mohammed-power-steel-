@@ -103,6 +103,20 @@ CREATE TABLE commercial.collection_reports(
  review_note text
 );
 
+CREATE OR REPLACE FUNCTION private.fixture_reject_financial_ledger_insert()
+RETURNS trigger LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF coalesce(current_setting('test.fail_financial_ledger',true),'false')='true' THEN
+    RAISE EXCEPTION 'injected financial ledger insert failure';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+CREATE TRIGGER fixture_reject_financial_ledger_insert
+BEFORE INSERT ON commercial.financial_ledger
+FOR EACH ROW EXECUTE FUNCTION private.fixture_reject_financial_ledger_insert();
+
 INSERT INTO commercial.resellers(id,owner_user_id,legal_name,status,collection_mode) VALUES
 ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','Fixture Reseller','active','reseller');
 INSERT INTO commercial.invoices(
