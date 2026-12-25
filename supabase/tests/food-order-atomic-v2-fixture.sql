@@ -50,6 +50,14 @@ create table commercial.tenant_branding(
  public_enabled boolean not null default false,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
+create table commercial.tenant_memberships(
+ tenant_id uuid not null, user_id uuid not null,
+ member_role text not null, membership_status text not null
+);
+create table commercial.audit_log(
+ actor_user_id uuid, action text not null, entity_table text not null,
+ entity_id uuid not null, metadata jsonb not null default '{}'::jsonb
+);
 create or replace function private.commercial_scope_access_allowed(
  p_scope_type text,p_scope_id uuid,p_capability_key text
 ) returns boolean language sql stable security definer set search_path='' as $scope$
@@ -261,6 +269,12 @@ insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,
 ('tenant','a1000000-0000-4000-8000-000000000004','tenant.digital_menu_pilot',true),
 ('tenant','a1000000-0000-4000-8000-000000000005','tenant.digital_menu_pilot',true),
 ('tenant','a1000000-0000-4000-8000-000000000006','tenant.digital_menu_pilot',true);
+insert into commercial.owner_access_policies(scope_type,scope_id,capability_key,is_allowed) values
+('tenant','a1000000-0000-4000-8000-000000000001','tenant.manage_profile',true),
+('tenant','a1000000-0000-4000-8000-000000000007','tenant.manage_profile',true);
+insert into commercial.tenant_memberships(tenant_id,user_id,member_role,membership_status) values
+('a1000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000002','owner','active'),
+('a1000000-0000-4000-8000-000000000007','90000000-0000-4000-8000-000000000002','owner','active');
 
 insert into commercial.tenant_branding(tenant_id,brand_name,public_slug,custom_domain,custom_domain_status,public_enabled) values
 ('a1000000-0000-4000-8000-000000000001','Fixture Digital Menu','fixture-menu','pending.fixture.test','pending',true),
