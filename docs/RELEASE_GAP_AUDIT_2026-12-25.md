@@ -284,3 +284,15 @@ A development-only migration `20261225210000_restore_restaurant_delivery_partner
 - Production currently has 416 recorded migrations through 20261225181048; the development branch contains later canonical migrations. No production migration was applied.
 - Deployment review: root CNAME is absent on the development branch and the Pages workflow removes CNAME from its artifact. The Pages workflow publishes from main; the Edge Function workflow requires explicit deployment confirmation or its guarded trigger. No DNS, SSL, Pages, or Edge Function changes were made. Domain ownership, DNS target, certificate state, and secret presence remain unverified.
 - The newly added support regression and workflow edits are committed only on reconcile/main-dev-safety-2026-12-24. Their CI result is pending. No production database write, migration, main merge, Pages deployment, Edge Function deployment, or Android release occurred.
+
+
+## Production read-only verification update — 2026-12-26
+
+A fresh read-only catalog query against project `llkxjglbxxsrhagjfhqx` confirmed:
+- Project is `ACTIVE_HEALTHY` on PostgreSQL 17.12.
+- The atomic proposal RPC `public.create_food_order_atomic_v2(...)` is absent from production. The successful atomic-v2 CI tests therefore do not establish production checkout availability; keep the new atomic checkout path disabled until the proposal is reviewed, deployed under approval, and tested with real tenant identities.
+- The sports booking table `public.booking_reservations` and RPC `public.booking_create_reservation(...)` are absent from production. Booking is not a live production capability despite isolated proposal test success.
+- Restaurant delivery request creation, partner response, route details, and partner dispatch tables/functions are present. The catalog also contains the legacy trigger function `private.create_delivery_request_for_food_order()`, which currently returns NEW without side effects; it is not the atomic order creator.
+- The public catalog shows the delivery creation RPC authenticated-only and the partner response RPC security-definer. The private dispatch helper is not directly executable by anon/authenticated. A complete live dispatch journey still has not been proven.
+
+No production data or schema was changed. These findings are release blockers, not instructions to apply migrations automatically.
