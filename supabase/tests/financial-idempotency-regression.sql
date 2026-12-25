@@ -38,9 +38,13 @@ BEGIN
   v_uuid_a := public.commercial_reseller_report_remittance_v2(
     '30000000-0000-4000-8000-000000000002',100,
     '50000000-0000-4000-8000-000000000002', 'WIRE-REF-1');
+  UPDATE commercial.resellers SET status='suspended'
+   WHERE id='20000000-0000-4000-8000-000000000001';
   v_uuid_b := public.commercial_reseller_report_remittance_v2(
     '30000000-0000-4000-8000-000000000002',100,
     '50000000-0000-4000-8000-000000000002', 'WIRE-REF-1');
+  UPDATE commercial.resellers SET status='active'
+   WHERE id='20000000-0000-4000-8000-000000000001';
   IF v_uuid_a<>v_uuid_b THEN RAISE EXCEPTION 'remittance sequential retry returned different IDs'; END IF;
   SELECT count(*) INTO v_count FROM commercial.settlement_records
    WHERE invoice_id='30000000-0000-4000-8000-000000000002';
