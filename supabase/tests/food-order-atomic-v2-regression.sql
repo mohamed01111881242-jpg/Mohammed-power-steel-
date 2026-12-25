@@ -482,6 +482,9 @@ begin
   where id='40000000-0000-4000-8000-000000000001';
   get diagnostics v_rows=row_count;
   if v_rows<>0 then raise exception 'non-member unexpectedly received catalog editing rights'; end if;
+  if private.restaurant_tenant_menu_is_entitled('20000000-0000-4000-8000-000000000001') then
+    raise exception 'non-member entitlement helper exposed another restaurant license';
+  end if;
   begin
     perform public.restaurant_menu_management_status('20000000-0000-4000-8000-000000000001');
     raise exception 'non-member unexpectedly passed menu management preflight';
@@ -506,6 +509,11 @@ begin
   v_storefront:=public.commercial_public_tenant_storefront('reseller-menu',null);
   if v_storefront is null then
     raise exception 'valid reseller grace tenant storefront was not available';
+  end if;
+
+  v_storefront:=public.commercial_public_tenant_storefront(null,'verified.fixture.test');
+  if v_storefront is null then
+    raise exception 'verified custom domain did not resolve its licensed digital-menu storefront';
   end if;
 
   v_storefront:=public.commercial_public_tenant_storefront('menu-only',null);
