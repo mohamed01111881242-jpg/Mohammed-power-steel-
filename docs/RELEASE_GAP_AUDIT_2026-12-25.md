@@ -161,3 +161,21 @@ The updated full migration-chain workflow run **`51838197706` (run number 41)** 
 - All workflow steps, including cleanup, completed with success.
 
 This confirms migration replay and the two focused authorization regression tests in CI. It does not authorize or imply applying migrations to production, merging to `main`, deploying Edge Functions/Pages, or opening commercial registration. Production remains unchanged.
+
+
+### 12. Commercial tenant/team isolation and full-chain confirmation (2026-12-25)
+
+The corrected full migration-chain workflow run **`51840442998` (run number 48)** completed successfully on `reconcile/main-dev-safety-2026-12-24` at `20:03:40Z`:
+
+- Started and stopped only the disposable local Supabase/PostgreSQL stack.
+- Replayed all **420 canonical production migrations** successfully.
+- Verified **420 canonical migrations + 14 test-only bootstraps**.
+- Passed delegated notification-management permission boundary tests.
+- Passed temporary-courier admin owner-guard tests.
+- Passed RLS no-policy table-grant checks.
+- Passed the commercial tenant/team isolation test, including cross-tenant dashboard/team denial, active-membership scoping, invitation acceptance by the intended invitee, and prevention of admin privilege escalation.
+- Disposable stack cleanup completed successfully.
+
+The previous tenant isolation test failure in run 47 was a test-role boundary issue: the postcondition inspection attempted to read the protected `commercial` schema while still using the `authenticated` role. The test now resets to the privileged test runner only for postcondition inspection and explicitly switches back to `authenticated` for the admin-escalation negative test. No schema grants were widened to make the test pass.
+
+This is isolated CI evidence only. It does not establish production deployment, live tenant acceptance, Android/device behavior, backup restore readiness, or full commercial launch approval. Production remains unchanged; no merge to `main`, Pages deployment, Edge Function deployment, or production migration was performed.
