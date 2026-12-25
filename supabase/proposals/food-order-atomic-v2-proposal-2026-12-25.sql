@@ -55,6 +55,8 @@ declare
   v_total numeric(12,2) := 0;
   v_item_count integer := 0;
   v_bad_count integer;
+  v_order_lines jsonb := '[]'::jsonb;
+  v_line jsonb;
 begin
   if v_actor is null then
     raise exception 'Sign in is required' using errcode='42501';
@@ -223,13 +225,11 @@ begin
       v_item_count,v_menu.name,v_variant_name,v_quantity,
       case when jsonb_array_length(v_addon_snapshot)=0 then 'بدون' else v_addon_snapshot::text end,
       v_line_total);
-    insert into public.restaurant_order_items(
-      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
-      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
-    ) values(
-      v_request_id,p_restaurant_organization_id,v_menu.id,v_menu.name,v_variant_name,
-      v_quantity,v_unit_price,v_addon_snapshot,v_extras,v_line_total
-    );
+    v_order_lines := v_order_lines||jsonb_build_array(jsonb_build_object(
+      'menu_item_id',v_menu.id,'item_name',v_menu.name,'variant_name',v_variant_name,
+      'quantity',v_quantity,'unit_price_egp',v_unit_price,'addons',v_addon_snapshot,
+      'extras_total_egp',v_extras,'line_total_egp',v_line_total
+    ));
   end loop;
 
   if v_total<=0 or v_total>1000000 then
@@ -246,6 +246,20 @@ begin
       ||case when nullif(btrim(coalesce(p_order_note,'')),'') is null then '' else E'\nملاحظات العميل: '||left(btrim(p_order_note),1000) end,
     btrim(p_dropoff_city),v_total,'open',true
   );
+
+  -- Parent row must exist before child item rows because of the live FK.
+  for v_line in select value from jsonb_array_elements(v_order_lines)
+  loop
+    insert into public.restaurant_order_items(
+      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
+      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
+    ) values(
+      v_request_id,p_restaurant_organization_id,(v_line->>'menu_item_id')::uuid,
+      v_line->>'item_name',v_line->>'variant_name',(v_line->>'quantity')::integer,
+      (v_line->>'unit_price_egp')::numeric,v_line->'addons',
+      (v_line->>'extras_total_egp')::numeric,(v_line->>'line_total_egp')::numeric
+    );
+  end loop;
 
   insert into public.delivery_handoff_details(
     request_id,contact_name,contact_phone,dropoff_address,
