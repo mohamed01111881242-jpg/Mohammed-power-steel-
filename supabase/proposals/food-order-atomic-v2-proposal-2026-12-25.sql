@@ -55,6 +55,7 @@ declare
   v_total numeric(12,2) := 0;
   v_item_count integer := 0;
   v_bad_count integer;
+  v_match_count integer;
   v_order_lines jsonb := '[]'::jsonb;
   v_line jsonb;
 begin
@@ -173,14 +174,281 @@ begin
       if v_variant_name is null then
         raise exception 'Choose a size or price option for %',v_menu.name using errcode='22023';
       end if;
-      select (opt->>'price')::numeric(12,2)
-        into v_unit_price
+      select count(*),min((opt->>'price')::numeric(12,2))
+        into v_match_count,v_unit_price
       from jsonb_array_elements(v_menu.price_options) opt
       where opt->>'name'=v_variant_name
         and coalesce(opt->>'name','')<>''
-        and coalesce(opt->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$'
+        and coalesce(opt->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?
+        raise exception 'Selected price option is invalid for %',v_menu.name using errcode='22023';
+      end if;
+    else
+      v_variant_name := coalesce(nullif(btrim(v_item->>'variant_name'),''),'السعر الأساسي');
+      if v_variant_name<>'السعر الأساسي' then
+        raise exception 'This item has no selectable price options' using errcode='22023';
+      end if;
+      v_unit_price := v_menu.price_egp;
+    end if;
+
+    v_selected_addons := coalesce(v_item->'addons','[]'::jsonb);
+    if jsonb_typeof(v_selected_addons)<>'array' or jsonb_array_length(v_selected_addons)>20 then
+      raise exception 'Selected add-ons must be an array of at most 20 entries' using errcode='22023';
+    end if;
+    select count(*)-count(distinct value) into v_bad_count
+    from jsonb_array_elements_text(v_selected_addons) as a(value);
+    if coalesce(v_bad_count,0)>0 then
+      raise exception 'Duplicate add-ons are not allowed' using errcode='22023';
+    end if;
+
+    v_extras := 0;
+    v_addon_snapshot := '[]'::jsonb;
+    for v_addon_name in select value from jsonb_array_elements_text(v_selected_addons)
+    loop
+      select count(*),min((a->>'price')::numeric(12,2))
+        into v_match_count,v_addon_price
+      from jsonb_array_elements(v_menu.addons) a
+      where a->>'name'=v_addon_name
+        and coalesce(a->>'name','')<>''
+        and coalesce(a->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?
+        raise exception 'An add-on is invalid for %',v_menu.name using errcode='22023';
+      end if;
+      v_extras := v_extras+v_addon_price;
+      v_addon_snapshot := v_addon_snapshot||jsonb_build_array(jsonb_build_object('name',v_addon_name,'price',v_addon_price));
+    end loop;
+
+    v_line_total := round((v_unit_price+v_extras)*v_quantity,2);
+    v_total := v_total+v_line_total;
+    v_details := v_details||format(E'\n%s) %s — %s × %s — إضافات: %s — الإجمالي: %s جنيه',
+      v_item_count,v_menu.name,v_variant_name,v_quantity,
+      case when jsonb_array_length(v_addon_snapshot)=0 then 'بدون' else v_addon_snapshot::text end,
+      v_line_total);
+    v_order_lines := v_order_lines||jsonb_build_array(jsonb_build_object(
+      'menu_item_id',v_menu.id,'item_name',v_menu.name,'variant_name',v_variant_name,
+      'quantity',v_quantity,'unit_price_egp',v_unit_price,'addons',v_addon_snapshot,
+      'extras_total_egp',v_extras,'line_total_egp',v_line_total
+    ));
+  end loop;
+
+  if v_total<=0 or v_total>1000000 then
+    raise exception 'Order total is outside the allowed range' using errcode='22023';
+  end if;
+
+  insert into public.service_requests(
+    id,organization_id,created_by,request_type,targeted_provider_organization_id,
+    title,details,city,budget_max,status,is_public
+  ) values(
+    v_request_id,p_customer_organization_id,v_actor,'food_order',p_restaurant_organization_id,
+    'طلب وجبة من '||v_restaurant.name,
+    'أصناف الطلب:'||v_details||E'\nإجمالي الطعام والإضافات: '||v_total||' جنيه'
+      ||case when nullif(btrim(coalesce(p_order_note,'')),'') is null then '' else E'\nملاحظات العميل: '||left(btrim(p_order_note),1000) end,
+    btrim(p_dropoff_city),v_total,'open',true
+  );
+
+  -- Parent row must exist before child item rows because of the live FK.
+  for v_line in select value from jsonb_array_elements(v_order_lines)
+  loop
+    insert into public.restaurant_order_items(
+      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
+      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
+    ) values(
+      v_request_id,p_restaurant_organization_id,(v_line->>'menu_item_id')::uuid,
+      v_line->>'item_name',v_line->>'variant_name',(v_line->>'quantity')::integer,
+      (v_line->>'unit_price_egp')::numeric,v_line->'addons',
+      (v_line->>'extras_total_egp')::numeric,(v_line->>'line_total_egp')::numeric
+    );
+  end loop;
+
+  insert into public.delivery_handoff_details(
+    request_id,contact_name,contact_phone,dropoff_address,
+    dropoff_latitude,dropoff_longitude,dropoff_city,updated_at
+  ) values(
+    v_request_id,btrim(p_contact_name),btrim(p_contact_phone),btrim(p_dropoff_address),
+    p_dropoff_latitude,p_dropoff_longitude,btrim(p_dropoff_city),now()
+  );
+
+  update private.food_order_mutation_requests
+  set food_order_request_id=v_request_id
+  where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+
+  return v_request_id;
+end;
+$function$;
+
+revoke all on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) from public;
+revoke all on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) from anon;
+grant execute on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) to authenticated;
+;
+      if v_match_count<>1 or v_unit_price is null or v_unit_price<0 then
+        raise exception 'Selected price option is invalid for %',v_menu.name using errcode='22023';
+      end if;
+    else
+      v_variant_name := coalesce(nullif(btrim(v_item->>'variant_name'),''),'السعر الأساسي');
+      if v_variant_name<>'السعر الأساسي' then
+        raise exception 'This item has no selectable price options' using errcode='22023';
+      end if;
+      v_unit_price := v_menu.price_egp;
+    end if;
+
+    v_selected_addons := coalesce(v_item->'addons','[]'::jsonb);
+    if jsonb_typeof(v_selected_addons)<>'array' or jsonb_array_length(v_selected_addons)>20 then
+      raise exception 'Selected add-ons must be an array of at most 20 entries' using errcode='22023';
+    end if;
+    select count(*)-count(distinct value) into v_bad_count
+    from jsonb_array_elements_text(v_selected_addons) as a(value);
+    if coalesce(v_bad_count,0)>0 then
+      raise exception 'Duplicate add-ons are not allowed' using errcode='22023';
+    end if;
+
+    v_extras := 0;
+    v_addon_snapshot := '[]'::jsonb;
+    for v_addon_name in select value from jsonb_array_elements_text(v_selected_addons)
+    loop
+      select (a->>'price')::numeric(12,2)
+        into v_addon_price
+      from jsonb_array_elements(v_menu.addons) a
+      where a->>'name'=v_addon_name
+        and coalesce(a->>'name','')<>''
+        and coalesce(a->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$'
       limit 1;
-      if v_unit_price is null or v_unit_price<0 then
+      if v_addon_price is null or v_addon_price<0 then
+        raise exception 'An add-on is invalid for %',v_menu.name using errcode='22023';
+      end if;
+      v_extras := v_extras+v_addon_price;
+      v_addon_snapshot := v_addon_snapshot||jsonb_build_array(jsonb_build_object('name',v_addon_name,'price',v_addon_price));
+    end loop;
+
+    v_line_total := round((v_unit_price+v_extras)*v_quantity,2);
+    v_total := v_total+v_line_total;
+    v_details := v_details||format(E'\n%s) %s — %s × %s — إضافات: %s — الإجمالي: %s جنيه',
+      v_item_count,v_menu.name,v_variant_name,v_quantity,
+      case when jsonb_array_length(v_addon_snapshot)=0 then 'بدون' else v_addon_snapshot::text end,
+      v_line_total);
+    v_order_lines := v_order_lines||jsonb_build_array(jsonb_build_object(
+      'menu_item_id',v_menu.id,'item_name',v_menu.name,'variant_name',v_variant_name,
+      'quantity',v_quantity,'unit_price_egp',v_unit_price,'addons',v_addon_snapshot,
+      'extras_total_egp',v_extras,'line_total_egp',v_line_total
+    ));
+  end loop;
+
+  if v_total<=0 or v_total>1000000 then
+    raise exception 'Order total is outside the allowed range' using errcode='22023';
+  end if;
+
+  insert into public.service_requests(
+    id,organization_id,created_by,request_type,targeted_provider_organization_id,
+    title,details,city,budget_max,status,is_public
+  ) values(
+    v_request_id,p_customer_organization_id,v_actor,'food_order',p_restaurant_organization_id,
+    'طلب وجبة من '||v_restaurant.name,
+    'أصناف الطلب:'||v_details||E'\nإجمالي الطعام والإضافات: '||v_total||' جنيه'
+      ||case when nullif(btrim(coalesce(p_order_note,'')),'') is null then '' else E'\nملاحظات العميل: '||left(btrim(p_order_note),1000) end,
+    btrim(p_dropoff_city),v_total,'open',true
+  );
+
+  -- Parent row must exist before child item rows because of the live FK.
+  for v_line in select value from jsonb_array_elements(v_order_lines)
+  loop
+    insert into public.restaurant_order_items(
+      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
+      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
+    ) values(
+      v_request_id,p_restaurant_organization_id,(v_line->>'menu_item_id')::uuid,
+      v_line->>'item_name',v_line->>'variant_name',(v_line->>'quantity')::integer,
+      (v_line->>'unit_price_egp')::numeric,v_line->'addons',
+      (v_line->>'extras_total_egp')::numeric,(v_line->>'line_total_egp')::numeric
+    );
+  end loop;
+
+  insert into public.delivery_handoff_details(
+    request_id,contact_name,contact_phone,dropoff_address,
+    dropoff_latitude,dropoff_longitude,dropoff_city,updated_at
+  ) values(
+    v_request_id,btrim(p_contact_name),btrim(p_contact_phone),btrim(p_dropoff_address),
+    p_dropoff_latitude,p_dropoff_longitude,btrim(p_dropoff_city),now()
+  );
+
+  update private.food_order_mutation_requests
+  set food_order_request_id=v_request_id
+  where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+
+  return v_request_id;
+end;
+$function$;
+
+revoke all on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) from public;
+revoke all on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) from anon;
+grant execute on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) to authenticated;
+;
+      if v_match_count<>1 or v_addon_price is null or v_addon_price<0 then
+        raise exception 'An add-on is invalid for %',v_menu.name using errcode='22023';
+      end if;
+      v_extras := v_extras+v_addon_price;
+      v_addon_snapshot := v_addon_snapshot||jsonb_build_array(jsonb_build_object('name',v_addon_name,'price',v_addon_price));
+    end loop;
+
+    v_line_total := round((v_unit_price+v_extras)*v_quantity,2);
+    v_total := v_total+v_line_total;
+    v_details := v_details||format(E'\n%s) %s — %s × %s — إضافات: %s — الإجمالي: %s جنيه',
+      v_item_count,v_menu.name,v_variant_name,v_quantity,
+      case when jsonb_array_length(v_addon_snapshot)=0 then 'بدون' else v_addon_snapshot::text end,
+      v_line_total);
+    v_order_lines := v_order_lines||jsonb_build_array(jsonb_build_object(
+      'menu_item_id',v_menu.id,'item_name',v_menu.name,'variant_name',v_variant_name,
+      'quantity',v_quantity,'unit_price_egp',v_unit_price,'addons',v_addon_snapshot,
+      'extras_total_egp',v_extras,'line_total_egp',v_line_total
+    ));
+  end loop;
+
+  if v_total<=0 or v_total>1000000 then
+    raise exception 'Order total is outside the allowed range' using errcode='22023';
+  end if;
+
+  insert into public.service_requests(
+    id,organization_id,created_by,request_type,targeted_provider_organization_id,
+    title,details,city,budget_max,status,is_public
+  ) values(
+    v_request_id,p_customer_organization_id,v_actor,'food_order',p_restaurant_organization_id,
+    'طلب وجبة من '||v_restaurant.name,
+    'أصناف الطلب:'||v_details||E'\nإجمالي الطعام والإضافات: '||v_total||' جنيه'
+      ||case when nullif(btrim(coalesce(p_order_note,'')),'') is null then '' else E'\nملاحظات العميل: '||left(btrim(p_order_note),1000) end,
+    btrim(p_dropoff_city),v_total,'open',true
+  );
+
+  -- Parent row must exist before child item rows because of the live FK.
+  for v_line in select value from jsonb_array_elements(v_order_lines)
+  loop
+    insert into public.restaurant_order_items(
+      request_id,restaurant_organization_id,menu_item_id,item_name,variant_name,
+      quantity,unit_price_egp,addons,extras_total_egp,line_total_egp
+    ) values(
+      v_request_id,p_restaurant_organization_id,(v_line->>'menu_item_id')::uuid,
+      v_line->>'item_name',v_line->>'variant_name',(v_line->>'quantity')::integer,
+      (v_line->>'unit_price_egp')::numeric,v_line->'addons',
+      (v_line->>'extras_total_egp')::numeric,(v_line->>'line_total_egp')::numeric
+    );
+  end loop;
+
+  insert into public.delivery_handoff_details(
+    request_id,contact_name,contact_phone,dropoff_address,
+    dropoff_latitude,dropoff_longitude,dropoff_city,updated_at
+  ) values(
+    v_request_id,btrim(p_contact_name),btrim(p_contact_phone),btrim(p_dropoff_address),
+    p_dropoff_latitude,p_dropoff_longitude,btrim(p_dropoff_city),now()
+  );
+
+  update private.food_order_mutation_requests
+  set food_order_request_id=v_request_id
+  where actor_user_id=v_actor and idempotency_key=p_idempotency_key;
+
+  return v_request_id;
+end;
+$function$;
+
+revoke all on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) from public;
+revoke all on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) from anon;
+grant execute on function public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text) to authenticated;
+;
+      if v_match_count<>1 or v_unit_price is null or v_unit_price<0 then
         raise exception 'Selected price option is invalid for %',v_menu.name using errcode='22023';
       end if;
     else
