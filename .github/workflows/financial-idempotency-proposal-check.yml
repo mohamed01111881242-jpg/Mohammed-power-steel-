@@ -5,9 +5,11 @@ on:
     branches: [reconcile/main-dev-safety-2026-12-24]
     paths:
       - 'supabase/proposals/financial-idempotency-v2-proposal-2026-12-25.sql'
+      - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
       - 'supabase/tests/financial-idempotency-fixture.sql'
       - 'supabase/tests/financial-idempotency-regression.sql'
       - 'supabase/tests/financial-idempotency-concurrency.sh'
+      - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
       - '.github/workflows/financial-idempotency-proposal-check.yml'
 
 permissions:
@@ -44,6 +46,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f supabase/tests/financial-idempotency-fixture.sql
       - name: Apply proposal to disposable PostgreSQL only
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f supabase/proposals/financial-idempotency-v2-proposal-2026-12-25.sql
+      - name: Apply legacy void-invoice guards to disposable PostgreSQL only
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql
       - name: Sequential retry, payload mismatch and ACL tests
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f supabase/tests/financial-idempotency-regression.sql
       - name: Concurrent retry tests
