@@ -762,4 +762,4 @@ END
 $admin_notification_owner$;
 reset role;
 
-RAISE NOTICE 'administrative notifications: anon revoked, authenticated/service_role preserved, reports.read staff denied, owner send and consent-aware channels passed';
+DO $admin_notification_notice$ BEGIN RAISE NOTICE 'administrative notifications: anon revoked, authenticated/service_role preserved, reports.read staff denied, owner send and consent-aware channels passed'; END $admin_notification_notice$;
