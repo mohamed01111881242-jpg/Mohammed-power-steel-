@@ -111,7 +111,7 @@ console.log(JSON.stringify({
   ownerRpcNames: rpcNames.length,
   javascriptSyntax: 'passed',
   mobileOwnerNavigation: 'wired',
-  rootDeployment: 'main-only',
+  rootDeployment: 'manual-explicit-confirmation',
   commercialReleasePreview: 'preserved',
   customDomainCname: 'removed from artifact'
 }, null, 2));
