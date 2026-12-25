@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "\${DATABASE_URL:?DATABASE_URL is required}"
+: "${DATABASE_URL:?DATABASE_URL is required}"
 sql="SET ROLE anon; SELECT public.create_food_order_atomic_v2(
  NULL::uuid,NULL::uuid,NULL::uuid,NULL::text,NULL::text,NULL::text,
  NULL::double precision,NULL::double precision,NULL::text,NULL::jsonb,NULL::text
