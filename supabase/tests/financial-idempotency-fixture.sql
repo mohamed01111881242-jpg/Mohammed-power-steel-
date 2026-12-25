@@ -19,9 +19,9 @@ AS $ SELECT coalesce(current_setting('test.platform_admin',true),'false')='true'
 
 -- Baseline deployed legacy RPC ACLs: CREATE OR REPLACE must preserve these grants.
 CREATE OR REPLACE FUNCTION public.commercial_reseller_report_remittance(uuid,numeric,text)
-RETURNS uuid LANGUAGE sql AS $ SELECT NULL::uuid $;
+RETURNS uuid LANGUAGE sql AS $stub$ SELECT NULL::uuid $stub$;
 CREATE OR REPLACE FUNCTION public.commercial_owner_review_remittance(uuid,text,text)
-RETURNS void LANGUAGE sql AS $ SELECT NULL::void $;
+RETURNS void LANGUAGE plpgsql AS $stub$ BEGIN RETURN; END $stub$;
 CREATE OR REPLACE FUNCTION public.commercial_owner_review_collection_report(uuid,text,text)
 RETURNS void LANGUAGE sql AS $ SELECT NULL::void $;
 REVOKE ALL ON FUNCTION public.commercial_reseller_report_remittance(uuid,numeric,text) FROM PUBLIC,anon;
