@@ -235,3 +235,15 @@ A direct catalog query cross-checked the advisor's no-policy warnings against sc
 - `storage`: nine RLS-enabled tables without policies; six showed grants to API roles (four broad privileges on `buckets` and `buckets_analytics`, and SELECT on `buckets_vectors`, `s3_multipart_uploads`, `s3_multipart_uploads_parts`, and `vector_indexes`). These are Storage subsystem tables and need a targeted platform-schema/API exposure review; do not revoke or change them based on this catalog result alone.
 
 This narrows the no-policy advisor concern for application schemas, but does not prove every view, RPC, Storage API path, or exposed-schema setting is safe. Production was read only; no grants, policies, or schema settings were changed.
+
+### 11. Restaurant and tenant RPC targeted production review (2026-12-25, read-only)
+
+A targeted read-only catalog/source-definition review covered the RPC names currently called by `restaurant.html`:
+
+- Tenant dashboard, tenant membership listing, branch dashboard/create, branding update, and publication routines are SECURITY DEFINER with an empty search_path and explicit active-membership/role/scope checks. Branding changes are owner-only; publication additionally requires owner permission, a slug or verified domain, and an eligible license/entitlement.
+- Restaurant order listing, dashboard metrics, pickup-location read/write, order-stage transitions, and delivery-status reads are guarded by restaurant membership/role checks and organization scoping. The delivery-status read is scoped to the restaurant's own food order.
+- The public storefront is the sole anon-executable SECURITY DEFINER RPC; it requires exactly one slug or host and returns only listed restaurants with available menu items for an enabled public tenant. Custom-domain lookup requires verified-host status.
+- The UI-called routines `list_restaurant_delivery_partners`, `save_restaurant_delivery_partner`, and `remove_restaurant_delivery_partner` currently have no EXECUTE privilege for `authenticated`. This may be intentional but means those partner-management actions cannot work for normal signed-in users until the intended permission model is confirmed. Do not grant execution merely to silence the warning; confirm the owner/manager workflow and add role-bound tests first.
+- The atomic food-order create path remains fail-closed in the customer checkout; the production order-create release flag is disabled. The public wrapper for restaurant delivery-request creation delegates to a private SECURITY DEFINER implementation with restaurant role checks and ready-order scoping.
+
+This was a bounded review of the restaurant/tenant RPC set, not a complete audit of all 303 authenticated-executable SECURITY DEFINER routines. No production grants or function definitions were changed.
