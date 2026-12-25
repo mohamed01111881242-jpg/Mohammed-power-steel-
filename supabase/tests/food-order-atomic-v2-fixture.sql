@@ -145,8 +145,8 @@ insert into public.restaurant_menu_items(
 ('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Unavailable Item',25,false,'[]','[]');
 
 
--- Live-equivalent RLS boundary for direct API table access.
--- SECURITY DEFINER checkout is separately tested; these policies protect direct PostgREST writes.
+-- Focused RLS boundary fixture for direct API table access; this is not a full clone of every live policy.
+-- SECURITY DEFINER checkout is separately tested; these policies cover the direct-write and visibility boundaries asserted here.
 create or replace function private.has_org_role(p_org uuid,p_roles text[]) returns boolean
 language sql stable security definer set search_path='' as $role$
  select exists(select 1 from public.memberships m where m.organization_id=p_org
