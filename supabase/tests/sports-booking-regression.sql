@@ -1,0 +1,69 @@
+\set ON_ERROR_STOP on
+-- Compile and exercise the booking RPCs against a disposable PostgreSQL instance.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated"}',false);
+set role authenticated;
+
+select public.booking_owner_register_provider(
+ '20000000-0000-4000-8000-000000000001','sports_venue','Africa/Cairo',
+ '{"customer_cancel_cutoff_minutes":0}'::jsonb
+) as provider_id \gset
+
+select public.booking_owner_save_resource(
+ :'provider_id',null,'ملعب الاختبار','football_pitch',1,30,0,'{}'::jsonb,false
+) as resource_id \gset
+
+select public.booking_owner_save_hours(:'resource_id',0,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',1,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',2,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',3,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',4,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',5,'00:00','23:59',false);
+select public.booking_owner_save_hours(:'resource_id',6,'00:00','23:59',false);
+select public.booking_owner_save_price_rule(:'resource_id',null,null,'00:00','23:59',600,30,180,0);
+select public.booking_owner_save_resource(
+ :'provider_id',:'resource_id','ملعب الاختبار','football_pitch',1,30,0,'{}'::jsonb,true
+);
+select public.booking_owner_set_provider_status(:'provider_id','active');
+
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+
+-- A future booking on a deterministic weekday; all seven weekdays are open.
+select public.booking_create_reservation(
+ :'resource_id',
+ (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 10 hours') at time zone 'Africa/Cairo',
+ (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 11 hours') at time zone 'Africa/Cairo',
+ '30000000-0000-4000-8000-000000000001'
+) as first_booking \gset
+
+select public.booking_create_reservation(
+ :'resource_id',
+ (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 10 hours') at time zone 'Africa/Cairo',
+ (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 11 hours') at time zone 'Africa/Cairo',
+ '30000000-0000-4000-8000-000000000001'
+) as replay_booking \gset
+
+select case when (:'replay_booking'::jsonb->>'replayed')::boolean then 1 else 1/0 end;
+select case when (:'first_booking'::jsonb->>'reservation_id')=(:'replay_booking'::jsonb->>'reservation_id') then 1 else 1/0 end;
+
+-- Reusing an idempotency key with a changed interval must fail closed.
+do $$
+begin
+  perform public.booking_create_reservation(
+    '$(resource_id)'::uuid,
+    (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 11 hours') at time zone 'Africa/Cairo',
+    (date_trunc('day',now() at time zone 'Africa/Cairo') + interval '2 days 12 hours') at time zone 'Africa/Cairo',
+    '30000000-0000-4000-8000-000000000001'
+  );
+  raise exception 'Expected idempotency payload mismatch to fail';
+exception when others then
+  if sqlerrm not like '%different payload%' then raise; end if;
+end $$;
+
+select public.booking_list_available_slots(
+ :'resource_id',
+ (now() at time zone 'Africa/Cairo')::date + 2
+);
+reset role;
