@@ -148,3 +148,13 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - This would have prevented an owner workspace from reliably reloading draft providers, inactive resources, schedules, exceptions, and price rules through the Data API.
 - The new proposal adds authenticated owner/admin/manager SELECT policies for those five configuration areas. It does not grant any direct writes and does not expose draft configuration to anonymous users.
 - Static assertions were added. SQL compilation and RLS runtime behavior remain unverified until an isolated database is available.
+
+
+## Booking notification outbox batch
+
+- Added `supabase/proposals/booking-notification-outbox-v1-proposal-2026-12-25.sql`.
+- Reservation lifecycle events enqueue customer and organization notification intents in the same database transaction as the event insert.
+- Outbox rows store identifiers and template keys only, not phone numbers, email addresses, or message bodies.
+- Client roles have no access to the outbox; a service-role worker claims work using `FOR UPDATE SKIP LOCKED` and a two-minute lease so abandoned work can be retried.
+- This proposal does not deliver push notifications by itself. A separate service worker/provider integration and delivery-result handling are still required.
+- SQL remains proposal-only and has not been compiled or executed against an isolated database or production.
