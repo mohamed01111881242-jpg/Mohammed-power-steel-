@@ -67,3 +67,5 @@ jobs:
                   count += 1
               print(f"JavaScript syntax OK: {count} inline and standalone script files checked.")
           PY
+      - name: Verify production deploy workflows require manual approval
+        run: node supabase/tests/production-deploy-guard-static.test.mjs
