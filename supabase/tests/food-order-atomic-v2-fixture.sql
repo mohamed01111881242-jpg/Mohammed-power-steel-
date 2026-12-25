@@ -4,6 +4,40 @@ create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
 create schema if not exists auth;
 create schema if not exists private;
+create schema if not exists commercial;
+
+-- Minimal exact-column commercial authorization fixture for the checkout gate.
+create table commercial.products(
+ id uuid primary key, code text not null, lifecycle_status text not null
+);
+create table commercial.business_tenants(
+ id uuid primary key, source_type text not null, reseller_id uuid,
+ status text not null, mapped_organization_id uuid not null
+);
+create table commercial.resellers(
+ id uuid primary key, status text not null,
+ contract_starts_at timestamptz, contract_ends_at timestamptz
+);
+create table commercial.reseller_product_grants(
+ reseller_id uuid not null, product_id uuid not null,
+ valid_from timestamptz not null, valid_until timestamptz, revoked_at timestamptz
+);
+create table commercial.tenant_organization_links(
+ tenant_id uuid not null, organization_id uuid not null,
+ unit_type text not null, status text not null
+);
+create table commercial.tenant_branches(
+ tenant_id uuid not null, brand_organization_id uuid not null,
+ branch_organization_id uuid not null, branch_status text not null
+);
+create table commercial.tenant_licenses(
+ id uuid primary key, tenant_id uuid not null, product_id uuid not null,
+ reseller_id uuid, status text not null, starts_at timestamptz,
+ ends_at timestamptz, grace_ends_at timestamptz
+);
+create table commercial.license_entitlements(
+ license_id uuid not null, entitlement_key text not null, entitlement_value jsonb not null
+);
 do $$ begin
   if not exists(select 1 from pg_roles where rolname='anon') then create role anon nologin; end if;
   if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
@@ -133,16 +167,41 @@ grant execute on function public.platform_feature_is_enabled(text) to anon,authe
 insert into public.organizations(id,name,account_type,is_listed) values
 ('10000000-0000-4000-8000-000000000001','Fixture Customer','customer',true),
 ('20000000-0000-4000-8000-000000000001','Fixture Restaurant','restaurant',true),
-('30000000-0000-4000-8000-000000000001','Other Customer','customer',true);
+('30000000-0000-4000-8000-000000000001','Other Customer','customer',true),
+('20000000-0000-4000-8000-000000000002','Unlicensed Restaurant','restaurant',true),
+('20000000-0000-4000-8000-000000000003','Reseller Restaurant','restaurant',true);
 insert into public.memberships(organization_id,user_id,member_role) values
 ('10000000-0000-4000-8000-000000000001','90000000-0000-4000-8000-000000000001','owner');
+insert into commercial.products(id,code,lifecycle_status) values
+('a0000000-0000-4000-8000-000000000001','digital_menu','pilot');
+insert into commercial.business_tenants(id,source_type,reseller_id,status,mapped_organization_id) values
+('a1000000-0000-4000-8000-000000000001','direct',null,'active','20000000-0000-4000-8000-000000000001'),
+('a1000000-0000-4000-8000-000000000002','reseller','a3000000-0000-4000-8000-000000000001','active','20000000-0000-4000-8000-000000000003');
+insert into commercial.resellers(id,status,contract_starts_at,contract_ends_at) values
+('a3000000-0000-4000-8000-000000000001','active',now()-interval '1 day',now()+interval '30 days');
+insert into commercial.reseller_product_grants(reseller_id,product_id,valid_from,valid_until,revoked_at) values
+('a3000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000001',now()-interval '1 day',now()+interval '30 days',null);
+insert into commercial.tenant_organization_links(tenant_id,organization_id,unit_type,status) values
+('a1000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','restaurant','active'),
+('a1000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003','restaurant','active');
+insert into commercial.tenant_branches(tenant_id,brand_organization_id,branch_organization_id,branch_status) values
+('a1000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','active'),
+('a1000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','active');
+insert into commercial.tenant_licenses(id,tenant_id,product_id,reseller_id,status,starts_at,ends_at,grace_ends_at) values
+('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000001',null,'active',now()-interval '1 day',now()+interval '30 days',null),
+('a2000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001','a3000000-0000-4000-8000-000000000001','active',now()-interval '1 day',now()+interval '30 days',null);
+insert into commercial.license_entitlements(license_id,entitlement_key,entitlement_value) values
+('a2000000-0000-4000-8000-000000000001','restaurants.max','10'::jsonb),
+('a2000000-0000-4000-8000-000000000002','restaurants.max','10'::jsonb);
+
 insert into public.restaurant_menu_items(
  id,organization_id,name,price_egp,is_available,addons,price_options
 ) values
 ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Fixture Sandwich',40,true,
  '[{"name":"Tahina","price":5},{"name":"Pickle","price":3}]',
  '[{"name":"Regular","price":50},{"name":"Double","price":80}]'),
-('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Unavailable Item',25,false,'[]','[]');
+('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','Unavailable Item',25,false,'[]','[]'),
+('40000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000003','Reseller Fixture Sandwich',35,true,'[]','[]');
 
 
 -- Focused RLS boundary fixture for direct API table access; this is not a full clone of every live policy.
