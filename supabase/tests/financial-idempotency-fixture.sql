@@ -2,6 +2,7 @@
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN CREATE ROLE anon NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
 END $$;
 CREATE SCHEMA IF NOT EXISTS auth;
 CREATE SCHEMA IF NOT EXISTS private;
@@ -14,7 +15,22 @@ RETURNS uuid LANGUAGE sql STABLE
 AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
 CREATE OR REPLACE FUNCTION private.is_platform_admin()
 RETURNS boolean LANGUAGE sql STABLE
-AS $$ SELECT coalesce(current_setting('test.platform_admin',true),'false')='true' $$;
+AS $ SELECT coalesce(current_setting('test.platform_admin',true),'false')='true' $;
+
+-- Baseline deployed legacy RPC ACLs: CREATE OR REPLACE must preserve these grants.
+CREATE OR REPLACE FUNCTION public.commercial_reseller_report_remittance(uuid,numeric,text)
+RETURNS uuid LANGUAGE sql AS $ SELECT NULL::uuid $;
+CREATE OR REPLACE FUNCTION public.commercial_owner_review_remittance(uuid,text,text)
+RETURNS void LANGUAGE sql AS $ SELECT NULL::void $;
+CREATE OR REPLACE FUNCTION public.commercial_owner_review_collection_report(uuid,text,text)
+RETURNS void LANGUAGE sql AS $ SELECT NULL::void $;
+REVOKE ALL ON FUNCTION public.commercial_reseller_report_remittance(uuid,numeric,text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.commercial_owner_review_remittance(uuid,text,text) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.commercial_owner_review_collection_report(uuid,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.commercial_reseller_report_remittance(uuid,numeric,text) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.commercial_owner_review_remittance(uuid,text,text) TO authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.commercial_owner_review_collection_report(uuid,text,text) TO authenticated,service_role;
+
 
 CREATE TABLE commercial.resellers(
  id uuid primary key,
