@@ -437,4 +437,52 @@ end
 $menu_nonmember$;
 reset role;
 
+-- Public tenant storefront honors the catalog permission but does not require checkout permission.
+set role anon;
+do $public_menu_storefront$
+declare v_storefront jsonb;
+begin
+  v_storefront:=public.commercial_public_tenant_storefront('fixture-menu',null);
+  if v_storefront is null or v_storefront->>'brand_name'<>'Fixture Digital Menu'
+     or jsonb_array_length(v_storefront->'restaurants')<>1 then
+    raise exception 'licensed digital-menu tenant storefront did not return its listed brand menu';
+  end if;
+
+  v_storefront:=public.commercial_public_tenant_storefront('reseller-menu',null);
+  if v_storefront is null then
+    raise exception 'valid reseller grace tenant storefront was not available';
+  end if;
+
+  v_storefront:=public.commercial_public_tenant_storefront('menu-only',null);
+  if v_storefront is null then
+    raise exception 'digital menu storefront must not require checkout permission';
+  end if;
+
+  v_storefront:=public.commercial_public_tenant_storefront('no-menu-capability',null);
+  if v_storefront is not null then
+    raise exception 'tenant without digital-menu capability unexpectedly published a storefront';
+  end if;
+
+  v_storefront:=public.commercial_public_tenant_storefront('expired-menu',null);
+  if v_storefront is not null then
+    raise exception 'expired license unexpectedly published a storefront';
+  end if;
+
+  v_storefront:=public.commercial_public_tenant_storefront('development-menu',null);
+  if v_storefront is not null then
+    raise exception 'development-only product unexpectedly published a storefront';
+  end if;
+
+  v_storefront:=public.commercial_public_tenant_storefront(null,'pending.fixture.test');
+  if v_storefront is not null then
+    raise exception 'unverified custom domain unexpectedly published a storefront';
+  end if;
+
+  if not has_function_privilege('anon','public.commercial_public_tenant_storefront(text,text)','EXECUTE') then
+    raise exception 'anon lost public storefront execute permission';
+  end if;
+end
+$public_menu_storefront$;
+reset role;
+
 -- All digital menu RLS assertions above must complete without exception.
