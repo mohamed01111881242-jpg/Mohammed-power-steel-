@@ -303,3 +303,16 @@ No production data or schema was changed. These findings are release blockers, n
 - Delivery handoff/partner-dispatch static contract expansion and full JavaScript + Chromium entrypoint suite: run `51855475628`, completed successfully. The run validates source contracts and browser entrypoints; it is not a database-backed courier delivery acceptance test.
 - Encrypted backup/restore static safety assertions and full JavaScript + Chromium entrypoint suite: run `51855410581`, completed successfully. This does not execute the external encrypted backup/restore rehearsal.
 - Backup-only static workflow: run `51855410482`, completed successfully.
+
+
+### Read-only production ACL recheck — restaurant delivery (2026-12-26)
+
+A fresh catalog query checked EXECUTE privileges for anon, authenticated, and service_role on the restaurant delivery routines. Results:
+
+- `public.create_restaurant_food_order_delivery_request(...)`: authenticated=true, anon=false. The public wrapper is SECURITY INVOKER; it delegates to the private SECURITY DEFINER routine, which enforces signed-in restaurant owner/admin/manager membership and an accepted order for that restaurant.
+- `public.respond_external_delivery_request(...)`: authenticated=true, anon=false. Its SECURITY DEFINER body checks the caller's owner/admin/manager role in the delivery-company organization and requires an unexpired quote for acceptance.
+- `private.dispatch_ready_restaurant_food_order(uuid)`: anon=false, authenticated=false, service_role=false; it is an internal helper, not a client RPC.
+- `public.admin_dispatch_restaurant_food_courier(uuid)`: authenticated=true, anon=false; the function body requires platform permission `delivery.manage`.
+- **Production blocker reconfirmed:** `list_restaurant_delivery_partners(uuid)`, `save_restaurant_delivery_partner(uuid,uuid,integer,boolean)`, and `remove_restaurant_delivery_partner(uuid,uuid)` all return authenticated=false and anon=false (service_role=true). The development-only grant repair migration and passing disposable tests do not repair the live production ACL. Restaurant owners therefore cannot rely on these three RPCs in production until the migration is approved and applied.
+
+No production DDL, grants, or data were changed. Full database-backed dispatch lifecycle testing (company pending/accept/reject, valid quote, courier fallback, expiry, and concurrency) remains open; existing evidence is static plus mocked-browser only. Keep production checkout disabled/fail-closed.
