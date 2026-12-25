@@ -197,3 +197,11 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Weekly-hours RPC now rejects a null weekday explicitly.
 - Fixed an availability over-restriction: the candidate slot was expanded by the resource buffer while the existing reservation interval was already expanded. Availability now compares the candidate's raw interval against the existing blocked interval; the exclusion constraint still enforces the symmetric buffer during creation.
 - These are proposal/static-test changes only. PostgreSQL compilation, DST edge cases, exclusion-constraint behavior, and concurrent price-rule writes still require isolated runtime validation.
+
+## Booking notification dispatcher integration — branch-only
+
+- Read-only production metadata confirmed the existing Maaref notification tables, their `system` category, unique `(user_id,event_key)` key, and the `maaref_notifications` insert trigger that creates push/WhatsApp delivery jobs.
+- Added `supabase/functions/booking-notification-dispatcher/index.ts` on the development branch. It accepts only a verified project service-role JWT, claims up to five leased outbox rows, fans customer events to the reservation owner and organization events to owner/admin/manager/staff memberships, respects `in_app_enabled`, and inserts notifications idempotently using `booking:<event_id>:<user_id>`.
+- The new worker does not send WhatsApp or push directly. The existing Maaref notification dispatcher remains responsible for those channels and their existing consent/preferences checks.
+- Worker failures are converted to short error codes and passed to the lease-checked retry RPC. Notification inserts are idempotent so a retry after a partial completion cannot create duplicate in-app records.
+- The new Edge Function is repository code only: it has not been deployed, and no production schema/function/configuration was changed. It depends on the booking SQL proposals being safely installed and runtime-tested first.
