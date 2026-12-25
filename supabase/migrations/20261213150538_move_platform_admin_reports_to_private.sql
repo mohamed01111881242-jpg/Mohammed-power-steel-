@@ -1,3 +1,4 @@
+
 -- Keep platform reporting and subscription dashboard implementations private.
 ALTER FUNCTION public.admin_get_platform_operations_report() SET SCHEMA private;
 REVOKE ALL ON FUNCTION private.admin_get_platform_operations_report() FROM PUBLIC, anon;

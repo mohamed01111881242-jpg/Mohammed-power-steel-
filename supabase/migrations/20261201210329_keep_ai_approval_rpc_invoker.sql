@@ -1,3 +1,4 @@
+
 create or replace function public.decide_ai_action_approval(
   p_approval_id uuid, p_decision text, p_note text default null
 )

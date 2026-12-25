@@ -1,3 +1,4 @@
+
 -- Move privileged courier administration read endpoints into the private schema.
 ALTER FUNCTION public.admin_list_all_couriers() SET SCHEMA private;
 REVOKE ALL ON FUNCTION private.admin_list_all_couriers() FROM PUBLIC, anon;

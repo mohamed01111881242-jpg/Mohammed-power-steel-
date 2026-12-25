@@ -1,0 +1,1 @@
+alter function public.trigger_temp_courier_sos(uuid,double precision,double precision,text) set search_path = '';

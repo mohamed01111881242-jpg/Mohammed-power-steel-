@@ -1,3 +1,4 @@
+
 -- Keep the privileged finance implementation outside the exposed API schema.
 ALTER FUNCTION public.admin_get_finance_overview() SET SCHEMA private;
 

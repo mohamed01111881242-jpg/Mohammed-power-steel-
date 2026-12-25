@@ -1,3 +1,4 @@
+
 -- Let verified platform owners read platform-wide records used by the admin dashboard.
 -- These policies do not grant access to ordinary authenticated users.
 create policy "platform_admin_select_all_profiles" on public.profiles

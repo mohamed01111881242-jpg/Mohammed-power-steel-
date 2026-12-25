@@ -1,3 +1,4 @@
+
 -- Limit courier self-service reads to the caller's own organization membership and rows.
 GRANT SELECT ON TABLE public.courier_wallet_ledger TO authenticated;
 DROP POLICY IF EXISTS courier_wallet_ledger_read_own ON public.courier_wallet_ledger;

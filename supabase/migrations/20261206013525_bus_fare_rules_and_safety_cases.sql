@@ -1,8 +1,15 @@
 create table if not exists public.bus_fare_rules(
- id uuid primary key default gen_random_uuid(), service_area text not null, route_label text not null, vehicle_type text not null,
- fare_per_seat numeric(10,2) not null check(fare_per_seat>=1), booking_fee numeric(10,2) not null default 0 check(booking_fee>=0),
- currency text not null default 'EGP' check(currency='EGP'), is_active boolean not null default true,
- updated_by uuid references auth.users(id), created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+ id uuid primary key default gen_random_uuid(),
+ service_area text not null,
+ route_label text not null,
+ vehicle_type text not null,
+ fare_per_seat numeric(10,2) not null check(fare_per_seat>=1),
+ booking_fee numeric(10,2) not null default 0 check(booking_fee>=0),
+ currency text not null default 'EGP' check(currency='EGP'),
+ is_active boolean not null default true,
+ updated_by uuid references auth.users(id),
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
  unique(service_area,route_label,vehicle_type)
 );
 alter table public.bus_trips add column if not exists fare_rule_id uuid references public.bus_fare_rules(id);
@@ -108,12 +115,20 @@ begin
 end; $$;
 
 create table if not exists public.bus_trip_cases(
- id uuid primary key default gen_random_uuid(), trip_id uuid not null references public.bus_trips(id) on delete cascade,
- booking_id uuid references public.bus_bookings(id) on delete set null, reporter_id uuid not null references auth.users(id) on delete cascade,
- driver_id uuid not null references auth.users(id) on delete cascade, case_type text not null check(case_type in ('complaint','sos')),
- category text not null default 'other', details text not null, current_lat double precision, current_lng double precision,
+ id uuid primary key default gen_random_uuid(),
+ trip_id uuid not null references public.bus_trips(id) on delete cascade,
+ booking_id uuid references public.bus_bookings(id) on delete set null,
+ reporter_id uuid not null references auth.users(id) on delete cascade,
+ driver_id uuid not null references auth.users(id) on delete cascade,
+ case_type text not null check(case_type in ('complaint','sos')),
+ category text not null default 'other',
+ details text not null,
+ current_lat double precision,
+ current_lng double precision,
  status text not null default 'new' check(status in ('new','acknowledged','in_progress','resolved','closed')),
- admin_note text, created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+ admin_note text,
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
 );
 create index if not exists bus_trip_cases_admin_idx on public.bus_trip_cases(status,case_type,created_at desc);
 alter table public.bus_trip_cases enable row level security;
@@ -138,12 +153,12 @@ begin
  values(p_trip_id,p_booking_id,v_uid,v_trip.driver_id,p_case_type,coalesce(nullif(trim(p_category),''),'other'),trim(p_details),p_lat,p_lng) returning id into v_case;
  for v_admin in select user_id from public.platform_admins loop
   insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
-  values(v_admin.user_id,'bus_case_'||v_case::text,'system',case when p_case_type='sos' then '🚨 استغاثة عاجلة من رحلة باص' else 'شكوى جديدة في رحلة باص' end,left(trim(p_details),220),'./bus-admin.html#cases',jsonb_build_object('case_id',v_case,'trip_id',p_trip_id,'type',p_case_type,'lat',p_lat,'lng',p_lng));
+  values(v_admin.user_id,'bus_case_'||v_case::text,'support',case when p_case_type='sos' then '🚨 استغاثة عاجلة من رحلة باص' else 'شكوى جديدة في رحلة باص' end,left(trim(p_details),220),'./bus-admin.html#cases',jsonb_build_object('case_id',v_case,'trip_id',p_trip_id,'type',p_case_type,'lat',p_lat,'lng',p_lng));
  end loop;
  if v_uid<>v_trip.driver_id then v_other:=v_trip.driver_id; else select customer_id into v_other from public.bus_bookings where id=p_booking_id; end if;
  if v_other is not null and v_other<>v_uid then
   insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
-  values(v_other,'bus_case_participant_'||v_case::text,'system',case when p_case_type='sos' then 'استغاثة عاجلة في الرحلة' else 'بلاغ بخصوص الرحلة' end,left(trim(p_details),180),'./bus.html',jsonb_build_object('case_id',v_case,'trip_id',p_trip_id,'type',p_case_type));
+  values(v_other,'bus_case_participant_'||v_case::text,'support',case when p_case_type='sos' then 'استغاثة عاجلة في الرحلة' else 'بلاغ بخصوص الرحلة' end,left(trim(p_details),180),'./bus.html',jsonb_build_object('case_id',v_case,'trip_id',p_trip_id,'type',p_case_type));
  end if;
  return v_case;
 end; $$;
@@ -163,7 +178,7 @@ begin
  update public.bus_trip_cases set status=p_status,admin_note=nullif(trim(coalesce(p_note,'')),''),updated_at=now() where id=p_case_id returning * into v_case;
  if not found then return false; end if;
  insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
- values(v_case.reporter_id,'bus_case_update_'||v_case.id::text||'_'||p_status||'_'||extract(epoch from clock_timestamp())::bigint,'system','تحديث بلاغك في رحلة الباص',case p_status when 'acknowledged' then 'تم استلام البلاغ' when 'in_progress' then 'فريق معارف يتابع البلاغ' when 'resolved' then 'تم التعامل مع البلاغ' else 'تم إغلاق البلاغ' end,'./bus.html',jsonb_build_object('case_id',v_case.id,'status',p_status,'note',p_note));
+ values(v_case.reporter_id,'bus_case_update_'||v_case.id::text||'_'||p_status||'_'||extract(epoch from clock_timestamp())::bigint,'support','تحديث بلاغك في رحلة الباص',case p_status when 'acknowledged' then 'تم استلام البلاغ' when 'in_progress' then 'فريق معارف يتابع البلاغ' when 'resolved' then 'تم التعامل مع البلاغ' else 'تم إغلاق البلاغ' end,'./bus.html',jsonb_build_object('case_id',v_case.id,'status',p_status,'note',p_note));
  return true;
 end; $$;
 
@@ -183,11 +198,3 @@ revoke all on function public.bus_admin_list_cases() from public,anon;
 grant execute on function public.bus_admin_list_cases() to authenticated;
 revoke all on function public.bus_admin_update_case(uuid,text,text) from public,anon;
 grant execute on function public.bus_admin_update_case(uuid,text,text) to authenticated;
-
-do $$
-begin
- if exists(select 1 from pg_publication where pubname='supabase_realtime') then
-  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='bus_fare_rules') then execute 'alter publication supabase_realtime add table public.bus_fare_rules'; end if;
-  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='bus_trip_cases') then execute 'alter publication supabase_realtime add table public.bus_trip_cases'; end if;
- end if;
-end $$;

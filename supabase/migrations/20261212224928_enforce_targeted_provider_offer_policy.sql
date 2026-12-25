@@ -19,8 +19,3 @@ with check (
       )
   )
 );
-
--- Ensures requests explicitly assigned to one provider (for example, a
--- customer's food order sent to a selected restaurant) cannot receive offers
--- from unrelated organizations. Untargeted marketplace requests remain open
--- to all otherwise eligible provider organizations.

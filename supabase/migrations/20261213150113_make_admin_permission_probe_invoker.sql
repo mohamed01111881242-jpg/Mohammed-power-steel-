@@ -1,3 +1,4 @@
+-- The public permission probe is a thin API wrapper only.
 -- Keep the actual privileged lookup in the private SECURITY DEFINER helper.
 ALTER FUNCTION public.admin_check_platform_permission(text) SECURITY INVOKER;
 CREATE OR REPLACE FUNCTION public.admin_check_platform_permission(p_permission text)

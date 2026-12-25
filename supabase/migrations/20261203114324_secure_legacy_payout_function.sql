@@ -1,0 +1,1 @@
+revoke all on function public.request_courier_payout(uuid,numeric,text) from public,anon,authenticated;

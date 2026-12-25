@@ -1,3 +1,4 @@
+
 -- Merge platform-owner visibility into existing authenticated policies instead of
 -- adding parallel policies, and keep anon policies free of private helper calls.
 drop policy if exists "platform_admin_select_all_profiles" on public.profiles;

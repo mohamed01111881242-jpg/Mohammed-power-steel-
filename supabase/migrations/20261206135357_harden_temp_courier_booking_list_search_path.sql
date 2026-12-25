@@ -1,0 +1,1 @@
+alter function public.list_available_temp_courier_bookings() set search_path = '';

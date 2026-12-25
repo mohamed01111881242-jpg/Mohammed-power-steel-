@@ -1,0 +1,1 @@
+revoke execute on function public.claim_platform_admin(text) from public, anon, authenticated;

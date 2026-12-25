@@ -1,3 +1,4 @@
+
 create or replace function private.enforce_subscription_limits()
 returns trigger
 language plpgsql
@@ -12,7 +13,9 @@ declare
   v_access jsonb;
   v_features jsonb;
 begin
-  if (select auth.uid()) is null then return new; end if;
+  if (select auth.uid()) is null then
+    return new;
+  end if;
 
   if tg_table_name = 'service_requests' then
     v_org_id := new.organization_id;
@@ -23,6 +26,8 @@ begin
   elsif tg_table_name = 'memberships' then
     v_org_id := new.organization_id;
     v_metric := 'team_members';
+
+    -- Allow the creator to add the first owner membership to a new organization.
     if new.user_id = (select auth.uid())
        and new.member_role = 'owner'
        and not exists (select 1 from public.memberships m where m.organization_id = v_org_id)
@@ -34,6 +39,7 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(v_org_id::text, 0));
+
   v_access := public.get_organization_subscription_access(v_org_id);
   v_features := coalesce(v_access -> 'features', '{}'::jsonb);
   v_limit := coalesce(nullif(v_features ->> v_metric, '')::integer, 2147483647);

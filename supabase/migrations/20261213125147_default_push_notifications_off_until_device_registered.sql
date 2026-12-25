@@ -1,0 +1,1 @@
+ALTER TABLE public.maaref_notification_preferences ALTER COLUMN push_enabled SET DEFAULT false;

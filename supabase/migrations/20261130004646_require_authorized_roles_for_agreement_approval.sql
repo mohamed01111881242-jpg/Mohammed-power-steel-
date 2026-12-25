@@ -1,3 +1,4 @@
+
 create or replace function public.approve_negotiated_agreement(p_agreement_id uuid)
 returns text
 language plpgsql

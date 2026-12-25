@@ -1,0 +1,1 @@
+drop function if exists public.save_external_delivery_route_details(uuid,text);

@@ -1,3 +1,4 @@
+
 create table if not exists public.bus_waitlist (
  id uuid primary key default gen_random_uuid(),
  trip_id uuid not null references public.bus_trips(id) on delete cascade,
@@ -23,7 +24,10 @@ drop policy if exists bus_waitlist_driver_read on public.bus_waitlist;
 create policy bus_waitlist_driver_read on public.bus_waitlist for select to authenticated using(exists(select 1 from public.bus_trips t where t.id=trip_id and t.driver_id=(select auth.uid())));
 drop policy if exists bus_waitlist_admin_read on public.bus_waitlist;
 create policy bus_waitlist_admin_read on public.bus_waitlist for select to authenticated using((select private.is_platform_admin()));
-create or replace function public.bus_join_waitlist(p_trip_id uuid,p_seats_count integer,p_pickup_lat double precision,p_pickup_lng double precision,p_pickup_label text default 'موقع محدد على الخريطة') returns jsonb
+
+create or replace function public.bus_join_waitlist(
+ p_trip_id uuid,p_seats_count integer,p_pickup_lat double precision,p_pickup_lng double precision,p_pickup_label text default 'موقع محدد على الخريطة'
+) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=(select auth.uid()); v_trip public.bus_trips; v_name text; v_phone text; v_id uuid;
 begin
@@ -42,8 +46,9 @@ begin
  values(v_uid,'bus_waitlist_joined_'||v_id::text,'delivery','تمت إضافتك لقائمة انتظار الباص','هنبلغك فور توفر مقاعد مناسبة في الرحلة.','./bus.html',jsonb_build_object('trip_id',p_trip_id,'waitlist_id',v_id));
  return jsonb_build_object('ok',true,'waitlist_id',v_id,'message','تمت إضافتك لقائمة الانتظار. سنؤكد الحجز تلقائيًا عند توفر مقاعد مناسبة.');
 end; $$;
-create or replace function public.bus_cancel_booking(p_booking_id uuid) returns jsonb
-language plpgsql security definer set search_path='' as $$
+
+create or replace function public.bus_cancel_booking(p_booking_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=(select auth.uid()); v_booking public.bus_bookings; v_trip public.bus_trips; v_wait public.bus_waitlist; v_promoted integer:=0;
 begin
  if v_uid is null then raise exception 'سجل الدخول أولاً'; end if;
@@ -56,7 +61,9 @@ begin
  if v_trip.status in ('open','full') then
   update public.bus_trips set available_seats=least(total_seats,available_seats+v_booking.seats_count),status='open',updated_at=now() where id=v_trip.id returning * into v_trip;
   loop
-   select * into v_wait from public.bus_waitlist where trip_id=v_trip.id and status='waiting' and seats_count<=v_trip.available_seats order by created_at,id limit 1 for update skip locked;
+   select * into v_wait from public.bus_waitlist
+   where trip_id=v_trip.id and status='waiting' and seats_count<=v_trip.available_seats
+   order by created_at,id limit 1 for update skip locked;
    exit when not found;
    insert into public.bus_bookings(trip_id,customer_id,customer_name,customer_phone,seats_count,pickup_lat,pickup_lng,pickup_label)
    values(v_trip.id,v_wait.customer_id,v_wait.customer_name,v_wait.customer_phone,v_wait.seats_count,v_wait.pickup_lat,v_wait.pickup_lng,v_wait.pickup_label);

@@ -1,6 +1,3 @@
--- Keep provider offer insertion aligned with the sector-specific request matcher.
--- Restaurants may offer only on food orders; delivery companies only on delivery
--- requests; other provider sectors cannot offer on food or delivery requests.
 drop policy if exists offer_insert_provider_member on public.offers;
 create policy offer_insert_provider_member
 on public.offers

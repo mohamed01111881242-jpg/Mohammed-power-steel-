@@ -1,6 +1,3 @@
--- Convert two read-only courier RPCs to SECURITY INVOKER.
--- Both underlying datasets already have authenticated RLS policies and
--- the required column-level SELECT grants. Keep anonymous execution denied.
 
 alter function public.get_my_platform_courier_wallet_summary() security invoker;
 alter function public.get_my_platform_courier_wallet_summary() set search_path = '';

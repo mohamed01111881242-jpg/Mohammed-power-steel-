@@ -1,3 +1,4 @@
+
 drop function if exists public.bus_start_trip(double precision,double precision,double precision,text);
 create function public.bus_start_trip(
  p_lat double precision,p_lng double precision,p_accuracy_m double precision,

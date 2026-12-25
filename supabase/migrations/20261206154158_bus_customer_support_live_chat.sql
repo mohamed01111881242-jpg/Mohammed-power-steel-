@@ -1,3 +1,4 @@
+
 create table if not exists public.bus_support_threads (
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references auth.users(id) on delete cascade,
@@ -25,8 +26,10 @@ create index if not exists bus_support_messages_thread_created_idx on public.bus
 alter table public.bus_support_threads enable row level security;
 alter table public.bus_support_messages enable row level security;
 revoke all on public.bus_support_threads,public.bus_support_messages from public,anon,authenticated;
-create or replace function public.create_bus_support_thread(p_category text,p_subject text,p_message text,p_trip_id uuid default null,p_booking_id uuid default null)
-returns uuid language plpgsql security definer set search_path='' as $$
+
+create or replace function public.create_bus_support_thread(
+ p_category text,p_subject text,p_message text,p_trip_id uuid default null,p_booking_id uuid default null
+) returns uuid language plpgsql security definer set search_path='' as $$
 declare v_id uuid; v_admin uuid; v_trip public.bus_trips;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول'; end if;
@@ -53,14 +56,17 @@ begin
  end loop;
  return v_id;
 end; $$;
+
 create or replace function public.list_my_bus_support_threads()
 returns table(thread_id uuid,category text,subject text,status text,trip_id uuid,booking_id uuid,created_at timestamptz,updated_at timestamptz,last_message text,last_sender_role text)
 language sql stable security definer set search_path='' as $$
  select t.id,t.category,t.subject,t.status,t.trip_id,t.booking_id,t.created_at,t.updated_at,
   (select m.body from public.bus_support_messages m where m.thread_id=t.id order by m.created_at desc limit 1),
   (select m.sender_role from public.bus_support_messages m where m.thread_id=t.id order by m.created_at desc limit 1)
- from public.bus_support_threads t where t.user_id=(select auth.uid()) order by t.updated_at desc limit 50;
+ from public.bus_support_threads t where t.user_id=(select auth.uid())
+ order by t.updated_at desc limit 50;
 $$;
+
 create or replace function public.list_bus_support_messages(p_thread_id uuid)
 returns table(message_id uuid,sender_role text,body text,created_at timestamptz)
 language plpgsql stable security definer set search_path='' as $$
@@ -70,6 +76,7 @@ begin
  end if;
  return query select m.id,m.sender_role,m.body,m.created_at from public.bus_support_messages m where m.thread_id=p_thread_id order by m.created_at;
 end; $$;
+
 create or replace function public.reply_bus_support_thread(p_thread_id uuid,p_body text)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare v_message uuid;
@@ -79,10 +86,12 @@ begin
  if not exists(select 1 from public.bus_support_threads t where t.id=p_thread_id and t.user_id=auth.uid()) then
   raise exception 'لا تملك صلاحية الرد على هذه المحادثة' using errcode='42501';
  end if;
- insert into public.bus_support_messages(thread_id,sender_user_id,sender_role,body) values(p_thread_id,auth.uid(),'user',trim(p_body)) returning id into v_message;
+ insert into public.bus_support_messages(thread_id,sender_user_id,sender_role,body)
+ values(p_thread_id,auth.uid(),'user',trim(p_body)) returning id into v_message;
  update public.bus_support_threads set status='open',updated_at=now(),closed_at=null where id=p_thread_id;
  return v_message;
 end; $$;
+
 create or replace function public.admin_list_bus_support_threads(p_status text default null)
 returns table(thread_id uuid,user_id uuid,user_email text,category text,subject text,status text,priority text,trip_id uuid,booking_id uuid,created_at timestamptz,updated_at timestamptz,last_message text,last_sender_role text)
 language plpgsql stable security definer set search_path='' as $$
@@ -91,9 +100,11 @@ begin
  return query select t.id,t.user_id,u.email::text,t.category,t.subject,t.status,t.priority,t.trip_id,t.booking_id,t.created_at,t.updated_at,
   (select m.body from public.bus_support_messages m where m.thread_id=t.id order by m.created_at desc limit 1),
   (select m.sender_role from public.bus_support_messages m where m.thread_id=t.id order by m.created_at desc limit 1)
- from public.bus_support_threads t join auth.users u on u.id=t.user_id where p_status is null or t.status=p_status
+ from public.bus_support_threads t join auth.users u on u.id=t.user_id
+ where p_status is null or t.status=p_status
  order by case t.priority when 'urgent' then 0 when 'high' then 1 else 2 end,t.updated_at desc limit 200;
 end; $$;
+
 create or replace function public.admin_reply_bus_support_thread(p_thread_id uuid,p_body text,p_status text default 'in_progress')
 returns uuid language plpgsql security definer set search_path='' as $$
 declare v_user uuid;v_message uuid;
@@ -103,12 +114,14 @@ begin
  if p_status not in ('in_progress','waiting_user','resolved','closed') then raise exception 'حالة المحادثة غير صالحة'; end if;
  select user_id into v_user from public.bus_support_threads where id=p_thread_id for update;
  if v_user is null then raise exception 'محادثة الدعم غير موجودة'; end if;
- insert into public.bus_support_messages(thread_id,sender_user_id,sender_role,body) values(p_thread_id,auth.uid(),'admin',trim(p_body)) returning id into v_message;
+ insert into public.bus_support_messages(thread_id,sender_user_id,sender_role,body)
+ values(p_thread_id,auth.uid(),'admin',trim(p_body)) returning id into v_message;
  update public.bus_support_threads set status=p_status,updated_at=now(),closed_at=case when p_status in ('resolved','closed') then now() else null end where id=p_thread_id;
  insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
  values(v_user,'bus_support_reply:'||p_thread_id::text||':'||v_message::text,'system','رد جديد من دعم باص معارف',left(trim(p_body),180),'./bus.html#support',jsonb_build_object('thread_id',p_thread_id));
  return v_message;
 end; $$;
+
 revoke all on function public.create_bus_support_thread(text,text,text,uuid,uuid) from public,anon;
 revoke all on function public.list_my_bus_support_threads() from public,anon;
 revoke all on function public.list_bus_support_messages(uuid) from public,anon;

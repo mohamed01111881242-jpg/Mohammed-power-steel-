@@ -1,6 +1,3 @@
--- Restrict request matching to actual provider organization types.
--- Membership alone is not sufficient: customer organizations must not browse
--- provider-facing request matches through this RPC.
 create or replace function public.match_service_requests_for_provider(p_provider_organization_id uuid)
 returns table(
  request_id uuid, request_title text, request_type text, request_details text,
@@ -21,13 +18,16 @@ begin
     or not private.is_org_member(p_provider_organization_id) then
    raise exception 'Provider organization access required' using errcode = '42501';
  end if;
+
  select o.city,o.specialties,o.service_areas,o.account_type
  into v_city,v_specialties,v_service_areas,v_account_type
  from public.organizations o where o.id=p_provider_organization_id;
+
  if v_account_type is null then raise exception 'Provider organization not found'; end if;
  if v_account_type not in ('company','contractor','workshop','factory','professional','supplier','restaurant','delivery_company') then
    raise exception 'This organization type cannot browse provider requests' using errcode = '42501';
  end if;
+
  return query
  select r.id,r.title,r.request_type,r.details,r.city,r.budget_min,r.budget_max,r.created_at,
   case

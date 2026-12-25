@@ -1,3 +1,4 @@
+
 create or replace function private.enforce_subscription_limits()
 returns trigger
 language plpgsql
@@ -29,6 +30,7 @@ begin
     raise exception 'Unsupported quota table';
   end if;
 
+  -- Serialize quota checks for this organization to prevent concurrent inserts exceeding the plan.
   perform pg_advisory_xact_lock(hashtextextended(v_org_id::text, 0));
 
   v_access := public.get_organization_subscription_access(v_org_id);

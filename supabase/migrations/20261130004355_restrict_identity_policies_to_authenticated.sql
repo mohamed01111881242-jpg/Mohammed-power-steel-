@@ -1,3 +1,4 @@
+
 -- Keep identity- and membership-scoped policies off the anon role.
 drop policy if exists "activity_insert_members" on public.activity_log;
 create policy "activity_insert_members" on public.activity_log

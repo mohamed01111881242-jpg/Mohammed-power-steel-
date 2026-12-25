@@ -12,5 +12,3 @@ begin
  values(v_request.customer_id,'city_provider_match_'||v_request.id::text||'_'||extract(epoch from clock_timestamp())::bigint,'system','تم ترشيح مقدم خدمة لطلبك','تم ترشيح '||v_org.name||' لطلبك. يمكنك التواصل معه من خلال بياناته في معارف.','./obour.html#request-service',jsonb_build_object('request_id',v_request.id,'organization_id',v_org.id,'organization_name',v_org.name,'phone',v_org.phone,'whatsapp_phone',v_org.whatsapp_phone));
  return true;
 end; $$;
-revoke all on function public.city_admin_match_provider(uuid,uuid,text) from public,anon;
-grant execute on function public.city_admin_match_provider(uuid,uuid,text) to authenticated;

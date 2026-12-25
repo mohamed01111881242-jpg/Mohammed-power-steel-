@@ -1,4 +1,4 @@
-create function private.notify_maaref_chat_message()
+create or replace function private.notify_maaref_chat_message()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v record; v_path text;
 begin
@@ -23,10 +23,11 @@ begin
  return new;
 end; $$;
 revoke all on function private.notify_maaref_chat_message() from public,anon,authenticated;
+drop trigger if exists maaref_notify_chat_message_after_insert on public.maaref_chat_messages;
 create trigger maaref_notify_chat_message_after_insert after insert on public.maaref_chat_messages
 for each row execute function private.notify_maaref_chat_message();
 
-create function private.notify_maaref_negotiation_message()
+create or replace function private.notify_maaref_negotiation_message()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v record; v_path text;
 begin
@@ -48,10 +49,11 @@ begin
  return new;
 end; $$;
 revoke all on function private.notify_maaref_negotiation_message() from public,anon,authenticated;
+drop trigger if exists maaref_notify_negotiation_message_after_insert on public.negotiation_messages;
 create trigger maaref_notify_negotiation_message_after_insert after insert on public.negotiation_messages
 for each row execute function private.notify_maaref_negotiation_message();
 
-create function private.notify_maaref_courier_assignment()
+create or replace function private.notify_maaref_courier_assignment()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_request record; v_user_id uuid; v_label text;
 begin
@@ -87,7 +89,9 @@ begin
  return new;
 end; $$;
 revoke all on function private.notify_maaref_courier_assignment() from public,anon,authenticated;
+drop trigger if exists maaref_notify_courier_assignment_after_insert on public.delivery_courier_assignments;
 create trigger maaref_notify_courier_assignment_after_insert after insert on public.delivery_courier_assignments
 for each row execute function private.notify_maaref_courier_assignment();
+drop trigger if exists maaref_notify_courier_assignment_after_update on public.delivery_courier_assignments;
 create trigger maaref_notify_courier_assignment_after_update after update of status on public.delivery_courier_assignments
 for each row execute function private.notify_maaref_courier_assignment();
