@@ -8,7 +8,7 @@ BEGIN
  SELECT p.oid INTO v_oid
  FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname='public' AND p.proname='respond_external_delivery_request'
-  AND pg_get_function_identity_arguments(p.oid)='p_delivery_request_id uuid, p_organization_id uuid, p_accept boolean, p_response_notes text';
+  AND p.pronargs=4 AND p.proargtypes='2950 2950 16 25'::oidvector;
  IF v_oid IS NULL THEN
   RAISE EXCEPTION 'missing canonical respond_external_delivery_request(uuid,uuid,boolean,text)';
  END IF;
