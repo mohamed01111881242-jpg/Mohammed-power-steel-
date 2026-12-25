@@ -268,6 +268,122 @@ const viewports = [
     });
     await restaurantEditor.close();
 
+    // Exercise restaurant delivery partner management with disposable authenticated fixtures.
+    const partnerManager = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    const partnerErrors = [];
+    const partnerDialogs = [];
+    partnerManager.on("pageerror", error => partnerErrors.push(error.message));
+    partnerManager.on("dialog", async dialog => {
+      partnerDialogs.push({ type: dialog.type(), message: dialog.message() });
+      await dialog.accept();
+    });
+    await partnerManager.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2*", route =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/javascript",
+        body: `window.__partnerRpcCalls = [];
+          window.__linkedPartners = [];
+          window.supabase = { createClient: () => ({
+            auth: {
+              getSession: async () => ({ data: { session: { user: { id: "30000000-0000-4000-8000-000000000040" } } }, error: null }),
+              onAuthStateChange: () => ({})
+            },
+            rpc: async (name, args) => {
+              window.__partnerRpcCalls.push({ name, args });
+              const fixtures = {
+                restaurant_menu_management_status: { can_manage_menu: true },
+                list_restaurant_orders: [],
+                get_restaurant_dashboard_metrics: { daily: [] },
+                get_restaurant_weekly_hours: [],
+                get_restaurant_pickup_location: null,
+                list_restaurant_delivery_company_options: [{
+                  delivery_organization_id: "50000000-0000-4000-8000-000000000040",
+                  company_name: "شركة توصيل الاختبار",
+                  coverage_cities: ["القاهرة"]
+                }],
+                list_restaurant_delivery_partners: window.__linkedPartners,
+                commercial_tenant_my_companies: []
+              };
+              if (name === "save_restaurant_delivery_partner") {
+                window.__linkedPartners = [{
+                  partner_id: "60000000-0000-4000-8000-000000000040",
+                  delivery_organization_id: args.p_delivery_organization_id,
+                  company_name: "شركة توصيل الاختبار",
+                  city: "القاهرة",
+                  priority: args.p_priority,
+                  is_active: args.p_is_active
+                }];
+                return { data: true, error: null };
+              }
+              if (name === "remove_restaurant_delivery_partner") {
+                window.__linkedPartners = [];
+                return { data: true, error: null };
+              }
+              return { data: Object.prototype.hasOwnProperty.call(fixtures, name) ? fixtures[name] : null, error: null };
+            },
+            from: (table) => ({
+              select() { return this; }, eq() { return this; }, order() { return this; },
+              then(resolve, reject) {
+                const data = table === "memberships" ? [{
+                  organization_id: "10000000-0000-4000-8000-000000000040",
+                  member_role: "owner",
+                  organizations: { id: "10000000-0000-4000-8000-000000000040", name: "مطعم اختبار الشركاء", account_type: "restaurant", city: "Cairo" }
+                }] : [];
+                return Promise.resolve({ data, error: null }).then(resolve, reject);
+              }
+            })
+          }) };`
+      })
+    );
+    await partnerManager.route("http://127.0.0.1:4173/maaref-notifications.js*", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
+    await partnerManager.route("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/**", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
+    await partnerManager.goto("http://127.0.0.1:4173/restaurant.html", {
+      waitUntil: "domcontentloaded", timeout: 30000
+    });
+    await partnerManager.locator("#app:not(.hidden)").waitFor({ state: "visible", timeout: 10000 });
+    await partnerManager.locator("#deliveryPartnerSelect option[value='50000000-0000-4000-8000-000000000040']").waitFor({ state: "attached", timeout: 10000 });
+    await partnerManager.locator("#deliveryPartnerSelect").selectOption("50000000-0000-4000-8000-000000000040");
+    await partnerManager.locator("#deliveryPartnerPriority").fill("3");
+    await partnerManager.locator("#addDeliveryPartner").click();
+    await partnerManager.locator("#deliveryPartnersList").getByText("شركة توصيل الاختبار").waitFor({ state: "visible", timeout: 10000 });
+    const savedPartner = await partnerManager.evaluate(() => ({
+      calls: window.__partnerRpcCalls,
+      linked: window.__linkedPartners
+    }));
+    const saveCall = savedPartner.calls.find(call => call.name === "save_restaurant_delivery_partner");
+    if (!saveCall) failures.push("restaurant delivery partners: save RPC was not called");
+    if (saveCall?.args?.p_restaurant_organization_id !== "10000000-0000-4000-8000-000000000040") failures.push("restaurant delivery partners: save RPC was not scoped to the selected restaurant");
+    if (saveCall?.args?.p_delivery_organization_id !== "50000000-0000-4000-8000-000000000040" || saveCall?.args?.p_priority !== 3 || saveCall?.args?.p_is_active !== true) failures.push("restaurant delivery partners: save RPC arguments did not preserve selected company, priority, and active state");
+    const removeButton = partnerManager.locator('[data-remove-partner="60000000-0000-4000-8000-000000000040"]');
+    await removeButton.waitFor({ state: "visible", timeout: 10000 });
+    await removeButton.click();
+    await partnerManager.locator("#deliveryPartnersList").getByText("شركة توصيل الاختبار").waitFor({ state: "hidden", timeout: 10000 });
+    const partnerResult = await partnerManager.evaluate(() => ({
+      calls: window.__partnerRpcCalls,
+      linkedCount: window.__linkedPartners.length,
+      restaurantId: "10000000-0000-4000-8000-000000000040"
+    }));
+    const removeCall = partnerResult.calls.find(call => call.name === "remove_restaurant_delivery_partner");
+    if (!removeCall) failures.push("restaurant delivery partners: remove RPC was not called");
+    if (removeCall?.args?.p_restaurant_organization_id !== partnerResult.restaurantId) failures.push("restaurant delivery partners: remove RPC was not scoped to the selected restaurant");
+    if (removeCall?.args?.p_partner_id !== "60000000-0000-4000-8000-000000000040") failures.push("restaurant delivery partners: remove RPC used the wrong partner id");
+    if (partnerResult.linkedCount !== 0) failures.push("restaurant delivery partners: linked partner remained visible after successful removal");
+    if (partnerErrors.length) failures.push("restaurant delivery partners page errors: " + partnerErrors.join(" | "));
+    results.push({
+      path: "restaurant.html",
+      scenario: "restaurant owner lists, adds, and removes a delivery company partner",
+      saveArgs: saveCall?.args || null,
+      removeArgs: removeCall?.args || null,
+      linkedCountAfterRemoval: partnerResult.linkedCount,
+      dialogs: partnerDialogs,
+      pageErrors: partnerErrors
+    });
+    await partnerManager.close();
+
     // Exercise tenant menu QR generation, PNG download, and print flow with disposable tenant fixtures.
     const qrContext = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
     await qrContext.addInitScript(() => {
