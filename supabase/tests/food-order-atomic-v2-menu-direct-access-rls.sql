@@ -61,6 +61,21 @@ BEGIN
 END
 $licensed_owner$;
 
+
+DO $employee_no_manage$
+DECLARE denied boolean := false;
+BEGIN
+  -- Restaurant employees may participate in operations but cannot mutate the menu catalog.
+  PERFORM set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000014',false);
+  BEGIN
+    INSERT INTO public.restaurant_menu_items(organization_id,name,price_egp)
+    VALUES ('20000000-0000-4000-8000-000000000001','Employee forged catalog item',1);
+  EXCEPTION WHEN insufficient_privilege THEN denied := true;
+  END;
+  IF NOT denied THEN RAISE EXCEPTION 'restaurant employee unexpectedly received menu catalog write access'; END IF;
+END
+$employee_no_manage$;
+
 DO $licensed_branch$
 BEGIN
   PERFORM set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000012',false);
