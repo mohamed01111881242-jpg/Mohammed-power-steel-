@@ -289,3 +289,91 @@ BEGIN
   RAISE NOTICE 'atomic order, authoritative pricing, handoff, retry, mismatch, tenant isolation, forged add-on, unavailable item, production quota/notification/timeline triggers, rollback of trigger side effects, no-early-delivery and ACL checks passed';
 END $$;
 RESET ROLE;
+
+-- Digital-menu catalog editing is separately entitled from restaurant checkout.
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+do $menu_entitlement$
+declare
+  v_rows integer;
+begin
+  update public.restaurant_menu_items set price_egp=41
+  where id='40000000-0000-4000-8000-000000000001';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'valid direct tenant menu owner could not edit catalog'; end if;
+
+  update public.restaurant_menu_items set price_egp=36
+  where id='40000000-0000-4000-8000-000000000003';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'valid reseller/grace tenant menu owner could not edit catalog'; end if;
+
+  update public.restaurant_menu_items set price_egp=26
+  where id='40000000-0000-4000-8000-000000000006';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'catalog permission must remain independent from checkout permission'; end if;
+
+  update public.restaurant_menu_items set price_egp=26
+  where id='40000000-0000-4000-8000-000000000007';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'standalone marketplace restaurant behavior was not preserved'; end if;
+
+  update public.restaurant_menu_items set price_egp=26
+  where id='40000000-0000-4000-8000-000000000008';
+  get diagnostics v_rows=row_count;
+  if v_rows<>1 then raise exception 'licensed tenant branch could not edit its branch catalog'; end if;
+
+  update public.restaurant_menu_items set price_egp=26
+  where id='40000000-0000-4000-8000-000000000004';
+  get diagnostics v_rows=row_count;
+  if v_rows<>0 then raise exception 'expired tenant license unexpectedly allowed catalog editing'; end if;
+
+  update public.restaurant_menu_items set price_egp=26
+  where id='40000000-0000-4000-8000-000000000005';
+  get diagnostics v_rows=row_count;
+  if v_rows<>0 then raise exception 'development-only product unexpectedly allowed catalog editing'; end if;
+
+  update public.restaurant_menu_items set price_egp=26
+  where id='40000000-0000-4000-8000-000000000009';
+  get diagnostics v_rows=row_count;
+  if v_rows<>0 then raise exception 'tenant without dedicated digital-menu capability unexpectedly edited catalog'; end if;
+
+  if has_table_privilege('anon','public.restaurant_menu_items','UPDATE') then
+    raise exception 'anon unexpectedly has direct menu update privilege';
+  end if;
+  if not has_function_privilege('authenticated','private.restaurant_tenant_menu_is_entitled(uuid)','EXECUTE') then
+    raise exception 'authenticated is missing the RLS entitlement helper execute grant';
+  end if;
+  if has_function_privilege('anon','private.restaurant_tenant_menu_is_entitled(uuid)','EXECUTE') then
+    raise exception 'anon unexpectedly has menu entitlement helper execution';
+  end if;
+end
+$menu_entitlement$;
+reset role;
+
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000003',false);
+set role authenticated;
+do $menu_staff$
+declare v_rows integer;
+begin
+  update public.restaurant_menu_items set price_egp=42
+  where id='40000000-0000-4000-8000-000000000001';
+  get diagnostics v_rows=row_count;
+  if v_rows<>0 then raise exception 'restaurant staff unexpectedly received catalog editing rights'; end if;
+end
+$menu_staff$;
+reset role;
+
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000004',false);
+set role authenticated;
+do $menu_nonmember$
+declare v_rows integer;
+begin
+  update public.restaurant_menu_items set price_egp=43
+  where id='40000000-0000-4000-8000-000000000001';
+  get diagnostics v_rows=row_count;
+  if v_rows<>0 then raise exception 'non-member unexpectedly received catalog editing rights'; end if;
+end
+$menu_nonmember$;
+reset role;
+
+RAISE NOTICE 'digital menu RLS: direct and reseller tenants, branches, standalone marketplace, expired/development/missing-capability denial, staff and non-member denial, anon ACL passed';
