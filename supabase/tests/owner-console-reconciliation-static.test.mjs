@@ -79,7 +79,7 @@ assert.doesNotMatch(pilotHandler, /b\.disabled=false/, 'Pilot submission must ne
 assert.match(js, /!!product&&product\.lifecycle_status==='pilot'/, 'Pilot issuance must require pilot product lifecycle');
 assert.match(js, /entitlement_key==='restaurants\.max'/, 'Pilot issuance must check restaurant capacity entitlement');
 assert.match(js, /Number\(row\?\.entitlement_value\)===1/, 'Pilot issuance must require exactly one restaurant entitlement');
-assert.match(js, /policy\?\.is_allowed===true/, 'Pilot issuance must require the dedicated tenant capability');
+assert.match(js, /checkoutPolicy\?\.is_allowed===true/, 'Pilot issuance must require the dedicated checkout capability');
 assert.match(js, /tenant\.digital_menu_pilot/, 'Pilot issuance must require the dedicated digital-menu catalog capability');
 assert.match(js, /menuPolicy\?\.is_allowed===true/, 'Pilot issuance must require the menu catalog capability');
 assert.match(js, /checkoutPolicy\?\.is_allowed===true/, 'Pilot issuance must separately require checkout capability');
