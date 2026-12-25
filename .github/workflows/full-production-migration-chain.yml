@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/platform-notification-permission-boundary.sql"
       - "supabase/tests/temp-courier-admin-owner-guard.sql"
+      - "supabase/tests/rls-no-policy-table-grants.sql"
       - ".github/workflows/full-production-migration-chain.yml"
   workflow_dispatch:
 
