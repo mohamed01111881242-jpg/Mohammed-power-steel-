@@ -108,3 +108,56 @@ begin
     raise exception 'anon should retain access to the safe public resource name';
   end if;
 end $acl$;
+
+
+-- Exercise the full reservation lifecycle and the transactional notification outbox.
+select set_config('test.booking_reservation_id', (:'first_booking'::jsonb->>'reservation_id'), false);
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated"}',false);
+set role authenticated;
+select public.booking_owner_decide(
+  current_setting('test.booking_reservation_id')::uuid,'confirm','fixture_owner_confirmation'
+);
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+set role authenticated;
+select public.booking_customer_cancel(current_setting('test.booking_reservation_id')::uuid);
+reset role;
+
+-- The created, confirmed, and cancelled events each enqueue one customer and one
+-- organization notification. The outbox is service-role-only and lease protected.
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+set role service_role;
+create temporary table claimed_booking_notifications as
+select * from public.booking_claim_notification_outbox(20);
+select case when (select count(*) from claimed_booking_notifications)=6 then 1 else 1/0 end;
+
+do $outbox_lease$
+declare
+  v_first public.booking_notification_outbox;
+  v_row public.booking_notification_outbox;
+  v_finished integer := 0;
+begin
+  select * into v_first from claimed_booking_notifications order by created_at,id limit 1;
+  begin
+    perform public.booking_finish_notification_outbox(
+      v_first.id,gen_random_uuid(),true,null
+    );
+    raise exception 'Stale outbox lease token was unexpectedly accepted';
+  exception when sqlstate '40001' then
+    null;
+  end;
+  for v_row in select * from claimed_booking_notifications order by created_at,id loop
+    perform public.booking_finish_notification_outbox(
+      v_row.id,v_row.lease_token,true,null
+    );
+    v_finished := v_finished+1;
+  end loop;
+  if v_finished<>6 then raise exception 'Expected six notification deliveries'; end if;
+end $outbox_lease$;
+
+select case when (
+  select count(*) from public.booking_notification_outbox where status='delivered'
+)=6 then 1 else 1/0 end;
+reset role;
