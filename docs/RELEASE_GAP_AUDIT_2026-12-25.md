@@ -144,6 +144,20 @@ Recovered the exact production definitions for:
 
 The canonical source was the tracked snapshot migration `20261206140643_snapshot_missing_frontend_rpc_definitions.sql`; the live production definitions were also read-only compared against it. A development-only follow-up migration, `20261225200000_use_canonical_platform_admin_for_temp_courier_rpcs.sql`, preserves the function bodies and replaces only the hard-coded JWT email predicate with `private.is_platform_admin()`. All three use an empty fixed search_path and retain authenticated/service_role execution while denying anon and PUBLIC execution.
 
-Added `supabase/tests/temp-courier-admin-owner-guard.sql` to assert all three functions are SECURITY DEFINER, use the canonical helper, have an empty fixed search_path, deny anon/PUBLIC, and grant authenticated/service_role. The full migration-chain workflow was updated to expect 420 canonical migrations plus 14 disposable test bootstraps (434 total) and to execute this regression test. The new workflow run has not yet been confirmed; treat this as committed, pending CI validation.
+Added `supabase/tests/temp-courier-admin-owner-guard.sql` to assert all three functions are SECURITY DEFINER, use the canonical helper, have an empty fixed search_path, deny anon/PUBLIC, and grant authenticated/service_role. The full migration-chain workflow was updated to expect 420 canonical migrations plus 14 disposable test bootstraps (434 total) and to execute this regression test. The full replay and both regression tests were subsequently confirmed successful in workflow run `51838197706` (run number 41).
 
 Production remains unchanged. The new migration is a fourth pending production migration; it has not been applied. No main merge or deployment was performed.
+
+
+### 11. Final confirmation of 420-migration replay and owner guard (2026-12-25)
+
+The updated full migration-chain workflow run **`51838197706` (run number 41)** completed successfully on the development branch:
+
+- Started and stopped only the disposable local Supabase/PostgreSQL stack.
+- Replayed all **420 canonical production migrations** successfully.
+- Verified the expected **420 canonical migrations + 14 test-only bootstraps**.
+- Passed the delegated notification-management permission boundary test.
+- Passed the temporary-courier admin owner-guard test for the three reconciled RPCs.
+- All workflow steps, including cleanup, completed with success.
+
+This confirms migration replay and the two focused authorization regression tests in CI. It does not authorize or imply applying migrations to production, merging to `main`, deploying Edge Functions/Pages, or opening commercial registration. Production remains unchanged.
