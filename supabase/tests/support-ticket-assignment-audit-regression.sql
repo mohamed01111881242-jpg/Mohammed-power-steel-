@@ -28,6 +28,7 @@ select public.create_support_case(
  'customer','order','Fixture delivery issue','Please check this disposable support request.',
  'order',null,'high'
 ) as support_case_id \gset
+select set_config('test.support_case_id', :'support_case_id', false);
 
 select pg_temp.assert_support_test(
   exists(select 1 from public.list_my_support_cases() where case_id=:'support_case_id'::uuid and subject='Fixture delivery issue'),
