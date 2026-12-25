@@ -119,3 +119,95 @@ BEGIN
   END IF;
   RAISE NOTICE 'sequential retry, payload mismatch, caps, void-invoice rejection, and ACL tests passed';
 END $$;
+
+
+-- Legacy RPC void-invoice guard regression. The v2 proposal intentionally leaves
+-- these old callable entry points in place until all callers are migrated.
+DO $$
+DECLARE
+  v_settlement_id uuid;
+  v_report_id uuid := '70000000-0000-4000-8000-000000000001';
+  v_failed boolean;
+  v_status text;
+BEGIN
+  SELECT result_entity_id::uuid INTO v_settlement_id
+  FROM commercial.financial_mutation_requests
+  WHERE actor_user_id='10000000-0000-4000-8000-000000000002'
+    AND operation_key='reseller_remittance_report_v2'
+    AND idempotency_key='50000000-0000-4000-8000-000000000002';
+  IF v_settlement_id IS NULL THEN
+    RAISE EXCEPTION 'expected pending v2 remittance fixture was not created';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_reseller_report_remittance(
+      '30000000-0000-4000-8000-000000000002',1,'VOID-LEGACY-REMITTANCE');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_failed:=true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'legacy reseller remittance RPC accepted a void invoice';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+  PERFORM set_config('test.platform_admin','true',false);
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_owner_review_remittance(v_settlement_id,'confirm','must reject void invoice');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_failed:=true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'legacy remittance review confirmed a void invoice';
+  END IF;
+
+  PERFORM public.commercial_owner_review_remittance(v_settlement_id,'reject','close pending report for void invoice');
+  SELECT status INTO v_status FROM commercial.settlement_records WHERE id=v_settlement_id;
+  IF v_status<>'rejected' THEN
+    RAISE EXCEPTION 'pending remittance against void invoice could not be rejected';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM commercial.financial_ledger
+    WHERE invoice_id='30000000-0000-4000-8000-000000000002'
+      AND event_type='reseller_remittance_confirmed'
+  ) THEN
+    RAISE EXCEPTION 'void invoice remittance was recorded as confirmed';
+  END IF;
+
+  UPDATE commercial.invoices SET status='void'
+  WHERE id='30000000-0000-4000-8000-000000000004';
+  INSERT INTO commercial.collection_reports(
+    id,invoice_id,reseller_id,reported_amount,currency,status,reported_by
+  ) VALUES (
+    v_report_id,'30000000-0000-4000-8000-000000000004',
+    '20000000-0000-4000-8000-000000000001',100,'EGP','reported',
+    '10000000-0000-4000-8000-000000000002'
+  );
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.commercial_owner_review_collection_report(v_report_id,'verify','must reject void invoice');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_failed:=true;
+  END;
+  IF NOT v_failed THEN
+    RAISE EXCEPTION 'legacy collection report review verified a void invoice';
+  END IF;
+
+  PERFORM public.commercial_owner_review_collection_report(v_report_id,'reject','close pending report for void invoice');
+  SELECT status INTO v_status FROM commercial.collection_reports WHERE id=v_report_id;
+  IF v_status<>'rejected' THEN
+    RAISE EXCEPTION 'pending collection report against void invoice could not be rejected';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM commercial.financial_ledger
+    WHERE invoice_id='30000000-0000-4000-8000-000000000004'
+      AND event_type='reseller_collection_verified'
+  ) THEN
+    RAISE EXCEPTION 'void invoice collection report was recorded as verified';
+  END IF;
+
+  RAISE NOTICE 'legacy void invoice guard: remittance create/confirm and collection verify denied; pending reports can be rejected';
+END $$;
