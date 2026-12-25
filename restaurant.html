@@ -195,8 +195,10 @@ if(publicMenuSlug||publicMenuCustom){
   let html='<header class="public-brand-head" style="--public-brand:'+primary+'">';
   if(data.logo_url&&String(data.logo_url).startsWith('https://'))html+='<img src="'+escPublic(data.logo_url)+'" alt="">';
   html+='<div><h1>'+escPublic(data.brand_name||'منيو المطعم')+'</h1><p>القائمة الإلكترونية · معارف</p></div></header>';
+  let htmlNotice='<p class="muted" style="margin:8px 0 18px">هذا المنيو للعرض حاليًا؛ إتمام الطلب الإلكتروني سيظهر بعد تفعيل تجربة الطلبات.</p>';
   const restaurants=Array.isArray(data.restaurants)?data.restaurants:[];
   if(!restaurants.length)html+='<div class="public-empty">لا توجد أصناف متاحة للعرض حاليًا.</div>';
+  html+=htmlNotice;
   restaurants.forEach(r=>{
    html+='<section class="public-restaurant" style="--public-brand:'+primary+'"><h2>'+escPublic(r.name)+'</h2>';
    if(r.city||r.description)html+='<p class="muted">'+escPublic([r.city,r.description].filter(Boolean).join(' · '))+'</p>';
