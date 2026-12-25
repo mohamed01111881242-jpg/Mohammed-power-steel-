@@ -13,6 +13,9 @@ assert.match(pilotPolicyProposal, /tenant\.restaurant_checkout_pilot/);
 assert.match(pilotPolicyProposal, /tenant\.digital_menu_pilot/);
 assert.match(pilotPolicyProposal, /private\.restaurant_tenant_menu_is_entitled/);
 assert.match(pilotPolicyProposal, /create policy "Restaurant managers manage entitled menu"/);
+assert.match(pilotPolicyProposal, /create or replace function public\.commercial_public_tenant_storefront/);
+assert.match(pilotPolicyProposal, /commercial_scope_access_allowed\([\s\S]*?'tenant',t\.id,'tenant\.digital_menu_pilot'/);
+
 assert.match(pilotPolicyProposal, /private\.is_platform_admin\(\)/);
 assert.match(pilotPolicyProposal, /commercial\.audit_log/);
 const ownerHtml = readFileSync('commercial-admin.html', 'utf8');
@@ -55,6 +58,10 @@ assert.match(entitlementRegression, /without dedicated digital-menu capability u
 assert.match(entitlementRegression, /licensed tenant menu owner could not insert a catalog item/);
 assert.match(entitlementRegression, /without digital-menu capability unexpectedly inserted a catalog item/);
 assert.match(entitlementRegression, /licensed tenant menu owner could not delete an unavailable catalog item/);
+assert.match(entitlementRegression, /tenant without digital-menu capability unexpectedly published a storefront/);
+assert.match(entitlementRegression, /digital menu storefront must not require checkout permission/);
+assert.match(entitlementRegression, /unverified custom domain unexpectedly published a storefront/);
+
 assert.match(entitlementRegression, /restaurant staff unexpectedly received catalog editing rights/);
 assert.match(entitlementRegression, /non-member unexpectedly received catalog editing rights/);
 
