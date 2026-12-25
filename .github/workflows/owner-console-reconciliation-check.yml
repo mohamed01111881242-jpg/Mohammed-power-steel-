@@ -12,6 +12,7 @@ on:
       - '.github/workflows/owner-console-reconciliation-check.yml'
       - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
       - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
+      - 'docs/financial-idempotency-and-void-invoice-design-2026-12-25.md'
   pull_request:
     branches: [main]
     paths:
@@ -20,6 +21,8 @@ on:
       - 'restaurant-checkout.html'
       - '.github/workflows/deploy-pages.yml'
       - 'supabase/tests/owner-console-reconciliation-static.test.mjs'
+      - 'supabase/proposals/reseller-remittance-void-invoice-guard-2026-12-25.sql'
+      - 'docs/financial-idempotency-and-void-invoice-design-2026-12-25.md'
 
 permissions:
   contents: read
