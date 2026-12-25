@@ -12,7 +12,7 @@ on:
       - 'supabase/tests/sports-booking-*'
       - '.github/workflows/sports-booking-isolated-postgres.yml'
   pull_request:
-    branches: [main]
+    branches: [main, reconcile/main-dev-safety-2026-12-24]
     paths:
       - 'supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql'
       - 'supabase/proposals/booking-*.sql'
