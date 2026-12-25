@@ -28,7 +28,11 @@ language sql stable security definer set search_path='' as $$
  select exists(select 1 from public.memberships m where m.organization_id=p_org and m.user_id=(select auth.uid()))
 $$;
 create or replace function public.platform_feature_is_enabled(p_feature_key text) returns boolean
-language sql stable set search_path='' as $$ select true $$;
+language sql stable set search_path='' as $
+ select case when p_feature_key='delivery_orders'
+   then coalesce(nullif(current_setting('maaref.delivery_orders_enabled',true),''),'true')::boolean
+   else true end
+$;
 
 create table public.service_requests(
  id uuid primary key default gen_random_uuid(),
