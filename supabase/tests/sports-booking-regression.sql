@@ -97,11 +97,14 @@ select public.booking_list_available_slots(
  (now() at time zone 'Africa/Cairo')::date + 2
 );
 
+select set_config('test.booking_reservation_id', (:'first_booking'::jsonb->>'reservation_id'), false);
+select set_config('test.booking_resource_id', :'resource_id', false);
+
 -- A customer without organization membership cannot administer or inspect another tenant's bookings.
 do $customer_acl$
 declare
   v_denied boolean := false;
-  v_reservation_id uuid := (:'first_booking'::jsonb->>'reservation_id')::uuid;
+  v_reservation_id uuid := current_setting('test.booking_reservation_id')::uuid;
 begin
   begin
     perform public.booking_owner_register_provider(
@@ -129,7 +132,7 @@ begin
   v_denied := false;
   begin
     perform public.booking_owner_save_exception(
-      :'resource_id',(now() at time zone 'Africa/Cairo')::date + 5,
+      current_setting('test.booking_resource_id')::uuid,(now() at time zone 'Africa/Cairo')::date + 5,
       true,null,null,'unauthorized customer edit'
     );
   exception when insufficient_privilege then
