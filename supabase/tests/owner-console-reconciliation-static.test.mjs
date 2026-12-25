@@ -56,6 +56,13 @@ assert.doesNotMatch(checkout, /db\.from\('restaurant_order_items'\)\.insert/,'Ch
 assert.doesNotMatch(checkout, /db\.rpc\('save_food_order_handoff'/,'Checkout must not save handoff in a separate RPC');
 assert.match(checkout, /لم يتم تنفيذ أي عملية حفظ/, 'Checkout must explain that no write occurred while disabled');
 
+assert.match(html, /id="pilotLicenseForm"/, 'Dedicated pilot license form must exist');
+assert.match(html, /id="pilotLicensePrice"[^>]*readonly/, 'Pilot price must be read-only');
+assert.match(js, /filter\(t=>t\.id===pilotTenantId\)/, 'Pilot license selector must be restricted to the approved tenant');
+assert.match(js, /p\.code==='pilot_30d'&&Number\(p\.price\)===0&&p\.currency==='EGP'/, 'Pilot plan selector must require the zero-price EGP pilot plan');
+assert.match(js, /p_purchased_price:0/, 'Pilot license RPC must always submit zero price');
+assert.match(js, /tenant\.restaurant_checkout_pilot/, 'Pilot must use the dedicated scoped capability');
+
 console.log(JSON.stringify({
   htmlIds: ids.length,
   javascriptElementReferences: refs.length,
