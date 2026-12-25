@@ -89,7 +89,7 @@ assert.match(deliveryCreation, /v_handoff\.dropoff_address[\s\S]*?v_handoff\.dro
 // Partner responses are company-manager scoped. Acceptance requires a live
 // quote, and rejection hands control back to the ordered dispatch procedure.
 assert.match(partnerResponse, /private\.has_org_role\(p_organization_id,array\['owner','admin','manager'\]\)/i);
-assert.match(partnerResponse, /v_quote\.quote_expires_at>now\(\)/i);
+assert.match(partnerResponse, /where delivery_request_id=p_delivery_request_id and organization_id=p_organization_id and quote_expires_at>now\(\)/i);
 assert.match(partnerResponse, /status='accepted'[\s\S]*?where id=v_dispatch\.id/i);
 assert.match(partnerResponse, /private\.dispatch_ready_restaurant_food_order\(p_delivery_request_id\)/i);
 
