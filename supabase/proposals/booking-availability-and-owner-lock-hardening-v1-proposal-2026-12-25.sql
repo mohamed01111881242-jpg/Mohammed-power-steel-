@@ -174,14 +174,18 @@ begin
   end if;
 
   -- Lock and re-check scope/status after lock acquisition.
-  select b,p.organization_id into v_booking,v_locked_org_id
+  select b.* into v_booking
   from public.booking_reservations b
-  join public.booking_resources r on r.id=b.resource_id
-  join public.booking_providers p on p.id=r.provider_id
   where b.id=p_reservation_id
-  for update of b;
+  for update;
 
   if not found then raise exception 'Reservation not found'; end if;
+
+  select p.organization_id into v_locked_org_id
+  from public.booking_resources r
+  join public.booking_providers p on p.id=r.provider_id
+  where r.id=v_booking.resource_id;
+
   if v_locked_org_id is distinct from v_org_id
      or not private.has_org_role(v_locked_org_id,array['owner','admin','manager','staff']) then
     raise exception 'Venue staff access required' using errcode='42501';
