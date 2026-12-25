@@ -11,6 +11,7 @@ on:
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
       - ".github/workflows/deploy-supabase-functions.yml"
+      - "supabase/tests/browser-entrypoints-smoke.cjs"
   pull_request:
     branches: [main, reconcile/main-dev-safety-2026-12-24]
 
@@ -81,6 +82,21 @@ jobs:
             node "${test_file}"
             echo "::endgroup::"
           done
+      - name: Run isolated Chromium entrypoint smoke tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          browser_dir="$RUNNER_TEMP/maaref-playwright"
+          npm install --prefix "$browser_dir" --no-audit --no-fund playwright@1.57.0
+          "$browser_dir/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 4173 --bind 127.0.0.1 >"$RUNNER_TEMP/maaref-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:4173/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          PLAYWRIGHT_MODULE="$browser_dir/node_modules/playwright" node supabase/tests/browser-entrypoints-smoke.cjs
       - name: Verify required platform entrypoints exist
         shell: bash
         run: |
