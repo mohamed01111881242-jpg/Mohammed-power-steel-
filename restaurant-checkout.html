@@ -171,7 +171,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
   sessionStorage.removeItem('maaref_food_order_idempotency_key');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
-  $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+created.id+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
+  $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+orderCreatedId+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
   setStatus($('orderStatus'),'تم تأكيد الطلب بنجاح.','success');
  }catch(err){setStatus($('orderStatus'),'لم يتم تأكيد الطلب: '+(err?.message||String(err))+' — بيانات السلة ما زالت محفوظة.','error');}
  finally{submitting=false;if(orderCreatedId&&!orderFinalized){$('confirmOrder').disabled=true;$('confirmOrder').textContent='الطلب '+orderCreatedId+' مسجل ويحتاج مراجعة الدعم';setStatus($('orderStatus'),'تم تسجيل الطلب رقم '+orderCreatedId+' لكن لم تكتمل كل تفاصيله. أوقفنا إعادة الإرسال حتى لا يتكرر الطلب؛ تواصل مع الدعم واذكر رقم الطلب.','error');}else{$('confirmOrder').disabled=false;$('confirmOrder').textContent='تأكيد الطلب وإرساله للمطعم';}}
