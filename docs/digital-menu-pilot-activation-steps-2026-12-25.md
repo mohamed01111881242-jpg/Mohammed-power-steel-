@@ -43,3 +43,11 @@ The atomic checkout UI remains fail-closed. The commercial entitlement tests run
 - Owner console safety workflow run `51704358461`: success, including HTML/JavaScript wiring checks and the added assertions.
 - Atomic checkout proposal workflow run `51704269328`: success, including disposable PostgreSQL proposal application, authorization, pricing, rollback, anon denial, direct API RLS, and concurrency checks.
 - These are development/fixture validations only. They do not constitute a production migration, tenant activation, or checkout release.
+
+## Owner-console readiness gate hardening (2026-12-25)
+
+The owner console now shows a read-only preflight panel before issuing the 30-day pilot license. It checks the target tenant is active, the digital-menu product lifecycle is `pilot`, the selected plan is active `pilot_30d` at EGP 0, the tenant-scoped `tenant.restaurant_checkout_pilot` policy is allowed, and the plan entitlement `restaurants.max` is exactly 1. Any missing or unreadable prerequisite keeps issuance disabled.
+
+The readiness check is fail-closed across asynchronous races: changing product/plan invalidates older in-flight checks, and the submit handler consumes the boolean preflight result. The button is re-gated after submission; it is never blindly re-enabled in a `finally` block. A local isolated V8 behavior check verified: valid entitlement enables, an entitlement other than 1 remains disabled, and a stale result cannot enable the button after the selected plan changes.
+
+This panel is not a substitute for server-side authorization. The license RPC and atomic checkout RPC remain the authoritative enforcement points. The checkout release flag remains false. No production rows, lifecycle values, plans, entitlements, permissions, licenses, main branch, Pages deployment, or custom domain were changed by this hardening.
