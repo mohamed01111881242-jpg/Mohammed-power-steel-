@@ -476,6 +476,51 @@ jobs:
           $function$;
           SQL
 
+      - name: Restore the exact production courier shift request list RPC as a disposable replay prerequisite
+        run: |
+          cat > supabase/migrations/20261213114702_ci_bootstrap_list_my_courier_shift_requests.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.list_my_courier_shift_requests()
+          RETURNS TABLE(
+            request_id uuid,
+            requester_user_id uuid,
+            counterpart_user_id uuid,
+            courier_source text,
+            organization_id uuid,
+            request_type text,
+            starts_at timestamptz,
+            ends_at timestamptz,
+            note text,
+            status text,
+            review_note text,
+            created_at timestamptz,
+            is_counterpart boolean
+          )
+          LANGUAGE sql
+          STABLE
+          SET search_path TO ''
+          AS $function$
+            SELECT
+              s.id,
+              s.requester_user_id,
+              s.counterpart_user_id,
+              s.courier_source,
+              s.organization_id,
+              s.request_type,
+              s.starts_at,
+              s.ends_at,
+              s.note,
+              s.status,
+              s.review_note,
+              s.created_at,
+              s.counterpart_user_id = (SELECT auth.uid())
+            FROM public.courier_shift_requests s
+            WHERE s.requester_user_id = (SELECT auth.uid())
+               OR s.counterpart_user_id = (SELECT auth.uid())
+            ORDER BY s.created_at DESC
+            LIMIT 50;
+          $function$;
+          SQL
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
