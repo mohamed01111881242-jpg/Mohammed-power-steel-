@@ -167,3 +167,5 @@ The sports booking product remains deferred until all acceptance tests pass in a
 - Anonymous access to reservation rows and reservation event history is explicitly revoked.
 - Authenticated owner reads remain governed by the separate organization-scoped RLS proposal and the existing authenticated SELECT grants.
 - Static assertions were added; this remains a SQL proposal pending isolated privilege/RLS verification.
+
+- The anonymous column restriction also revokes inherited `PUBLIC` table-level SELECT privileges before granting the explicit safe column lists, preventing a broad PUBLIC grant from bypassing the intended restriction.
