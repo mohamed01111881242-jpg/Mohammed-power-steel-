@@ -94,3 +94,23 @@ Hard correctness requirements:
 ## Release boundary
 
 The sports booking product remains deferred until all acceptance tests pass in an isolated environment and the mobile/customer/venue flows are tested end-to-end. This document is an implementation plan, not evidence that a booking engine is already implemented or ready for sale. No production writes, main-branch changes, deployments, or public activation are authorized by this plan.
+
+
+## Live schema reconnaissance — read-only snapshot
+
+- `public.organizations` already provides organization identity, listing and verification flags, city, specialties, and service areas. Its current `account_type` CHECK does not include a sports-specific value. The proposal therefore keeps sports/vertical classification in a separate booking-provider record and does not alter the existing account-type constraint.
+- `public.memberships` already provides owner/admin/manager/staff roles. The proposal scopes venue management through `private.has_org_role`.
+- `commercial.tenant_branches` already maps tenant branches to organization records; this can be reused when a venue operates multiple branches, subject to validating the exact tenant mapping for the pilot.
+- `public.organization_operating_hours` and `public.operating_hour_exceptions` exist and contain weekly hours, timezone, and date-specific exceptions. They are organization-level hours, not per-field inventory; the booking proposal adds resource-level hours and exceptions rather than treating organization hours as a substitute.
+- Bus booking tables are separate and already model trips/seats. They are not reused as the sports booking engine.
+- Read-only extension check: `btree_gist` is available at version 1.7 but is not installed on the live database. `pgcrypto` is installed. The proposal requires `btree_gist` for a database-enforced exclusion constraint; it must be enabled and tested only in an isolated database first.
+- No sports booking tables or reservation tables were found in the inspected public/commercial schema inventory.
+
+## Proposal artifact and validation status
+
+- Draft schema/RPC proposal: `supabase/proposals/sports-first-booking-engine-v1-proposal-2026-12-25.sql`.
+- Static safety assertions were added to `supabase/tests/owner-console-reconciliation-static.test.mjs`.
+- The proposal uses a shared resource/reservation core with sports field/court resource kinds first, leaving room for clinic, salon, hotel, hall, and rental resources later.
+- The SQL has NOT been applied or executed. This runtime has no local PostgreSQL client/server or Docker, and the current free Supabase organization has no isolated project slot. Therefore SQL compilation, RLS behavior, concurrency races, and real notification delivery remain unverified.
+- The first isolated test must verify extension installation, SQL compilation, timezone validity, RLS behavior, two concurrent overlapping requests, adjacent intervals, resource buffers, idempotent retries, payload mismatch, hold expiry, and owner/customer isolation.
+- The draft intentionally keeps booking-provider/resource writes behind a future reviewed owner-management RPC layer; do not expose direct table writes or ship a UI that pretends those controls already work.
