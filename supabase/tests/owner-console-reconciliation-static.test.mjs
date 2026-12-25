@@ -156,3 +156,12 @@ for (const policyName of ['booking_providers_owner_read','booking_resources_owne
 assert.match(bookingOwnerReadProposal, /for select to authenticated/i, 'Draft booking configuration reads must require authentication');
 assert.match(bookingOwnerReadProposal, /private\.has_org_role\(organization_id,array\['owner','admin','manager'\]\)/i, 'Provider configuration reads must be organization scoped');
 assert.doesNotMatch(bookingOwnerReadProposal, /for select to anon[\s\S]*?private\.has_org_role/i, 'Anonymous users must not receive owner-scoped booking configuration');
+
+const bookingOutboxProposal = readFileSync('supabase/proposals/booking-notification-outbox-v1-proposal-2026-12-25.sql', 'utf8');
+assert.match(bookingOutboxProposal, /unique\(event_id,recipient_scope\)/i, 'Booking outbox must be idempotent per event and recipient scope');
+assert.match(bookingOutboxProposal, /after insert on public\.booking_reservation_events/i, 'Booking event insertion must enqueue notification intents transactionally');
+assert.match(bookingOutboxProposal, /recipient_user_id uuid references auth\.users/i, 'Customer notifications must be scoped to a user identity');
+assert.match(bookingOutboxProposal, /revoke all on public\.booking_notification_outbox from public,anon,authenticated/i, 'Clients must not access the notification outbox');
+assert.match(bookingOutboxProposal, /coalesce\(auth\.role\(\),' '\) <> 'service_role'/i, 'Outbox claim must require service role');
+assert.match(bookingOutboxProposal, /for update skip locked/i, 'Outbox worker must claim rows without duplicate concurrent processing');
+assert.match(bookingOutboxProposal, /locked_until=now\(\)\+interval '2 minutes'/i, 'Outbox worker must use expiring processing leases');
