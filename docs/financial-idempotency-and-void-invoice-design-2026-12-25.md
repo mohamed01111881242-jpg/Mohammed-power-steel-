@@ -81,3 +81,23 @@ This work is not production-ready until the migration is replayed against an exa
 - V2 reseller retry ordering was hardened: an already committed same-actor/same-operation/same-key/same-payload retry returns its stable settlement ID before checking the reseller's current active status. A new mutation still requires an active reseller. This avoids a timeout retry changing behavior after a later suspension.
 - Regression coverage now includes both RPC ACLs, central and reseller amount caps, void-invoice rejection, and stable retry after reseller suspension. Concurrent same-key retry coverage remains in the disposable PostgreSQL workflow.
 - No production schema, data, RPC, or permissions were changed.
+
+
+## Disposable PostgreSQL 17 runtime verification — 25 December 2026
+
+Latest successful workflow: 51799812287.
+
+The workflow applies the v2 idempotency proposal and the legacy void-invoice guard proposal to a disposable PostgreSQL 17 database, then runs sequential, authorization, rollback, and concurrency tests.
+
+Verified:
+- same actor/key/same payload returns the original result and does not duplicate ledger or settlement rows;
+- same key with a changed amount is rejected;
+- central payments and reseller remittances remain within invoice/due limits;
+- two concurrent requests with the same key produce one durable result;
+- two concurrent different keys competing for the remaining balance produce exactly one accepted mutation, with totals 725.00 central and 625.00 reseller in the fixture;
+- injected ledger insertion failure rolls back the idempotency row and all business/ledger side effects;
+- legacy remittance creation and confirmation, and legacy collection verification, reject void invoices;
+- pending remittance/collection reports on void invoices can still be rejected for closure;
+- anon execution is denied while the existing authenticated and service_role grants remain intact.
+
+The exact live production ACLs were read-only inspected before building the disposable baseline. No production schema, RPC, grant, invoice, settlement, or ledger row was changed. Legacy RPCs remain callable in production and therefore require a coordinated migration/caller cutover before full idempotency can be considered live.
