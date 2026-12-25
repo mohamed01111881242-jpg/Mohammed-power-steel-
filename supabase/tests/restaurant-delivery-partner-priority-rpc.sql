@@ -144,3 +144,35 @@ BEGIN
  END IF;
 END
 $sla_contract$;
+
+
+-- The public response wrapper must acquire the delivery parent lock before
+-- refreshing SLA state or locking an individual partner dispatch row. This
+-- prevents opposite child-row/parent-row lock ordering under concurrent replies.
+DO $lock_order$
+DECLARE
+ v_oid oid;
+ v_def text;
+ v_parent_lock integer;
+ v_sla_refresh integer;
+ v_child_lock integer;
+BEGIN
+ SELECT p.oid INTO v_oid
+ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ WHERE n.nspname='public'
+   AND p.proname='respond_external_delivery_request'
+   AND p.pronargs=4 AND p.proargtypes='2950 2950 16 25'::oidvector;
+ IF v_oid IS NULL THEN
+   RAISE EXCEPTION 'missing public partner response wrapper';
+ END IF;
+ v_def:=pg_get_functiondef(v_oid);
+ v_parent_lock:=position('FROM public.service_requests r' in v_def);
+ v_sla_refresh:=position('private.refresh_restaurant_delivery_partner_sla' in v_def);
+ v_child_lock:=position('FROM public.restaurant_external_delivery_dispatch d' in v_def);
+ IF v_parent_lock=0 OR v_sla_refresh=0 OR v_child_lock=0
+   OR position('FOR UPDATE' in upper(v_def))=0
+   OR NOT (v_parent_lock<v_sla_refresh AND v_sla_refresh<v_child_lock) THEN
+   RAISE EXCEPTION 'partner response must lock delivery parent before SLA refresh and partner dispatch row';
+ END IF;
+END
+$lock_order$;
