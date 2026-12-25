@@ -48,3 +48,10 @@ Read-only inspection confirmed:
 ## Safety status
 
 NOT READY for production. No production SQL, schema, data, RLS, or permissions were changed. No deployment or merge occurred.
+
+
+## CI results — 2026-12-25
+- Food order atomic v2 workflow run `51698044452` completed successfully on commit `46b1c2277a664fba782cbc7e22156d7aa4877aa0`. All steps passed: client static/syntax check, fixture creation, proposal application to disposable PostgreSQL, sequential regression, and concurrent same-key retry.
+- The regression payload deliberately includes forged `price`, `unit_price_egp`, and `line_total` fields set to zero; the server still stores the catalog-derived total of 116 for the fixture line, proving those client-supplied price fields do not control the charge.
+- Owner-console reconciliation static workflow run `51698104192` completed successfully after updating its checkout assertions to require the atomic RPC and forbid the legacy multi-write flow.
+- These results validate the proposal against the simplified disposable fixture only. They do not constitute an exact production-schema replay, real authenticated browser/Android acceptance, or permission to apply SQL.
