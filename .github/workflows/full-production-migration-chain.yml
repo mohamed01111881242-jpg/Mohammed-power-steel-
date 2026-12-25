@@ -541,18 +541,71 @@ jobs:
           $function$;
           SQL
 
+      - name: Restore the exact production temporary-courier live-location RPC as a disposable replay prerequisite
+        run: |
+          cat > supabase/migrations/202612131250061_ci_bootstrap_get_temp_courier_live_location.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.get_temp_courier_live_location(p_booking_id uuid)
+          RETURNS TABLE(
+            latitude double precision,
+            longitude double precision,
+            accuracy_m double precision,
+            recorded_at timestamptz
+          )
+          LANGUAGE plpgsql
+          STABLE
+          SECURITY DEFINER
+          SET search_path TO ''
+          AS $function$
+          BEGIN
+            IF auth.uid() IS NULL THEN
+              RAISE EXCEPTION 'يجب تسجيل الدخول';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1
+              FROM public.maaref_temp_courier_bookings b
+              WHERE b.id = p_booking_id
+                AND b.status = 'active'
+                AND (
+                  b.selected_courier_user_id = auth.uid()
+                  OR b.requester_user_id = auth.uid()
+                  OR EXISTS (
+                    SELECT 1 FROM public.memberships m
+                    WHERE m.organization_id = b.requester_organization_id
+                      AND m.user_id = auth.uid()
+                      AND m.member_role IN ('owner','admin','manager')
+                  )
+                )
+                AND EXISTS (
+                  SELECT 1 FROM public.maaref_temp_courier_attendance a
+                  WHERE a.booking_id = b.id
+                    AND a.work_date = timezone('Africa/Cairo', now())::date
+                    AND a.checked_in_at IS NOT NULL
+                    AND a.checked_out_at IS NULL
+                )
+            ) THEN
+              RAISE EXCEPTION 'الموقع المباشر غير متاح خارج وقت الوردية أو لهذا الحساب';
+            END IF;
+            RETURN QUERY
+            SELECT l.latitude, l.longitude, l.accuracy_m, l.recorded_at
+            FROM public.maaref_temp_courier_live_locations l
+            WHERE l.booking_id = p_booking_id
+              AND l.updated_at > now() - interval '3 minutes';
+          END;
+          $function$;
+          SQL
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the thirteen test-only bootstraps
+      - name: Verify all 415 canonical migrations and the fourteen test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650','20261213125006')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
-          echo "canonical_migrations|total_with_thirteen_test_bootstraps"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449','20261206140642','20261206023000','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_fourteen_test_bootstraps"
           echo "$result"
-          test "$result" = "415|428"
+          test "$result" = "415|429"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
