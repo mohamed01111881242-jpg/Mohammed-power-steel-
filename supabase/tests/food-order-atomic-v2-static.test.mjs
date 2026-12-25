@@ -15,6 +15,14 @@ assert.doesNotMatch(html, /db\.from\('service_requests'\)\.insert/);
 assert.doesNotMatch(html, /db\.from\('restaurant_order_items'\)\.insert/);
 assert.doesNotMatch(html, /db\.rpc\('save_food_order_handoff'/);
 
+const customer = readFileSync('customer.html', 'utf8');
+const handlerStart = customer.indexOf('async function handleCustomerRequestSubmit');
+const foodRedirect = customer.indexOf("if($('#requestKind').value==='food_order')", handlerStart);
+const legacyRequestInsert = customer.indexOf("db.from('service_requests').insert", handlerStart);
+assert.ok(handlerStart >= 0 && foodRedirect > handlerStart && legacyRequestInsert > foodRedirect,
+  'customer request handler must route food orders before any legacy request insert');
+assert.match(customer.slice(foodRedirect, legacyRequestInsert), /location\.href='\.\/restaurant-checkout\.html'/);
+
 const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(inlineScripts.length, 1, 'expected one inline checkout script');
 const temp = join(tmpdir(), 'maaref-restaurant-checkout-inline.js');
