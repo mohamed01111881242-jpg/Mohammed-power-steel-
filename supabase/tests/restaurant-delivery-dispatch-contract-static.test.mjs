@@ -64,4 +64,33 @@ assert.match(deliveryHandoff, /o\.provider_organization_id=p_restaurant_organiza
 assert.match(deliveryHandoff, /insert into public\.delivery_handoff_details/i);
 assert.match(deliveryHandoff, /insert into public\.delivery_route_details/i);
 
+
+const deliveryCreation = readFileSync(
+  'supabase/migrations/20261213155922_keep_customer_dropoff_details_private_for_restaurants.sql',
+  'utf8'
+);
+const partnerResponse = readFileSync(
+  'supabase/migrations/20261214150001_restaurant_partner_reject_fallback_dispatch_v1.sql',
+  'utf8'
+);
+
+// The restaurant can create a delivery task only for an accepted food order
+// belonging to the same restaurant; retries must return the existing child task.
+assert.match(deliveryCreation, /private\.has_org_role\(p_restaurant_organization_id,array\['owner','admin','manager'\]\)/i);
+assert.match(deliveryCreation, /r\.id=p_food_order_request_id and r\.request_type='food_order' and r\.status='in_progress'/i);
+assert.match(deliveryCreation, /o\.provider_organization_id=p_restaurant_organization_id and o\.status='accepted'/i);
+assert.match(deliveryCreation, /where r\.request_type='delivery' and r\.parent_request_id=v_order\.id limit 1/i);
+assert.match(deliveryCreation, /if v_delivery_request_id is not null then return v_delivery_request_id/i);
+assert.match(deliveryCreation, /p_pickup_accuracy_m>100/i);
+assert.match(deliveryCreation, /insert into public\.delivery_handoff_details/i);
+assert.match(deliveryCreation, /insert into public\.delivery_route_details/i);
+assert.match(deliveryCreation, /v_handoff\.dropoff_address[\s\S]*?v_handoff\.dropoff_latitude[\s\S]*?v_handoff\.dropoff_longitude[\s\S]*?v_handoff\.dropoff_city/i);
+
+// Partner responses are company-manager scoped. Acceptance requires a live
+// quote, and rejection hands control back to the ordered dispatch procedure.
+assert.match(partnerResponse, /private\.has_org_role\(p_organization_id,array\['owner','admin','manager'\]\)/i);
+assert.match(partnerResponse, /v_quote\.quote_expires_at>now\(\)/i);
+assert.match(partnerResponse, /status='accepted'[\s\S]*?where id=v_dispatch\.id/i);
+assert.match(partnerResponse, /private\.dispatch_ready_restaurant_food_order\(p_delivery_request_id\)/i);
+
 console.log('restaurant delivery routing, partner-first fallback, and handoff privacy static contracts passed');
