@@ -366,7 +366,8 @@ end;
 $function$;
 
 revoke all on function public.commercial_tenant_restaurant_branches_readonly(uuid,uuid) from public,anon;
-grant execute on function public.commercial_tenant_restaurant_branches_readonly(uuid,uuid) to authenticated;
+revoke all on function public.commercial_tenant_restaurant_branches_readonly(uuid,uuid) from public,anon;
+grant execute on function public.commercial_tenant_restaurant_branches_readonly(uuid,uuid) to authenticated,service_role;
 
 -- Publication must require both the profile permission and the digital-menu catalog capability.
 create or replace function public.commercial_tenant_set_publication(
@@ -457,3 +458,6 @@ begin
  return v_result;
 end;
 $function$;
+
+revoke all on function public.commercial_tenant_set_publication(uuid,boolean) from public,anon;
+grant execute on function public.commercial_tenant_set_publication(uuid,boolean) to authenticated,service_role;
