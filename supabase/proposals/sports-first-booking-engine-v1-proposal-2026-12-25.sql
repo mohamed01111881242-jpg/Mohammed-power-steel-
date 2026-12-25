@@ -139,6 +139,9 @@ create index if not exists booking_reservations_customer_created_idx
 create index if not exists booking_reservations_resource_start_idx
   on public.booking_reservations(resource_id,starts_at)
   where status in ('pending','confirmed');
+create index if not exists booking_reservations_expired_holds_idx
+  on public.booking_reservations(hold_expires_at,id)
+  where status='pending' and hold_expires_at is not null;
 create index if not exists booking_reservation_events_reservation_idx
   on public.booking_reservation_events(reservation_id,created_at);
 
