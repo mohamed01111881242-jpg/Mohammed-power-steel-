@@ -220,7 +220,44 @@ jobs:
           create index courier_shift_requests_counterpart_idx
             on public.courier_shift_requests(counterpart_user_id, status, created_at desc);
           alter table public.courier_shift_requests enable row level security;
+          create policy courier_shift_requests_participant_read
+            on public.courier_shift_requests
+            for select to authenticated
+            using (
+              requester_user_id = (select auth.uid())
+              or counterpart_user_id = (select auth.uid())
+            );
           revoke all on public.courier_shift_requests from anon, authenticated;
+          SQL
+
+      - name: Add disposable baseline stub for the externally provisioned temporary-courier admin RPC
+        run: |
+          cat > supabase/migrations/20261206135449_ci_bootstrap_admin_list_temp_courier_bookings.sql <<'SQL'
+          create or replace function public.admin_list_temp_courier_bookings()
+          returns table(
+            booking_id uuid,
+            title text,
+            city text,
+            area text,
+            status text,
+            starts_at timestamptz,
+            ends_at timestamptz,
+            requester_kind text,
+            requester_user_id uuid,
+            selected_courier_user_id uuid,
+            accepted_amount_egp numeric,
+            applications_count bigint,
+            open_incidents bigint
+          )
+          language plpgsql stable security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or lower(coalesce(auth.jwt()->>'email','')) <> 'mohamed01111881242@gmail.com' then
+              raise exception 'غير مصرح: إدارة المنصة فقط' using errcode='42501';
+            end if;
+            return;
+          end;
+          $bootstrap$;
           SQL
 
       - name: Start only the disposable local PostgreSQL database
@@ -229,12 +266,12 @@ jobs:
       - name: Replay the exact 415 production migrations with the disposable cron prerequisite
         run: supabase db reset --local --debug
 
-      - name: Verify all 415 canonical migrations and the six test-only bootstraps
+      - name: Verify all 415 canonical migrations and the seven test-only bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
-          echo "canonical_migrations|total_with_four_test_bootstraps"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206040000','20261206090858','20261206091220','20261206135449')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_seven_test_bootstraps"
           echo "$result"
-          test "$result" = "415|421"
+          test "$result" = "415|422"
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
