@@ -865,6 +865,21 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 <div id="restaurantMenuList" class="cards"><div class="empty">جارٍ تحميل المطاعم...</div></div>
 <div id="restaurantCartBar" class="restaurant-cart-bar"><div><strong id="restaurantCartStatus">سلة الطعام فارغة.</strong><small id="restaurantCartHint">اختار أصنافك من المطعم ثم راجع السلة هنا.</small></div><button type="button" id="restaurantCheckoutButton" disabled>إتمام الطلب</button></div>
 </section></details>
+<details class="customer-fold" id="sportsBookingCustomer"><summary>⚽ احجز ملعبًا رياضيًا <span aria-hidden="true">＋</span></summary>
+<section class="section">
+ <h2>احجز ملعبك بالموعد والسعر الواضح</h2>
+ <p class="muted">اختر منشأة موثقة، ثم الملعب والتاريخ. المواعيد والأسعار تأتي من الخادم مباشرة، ولا يتم الحجز دون تسجيل الدخول.</p>
+ <div class="formbox">
+  <div class="formgrid">
+   <label class="field">المنشأة<select id="sportsCustomerVenue"><option value="">جارٍ تحميل المنشآت...</option></select></label>
+   <label class="field">الملعب<select id="sportsCustomerResource" disabled><option value="">اختر المنشأة أولًا</option></select></label>
+   <label class="field">التاريخ<input id="sportsCustomerDate" type="date" required></label>
+  </div>
+  <div id="sportsCustomerSlots" class="cards" style="margin-top:14px"><div class="empty">اختر منشأة وملعبًا وتاريخًا لعرض المواعيد المتاحة.</div></div>
+  <p id="sportsCustomerStatus" class="notice" aria-live="polite">جارٍ التحقق من توفر محرك الحجوزات.</p>
+ </div>
+ <div class="formbox" style="margin-top:14px"><h3>حجوزاتي الرياضية</h3><div id="sportsCustomerReservations" class="list"><div class="empty">سجّل الدخول لعرض حجوزاتك.</div></div></div>
+</section></details>
 <details class="customer-fold" id="deferredProviderDirectory"><summary>🏢 دليل مقدمي الخدمات<span aria-hidden="true">＋</span></summary><section class="section" id="providers"><div id="platformAdSectorList" class="cards" aria-label="إعلانات الأقسام"></div><h2 id="providerHeading">مقدمو الخدمات المسجلون</h2><p id="providerRankingHint" class="muted" style="margin:-5px 0 14px">الترشيحات تعتمد على التقييمات المعتمدة، توثيق النشاط، وعدد التجارب الفعلية. الأنشطة الجديدة تظل لها فرصة للظهور.</p><div class="cards" id="providerList"><div class="empty">جارٍ تحميل مقدمي الخدمات...</div></div></section>
 
 </details><details class="customer-fold"><summary>📊 طلباتي ومتابعة العروض<span aria-hidden="true">＋</span></summary><section class="section" id="customerInsights"><h2>📊 ملخص طلباتك</h2><div class="cards" id="customerReport"><div class="empty">سجّل الدخول لعرض طلباتك وعروض مقدمي الخدمة.</div></div><h2 style="margin-top:22px">📋 طلباتي بالتفاصيل</h2><p class="muted">تابع حالة كل طلب، وعدّل أو ألغِ الطلب ما دام بانتظار العروض ولم تقبل عرضًا.</p><div id="customerRequestList"><div class="empty">سجّل الدخول لعرض طلباتك.</div></div><p id="customerRequestListStatus" class="muted" aria-live="polite"></p></section>
@@ -2003,6 +2018,73 @@ input:focus,select:focus,textarea:focus{border-color:#58a77b!important;box-shado
 @media(prefers-reduced-motion:reduce){.sector,.card,.product-card,.offer-card,button{transition:none!important}}
 </style>
 <script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
+<script id="maaref-sports-customer-booking-v1">
+(()=>{'use strict';
+const $s=id=>document.getElementById(id);
+const state={venues:[],resources:[],slot:null,resourceId:''};
+const note=(message,bad=false)=>{const el=$s('sportsCustomerStatus');if(el){el.textContent=message;el.style.background=bad?'#fff0ed':'#fff8e8';}};
+const localDate=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+const money=n=>Number(n).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2});
+async function loadVenues(){
+ const host=$s('sportsCustomerVenue');if(!host||!window.supabase)return;
+ host.innerHTML='<option value="">جارٍ التحميل...</option>';
+ try{
+  const {data,error}=await db.from('booking_providers').select('id,organization_id,activity_code,timezone,status,organizations(name,city,is_verified,is_listed)').eq('activity_code','sports_venue').eq('status','active');
+  if(error)throw error;
+  state.venues=(data||[]).filter(v=>v.organizations?.is_verified&&v.organizations?.is_listed);
+  host.innerHTML='<option value="">اختر المنشأة</option>'+state.venues.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.organizations.name)+' — '+esc(v.organizations.city||'')+'</option>').join('');
+  if(!state.venues.length)note('لا توجد منشآت رياضية منشورة ومتاحة للحجز حاليًا.');
+ }catch(error){host.innerHTML='<option value="">الحجوزات غير متاحة حاليًا</option>';note('محرك الحجوزات غير منشور أو غير متاح حاليًا. لم يتم تنفيذ أي طلب. '+(error.message||String(error)),true);}
+}
+async function loadResources(){
+ const providerId=$s('sportsCustomerVenue').value,select=$s('sportsCustomerResource');
+ state.resources=[];state.slot=null;select.disabled=true;
+ if(!providerId){select.innerHTML='<option value="">اختر المنشأة أولًا</option>';return;}
+ try{
+  const {data,error}=await db.from('booking_resources').select('id,resource_name,resource_kind,capacity,is_active').eq('provider_id',providerId).eq('is_active',true).order('resource_name');
+  if(error)throw error;state.resources=data||[];
+  select.innerHTML='<option value="">اختر الملعب</option>'+state.resources.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.resource_name)+' · '+esc(r.resource_kind)+'</option>').join('');
+  select.disabled=!state.resources.length;
+ }catch(error){note('تعذر تحميل الملاعب: '+(error.message||String(error)),true);}
+}
+async function loadSlots(){
+ const resourceId=$s('sportsCustomerResource').value,date=$s('sportsCustomerDate').value,host=$s('sportsCustomerSlots');
+ state.slot=null;state.resourceId=resourceId;
+ if(!resourceId||!date){host.innerHTML='<div class="empty">اختر الملعب والتاريخ.</div>';return;}
+ host.innerHTML='<div class="empty">جارٍ التحقق من المواعيد والأسعار...</div>';
+ try{
+  const {data,error}=await db.rpc('booking_list_available_slots',{p_resource_id:resourceId,p_local_date:date});if(error)throw error;
+  const slots=data?.slots||[];
+  host.innerHTML=slots.map((slot,i)=>'<button type="button" class="light" data-sports-slot="'+i+'" data-start="'+esc(slot.starts_at)+'" data-end="'+esc(slot.ends_at)+'" data-price="'+esc(slot.price_amount)+'">'+new Date(slot.starts_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})+' — '+money(slot.price_amount)+' جنيه / 30 دقيقة</button>').join('')||'<div class="empty">'+esc(data?.notice||'لا توجد مواعيد متاحة في هذا اليوم. اختر تاريخًا آخر.'); 
+  host.querySelectorAll('[data-sports-slot]').forEach(button=>button.addEventListener('click',()=>{host.querySelectorAll('[data-sports-slot]').forEach(b=>b.classList.remove('active'));button.classList.add('active');state.slot={start:button.dataset.start,end:button.dataset.end,price:Number(button.dataset.price)};note('الموعد المختار: '+new Date(state.slot.start).toLocaleString('ar-EG')+' — '+money(state.slot.price)+' جنيه. اضغط مرة أخرى على الموعد لإتمام الحجز بعد تسجيل الدخول.');button.textContent+=' · اضغط للتأكيد';button.addEventListener('click',createReservation,{once:true});}));
+ }catch(error){host.innerHTML='<div class="empty">تعذر تحميل المواعيد.</div>';note('تعذر التحقق من الإتاحة: '+(error.message||String(error)),true);}
+}
+async function createReservation(){
+ if(!state.slot||!state.resourceId)return;
+ const {data:sessionData}=await db.auth.getSession();if(!sessionData.session){note('سجّل الدخول أولًا ثم اختر الموعد مرة أخرى.',true);$s('account')?.scrollIntoView({behavior:'smooth'});return;}
+ const button=$s('sportsCustomerSlots').querySelector('.active');if(button)button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('booking_create_reservation',{p_resource_id:state.resourceId,p_starts_at:state.slot.start,p_ends_at:state.slot.end,p_idempotency_key:crypto.randomUUID()});
+  if(error)throw error;note('تم إنشاء طلب الحجز. رقم الحجز: '+(data?.reservation_id||'—')+'، والحالة: '+(data?.status||'pending')+'. انتظر تأكيد المنشأة.');
+  state.slot=null;await Promise.all([loadSlots(),loadReservations()]);
+ }catch(error){note('لم يتم إنشاء الحجز: '+(error.message||String(error))+'. حدّث المواعيد قبل المحاولة مجددًا.',true);if(button)button.disabled=false;}
+}
+async function loadReservations(){
+ const host=$s('sportsCustomerReservations');if(!host)return;
+ const {data:sessionData}=await db.auth.getSession();if(!sessionData.session){host.innerHTML='<div class="empty">سجّل الدخول لعرض حجوزاتك.</div>';return;}
+ try{
+  const {data,error}=await db.from('booking_reservations').select('id,resource_id,starts_at,ends_at,status,price_amount,currency').order('created_at',{ascending:false}).limit(30);if(error)throw error;
+  host.innerHTML=(data||[]).map(row=>'<article class="reseller"><strong>'+esc(row.status)+'</strong><div class="muted">'+new Date(row.starts_at).toLocaleString('ar-EG')+' · '+money(row.price_amount)+' جنيه</div><small class="muted">مرجع: '+esc(row.id)+'</small>'+(row.status==='pending'||row.status==='confirmed'?'<div class="actions"><button type="button" class="light" data-cancel-sports="'+esc(row.id)+'">إلغاء الحجز</button></div>':'')+'</article>').join('')||'<div class="empty">لا توجد حجوزات بعد.</div>';
+  host.querySelectorAll('[data-cancel-sports]').forEach(button=>button.addEventListener('click',async()=>{if(!confirm('هل تريد إلغاء الحجز؟'))return;button.disabled=true;const {error}=await db.rpc('booking_customer_cancel',{p_reservation_id:button.dataset.cancelSports});if(error){note('تعذر الإلغاء: '+error.message,true);button.disabled=false;}else{note('تم إرسال الإلغاء بنجاح.');await loadReservations();}}));
+ }catch(error){host.innerHTML='<div class="empty">تعذر تحميل الحجوزات.</div>';note('محرك الحجوزات غير منشور أو تعذر تحميل حجوزاتك: '+(error.message||String(error)),true);}
+}
+$s('sportsCustomerDate').min=localDate();$s('sportsCustomerDate').value=localDate();
+$s('sportsCustomerVenue').addEventListener('change',async()=>{await loadResources();await loadSlots();});
+$s('sportsCustomerResource').addEventListener('change',loadSlots);
+$s('sportsCustomerDate').addEventListener('change',loadSlots);
+if(typeof db!=='undefined'&&db){loadVenues();loadReservations();db.auth.onAuthStateChange(()=>loadReservations());}
+})();
+</script>
 </body></html>
 <style id="maaref-customer-mobile-navigation-v2">
 @media(max-width:760px){
