@@ -6,7 +6,7 @@ DO $anon$
 DECLARE v_count integer; v_denied boolean:=false;
 BEGIN
  SELECT count(*) INTO v_count FROM public.restaurant_menu_items;
- IF v_count<>1 THEN RAISE EXCEPTION 'anon should see only the one available public menu item; got %',v_count; END IF;
+ IF v_count<>2 THEN RAISE EXCEPTION 'anon should see only the two available public menu items; got %',v_count; END IF;
  IF has_table_privilege('anon','public.restaurant_order_items','INSERT') THEN
   RAISE EXCEPTION 'anon unexpectedly has direct order-item INSERT grant';
  END IF;
