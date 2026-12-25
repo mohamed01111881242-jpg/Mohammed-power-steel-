@@ -69,9 +69,10 @@ try {
     assert.ok(user.token, "login must return access token");
   }
 
+  // UUIDs are generated locally by this test run, then validated before safe SQL literal insertion.
+  for (const user of users.slice(0,2)) assert.match(user.id, /^[0-9a-f-]{36}$/i, "test user id must be a UUID");
   psql(
-    "insert into public.maaref_authz_probe(owner_id, marker) values (:'a','row-a'), (:'b','row-b')",
-    {a:users[0].id,b:users[1].id}
+    `insert into public.maaref_authz_probe(owner_id, marker) values ('${users[0].id}'::uuid,'row-a'), ('${users[1].id}'::uuid,'row-b')`
   );
 
   const rowsFor = async token => {
