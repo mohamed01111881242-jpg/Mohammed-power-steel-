@@ -52,3 +52,5 @@ jobs:
 # Re-run after final pilot readiness preflight behavior verification.
 
 # Run after the final pilot submit-handler closure and regression assertion correction.
+
+# Re-run static checks after cancellation policy validation hardening.
