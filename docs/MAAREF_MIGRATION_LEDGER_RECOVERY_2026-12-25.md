@@ -71,3 +71,10 @@ Latest retry after this correction: `51803549663`; pending runner execution at t
 ## Latest replay correction — run 51803735977
 
 The prior run `51803549663` showed that Supabase CLI applies migrations during database startup, before the separate reset step. The first placement of the disposable cron bootstrap was therefore too late. The workflow was corrected so the temporary bootstrap migration is written immediately after `supabase init` and before `supabase db start`; its SQL uses a named dollar-quote delimiter. The workflow job timeout is capped at 20 minutes. Run `51803735977` is the current attempt; at this report update it has passed CLI installation, config generation, and creation of the temporary bootstrap, and is starting the disposable database. Replay success is not yet confirmed.
+
+
+## Replay result — run 51803735977
+
+The corrected run completed but the clean replay failed at migration `20261204003024_maaref_temp_courier_work_log_history.sql`. The failure is precise: `public.maaref_temp_courier_work_logs` does not exist when that migration creates `list_temp_courier_work_logs(uuid)`. The local database startup and temporary cron bootstrap both succeeded; the replay reached the temporary-courier work-log history migration before stopping.
+
+This is a second historical-chain prerequisite/dependency gap, distinct from the external cron job. The failing canonical SQL is not modified. Before another replay, locate the authoritative creation SQL for `maaref_temp_courier_work_logs` from approved repository history/source and determine whether it is genuinely external provisioning or a missing predecessor in the canonical chain. Do not invent a table definition or add a guessed bootstrap. If the creation was external, add a disposable test-only fixture before the dependent migration and document the production evidence; if it was a missing historical migration, reconcile it against the production ledger before changing the canonical set. The 415/415 blob identity remains intact; full clean replay remains blocked and unverified.
