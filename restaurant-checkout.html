@@ -138,18 +138,38 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
   const user=session.session?.user||activeUser;if(!user)throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
   const orgId=await ensureCustomerOrg(user),total=cartTotal();
-  const itemDetails=cartState.items.map((x,i)=>(i+1)+') '+x.name+' — '+(x.variantName||'السعر الأساسي')+' — الكمية: '+x.quantity+' — سعر الوحدة: '+Number(x.price||0).toFixed(2)+' جنيه — الإضافات: '+((x.addons||[]).map(a=>a.name+' ('+Number(a.price||0).toFixed(2)+' جنيه)').join('، ')||'بدون')+' — الإجمالي: '+Number(x.lineTotal||0).toFixed(2)+' جنيه').join('\n');
-  const details='المطعم: '+(cartState.restaurantName||'')+'\n'+itemDetails+'\nإجمالي الطعام والإضافات: '+total.toFixed(2)+' جنيه\nملاحظات العميل: '+$('orderNote').value.trim();
-  const {data:created,error:insertError}=await db.from('service_requests').insert({organization_id:orgId,created_by:user.id,request_type:'food_order',targeted_provider_organization_id:cartState.restaurantId,title:'طلب وجبة من '+(cartState.restaurantName||'مطعم'),details,city:cartState.restaurantCity||$('dropoffCity').value.trim(),budget_max:total,status:'open',is_public:true}).select('id').single();
-  if(insertError)throw insertError;
-  orderCreatedId=created.id;orderFinalized=false;
-  const lines=cartState.items.map(x=>({request_id:created.id,restaurant_organization_id:cartState.restaurantId,menu_item_id:x.itemId||null,item_name:x.name,variant_name:x.variantName||'السعر الأساسي',quantity:x.quantity,unit_price_egp:x.price,addons:x.addons||[],extras_total_egp:x.extrasTotal||0,line_total_egp:x.lineTotal}));
-  const {error:itemsError}=await db.from('restaurant_order_items').insert(lines);
-  if(itemsError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' لكن تعذر حفظ الأصناف: '+itemsError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
-  const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_restaurant_organization_id:cartState.restaurantId,p_contact_name:$('contactName').value.trim(),p_contact_phone:phone,p_dropoff_address:fullDropoffAddress,p_dropoff_latitude:lat,p_dropoff_longitude:lng,p_dropoff_city:$('dropoffCity').value.trim()});
-  if(handoffError){setStatus($('orderStatus'),'تم إنشاء الطلب رقم '+created.id+' وحفظ الأصناف، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' لا تعِد إرسال الطلب؛ احتفظ بالرقم وتواصل مع الدعم.','error');return;}
+  // Keep the same idempotency key across ambiguous network retries.
+  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
+  if(!idempotencyKey){
+   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
+   idempotencyKey=crypto.randomUUID();
+   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
+  }
+  const rpcItems=cartState.items.map(x=>({
+   menu_item_id:x.itemId||null,
+   quantity:Number(x.quantity||0),
+   variant_name:x.variantName||'السعر الأساسي',
+   addons:(x.addons||[]).map(a=>String(a.name||''))
+  }));
+  const {data:created,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
+   p_idempotency_key:idempotencyKey,
+   p_customer_organization_id:orgId,
+   p_restaurant_organization_id:cartState.restaurantId,
+   p_contact_name:$('contactName').value.trim(),
+   p_contact_phone:phone,
+   p_dropoff_address:fullDropoffAddress,
+   p_dropoff_latitude:lat,
+   p_dropoff_longitude:lng,
+   p_dropoff_city:$('dropoffCity').value.trim(),
+   p_items:rpcItems,
+   p_order_note:$('orderNote').value.trim()||null
+  });
+  if(atomicError)throw atomicError;
+  if(!created)throw new Error('لم يرجع الخادم رقم الطلب. أعد المحاولة بالمفتاح نفسه ولا تغيّر السلة.');
+  orderCreatedId=created;
   orderFinalized=true;
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
+  sessionStorage.removeItem('maaref_food_order_idempotency_key');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
   $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+created.id+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
   setStatus($('orderStatus'),'تم تأكيد الطلب بنجاح.','success');
