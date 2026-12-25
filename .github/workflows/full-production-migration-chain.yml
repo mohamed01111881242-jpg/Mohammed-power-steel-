@@ -9,6 +9,7 @@ on:
       - "supabase/tests/platform-notification-permission-boundary.sql"
       - "supabase/tests/temp-courier-admin-owner-guard.sql"
       - "supabase/tests/rls-no-policy-table-grants.sql"
+      - "supabase/tests/commercial-tenant-isolation.sql"
       - ".github/workflows/full-production-migration-chain.yml"
   workflow_dispatch:
 
@@ -618,6 +619,9 @@ jobs:
 
       - name: Verify RLS tables without policies have no direct API-role grants
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/rls-no-policy-table-grants.sql
+
+      - name: Verify commercial tenant and team isolation on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/commercial-tenant-isolation.sql
 
       - name: Stop disposable local Supabase stack
         if: always() && steps.cli.outcome == 'success'
