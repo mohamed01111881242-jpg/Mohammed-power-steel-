@@ -197,3 +197,10 @@ This is isolated CI evidence only. It does not establish production deployment, 
 - Food-order atomic-v2 proposal checks run **51842585502** completed successfully after the new browser regression assertions were added.
 - Owner console reconciliation safety run **51842585462** completed successfully on the same revision.
 - These are development/CI results only; all production and physical-device release gates above remain open.
+
+
+#### Public menu security regression completion
+
+- Expanded Chromium run **51842950351** completed successfully. The hostile-data fixture verified that public menu brand, venue, item, description, category, options and add-ons are rendered as inert text; unsafe javascript-scheme image/logo URLs do not create image elements; invalid colors fall back to fixed safe colors; and no injected script executes.
+- The first run exposed an incomplete test double: the shared notification client also reads the Supabase auth session. The browser fixture was corrected to stub `auth.getSession` and `auth.onAuthStateChange`; the product page itself rendered the hostile content safely in that first attempt, and the corrected complete run passed with no page errors.
+- Food-order atomic-v2 regression run **51842892778** also completed successfully after the corrected static assertion.
