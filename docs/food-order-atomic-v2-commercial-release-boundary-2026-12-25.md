@@ -1,0 +1,45 @@
+# Food order atomic v2 — release boundary review (2026-12-25)
+
+## Scope and safety
+
+This review is based on read-only inspection of the live Supabase schema and data plus disposable PostgreSQL CI. No production migration, RPC replacement, lifecycle change, owner-policy change, main-branch write, or deployment was performed.
+
+## Disposable PostgreSQL verification
+
+- Run 37 (51701341726, commit 85a5e4b0968bc064bc71e04fc0bff4fe521d22bb) passed static checkout safety and JavaScript syntax, disposable fixture creation, inspected request-trigger dependency closure, proposal application to disposable PostgreSQL, atomic order/pricing/idempotency/authorization/rollback regression, and anonymous-role denial.
+- Run 37 failed at the direct API RLS boundary test. The exact error was: Not authorized to inspect this organization subscription. The fixture subscription feature check evaluates its membership guard before the negative test reaches the expected direct-write denial.
+- Commit 3c84c28d9220ff4de0b1370f180057d4b0054482 narrows test exception handling: SQLSTATE 42501 is accepted, or SQLSTATE P0001 only when the exact message is Not authorized to inspect this organization subscription; all other exceptions are re-raised.
+- Run 38 (51701555563) for that correction was still in progress at the time of this report. The concurrency step is not yet confirmed on the corrected revision.
+
+The fixture is a focused structural and authorization-boundary fixture, not a full clone of every live RLS policy, trigger, FK dependency, or production index. Passing it does not equal a production migration replay.
+
+## Live commercial authorization facts (read-only)
+
+The checkout proposal currently validates customer organization existence/type, actor membership in the customer organization, restaurant organization existence/type/listed status, menu item ownership/availability, and server-side price-option/add-on snapshots.
+
+The proposal does not yet verify commercial tenant, organization-link, branch, license, product lifecycle, and license entitlement authorization before accepting a restaurant order.
+
+Live commercial records inspected:
+- digital_menu lifecycle is in_development.
+- maaref_core lifecycle is in_development.
+- Test restaurant tenant الشرقاوي للكبدة is active and has an active restaurant organization link and active branch mapping.
+- There are currently no tenant license rows or license entitlement rows for that tenant.
+- No tenant.manage_restaurants allow-policy row was returned by the read-only query.
+
+Therefore a production-ready commercial entitlement gate cannot be claimed or silently enabled. Its rule must be specified and tested against direct and reseller tenants, tenant status, mapped organization, active branch, product lifecycle, license validity/grace, and explicit entitlement values. The current tenant has no license/entitlement rows, so strict gating will block it until an owner-approved commercial setup is completed.
+
+## Required before release
+
+1. Complete corrected RLS boundary and same-key concurrency CI on the latest commit.
+2. Add exact live-schema authorization fixtures for commercial tenant, organization link, branch, product, license, and entitlement relations.
+3. Add role-matrix tests for anon, authenticated non-member, customer member, restaurant member, and platform admin; include direct table access and RPC execution ACL.
+4. Define how direct and reseller tenants acquire restaurant capability, and whether trial/grace licenses qualify.
+5. Only after approval, implement the commercial authorization gate and separately approve lifecycle or owner-access policy changes.
+6. Run a reviewed migration replay against a disposable environment reproducing relevant live constraints and triggers before any production deployment.
+
+## Explicitly not done
+
+- No production SQL writes or migrations.
+- No change to commercial.products.lifecycle_status.
+- No insert/update to commercial.owner_access_policies.
+- No deployment, main merge, CNAME activation, or production checkout enablement.
