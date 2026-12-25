@@ -629,3 +629,137 @@ $branch_inventory$;
 reset role;
 
 -- All digital menu RLS assertions above must complete without exception.
+
+
+-- Administrative notification ACL and owner-only send guard regression.
+INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES
+ ('90000000-0000-4000-8000-000000000001','platform-owner@example.test','{"full_name":"Fixture Platform Owner"}'),
+ ('90000000-0000-4000-8000-000000000002','staff@example.test','{"full_name":"Fixture Reports Staff"}');
+INSERT INTO public.profiles(id,full_name,phone) VALUES
+ ('90000000-0000-4000-8000-000000000002','Fixture Reports Staff','01000000000');
+INSERT INTO public.platform_admins(user_id,note)
+VALUES('90000000-0000-4000-8000-000000000001','disposable test owner');
+INSERT INTO public.platform_admin_staff(user_id,permissions,is_active)
+VALUES('90000000-0000-4000-8000-000000000002',array['reports.read'],true);
+INSERT INTO public.maaref_notification_preferences(
+ user_id,push_enabled,whatsapp_enabled,whatsapp_phone,whatsapp_consent_at
+) VALUES('90000000-0000-4000-8000-000000000002',true,true,'01000000000',null);
+
+DO $admin_notification_acl$
+BEGIN
+  IF has_function_privilege('anon','public.admin_list_notification_batches()','EXECUTE')
+     OR has_function_privilege('anon','public.admin_search_notification_recipients(text)','EXECUTE')
+     OR has_function_privilege('anon','public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'anon unexpectedly retained administrative notification RPC execution';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.admin_list_notification_batches()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.admin_search_notification_recipients(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated administrative notification RPC grants were not preserved';
+  END IF;
+  IF NOT has_function_privilege('service_role','public.admin_list_notification_batches()','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.admin_search_notification_recipients(text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.admin_send_platform_notification(text,uuid,text,text,text,text,text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'service_role administrative notification RPC grants were not preserved';
+  END IF;
+END
+$admin_notification_acl$;
+
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000002',false);
+select set_config('test.platform_admin','false',false);
+set role authenticated;
+DO $admin_notification_staff$
+DECLARE v_denied boolean:=false;
+BEGIN
+  BEGIN
+    PERFORM public.admin_send_platform_notification(
+      'user','90000000-0000-4000-8000-000000000002',null,
+      'اختبار إشعار','يجب رفض الإرسال للموظف','/customer.html',array['in_app']
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='غير مصرح لك بإرسال الإشعارات' THEN v_denied:=true; ELSE RAISE; END IF;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'reports.read staff member unexpectedly sent a platform notification';
+  END IF;
+END
+$admin_notification_staff$;
+reset role;
+
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',false);
+select set_config('test.platform_admin','true',false);
+set role authenticated;
+DO $admin_notification_owner$
+DECLARE
+  v_failed boolean;
+  v_result jsonb;
+  v_push integer;
+  v_whatsapp integer;
+  v_notifications integer;
+BEGIN
+  v_failed:=false;
+  BEGIN
+    PERFORM public.admin_send_platform_notification(
+      null,'90000000-0000-4000-8000-000000000002',null,
+      'عنوان صحيح','نص صحيح','/customer.html',array['in_app']
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'NULL target type was accepted'; END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.admin_send_platform_notification(
+      'sector',null,null,'عنوان صحيح','نص صحيح','/customer.html',array['in_app']
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'NULL target sector was accepted'; END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.admin_send_platform_notification(
+      'user','90000000-0000-4000-8000-000000000002',null,
+      'عنوان صحيح','نص صحيح','//outside.example',array['in_app']
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'external protocol-relative notification target was accepted'; END IF;
+
+  v_failed:=false;
+  BEGIN
+    PERFORM public.admin_send_platform_notification(
+      'user','90000000-0000-4000-8000-000000000002',null,
+      'عنوان صحيح','نص صحيح','/customer.html',array['email']
+    );
+  EXCEPTION WHEN OTHERS THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'unsupported notification channel was accepted'; END IF;
+
+  v_result:=public.admin_send_platform_notification(
+    'user','90000000-0000-4000-8000-000000000002',null,
+    'اختبار إشعار','إشعار تجريبي من مسؤول المنصة','/customer.html',
+    array['in_app','push','whatsapp']
+  );
+  IF v_result->>'success' IS DISTINCT FROM 'true'
+     OR v_result->>'recipient_count' IS DISTINCT FROM '1'
+     OR v_result->>'notification_count' IS DISTINCT FROM '1'
+     OR v_result->>'push_jobs' IS DISTINCT FROM '1'
+     OR v_result->>'whatsapp_jobs' IS DISTINCT FROM '0' THEN
+    RAISE EXCEPTION 'owner notification result did not match consent-aware channel expectations: %',v_result;
+  END IF;
+  SELECT count(*) INTO v_notifications FROM public.maaref_notifications
+  WHERE user_id='90000000-0000-4000-8000-000000000002'
+    AND payload->>'source'='admin';
+  SELECT count(*) INTO v_push FROM public.maaref_notification_jobs
+  WHERE user_id='90000000-0000-4000-8000-000000000002' AND channel='push';
+  SELECT count(*) INTO v_whatsapp FROM public.maaref_notification_jobs
+  WHERE user_id='90000000-0000-4000-8000-000000000002' AND channel='whatsapp';
+  IF v_notifications<>1 OR v_push<>1 OR v_whatsapp<>0 THEN
+    RAISE EXCEPTION 'admin notification persistence or WhatsApp consent gating failed';
+  END IF;
+END
+$admin_notification_owner$;
+reset role;
+
+RAISE NOTICE 'administrative notifications: anon revoked, authenticated/service_role preserved, reports.read staff denied, owner send and consent-aware channels passed';
