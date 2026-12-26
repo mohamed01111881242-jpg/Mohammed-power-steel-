@@ -280,20 +280,6 @@ begin
  order by f.is_approved asc,f.created_at desc;
 end $$;
 
-create or replace function public.sports_admin_list_facilities()
-returns table(id uuid,name text,city text,address text,owner_user_id uuid,is_approved boolean,is_active boolean,created_at timestamptz)
-language plpgsql stable security definer set search_path=''
-as $
-begin
- if auth.uid() is null or not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
-  raise exception 'Platform administrator access required' using errcode='42501';
- end if;
- return query
- select f.id,f.name,f.city,f.address,f.owner_user_id,f.is_approved,f.is_active,f.created_at
- from public.sports_facilities f
- order by f.is_approved asc,f.created_at asc;
-end $;
-
 create or replace function public.sports_create_booking(p_court_id uuid,p_starts_at timestamptz,p_ends_at timestamptz,p_customer_note text default '')
 returns uuid language plpgsql security definer set search_path=''
 as $$
@@ -424,14 +410,12 @@ end $$;
 
 revoke all on function public.sports_admin_set_facility_approval(uuid,boolean) from public,anon,authenticated;
 revoke all on function public.sports_admin_list_facilities() from public,anon,authenticated;
-revoke all on function public.sports_admin_list_facilities() from public,anon,authenticated;
 revoke all on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) from public,anon,authenticated;
 revoke all on function public.sports_get_court_availability(uuid,date) from public,anon,authenticated;
 revoke all on function public.sports_list_my_bookings() from public,anon,authenticated;
 revoke all on function public.sports_owner_update_booking(uuid,text,text) from public,anon,authenticated;
 revoke all on function public.sports_customer_cancel_booking(uuid,text) from public,anon,authenticated;
 grant execute on function public.sports_admin_set_facility_approval(uuid,boolean) to authenticated;
-grant execute on function public.sports_admin_list_facilities() to authenticated;
 grant execute on function public.sports_admin_list_facilities() to authenticated;
 grant execute on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) to authenticated;
 grant execute on function public.sports_get_court_availability(uuid,date) to anon,authenticated;
