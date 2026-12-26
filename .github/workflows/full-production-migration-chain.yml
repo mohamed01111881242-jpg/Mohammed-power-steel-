@@ -17,6 +17,8 @@ on:
       - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
       - "supabase/tests/restaurant-delivery-real-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-real-concurrency.sh"
+      - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
+      - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/support-ticket-assignment-audit-regression.sql"
       - ".github/workflows/full-production-migration-chain.yml"
   pull_request:
