@@ -59,3 +59,21 @@ A normalized-name comparison found several strong candidate pairs between hosted
 | 20261127174113 | authenticated_public_business_directory | 20261127191500_authenticated_business_directory.sql (name differs; content comparison required) |
 
 The pairs above explain some apparent gaps, but do not close the entire 416-to-226 reconciliation. Similarity ranking is a discovery aid only; it must never be used to decide that a migration is safe to skip or apply.
+
+
+## SQL-body comparison against hosted migration records — completed sample (13 aliases)
+The hosted `supabase_migrations.schema_migrations` table exposes the recorded `statements` array. A direct SQL-body comparison was therefore performed for 13 high-confidence filename-alias candidates; this is stronger than comparing names alone.
+
+Results:
+- **8 exact after comment/whitespace normalization**: hosted versions `20261202235730`, `20261213170113`, `20261213171451`, `20261213150924`, `20261213151352`, `20261213151524`, `20261213170422`, and `20261127174113`.
+- **2 formatting-only differences**: hosted versions `20261213171220` and `20261213171357`. The inspected differences were whitespace around SQL tokens/commas, not logic changes.
+- **2 materially different SQL bodies**: hosted versions `20261213170030` (support-reply notification patch) and `20261213164259` (unified support ticketing/assignment). Do not mark these as equivalent based on filenames.
+- **1 missing/incomplete repository source**: hosted version `20261213151504` contains 4,972 characters of SQL, while the corresponding promotion-branch file `20261213150900_fix_restaurant_delivery_partner_handoff.sql` contains only comments and no executable SQL.
+
+## Recovered historical SQL archives
+To preserve the exact hosted originals without accidentally replaying them under altered version numbers, three files were archived outside `supabase/migrations/`:
+- `supabase/recovered-migrations/20261213151504_fix_restaurant_delivery_partner_handoff.sql`
+- `supabase/recovered-migrations/20261213170030_notify_requesters_and_agents_of_support_replies.sql`
+- `supabase/recovered-migrations/20261213164259_unified_support_ticketing_and_assignment.sql`
+
+These are recovery evidence only, not active migrations. They were not copied into the replay directory and have not been applied to production. The differing support migrations still require a statement-by-statement reconciliation to determine whether later repository files intentionally supersede or extend the hosted versions.
