@@ -82,7 +82,39 @@ for (const required of [
 ]) {
   assert.ok(sportsSql.includes(required), 'Missing sports database safeguard: ' + required);
 }
-assert.ok(!sportsSql.split('\n').some(line => line.trim() === 'as $' || line.trim() === 'end $;'), 'Every SQL function must use a matching dollar-quote terminator');
+assert.ok(!sportsSql.split('\n').some(line => line.trim() === 'as ), 'Every SQL function must use a matching dollar-quote terminator');
+assert.ok(!sportsSql.includes('create policy sports_bookings_public_read'), 'Bookings must not have public read access');
+assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'), 'Bookings must not be granted to anon');
+
+for (const contract of [
+  'sports_get_court_availability',
+  'sports_create_booking',
+  'sports_list_my_bookings',
+  'sports_owner_update_booking',
+  'sports_customer_cancel_booking',
+  'sports_admin_set_facility_approval',
+  'sports_admin_list_facilities',
+  'Pending requests do not expire automatically'
+]) {
+  assert.ok(sportsApi.includes(contract), 'Missing sports API contract: ' + contract);
+}
+
+for (const scenario of [
+  'Self-approval unexpectedly succeeded',
+  'Cross-customer booking read unexpectedly succeeded',
+  'Direct booking table read unexpectedly succeeded',
+  'Facility owner could not list their own booking',
+  'Overlapping booking unexpectedly succeeded',
+  'Off-grid booking unexpectedly succeeded',
+  'Blackout slot was incorrectly exposed',
+  'Booking amount snapshot changed unexpectedly',
+  'Expected create, confirm, and cancel audit events'
+]) {
+  assert.ok(sportsSmoke.includes(scenario), 'Missing PostgreSQL smoke scenario: ' + scenario);
+}
+
+console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
+ || line.trim() === '$;' || line.trim() === 'end $;'), 'Every SQL function must use a matching dollar-quote terminator');
 assert.ok(!sportsSql.includes('create policy sports_bookings_public_read'), 'Bookings must not have public read access');
 assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'), 'Bookings must not be granted to anon');
 
