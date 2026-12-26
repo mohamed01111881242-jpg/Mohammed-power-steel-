@@ -21,6 +21,7 @@ on:
       - "docs/SPORTS_BOOKING_API.md"
       - "docs/NOTIFICATIONS_SETUP.md"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
+      - "supabase/tests/maaref-push-notifications-static.test.mjs"
       - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
       - "supabase/migrations/20261226140000_sports_booking_notifications.sql"
       - "supabase/tests/sports-booking-postgres-smoke.sql"
@@ -96,6 +97,8 @@ jobs:
         run: node supabase/tests/production-deploy-guard-static.test.mjs
       - name: Verify booking and sports-facility safeguards
         run: node supabase/tests/booking-and-sports-fields-static.test.mjs
+      - name: Run Maaref PWA and push-notification safeguards
+        run: node supabase/tests/maaref-push-notifications-static.test.mjs
 
       - name: Ensure PostgreSQL client tools are available
         shell: bash
