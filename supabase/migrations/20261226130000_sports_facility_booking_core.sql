@@ -195,11 +195,11 @@ for each row execute function public.sports_log_booking_event();
 
 create or replace function public.sports_is_platform_admin()
 returns boolean language sql stable security definer set search_path=''
-as $
+as $$
  select auth.uid() is not null and exists(
   select 1 from public.platform_admins a where a.user_id=auth.uid()
  )
-$;
+$$;
 revoke all on function public.sports_is_platform_admin() from public,anon,authenticated;
 grant execute on function public.sports_is_platform_admin() to authenticated;
 
