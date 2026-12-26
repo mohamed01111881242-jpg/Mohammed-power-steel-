@@ -70,7 +70,7 @@ alter table public.sports_court_pricing
   court_id with =,
   weekday with =,
   duration_minutes with =,
-  tsrange(timestamp '2000-01-01' + starts_at,timestamp '2000-01-01' + ends_at,'[)') with &&
+  tsrange(timestamp '2000-01-01' + (starts_at - time '00:00'),timestamp '2000-01-01' + (ends_at - time '00:00'),'[)') with &&
  );
 create index if not exists sports_court_pricing_lookup_idx on public.sports_court_pricing(court_id,weekday,is_active,starts_at,ends_at);
 
