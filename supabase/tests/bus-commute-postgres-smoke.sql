@@ -81,7 +81,7 @@ select public.bus_commute_driver_offer_passengers(
 select set_config('test.rejected_offer_id', :'rejected_offer_id', false);
 select public.bus_commute_driver_respond_allocation(:'rejected_offer_id'::uuid,false);
 reset role;
-do $
+do $$
 begin
  if (select status from public.bus_commute_requests where id=current_setting('test.request_id')::uuid) <> 'submitted' then
   raise exception 'Rejected offer did not restore request to submitted';
@@ -89,7 +89,7 @@ begin
  if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'scheduled' then
   raise exception 'Rejected offer did not restore occurrence to scheduled';
  end if;
-end $;
+end $$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 
@@ -107,7 +107,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select public.bus_commute_driver_respond_allocation(:'expired_offer_id'::uuid,true);
 reset role;
-do $
+do $$
 begin
  if (select status from public.bus_commute_allocations where id=current_setting('test.expired_offer_id')::uuid) <> 'expired' then
   raise exception 'Expired offer was not marked expired';
@@ -118,7 +118,7 @@ begin
  if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'scheduled' then
   raise exception 'Expired offer did not restore occurrence to scheduled';
  end if;
-end $;
+end $$;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 
@@ -148,7 +148,7 @@ end $$;
 -- A driver accepts a current offer; the request becomes partially allocated.
 select public.bus_commute_driver_respond_allocation(:'active_offer_id'::uuid,true);
 reset role;
-do $
+do $$
 begin
  if (select status from public.bus_commute_allocations where id=current_setting('test.active_offer_id')::uuid) <> 'accepted' then
   raise exception 'Driver acceptance was not persisted';
