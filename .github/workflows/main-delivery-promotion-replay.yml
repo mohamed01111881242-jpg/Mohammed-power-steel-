@@ -290,6 +290,24 @@ jobs:
             return '[]'::jsonb;
           end;
           $bootstrap$;
+
+          -- Search-path hardening also references this hosted-only admin RPC.
+          -- Keep a guarded no-op stub solely for disposable migration replay.
+          create or replace function public.admin_resolve_temp_courier_incident(
+            p_incident_id uuid,
+            p_status text,
+            p_resolution_note text default ''
+          )
+          returns jsonb
+          language plpgsql security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or lower(coalesce(auth.jwt()->>'email','')) <> 'mohamed01111881242@gmail.com' then
+              raise exception 'غير مصرح: إدارة المنصة فقط' using errcode='42501';
+            end if;
+            return jsonb_build_object('ok',false,'ci_stub',true);
+          end;
+          $bootstrap$;
           SQL
 
       - name: Add disposable baseline for the externally provisioned temporary-courier incidents table
