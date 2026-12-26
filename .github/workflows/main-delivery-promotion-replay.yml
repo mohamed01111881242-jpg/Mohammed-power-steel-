@@ -14,6 +14,7 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - ".github/workflows/main-delivery-promotion-replay.yml"
+      - "supabase/tests/fixtures/main-replay-bootstrap/**"
   pull_request:
     branches:
       - main
