@@ -15,7 +15,7 @@ for (const state of ['pending_driver', 'dispatch_failed', 'confirmed', 'boarded'
 }
 assert.match(bus, /bus_book_seats'[\s\S]{0,1000}?p_seats_count:seats/);
 assert.match(bus, /getSelectedSegmentFare\(\)/);
-assert.match(bus, /fare\*seats\+fee/);
+assert.match(bus, /const subtotal=fare\*seats,fee=Number\(t\.booking_fee\|\|0\)/);
 assert.match(bus, /لا يتأكد الحجز إلا بعد قبول السائق/);
 assert.match(bus, /لا يوجد سعر معتمد لهذا الجزء من خط السير/);
 assert.match(busAdmin, /from\('bus_bookings'\)/);
