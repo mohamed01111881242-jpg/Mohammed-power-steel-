@@ -94,6 +94,9 @@ for (const contract of [
 
 for (const scenario of [
   'Self-approval unexpectedly succeeded',
+  'Cross-customer booking read unexpectedly succeeded',
+  'Direct booking table read unexpectedly succeeded',
+  'Facility owner could not list their own booking',
   'Overlapping booking unexpectedly succeeded',
   'Off-grid booking unexpectedly succeeded',
   'Blackout slot was incorrectly exposed',
