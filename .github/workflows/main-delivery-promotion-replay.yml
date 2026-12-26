@@ -655,6 +655,9 @@ jobs:
           echo "$result"
           test "$result" = "224|271"
 
+      - name: Diagnose direct membership role escalation on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/membership-role-escalation-diagnostic.sql
+
       - name: Verify restaurant delivery partner RPC permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
 
