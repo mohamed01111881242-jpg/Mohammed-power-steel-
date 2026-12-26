@@ -691,5 +691,6 @@ jobs:
         if: always() && steps.cli.outcome == 'success'
         run: supabase stop --no-backup
 
+# Re-run the scoped membership-role RPC regression after the final authorization test expansion.
 # This workflow uses disposable-only timestamp normalization for the two duplicate legacy versions in main.
 # No renamed files or bootstrap migrations are committed to the repository.
