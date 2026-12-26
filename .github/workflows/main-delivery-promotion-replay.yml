@@ -18,6 +18,7 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
+      - "supabase/tests/food-order-atomic-v2-private-idempotency-permissions.sql"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
