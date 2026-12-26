@@ -141,3 +141,4 @@ jobs:
           PGDATABASE: maaref_test
           PGPASSWORD: postgres
         run: bash supabase/tests/sports-booking-concurrency.sh
+        # Concurrency test uses separate psql client processes.
