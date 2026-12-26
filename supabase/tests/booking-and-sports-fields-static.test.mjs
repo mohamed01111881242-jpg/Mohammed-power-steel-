@@ -28,6 +28,8 @@ assert.match(bus, /لا يتأكد الحجز إلا بعد قبول السائ�
 assert.match(bus, /لا يوجد سعر معتمد لهذا الجزء من الخط حتى الآن/);
 assert.match(busAdmin, /from\('bus_bookings'\)/);
 assert.match(busAdmin, /busBookingCount|bookingCount/);
+assert.match(bus, /<link rel="manifest" href="\.\/maaref\.webmanifest">/, 'Bus booking page must expose the Maaref PWA manifest');
+assert.match(busAdmin, /<link rel="manifest" href="\.\/maaref\.webmanifest">/, 'Bus admin page must expose the Maaref PWA manifest');
 
 // Sports facilities are deliberately a separate timed-resource product.
 // These assertions keep the implementation spec explicit about safety gates.
