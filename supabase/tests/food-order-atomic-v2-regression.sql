@@ -38,37 +38,12 @@ BEGIN
     );
   EXCEPTION WHEN SQLSTATE '42501' THEN v_failed:=true;
   END;
-  IF NOT v_failed THEN RAISE EXCEPTION 'listed restaurant without commercial entitlement was accepted'; END IF;
+  IF NOT v_failed THEN RAISE EXCEPTION 'commercially mapped restaurant without license was accepted'; END IF;
 
-  -- Standalone marketplace restaurants without ANY commercial mapping retain checkout
-  -- when the platform-wide delivery_orders feature is enabled.
-  v_payload := '[{"menu_item_id":"40000000-0000-4000-8000-000000000012","quantity":1,"variant_name":"السعر الأساسي","addons":[]}]'::jsonb;
-  v_standalone_request := public.create_food_order_atomic_v2(
-    '50000000-0000-4000-8000-000000000107',
-    '10000000-0000-4000-8000-000000000001',
-    '20000000-0000-4000-8000-000000000007',
-    'Fixture Customer','01012345678','12 Standalone Street, Building 4',30.1,31.2,'Cairo',
-    v_payload,'standalone marketplace checkout'
-  );
-  IF v_standalone_request IS NULL
-     OR NOT private.fixture_handoff_matches(v_standalone_request,'Cairo',30.1,31.2) THEN
-    RAISE EXCEPTION 'standalone marketplace checkout did not atomically create order and handoff';
-  END IF;
+  -- Restore the licensed-tenant cart for the remaining direct/reseller pricing tests.
+  v_payload := '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":2,"variant_name":"Regular","price":0,"unit_price_egp":0,"line_total":0,"addons":["Tahina","Pickle"]}]'::jsonb;
 
-  -- An inactive/invalid commercial mapping must not fall back to standalone eligibility.
-  v_failed:=false;
-  BEGIN
-    PERFORM public.create_food_order_atomic_v2(
-      '50000000-0000-4000-8000-000000000108',
-      '10000000-0000-4000-8000-000000000001',
-      '20000000-0000-4000-8000-000000000002',
-      'Fixture Customer','01012345678','12 Test Street, Building 4',30.1,31.2,'Cairo',
-      '[{"menu_item_id":"40000000-0000-4000-8000-000000000011","quantity":1,"variant_name":"السعر الأساسي","addons":[]}]'::jsonb,
-      'mapped tenant without license must fail closed'
-    );
-  EXCEPTION WHEN SQLSTATE '42501' THEN v_failed:=true;
-  END;
-  IF NOT v_failed THEN RAISE EXCEPTION 'commercially mapped restaurant without license fell back to standalone checkout'; END IF;
+
 
   -- Restore the licensed-tenant payload for the direct/reseller pricing and idempotency cases.
   v_payload := '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":2,"variant_name":"Regular","price":0,"unit_price_egp":0,"line_total":0,"addons":["Tahina","Pickle"]}]'::jsonb;
@@ -829,3 +804,46 @@ BEGIN
   END IF;
 END
 $admin_notification_acl$;
+
+
+-- Standalone marketplace checkout is tested after trigger-count assertions so its
+-- legitimate notification/timeline side effects cannot contaminate earlier baselines.
+SET ROLE authenticated;
+DO $standalone_checkout$
+DECLARE
+  v_request uuid;
+  v_failed boolean:=false;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',false);
+  v_request:=public.create_food_order_atomic_v2(
+    '50000000-0000-4000-8000-000000000107',
+    '10000000-0000-4000-8000-000000000001',
+    '20000000-0000-4000-8000-000000000007',
+    'Fixture Customer','01012345678','12 Standalone Street, Building 4',
+    30.1,31.2,'Cairo',
+    '[{"menu_item_id":"40000000-0000-4000-8000-000000000012","quantity":1,"variant_name":"السعر الأساسي","addons":[]}]'::jsonb,
+    'standalone marketplace checkout'
+  );
+  IF v_request IS NULL
+     OR NOT private.fixture_handoff_matches(v_request,'Cairo',30.1,31.2) THEN
+    RAISE EXCEPTION 'standalone marketplace checkout did not atomically create order and handoff';
+  END IF;
+
+  PERFORM set_config('maaref.delivery_orders_enabled','false',false);
+  v_failed:=false;
+  BEGIN
+    PERFORM public.create_food_order_atomic_v2(
+      '50000000-0000-4000-8000-000000000109',
+      '10000000-0000-4000-8000-000000000001',
+      '20000000-0000-4000-8000-000000000007',
+      'Fixture Customer','01012345678','12 Standalone Street, Building 4',
+      30.1,31.2,'Cairo',
+      '[{"menu_item_id":"40000000-0000-4000-8000-000000000012","quantity":1,"variant_name":"السعر الأساسي","addons":[]}]'::jsonb,
+      'standalone checkout disabled feature'
+    );
+  EXCEPTION WHEN SQLSTATE '55000' THEN v_failed:=true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'standalone marketplace checkout bypassed disabled delivery_orders feature'; END IF;
+END
+$standalone_checkout$;
+RESET ROLE;
