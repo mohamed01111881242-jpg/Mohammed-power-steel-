@@ -193,6 +193,16 @@ drop trigger if exists sports_booking_event_after_write on public.sports_booking
 create trigger sports_booking_event_after_write after insert or update on public.sports_bookings
 for each row execute function public.sports_log_booking_event();
 
+create or replace function public.sports_is_platform_admin()
+returns boolean language sql stable security definer set search_path=''
+as $
+ select auth.uid() is not null and exists(
+  select 1 from public.platform_admins a where a.user_id=auth.uid()
+ )
+$;
+revoke all on function public.sports_is_platform_admin() from public,anon,authenticated;
+grant execute on function public.sports_is_platform_admin() to authenticated;
+
 alter table public.sports_facilities enable row level security;
 alter table public.sports_courts enable row level security;
 alter table public.sports_court_hours enable row level security;
@@ -206,7 +216,7 @@ create policy sports_facilities_public_read on public.sports_facilities for sele
  using (is_active and is_approved);
 drop policy if exists sports_facilities_admin_read on public.sports_facilities;
 create policy sports_facilities_admin_read on public.sports_facilities for select to authenticated
- using (exists(select 1 from public.platform_admins a where a.user_id=auth.uid()));
+ using (public.sports_is_platform_admin());
 drop policy if exists sports_facilities_owner_all on public.sports_facilities;
 create policy sports_facilities_owner_all on public.sports_facilities for all to authenticated
  using (owner_user_id=auth.uid()) with check (owner_user_id=auth.uid());
