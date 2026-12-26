@@ -226,7 +226,7 @@ assert.match(commuteRecoverySql, /rejected\/expired history is retained without 
   'Document the recurring commute re-offer contract');
 
  
-assert.match(commuteRecoverySql, /create or replace function public\.bus_commute_driver_list_open_requests\(uuid\)/i,
+assert.match(commuteRecoverySql, /create or replace function public\.bus_commute_driver_list_open_requests\(\s*p_occurrence_id\s+uuid\s*\)/i,
   'Approved drivers need an authorized list of group requests matching their own occurrence');
 assert.match(commuteRecoverySql, /where id=p_occurrence_id and driver_id=v_uid[\s\S]*status in \('scheduled','offered'\)/i,
   'Driver request listing must be restricted to their own scheduled occurrence');
