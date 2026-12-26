@@ -307,6 +307,46 @@ exception when exclusion_violation then
  raise exception 'This court time was just booked by someone else; choose another time' using errcode='23P01';
 end $$;
 
+create or replace function public.sports_get_court_availability(p_court_id uuid,p_date date)
+returns table(starts_at timestamptz,ends_at timestamptz,amount numeric,currency text)
+language sql stable security definer set search_path=''
+as $
+ select
+  (slots.slot_start at time zone 'Africa/Cairo') as starts_at,
+  ((slots.slot_start+make_interval(mins=>p.duration_minutes)) at time zone 'Africa/Cairo') as ends_at,
+  p.price,p.currency
+ from public.sports_courts c
+ join public.sports_facilities f on f.id=c.facility_id
+ join public.sports_court_hours h on h.court_id=c.id
+ join public.sports_court_pricing p on p.court_id=c.id and p.weekday=h.weekday
+ cross join lateral generate_series(
+  (p_date+greatest(h.opens_at,p.starts_at))::timestamp,
+  ((p_date+least(h.closes_at,p.ends_at))-make_interval(mins=>p.duration_minutes))::timestamp,
+  interval '30 minutes'
+ ) as slots(slot_start)
+ where c.id=p_court_id and c.is_active and f.is_active and f.is_approved
+  and p_date is not null
+  and h.weekday=extract(dow from p_date)::integer and not h.is_closed
+  and p.is_active
+  and p.duration_minutes in (30,60,90,120,150,180)
+  and (slots.slot_start at time zone 'Africa/Cairo')>now()
+  and not exists(
+   select 1 from public.sports_bookings b
+   where b.court_id=c.id and b.status in ('requested','confirmed')
+    and tstzrange(b.starts_at,b.ends_at,'[)') &&
+        tstzrange(slots.slot_start at time zone 'Africa/Cairo',
+          (slots.slot_start+make_interval(mins=>p.duration_minutes)) at time zone 'Africa/Cairo','[)')
+  )
+  and not exists(
+   select 1 from public.sports_court_blackouts x
+   where x.court_id=c.id
+    and tstzrange(x.starts_at,x.ends_at,'[)') &&
+        tstzrange(slots.slot_start at time zone 'Africa/Cairo',
+          (slots.slot_start+make_interval(mins=>p.duration_minutes)) at time zone 'Africa/Cairo','[)')
+  )
+ order by slots.slot_start,p.duration_minutes,p.price
+$;
+
 create or replace function public.sports_list_my_bookings()
 returns table(id uuid,court_id uuid,facility_name text,court_name text,starts_at timestamptz,ends_at timestamptz,amount numeric,currency text,status text,customer_note text,owner_note text,customer_user_id uuid)
 language sql stable security definer set search_path=''
@@ -349,11 +389,11 @@ end $$;
 
 revoke all on function public.sports_admin_set_facility_approval(uuid,boolean) from public,anon,authenticated;
 revoke all on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) from public,anon,authenticated;
-revoke all on function public.sports_list_my_bookings() from public,anon,authenticated;
+revoke all on function public.sports_get_court_availability(uuid,date) from public,anon,authenticated;\nrevoke all on function public.sports_list_my_bookings() from public,anon,authenticated;
 revoke all on function public.sports_owner_update_booking(uuid,text,text) from public,anon,authenticated;
 revoke all on function public.sports_customer_cancel_booking(uuid,text) from public,anon,authenticated;
 grant execute on function public.sports_admin_set_facility_approval(uuid,boolean) to authenticated;
 grant execute on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) to authenticated;
-grant execute on function public.sports_list_my_bookings() to authenticated;
+grant execute on function public.sports_get_court_availability(uuid,date) to anon,authenticated;\ngrant execute on function public.sports_list_my_bookings() to authenticated;
 grant execute on function public.sports_owner_update_booking(uuid,text,text) to authenticated;
 grant execute on function public.sports_customer_cancel_booking(uuid,text) to authenticated;
