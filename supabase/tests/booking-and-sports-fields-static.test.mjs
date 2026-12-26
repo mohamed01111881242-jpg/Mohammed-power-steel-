@@ -53,6 +53,8 @@ for (const required of [
   'grant select,insert,update,delete on public.sports_court_blackouts to authenticated',
   'sports_log_booking_event',
   'sports_admin_list_facilities',
+  'sports_is_platform_admin',
+  'using (public.sports_is_platform_admin())',
   'grant execute on function public.sports_admin_list_facilities() to authenticated',
   'sports_court_pricing_no_same_duration_overlap',
   'where (is_active);',
