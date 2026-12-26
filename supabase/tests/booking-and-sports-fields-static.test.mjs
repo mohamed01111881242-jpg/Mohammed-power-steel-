@@ -5,6 +5,7 @@ const bus = readFileSync('bus.html', 'utf8');
 const busAdmin = readFileSync('bus-admin.html', 'utf8');
 const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8');
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
+const commuteRecoverySql = readFileSync('supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
 const sportsNotifications = readFileSync('supabase/migrations/20261226140000_sports_booking_notifications.sql', 'utf8');
@@ -199,5 +200,17 @@ assert.match(sportsCustomer, /maaref-notifications\.js/);
 assert.match(sportsOwner, /maaref-notifications\.js/);
 
 assert.ok(!sportsSmoke.split('\n').some(line => ['do $','end $;'].includes(line.trim())), 'PostgreSQL smoke blocks must use matching dollar-quote delimiters');
+
+ 
+// Recurring employee-commute offers must release rejected/expired seats and
+// restore request/occurrence state instead of leaving a request falsely allocated.
+assert.match(commuteRecoverySql, /create or replace function public\.bus_commute_refresh_request_allocation_status/i);
+assert.match(commuteRecoverySql, /set status = case[\s\S]*then 'allocated'[\s\S]*then 'partially_allocated'[\s\S]*else 'submitted'/i);
+assert.match(commuteRecoverySql, /a\.status in \('offered', 'accepted'\)[\s\S]*a\.expires_at > now\(\)/i);
+assert.match(commuteRecoverySql, /set status = 'scheduled'[\s\S]*o\.status = 'offered'/i);
+assert.match(commuteRecoverySql, /if v_allocation\.expires_at <= now\(\)[\s\S]*bus_commute_refresh_request_allocation_status/i);
+assert.match(commuteRecoverySql, /if not p_accept then[\s\S]*bus_commute_refresh_request_allocation_status/i);
+assert.match(commuteRecoverySql, /security definer[\s\S]{0,80}set search_path = ''/i);
+assert.match(commuteRecoverySql, /revoke all on function public\.bus_commute_driver_respond_allocation\(uuid, boolean\)[\s\S]*grant execute[\s\S]*to authenticated/i);
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
