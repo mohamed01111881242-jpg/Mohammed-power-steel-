@@ -193,6 +193,7 @@ jobs:
           done
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/bus-commute-postgres-smoke.sql
 
+      # Includes daily passenger tracking and cross-vehicle same-date commute safeguards.
       - name: Run two-session concurrent booking race test
         shell: bash
         env:
