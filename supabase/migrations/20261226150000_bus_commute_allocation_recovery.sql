@@ -341,3 +341,98 @@ grant execute on function public.bus_commute_driver_offer_passengers(uuid,uuid,u
 
 comment on function public.bus_commute_driver_offer_passengers(uuid,uuid,uuid[]) is
   'Driver offers a passenger subset; rejected/expired history is retained without blocking a later valid re-offer, and only active offers reserve seats.';
+
+ 
+-- Drivers need a narrow, authorized read path to discover open group requests
+-- for one of their own dated occurrences; base-table RLS intentionally hides
+-- other organizations' passenger rosters.
+create or replace function public.bus_commute_driver_list_open_requests(
+  p_occurrence_id uuid
+)
+returns table (
+  commute_request_id uuid,
+  request_name text,
+  organization_name text,
+  direction text,
+  service_date date,
+  pickup_stop_id uuid,
+  dropoff_stop_id uuid,
+  passenger_count integer,
+  passengers jsonb,
+  request_status text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := (select auth.uid());
+  v_occurrence public.bus_commute_occurrences;
+  v_driver public.bus_driver_profiles;
+begin
+  if v_uid is null then
+    raise exception 'سجل الدخول أولاً' using errcode='42501';
+  end if;
+
+  select * into v_driver
+  from public.bus_driver_profiles
+  where user_id=v_uid
+  for share;
+
+  if not found or v_driver.approval_status <> 'approved' or not v_driver.is_active then
+    raise exception 'حساب السائق غير معتمد أو غير نشط' using errcode='42501';
+  end if;
+
+  select * into v_occurrence
+  from public.bus_commute_occurrences
+  where id=p_occurrence_id and driver_id=v_uid
+    and status in ('scheduled','offered')
+  for share;
+
+  if not found then
+    raise exception 'الرحلة غير متاحة لهذا السائق' using errcode='42501';
+  end if;
+
+  return query
+  select
+    r.id,
+    r.request_name,
+    r.organization_name,
+    r.direction,
+    v_occurrence.service_date,
+    r.pickup_stop_id,
+    r.dropoff_stop_id,
+    count(p.id)::integer,
+    jsonb_agg(
+      jsonb_build_object('id',p.id,'display_name',p.display_name)
+      order by p.created_at,p.id
+    ),
+    r.status
+  from public.bus_commute_requests r
+  join public.bus_commute_passengers p on p.commute_request_id=r.id
+  where r.status in ('submitted','partially_allocated')
+    and r.route_id=v_occurrence.route_id
+    and v_occurrence.service_date between r.starts_on and r.ends_on
+    and extract(dow from v_occurrence.service_date)::smallint=any(r.weekdays)
+    and not exists (
+      select 1
+      from public.bus_commute_allocation_passengers ap
+      join public.bus_commute_allocations a
+        on a.id=ap.allocation_id and a.occurrence_id=ap.occurrence_id
+      where ap.passenger_id=p.id
+        and ap.occurrence_id=v_occurrence.id
+        and (a.status='accepted' or (a.status='offered' and a.expires_at>now()))
+    )
+  group by r.id
+  having count(p.id)>0
+  order by r.created_at;
+end;
+$function$;
+
+revoke all on function public.bus_commute_driver_list_open_requests(uuid)
+  from public, anon;
+grant execute on function public.bus_commute_driver_list_open_requests(uuid)
+  to authenticated;
+
+comment on function public.bus_commute_driver_list_open_requests(uuid) is
+  'Returns only unallocated passengers for requests matching an occurrence owned by the approved signed-in driver; excludes passenger account identifiers and contact data.';
