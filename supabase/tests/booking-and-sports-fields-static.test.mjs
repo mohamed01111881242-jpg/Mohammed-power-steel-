@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const bus = readFileSync('bus.html', 'utf8');
 const busAdmin = readFileSync('bus-admin.html', 'utf8');
+const commutePage = readFileSync('bus-commute.html', 'utf8');
 const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8');
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
 const commuteRecoverySql = readFileSync('supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql', 'utf8');
@@ -237,3 +238,17 @@ assert.match(commuteRecoverySql, /jsonb_build_object\('id',p\.id,'display_name',
   'Driver roster must return passenger names and allocation IDs without account IDs or contact data');
 assert.match(commuteRecoverySql, /revoke all on function public\.bus_commute_driver_list_open_requests\(uuid\)[\s\S]*grant execute[\s\S]*to authenticated/i,
   'Driver request listing must be authenticated-only');
+
+
+// Recurring employee transport has a discoverable, RPC-backed customer/driver workspace.
+assert.match(bus, /href="\.\/bus-commute\.html"/, 'Bus booking page must link to recurring employee transport');
+assert.match(commutePage, /bus_commute_driver_create_line/);
+assert.match(commutePage, /bus_commute_ensure_occurrences/);
+assert.match(commutePage, /bus_commute_submit_group_request/);
+assert.match(commutePage, /bus_commute_driver_list_open_requests/);
+assert.match(commutePage, /bus_commute_driver_offer_passengers/);
+assert.match(commutePage, /bus_commute_driver_respond_allocation/);
+assert.match(commutePage, /bus_commute_requests/);
+assert.match(commutePage, /data-tab="requestTab"/);
+assert.match(commutePage, /data-tab="driverTab"/);
+assert.match(commutePage, /15 دقيقة/);
