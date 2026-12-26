@@ -34,6 +34,76 @@ BEGIN
       AND r.title LIKE 'طلب توصيل خارجي:%'
       AND r.status NOT IN ('cancelled','completed')
       AND (p_delivery_request_id IS NULL OR r.id=p_delivery_request_id)
+      -- Only fetch requests that can advance now. This prevents old requests
+      -- without a live eligible partner turn from occupying the first 500 rows.
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.restaurant_external_delivery_dispatch accepted
+        WHERE accepted.delivery_request_id=r.id
+          AND accepted.status='accepted'
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.delivery_courier_assignments courier
+        WHERE courier.delivery_request_id=r.id
+          AND courier.status IN ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.platform_delivery_assignments platform
+        WHERE platform.delivery_request_id=r.id
+          AND platform.status IN ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer')
+      )
+      AND EXISTS (
+        SELECT 1
+        FROM public.restaurant_external_delivery_dispatch candidate
+        LEFT JOIN public.delivery_route_details candidate_route
+          ON candidate_route.delivery_request_id=candidate.delivery_request_id
+        WHERE candidate.delivery_request_id=r.id
+          AND candidate.status='pending'
+          AND (candidate.response_deadline_at IS NULL OR candidate.response_deadline_at<=now())
+          -- Candidate must cover both ends when the route is intercity.
+          AND EXISTS (
+            SELECT 1 FROM public.delivery_coverage_areas candidate_origin
+            WHERE candidate_origin.organization_id=candidate.delivery_organization_id
+              AND candidate_origin.is_active
+              AND lower(trim(candidate_origin.city))=lower(trim(r.city))
+          )
+          AND (
+            coalesce(candidate_route.trip_type,'')<>'intercity'
+            OR EXISTS (
+              SELECT 1 FROM public.delivery_coverage_areas candidate_destination
+              WHERE candidate_destination.organization_id=candidate.delivery_organization_id
+                AND candidate_destination.is_active
+                AND lower(trim(candidate_destination.city))=lower(trim(candidate_route.dropoff_city))
+            )
+          )
+          -- Only the first eligible partner may own or start the timer.
+          AND NOT EXISTS (
+            SELECT 1
+            FROM public.restaurant_external_delivery_dispatch earlier
+            LEFT JOIN public.delivery_route_details earlier_route
+              ON earlier_route.delivery_request_id=earlier.delivery_request_id
+            WHERE earlier.delivery_request_id=r.id
+              AND earlier.status='pending'
+              AND (earlier.partner_priority<candidate.partner_priority
+                OR (earlier.partner_priority=candidate.partner_priority
+                  AND (earlier.created_at,earlier.id)<(candidate.created_at,candidate.id)))
+              AND EXISTS (
+                SELECT 1 FROM public.delivery_coverage_areas earlier_origin
+                WHERE earlier_origin.organization_id=earlier.delivery_organization_id
+                  AND earlier_origin.is_active
+                  AND lower(trim(earlier_origin.city))=lower(trim(r.city))
+              )
+              AND (
+                coalesce(earlier_route.trip_type,'')<>'intercity'
+                OR EXISTS (
+                  SELECT 1 FROM public.delivery_coverage_areas earlier_destination
+                  WHERE earlier_destination.organization_id=earlier.delivery_organization_id
+                    AND earlier_destination.is_active
+                    AND lower(trim(earlier_destination.city))=lower(trim(earlier_route.dropoff_city))
+                )
+              )
+          )
+      )
     ORDER BY r.created_at
     LIMIT 500
   LOOP
