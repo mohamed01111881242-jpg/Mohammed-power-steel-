@@ -306,7 +306,18 @@ async function loadAccess(user){
  $('#roleBadge').textContent=roleName(currentAccess);$('#accountState').textContent='نشط';
  renderModules(currentAccess);
 }
-async function refreshAccess(){if(!db)return;const {data,error}=await db.auth.getUser();if(error||!data.user){showOnly('authPanel');return;}await loadAccess(data.user);}
+async function refreshAccess(){
+ if(!db)return;
+ const requestId=++accessRequestId;
+ const {data,error}=await db.auth.getUser();
+ if(requestId!==accessRequestId)return;
+ if(error||!data?.user){
+  accessRequestId++;currentUser=null;currentAccess=null;
+  if(supportChannel){db.removeChannel(supportChannel);supportChannel=null;}
+  showOnly('authPanel');setMode('login');return;
+ }
+ await loadAccess(data.user);
+}
 $('#loginTab').addEventListener('click',()=>setMode('login'));$('#registerTab').addEventListener('click',()=>setMode('register'));$('#authForm').addEventListener('submit',submitAuth);$('#refreshBtn').addEventListener('click',refreshAccess);$('#pendingRefresh').addEventListener('click',refreshAccess);$('#logoutBtn').addEventListener('click',async()=>{await db?.auth.signOut();currentUser=null;currentAccess=null;showOnly('authPanel');setMode('login');});
 db?.auth.onAuthStateChange((event,session)=>{
  accessRequestId++;
