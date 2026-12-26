@@ -7,8 +7,19 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 "${PSQL[@]}" -c "
 DO \$sla_runtime\$
-DECLARE a record; b record; v_count integer;
+DECLARE a record; b record; v_count integer; v_inbox record;
 BEGIN
+  -- Before the scheduler activates a partner turn, exact pickup/dropoff details
+  -- must not be exposed by the authenticated company inbox.
+  PERFORM set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+  SELECT * INTO v_inbox
+  FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000002')
+  WHERE delivery_request_id='93000000-0000-4000-8000-000000000001';
+  IF v_inbox.pickup_address IS NOT NULL OR v_inbox.dropoff_address IS NOT NULL
+     OR v_inbox.pickup_latitude IS NOT NULL OR v_inbox.dropoff_latitude IS NOT NULL THEN
+    RAISE EXCEPTION 'exact pickup/dropoff location leaked before partner turn activation';
+  END IF;
+
   v_count:=private.refresh_restaurant_delivery_partner_sla('93000000-0000-4000-8000-000000000001');
   SELECT status,turn_started_at,response_deadline_at INTO a
   FROM public.restaurant_external_delivery_dispatch
@@ -24,6 +35,13 @@ BEGIN
   END IF;
   IF abs(extract(epoch FROM (a.response_deadline_at-a.turn_started_at))-180)>2 THEN
     RAISE EXCEPTION 'partner deadline is not three minutes after turn start';
+  END IF;
+  SELECT * INTO v_inbox
+  FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000002')
+  WHERE delivery_request_id='93000000-0000-4000-8000-000000000001';
+  IF v_inbox.pickup_address IS NULL OR v_inbox.dropoff_address IS NULL
+     OR v_inbox.pickup_latitude IS NULL OR v_inbox.dropoff_latitude IS NULL THEN
+    RAISE EXCEPTION 'active partner turn did not receive exact pickup/dropoff details';
   END IF;
   IF b.turn_started_at IS NOT NULL OR b.response_deadline_at IS NOT NULL THEN
     RAISE EXCEPTION 'queued partner clock started before its turn';
