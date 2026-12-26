@@ -31,6 +31,7 @@ on:
       - "supabase/migrations/20261216161000_bus_commute_group_requests_and_offers.sql"
       - "supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql"
       - "supabase/migrations/20261226170000_bus_commute_admin_controls.sql"
+      - "supabase/migrations/20261226180000_bus_commute_requester_tracking.sql"
       - "supabase/tests/bus-commute-postgres-smoke.sql"
       - "supabase/tests/sports-booking-postgres-smoke.sql"
       - "supabase/tests/sports-booking-notifications-smoke.sql"
@@ -184,7 +185,8 @@ jobs:
             supabase/migrations/20261216160000_bus_commute_driver_allocation_response.sql \
             supabase/migrations/20261216161000_bus_commute_group_requests_and_offers.sql \
             supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql \
-            supabase/migrations/20261226170000_bus_commute_admin_controls.sql; do
+            supabase/migrations/20261226170000_bus_commute_admin_controls.sql \\
+            supabase/migrations/20261226180000_bus_commute_requester_tracking.sql; do
             psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f "$migration"
           done
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/bus-commute-postgres-smoke.sql
