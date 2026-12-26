@@ -670,6 +670,9 @@ jobs:
           # PostgREST must refresh its schema cache before the authenticated RPC integration test.
           docker exec supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';"
 
+      - name: Verify private atomic checkout idempotency ledger permissions
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/food-order-atomic-v2-private-idempotency-permissions.sql
+
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
 
