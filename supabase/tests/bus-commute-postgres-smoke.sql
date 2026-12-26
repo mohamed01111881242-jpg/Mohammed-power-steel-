@@ -313,11 +313,12 @@ select public.bus_commute_driver_offer_passengers(
  '50000000-0000-4000-8000-000000000002',
  array[current_setting('test.passenger_two')::uuid]
 ) as second_driver_offer_id \\gset
+select set_config('test.second_driver_offer_id', :'second_driver_offer_id', false);
 select public.bus_commute_driver_respond_allocation(:'second_driver_offer_id'::uuid,true);
 reset role;
 do $same_date_success$
 begin
- if (select status from public.bus_commute_allocations where id=:'second_driver_offer_id'::uuid) <> 'accepted' then
+ if (select status from public.bus_commute_allocations where id=current_setting('test.second_driver_offer_id')::uuid) <> 'accepted' then
    raise exception 'Second driver could not accept an unallocated passenger on the same service date';
  end if;
  if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000002') <> 'confirmed' then
