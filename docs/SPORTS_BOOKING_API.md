@@ -94,7 +94,7 @@ Only a user present in `public.platform_admins` can call this. New facilities ar
 | `cancelled` | No | Customer |
 | `completed` | No | Facility owner, after end time |
 
-Pending requests do not expire automatically in this draft; the owner must confirm/reject or the customer must cancel. Notifications and payment are not wired. No client may write directly to the booking or event tables.
+Pending requests do not expire automatically in this draft; the owner must confirm/reject or the customer must cancel. Booking events are queued for in-app/push notification by the notification migration; actual background push delivery still requires the VAPID secrets and scheduled dispatcher described in `docs/NOTIFICATIONS_SETUP.md`. Payment is not wired. No client may write directly to the booking or event tables.
 
 ## Required integration tests before rollout
 
