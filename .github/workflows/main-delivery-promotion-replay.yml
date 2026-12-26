@@ -32,8 +32,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize push and PR replays into one disposable PostgreSQL runner.
-  group: maaref-main-delivery-promotion
+  # Serialize runs for the same PR/ref, but do not let a long-running main
+  # replay hold the checkout PR's disposable integration test in the queue.
+  group: maaref-main-delivery-promotion-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
