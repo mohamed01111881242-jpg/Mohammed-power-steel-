@@ -57,6 +57,15 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const { data: aiAllowed, error: rateLimitError } = await admin.rpc("consume_maaref_ai_rate_limit", {
+    p_user_id: authData.user.id, p_action: "platform-assistant", p_limit: 30, p_window_seconds: 60,
+  });
+  if (rateLimitError) {
+    console.error("Platform assistant rate limiter unavailable", rateLimitError.message);
+    return json({ error: "المساعد متوقف مؤقتًا لحماية الحساب والتكلفة. حاول بعد قليل.", code: "ai_rate_limiter_unavailable" }, 503);
+  }
+  if (aiAllowed !== true) return json({ error: "وصلت للحد المؤقت لاستخدام مساعد معارف. حاول بعد دقيقة.", code: "ai_rate_limited" }, 429);
+
   const { data: memberships, error: membershipError } = await admin
     .from("memberships")
     .select("member_role,organizations(id,name,account_type,city,specialties,service_areas)")

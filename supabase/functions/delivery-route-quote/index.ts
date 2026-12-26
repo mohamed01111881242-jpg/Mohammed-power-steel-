@@ -67,8 +67,20 @@ Deno.serve(async (req: Request) => {
     .eq("delivery_request_id", requestId).maybeSingle();
   if (routeError || !route) return json({ error: "بيانات الاستلام والتسليم غير مكتملة." }, 409);
 
+  const pickupLatitude = Number(route.pickup_latitude);
+  const pickupLongitude = Number(route.pickup_longitude);
+  const dropoffLatitude = Number(route.dropoff_latitude);
+  const dropoffLongitude = Number(route.dropoff_longitude);
+  const coordinatesAreValid = [
+    [pickupLatitude, -90, 90],
+    [dropoffLatitude, -90, 90],
+    [pickupLongitude, -180, 180],
+    [dropoffLongitude, -180, 180],
+  ].every(([value, min, max]) => Number.isFinite(value) && value >= min && value <= max);
+  if (!coordinatesAreValid) return json({ error: "إحداثيات الاستلام أو التسليم غير صالحة." }, 422);
+
   try {
-    const coordinates = `${route.pickup_longitude},${route.pickup_latitude};${route.dropoff_longitude},${route.dropoff_latitude}`;
+    const coordinates = `${pickupLongitude},${pickupLatitude};${dropoffLongitude},${dropoffLatitude}`;
     const routeResponse = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson`, {
       headers: { "Accept": "application/json" },
       signal: AbortSignal.timeout(12000),

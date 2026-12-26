@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b2c">
+<link rel="manifest" href="./maaref.webmanifest">
+<title>معارف | إدارة الملاعب</title>
+<style>
+:root{--green:#176b4a;--dark:#123b2c;--bg:#f3f7f4;--ink:#183328;--muted:#6c7c73;--line:#dfe9e2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.light{background:#e8f2ec;color:var(--green)}.danger{background:#a63d35}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{background:linear-gradient(120deg,#102f24,#247653);color:#fff;padding:17px 0}.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:21px;font-weight:900}.brand small{display:block;font-size:11px;color:#d5e8dc;font-weight:400}.links{display:flex;gap:12px}.links a{color:#fff;text-decoration:none;font-size:13px}.hero{margin:18px 0;padding:25px;border-radius:20px;color:#fff;background:linear-gradient(120deg,#102f24,#247653)}.hero h1{margin:0;font-size:clamp(24px,4vw,34px)}.hero p{margin:4px 0 0;color:#dcece2}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:13px;min-width:0}.card h2{margin:0 0 12px;font-size:19px}.field{display:grid;gap:5px;margin:8px 0}.field label{font-size:12px;font-weight:800}.field input,.field select,.field textarea{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}.field textarea{min-height:70px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:var(--muted);font-size:12px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.notice{padding:11px 13px;border-radius:11px;background:#fff7e7;border:1px solid #eddfbb;color:#71521a;font-size:12px;margin:10px 0}.notice.error{background:#fff1ef;border-color:#f0cbc5;color:#8d3028}.notice.ok{background:#edf8f0;border-color:#cbe6d1;color:#1d653b}.hidden{display:none!important}.item{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.item strong{display:block}.pill{display:inline-block;background:#e8f2ec;color:var(--green);border-radius:30px;padding:3px 9px;font-size:10px;font-weight:800}.empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.sectionhead h2{margin:0}@media(max-width:760px){.grid{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.wrap{width:calc(100% - 18px)}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap toprow"><div class="brand">معارف <small>لوحة إدارة الملاعب</small></div><nav class="links"><a href="./sports.html">حجز الملاعب</a><a href="./index.html">الرئيسية</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><h1>إدارة ملعبك وحجوزاتك</h1><p>سجّل بيانات المركز، أضف الملاعب الفرعية، حدد مواعيد العمل والأسعار، وتابع طلبات الحجز.</p></section>
+<div id="message" class="notice hidden" role="status" aria-live="polite"></div>
+<section class="card" id="loginCard"><h2>دخول حساب صاحب الملعب أو الإدارة</h2><form id="loginForm" class="formgrid"><div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" required autocomplete="current-password"></div><div class="actions"><button type="submit">دخول</button></div></form><div id="signedIn" class="muted hidden"></div><button id="logout" class="light hidden">تسجيل الخروج</button></section>
+<div id="workspace" class="hidden">
+ <section class="grid">
+  <div class="card"><h2>إضافة مركز / ملعب</h2><form id="facilityForm">
+   <div class="field"><label for="facilityName">اسم المركز</label><input id="facilityName" required maxlength="120"></div>
+   <div class="field"><label for="facilityAddress">العنوان التفصيلي</label><input id="facilityAddress" required maxlength="300"></div>
+   <div class="formgrid"><div class="field"><label for="facilityCity">المنطقة / المدينة</label><input id="facilityCity" required placeholder="العبور"></div><div class="field"><label for="facilityPhone">رقم التواصل</label><input id="facilityPhone" type="tel"></div></div>
+   <div class="field"><label for="facilityDescription">وصف مختصر</label><textarea id="facilityDescription" maxlength="1000"></textarea></div>
+   <button type="submit">إرسال المركز للمراجعة</button><div class="muted">المركز الجديد لا يظهر للعملاء إلا بعد اعتماد الإدارة.</div>
+  </form></div>
+  <div class="card"><div class="sectionhead"><h2>مراكزي</h2><button id="reloadFacilities" class="light">تحديث</button></div><div id="facilityList" class="list"><div class="empty">سجّل الدخول لعرض مراكزك.</div></div></div>
+ </section>
+ <section class="grid">
+  <div class="card"><h2>إضافة ملعب فرعي</h2><form id="courtForm">
+   <div class="field"><label for="courtFacility">المركز</label><select id="courtFacility" required></select></div>
+   <div class="field"><label for="courtName">اسم الملعب</label><input id="courtName" required maxlength="100" placeholder="ملعب رقم 1"></div>
+   <div class="formgrid"><div class="field"><label for="sportType">الرياضة</label><select id="sportType"><option value="football">كرة قدم</option><option value="padel">بادل</option><option value="tennis">تنس</option><option value="basketball">كرة سلة</option><option value="volleyball">كرة طائرة</option><option value="other">أخرى</option></select></div><div class="field"><label for="courtCapacity">السعة</label><input id="courtCapacity" type="number" min="1" max="100" value="10"></div></div>
+   <div class="field"><label for="surfaceType">نوع الأرضية</label><input id="surfaceType" placeholder="نجيل صناعي / أكريليك"></div>
+   <button type="submit">إضافة الملعب</button>
+  </form></div>
+  <div class="card"><h2>ساعات العمل</h2><form id="hoursForm">
+   <div class="field"><label for="hoursCourt">الملعب الفرعي</label><select id="hoursCourt" required></select></div>
+   <div class="formgrid"><div class="field"><label for="weekday">اليوم</label><select id="weekday"><option value="0">الأحد</option><option value="1">الإثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></div><div class="field"><label><input id="closedDay" type="checkbox"> يوم إجازة</label></div></div>
+   <div class="formgrid"><div class="field"><label for="opensAt">من</label><input id="opensAt" type="time" value="08:00" required></div><div class="field"><label for="closesAt">إلى</label><input id="closesAt" type="time" value="23:00" required></div></div>
+   <button type="submit">حفظ ساعات العمل</button>
+  </form></div>
+ </section>
+ <section class="grid">
+  <div class="card"><h2>تحديد الأسعار</h2><form id="priceForm">
+   <div class="field"><label for="priceCourt">الملعب الفرعي</label><select id="priceCourt" required></select></div>
+   <div class="formgrid"><div class="field"><label for="priceDay">اليوم</label><select id="priceDay"><option value="0">الأحد</option><option value="1">الإثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></div><div class="field"><label for="priceDuration">مدة الحجز</label><select id="priceDuration"><option value="30">30 دقيقة</option><option value="60" selected>ساعة</option><option value="90">ساعة ونصف</option><option value="120">ساعتان</option><option value="150">ساعتان ونصف</option><option value="180">3 ساعات</option></select></div></div>
+   <div class="formgrid"><div class="field"><label for="priceStart">بداية التسعير</label><input id="priceStart" type="time" value="08:00" required></div><div class="field"><label for="priceEnd">نهاية التسعير</label><input id="priceEnd" type="time" value="23:00" required></div></div>
+   <div class="field"><label for="priceAmount">السعر بالجنيه</label><input id="priceAmount" type="number" min="1" step="0.01" required></div>
+   <button type="submit">حفظ السعر</button>
+  </form><div id="priceRules" class="list" style="margin-top:12px"><div class="empty">اختار ملعبًا لعرض الأسعار الحالية.</div></div></div>
+  <div class="card"><h2>إغلاق / صيانة ملعب</h2><form id="blackoutForm">
+   <div class="field"><label for="blackoutCourt">الملعب الفرعي</label><select id="blackoutCourt" required></select></div>
+   <div class="field"><label for="blackoutStart">من</label><input id="blackoutStart" type="datetime-local" required></div>
+   <div class="field"><label for="blackoutEnd">إلى</label><input id="blackoutEnd" type="datetime-local" required></div>
+   <div class="field"><label for="blackoutReason">السبب</label><input id="blackoutReason" value="صيانة"></div>
+   <button type="submit">إضافة فترة إغلاق</button>
+  </form></div>
+ </section>
+ <section class="card"><div class="sectionhead"><h2>طلبات الحجز</h2><button id="reloadBookings" class="light">تحديث</button></div><div id="bookingList"><div class="empty">لا توجد حجوزات محملة.</div></div></section>
+ <section class="card hidden" id="adminPanel"><div class="sectionhead"><h2>مراجعة مراكز الملاعب - الإدارة</h2><button id="reloadAdmin" class="light">تحديث</button></div><div id="adminList"><div class="empty">جاري التحقق من صلاحية الإدارة...</div></div></section>
+</div>
+</main>
+<footer class="wrap muted" style="text-align:center;padding:20px">معارف · إدارة الملاعب · لا يتم تحصيل مدفوعات إلكترونية في هذه النسخة.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const days=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const sports={football:'كرة قدم',padel:'بادل',tennis:'تنس',basketball:'كرة سلة',volleyball:'كرة طائرة',other:'أخرى'};
+let user=null,facilities=[],courts=[],bookings=[];
+function say(text,type=''){const e=$('message');e.textContent=text;e.className='notice'+(type?' '+type:'');e.classList.remove('hidden');}
+function clearSay(){$('message').classList.add('hidden');}
+function fillSelect(id,items,placeholder){const el=$(id);el.innerHTML='<option value="">'+esc(placeholder)+'</option>'+items.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.label)+'</option>').join('');}
+function localIso(v){return new Date(v).toISOString();}
+async function loadFacilities(){
+ const {data,error}=await db.from('sports_facilities').select('id,name,address,city,is_approved,is_active,created_at').eq('owner_user_id',user.id).order('created_at',{ascending:false});
+ if(error){say(error.message,'error');return;}
+ facilities=data||[];renderFacilities();
+ fillSelect('courtFacility',facilities.map(x=>({id:x.id,label:x.name})), 'اختار المركز');
+}
+function renderFacilities(){
+ $('facilityList').innerHTML=facilities.length?facilities.map(f=>'<article class="item"><strong>'+esc(f.name)+' <span class="pill">'+(f.is_approved?'معتمد':'بانتظار المراجعة')+'</span></strong><div class="muted">'+esc(f.city)+' · '+esc(f.address)+' · '+(f.is_active?'نشط':'متوقف')+'</div></article>').join(''):'<div class="empty">لم تضف أي مركز حتى الآن.</div>';
+}
+async function loadCourts(){
+ const ids=facilities.map(f=>f.id);courts=[];
+ for(const id of ids){const {data,error}=await db.from('sports_courts').select('id,facility_id,name,sport_type,capacity').eq('facility_id',id).order('name');if(error){say(error.message,'error');continue;}courts.push(...(data||[]));}
+ const options=courts.map(c=>({id:c.id,label:(facilities.find(f=>f.id===c.facility_id)?.name||'')+' · '+c.name+' · '+(sports[c.sport_type]||c.sport_type)}));
+ ['hoursCourt','priceCourt','blackoutCourt'].forEach(id=>fillSelect(id,options,'اختار الملعب'));
+}
+async function loadPriceRules(){
+ const courtId=$('priceCourt').value;
+ if(!courtId){$('priceRules').innerHTML='<div class="empty">اختار ملعبًا لعرض الأسعار الحالية.</div>';return;}
+ const {data,error}=await db.from('sports_court_pricing').select('id,weekday,starts_at,ends_at,duration_minutes,price,currency,is_active').eq('court_id',courtId).order('weekday').order('starts_at');
+ if(error){$('priceRules').innerHTML='<div class="empty">تعذر تحميل الأسعار.</div>';say(error.message,'error');return;}
+ const rows=data||[];
+ $('priceRules').innerHTML=rows.length?rows.map(p=>'<article class="item"><strong>'+days[p.weekday]+' · '+p.starts_at.slice(0,5)+'–'+p.ends_at.slice(0,5)+' · '+p.duration_minutes+' دقيقة</strong><div class="muted">'+Number(p.price).toFixed(2)+' '+esc(p.currency)+' · '+(p.is_active?'ساري':'متوقف')+'</div>'+(p.is_active?'<div class="actions"><button class="light" data-disable-price="'+esc(p.id)+'">إيقاف هذا السعر</button></div>':'')+'</article>').join(''):'<div class="empty">لم يتم تسجيل أسعار لهذا الملعب بعد.</div>';
+ $('priceRules').querySelectorAll('[data-disable-price]').forEach(b=>b.addEventListener('click',()=>disablePrice(b.dataset.disablePrice)));
+}
+async function disablePrice(id){
+ const {error}=await db.from('sports_court_pricing').update({is_active:false}).eq('id',id);
+ if(error){say(error.message,'error');return;}say('تم إيقاف السعر، ويمكن إضافة سعر بديل.','ok');await loadPriceRules();
+}
+async function loadBookings(){
+ const {data,error}=await db.rpc('sports_list_my_bookings');if(error){say(error.message,'error');return;}
+ const ids=new Set(courts.map(c=>c.id));bookings=(data||[]).filter(b=>ids.has(b.court_id));
+ $('bookingList').innerHTML=bookings.length?bookings.map(b=>'<article class="item"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+' <span class="pill">'+esc(b.status)+'</span></strong><div class="muted">'+new Date(b.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+' – '+new Date(b.ends_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})+'</div><div><b>'+Number(b.amount).toFixed(2)+' جنيه</b> · طلب من عميل</div><div class="actions">'+(b.status==='requested'?'<button data-decision="confirmed" data-id="'+esc(b.id)+'">قبول الحجز</button><button class="danger" data-decision="rejected" data-id="'+esc(b.id)+'">رفض</button>':'')+(b.status==='confirmed'&&new Date(b.ends_at)<=new Date()?'<button class="light" data-decision="completed" data-id="'+esc(b.id)+'">تأكيد إتمام الحجز</button>':'')+'</div></article>').join(''):'<div class="empty">لا توجد طلبات حجز لمراكزك حاليًا.</div>';
+ $('bookingList').querySelectorAll('[data-decision]').forEach(b=>b.addEventListener('click',()=>decideBooking(b.dataset.id,b.dataset.decision)));
+}
+async function decideBooking(id,status){
+ const {error}=await db.rpc('sports_owner_update_booking',{p_booking_id:id,p_status:status,p_note:''});
+ if(error){say(error.message,'error');return;}say('تم تحديث حالة الحجز.','ok');await loadBookings();
+}
+async function loadAdminQueue(){
+ const {data,error}=await db.rpc('sports_admin_list_facilities');
+ if(error){$('adminPanel').classList.add('hidden');return;}
+ $('adminPanel').classList.remove('hidden');
+ $('adminList').innerHTML=(data||[]).length?(data||[]).map(f=>'<article class="item"><strong>'+esc(f.name)+' <span class="pill">'+(f.is_approved?'معتمد':'بانتظار الاعتماد')+'</span></strong><div class="muted">'+esc(f.city)+' · '+esc(f.address)+' · صاحب المركز: '+esc(f.owner_user_id)+'</div><div class="actions">'+(!f.is_approved?'<button data-approve="'+esc(f.id)+'">اعتماد المركز</button>':'<button class="light" data-unapprove="'+esc(f.id)+'">إلغاء الاعتماد</button>')+'</div></article>').join(''):'<div class="empty">لا توجد مراكز في قائمة المراجعة.</div>';
+ $('adminList').querySelectorAll('[data-approve],[data-unapprove]').forEach(b=>b.addEventListener('click',()=>approveFacility(b.dataset.approve||b.dataset.unapprove,!!b.dataset.approve)));
+}
+async function approveFacility(id,approved){
+ const {error}=await db.rpc('sports_admin_set_facility_approval',{p_facility_id:id,p_approved:approved});
+ if(error){say(error.message,'error');return;}say(approved?'تم اعتماد المركز.':'تم إلغاء اعتماد المركز.','ok');await loadAdminQueue();
+}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){say(error.message,'error');return;}user=data.user;await startWorkspace();});
+$('logout').addEventListener('click',async()=>{await db.auth.signOut();user=null;$('workspace').classList.add('hidden');$('loginCard').classList.remove('hidden');$('logout').classList.add('hidden');$('signedIn').classList.add('hidden');});
+$('facilityForm').addEventListener('submit',async e=>{
+ e.preventDefault();const payload={owner_user_id:user.id,name:$('facilityName').value.trim(),address:$('facilityAddress').value.trim(),city:$('facilityCity').value.trim(),phone:$('facilityPhone').value.trim()||null,description:$('facilityDescription').value.trim()};
+ const {error}=await db.from('sports_facilities').insert(payload);if(error){say(error.message,'error');return;}say('تم إرسال المركز للمراجعة. لن يظهر للعملاء قبل اعتماد الإدارة.','ok');e.target.reset();await loadFacilities();await loadCourts();
+});
+$('courtForm').addEventListener('submit',async e=>{
+ e.preventDefault();const payload={facility_id:$('courtFacility').value,name:$('courtName').value.trim(),sport_type:$('sportType').value,capacity:Number($('courtCapacity').value),surface_type:$('surfaceType').value.trim()};
+ const {error}=await db.from('sports_courts').insert(payload);if(error){say(error.message,'error');return;}say('تمت إضافة الملعب الفرعي.','ok');e.target.reset();await loadCourts();
+});
+$('hoursForm').addEventListener('submit',async e=>{
+ e.preventDefault();const closed=$('closedDay').checked;const payload={court_id:$('hoursCourt').value,weekday:Number($('weekday').value),opens_at:closed?'00:00':$('opensAt').value,closes_at:closed?'00:00':$('closesAt').value,is_closed:closed};
+ const {error}=await db.from('sports_court_hours').upsert(payload,{onConflict:'court_id,weekday'});if(error){say(error.message,'error');return;}say('تم حفظ ساعات العمل.','ok');
+});
+$('priceForm').addEventListener('submit',async e=>{
+ e.preventDefault();const payload={court_id:$('priceCourt').value,weekday:Number($('priceDay').value),starts_at:$('priceStart').value,ends_at:$('priceEnd').value,duration_minutes:Number($('priceDuration').value),price:Number($('priceAmount').value)};
+ const {error}=await db.from('sports_court_pricing').insert(payload);if(error){say(error.message,'error');return;}say('تم حفظ السعر.','ok');await loadPriceRules();
+});
+$('blackoutForm').addEventListener('submit',async e=>{
+ e.preventDefault();const start=new Date($('blackoutStart').value),end=new Date($('blackoutEnd').value);if(!(end>start)){say('وقت النهاية يجب أن يكون بعد البداية.','error');return;}
+ const payload={court_id:$('blackoutCourt').value,starts_at:localIso(start),ends_at:localIso(end),reason:$('blackoutReason').value.trim()||'maintenance'};
+ const {error}=await db.from('sports_court_blackouts').insert(payload);if(error){say(error.message,'error');return;}say('تم إضافة فترة الإغلاق ولن تظهر خلالها مواعيد متاحة.','ok');e.target.reset();
+});
+async function startWorkspace(){
+ $('loginCard').classList.remove('hidden');$('loginForm').classList.add('hidden');$('signedIn').textContent='تم تسجيل الدخول: '+user.email;$('signedIn').classList.remove('hidden');$('logout').classList.remove('hidden');$('workspace').classList.remove('hidden');
+ await loadFacilities();await loadCourts();await loadBookings();await loadAdminQueue();
+}
+$('reloadFacilities').addEventListener('click',async()=>{await loadFacilities();await loadCourts();await loadBookings();});
+$('reloadBookings').addEventListener('click',loadBookings);$('reloadAdmin').addEventListener('click',loadAdminQueue);$('priceCourt').addEventListener('change',loadPriceRules);
+async function boot(){
+ if(!db){say('الاتصال بالخدمة غير متاح.','error');return;}
+ const {data,error}=await db.auth.getSession();if(error){say(error.message,'error');return;}
+ user=data.session?.user||null;if(user)await startWorkspace();
+ db.auth.onAuthStateChange((_event,session)=>{if(session?.user){user=session.user;void startWorkspace();}else if(user){user=null;$('workspace').classList.add('hidden');$('loginCard').classList.remove('hidden');$('loginForm').classList.remove('hidden');$('signedIn').classList.add('hidden');$('logout').classList.add('hidden');}});
+}
+boot();
+</script>
+<script src="./maaref-notifications.js"></script>
+</body></html>

@@ -80,6 +80,15 @@ Deno.serve(async (req: Request) => {
   if (!isCustomer && !isProvider) return json({ error: "You are not a participant in this negotiation." }, 403);
   if (isCustomer && isProvider) return json({ error: "A single user cannot act for both parties." }, 403);
 
+  const { data: aiAllowed, error: rateLimitError } = await admin.rpc("consume_maaref_ai_rate_limit", {
+    p_user_id: user.id, p_action: "ai-negotiator", p_limit: 20, p_window_seconds: 60,
+  });
+  if (rateLimitError) {
+    console.error("Negotiation AI rate limiter unavailable", rateLimitError.message);
+    return json({ error: "خدمة المفاوض متوقفة مؤقتًا لحماية الحساب والتكلفة. حاول بعد قليل.", code: "ai_rate_limiter_unavailable" }, 503);
+  }
+  if (aiAllowed !== true) return json({ error: "وصلت للحد المؤقت لاستخدام المفاوض الذكي. حاول بعد دقيقة.", code: "ai_rate_limited" }, 429);
+
   const senderType = isCustomer ? "customer" : "provider";
   const { data: request } = await admin
     .from("service_requests")

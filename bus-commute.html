@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><link rel="manifest" href="./maaref.webmanifest">
+<title>معارف | النقل المتكرر وطلبات المجموعات</title>
+<style>
+:root{--g:#176b4a;--d:#102f24;--bg:#f3f7f4;--ink:#193328;--muted:#6c7d73;--line:#dfe9e2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 0%,#e4f2e9,transparent 34%),var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:11px;padding:10px 15px;background:var(--g);color:white;font-weight:800;cursor:pointer;min-height:42px}button:disabled{opacity:.5;cursor:not-allowed}.light{background:#e8f2ec;color:var(--g)}.danger{background:#a43c35}.wrap{width:min(1120px,calc(100% - 24px));margin:auto}
+header{background:linear-gradient(115deg,#0c3023,#176b4a 65%,#25835e);color:white;padding:18px 0;box-shadow:0 8px 24px #123b2c20}header .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:white;text-decoration:none}
+.hero{margin:18px 0;padding:24px;border-radius:22px;background:linear-gradient(120deg,#0c3023,#176b4a 65%,#27845f);color:white;box-shadow:0 15px 35px #123b2c20}.hero h1{margin:4px 0;font-size:clamp(24px,4vw,34px)}.hero p{margin:5px 0;color:#e0f0e6;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:17px;min-width:0;box-shadow:0 7px 22px #123b2c09}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;font-weight:800}.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:43px}.field textarea{min-height:100px;resize:vertical}.muted{font-size:12px;color:var(--muted)}.status{padding:11px;border-radius:11px;background:#fff8e9;border:1px solid #ecdfbd;margin:10px 0;font-size:12px}.ok{background:#edf8f0;border-color:#c9e4d0;color:#20583b}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button{background:#e8f2ec;color:var(--g)}.tabs button.active{background:var(--g);color:#fff}.hidden{display:none!important}.list{display:grid;gap:10px}.item{padding:13px;border:1px solid var(--line);border-radius:13px;background:#fff}.item h4{margin:0 0 5px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.weekdays{display:flex;gap:7px;flex-wrap:wrap}.weekdays label{padding:6px 9px;border:1px solid var(--line);border-radius:9px;font-size:12px}.passenger{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #edf1ee;font-size:12px}.passenger:last-child{border:0}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.hero{padding:19px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap row"><div><strong>🌿 معارف · النقل المتكرر</strong><div class="muted" style="color:#d8ecdf">خطوط الموظفين وطلبات النقل الجماعي</div></div><div class="row"><a href="./bus.html">العودة لحجز الرحلات</a><a href="./index.html">الرئيسية</a></div></div></header>
+<main class="wrap">
+<section class="hero"><span class="muted" style="color:#d6f0df">مساحة تشغيل مستقلة</span><h1>نقل الموظفين والمجموعات</h1><p>السائق ينشئ خطًا متكررًا بمواعيد الذهاب والعودة، والمنشأة ترسل قائمة الركاب، ثم يوزّع السائق المجموعة على السيارات حسب السعة.</p></section>
+<section class="card auth" id="authCard"><h3>تسجيل الدخول</h3><p class="muted">استخدم حساب معارف. لا تنشئ حسابًا جديدًا إذا كان لديك حساب بالفعل.</p><form id="authForm"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" required autocomplete="current-password" minlength="6"></div><div class="row"><button type="submit">دخول</button><button type="button" class="light" id="signup">إنشاء حساب</button></div></form><div id="authStatus" class="status" aria-live="polite">سجّل الدخول لعرض أدوات النقل.</div></section>
+<section id="workspace" class="hidden">
+<div class="row" style="justify-content:space-between"><div><strong id="welcome"></strong><div class="muted">البيانات الظاهرة مقيدة بحسابك وصلاحيات قاعدة البيانات.</div></div><button type="button" class="light" id="logout">تسجيل الخروج</button></div>
+<div class="tabs"><button class="active" data-tab="driverTab">مساحة السائق</button><button data-tab="requestTab">طلب نقل جماعي</button><button data-tab="myRequestsTab">طلباتي وعروضي</button></div>
+<section id="driverTab">
+<div class="grid">
+<article class="card"><h3>إنشاء خط نقل متكرر</h3><p class="muted">يشترط أن يكون حساب السائق معتمدًا، وأن يكون خطا الذهاب والعودة مرتبطين من إدارة الخطوط.</p>
+<form id="lineForm">
+<div class="field"><label>اسم الخط</label><input id="lineName" required minlength="3" maxlength="120" placeholder="مثال: خط موظفي المنطقة الصناعية"></div>
+<div class="field"><label>خط الذهاب</label><select id="outRoute" required><option value="">تحميل الخطوط...</option></select></div>
+<div class="field"><label>خط العودة المرتبط</label><select id="returnRoute" required><option value="">اختر خط الذهاب أولاً</option></select></div>
+<div class="field"><label>أيام التشغيل</label><div class="weekdays" id="lineDays"></div></div>
+<div class="field"><label>بداية التشغيل</label><input id="lineStart" type="date" required></div>
+<div class="field"><label>نهاية التشغيل (اختياري)</label><input id="lineEnd" type="date"></div>
+<div class="grid"><div class="field"><label>موعد الذهاب</label><input id="outTime" type="time" required></div><div class="field"><label>موعد العودة</label><input id="returnTime" type="time" required></div></div>
+<button type="submit">إرسال الخط للاعتماد</button><div class="muted" id="lineStatus">سيظل الخط Pending حتى اعتماد الإدارة، ولن يتم إنشاء رحلات قبل الاعتماد.</div>
+</form></article>
+<article class="card"><h3>رحلاتك المتكررة</h3><p class="muted">بعد اعتماد الخط، أنشئ مواعيد تشغيل مستقبلية. العملية آمنة عند التكرار ولا تنشئ نفس اليوم مرتين.</p><button id="generate" type="button">إنشاء مواعيد الـ30 يومًا القادمة</button><button id="refreshDriver" type="button" class="light">تحديث الرحلات</button><div id="occurrences" class="list" style="margin-top:12px"></div></article>
+</div>
+<article class="card" style="margin-top:14px"><h3>طلبات المجموعات المطابقة</h3><p class="muted">اختار الرحلة أولًا ثم حدد الركاب الذين ستقدم لهم عرضًا. مدة العرض 15 دقيقة، والقبول يراجع سعة المركبة على الخادم.</p><div class="field"><label>الرحلة</label><select id="driverOccurrence"><option value="">اختر إحدى رحلاتك</option></select></div><button type="button" id="loadOpenRequests">عرض الطلبات المطابقة</button><div id="openRequests" class="list" style="margin-top:12px"></div>
+</article>
+<article class="card" style="margin-top:14px"><h3>العروض الواردة إليك</h3><div id="driverOffers" class="list"></div></article>
+</section>
+<section id="requestTab" class="hidden">
+<article class="card"><h3>تقديم طلب نقل لمجموعة موظفين</h3><p class="muted">الطلب مملوك لحسابك. أدخل اسمًا واحدًا في كل سطر؛ الحد الأقصى 100 راكب. لا تضف بيانات حساسة للموظفين.</p>
+<form id="requestForm">
+<div class="grid"><div class="field"><label>اسم الطلب</label><input id="requestName" required minlength="3" maxlength="160" placeholder="نقل موظفي الوردية الصباحية"></div><div class="field"><label>اسم المنشأة (اختياري)</label><input id="organization" maxlength="160"></div></div>
+<div class="grid"><div class="field"><label>الاتجاه</label><select id="direction"><option value="outbound">ذهاب</option><option value="return">عودة</option></select></div><div class="field"><label>خط السير</label><select id="requestRoute" required><option value="">تحميل الخطوط النشطة...</option></select></div></div>
+<div class="grid"><div class="field"><label>محطة الركوب</label><select id="pickupStop"><option value="">بدون تحديد محطة</option></select></div><div class="field"><label>محطة النزول</label><select id="dropoffStop"><option value="">بدون تحديد محطة</option></select></div></div>
+<div class="grid"><div class="field"><label>من تاريخ</label><input id="requestStart" type="date" required></div><div class="field"><label>إلى تاريخ</label><input id="requestEnd" type="date" required></div></div>
+<div class="field"><label>أيام التشغيل</label><div class="weekdays" id="requestDays"></div></div>
+<div class="field"><label>أسماء الركاب (كل اسم في سطر)</label><textarea id="passengers" required placeholder="أحمد محمد&#10;سارة علي"></textarea></div>
+<button type="submit">إرسال طلب المجموعة</button><div id="requestStatus" class="muted"></div>
+</form></article>
+</section>
+<section id="myRequestsTab" class="hidden"><article class="card"><div class="row" style="justify-content:space-between"><h3>طلباتي وحالة التوزيع</h3><button type="button" class="light" id="refreshRequests">تحديث</button></div><div id="myRequests" class="list"></div></article></section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const db=window.supabase.createClient("https://llkxjglbxxsrhagjfhqx.supabase.co","sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY");
+const $=id=>document.getElementById(id);
+let user=null,profile=null,routes=[],occurrences=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=(id,msg,bad=false)=>{$(id).textContent=msg;$(id).className=bad?'status':'status ok';};
+const days=[['الأحد',0],['الإثنين',1],['الثلاثاء',2],['الأربعاء',3],['الخميس',4],['الجمعة',5],['السبت',6]];
+function dayInputs(id,prefix){$(id).innerHTML=days.map(([name,n])=>'<label><input type="checkbox" name="'+prefix+'" value="'+n+'" '+(n>0&&n<6?'checked':'')+'> '+name+'</label>').join('');}
+function selectedDays(prefix){return [...document.querySelectorAll('input[name="'+prefix+'"]:checked')].map(x=>Number(x.value)).sort((a,b)=>a-b);}
+function routeName(r){return r.route_label||r.route_name||r.name||('خط '+String(r.id).slice(0,8));}
+function fillRouteSelect(id,rows,placeholder){$(id).innerHTML='<option value="">'+placeholder+'</option>'+rows.map(r=>'<option value="'+r.id+'">'+esc(routeName(r))+' · '+esc(r.service_area||'')+'</option>').join('');}
+function tab(id){for(const b of document.querySelectorAll('[data-tab]'))b.classList.toggle('active',b.dataset.tab===id);for(const x of ['driverTab','requestTab','myRequestsTab'])$(x).classList.toggle('hidden',x!==id);}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+async function boot(){
+ const {data:{session}}=await db.auth.getSession();if(session)await enter(session.user);
+}
+async function enter(u){
+ user=u;$('authCard').classList.add('hidden');$('workspace').classList.remove('hidden');$('welcome').textContent='أهلاً بك · '+(u.email||'حساب معارف');
+ const [p,r]=await Promise.all([
+  db.from('bus_driver_profiles').select('*').eq('user_id',u.id).maybeSingle(),
+  db.from('bus_routes').select('*').eq('is_active',true).order('service_area')
+ ]);
+ profile=p.data||null;routes=r.data||[];
+ fillRouteSelect('outRoute',routes.filter(x=>x.direction==='outbound'),'اختر خط الذهاب');
+ filterRequestRoutes();
+ const today=new Date();const localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);$('lineStart').min=localToday;$('requestStart').min=localToday;$('requestEnd').min=localToday;$('lineStart').value=localToday;$('requestStart').value=localToday;$('requestEnd').value=localToday;
+ $('driverProfileStatus')?.remove();
+ if(r.error) say('lineStatus','تعذر تحميل الخطوط: '+r.error.message,true);
+ if(p.error) say('lineStatus','تعذر قراءة ملف السائق: '+p.error.message,true);
+ if(!profile) say('lineStatus','لا يوجد ملف سائق لهذا الحساب. سجّل بيانات السائق من صفحة الباصات أولًا.',true);
+ else if(profile.approval_status!=='approved'||!profile.is_active) say('lineStatus','حساب السائق غير معتمد أو غير نشط؛ يمكنك استعراض الصفحة لكن إنشاء الخطوط وتوزيع الركاب يتطلب الاعتماد.',true);
+ await refreshOccurrences();await refreshRequests();await refreshOffers();
+}
+$('authForm').onsubmit=async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){say('authStatus',error.message,true);return;}await enter(data.user);};
+$('signup').onclick=async()=>{const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value});say('authStatus',error?error.message:'تم إرسال طلب إنشاء الحساب. أكّد بريدك إذا طُلب منك ذلك.',!!error);};
+$('logout').onclick=async()=>{await db.auth.signOut();location.reload();};
+dayInputs('lineDays','lineDay');dayInputs('requestDays','requestDay');
+$('outRoute').onchange=()=>{
+ const selected=routes.find(x=>x.id===$('outRoute').value);const paired=selected?routes.filter(x=>x.id===selected.paired_route_id&&x.direction==='return'&&x.is_active):[];
+ fillRouteSelect('returnRoute',paired,'اختر خط العودة المرتبط');
+};
+async function loadStops(routeId,pickId,dropId){
+ const {data,error}=await db.from('bus_route_stops').select('*').eq('route_id',routeId).eq('is_active',true).order('stop_order');
+ const opts='<option value="">بدون تحديد محطة</option>'+(data||[]).map(s=>'<option value="'+s.id+'">'+esc(s.stop_name||s.name||'محطة '+s.stop_order)+'</option>').join('');
+ $(pickId).innerHTML=opts;$(dropId).innerHTML=opts;if(error) say('requestStatus',error.message,true);
+}
+function filterRequestRoutes(){const direction=$('direction').value;fillRouteSelect('requestRoute',routes.filter(r=>r.direction===direction),'اختر خط السير');$('pickupStop').innerHTML='<option value="">بدون تحديد محطة</option>';$('dropoffStop').innerHTML='<option value="">بدون تحديد محطة</option>';}
+$('direction').onchange=filterRequestRoutes;
+$('requestRoute').onchange=()=>loadStops($('requestRoute').value,'pickupStop','dropoffStop');
+$('lineForm').onsubmit=async e=>{
+ e.preventDefault();if(!profile||profile.approval_status!=='approved'||!profile.is_active){say('lineStatus','يلزم اعتماد ملف السائق أولًا.',true);return;}
+ const b=e.submitter;b.disabled=true;
+ try{const {data,error}=await db.rpc('bus_commute_driver_create_line',{p_line_name:$('lineName').value.trim(),p_outbound_route_id:$('outRoute').value,p_return_route_id:$('returnRoute').value,p_weekdays:selectedDays('lineDay').map(Number),p_starts_on:$('lineStart').value,p_ends_on:$('lineEnd').value||null,p_outbound_departure:$('outTime').value,p_return_departure:$('returnTime').value});
+ if(error)throw error;say('lineStatus','تم إرسال الخط للاعتماد. رقم الخط: '+data+'. لن تظهر رحلاته قبل اعتماد الإدارة.');e.target.reset();await refreshOccurrences();
+ }catch(err){say('lineStatus',err.message,true);}finally{b.disabled=false;}
+};
+$('generate').onclick=async()=>{const b=$('generate');b.disabled=true;try{const {data,error}=await db.rpc('bus_commute_ensure_occurrences',{p_from_date:new Date().toISOString().slice(0,10),p_days_ahead:30});if(error)throw error;alert('تم إنشاء '+data+' موعدًا جديدًا.');await refreshOccurrences();}catch(err){alert(err.message);}finally{b.disabled=false;}};
+async function refreshOccurrences(){
+ if(!user)return;const {data,error}=await db.from('bus_commute_occurrences').select('id,service_date,departure_at,status,route_id,commute_line_id').eq('driver_id',user.id).order('service_date');
+ occurrences=data||[];$('occurrences').innerHTML=error?'<div class="status">'+esc(error.message)+'</div>':occurrences.length?occurrences.map(o=>'<div class="item"><strong>'+esc(o.service_date)+' · '+esc(new Date(o.departure_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}))+'</strong><div class="muted">الحالة: '+esc(o.status)+' · '+esc(routes.find(r=>r.id===o.route_id)?routeName(routes.find(r=>r.id===o.route_id)):'خط سير')+'</div></div>').join(''):'<div class="muted">لا توجد مواعيد بعد. بعد اعتماد الخط استخدم زر إنشاء المواعيد.</div>';
+ $('driverOccurrence').innerHTML='<option value="">اختر إحدى رحلاتك</option>'+occurrences.filter(o=>['scheduled','offered'].includes(o.status)).map(o=>'<option value="'+o.id+'">'+esc(o.service_date)+' · '+esc(o.status)+' · '+esc(routeName(routes.find(r=>r.id===o.route_id)||{}))+'</option>').join('');
+}
+$('refreshDriver').onclick=refreshOccurrences;
+$('loadOpenRequests').onclick=loadOpenRequests;
+async function loadOpenRequests(){
+ const id=$('driverOccurrence').value;if(!id){$('openRequests').textContent='اختر رحلة أولًا.';return;}
+ const {data,error}=await db.rpc('bus_commute_driver_list_open_requests',{p_occurrence_id:id});
+ if(error){$('openRequests').innerHTML='<div class="status">'+esc(error.message)+'</div>';return;}
+ $('openRequests').innerHTML=(data||[]).map((r,i)=>'<article class="item"><h4>'+esc(r.request_name)+'</h4><div class="muted">'+esc(r.organization_name||'بدون اسم منشأة')+' · '+esc(r.service_date)+' · '+r.passenger_count+' راكب</div><div class="muted">حدد الركاب الذين ستضمهم للعرض:</div><div>'+((r.passengers||[]).map(p=>'<label class="passenger"><input type="checkbox" data-request="'+r.commute_request_id+'" value="'+p.id+'" checked> '+esc(p.display_name)+'</label>').join(''))+'</div><button type="button" data-offer="'+r.commute_request_id+'">إرسال عرض للركاب المحددين</button></article>').join('')||'<div class="muted">لا توجد طلبات مطابقة حاليًا.</div>';
+ $('openRequests').querySelectorAll('[data-offer]').forEach(b=>b.onclick=async()=>{
+  const ids=[...$('openRequests').querySelectorAll('input[data-request="'+b.dataset.offer+'"]:checked')].map(x=>x.value);if(!ids.length){alert('حدد راكبًا واحدًا على الأقل.');return;}
+  b.disabled=true;const {error}=await db.rpc('bus_commute_driver_offer_passengers',{p_commute_request_id:b.dataset.offer,p_occurrence_id:id,p_passenger_ids:ids});if(error)alert(error.message);else alert('تم إرسال العرض. ينتظر رد السائق/المنشأة لمدة 15 دقيقة.');await loadOpenRequests();await refreshOffers();
+ });
+}
+async function refreshOffers(){
+ if(!user)return;const {data,error}=await db.from('bus_commute_allocations').select('id,commute_request_id,occurrence_id,status,expires_at,offered_at').eq('driver_id',user.id).eq('status','offered').order('offered_at',{ascending:false});
+ $('driverOffers').innerHTML=error?'<div class="status">'+esc(error.message)+'</div>':(data||[]).map(a=>'<div class="item"><strong>عرض رقم '+esc(a.id.slice(0,8))+'</strong><div class="muted">ينتهي: '+esc(new Date(a.expires_at).toLocaleString('ar-EG'))+'</div><div class="row"><button type="button" data-response="'+a.id+'" data-accept="true">قبول العرض</button><button type="button" class="danger" data-response="'+a.id+'" data-accept="false">رفض</button></div></div>').join('')||'<div class="muted">لا توجد عروض معلقة.</div>';
+ $('driverOffers').querySelectorAll('[data-response]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {data,error}=await db.rpc('bus_commute_driver_respond_allocation',{p_allocation_id:b.dataset.response,p_accept:b.dataset.accept==='true'});if(error)alert(error.message);else alert('نتيجة الرد: '+data);await refreshOffers();await refreshOccurrences();});
+}
+$('requestForm').onsubmit=async e=>{
+ e.preventDefault();const names=$('passengers').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(!names.length||names.length>100){say('requestStatus','أدخل من راكب واحد إلى 100 راكب.',true);return;}
+ if(new Set(names.map(x=>x.toLocaleLowerCase())).size!==names.length){say('requestStatus','يوجد اسم مكرر في القائمة؛ راجعها قبل الإرسال.',true);return;}
+ if(!$('requestRoute').value){say('requestStatus','اختر خط السير.',true);return;}
+ const b=e.submitter;b.disabled=true;
+ try{const {data,error}=await db.rpc('bus_commute_submit_group_request',{p_request_name:$('requestName').value.trim(),p_organization_name:$('organization').value.trim()||null,p_route_id:$('requestRoute').value,p_direction:$('direction').value,p_pickup_stop_id:$('pickupStop').value||null,p_dropoff_stop_id:$('dropoffStop').value||null,p_starts_on:$('requestStart').value,p_ends_on:$('requestEnd').value,p_weekdays:selectedDays('requestDay'),p_passengers:names.map(display_name=>({display_name}))});
+ if(error)throw error;say('requestStatus','تم إرسال طلب المجموعة بنجاح. رقم الطلب: '+data);e.target.reset();await refreshRequests();tab('myRequestsTab');
+ }catch(err){say('requestStatus',err.message,true);}finally{b.disabled=false;}
+};
+function commuteStatusLabel(status){
+ return ({offered:'عرض في انتظار الموافقة',accepted:'تم القبول',rejected:'تم الرفض',expired:'انتهت مهلة العرض',cancelled:'ملغي',completed:'مكتمل'})[status]||'لم يتم التوزيع بعد';
+}
+async function refreshRequests(){
+ if(!user)return;
+ const {data,error}=await db.rpc('bus_commute_requester_list_status');
+ if(error){$('myRequests').innerHTML='<div class="status">'+esc(error.message)+'</div>';return;}
+ const groups=new Map();
+ for(const row of data||[]){
+  if(!groups.has(row.request_id))groups.set(row.request_id,[]);
+  groups.get(row.request_id).push(row);
+ }
+ $('myRequests').innerHTML=[...groups.entries()].map(([requestId,rows])=>{
+  const r=rows[0], byDate=new Map();
+  for(const p of rows){
+   const date=p.service_date;
+   if(!byDate.has(date))byDate.set(date,[]);
+   byDate.get(date).push(p);
+  }
+  const daily=[...byDate.entries()].map(([date,passengers])=>{
+   const allocations=new Map();
+   for(const p of passengers)if(p.allocation_id&&!allocations.has(p.allocation_id))allocations.set(p.allocation_id,p);
+   const accepted=passengers.filter(p=>p.allocation_status==='accepted').length;
+   const pending=passengers.filter(p=>p.allocation_status==='offered').length;
+   const people=passengers.map(p=>{
+    const status=p.allocation_status||'unassigned';
+    const canManage=!['accepted','offered'].includes(status)&&!p.service_day_cancelled;
+    const driver=p.driver_name?'<div class="muted">السائق: '+esc(p.driver_name)+' · '+esc(p.vehicle_type||'مركبة غير محددة')+' · '+esc(p.plate_number||'بدون رقم لوحة')+'</div>':'';
+    const seats=p.allocation_id?'<div class="muted">سعة المركبة: '+esc(p.vehicle_seats)+' · مقاعد مقبولة: '+esc(p.accepted_seats)+' · عروض نشطة: '+esc(p.offered_seats)+' · متبقي: '+esc(p.remaining_seats)+'</div>':'';
+    const expiry=status==='offered'&&p.offer_expires_at?'<div class="muted">ينتهي العرض: '+esc(new Date(p.offer_expires_at).toLocaleString('ar-EG'))+'</div>':'';
+    const controls=canManage?'<div class="row"><button type="button" class="light" data-commute-action="rename" data-passenger="'+esc(p.passenger_id)+'">تعديل الاسم</button><button type="button" class="danger" data-commute-action="remove" data-passenger="'+esc(p.passenger_id)+'">إزالة الراكب</button></div>':'';
+    return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(p.passenger_name)+'</strong><strong>'+esc(commuteStatusLabel(status))+'</strong></div>'+driver+seats+expiry+controls+'</div>';
+   }).join('');
+   const vehicleSummary=[...allocations.values()].map(a=>'<div class="muted">مركبة '+esc(a.plate_number||'غير محددة')+' · '+esc(a.accepted_seats)+' مقبول · '+esc(a.offered_seats)+' عرض نشط · '+esc(a.remaining_seats)+' مقعد متبقٍ</div>').join('');
+   const isDayCancelled=!!passengers[0]?.service_day_cancelled;
+   const reopenCount=passengers.filter(p=>!['accepted','offered'].includes(p.allocation_status||'unassigned')).length;
+   const reopenDay=!isDayCancelled&&reopenCount>0&&!['cancelled','completed'].includes(r.request_status)?'<button type="button" class="light" data-commute-action="reopen-day" data-request="'+esc(requestId)+'" data-date="'+esc(date)+'">إعادة طلب توزيع '+reopenCount+' غير موزع</button>':'';
+   const cancelDay=!isDayCancelled&&!['cancelled','completed'].includes(r.request_status)?'<button type="button" class="danger" data-commute-action="cancel-day" data-request="'+esc(requestId)+'" data-date="'+esc(date)+'">إلغاء يوم التشغيل</button>':'';
+   const dayLabel=isDayCancelled?' · يوم ملغي':'';
+   return '<details class="item" open><summary><strong>'+esc(date)+'</strong>'+dayLabel+' · '+passengers.length+' راكب · '+accepted+' مقبول · '+pending+' عرض معلق · '+(passengers.length-accepted-pending)+' لم يوزع</summary>'+reopenDay+cancelDay+vehicleSummary+'<div class="list" style="margin-top:10px">'+people+'</div></details>';
+  }).join('');
+  return '<article class="item"><h4>'+esc(r.request_name)+'</h4><div class="muted">'+esc(r.organization_name||'')+' · '+esc(r.starts_on)+' إلى '+esc(r.ends_on)+' · '+(r.direction==='outbound'?'ذهاب':'عودة')+'</div><div>حالة الطلب: <strong>'+esc(r.request_status)+'</strong></div><div class="muted">عدد أيام التشغيل: '+byDate.size+' · إجمالي سجلات الركاب اليومية: '+rows.length+'</div><div class="list" style="margin-top:10px">'+daily+'</div></article>';
+ }).join('')||'<div class="muted">لم ترسل طلبات بعد.</div>';
+}
+$('myRequests').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-commute-action]');if(!b||!user)return;
+ const action=b.dataset.commuteAction;b.disabled=true;
+ try{
+  if(action==='rename'){
+   const name=prompt('اكتب الاسم الجديد للراكب:');if(name===null)return;
+   const {error}=await db.rpc('bus_commute_requester_manage_passenger',{p_passenger_id:b.dataset.passenger,p_action:'rename',p_display_name:name});
+   if(error)throw error;
+  }else if(action==='remove'){
+   if(!confirm('إزالة الراكب من الطلب؟ سيظل سجل التغيير محفوظًا.'))return;
+   const {error}=await db.rpc('bus_commute_requester_manage_passenger',{p_passenger_id:b.dataset.passenger,p_action:'remove',p_display_name:null});
+   if(error)throw error;
+  }else if(action==='cancel-day'){
+   if(!confirm('إلغاء يوم التشغيل المحدد فقط؟ لن يتم إلغاء بقية أيام الطلب.'))return;
+   const {error}=await db.rpc('bus_commute_requester_cancel_service_day',{p_request_id:b.dataset.request,p_service_date:b.dataset.date,p_reason:'إلغاء من لوحة المنشأة'});
+   if(error)throw error;
+  }else if(action==='reopen-day'){
+   const {data,error}=await db.rpc('bus_commute_requester_reopen_unallocated_day',{p_request_id:b.dataset.request,p_service_date:b.dataset.date});
+   if(error)throw error;
+   alert('تمت إعادة فتح التوزيع لعدد '+data+' راكب غير موزع. سيظهرون للسائقين المطابقين.');
+  }
+  await refreshRequests();
+ }catch(err){alert(err.message||'تعذر تنفيذ التغيير');}
+ finally{b.disabled=false;}
+});
+$('refreshRequests').onclick=refreshRequests;
+db.auth.onAuthStateChange((_event,session)=>{if(session&&!user)enter(session.user);});
+boot();
+</script>
+<script src="./maaref-pwa.js"></script>
+</body></html>

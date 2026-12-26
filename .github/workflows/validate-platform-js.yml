@@ -2,7 +2,7 @@ name: Validate Maaref web JavaScript
 
 on:
   push:
-    branches: [main, integration/maaref-release]
+    branches: [main, integration/maaref-release, feat/bookings-and-sports-fields-foundation-20261226]
     paths:
       - "index.html"
       - "customer.html"
@@ -14,7 +14,42 @@ on:
       - "admin.html"
       - "bus-admin.html"
       - "bus.html"
+      - "bus-commute.html"
       - "bus-routes-admin.html"
+      - "sports.html"
+      - "sports-owner.html"
+      - "docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md"
+      - "docs/SPORTS_BOOKING_API.md"
+      - "docs/NOTIFICATIONS_SETUP.md"
+      - "docs/SUPABASE_COLLABORATOR_HANDOFF.md"
+      - "docs/SUPABASE_SECURITY_TEST_REPORT_TEMPLATE.md"
+      - "docs/MAAREF_PRODUCTION_READINESS_ACCEPTANCE.md"
+      - "supabase/migrations/20261226210000_maaref_ai_limits_and_notification_recovery.sql"
+      - "supabase/tests/maaref-production-controls-smoke.sql"
+      - "supabase/tests/maaref-rls-isolation-smoke.sql"
+      - "supabase/tests/maaref-legacy-request-policy-removal.sql"
+      - "supabase/migrations/20261226220000_remove_legacy_public_request_policy.sql"
+      - "supabase/functions/ai-negotiator/index.ts"
+      - "supabase/functions/platform-assistant/index.ts"
+      - "supabase/tests/booking-and-sports-fields-static.test.mjs"
+      - "supabase/tests/maaref-push-notifications-static.test.mjs"
+      - "supabase/functions/maaref-notification-dispatcher/index.ts"
+      - "supabase/functions/delivery-route-quote/index.ts"
+      - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
+      - "supabase/migrations/20261226140000_sports_booking_notifications.sql"
+      - "supabase/migrations/20261216153000_bus_recurring_commute_foundation.sql"
+      - "supabase/migrations/20261216154500_bus_commute_schedule_rpcs.sql"
+      - "supabase/migrations/20261216160000_bus_commute_driver_allocation_response.sql"
+      - "supabase/migrations/20261216161000_bus_commute_group_requests_and_offers.sql"
+      - "supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql"
+      - "supabase/migrations/20261226170000_bus_commute_admin_controls.sql"
+      - "supabase/migrations/20261226180000_bus_commute_requester_tracking.sql"
+      - "supabase/migrations/20261226190000_bus_commute_same_date_passenger_guard.sql"
+      - "supabase/migrations/20261226200000_bus_commute_requester_management.sql"
+      - "supabase/tests/bus-commute-postgres-smoke.sql"
+      - "supabase/tests/sports-booking-postgres-smoke.sql"
+      - "supabase/tests/sports-booking-notifications-smoke.sql"
+      - "supabase/tests/sports-booking-concurrency.sh"
       - "city-admin.html"
       - "app.html"
       - "qafla.html"
@@ -33,6 +68,20 @@ permissions:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -49,7 +98,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
+          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-commute.html", "bus-routes-admin.html", "sports.html", "sports-owner.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
@@ -69,3 +118,147 @@ jobs:
           PY
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
+      - name: Verify booking and sports-facility safeguards
+        run: node supabase/tests/booking-and-sports-fields-static.test.mjs
+      - name: Run Maaref PWA and push-notification safeguards
+        run: node supabase/tests/maaref-push-notifications-static.test.mjs
+
+      - name: Ensure PostgreSQL client tools are available
+        shell: bash
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Apply sports migration to ephemeral PostgreSQL
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          for attempt in {1..30}; do
+            pg_isready -h 127.0.0.1 -p 5432 -U postgres -d maaref_test && break
+            sleep 1
+          done
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          GRANT USAGE ON SCHEMA auth TO anon, authenticated;
+          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          GRANT SELECT ON auth.users TO anon, authenticated;
+          CREATE FUNCTION auth.uid() RETURNS uuid
+            LANGUAGE sql STABLE
+            AS $$
+              SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+            $$;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+          CREATE TABLE public.platform_admins (
+            user_id uuid PRIMARY KEY REFERENCES auth.users(id)
+          );
+          CREATE FUNCTION public.admin_check_platform_permission(p_permission text)
+            RETURNS boolean LANGUAGE sql STABLE AS $perm$ SELECT true $perm$;
+          SQL
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226130000_sports_facility_booking_core.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/sports-booking-postgres-smoke.sql
+
+      - name: Verify removal of legacy permissive request policy
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
+          CREATE TABLE public.service_requests (id uuid PRIMARY KEY);
+          ALTER TABLE public.service_requests ENABLE ROW LEVEL SECURITY;
+          CREATE POLICY request_select_public_or_member ON public.service_requests
+            FOR SELECT USING (true);
+          CREATE POLICY request_select_provider_marketplace ON public.service_requests
+            FOR SELECT TO authenticated USING (true);
+          SQL
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226220000_remove_legacy_public_request_policy.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/maaref-legacy-request-policy-removal.sql
+
+      - name: Test Maaref tenant RLS isolation on ephemeral PostgreSQL
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/maaref-rls-isolation-smoke.sql
+
+      - name: Test Maaref AI limits and notification recovery migration on ephemeral PostgreSQL
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA IF NOT EXISTS private;
+          CREATE TABLE public.maaref_notification_jobs (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            status text NOT NULL DEFAULT 'pending',
+            next_attempt_at timestamptz NOT NULL DEFAULT now(),
+            attempts integer NOT NULL DEFAULT 0
+          );
+          CREATE TABLE public.maaref_push_subscriptions (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+          );
+          SQL
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226210000_maaref_ai_limits_and_notification_recovery.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/maaref-production-controls-smoke.sql
+
+      - name: Apply recurring commute migrations and run PostgreSQL lifecycle smoke test
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
+          CREATE TABLE public.bus_driver_profiles (
+            user_id uuid PRIMARY KEY REFERENCES auth.users(id),
+            approval_status text NOT NULL,
+            is_active boolean NOT NULL DEFAULT true,
+            vehicle_seats integer NOT NULL DEFAULT 4,
+            service_area text NOT NULL,
+            full_name text,
+            phone text,
+            vehicle_type text,
+            plate_number text
+          );
+          CREATE TABLE public.bus_routes (
+            id uuid PRIMARY KEY,
+            is_active boolean NOT NULL DEFAULT true,
+            direction text NOT NULL,
+            paired_route_id uuid,
+            service_area text NOT NULL,
+            route_label text
+          );
+          CREATE TABLE public.bus_route_stops (
+            id uuid PRIMARY KEY,
+            route_id uuid NOT NULL REFERENCES public.bus_routes(id),
+            is_active boolean NOT NULL DEFAULT true
+          );
+          CREATE TABLE public.bus_trips (id uuid PRIMARY KEY);
+          SQL
+          for migration in \
+            supabase/migrations/20261216153000_bus_recurring_commute_foundation.sql \
+            supabase/migrations/20261216154500_bus_commute_schedule_rpcs.sql \
+            supabase/migrations/20261216160000_bus_commute_driver_allocation_response.sql \
+            supabase/migrations/20261216161000_bus_commute_group_requests_and_offers.sql \
+            supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql \
+            supabase/migrations/20261226170000_bus_commute_admin_controls.sql \
+            supabase/migrations/20261226180000_bus_commute_requester_tracking.sql \
+            supabase/migrations/20261226190000_bus_commute_same_date_passenger_guard.sql \
+            supabase/migrations/20261226200000_bus_commute_requester_management.sql; do
+            psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/bus-commute-postgres-smoke.sql
+
+      # Includes daily passenger tracking and cross-vehicle same-date commute safeguards.
+      - name: Run two-session concurrent booking race test
+        shell: bash
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: maaref_test
+          PGPASSWORD: postgres
+        run: bash supabase/tests/sports-booking-concurrency.sh
+        # Concurrency test uses separate psql client processes.
