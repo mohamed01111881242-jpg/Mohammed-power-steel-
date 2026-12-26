@@ -17,6 +17,8 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
+      - "supabase/tests/provider-authenticated-isolation.browser.mjs"
+      - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - "supabase/tests/fixtures/main-replay-bootstrap/**"
   pull_request:
@@ -664,6 +666,32 @@ jobs:
 
       - name: Verify real Auth signup, login, courier invitations, and tenant isolation
         run: node supabase/tests/account-auth-isolation.integration.mjs
+
+      - name: Install Chromium for authenticated provider browser acceptance
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Serve provider portal and verify two authenticated tenant sessions
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-auth-provider-preview.log 2>&1 &
+          echo $! > /tmp/maaref-auth-provider-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/provider.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node supabase/tests/provider-authenticated-isolation.browser.mjs
+
+      - name: Archive authenticated provider browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-authenticated-provider-isolation-${{ github.run_id }}
+          path: |
+            artifacts/provider-auth-*.png
+            /tmp/maaref-auth-provider-preview.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Verify all 226 main-plus-promotion migrations and forty-seven disposable bootstraps
         run: |
