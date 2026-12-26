@@ -71,7 +71,8 @@ grant insert,update on maaref_rls_test.service_requests to authenticated;
 insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
  ('20000000-0000-4000-8000-000000000002'),
- ('30000000-0000-4000-8000-000000000003')
+ ('30000000-0000-4000-8000-000000000003'),
+ ('40000000-0000-4000-8000-000000000004')
 on conflict(id) do nothing;
 insert into maaref_rls_test.organizations(id,name,account_type) values
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Customer A','customer'),
@@ -105,8 +106,8 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 do $$ declare v_rows integer; begin
- if (select count(*) from maaref_rls_test.service_requests)<>1 then raise exception 'customer A must see only its own request'; end if;
- if exists(select 1 from maaref_rls_test.service_requests where id='44444444-4444-4444-8444-444444444444') then raise exception 'customer A must not see provider-targeted marketplace request'; end if;
+ if (select count(*) from maaref_rls_test.service_requests where organization_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')<>5 then raise exception 'customer A must see its own organization requests'; end if;
+ if exists(select 1 from maaref_rls_test.service_requests where id='22222222-2222-4222-8222-222222222222') then raise exception 'customer A must not see provider B private request'; end if;
  if exists(select 1 from maaref_rls_test.organizations where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then raise exception 'customer A must not see provider B organization'; end if;
  update maaref_rls_test.service_requests set summary='unauthorized' where id='22222222-2222-4222-8222-222222222222';
  get diagnostics v_rows=row_count; if v_rows<>0 then raise exception 'customer A must not update provider B request'; end if;
@@ -117,6 +118,17 @@ do $$ declare v_rows integer; begin
  exception when insufficient_privilege then null;
  end;
 end $$;
+reset role; commit;
+
+
+-- A signed-in user with no organization membership must not receive the marketplace feed.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000004',true);
+do $ begin
+ if exists(select 1 from maaref_rls_test.service_requests) then raise exception 'non-member customer must not see marketplace requests'; end if;
+ if exists(select 1 from maaref_rls_test.organizations) then raise exception 'non-member customer must not see organizations'; end if;
+end $;
 reset role; commit;
 
 -- Provider B sees untargeted + B-targeted service requests, but not C-targeted or food orders.
