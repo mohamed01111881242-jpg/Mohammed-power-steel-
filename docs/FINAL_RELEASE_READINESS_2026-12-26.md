@@ -42,3 +42,16 @@ Inspected `provider.html`, `.github/workflows/provider-browser-preview.yml`, and
 - Therefore the existing DB isolation test is valid, but it cannot safely be reused as an authenticated browser test without a deliberate test-only runtime configuration seam and a local-only browser session handoff.
 - Do not solve this by adding test credentials to repository files, browser query parameters, CI artifacts, screenshots, or production Auth. The next implementation should let the browser test inject local Supabase config before app initialization and keep ephemeral credentials in process memory, then run two isolated browser contexts in the same disposable Supabase job.
 - No application code was changed in this inspection. This remains an explicit release blocker, not a passed test.
+
+## Authenticated provider UI isolation harness added
+
+Implementation commits on the promotion branch:
+- `fc64bcb7ca7c45b96d60b5e1bfa2610f463d1d1f`: provider portal accepts an injected Supabase config only when the URL is loopback HTTP; otherwise it retains the existing production URL and publishable key. No service-role key is read by browser code.
+- `9a799456999c51ea6f4713ad84fbbe2cfdc7840d`: adds `supabase/tests/provider-authenticated-isolation.browser.mjs`. It provisions two disposable local Auth users and delivery-company tenants using service-role credentials in the Node test process, then opens separate Playwright browser contexts and signs in through the actual provider login form. It checks each workspace shows its own organization and that the other tenant's organization name is absent.
+- `5279de03750f605eb6535976c114eacf2832c5d4`: wires Chromium installation and the authenticated browser test into the existing disposable full migration replay workflow; archives screenshots for seven days.
+
+Validation status at documentation time:
+- JavaScript validation for current head completed successfully.
+- Full disposable replay workflow for current head was queued/pending; authenticated browser assertions have **not yet been reported as passed**.
+- Existing static provider preview on preceding code head `fc64bcb7...` completed successfully; it is not a substitute for the new authenticated test.
+- No production database access or writes were introduced by this harness. Production deployment and PR merge remain blocked pending all release gates and separate approval.
