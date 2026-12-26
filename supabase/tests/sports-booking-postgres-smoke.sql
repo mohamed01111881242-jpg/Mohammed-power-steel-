@@ -1,0 +1,144 @@
+\set ON_ERROR_STOP on
+
+-- The workflow bootstraps minimal auth.users/auth.uid/platform_admins before
+-- applying the migration. Use fixed UUIDs so this test is deterministic.
+insert into auth.users(id) values
+ ('00000000-0000-4000-8000-000000000001'),
+ ('00000000-0000-4000-8000-000000000002'),
+ ('00000000-0000-4000-8000-000000000003'),
+ ('00000000-0000-4000-8000-000000000004');
+insert into public.platform_admins(user_id)
+ values ('00000000-0000-4000-8000-000000000001');
+
+begin;
+
+-- Owner creates an unapproved facility and its first court.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+insert into public.sports_facilities(owner_user_id,name,address,city)
+values(auth.uid(),'Test Sports Center','123 Test Street','Cairo')
+returning id as facility_id \gset
+insert into public.sports_courts(facility_id,name,sport_type,surface_type)
+values(:'facility_id','Court A','football','artificial grass')
+returning id as court_id \gset
+insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
+values(:'court_id',1,'08:00','22:00',false);
+insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
+values(:'court_id',0,'00:00','00:00',true);
+insert into public.sports_court_pricing(court_id,weekday,starts_at,ends_at,duration_minutes,price)
+values(:'court_id',1,'08:00','22:00',60,100);
+
+-- An owner cannot self-approve a new facility.
+do $$
+begin
+ begin
+  insert into public.sports_facilities(owner_user_id,name,address,city,is_approved)
+  values(auth.uid(),'Should Not Publish','456 Test Street','Cairo',true);
+  raise exception 'Self-approval unexpectedly succeeded';
+ exception when insufficient_privilege then
+  null;
+ end;
+end $$;
+
+-- Only the platform admin can approve the facility.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+select public.sports_admin_set_facility_approval(:'facility_id',true);
+
+-- Customer one sees slots and creates a booking request.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
+do $$
+begin
+ if not exists(select 1 from public.sports_get_court_availability(
+   :'court_id'::uuid,date '2030-01-07') where starts_at='2030-01-07 10:00:00+02'::timestamptz) then
+  raise exception 'Expected 10:00 slot to be available';
+ end if;
+end $$;
+select public.sports_create_booking(
+ :'court_id'::uuid,'2030-01-07 10:00:00+02'::timestamptz,
+ '2030-01-07 11:00:00+02'::timestamptz,'first customer'
+) as booking_id \gset
+
+-- Another customer cannot acquire the same interval; adjacent interval is valid.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+do $$
+begin
+ begin
+  perform public.sports_create_booking(
+   :'court_id'::uuid,'2030-01-07 10:00:00+02'::timestamptz,
+   '2030-01-07 11:00:00+02'::timestamptz,'overlap attempt'
+  );
+  raise exception 'Overlapping booking unexpectedly succeeded';
+ exception when sqlstate '23P01' then
+  null;
+ end;
+end $$;
+select public.sports_create_booking(
+ :'court_id'::uuid,'2030-01-07 11:00:00+02'::timestamptz,
+ '2030-01-07 12:00:00+02'::timestamptz,'adjacent booking'
+) as adjacent_booking_id \gset
+
+-- Customer two cannot cancel customer one's booking.
+do $$
+begin
+ begin
+  perform public.sports_customer_cancel_booking(:'booking_id'::uuid,'unauthorized');
+  raise exception 'Cross-customer cancellation unexpectedly succeeded';
+ exception when insufficient_privilege then
+  null;
+ end;
+end $$;
+
+-- Owner can confirm the first booking; customer one can then cancel it.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
+select public.sports_owner_update_booking(:'booking_id'::uuid,'confirmed','approved by owner');
+
+-- Owner adds a blackout; availability must omit the blocked slot.
+insert into public.sports_court_blackouts(court_id,starts_at,ends_at,reason)
+values(:'court_id','2030-01-07 12:00:00+02'::timestamptz,
+ '2030-01-07 13:00:00+02'::timestamptz,'maintenance');
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',true);
+do $$
+begin
+ if exists(select 1 from public.sports_get_court_availability(
+   :'court_id'::uuid,date '2030-01-07')
+   where starts_at='2030-01-07 12:00:00+02'::timestamptz) then
+  raise exception 'Blackout slot was incorrectly exposed';
+ end if;
+ begin
+  perform public.sports_create_booking(
+   :'court_id'::uuid,'2030-01-07 12:00:00+02'::timestamptz,
+   '2030-01-07 13:00:00+02'::timestamptz,'blackout attempt'
+  );
+  raise exception 'Booking during blackout unexpectedly succeeded';
+ exception when others then
+  if sqlerrm not like 'Court is blocked%' then raise; end if;
+ end;
+end $$;
+select public.sports_customer_cancel_booking(:'booking_id'::uuid,'cancelled by customer');
+
+reset role;
+do $$
+begin
+ if (select count(*) from public.sports_booking_events where booking_id=:'booking_id'::uuid) <> 3 then
+  raise exception 'Expected create, confirm, and cancel audit events';
+ end if;
+ if (select amount from public.sports_bookings where id=:'booking_id'::uuid) <> 100 then
+  raise exception 'Booking amount snapshot changed unexpectedly';
+ end if;
+ if (select status from public.sports_bookings where id=:'booking_id'::uuid) <> 'cancelled' then
+  raise exception 'Customer cancellation did not persist';
+ end if;
+end $$;
+
+rollback;
