@@ -1,3 +1,22 @@
+-- Make pgcrypto's random-byte helper resolvable by the legacy membership-code
+-- trigger in this disposable database. Supabase may install pgcrypto in the
+-- extensions schema while that trigger calls gen_random_bytes() unqualified.
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;
+DO $pgcrypto_compat$
+BEGIN
+  IF to_regprocedure('public.gen_random_bytes(integer)') IS NULL
+     AND to_regprocedure('extensions.gen_random_bytes(integer)') IS NOT NULL THEN
+    EXECUTE $ddl$
+      CREATE FUNCTION public.gen_random_bytes(integer)
+      RETURNS bytea
+      LANGUAGE sql VOLATILE STRICT
+      SET search_path = ''
+      AS 'SELECT extensions.gen_random_bytes($1)'
+    $ddl$;
+  END IF;
+END
+$pgcrypto_compat$;
+
 -- Disposable-only fixture for the real restaurant delivery response RPC.
 -- The caller must use the local Supabase PostgreSQL database, never production.
 \set ON_ERROR_STOP on
