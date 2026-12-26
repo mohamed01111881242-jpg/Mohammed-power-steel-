@@ -51,6 +51,8 @@ for (const required of [
   'grant select,insert,update,delete on public.sports_court_blackouts to authenticated',
   'sports_log_booking_event',
   'sports_court_pricing_no_same_duration_overlap',
+  'where (is_active);',
+  'check (is_closed or closes_at > opens_at)',
   "tsrange(timestamp '2000-01-01' + (starts_at - time '00:00'),timestamp '2000-01-01' + (ends_at - time '00:00'),'[)') with &&",
   'sports_guard_blackout_actor',
   'A future booking cannot be completed',
