@@ -82,3 +82,20 @@ This is a read-only reconciliation report and ordered test plan. It does not cla
 
 ## 5. Test inventory gap
 A repository-tree scan at commit `6aaed68351af909a790cb9fdaa177d7520d25821` found no dedicated SQL regression test file for the commercial add-on lifecycle, direct-contact-email split, hardened license issuance, or the audit-trigger corrections. The commercial owner UI files exist, but UI presence is not evidence of database lifecycle coverage. Before these candidates are considered adoption-ready, add disposable-PostgreSQL tests for the role matrix, RLS/grants, idempotency, concurrent activation/issuance, audit event cardinality, and legacy RPC compatibility described above.
+
+## 6. Read-only privilege impact check for the add-on migration (2026-12-26)
+
+A read-only production ACL inspection was run after reviewing the candidate's broad revokes:
+- `has_schema_privilege('anon','commercial','USAGE') = false`
+- `has_schema_privilege('authenticated','commercial','USAGE') = false`
+- `has_schema_privilege('service_role','commercial','USAGE') = false`
+- The `information_schema.role_table_grants` inventory for schema `commercial` showed no explicit table grants to `anon`, `authenticated`, or `service_role`; the returned explicit grants were for `postgres`.
+- This indicates the current production client roles already have no direct schema usage/table grants in this schema. It does **not** justify a global revoke in a future migration: the statement is still unnecessarily broad, can erase grants added later, and is not scoped to the new add-on table.
+
+Recommended source correction before any adoption:
+- Keep `REVOKE ALL ON commercial.addon_requests FROM PUBLIC, anon, authenticated` for the new table.
+- Remove `REVOKE ALL ON SCHEMA commercial FROM anon, authenticated` and `REVOKE ALL ON ALL TABLES IN SCHEMA commercial FROM anon, authenticated`.
+- Preserve existing ACLs for all unrelated commercial objects.
+- Add a disposable regression test that snapshots grants before/after the candidate and asserts no existing table/schema/function privilege changes except the new add-on table and its intended RPC grants.
+
+This was a SELECT-only production inspection. No grants, schema, rows, functions, migrations, or production configuration were changed.
