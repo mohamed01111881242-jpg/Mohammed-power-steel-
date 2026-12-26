@@ -46,6 +46,6 @@ assert.match(dispatcher, /statusCode === 404 \|\| statusCode === 410/);
 assert.match(setup, /MAAREF_VAPID_PRIVATE_KEY/);
 assert.match(setup, /لا تضعه في GitHub/);
 assert.match(setup, /حتى تُضاف الأسرار ويُفعّل المجدول/);
-assert.match(setup, /قالبًا معتمدًا/);
+assert.match(setup, /اعتماد القالب/);
 
 console.log('Maaref PWA and push-notification safeguards verified.');
