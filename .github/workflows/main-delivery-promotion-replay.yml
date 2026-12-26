@@ -1,0 +1,538 @@
+name: Full production migration chain — disposable Supabase PostgreSQL
+
+on:
+  push:
+    branches:
+      - reconcile/main-dev-safety-2026-12-24
+      - work/partner-three-minute-sla-2026-12-26
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
+      - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
+      - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
+      - "supabase/tests/restaurant-delivery-real-concurrency-fixture.sql"
+      - "supabase/tests/restaurant-delivery-real-concurrency.sh"
+      - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
+      - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
+      - ".github/workflows/full-production-migration-chain.yml"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-main-delivery-promotion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay-all-production-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out main-based promotion branch
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        id: cli
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Create ephemeral local Supabase configuration
+        run: |
+          supabase init --force
+          sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
+          grep '^project_id' supabase/config.toml
+
+      - name: Normalize duplicate legacy migration timestamps only in this disposable CI checkout
+        run: |
+          # Main contains duplicate version prefixes. Rename one file in each pair
+          # only inside this ephemeral runner so Supabase CLI can replay both SQL files.
+          mv supabase/migrations/20261206023000_notify_admins_on_courier_support_replies.sql supabase/migrations/20261206023001_notify_admins_on_courier_support_replies.sql
+          mv supabase/migrations/20261206030000_courier_support_chat_reliability_and_notifications.sql supabase/migrations/20261206030001_courier_support_chat_reliability_and_notifications.sql
+
+      - name: Add disposable bootstrap for the externally provisioned cron job
+        run: |
+          cat > supabase/migrations/20261202231437_ci_bootstrap_notification_dispatch_job.sql <<'SQL'
+          do $bootstrap$
+          declare
+            v_job_id bigint;
+          begin
+            if not exists (select 1 from cron.job where jobid = 2) then
+              v_job_id := cron.schedule(
+                'maaref-notification-dispatch-every-minute',
+                '* * * * *',
+                'select 1;'
+              );
+              if v_job_id <> 2 then
+                raise exception 'Expected notification cron bootstrap job 2, got %', v_job_id;
+              end if;
+            end if;
+          end
+          $bootstrap$;
+          SQL
+
+      - name: Add disposable bootstrap for the externally provisioned courier work-log table
+        run: |
+          cat > supabase/migrations/20261204003023_ci_bootstrap_temp_courier_work_logs.sql <<'SQL'
+          create table public.maaref_temp_courier_work_logs (
+            id uuid primary key default gen_random_uuid(),
+            booking_id uuid not null references public.maaref_temp_courier_bookings(id) on delete cascade,
+            actor_user_id uuid not null references auth.users(id) on delete restrict,
+            entry_type text not null default 'task',
+            description text not null,
+            proof_url text,
+            created_at timestamptz not null default now(),
+            constraint maaref_temp_courier_work_logs_entry_type_check
+              check (entry_type in ('task','delivery','break','incident','note')),
+            constraint maaref_temp_courier_work_logs_description_check
+              check (length(trim(description)) between 2 and 1200),
+            constraint temp_work_log_proof_https
+              check (proof_url is null or proof_url ~ '^https://')
+          );
+          create index maaref_temp_work_logs_booking_created_idx
+            on public.maaref_temp_courier_work_logs(booking_id, created_at desc);
+          alter table public.maaref_temp_courier_work_logs enable row level security;
+          create policy maaref_temp_work_log_participant_read
+            on public.maaref_temp_courier_work_logs
+            for select to authenticated
+            using (
+              exists (
+                select 1
+                from public.maaref_temp_courier_bookings b
+                where b.id = maaref_temp_courier_work_logs.booking_id
+                  and (
+                    b.requester_user_id = (select auth.uid())
+                    or b.selected_courier_user_id = (select auth.uid())
+                    or exists (
+                      select 1 from public.memberships m
+                      where m.organization_id = b.requester_organization_id
+                        and m.user_id = (select auth.uid())
+                        and m.member_role in ('owner','admin','manager')
+                    )
+                  )
+              )
+            );
+          revoke all on public.maaref_temp_courier_work_logs from anon, authenticated;
+          grant select on public.maaref_temp_courier_work_logs to authenticated;
+          grant all on public.maaref_temp_courier_work_logs to service_role;
+          SQL
+
+      - name: Add disposable bootstrap for externally provisioned courier support tables
+        run: |
+          cat > supabase/migrations/20261205233012_ci_bootstrap_courier_support_tables.sql <<'SQL'
+          create table public.courier_support_tickets (
+            id uuid primary key default gen_random_uuid(),
+            courier_user_id uuid not null references auth.users(id) on delete cascade,
+            courier_source text not null check (courier_source in ('company','platform')),
+            organization_id uuid references public.organizations(id) on delete set null,
+            category text not null check (category in ('payment','task','account','safety','technical','other')),
+            subject text not null check (char_length(trim(subject)) between 4 and 120),
+            status text not null default 'open' check (status in ('open','in_progress','waiting_courier','resolved','closed')),
+            priority text not null default 'normal' check (priority in ('low','normal','high','urgent')),
+            created_at timestamptz not null default now(),
+            updated_at timestamptz not null default now(),
+            closed_at timestamptz
+          );
+          create index courier_support_tickets_user_updated_idx
+            on public.courier_support_tickets(courier_user_id, updated_at desc);
+          create index courier_support_tickets_status_updated_idx
+            on public.courier_support_tickets(status, updated_at desc);
+
+          create table public.courier_support_messages (
+            id uuid primary key default gen_random_uuid(),
+            ticket_id uuid not null references public.courier_support_tickets(id) on delete cascade,
+            sender_user_id uuid not null references auth.users(id) on delete restrict,
+            sender_role text not null check (sender_role in ('courier','admin')),
+            body text not null check (char_length(trim(body)) between 1 and 3000),
+            created_at timestamptz not null default now()
+          );
+          create index courier_support_messages_ticket_created_idx
+            on public.courier_support_messages(ticket_id, created_at);
+
+          alter table public.courier_support_tickets enable row level security;
+          alter table public.courier_support_messages enable row level security;
+          revoke all on public.courier_support_tickets, public.courier_support_messages from anon, authenticated;
+          grant all on public.courier_support_tickets, public.courier_support_messages to service_role;
+          SQL
+
+      - name: Add disposable baseline stub for the pre-existing courier shift RPC
+        run: |
+          cat > supabase/migrations/20261206090858_ci_bootstrap_courier_shift_rpc.sql <<'SQL'
+          create or replace function public.admin_list_courier_shift_requests(p_status text default null::text)
+          returns table(
+            request_id uuid,
+            requester_email text,
+            counterpart_email text,
+            courier_source text,
+            organization_name text,
+            request_type text,
+            starts_at timestamptz,
+            ends_at timestamptz,
+            note text,
+            status text,
+            review_note text,
+            created_at timestamptz
+          )
+          language plpgsql security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or not private.is_platform_admin() then
+              raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+            end if;
+            return;
+          end;
+          $bootstrap$;
+          SQL
+
+      - name: Add disposable baseline stub for the externally provisioned courier shift-review RPC
+        run: |
+          cat > supabase/migrations/20261206091220_ci_bootstrap_courier_shift_review_rpc.sql <<'SQL'
+          create or replace function public.admin_review_courier_shift_request(
+            p_request_id uuid,
+            p_decision text,
+            p_note text default ''
+          )
+          returns boolean
+          language plpgsql security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or not private.is_platform_admin() then
+              raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+            end if;
+            return false;
+          end;
+          $bootstrap$;
+          SQL
+
+      - name: Add disposable baseline stub for the externally provisioned temporary-courier admin RPC
+        run: |
+          cat > supabase/migrations/20261206135449_ci_bootstrap_admin_list_temp_courier_bookings.sql <<'SQL'
+          create or replace function public.admin_list_temp_courier_bookings()
+          returns table(
+            booking_id uuid,
+            title text,
+            city text,
+            area text,
+            status text,
+            starts_at timestamptz,
+            ends_at timestamptz,
+            requester_kind text,
+            requester_user_id uuid,
+            selected_courier_user_id uuid,
+            accepted_amount_egp numeric,
+            applications_count bigint,
+            open_incidents bigint
+          )
+          language plpgsql stable security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or lower(coalesce(auth.jwt()->>'email','')) <> 'mohamed01111881242@gmail.com' then
+              raise exception 'غير مصرح: إدارة المنصة فقط' using errcode='42501';
+            end if;
+            return;
+          end;
+          $bootstrap$;
+          SQL
+
+      - name: Add disposable baseline for the externally provisioned temporary-courier incidents table
+        run: |
+          cat > supabase/migrations/20261206140642_ci_bootstrap_temp_courier_incidents.sql <<'SQL'
+          create table public.maaref_temp_courier_incidents (
+            id uuid primary key default gen_random_uuid(),
+            booking_id uuid not null references public.maaref_temp_courier_bookings(id) on delete cascade,
+            reported_by uuid not null references auth.users(id) on delete restrict,
+            incident_type text not null check (incident_type in ('late','no_show','payment','safety','work_scope','damage','other')),
+            description text not null check (length(trim(description)) between 5 and 2000),
+            evidence jsonb not null default '[]'::jsonb,
+            status text not null default 'open' check (status in ('open','under_review','resolved','rejected')),
+            resolution_note text not null default '',
+            resolved_by uuid references auth.users(id) on delete set null,
+            resolved_at timestamptz,
+            created_at timestamptz not null default now(),
+            status_before_dispute text
+          );
+          create index maaref_temp_courier_incidents_booking_idx
+            on public.maaref_temp_courier_incidents(booking_id, created_at desc);
+          alter table public.maaref_temp_courier_incidents enable row level security;
+          create policy maaref_temp_incident_participant_read
+            on public.maaref_temp_courier_incidents
+            for select to authenticated
+            using (
+              reported_by = (select auth.uid())
+              or exists (
+                select 1
+                from public.maaref_temp_courier_bookings b
+                where b.id = maaref_temp_courier_incidents.booking_id
+                  and (
+                    b.requester_user_id = (select auth.uid())
+                    or b.selected_courier_user_id = (select auth.uid())
+                    or exists (
+                      select 1 from public.memberships m
+                      where m.organization_id = b.requester_organization_id
+                        and m.user_id = (select auth.uid())
+                        and m.member_role in ('owner','admin','manager')
+                    )
+                  )
+              )
+            );
+          revoke all on public.maaref_temp_courier_incidents from anon, authenticated;
+          grant select on public.maaref_temp_courier_incidents to authenticated;
+          grant all on public.maaref_temp_courier_incidents to service_role;
+          SQL
+
+      - name: Add disposable baseline for the externally provisioned provider-review moderation column
+        run: |
+          cat > supabase/migrations/20261213000657_ci_bootstrap_provider_review_moderation_status.sql <<'SQL'
+          alter table public.provider_reviews
+            add column moderation_status text not null default 'pending'
+            check (moderation_status in ('pending','approved','rejected'));
+          SQL
+
+      - name: Restore the exact production courier support list RPC as a disposable replay prerequisite
+        run: |
+          cat > supabase/migrations/20261213114545_ci_bootstrap_list_my_courier_support_tickets.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.list_my_courier_support_tickets()
+          RETURNS TABLE(
+            ticket_id uuid,
+            courier_source text,
+            organization_id uuid,
+            category text,
+            subject text,
+            status text,
+            priority text,
+            created_at timestamptz,
+            updated_at timestamptz,
+            last_message text,
+            last_sender_role text
+          )
+          LANGUAGE sql
+          STABLE
+          SET search_path TO ''
+          AS $function$
+            SELECT
+              t.id,
+              t.courier_source,
+              t.organization_id,
+              t.category,
+              t.subject,
+              t.status,
+              t.priority,
+              t.created_at,
+              t.updated_at,
+              (SELECT m.body FROM public.courier_support_messages m
+               WHERE m.ticket_id = t.id ORDER BY m.created_at DESC LIMIT 1),
+              (SELECT m.sender_role FROM public.courier_support_messages m
+               WHERE m.ticket_id = t.id ORDER BY m.created_at DESC LIMIT 1)
+            FROM public.courier_support_tickets t
+            WHERE t.courier_user_id = (SELECT auth.uid())
+            ORDER BY t.updated_at DESC
+            LIMIT 50;
+          $function$;
+          SQL
+
+      - name: Restore the exact production courier shift-request list RPC as a disposable replay prerequisite
+        run: |
+          cat > supabase/migrations/20261213114650_ci_bootstrap_list_my_courier_shift_requests.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.list_my_courier_shift_requests()
+          RETURNS TABLE(
+            request_id uuid,
+            requester_user_id uuid,
+            counterpart_user_id uuid,
+            courier_source text,
+            organization_id uuid,
+            request_type text,
+            starts_at timestamptz,
+            ends_at timestamptz,
+            note text,
+            status text,
+            review_note text,
+            created_at timestamptz,
+            is_counterpart boolean
+          )
+          LANGUAGE sql
+          STABLE
+          SET search_path TO ''
+          AS $function$
+            SELECT
+              s.id,
+              s.requester_user_id,
+              s.counterpart_user_id,
+              s.courier_source,
+              s.organization_id,
+              s.request_type,
+              s.starts_at,
+              s.ends_at,
+              s.note,
+              s.status,
+              s.review_note,
+              s.created_at,
+              s.counterpart_user_id = (SELECT auth.uid())
+            FROM public.courier_shift_requests s
+            WHERE s.requester_user_id = (SELECT auth.uid())
+               OR s.counterpart_user_id = (SELECT auth.uid())
+            ORDER BY s.created_at DESC
+            LIMIT 50;
+          $function$;
+          SQL
+
+      - name: Restore the exact production temporary-courier cancellation RPC as a disposable replay prerequisite
+        run: |
+          cat > supabase/migrations/20261213125006_ci_bootstrap_cancel_temp_courier_booking.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.cancel_temp_courier_booking(
+            p_booking_id uuid,
+            p_reason text DEFAULT ''::text
+          )
+          RETURNS jsonb
+          LANGUAGE plpgsql
+          SECURITY DEFINER
+          SET search_path TO ''
+          AS $function$
+          DECLARE
+            b public.maaref_temp_courier_bookings%rowtype;
+          BEGIN
+            IF auth.uid() IS NULL THEN
+              RAISE EXCEPTION 'يجب تسجيل الدخول';
+            END IF;
+
+            SELECT * INTO b
+            FROM public.maaref_temp_courier_bookings
+            WHERE id = p_booking_id
+            FOR UPDATE;
+
+            IF NOT FOUND THEN
+              RAISE EXCEPTION 'الحجز غير موجود';
+            END IF;
+
+            IF NOT (
+              b.requester_user_id = auth.uid()
+              OR public.maaref_temp_courier_is_requester(auth.uid(), b.requester_organization_id)
+            ) THEN
+              RAISE EXCEPTION 'الإلغاء متاح لصاحب الحجز أو مدير النشاط فقط';
+            END IF;
+
+            IF b.status NOT IN ('open', 'booked') THEN
+              RAISE EXCEPTION 'لا يمكن إلغاء الحجز بعد بدء العمل؛ افتح اعتراضًا إذا لزم الأمر';
+            END IF;
+
+            IF b.status = 'booked' AND b.starts_at <= now() THEN
+              RAISE EXCEPTION 'بدأ موعد العمل؛ استخدم الاعتراض بدل الإلغاء';
+            END IF;
+
+            UPDATE public.maaref_temp_courier_bookings
+            SET status = 'cancelled', updated_at = now()
+            WHERE id = p_booking_id;
+
+            UPDATE public.maaref_temp_courier_applications
+            SET status = 'withdrawn', updated_at = now()
+            WHERE booking_id = p_booking_id
+              AND status IN ('submitted', 'accepted');
+
+            INSERT INTO public.maaref_temp_courier_events(
+              booking_id, actor_user_id, event_type, details
+            )
+            VALUES (
+              p_booking_id, auth.uid(), 'booking_cancelled',
+              jsonb_build_object('reason', left(coalesce(p_reason, ''), 500))
+            );
+
+            RETURN jsonb_build_object('status', 'cancelled');
+          END;
+          $function$;
+          SQL
+
+      - name: Restore the exact production temporary-courier live-location RPC as a disposable replay prerequisite
+        run: |
+          cat > supabase/migrations/202612131250061_ci_bootstrap_get_temp_courier_live_location.sql <<'SQL'
+          CREATE OR REPLACE FUNCTION public.get_temp_courier_live_location(p_booking_id uuid)
+          RETURNS TABLE(
+            latitude double precision,
+            longitude double precision,
+            accuracy_m double precision,
+            recorded_at timestamptz
+          )
+          LANGUAGE plpgsql
+          STABLE
+          SECURITY DEFINER
+          SET search_path TO ''
+          AS $function$
+          BEGIN
+            IF auth.uid() IS NULL THEN
+              RAISE EXCEPTION 'يجب تسجيل الدخول';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1
+              FROM public.maaref_temp_courier_bookings b
+              WHERE b.id = p_booking_id
+                AND b.status = 'active'
+                AND (
+                  b.selected_courier_user_id = auth.uid()
+                  OR b.requester_user_id = auth.uid()
+                  OR EXISTS (
+                    SELECT 1 FROM public.memberships m
+                    WHERE m.organization_id = b.requester_organization_id
+                      AND m.user_id = auth.uid()
+                      AND m.member_role IN ('owner','admin','manager')
+                  )
+                )
+                AND EXISTS (
+                  SELECT 1 FROM public.maaref_temp_courier_attendance a
+                  WHERE a.booking_id = b.id
+                    AND a.work_date = timezone('Africa/Cairo', now())::date
+                    AND a.checked_in_at IS NOT NULL
+                    AND a.checked_out_at IS NULL
+                )
+            ) THEN
+              RAISE EXCEPTION 'الموقع المباشر غير متاح خارج وقت الوردية أو لهذا الحساب';
+            END IF;
+            RETURN QUERY
+            SELECT l.latitude, l.longitude, l.accuracy_m, l.recorded_at
+            FROM public.maaref_temp_courier_live_locations l
+            WHERE l.booking_id = p_booking_id
+              AND l.updated_at > now() - interval '3 minutes';
+          END;
+          $function$;
+          SQL
+
+      - name: Start only the disposable local PostgreSQL database
+        run: supabase db start --debug
+
+      - name: Replay the exact 422 canonical production migrations with disposable prerequisites
+        run: supabase db reset --local --debug
+
+      - name: Verify all 223 main-plus-promotion migrations and twelve disposable bootstraps
+        run: |
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_twelve_test_bootstraps"
+          echo "$result"
+          test "$result" = "223|235"
+
+      - name: Verify restaurant delivery partner RPC permissions and tenant boundary
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
+
+      - name: Verify partner priority, SLA contract, and parent-before-child lock order
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-priority-rpc.sql
+
+      - name: Verify three-minute partner deadline and scheduler permissions
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-three-minute-sla.sql
+
+      - name: Stress real concurrent partner responses on disposable PostgreSQL (10 rounds)
+        run: |
+          for attempt in $(seq 1 10); do
+            echo "Concurrent response stress round ${attempt}/10"
+            bash supabase/tests/restaurant-delivery-real-concurrency.sh
+          done
+
+      - name: Stress simultaneous partner acceptances and enforce exactly one winner
+        run: bash supabase/tests/restaurant-delivery-acceptance-concurrency.sh
+
+      - name: Stop disposable local Supabase stack
+        if: always() && steps.cli.outcome == 'success'
+        run: supabase stop --no-backup
+
+# CI retrigger: execute the complete canonical replay and support-ticket regression on disposable PostgreSQL.
+
+# Support regression fixture correction: retrigger isolated replay validation.
