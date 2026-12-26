@@ -58,7 +58,7 @@ begin
  end if;
 end $$;
 select public.sports_create_booking(
- :'court_id'::uuid,'2030-01-07 10:00:00+02'::timestamptz,
+ current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
  '2030-01-07 11:00:00+02'::timestamptz,'first customer'
 ) as booking_id \gset
 
@@ -98,7 +98,7 @@ end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
-select public.sports_owner_update_booking(:'booking_id'::uuid,'confirmed','approved by owner');
+select public.sports_owner_update_booking(current_setting('test.booking_id')::uuid,'confirmed','approved by owner');
 
 -- Owner adds a blackout; availability must omit the blocked slot.
 insert into public.sports_court_blackouts(court_id,starts_at,ends_at,reason)
