@@ -59,10 +59,12 @@ select public.bus_commute_submit_group_request(
  null,null,'2030-01-07','2030-01-07',array[1]::smallint[],
  '[{"display_name":"Passenger One"},{"display_name":"Passenger Two"},{"display_name":"Passenger Three"}]'::jsonb
 ) as request_id \gset
+select set_config('test.request_id', :'request_id', false);
 
 select id as passenger_one
 from public.bus_commute_passengers
 where commute_request_id=:'request_id'::uuid and display_name='Passenger One' \gset
+select set_config('test.passenger_one', :'passenger_one', false);
 select id as passenger_two
 from public.bus_commute_passengers
 where commute_request_id=:'request_id'::uuid and display_name='Passenger Two' \gset
@@ -76,10 +78,11 @@ select public.bus_commute_driver_offer_passengers(
  :'request_id'::uuid,'50000000-0000-4000-8000-000000000001',
  array[:'passenger_one'::uuid]
 ) as rejected_offer_id \gset
+select set_config('test.rejected_offer_id', :'rejected_offer_id', false);
 select public.bus_commute_driver_respond_allocation(:'rejected_offer_id'::uuid,false);
-do $$
+do $
 begin
- if (select status from public.bus_commute_requests where id=:'request_id'::uuid) <> 'submitted' then
+ if (select status from public.bus_commute_requests where id=current_setting('test.request_id')::uuid) <> 'submitted' then
   raise exception 'Rejected offer did not restore request to submitted';
  end if;
  if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'scheduled' then
@@ -92,6 +95,7 @@ select public.bus_commute_driver_offer_passengers(
  :'request_id'::uuid,'50000000-0000-4000-8000-000000000001',
  array[:'passenger_one'::uuid]
 ) as expired_offer_id \gset
+select set_config('test.expired_offer_id', :'expired_offer_id', false);
 reset role;
 update public.bus_commute_allocations
 set expires_at=now()-interval '1 minute'
@@ -99,12 +103,12 @@ where id=:'expired_offer_id'::uuid;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select public.bus_commute_driver_respond_allocation(:'expired_offer_id'::uuid,true);
-do $$
+do $
 begin
- if (select status from public.bus_commute_allocations where id=:'expired_offer_id'::uuid) <> 'expired' then
+ if (select status from public.bus_commute_allocations where id=current_setting('test.expired_offer_id')::uuid) <> 'expired' then
   raise exception 'Expired offer was not marked expired';
  end if;
- if (select status from public.bus_commute_requests where id=:'request_id'::uuid) <> 'submitted' then
+ if (select status from public.bus_commute_requests where id=current_setting('test.request_id')::uuid) <> 'submitted' then
   raise exception 'Expired offer did not restore request to submitted';
  end if;
  if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'scheduled' then
@@ -118,7 +122,8 @@ select public.bus_commute_driver_offer_passengers(
  :'request_id'::uuid,'50000000-0000-4000-8000-000000000001',
  array[:'passenger_one'::uuid]
 ) as active_offer_id \gset
-do $$
+select set_config('test.active_offer_id', :'active_offer_id', false);
+do $
 declare v_payload jsonb;
 begin
  select passengers into v_payload
@@ -126,7 +131,7 @@ begin
  if jsonb_array_length(v_payload) <> 2 then
   raise exception 'Driver open-request RPC did not return exactly two unallocated passengers';
  end if;
- if v_payload @> jsonb_build_array(jsonb_build_object('id',:'passenger_one'::uuid)) then
+ if v_payload @> jsonb_build_array(jsonb_build_object('id',current_setting('test.passenger_one')::uuid)) then
   raise exception 'Driver open-request RPC exposed a passenger with an active offer';
  end if;
  if v_payload::text like '%passenger_user_id%' then
@@ -136,12 +141,12 @@ end $$;
 
 -- A driver accepts a current offer; the request becomes partially allocated.
 select public.bus_commute_driver_respond_allocation(:'active_offer_id'::uuid,true);
-do $$
+do $
 begin
- if (select status from public.bus_commute_allocations where id=:'active_offer_id'::uuid) <> 'accepted' then
+ if (select status from public.bus_commute_allocations where id=current_setting('test.active_offer_id')::uuid) <> 'accepted' then
   raise exception 'Driver acceptance was not persisted';
  end if;
- if (select status from public.bus_commute_requests where id=:'request_id'::uuid) <> 'partially_allocated' then
+ if (select status from public.bus_commute_requests where id=current_setting('test.request_id')::uuid) <> 'partially_allocated' then
   raise exception 'Partially assigned group request has the wrong status';
  end if;
  if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'confirmed' then
