@@ -124,5 +124,9 @@ for (const rpc of ['sports_list_my_bookings','sports_owner_update_booking','spor
 assert.match(sportsOwner, /owner_user_id:user\.id/);
 assert.doesNotMatch(sportsOwner, /is_approved\s*:\s*true/, 'Facility owners must not be able to self-approve');
 assert.match(sportsOwner, /upsert\(payload,\{onConflict:'court_id,weekday'\}\)/);
+assert.match(sportsCustomer, /id="sportFilter"/);
+assert.match(sportsCustomer, /q=q\.in\('id',ids\)/, 'Sport filter must restrict facilities to those with active matching courts');
+assert.match(sportsCustomer, /sports_create_booking/);
+assert.match(sportsOwner, /sports_owner_update_booking/);
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
