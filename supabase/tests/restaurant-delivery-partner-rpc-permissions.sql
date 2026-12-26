@@ -2,7 +2,6 @@
 -- The old restaurant preference CRUD RPCs are intentionally revoked by
 -- 20261213123500_revoke_unused_legacy_authenticated_rpc_access.sql.
 -- Test the supported partner-dispatch APIs instead of incorrectly reopening legacy RPCs.
-\\set ON_ERROR_STOP on
 DO $test$
 DECLARE
   v_name text;
