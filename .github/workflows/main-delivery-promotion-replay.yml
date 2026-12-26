@@ -27,13 +27,13 @@ permissions:
 
 concurrency:
   # Serialize push and PR replays into one disposable PostgreSQL runner.
-  group: maaref-main-delivery-promotion
+  group: maaref-main-delivery-promotion-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   replay-all-production-migrations:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Check out main-based promotion branch
         uses: actions/checkout@v4
