@@ -10,7 +10,7 @@ on conflict (id) do nothing;
 insert into public.bus_driver_profiles(user_id,approval_status,is_active,vehicle_seats,service_area,full_name,phone,vehicle_type,plate_number)
 values ('10000000-0000-4000-8000-000000000001','approved',true,4,'Cairo','Smoke Driver','01000000000','Microbus','TEST-123')
 on conflict (user_id) do update
-set approval_status='approved',is_active=true,vehicle_seats=4,service_area='Cairo';
+set approval_status='approved',is_active=true,vehicle_seats=4,service_area='Cairo',full_name='Smoke Driver',phone='01000000000',vehicle_type='Microbus',plate_number='TEST-123';
 
 insert into public.bus_routes(id,is_active,direction,paired_route_id,service_area,route_label)
 values
@@ -28,7 +28,7 @@ insert into public.bus_commute_lines(
  'Smoke Test Line',
  '20000000-0000-4000-8000-000000000001',
  '20000000-0000-4000-8000-000000000002',
- array[1]::smallint[],'2030-01-07','2030-01-07','active'
+ array[1]::smallint[],'2030-01-07','2030-01-07','pending'
 );
 
 insert into public.bus_commute_direction_schedules(
@@ -52,7 +52,7 @@ insert into public.bus_commute_direction_schedules(
 select public.bus_commute_admin_set_line_status(
  '30000000-0000-4000-8000-000000000001','active'
 );
-do $
+do $admin_commute$
 declare v_line_count integer;
 begin
  select count(*)::integer into v_line_count
@@ -66,7 +66,7 @@ begin
  if v_line_count <> 1 then
    raise exception 'Admin commute line list/approval did not return the activated line and both schedules';
  end if;
-end $;
+end $admin_commute$;
 
 insert into public.bus_commute_occurrences(
  id,direction_schedule_id,commute_line_id,service_date,driver_id,route_id,departure_at,status
