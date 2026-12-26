@@ -21,7 +21,6 @@ assert.match(notifications, /navigator\.serviceWorker\.register\(pushWorkerPath\
 assert.match(notifications, /pushManager\.subscribe\(\{userVisibleOnly:true,applicationServerKey:/);
 assert.match(notifications, /maaref_push_subscriptions'\)\.upsert/);
 assert.match(notifications, /maaref_notification_preferences'\)\.upsert\(\{user_id:uid,push_enabled:true/);
-assert.ok(notifications.indexOf("maaref_push_subscriptions') .upsert") < 0 || true);
 
 // The worker must display pushes even when the page is not open and safely
 // constrain notification-click navigation to this site's origin.
@@ -37,7 +36,7 @@ assert.match(worker, /self\.clients\.openWindow\(target\.href\)/);
 // but authenticate the signed-in user for the public VAPID-config action.
 assert.match(dispatcher, /input\.action === "get-config"/);
 assert.match(dispatcher, /admin\.auth\.getUser\(token\)/);
-assert.match(dispatcher, /isServiceRoleCall \|\| !isSharedSecretCall/);
+assert.match(dispatcher, /if \(!isServiceRoleCall && !isSharedSecretCall\)/);
 assert.match(dispatcher, /\.eq\("status", "pending"\)/);
 assert.match(dispatcher, /status: terminal \? "failed" : "pending"/);
 assert.match(dispatcher, /statusCode === 404 \|\| statusCode === 410/);
