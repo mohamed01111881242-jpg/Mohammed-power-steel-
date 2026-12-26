@@ -650,6 +650,9 @@ jobs:
             bash supabase/tests/restaurant-delivery-real-concurrency.sh
           done
 
+      - name: Stress simultaneous restaurant delivery partner acceptances on disposable PostgreSQL
+        run: bash supabase/tests/restaurant-delivery-acceptance-concurrency.sh
+
       - name: Verify support ticket lifecycle, staff assignment, privacy, and audit history
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/support-ticket-assignment-audit-regression.sql
 
