@@ -19,6 +19,7 @@ on:
       - "docs/SPORTS_BOOKING_API.md"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
       - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
+      - "supabase/tests/sports-booking-postgres-smoke.sql"
       - "city-admin.html"
       - "app.html"
       - "qafla.html"
@@ -37,6 +38,20 @@ permissions:
 jobs:
   syntax:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -75,3 +90,32 @@ jobs:
         run: node supabase/tests/production-deploy-guard-static.test.mjs
       - name: Verify booking and sports-facility safeguards
         run: node supabase/tests/booking-and-sports-fields-static.test.mjs
+
+      - name: Apply sports migration to ephemeral PostgreSQL
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          for attempt in {1..30}; do
+            pg_isready -h 127.0.0.1 -p 5432 -U postgres -d maaref_test && break
+            sleep 1
+          done
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          GRANT USAGE ON SCHEMA auth TO anon, authenticated;
+          CREATE TABLE auth.users (id uuid PRIMARY KEY);
+          GRANT SELECT ON auth.users TO anon, authenticated;
+          CREATE FUNCTION auth.uid() RETURNS uuid
+            LANGUAGE sql STABLE
+            AS $$
+              SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+            $$;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+          CREATE TABLE public.platform_admins (
+            user_id uuid PRIMARY KEY REFERENCES auth.users(id)
+          );
+          SQL
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226130000_sports_facility_booking_core.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/sports-booking-postgres-smoke.sql
