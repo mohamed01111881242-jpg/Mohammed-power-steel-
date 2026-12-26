@@ -61,15 +61,15 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
 insert into public.sports_facilities(owner_user_id,name,address,city)
 values(auth.uid(),'Second Owner Center','789 Other Street','Cairo')
-returning id as second_facility_id \\gset
+returning id as second_facility_id \gset
 insert into public.sports_courts(facility_id,name,sport_type,surface_type)
 values(:'second_facility_id','Second Owner Court','padel','acrylic')
-returning id as second_court_id \\gset
+returning id as second_court_id \gset
 insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
 values(:'second_court_id',1,'08:00','22:00',false);
 insert into public.sports_court_pricing(court_id,weekday,starts_at,ends_at,duration_minutes,price)
 values(:'second_court_id',1,'08:00','22:00',60,200);
-do $
+do $owner_isolation$
 declare v_rows integer;
 begin
  update public.sports_facilities set name='Hijacked Center'
@@ -88,7 +88,7 @@ begin
  where court_id=current_setting('test.court_id')::uuid and weekday=1;
  get diagnostics v_rows = row_count;
  if v_rows <> 0 then raise exception 'Another owner modified pricing they do not own'; end if;
-end $;
+end $owner_isolation$;
 
 -- Customer one sees slots and creates a booking request.
 reset role;
