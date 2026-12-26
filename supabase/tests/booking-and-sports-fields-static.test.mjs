@@ -92,6 +92,34 @@ for (const required of [
 assert.ok(!sportsSql.split('\n').some(line => ['as $', '$;', 'end $;'].includes(line.trim())), 'Every SQL function must use a matching dollar-quote terminator');
 assert.ok(!sportsSql.includes('create policy sports_bookings_public_read'), 'Bookings must not have public read access');
 assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'), 'Bookings must not be granted to anon');
+ 
+// Keep SECURITY DEFINER routines hardened against search_path hijacking, and
+// preserve the facility approval guard on both INSERT and UPDATE paths.
+const securityDefinerBlocks = [...sportsSql.matchAll(/create or replace function[\\s\\S]*?\\$\\$;/gi)]
+  .map(match => match[0])
+  .filter(block => /security definer/i.test(block));
+assert.ok(securityDefinerBlocks.length >= 5, 'Expected the protected sports SECURITY DEFINER routines');
+for (const block of securityDefinerBlocks) {
+  assert.match(block, /security definer[\\s\\S]{0,80}set search_path=''/i,
+    'Every sports SECURITY DEFINER routine must pin an empty search_path');
+}
+assert.match(sportsSql, /if tg_op='INSERT' then[\\s\\S]{0,220}new\\.is_approved[\\s\\S]{0,220}Only platform administrators can approve facilities/i,
+  'Facility approval must be guarded on INSERT, not only UPDATE');
+assert.match(sportsSql, /new\\.owner_user_id is distinct from auth\\.uid\(\)/,
+  'A facility INSERT must bind its owner to the signed-in user unless an admin creates it');
+for (const signature of [
+  'sports_admin_set_facility_approval(uuid,boolean)',
+  'sports_admin_list_facilities()',
+  'sports_create_booking(uuid,timestamptz,timestamptz,text)',
+  'sports_get_court_availability(uuid,date)',
+  'sports_list_my_bookings()',
+  'sports_owner_update_booking(uuid,text,text)',
+  'sports_customer_cancel_booking(uuid,text)'
+]) {
+  assert.ok(sportsSql.includes('revoke all on function public.' + signature + ' from public,anon,authenticated'),
+    'Sports RPC must revoke default execute grants: ' + signature);
+}
+
 
 for (const contract of [
   'sports_get_court_availability',
