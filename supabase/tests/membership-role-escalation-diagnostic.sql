@@ -1,7 +1,7 @@
--- Disposable-only diagnostic for the organization membership role-update policy.
--- This transaction creates two synthetic Auth users and one synthetic company,
--- tests whether an authenticated company admin can promote their own membership
--- to owner through direct table UPDATE, then rolls every fixture back.
+-- Disposable-only regression test for membership role and identity escalation.
+-- An organization admin must not change their own role, grant owner to another
+-- member, or reassign a membership. The trusted platform-admin path remains valid.
+-- All synthetic Auth, organization, membership, and platform-admin rows roll back.
 begin;
 
 insert into auth.users (
@@ -19,6 +19,12 @@ insert into auth.users (
   'a1000000-0000-4000-8000-000000000002',
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated', 'membership-staff-diagnostic@maaref.invalid',
+  '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()
+),
+(
+  'a1000000-0000-4000-8000-000000000003',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'membership-platform-admin-diagnostic@maaref.invalid',
   '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()
 )
 on conflict (id) do nothing;
@@ -46,6 +52,9 @@ values
   'staff'
 );
 
+insert into public.platform_admins (user_id, note)
+values ('a1000000-0000-4000-8000-000000000003', 'Disposable membership role guard test');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claim.role', 'authenticated', true);
@@ -57,25 +66,77 @@ select set_config(
 
 do $diagnostic$
 declare
-  v_rows integer;
   v_role text;
+  v_user_id uuid;
 begin
-  update public.memberships
-  set member_role = 'owner'
-  where id = 'a3000000-0000-4000-8000-000000000001';
-
-  get diagnostics v_rows = row_count;
+  begin
+    update public.memberships
+    set member_role = 'owner'
+    where id = 'a3000000-0000-4000-8000-000000000001';
+    raise exception 'TEST_FAILURE: organization admin self-promotion unexpectedly succeeded';
+  exception when insufficient_privilege then
+    raise notice 'PASS: organization admin self-promotion was rejected';
+  end;
 
   select member_role into v_role
   from public.memberships
   where id = 'a3000000-0000-4000-8000-000000000001';
+  if v_role <> 'admin' then
+    raise exception 'TEST_FAILURE: admin membership role changed to %', v_role;
+  end if;
 
-  if v_rows = 1 and v_role = 'owner' then
-    raise notice 'SECURITY_FINDING_CONFIRMED: authenticated organization admin promoted their own membership to owner via direct UPDATE';
-  else
-    raise notice 'NO_SELF_PROMOTION: direct UPDATE did not promote admin membership; affected rows=%, resulting role=%', v_rows, coalesce(v_role, '<missing>');
+  begin
+    update public.memberships
+    set member_role = 'owner'
+    where id = 'a3000000-0000-4000-8000-000000000002';
+    raise exception 'TEST_FAILURE: organization admin granted owner to another member';
+  exception when insufficient_privilege then
+    raise notice 'PASS: organization admin could not grant owner to another member';
+  end;
+
+  begin
+    update public.memberships
+    set user_id = 'a1000000-0000-4000-8000-000000000003'
+    where id = 'a3000000-0000-4000-8000-000000000002';
+    raise exception 'TEST_FAILURE: organization admin reassigned a membership';
+  exception when insufficient_privilege then
+    raise notice 'PASS: organization admin could not reassign membership identity';
+  end;
+
+  select user_id into v_user_id
+  from public.memberships
+  where id = 'a3000000-0000-4000-8000-000000000002';
+  if v_user_id <> 'a1000000-0000-4000-8000-000000000002'::uuid then
+    raise exception 'TEST_FAILURE: membership user_id changed unexpectedly';
   end if;
 end;
 $diagnostic$;
+
+-- Verify that the existing trusted platform-admin role-management path remains usable.
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000003', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"a1000000-0000-4000-8000-000000000003","role":"authenticated","email":"membership-platform-admin-diagnostic@maaref.invalid"}',
+  true
+);
+
+update public.memberships
+set member_role = 'owner'
+where id = 'a3000000-0000-4000-8000-000000000002';
+
+do $trusted_path$
+declare
+  v_role text;
+begin
+  select member_role into v_role
+  from public.memberships
+  where id = 'a3000000-0000-4000-8000-000000000002';
+  if v_role <> 'owner' then
+    raise exception 'TEST_FAILURE: trusted platform-admin role change was blocked';
+  end if;
+  raise notice 'PASS: trusted platform-admin role change remains available';
+end;
+$trusted_path$;
 
 rollback;
