@@ -52,6 +52,8 @@ for (const required of [
   "p_starts_at at time zone 'Africa/Cairo'",
   'grant select,insert,update,delete on public.sports_court_blackouts to authenticated',
   'sports_log_booking_event',
+  'sports_admin_list_facilities',
+  'grant execute on function public.sports_admin_list_facilities() to authenticated',
   'sports_court_pricing_no_same_duration_overlap',
   'where (is_active);',
   'check (is_closed or closes_at > opens_at)',
@@ -76,6 +78,7 @@ for (const required of [
 ]) {
   assert.ok(sportsSql.includes(required), 'Missing sports database safeguard: ' + required);
 }
+assert.ok(!/^\\$;$/m.test(sportsSql), 'Every SQL function must use a matching dollar-quote terminator');
 assert.ok(!sportsSql.includes('create policy sports_bookings_public_read'), 'Bookings must not have public read access');
 assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'), 'Bookings must not be granted to anon');
 
