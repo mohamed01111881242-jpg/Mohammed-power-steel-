@@ -4,7 +4,8 @@
 -- group-request, and recovery migrations on an isolated PostgreSQL service.
 insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
- ('10000000-0000-4000-8000-000000000002')
+ ('10000000-0000-4000-8000-000000000002'),
+ ('10000000-0000-4000-8000-000000000003')
 on conflict (id) do nothing;
 
 insert into public.bus_driver_profiles(user_id,approval_status,is_active,vehicle_seats,service_area,full_name,phone,vehicle_type,plate_number)
@@ -229,3 +230,100 @@ $requester_tracking$;
 reset role;
 
 \echo 'PASS: requester tracking returns the full passenger roster, latest allocation, driver/vehicle details and remaining seats without auth identifiers.'
+
+
+-- A second approved driver has a different occurrence on the same service date.
+-- The accepted passenger must not appear in that driver's open roster or be offerable.
+insert into public.bus_driver_profiles(
+ user_id,approval_status,is_active,vehicle_seats,service_area,full_name,phone,vehicle_type,plate_number
+) values (
+ '10000000-0000-4000-8000-000000000003','approved',true,4,'Cairo',
+ 'Smoke Driver Two','01000000001','Van','TEST-456'
+);
+insert into public.bus_commute_lines(
+ id,owner_user_id,driver_id,line_name,outbound_route_id,return_route_id,
+ weekdays,starts_on,ends_on,status
+) values (
+ '30000000-0000-4000-8000-000000000002',
+ '10000000-0000-4000-8000-000000000003',
+ '10000000-0000-4000-8000-000000000003',
+ 'Smoke Test Line Two',
+ '20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000002',
+ array[1]::smallint[],'2030-01-07','2030-01-07','active'
+);
+insert into public.bus_commute_direction_schedules(
+ id,commute_line_id,direction,route_id,departure_time
+) values (
+ '40000000-0000-4000-8000-000000000003',
+ '30000000-0000-4000-8000-000000000002',
+ 'outbound','20000000-0000-4000-8000-000000000001','08:30'
+);
+insert into public.bus_commute_occurrences(
+ id,direction_schedule_id,commute_line_id,service_date,driver_id,route_id,departure_at,status
+) values (
+ '50000000-0000-4000-8000-000000000002',
+ '40000000-0000-4000-8000-000000000003',
+ '30000000-0000-4000-8000-000000000002',
+ '2030-01-07',
+ '10000000-0000-4000-8000-000000000003',
+ '20000000-0000-4000-8000-000000000001',
+ '2030-01-07 08:30:00+02','scheduled'
+);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+do $same_date_visibility$
+declare v_passengers jsonb;
+begin
+ select passengers into v_passengers
+ from public.bus_commute_driver_list_open_requests('50000000-0000-4000-8000-000000000002');
+ if jsonb_array_length(v_passengers)<>2 then
+   raise exception 'Same-date driver roster did not hide the passenger already accepted by another vehicle';
+ end if;
+ if v_passengers @> jsonb_build_array(jsonb_build_object('id',current_setting('test.passenger_one')::uuid)) then
+   raise exception 'A passenger accepted by another vehicle on the same date appeared in the open roster';
+ end if;
+end
+$same_date_visibility$;
+
+do $same_date_duplicate_offer$
+begin
+  begin
+    perform public.bus_commute_driver_offer_passengers(
+      current_setting('test.request_id')::uuid,
+      '50000000-0000-4000-8000-000000000002',
+      array[current_setting('test.passenger_one')::uuid]
+    );
+    raise exception 'Duplicate same-date passenger offer unexpectedly succeeded';
+  exception when raise_exception then
+    if sqlerrm='Duplicate same-date passenger offer unexpectedly succeeded' then
+      raise;
+    end if;
+    if sqlerrm not like '%تاريخ الخدمة نفسه%' then
+      raise exception 'Unexpected same-date duplicate rejection: %',sqlerrm;
+    end if;
+  end;
+end
+$same_date_duplicate_offer$;
+
+-- A different, still-unallocated passenger can be offered and accepted by driver two.
+select public.bus_commute_driver_offer_passengers(
+ current_setting('test.request_id')::uuid,
+ '50000000-0000-4000-8000-000000000002',
+ array[current_setting('test.passenger_two')::uuid]
+) as second_driver_offer_id \\gset
+select public.bus_commute_driver_respond_allocation(:'second_driver_offer_id'::uuid,true);
+reset role;
+do $same_date_success$
+begin
+ if (select status from public.bus_commute_allocations where id=:'second_driver_offer_id'::uuid) <> 'accepted' then
+   raise exception 'Second driver could not accept an unallocated passenger on the same service date';
+ end if;
+ if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000002') <> 'confirmed' then
+   raise exception 'Second driver occurrence was not confirmed after acceptance';
+ end if;
+end
+$same_date_success$;
+
+\\echo 'PASS: same-date passenger allocation is unique across drivers/occurrences; duplicate passengers are hidden and rejected while other passengers remain offerable.'
