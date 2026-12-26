@@ -108,3 +108,8 @@ assert.match(readinessMigration, /unique\(job_id, subscription_id\)/i);
 assert.match(readiness, /لا يكفي محاكاة JWT في PostgreSQL وحده/);
 assert.match(readiness, /لا يوجد ادعاء exactly-once/);
 assert.match(readiness, /لا يوجد اعتماد إنتاجي بعد/);
+
+
+// A permissive legacy PUBLIC policy would OR-bypass the provider-only feed policy.
+const legacyRequestPolicyMigration = readFileSync('supabase/migrations/20261226220000_remove_legacy_public_request_policy.sql', 'utf8');
+assert.match(legacyRequestPolicyMigration, /DROP POLICY IF EXISTS request_select_public_or_member ON public\\.service_requests/i);
