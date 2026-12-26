@@ -9,7 +9,7 @@ begin
  if new.member_role='owner' then return new; end if;
  if new.member_code is null or btrim(new.member_code)='' then
   loop
-   v_code := 'MRF-'||upper(substr(encode(gen_random_bytes(5),'hex'),1,10));
+   v_code := 'MRF-'||upper(substr(encode(extensions.gen_random_bytes(5),'hex'),1,10));
    exit when not exists(select 1 from public.memberships where member_code=v_code);
   end loop;
   new.member_code:=v_code;
@@ -20,7 +20,7 @@ $$;
 drop trigger if exists trg_assign_membership_code on public.memberships;
 create trigger trg_assign_membership_code before insert or update of member_role on public.memberships
 for each row execute function public.assign_membership_code();
-update public.memberships set member_code='MRF-'||upper(substr(encode(gen_random_bytes(5),'hex'),1,10))
+update public.memberships set member_code='MRF-'||upper(substr(encode(extensions.gen_random_bytes(5),'hex'),1,10))
 where member_role<>'owner' and member_code is null;
 
 create or replace function public.request_courier_payout(
