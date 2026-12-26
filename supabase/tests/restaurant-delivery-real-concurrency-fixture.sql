@@ -78,6 +78,26 @@ SET partner_priority=excluded.partner_priority,status='pending',
     turn_started_at=NULL,response_deadline_at=NULL,
     responded_by=NULL,responded_at=NULL,response_notes=NULL,offer_id=NULL;
 
+-- Addresses are deliberately present in the fixture so the inbox privacy gate
+-- can prove that they remain hidden until the partner's three-minute turn starts.
+INSERT INTO public.delivery_request_pickup_locations(
+ delivery_request_id,restaurant_organization_id,pickup_address,pickup_latitude,pickup_longitude,ready_at,updated_at
+) VALUES (
+ '93000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001',
+ 'عنوان استلام تجريبي',30.0444,31.2357,now(),now()
+) ON CONFLICT (delivery_request_id) DO UPDATE
+SET pickup_address=excluded.pickup_address,pickup_latitude=excluded.pickup_latitude,
+    pickup_longitude=excluded.pickup_longitude,ready_at=excluded.ready_at,updated_at=now();
+
+INSERT INTO public.delivery_handoff_details(
+ request_id,contact_name,contact_phone,dropoff_address,dropoff_latitude,dropoff_longitude,updated_at,dropoff_city
+) VALUES (
+ '93000000-0000-4000-8000-000000000001','مستلم تجريبي','01000000000',
+ 'عنوان تسليم تجريبي',30.0500,31.2400,now(),'القاهرة'
+) ON CONFLICT (request_id) DO UPDATE
+SET dropoff_address=excluded.dropoff_address,dropoff_latitude=excluded.dropoff_latitude,
+    dropoff_longitude=excluded.dropoff_longitude,updated_at=now(),dropoff_city=excluded.dropoff_city;
+
 -- Clear any pre-existing active courier assignment for this disposable request.
 DELETE FROM public.delivery_courier_assignments
 WHERE delivery_request_id='93000000-0000-4000-8000-000000000001';
