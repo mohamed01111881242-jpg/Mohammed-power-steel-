@@ -26,6 +26,7 @@ on:
       - "docs/MAAREF_PRODUCTION_READINESS_ACCEPTANCE.md"
       - "supabase/migrations/20261226210000_maaref_ai_limits_and_notification_recovery.sql"
       - "supabase/tests/maaref-production-controls-smoke.sql"
+      - "supabase/tests/maaref-rls-isolation-smoke.sql"
       - "supabase/functions/ai-negotiator/index.ts"
       - "supabase/functions/platform-assistant/index.ts"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
@@ -157,6 +158,13 @@ jobs:
           SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226130000_sports_facility_booking_core.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/sports-booking-postgres-smoke.sql
+
+      - name: Test Maaref tenant RLS isolation on ephemeral PostgreSQL
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/maaref-rls-isolation-smoke.sql
 
       - name: Test Maaref AI limits and notification recovery migration on ephemeral PostgreSQL
         shell: bash
