@@ -91,10 +91,10 @@ Deno.serve(async (req) => {
   if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
 
   const now = new Date().toISOString();
-  const leaseUntil = new Date(Date.now() + 90_000).toISOString();
+  const leaseUntil = new Date(Date.now() + 10 * 60_000).toISOString();
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
     .select("id,user_id,notification_id,channel,attempts,maaref_notifications(id,title,body,target_path,payload)")
-    .or(`status.eq.pending,and(status.eq.processing,lease_expires_at.lt.${now})`)
+    .or(`status.eq.pending,and(status.eq.processing,lease_expires_at.lt.${now}),and(status.eq.processing,lease_expires_at.is.null)`)
     .lte("next_attempt_at", now).order("created_at", { ascending: true }).limit(80);
   if (jobsError) return json({ error: jobsError.message }, 500);
   let sent = 0, skipped = 0, failed = 0, claimed = 0;
@@ -142,10 +142,10 @@ Deno.serve(async (req) => {
           } catch (error) {
             const statusCode = Number((error as { statusCode?: number }).statusCode || 0);
             if (statusCode === 404 || statusCode === 410) {
-              await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
               await admin.from("maaref_notification_push_deliveries")
                 .update({ status: "skipped", last_error: "Push subscription expired", updated_at: new Date().toISOString() })
                 .eq("job_id", job.id).eq("subscription_id", sub.id);
+              await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
             } else {
               await admin.from("maaref_notification_push_deliveries")
                 .update({ status: "failed", last_error: "Push provider delivery failed", updated_at: new Date().toISOString() })
