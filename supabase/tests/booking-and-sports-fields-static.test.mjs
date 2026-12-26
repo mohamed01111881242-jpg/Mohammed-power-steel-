@@ -54,6 +54,8 @@ for (const required of [
   "tsrange(timestamp '2000-01-01' + (starts_at - time '00:00'),timestamp '2000-01-01' + (ends_at - time '00:00'),'[)') with &&",
   'sports_guard_blackout_actor',
   'A future booking cannot be completed',
+  'sports_get_court_availability',
+  'generate_series(',
   'sports_create_booking',
   'sports_owner_update_booking',
   'sports_customer_cancel_booking',
@@ -61,6 +63,7 @@ for (const required of [
   'create policy sports_bookings_no_direct_access',
   'create policy sports_events_no_direct_access',
   'revoke all on public.sports_bookings,public.sports_booking_events from anon,authenticated',
+  'grant execute on function public.sports_get_court_availability(uuid,date) to anon,authenticated',
   'grant execute on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) to authenticated'
 ]) {
   assert.ok(sportsSql.includes(required), 'Missing sports database safeguard: ' + required);
