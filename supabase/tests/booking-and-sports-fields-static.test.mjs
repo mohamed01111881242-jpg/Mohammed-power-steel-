@@ -9,6 +9,7 @@ const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facili
 const commuteRecoverySql = readFileSync('supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql', 'utf8');
 const commuteAdminSql = readFileSync('supabase/migrations/20261226170000_bus_commute_admin_controls.sql', 'utf8');
 const commuteRequesterSql = readFileSync('supabase/migrations/20261226180000_bus_commute_requester_tracking.sql', 'utf8');
+const commuteSameDateSql = readFileSync('supabase/migrations/20261226190000_bus_commute_same_date_passenger_guard.sql', 'utf8');
 const commuteSmoke = readFileSync('supabase/tests/bus-commute-postgres-smoke.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
@@ -285,3 +286,19 @@ assert.match(commutePage, /bus_commute_requester_list_status/);
 assert.match(commutePage, /تفاصيل الركاب والعروض/);
 assert.match(commutePage, /مقاعد مقبولة/);
 
+
+
+// Same-date passenger reservations must serialize across drivers/occurrences,
+// and expired/rejected history must not block a fresh offer.
+assert.match(commuteSameDateSql, /order by p\.id[\s\S]*for update/i,
+  'Competing drivers must lock passenger rows in deterministic order');
+assert.match(commuteSameDateSql, /occupied\.service_date=v_occurrence\.service_date/i,
+  'Duplicate passenger checks must cover every occurrence on the same service date');
+assert.match(commuteSameDateSql, /a\.status='accepted' or \(a\.status='offered' and a\.expires_at>now\(\)\)/i,
+  'Only accepted and unexpired offers may reserve a passenger');
+assert.match(commuteSameDateSql, /bus_commute_driver_list_open_requests[\s\S]*occupied\.service_date=v_occurrence\.service_date/i,
+  'Drivers must not see passengers already reserved by another vehicle that day');
+assert.match(commuteSameDateSql, /revoke all on function public\.bus_commute_driver_offer_passengers\(uuid,uuid,uuid\[\]\)[\s\S]*grant execute[\s\S]*to authenticated/i);
+assert.match(commuteSmoke, /Same-date driver roster did not hide the passenger already accepted by another vehicle/);
+assert.match(commuteSmoke, /Duplicate same-date passenger offer unexpectedly succeeded/);
+assert.match(commuteSmoke, /Second driver could not accept an unallocated passenger on the same service date/);
