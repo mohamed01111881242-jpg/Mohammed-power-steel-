@@ -148,7 +148,7 @@ BEGIN
       SELECT md5('sla-starvation-'||g::text)::uuid FROM generate_series(1,501) g
     );
   ELSE
-    RAISE NOTICE 'SLA starvation behavior skipped: shared disposable delivery fixture is not loaded';
+    RAISE EXCEPTION 'SLA starvation regression requires the shared disposable delivery fixture';
   END IF;
 END
 $starvation$;
