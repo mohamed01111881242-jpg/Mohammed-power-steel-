@@ -24,6 +24,7 @@ on:
       - "supabase/tests/maaref-push-notifications-static.test.mjs"
       - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
       - "supabase/migrations/20261226140000_sports_booking_notifications.sql"
+      - "supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql"
       - "supabase/tests/sports-booking-postgres-smoke.sql"
       - "supabase/tests/sports-booking-notifications-smoke.sql"
       - "supabase/tests/sports-booking-concurrency.sh"
