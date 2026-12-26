@@ -249,3 +249,94 @@ grant execute on function public.bus_commute_driver_list_open_requests(uuid)
 
 comment on function public.bus_commute_driver_list_open_requests(uuid) is
   'Lists only passengers without an active offer or accepted allocation on the selected occurrence service date, regardless of assigned driver.';
+
+
+
+-- Return one row per passenger per scheduled service date, including dates
+-- with no occurrence/offer yet. This gives the organization a daily ledger.
+create or replace function public.bus_commute_requester_list_status()
+returns table (
+  request_id uuid,
+  request_name text,
+  organization_name text,
+  direction text,
+  starts_on date,
+  ends_on date,
+  request_status text,
+  passenger_id uuid,
+  passenger_name text,
+  service_date date,
+  allocation_id uuid,
+  allocation_status text,
+  driver_name text,
+  vehicle_type text,
+  plate_number text,
+  vehicle_seats integer,
+  accepted_seats integer,
+  offered_seats integer,
+  remaining_seats integer,
+  offer_expires_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then
+    raise exception 'سجل الدخول أولاً' using errcode='42501';
+  end if;
+
+  return query
+  select
+    r.id,r.request_name,r.organization_name,r.direction,r.starts_on,r.ends_on,r.status,
+    p.id,p.display_name,calendar.service_date,
+    latest.allocation_id,latest.allocation_status,latest.driver_name,
+    latest.vehicle_type,latest.plate_number,latest.vehicle_seats,
+    coalesce(latest.accepted_seats,0),coalesce(latest.offered_seats,0),
+    greatest(coalesce(latest.vehicle_seats,0)-coalesce(latest.accepted_seats,0)
+      -coalesce(latest.offered_seats,0),0),
+    latest.offer_expires_at
+  from public.bus_commute_requests r
+  join public.bus_commute_passengers p on p.commute_request_id=r.id
+  cross join lateral (
+    select d::date as service_date
+    from generate_series(r.starts_on::timestamp,r.ends_on::timestamp,interval '1 day') d
+    where extract(dow from d)::smallint=any(r.weekdays)
+  ) calendar
+  left join lateral (
+    select a.id as allocation_id,
+      case when a.status='offered' and a.expires_at<=now() then 'expired' else a.status end as allocation_status,
+      coalesce(nullif(btrim(d.full_name),''),'سائق بدون اسم') as driver_name,
+      d.vehicle_type,d.plate_number,d.vehicle_seats,
+      (select count(*)::integer
+       from public.bus_commute_allocation_passengers ap2
+       join public.bus_commute_allocations a2 on a2.id=ap2.allocation_id and a2.occurrence_id=ap2.occurrence_id
+       where a2.id=a.id and a2.status='accepted') as accepted_seats,
+      (select count(*)::integer
+       from public.bus_commute_allocation_passengers ap2
+       join public.bus_commute_allocations a2 on a2.id=ap2.allocation_id and a2.occurrence_id=ap2.occurrence_id
+       where a2.id=a.id and a2.status='offered' and a2.expires_at>now()) as offered_seats,
+      a.expires_at as offer_expires_at
+    from public.bus_commute_allocation_passengers ap
+    join public.bus_commute_allocations a on a.id=ap.allocation_id and a.occurrence_id=ap.occurrence_id
+    join public.bus_commute_occurrences o on o.id=a.occurrence_id
+    join public.bus_driver_profiles d on d.user_id=a.driver_id
+    where ap.passenger_id=p.id and o.service_date=calendar.service_date
+      and a.commute_request_id=r.id
+    order by a.offered_at desc,a.created_at desc,a.id desc
+    limit 1
+  ) latest on true
+  where r.requester_user_id=v_uid
+  order by r.created_at desc,calendar.service_date,p.created_at,p.id;
+end;
+$function$;
+
+revoke all on function public.bus_commute_requester_list_status()
+  from public, anon;
+grant execute on function public.bus_commute_requester_list_status()
+  to authenticated;
+
+comment on function public.bus_commute_requester_list_status() is
+  'Returns an owner-scoped daily passenger ledger for each requested service date, including the latest offer/driver/vehicle and seat availability without exposing auth identifiers.';
