@@ -176,3 +176,43 @@ The missing files span the foundational schema, routing, handoff privacy, dispat
 
 ## Safety statement
 No production database was accessed or changed. No migration was applied to production. No Pages or Edge Function deployment was triggered. No branch was merged to `main` by this audit.
+
+
+## Expanded dependency trace — source-file inspection
+
+The following source files were fetched from `reconcile/main-dev-safety-2026-12-24` and inspected directly. This is a dependency trace, not a promotion approval.
+
+| Source migration | Definitions / key objects | Direct dependencies observed |
+|---|---|---|
+| `20261127214952_add_restaurants_and_delivery_accounts.sql` | Alters organization account-type and service-request type checks; replaces `create_organization_with_owner` | Existing `organizations`, `service_requests`, `memberships`, and `auth.uid()` |
+| `20261127215046_restaurant_menus_and_delivery_coverage.sql` | Creates `restaurant_menu_items`, `delivery_service_areas`, indexes, RLS policies and grants | `organizations`, `memberships`, `gen_random_uuid()`, authenticated/anon roles |
+| `20261201195332_delivery_courier_dispatch.sql` | Creates courier presence, assignments and assignment events; defines courier listing, presence, assignment, response, status and handoff RPCs | `organizations`, `service_requests`, `offers`, `memberships`, `auth.users`, `private.has_org_role`, `private.is_org_member`, `delivery_handoff_details` |
+| `20261201195401_restaurant_delivery_partners.sql` | Creates `restaurant_delivery_partners`; defines partner directory/list/save/remove RPCs | `organizations`, `private.has_org_role`, authenticated identity |
+| `20261201203338_restaurant_external_delivery_dispatch.sql` | Creates `restaurant_external_delivery_dispatch`; defines enqueue, list, respond and restaurant-status RPCs | `restaurant_delivery_partners`, `organizations`, `service_requests`, `offers`, `delivery_handoff_details`, `delivery_request_pickup_locations`, `delivery_route_quotes`, `private.has_org_role` |
+| `20261201204229_sequential_restaurant_partner_dispatch.sql` | Replaces partner-list/status RPCs with sequential queue and coverage logic | `restaurant_external_delivery_dispatch`, `delivery_coverage_areas`, `delivery_route_details`, `delivery_request_pickup_locations`, `delivery_handoff_details`, `service_requests`, `private.has_org_role` |
+| `20261226010000_restaurant_delivery_partner_three_minute_sla.sql` | Adds turn/deadline columns and expired state; moves existing response RPC into private schema and wraps it; creates SLA listing RPC and cron schedule | Existing external dispatch table and response RPC; `service_requests`; `delivery_coverage_areas`; `delivery_route_details`; `delivery_courier_assignments`; `platform_delivery_assignments`; pickup/handoff tables; `private.has_org_role`; `cron` |
+| `20261226020000_serialize_restaurant_delivery_partner_responses.sql` | Replaces public response wrapper to lock parent request before dispatch child | Exact private implementation `private.respond_external_delivery_request_without_sla`, SLA refresher, `service_requests`, external dispatch table |
+
+### Ordering and repair migrations that must not be skipped
+
+The source audit's filename inventory identifies these later/adjacent migrations as part of the same behavior and security chain:
+- `20261213162141_remove_legacy_restaurant_delivery_rpc_overload.sql` — removes an obsolete RPC overload; must be considered when checking function signatures and grants.
+- `20261225210000_restore_restaurant_delivery_partner_manager_rpc_grants.sql` — restores manager RPC grants and must be replayed in its original order.
+- `20261226003200_enforce_restaurant_partner_priority_in_response_rpc.sql` — enforces priority inside the response RPC before the SLA wrapper is applied.
+- `20261226010000_restaurant_delivery_partner_three_minute_sla.sql` — wraps the priority-aware response implementation.
+- `20261226020000_serialize_restaurant_delivery_partner_responses.sql` — adds the parent-first lock order around that wrapper.
+
+### Newly confirmed promotion blockers
+
+1. The external-dispatch migration directly references `delivery_route_quotes`, while the route/quote foundation is a separate migration (`20261201195421_delivery_route_quotes_per_company.sql`) and has its own route/pricing prerequisites.
+2. Sequential dispatch requires both pickup/handoff data and normalized route/coverage data; those are introduced and hardened across multiple migrations, not in the partner-dispatch file itself.
+3. The SLA migration moves an existing public function into the `private` schema and renames it. Promotion must prove the schema exists, the exact function signature exists at that point in history, and its execute grants are correctly restricted/restored.
+4. The SLA logic references both company-courier and platform-courier assignment tables. Both assignment lifecycles must exist before the SLA migration is replayed.
+5. The serialization fix is only valid after the exact SLA/private wrapper exists. It must not be cherry-picked independently.
+6. Filename presence alone is insufficient: the migration chain must preserve original timestamp order and include later repairs, security hardening, trigger deduplication, and RPC overload cleanup.
+
+### Evidence captured
+
+- The eight source migrations above were successfully fetched from the development branch and inspected; their Git blob SHAs are retained in the Git history.
+- The report remains based on `main` and contains documentation only.
+- No SQL was executed against production or any connected production database. No production migration, deployment, merge, or release was performed.
