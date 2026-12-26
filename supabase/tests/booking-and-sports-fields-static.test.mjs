@@ -51,11 +51,15 @@ for (const required of [
   'grant select,insert,update,delete on public.sports_court_blackouts to authenticated',
   'sports_log_booking_event',
   'sports_court_pricing_no_same_duration_overlap',
+  "tsrange(timestamp '2000-01-01' + (starts_at - time '00:00'),timestamp '2000-01-01' + (ends_at - time '00:00'),'[)') with &&",
   'sports_guard_blackout_actor',
   'A future booking cannot be completed',
   'sports_create_booking',
   'sports_owner_update_booking',
   'sports_customer_cancel_booking',
+  'create policy sports_facilities_admin_read',
+  'create policy sports_bookings_no_direct_access',
+  'create policy sports_events_no_direct_access',
   'revoke all on public.sports_bookings,public.sports_booking_events from anon,authenticated',
   'grant execute on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) to authenticated'
 ]) {
