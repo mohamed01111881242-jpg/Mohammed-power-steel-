@@ -327,3 +327,6 @@ values('20000000-0000-4000-8000-000000000007','90000000-0000-4000-8000-000000000
 
 -- The regression script runs as the authenticated API role, not as postgres.
 grant select,update on all tables in schema public to authenticated;
+-- The broad disposable fixture grant above must not expose the private handoff table.
+-- Live production intentionally has no direct authenticated or anonymous table grants here.
+revoke all on public.delivery_handoff_details from anon,authenticated;
