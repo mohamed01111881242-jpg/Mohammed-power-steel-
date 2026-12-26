@@ -141,7 +141,7 @@ jobs:
             user_id uuid PRIMARY KEY REFERENCES auth.users(id)
           );
           CREATE FUNCTION public.admin_check_platform_permission(p_permission text)
-            RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
+            RETURNS boolean LANGUAGE sql STABLE AS $perm$ SELECT true $perm$;
           SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226130000_sports_facility_booking_core.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/sports-booking-postgres-smoke.sql
