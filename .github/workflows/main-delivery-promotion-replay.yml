@@ -84,6 +84,7 @@ jobs:
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203123123_reliable_courier_company_membership_lookup.sql supabase/migrations/20261203123123_ci_bootstrap_delivery_company_memberships.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204001917_maaref_temporary_courier_booking.sql supabase/migrations/20261204001917_ci_bootstrap_maaref_temporary_courier_booking.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204002007_maaref_temp_courier_attendance.sql supabase/migrations/20261204002007_ci_bootstrap_temp_courier_attendance.sql
+          cp supabase/tests/fixtures/main-replay-bootstrap/20261204001918_open_temp_courier_dispute_external_rpc.sql supabase/migrations/20261204001918_ci_bootstrap_open_temp_courier_dispute.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204005113_delivery_handoff_otp_proof_and_status_guard.sql supabase/migrations/20261204005113_ci_bootstrap_delivery_handoff_proof.sql
           # Do not replay the development negotiation schema here: main has its own canonical
           # negotiation foundation migration and expects its is_shared column definition.
