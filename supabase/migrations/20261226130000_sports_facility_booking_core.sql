@@ -281,6 +281,7 @@ begin
  v_weekday:=extract(dow from (p_starts_at at time zone 'Africa/Cairo'))::integer;
  v_start_local:=(p_starts_at at time zone 'Africa/Cairo')::time;
  v_end_local:=(p_ends_at at time zone 'Africa/Cairo')::time;
+ if extract(minute from v_start_local)::integer not in (0,30) then raise exception 'Booking must start on a 30-minute boundary'; end if;
  select f.owner_user_id into v_owner
  from public.sports_courts c join public.sports_facilities f on f.id=c.facility_id
  where c.id=p_court_id and c.is_active and f.is_active and f.is_approved;
@@ -320,7 +321,8 @@ as $$
  join public.sports_court_hours h on h.court_id=c.id
  join public.sports_court_pricing p on p.court_id=c.id and p.weekday=h.weekday
  cross join lateral generate_series(
-  (p_date+greatest(h.opens_at,p.starts_at))::timestamp,
+  date_trunc('hour',(p_date+greatest(h.opens_at,p.starts_at))::timestamp)
+   + ceil(extract(minute from (p_date+greatest(h.opens_at,p.starts_at))::timestamp)/30.0)*interval '30 minutes',
   ((p_date+least(h.closes_at,p.ends_at))-make_interval(mins=>p.duration_minutes))::timestamp,
   interval '30 minutes'
  ) as slots(slot_start)
