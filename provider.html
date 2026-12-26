@@ -664,8 +664,13 @@ async function loadExternalPartnerRequests(companyIds){
   const now=Date.now();
   target.querySelectorAll('[data-partner-deadline]').forEach(el=>{
    const deadline=Date.parse(el.dataset.partnerDeadline);
+   if(el.dataset.turnStarted!=='1'){
+    el.textContent='بانتظار دور شركتك';
+    const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=true);
+    return;
+   }
    if(!Number.isFinite(deadline)){
-    el.textContent=el.dataset.turnStarted==='1'?'المهلة غير متاحة — لا يمكن الرد':'بانتظار دور شركتك';
+    el.textContent='المهلة غير متاحة — لا يمكن الرد';
     const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=true);
     return;
    }
