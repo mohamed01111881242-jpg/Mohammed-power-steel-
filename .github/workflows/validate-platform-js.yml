@@ -70,5 +70,7 @@ jobs:
           PY
       - name: Verify restaurant delivery partner SLA inbox safeguards
         run: node supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs
+      - name: Verify customer, provider, and courier onboarding safeguards
+        run: node supabase/tests/account-onboarding-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
