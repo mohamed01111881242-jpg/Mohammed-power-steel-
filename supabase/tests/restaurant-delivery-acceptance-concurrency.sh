@@ -33,7 +33,7 @@ if [[ "$status_a" -ne 0 || "$status_b" -ne 0 ]]; then
 fi
 
 "${PSQL[@]}" -c "
-DO \\$assert\\$
+DO \$assert\$
 DECLARE accepted_dispatches integer; accepted_offers integer; total_offers integer;
 BEGIN
  SELECT count(*) INTO accepted_dispatches FROM public.restaurant_external_delivery_dispatch
@@ -50,6 +50,6 @@ BEGIN
   RAISE EXCEPTION 'expected exactly one accepted offer and no duplicate offer; accepted %, total %',accepted_offers,total_offers;
  END IF;
 END
-\\$assert\\$;
+\$assert\$;
 "
 echo "simultaneous acceptance race passed: exactly one company accepted and exactly one offer was created"
