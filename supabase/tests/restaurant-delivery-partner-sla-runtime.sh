@@ -15,6 +15,9 @@ BEGIN
   SELECT * INTO v_inbox
   FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000002')
   WHERE delivery_request_id='93000000-0000-4000-8000-000000000001';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'active queue head missing from partner inbox before SLA activation';
+  END IF;
   IF v_inbox.pickup_address IS NOT NULL OR v_inbox.dropoff_address IS NOT NULL
      OR v_inbox.pickup_latitude IS NOT NULL OR v_inbox.dropoff_latitude IS NOT NULL THEN
     RAISE EXCEPTION 'exact pickup/dropoff location leaked before partner turn activation';
@@ -39,6 +42,9 @@ BEGIN
   SELECT * INTO v_inbox
   FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000002')
   WHERE delivery_request_id='93000000-0000-4000-8000-000000000001';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'active partner inbox row missing after SLA activation';
+  END IF;
   IF v_inbox.pickup_address IS NULL OR v_inbox.dropoff_address IS NULL
      OR v_inbox.pickup_latitude IS NULL OR v_inbox.dropoff_latitude IS NULL THEN
     RAISE EXCEPTION 'active partner turn did not receive exact pickup/dropoff details';
@@ -66,6 +72,14 @@ BEGIN
   END IF;
   IF b.status<>'pending' OR b.turn_started_at IS NULL OR b.response_deadline_at<=now() THEN
     RAISE EXCEPTION 'next eligible partner did not receive a fresh active deadline';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000002',false);
+  SELECT * INTO v_inbox
+  FROM public.list_external_delivery_partner_requests_sla('92000000-0000-4000-8000-000000000003')
+  WHERE delivery_request_id='93000000-0000-4000-8000-000000000001';
+  IF NOT FOUND OR v_inbox.pickup_address IS NULL OR v_inbox.dropoff_address IS NULL THEN
+    RAISE EXCEPTION 'next partner did not receive exact locations after its own turn began';
   END IF;
 END
 \$sla_runtime\$;
