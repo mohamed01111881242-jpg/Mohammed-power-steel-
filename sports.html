@@ -68,7 +68,7 @@ async function loadFacilities(){
  hideMessage();$('facilityList').innerHTML='<div class="empty">جاري البحث...</div>';
  if(!db){message('الاتصال بالخدمة غير متاح. حاول تحديث الصفحة.','error');return;}
  let q=db.from('sports_facilities').select('id,name,description,address,city,phone,latitude,longitude').eq('is_active',true).eq('is_approved',true).order('created_at',{ascending:false}).limit(100);
- const city=$('cityFilter').value.trim();if(city)q=q.ilike('city','%'+city+'%');
+ const city=$('cityFilter').value.trim();if(city)q=q.ilike('city','%'+city+'%');const sport=$('sportFilter').value;if(sport){const {data:courtsForSport,error:sportError}=await db.from('sports_courts').select('facility_id').eq('sport_type',sport).eq('is_active',true);if(sportError){message(sportError.message,'error');return;}const ids=[...new Set((courtsForSport||[]).map(x=>x.facility_id))];if(!ids.length){facilities=[];renderFacilities();return;}q=q.in('id',ids);}
  const {data,error}=await q;
  if(error){$('facilityList').innerHTML='<div class="empty">خدمة الملاعب غير مفعلة على قاعدة البيانات حتى الآن.</div>';message('تعذر تحميل الملاعب: '+error.message,'error');return;}
  facilities=data||[];renderFacilities();
