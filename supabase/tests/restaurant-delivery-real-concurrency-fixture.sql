@@ -8,6 +8,10 @@ VALUES
  ('91000000-0000-4000-8000-000000000002')
 ON CONFLICT (id) DO NOTHING;
 
+-- Organization creation hooks derive created_by from auth.uid(); establish
+-- the fixture owner context before inserting the disposable organizations.
+SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false);
+
 INSERT INTO public.organizations(id,name,account_type,created_by,is_listed,city)
 VALUES
  ('92000000-0000-4000-8000-000000000001','Concurrency Fixture Restaurant','restaurant','91000000-0000-4000-8000-000000000001',true,'القاهرة'),
