@@ -42,7 +42,7 @@ Authentication is required. The server rechecks facility approval, court activit
 ```sql
 select * from public.sports_list_my_bookings();
 ```
-Returns only bookings where the signed-in user is the customer or owns the facility.
+Returns only bookings where the signed-in user is the customer or owns the facility. It includes an `is_customer` boolean for the current caller and never returns the customer's auth UUID.
 
 ### Cancel
 ```sql
@@ -56,7 +56,7 @@ Only the customer who created the booking can cancel it, and only before its sta
 ## Facility owner actions
 
 ### List
-Use `sports_list_my_bookings()`; it returns bookings for the owner’s own facilities and the customer’s own bookings, never another facility’s bookings.
+Use `sports_list_my_bookings()`; it returns bookings for the owner’s own facilities and the customer’s own bookings, never another facility’s bookings. The result contains no customer auth UUID.
 
 ### Decide
 ```sql
