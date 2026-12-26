@@ -106,6 +106,70 @@ for (const contract of [
   assert.ok(sportsApi.includes(contract), 'Missing sports API contract: ' + contract);
 }
 
+assert.ok(!sportsSmoke.split('\n').some(line => ['do 
+  'Cross-customer booking read unexpectedly succeeded',
+  'Direct booking table read unexpectedly succeeded',
+  'Facility owner could not list their own booking',
+  'Another owner modified a facility they do not own',
+  'Another owner modified a court they do not own',
+  'Another owner modified hours they do not own',
+  'Another owner modified pricing they do not own',
+  'Another owner changed a booking outside their facility',
+  'Overlapping booking unexpectedly succeeded',
+  'Off-grid booking unexpectedly succeeded',
+  'Blackout slot was incorrectly exposed',
+  'Booking amount snapshot changed unexpectedly',
+  'Expected create, confirm, and cancel audit events'
+]) {
+  assert.ok(sportsSmoke.includes(scenario), 'Missing PostgreSQL smoke scenario: ' + scenario);
+}
+
+for (const rpc of ['sports_get_court_availability','sports_create_booking','sports_list_my_bookings','sports_customer_cancel_booking']) {
+  assert.ok(sportsCustomer.includes(rpc), 'Customer sports page is missing RPC: ' + rpc);
+}
+for (const rpc of ['sports_list_my_bookings','sports_owner_update_booking','sports_admin_list_facilities','sports_admin_set_facility_approval']) {
+  assert.ok(sportsOwner.includes(rpc), 'Owner/admin sports page is missing RPC: ' + rpc);
+}
+assert.match(sportsOwner, /owner_user_id:user\.id/);
+assert.doesNotMatch(sportsOwner, /is_approved\s*:\s*true/, 'Facility owners must not be able to self-approve');
+assert.match(sportsOwner, /upsert\(payload,\{onConflict:'court_id,weekday'\}\)/);
+assert.match(sportsCustomer, /id="sportFilter"/);
+assert.match(sportsCustomer, /q=q\.in\('id',ids\)/, 'Sport filter must restrict facilities to those with active matching courts');
+assert.match(sportsCustomer, /sports_create_booking/);
+assert.match(sportsOwner, /sports_owner_update_booking/);
+assert.match(sportsSql, /returns table\([\s\S]*?is_customer boolean\)/);
+assert.doesNotMatch(sportsSql, /returns table\([\s\S]*?customer_user_id uuid\)/, 'Booking list RPC must not expose customer auth UUIDs');
+assert.match(sportsCustomer, /x\.is_customer===true/);
+
+
+for (const required of [
+  'private.notify_sports_booking',
+  'private.queue_maaref_notification',
+  'sports-booking-created:',
+  'sports-booking-status:',
+  'sports-owner.html',
+  'sports.html',
+  "'Africa/Cairo'"
+]) {
+  assert.ok(sportsNotifications.includes(required), 'Missing sports notification safeguard: ' + required);
+}
+for (const scenario of [
+  'New sports booking did not notify the facility owner',
+  'Owner confirmation did not notify the customer',
+  'Customer cancellation did not notify the facility owner',
+  'Owner received a redundant notification for their own action',
+  'Customer received a redundant notification for their own action'
+]) {
+  assert.ok(sportsNotificationsSmoke.includes(scenario), 'Missing sports notification smoke scenario: ' + scenario);
+}
+assert.match(sportsConcurrency, /psql .*session-a\.sql[\s\S]*psql .*session-b\.sql/);
+assert.match(sportsConcurrency, /exclusion constraint/);
+assert.match(sportsCustomer, /maaref-notifications\.js/);
+assert.match(sportsOwner, /maaref-notifications\.js/);
+
+console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
+,'end $;'].includes(line.trim())), 'PostgreSQL smoke blocks must use matching dollar-quote delimiters');
+
 for (const scenario of [
   'Self-approval unexpectedly succeeded',
   'Cross-customer booking read unexpectedly succeeded',
