@@ -8,6 +8,7 @@ const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
 const commuteRecoverySql = readFileSync('supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql', 'utf8');
 const commuteAdminSql = readFileSync('supabase/migrations/20261226170000_bus_commute_admin_controls.sql', 'utf8');
+const commuteRequesterSql = readFileSync('supabase/migrations/20261226180000_bus_commute_requester_tracking.sql', 'utf8');
 const commuteSmoke = readFileSync('supabase/tests/bus-commute-postgres-smoke.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
@@ -268,3 +269,19 @@ assert.match(commuteAdminSql, /approval_status <> 'approved'[\s\S]*vehicle_seats
 assert.match(commuteAdminSql, /paired_route_id is distinct from/i);
 assert.match(commuteAdminSql, /v_schedule_count <> 2/i);
 assert.match(commuteAdminSql, /revoke all on function public\.bus_commute_admin_set_line_status\(uuid,text\)[\s\S]*grant execute[\s\S]*to authenticated/i);
+ 
+// Organization tracking must be owner-scoped and reveal only the latest
+// passenger allocation plus useful driver/vehicle/capacity data.
+assert.match(commuteRequesterSql, /create or replace function public\.bus_commute_requester_list_status\(\)/i);
+assert.match(commuteRequesterSql, /where r\.requester_user_id=v_uid/i);
+assert.match(commuteRequesterSql, /order by a\.offered_at desc[\s\S]*limit 1/i);
+assert.match(commuteRequesterSql, /vehicle_seats[\s\S]*accepted_seats[\s\S]*offered_seats[\s\S]*remaining_seats/i);
+assert.match(commuteRequesterSql, /revoke all on function public\.bus_commute_requester_list_status\(\)[\s\S]*grant execute[\s\S]*to authenticated/i);
+assert.doesNotMatch(commuteRequesterSql, /returns table\([\s\S]*?user_id uuid/i,
+  'Requester tracking must not expose driver or passenger account UUIDs');
+assert.match(commuteSmoke, /Requester tracking did not return all three passengers/);
+assert.match(commuteSmoke, /Requester tracking did not expose the accepted driver, vehicle and remaining capacity/);
+assert.match(commutePage, /bus_commute_requester_list_status/);
+assert.match(commutePage, /تفاصيل الركاب والعروض/);
+assert.match(commutePage, /مقاعد مقبولة/);
+
