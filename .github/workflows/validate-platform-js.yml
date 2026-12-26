@@ -13,7 +13,7 @@ on:
       - "business-tools.html"
       - "admin.html"
       - "bus-admin.html"
-      - "bus.html"
+      - "bus.html"\n      - "bus-commute.html"
       - "bus-routes-admin.html"
       - "sports.html"
       - "sports-owner.html"
@@ -81,7 +81,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "sports.html", "sports-owner.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
+          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-commute.html", "bus-routes-admin.html", "sports.html", "sports-owner.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
