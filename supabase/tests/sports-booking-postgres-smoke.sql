@@ -145,7 +145,7 @@ do $$
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
    where id=current_setting('test.booking_id')::uuid and not is_customer) then
-  raise exception 'Facility owner could not list booking without receiving customer identity';
+  raise exception 'Facility owner could not list their own booking without receiving customer identity';
  end if;
 end $$;
 
