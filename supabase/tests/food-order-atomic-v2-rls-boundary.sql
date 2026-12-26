@@ -1,6 +1,6 @@
 -- Direct API boundary checks matching the live public-menu policy:
 -- listed restaurants expose only available menu rows; handoff remains private.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 SET ROLE anon;
 DO $anon$
@@ -84,4 +84,4 @@ BEGIN
 END
 $acl$;
 
-\\echo 'Public menu read scope and private handoff/direct-write boundaries passed'
+\echo 'Public menu read scope and private handoff/direct-write boundaries passed'
