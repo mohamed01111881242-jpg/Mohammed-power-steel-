@@ -16,6 +16,7 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
+      - "supabase/tests/account-auth-isolation.integration.mjs"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - "supabase/tests/fixtures/main-replay-bootstrap/**"
   pull_request:
