@@ -86,10 +86,10 @@ assert.deepEqual(await visibleMemberships(customerToken, customerOrg).then(rows 
   'customer must see only its own customer organization membership');
 
 // Exercise the atomic restaurant checkout through the real PostgREST/Auth path on this full disposable schema.
-const restaurantEmail = \`\${runTag}-restaurant@example.com\`;
+const restaurantEmail = `${runTag}-restaurant@example.com`;
 mustOk(await createAuthUser(restaurantEmail), 'create restaurant owner Auth user');
 const restaurantToken = await login(restaurantEmail);
-const restaurantOrg = await createOrganization(restaurantToken, \`\${runTag} restaurant\`, 'restaurant');
+const restaurantOrg = await createOrganization(restaurantToken, `${runTag} restaurant`, 'restaurant');
 const menuRows = mustOk(await call('/rest/v1/restaurant_menu_items?select=id', {
   method: 'POST', token: restaurantToken, prefer: 'return=representation',
   body: {
@@ -134,7 +134,7 @@ assert.match(String(mismatchedRetry.data?.message || mismatchedRetry.raw),
   /different order payload/i, 'changed-payload retry must return the idempotency mismatch reason');
 
 const parentRows = mustOk(await call(
-  \`/rest/v1/service_requests?select=id,request_type,organization_id,created_by,targeted_provider_organization_id&id=eq.\${orderId}\`,
+  `/rest/v1/service_requests?select=id,request_type,organization_id,created_by,targeted_provider_organization_id&id=eq.${orderId}`,
   { key: serviceKey, token: serviceKey },
 ), 'read atomic food-order parent as disposable service role');
 assert.equal(parentRows.length, 1, 'atomic checkout must create exactly one parent food order');
@@ -143,7 +143,7 @@ assert.equal(parentRows[0].organization_id, customerOrg);
 assert.equal(parentRows[0].targeted_provider_organization_id, restaurantOrg);
 
 const itemRows = mustOk(await call(
-  \`/rest/v1/restaurant_order_items?select=menu_item_id,item_name,variant_name,quantity,unit_price_egp,addons,extras_total_egp,line_total_egp&request_id=eq.\${orderId}\`,
+  `/rest/v1/restaurant_order_items?select=menu_item_id,item_name,variant_name,quantity,unit_price_egp,addons,extras_total_egp,line_total_egp&request_id=eq.${orderId}`,
   { key: serviceKey, token: serviceKey },
 ), 'read atomic order item snapshot');
 assert.equal(itemRows.length, 1, 'atomic checkout must create exactly one item snapshot');
@@ -153,7 +153,7 @@ assert.equal(Number(itemRows[0].line_total_egp), 116, 'server must calculate (50
 assert.deepEqual(itemRows[0].addons, [{ name: 'Tahina', price: 5 }, { name: 'Pickle', price: 3 }]);
 
 const handoffRows = mustOk(await call(
-  \`/rest/v1/delivery_handoff_details?select=request_id,dropoff_city,dropoff_latitude,dropoff_longitude&request_id=eq.\${orderId}\`,
+  `/rest/v1/delivery_handoff_details?select=request_id,dropoff_city,dropoff_latitude,dropoff_longitude&request_id=eq.${orderId}`,
   { key: serviceKey, token: serviceKey },
 ), 'read committed delivery handoff');
 assert.equal(handoffRows.length, 1, 'atomic checkout must commit exactly one handoff row');
@@ -162,7 +162,7 @@ assert.equal(Number(handoffRows[0].dropoff_latitude), 30.1);
 assert.equal(Number(handoffRows[0].dropoff_longitude), 31.2);
 
 const prematureDelivery = mustOk(await call(
-  \`/rest/v1/service_requests?select=id&parent_request_id=eq.\${orderId}&request_type=eq.delivery\`,
+  `/rest/v1/service_requests?select=id&parent_request_id=eq.${orderId}&request_type=eq.delivery`,
   { key: serviceKey, token: serviceKey },
 ), 'verify no delivery child is created before restaurant-ready');
 assert.deepEqual(prematureDelivery, [], 'delivery child must wait for the restaurant-ready lifecycle');
