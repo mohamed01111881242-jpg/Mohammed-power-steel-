@@ -21,6 +21,7 @@ on:
       - "docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md"
       - "docs/SPORTS_BOOKING_API.md"
       - "docs/NOTIFICATIONS_SETUP.md"
+      - "docs/SUPABASE_COLLABORATOR_HANDOFF.md"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
       - "supabase/tests/maaref-push-notifications-static.test.mjs"
       - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
