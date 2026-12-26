@@ -56,6 +56,8 @@ for (const required of [
   "tsrange(timestamp '2000-01-01' + (starts_at - time '00:00'),timestamp '2000-01-01' + (ends_at - time '00:00'),'[)') with &&",
   'sports_guard_blackout_actor',
   'A future booking cannot be completed',
+  'A booking cannot be confirmed after its start time',
+  'v_starts_at<=now()',
   'sports_get_court_availability',
   'generate_series(',
   'sports_create_booking',
