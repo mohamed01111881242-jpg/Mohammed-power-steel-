@@ -333,3 +333,72 @@ end
 $same_date_success$;
 
 \echo 'PASS: same-date passenger allocation is unique across drivers/occurrences; duplicate passengers are hidden and rejected while other passengers remain offerable.'
+
+
+-- Organization controls: rename/remove only unallocated passengers, preserve audit,
+-- reject cancellation of a date with accepted seats, and cancel only the selected date.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+select public.bus_commute_requester_manage_passenger(:'passenger_three'::uuid,'rename','Passenger Three Updated');
+select public.bus_commute_requester_manage_passenger(:'passenger_three'::uuid,'remove',null);
+
+do $requester_passenger_history$
+begin
+ if exists (select 1 from public.bus_commute_passengers
+            where id=:'passenger_three'::uuid and is_active) then
+   raise exception 'Removed passenger remained active';
+ end if;
+ if (select count(*) from public.bus_commute_request_change_log
+     where passenger_id=:'passenger_three'::uuid
+       and action in ('passenger_renamed','passenger_removed'))<>2 then
+   raise exception 'Passenger rename/removal audit history was not preserved';
+ end if;
+end
+$requester_passenger_history$;
+
+do $accepted_day_cancel_guard$
+begin
+ begin
+   perform public.bus_commute_requester_cancel_service_day(
+     current_setting('test.request_id')::uuid,'2030-01-07','should be blocked'
+   );
+   raise exception 'Cancelling a day with accepted seats unexpectedly succeeded';
+ exception when raise_exception then
+   if sqlerrm='Cancelling a day with accepted seats unexpectedly succeeded' then raise; end if;
+   if sqlerrm not like '%قبول%' then
+     raise exception 'Unexpected accepted-day cancellation rejection: %',sqlerrm;
+   end if;
+ end;
+end
+$accepted_day_cancel_guard$;
+
+select public.bus_commute_requester_cancel_service_day(
+ current_setting('test.request_id')::uuid,'2030-01-14','organization smoke test'
+);
+
+do $requester_day_cancel$
+declare v_count integer; v_cancelled integer;
+begin
+ select count(*)::integer,count(*) filter (where service_day_cancelled)::integer
+ into v_count,v_cancelled
+ from public.bus_commute_requester_list_status()
+ where request_id=current_setting('test.request_id')::uuid
+   and service_date='2030-01-14';
+ if v_count<>2 or v_cancelled<>2 then
+   raise exception 'Single-day cancellation did not remain visible for the two active passengers';
+ end if;
+ if exists (select 1 from public.bus_commute_cancelled_service_days
+            where commute_request_id=current_setting('test.request_id')::uuid
+              and service_date='2030-01-07') then
+   raise exception 'Cancelling one date changed another service date';
+ end if;
+ if (select count(*) from public.bus_commute_request_change_log
+     where commute_request_id=current_setting('test.request_id')::uuid
+       and action='service_day_cancelled' and service_date='2030-01-14')<>1 then
+   raise exception 'Service-day cancellation audit event was not recorded exactly once';
+ end if;
+end
+$requester_day_cancel$;
+reset role;
+
+\\echo 'PASS: requester can rename/remove only unallocated passengers with audit history; accepted days cannot be cancelled; one service date can be cancelled without affecting other dates.'
