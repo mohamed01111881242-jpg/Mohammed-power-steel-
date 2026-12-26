@@ -181,9 +181,12 @@ async function refreshRequests(){
     return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(p.passenger_name)+'</strong><strong>'+esc(commuteStatusLabel(status))+'</strong></div>'+driver+seats+expiry+controls+'</div>';
    }).join('');
    const vehicleSummary=[...allocations.values()].map(a=>'<div class="muted">مركبة '+esc(a.plate_number||'غير محددة')+' · '+esc(a.accepted_seats)+' مقبول · '+esc(a.offered_seats)+' عرض نشط · '+esc(a.remaining_seats)+' مقعد متبقٍ</div>').join('');
-   const cancelDay=!passengers[0]?.service_day_cancelled&&!['cancelled','completed'].includes(r.request_status)?'<button type="button" class="danger" data-commute-action="cancel-day" data-request="'+esc(requestId)+'" data-date="'+esc(date)+'">إلغاء يوم التشغيل</button>':'';
-   const dayLabel=passengers[0]?.service_day_cancelled?' · يوم ملغي':'';
-   return '<details class="item" open><summary><strong>'+esc(date)+'</strong>'+dayLabel+' · '+passengers.length+' راكب · '+accepted+' مقبول · '+pending+' عرض معلق · '+(passengers.length-accepted-pending)+' لم يوزع</summary>'+cancelDay+vehicleSummary+'<div class="list" style="margin-top:10px">'+people+'</div></details>';
+   const isDayCancelled=!!passengers[0]?.service_day_cancelled;
+   const reopenCount=passengers.filter(p=>!['accepted','offered'].includes(p.allocation_status||'unassigned')).length;
+   const reopenDay=!isDayCancelled&&reopenCount>0&&!['cancelled','completed'].includes(r.request_status)?'<button type="button" class="light" data-commute-action="reopen-day" data-request="'+esc(requestId)+'" data-date="'+esc(date)+'">إعادة طلب توزيع '+reopenCount+' غير موزع</button>':'';
+   const cancelDay=!isDayCancelled&&!['cancelled','completed'].includes(r.request_status)?'<button type="button" class="danger" data-commute-action="cancel-day" data-request="'+esc(requestId)+'" data-date="'+esc(date)+'">إلغاء يوم التشغيل</button>':'';
+   const dayLabel=isDayCancelled?' · يوم ملغي':'';
+   return '<details class="item" open><summary><strong>'+esc(date)+'</strong>'+dayLabel+' · '+passengers.length+' راكب · '+accepted+' مقبول · '+pending+' عرض معلق · '+(passengers.length-accepted-pending)+' لم يوزع</summary>'+reopenDay+cancelDay+vehicleSummary+'<div class="list" style="margin-top:10px">'+people+'</div></details>';
   }).join('');
   return '<article class="item"><h4>'+esc(r.request_name)+'</h4><div class="muted">'+esc(r.organization_name||'')+' · '+esc(r.starts_on)+' إلى '+esc(r.ends_on)+' · '+(r.direction==='outbound'?'ذهاب':'عودة')+'</div><div>حالة الطلب: <strong>'+esc(r.request_status)+'</strong></div><div class="muted">عدد أيام التشغيل: '+byDate.size+' · إجمالي سجلات الركاب اليومية: '+rows.length+'</div><div class="list" style="margin-top:10px">'+daily+'</div></article>';
  }).join('')||'<div class="muted">لم ترسل طلبات بعد.</div>';
@@ -204,6 +207,10 @@ $('myRequests').addEventListener('click',async e=>{
    if(!confirm('إلغاء يوم التشغيل المحدد فقط؟ لن يتم إلغاء بقية أيام الطلب.'))return;
    const {error}=await db.rpc('bus_commute_requester_cancel_service_day',{p_request_id:b.dataset.request,p_service_date:b.dataset.date,p_reason:'إلغاء من لوحة المنشأة'});
    if(error)throw error;
+  }else if(action==='reopen-day'){
+   const {data,error}=await db.rpc('bus_commute_requester_reopen_unallocated_day',{p_request_id:b.dataset.request,p_service_date:b.dataset.date});
+   if(error)throw error;
+   alert('تمت إعادة فتح التوزيع لعدد '+data+' راكب غير موزع. سيظهرون للسائقين المطابقين.');
   }
   await refreshRequests();
  }catch(err){alert(err.message||'تعذر تنفيذ التغيير');}
