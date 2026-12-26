@@ -83,13 +83,13 @@ select public.sports_create_booking(
  '2030-01-07 11:00:00+02'::timestamptz,'first customer'
 ) as booking_id \gset
 select set_config('test.booking_id', :'booking_id', true);
-do $
+do $$
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
    where id=current_setting('test.booking_id')::uuid and is_customer) then
   raise exception 'Customer booking list did not mark own booking';
  end if;
-end $;
+end $$;
 
 -- Another customer cannot acquire the same interval; adjacent interval is valid.
 reset role;
