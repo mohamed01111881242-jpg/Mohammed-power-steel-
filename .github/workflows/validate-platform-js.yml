@@ -25,6 +25,7 @@ on:
       - "docs/SUPABASE_SECURITY_TEST_REPORT_TEMPLATE.md"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
       - "supabase/tests/maaref-push-notifications-static.test.mjs"
+      - "supabase/functions/maaref-notification-dispatcher/index.ts"
       - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
       - "supabase/migrations/20261226140000_sports_booking_notifications.sql"
       - "supabase/migrations/20261216153000_bus_recurring_commute_foundation.sql"
