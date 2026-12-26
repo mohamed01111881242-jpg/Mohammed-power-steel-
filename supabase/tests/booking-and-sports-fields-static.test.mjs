@@ -7,6 +7,8 @@ const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
+const sportsCustomer = readFileSync('sports.html', 'utf8');
+const sportsOwner = readFileSync('sports-owner.html', 'utf8');
 
 // Existing bus booking must remain server-authoritative and visibly distinguish
 // a request awaiting driver approval from a confirmed/boarded booking.
@@ -112,5 +114,15 @@ for (const scenario of [
 ]) {
   assert.ok(sportsSmoke.includes(scenario), 'Missing PostgreSQL smoke scenario: ' + scenario);
 }
+
+for (const rpc of ['sports_get_court_availability','sports_create_booking','sports_list_my_bookings','sports_customer_cancel_booking']) {
+  assert.ok(sportsCustomer.includes(rpc), 'Customer sports page is missing RPC: ' + rpc);
+}
+for (const rpc of ['sports_list_my_bookings','sports_owner_update_booking','sports_admin_list_facilities','sports_admin_set_facility_approval']) {
+  assert.ok(sportsOwner.includes(rpc), 'Owner/admin sports page is missing RPC: ' + rpc);
+}
+assert.match(sportsOwner, /owner_user_id:user\.id/);
+assert.doesNotMatch(sportsOwner, /is_approved\s*:\s*true/, 'Facility owners must not be able to self-approve');
+assert.match(sportsOwner, /upsert\(payload,\{onConflict:'court_id,weekday'\}\)/);
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
