@@ -351,7 +351,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const providerTypes=['company','contractor','workshop','factory','professional','supplier','restaurant','delivery_company'];
 const typeNames={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 function applyProviderSectorTheme(){const active=orgs.find(o=>o.id===($('#homeOrg')?.value||orgs[0]?.id))||orgs[0];const type=active?.account_type||'';const theme=type==='restaurant'?'food':type==='delivery_company'?'mobility':['company','workshop','factory','supplier','contractor','professional'].includes(type)?'mono':'';document.body.dataset.sectorTheme=theme;}
-let user=null,orgs=[],matches=[],offers=[],sessions=[],partnerSlaCountdownTimer=null;
+let user=null,orgs=[],matches=[],offers=[],sessions=[],partnerSlaCountdownTimer=null,partnerSlaRefreshTimer=null,partnerSlaLoading=false;
 function status(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 function hasDeliveryCompany(){return orgs.some(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));}
 function canManageBusiness(){return orgs.some(o=>['owner','admin','manager'].includes(o.role));}
@@ -643,6 +643,7 @@ async function loadOffers(){
 async function loadExternalPartnerRequests(companyIds){
  const target=$('#externalPartnerRequests');if(!target)return;
  if(partnerSlaCountdownTimer){clearInterval(partnerSlaCountdownTimer);partnerSlaCountdownTimer=null;}
+ if(partnerSlaRefreshTimer){clearInterval(partnerSlaRefreshTimer);partnerSlaRefreshTimer=null;}
  if(!companyIds.length){target.innerHTML='<div class="empty">لا توجد شركة توصيل مرتبطة بالحساب.</div>';return;}
  const results=await Promise.all(companyIds.map(async organizationId=>{
   const {data,error}=await db.rpc('list_external_delivery_partner_requests_sla',{p_organization_id:organizationId});
@@ -653,26 +654,35 @@ async function loadExternalPartnerRequests(companyIds){
  if(errors.length&&!rows.length){target.innerHTML='<div class="notice">تعذر تحميل طلبات الشراكة ومؤقت الاستجابة: '+esc(errors[0].error.message)+' — تأكد من تفعيل تحديث قاعدة البيانات المصرح به.</div>';return;}
  target.innerHTML=rows.map(x=>{
   const deadline=String(x.response_deadline_at||'');
-  return '<article class="item"><div class="head"><strong>'+esc(x.request_title)+'</strong><span class="pill">أولوية '+Number(x.partner_priority)+'</span></div><p class="muted">المطعم: '+esc(x.restaurant_name)+' · '+esc(x.request_city||'')+'</p><p><strong>الوقت المتبقي للرد: <span class="partner-sla-countdown" data-partner-deadline="'+esc(deadline)+'">جارٍ حساب المهلة...</span></strong></p><p>الاستلام: '+esc(x.pickup_address)+'<br>التسليم: '+esc(x.dropoff_address)+'</p><p class="muted">'+esc(x.request_details||'')+'</p><div class="actions"><button type="button" data-external-accept="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">احسب السعر ووافق</button><button type="button" class="light" data-external-reject="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">اعتذار عن الطلب</button></div></article>';
+  const active=Boolean(x.turn_started_at&&deadline&&Number.isFinite(Date.parse(deadline))&&Date.parse(deadline)>Date.now());
+  const initialLabel=!x.turn_started_at?'بانتظار دور شركتك':!deadline?'المهلة لم تبدأ أو غير متاحة':active?'جارٍ حساب المهلة...':'انتهت المهلة — جارٍ تحديث الطلبات';
+  const disabled=active?'':' disabled';
+  return '<article class="item"><div class="head"><strong>'+esc(x.request_title)+'</strong><span class="pill">أولوية '+Number(x.partner_priority)+'</span></div><p class="muted">المطعم: '+esc(x.restaurant_name)+' · '+esc(x.request_city||'')+'</p><p><strong>الوقت المتبقي للرد: <span class="partner-sla-countdown" data-partner-deadline="'+esc(deadline)+'" data-turn-started="'+(x.turn_started_at?'1':'0')+'">'+initialLabel+'</span></strong></p><p>الاستلام: '+esc(x.pickup_address)+'<br>التسليم: '+esc(x.dropoff_address)+'</p><p class="muted">'+esc(x.request_details||'')+'</p><div class="actions"><button type="button" data-external-accept="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'"'+disabled+'>احسب السعر ووافق</button><button type="button" class="light" data-external-reject="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'"'+disabled+'>اعتذار عن الطلب</button></div></article>';
  }).join('')||'<div class="empty">لا توجد طلبات مطاعم في دور شركتك حاليًا. ستظهر المهمة عندما يحين دورك حسب أولوية التغطية.</div>';
  if(errors.length)target.insertAdjacentHTML('beforeend','<p class="muted">تعذر تحديث بعض الشركات: '+errors.map(x=>esc(x.error.message)).join(' · ')+'</p>');
  const updateCountdowns=()=>{
   const now=Date.now();
   target.querySelectorAll('[data-partner-deadline]').forEach(el=>{
    const deadline=Date.parse(el.dataset.partnerDeadline);
-   if(!Number.isFinite(deadline)){el.textContent='المهلة غير متاحة';return;}
+   if(!Number.isFinite(deadline)){
+    el.textContent=el.dataset.turnStarted==='1'?'المهلة غير متاحة — لا يمكن الرد':'بانتظار دور شركتك';
+    const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=true);
+    return;
+   }
    const remaining=Math.max(0,Math.ceil((deadline-now)/1000));
    if(remaining===0){
-    el.textContent='انتهت المهلة — حدّث الطلبات';
+    el.textContent='انتهت المهلة — جارٍ تحديث الطلبات';
     const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=true);
    }else{
     const minutes=Math.floor(remaining/60),seconds=remaining%60;
     el.textContent=String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0');
+    const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=false);
    }
   });
  };
  updateCountdowns();
  if(rows.length)partnerSlaCountdownTimer=setInterval(updateCountdowns,1000);
+ partnerSlaRefreshTimer=setInterval(()=>{if(!partnerSlaLoading){partnerSlaLoading=true;loadExternalPartnerRequests(companyIds).finally(()=>{partnerSlaLoading=false;});}},15000);
 }
 $('#externalPartnerRequests')?.addEventListener('click',async e=>{
  const accept=e.target.closest('[data-external-accept]'),reject=e.target.closest('[data-external-reject]');
