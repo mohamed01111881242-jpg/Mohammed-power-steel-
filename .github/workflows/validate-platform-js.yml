@@ -23,6 +23,7 @@ on:
       - "*.js"
       - "maaref-temp-courier.js"
       - ".github/workflows/validate-platform-js.yml"
+      - ".github/scripts/validate-rpc-references.mjs"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
     branches: [main]
@@ -70,5 +71,7 @@ jobs:
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
 
+      - name: Verify frontend RPC references exist in SQL migrations
+        run: node .github/scripts/validate-rpc-references.mjs
       - name: Verify bus route activation safeguards
         run: node supabase/tests/bus-route-activation-static.test.mjs
