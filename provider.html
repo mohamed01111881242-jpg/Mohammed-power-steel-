@@ -653,6 +653,7 @@ async function loadExternalPartnerRequests(companyIds){
  const rows=results.flatMap(x=>x.data.map(row=>({...row,companyOrganizationId:x.organizationId})));
  if(errors.length&&!rows.length){target.innerHTML='<div class="notice">تعذر تحميل طلبات الشراكة ومؤقت الاستجابة: '+esc(errors[0].error.message)+' — تأكد من تفعيل تحديث قاعدة البيانات المصرح به.</div>';return;}
  target.innerHTML=rows.map(x=>{
+  // Treat the database turn/deadline as authoritative; client time only renders the remaining countdown.
   const deadline=String(x.response_deadline_at||'');
   const active=Boolean(x.turn_started_at&&deadline&&Number.isFinite(Date.parse(deadline))&&Date.parse(deadline)>Date.now());
   const initialLabel=!x.turn_started_at?'بانتظار دور شركتك':!deadline?'المهلة لم تبدأ أو غير متاحة':active?'جارٍ حساب المهلة...':'انتهت المهلة — جارٍ تحديث الطلبات';
