@@ -342,6 +342,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 select public.bus_commute_requester_manage_passenger(:'passenger_three'::uuid,'rename','Passenger Three Updated');
 select public.bus_commute_requester_manage_passenger(:'passenger_three'::uuid,'remove',null);
+reset role;
 
 do $requester_passenger_history$
 begin
@@ -356,6 +357,8 @@ begin
  end if;
 end
 $requester_passenger_history$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 
 do $requester_reopen_day$
 declare v_count integer;
@@ -364,13 +367,20 @@ begin
    current_setting('test.request_id')::uuid,'2030-01-14'
  );
  if v_count<>2 then raise exception 'Reopen did not return the two active unallocated passengers'; end if;
+end
+$requester_reopen_day$;
+reset role;
+do $requester_reopen_audit$
+begin
  if (select count(*) from public.bus_commute_request_change_log
      where commute_request_id=current_setting('test.request_id')::uuid
        and action='distribution_reopened' and service_date='2030-01-14')<>1 then
    raise exception 'Reopening distribution was not audited';
  end if;
 end
-$requester_reopen_day$;
+$requester_reopen_audit$;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
 
 do $accepted_day_cancel_guard$
 begin
@@ -391,6 +401,7 @@ $accepted_day_cancel_guard$;
 select public.bus_commute_requester_cancel_service_day(
  current_setting('test.request_id')::uuid,'2030-01-14','organization smoke test'
 );
+reset role;
 
 do $requester_day_cancel$
 declare v_count integer; v_cancelled integer;
