@@ -197,8 +197,24 @@ comment on function public.bus_commute_driver_respond_allocation(uuid, boolean) 
 -- for that dated occurrence. Keep allocation rows as history, but release
 -- the old uniqueness constraint and enforce active reservations atomically
 -- inside the driver-serialized offer/response RPCs.
-alter table public.bus_commute_allocation_passengers
-  drop constraint if exists bus_commute_allocation_passengers_passenger_id_occurrence_id_key;
+do $drop_reoffer_uniqueness$
+declare
+  v_constraint_name text;
+begin
+  select c.conname into v_constraint_name
+  from pg_constraint c
+  where c.conrelid = 'public.bus_commute_allocation_passengers'::regclass
+    and c.contype = 'u'
+    and pg_get_constraintdef(c.oid) = 'UNIQUE (passenger_id, occurrence_id)';
+
+  if v_constraint_name is not null then
+    execute format(
+      'alter table public.bus_commute_allocation_passengers drop constraint %I',
+      v_constraint_name
+    );
+  end if;
+end;
+$drop_reoffer_uniqueness$;
 
 create or replace function public.bus_commute_driver_offer_passengers(
   p_commute_request_id uuid,
