@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const html = readFileSync('provider.html', 'utf8');
+const migration = readFileSync('supabase/migrations/20261226010000_restaurant_delivery_partner_three_minute_sla.sql', 'utf8');
 const start = html.indexOf("async function loadExternalPartnerRequests(companyIds)");
 const end = html.indexOf("function renderMaarefDeliveryMap", start);
 assert.ok(start >= 0 && end > start, 'partner SLA inbox loader must exist');
