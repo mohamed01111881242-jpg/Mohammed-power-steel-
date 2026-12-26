@@ -17,6 +17,8 @@ on:
       - "bus-routes-admin.html"
       - "sports.html"
       - "sports-owner.html"
+      - "sports.html"
+      - "sports-owner.html"
       - "docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md"
       - "docs/SPORTS_BOOKING_API.md"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
