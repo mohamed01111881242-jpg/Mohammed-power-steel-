@@ -101,6 +101,7 @@ where commute_request_id=:'request_id'::uuid and display_name='Passenger Two' \g
 select id as passenger_three
 from public.bus_commute_passengers
 where commute_request_id=:'request_id'::uuid and display_name='Passenger Three' \gset
+select set_config('test.passenger_three', :'passenger_three', false);
 
 -- Reject an offer: request and occurrence must become available again.
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
@@ -401,4 +402,4 @@ end
 $requester_day_cancel$;
 reset role;
 
-\\echo 'PASS: requester can rename/remove only unallocated passengers with audit history; accepted days cannot be cancelled; one service date can be cancelled without affecting other dates.'
+\echo 'PASS: requester can rename/remove only unallocated passengers with audit history; accepted days cannot be cancelled; one service date can be cancelled without affecting other dates.'
