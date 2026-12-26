@@ -191,3 +191,153 @@ grant execute on function public.bus_commute_driver_respond_allocation(uuid, boo
 
 comment on function public.bus_commute_driver_respond_allocation(uuid, boolean) is
   'Driver responds to a recurring commute allocation; capacity is serialized per vehicle and request/occurrence states are recalculated after every response.';
+
+ 
+-- A rejected/expired offer must not permanently occupy a passenger's seat
+-- for that dated occurrence. Keep allocation rows as history, but release
+-- the old uniqueness constraint and enforce active reservations atomically
+-- inside the driver-serialized offer/response RPCs.
+alter table public.bus_commute_allocation_passengers
+  drop constraint if exists bus_commute_allocation_passengers_passenger_id_occurrence_id_key;
+
+create or replace function public.bus_commute_driver_offer_passengers(
+  p_commute_request_id uuid,
+  p_occurrence_id uuid,
+  p_passenger_ids uuid[]
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := (select auth.uid());
+  v_driver public.bus_driver_profiles;
+  v_occurrence public.bus_commute_occurrences;
+  v_request public.bus_commute_requests;
+  v_offer_id uuid;
+  v_existing_reserved integer := 0;
+  v_requested integer := 0;
+begin
+  if v_uid is null then raise exception 'سجل الدخول أولاً' using errcode='42501'; end if;
+  if p_commute_request_id is null or p_occurrence_id is null
+     or p_passenger_ids is null or cardinality(p_passenger_ids) < 1
+     or cardinality(p_passenger_ids) > 100 then
+    raise exception 'بيانات توزيع الركاب غير مكتملة';
+  end if;
+  if cardinality(p_passenger_ids) <> (select count(distinct x) from unnest(p_passenger_ids) x) then
+    raise exception 'قائمة الركاب تحتوي على تكرار';
+  end if;
+
+  select * into v_driver from public.bus_driver_profiles
+  where user_id=v_uid for update;
+  if not found or v_driver.approval_status <> 'approved' or not v_driver.is_active
+     or coalesce(v_driver.vehicle_seats,0) < 1 then
+    raise exception 'حساب السائق أو سعة المركبة غير معتمدين';
+  end if;
+
+  select * into v_occurrence from public.bus_commute_occurrences
+  where id=p_occurrence_id and driver_id=v_uid
+  for update;
+  if not found or v_occurrence.status not in ('scheduled','offered') then
+    raise exception 'الرحلة غير متاحة لهذا السائق';
+  end if;
+
+  select * into v_request from public.bus_commute_requests
+  where id=p_commute_request_id and status in ('submitted','partially_allocated')
+  for share;
+  if not found or v_request.route_id <> v_occurrence.route_id
+     or v_occurrence.service_date < v_request.starts_on
+     or v_occurrence.service_date > v_request.ends_on
+     or extract(dow from v_occurrence.service_date)::smallint <> all(v_request.weekdays) then
+    raise exception 'الرحلة لا تطابق طلب المجموعة أو أيامه';
+  end if;
+
+  select count(*)::integer into v_requested
+  from public.bus_commute_passengers p
+  where p.id=any(p_passenger_ids) and p.commute_request_id=v_request.id;
+  if v_requested <> cardinality(p_passenger_ids) then
+    raise exception 'بعض الركاب لا يتبعون طلب المجموعة';
+  end if;
+
+  if exists (
+    select 1
+    from public.bus_commute_allocation_passengers ap
+    join public.bus_commute_allocations a
+      on a.id=ap.allocation_id and a.occurrence_id=ap.occurrence_id
+    where ap.passenger_id=any(p_passenger_ids)
+      and ap.occurrence_id=v_occurrence.id
+      and (a.status='accepted' or (a.status='offered' and a.expires_at>now()))
+  ) then
+    raise exception 'أحد الركاب لديه بالفعل عرض أو تخصيص نشط لهذه الرحلة';
+  end if;
+
+  select count(*)::integer into v_existing_reserved
+  from public.bus_commute_allocation_passengers ap
+  join public.bus_commute_allocations a
+    on a.id=ap.allocation_id and a.occurrence_id=ap.occurrence_id
+  where a.driver_id=v_uid and a.occurrence_id=v_occurrence.id
+    and (a.status='accepted' or (a.status='offered' and a.expires_at>now()));
+
+  if v_existing_reserved + v_requested > v_driver.vehicle_seats then
+    raise exception 'المقاعد المتاحة لهذه السيارة % من إجمالي %',
+      greatest(v_driver.vehicle_seats-v_existing_reserved,0), v_driver.vehicle_seats;
+  end if;
+
+  insert into public.bus_commute_allocations(
+    commute_request_id, occurrence_id, driver_id, status, expires_at
+  ) values (
+    v_request.id, v_occurrence.id, v_uid, 'offered', now()+interval '15 minutes'
+  ) returning id into v_offer_id;
+
+  insert into public.bus_commute_allocation_passengers(
+    allocation_id, occurrence_id, passenger_id
+  )
+  select v_offer_id, v_occurrence.id, p.id
+  from public.bus_commute_passengers p
+  where p.id=any(p_passenger_ids) and p.commute_request_id=v_request.id;
+
+  update public.bus_commute_occurrences
+  set status='offered', updated_at=now()
+  where id=v_occurrence.id and status='scheduled';
+
+  update public.bus_commute_requests r
+  set status=case
+    when not exists (
+      select 1
+      from public.bus_commute_passengers p
+      where p.commute_request_id=r.id
+        and not exists (
+          select 1
+          from public.bus_commute_allocation_passengers ap
+          join public.bus_commute_allocations a
+            on a.id=ap.allocation_id and a.occurrence_id=ap.occurrence_id
+          where ap.passenger_id=p.id
+            and (a.status='accepted' or (a.status='offered' and a.expires_at>now()))
+        )
+    ) then 'allocated'
+    when exists (
+      select 1
+      from public.bus_commute_passengers p
+      join public.bus_commute_allocation_passengers ap on ap.passenger_id=p.id
+      join public.bus_commute_allocations a
+        on a.id=ap.allocation_id and a.occurrence_id=ap.occurrence_id
+      where p.commute_request_id=r.id
+        and (a.status='accepted' or (a.status='offered' and a.expires_at>now()))
+    ) then 'partially_allocated'
+    else 'submitted'
+  end,
+  updated_at=now()
+  where r.id=v_request.id;
+
+  return v_offer_id;
+end;
+$function$;
+
+revoke all on function public.bus_commute_driver_offer_passengers(uuid,uuid,uuid[])
+  from public, anon;
+grant execute on function public.bus_commute_driver_offer_passengers(uuid,uuid,uuid[])
+  to authenticated;
+
+comment on function public.bus_commute_driver_offer_passengers(uuid,uuid,uuid[]) is
+  'Driver offers a passenger subset; rejected/expired history is retained without blocking a later valid re-offer, and only active offers reserve seats.';
