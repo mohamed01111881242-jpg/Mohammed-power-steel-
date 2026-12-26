@@ -38,3 +38,24 @@ Read-only catalog checks found these expected objects absent:
 
 ## Current conclusion
 The production commercial tenant foundation is present. Several newer capabilities are not present by their expected object names. The 416-vs-226 migration-history discrepancy remains a reconciliation task, not authorization to run migrations. Production remains unchanged.
+
+
+## High-confidence filename-alias candidates (not yet content-equivalence proof)
+A normalized-name comparison found several strong candidate pairs between hosted history and repository files. These should be verified by comparing full SQL bodies before recording them as equivalent:
+| Hosted version | Hosted migration name | Candidate repository file |
+|---|---|---|
+| 20261202235730 | 20261203060000_secure_delivery_pickup_status_and_dispatch_guard | 20261203060000_secure_delivery_pickup_status_and_dispatch_guard.sql |
+| 20261213170030 | 20261213180000_notify_requesters_and_agents_of_support_replies | 20261213180000_notify_requesters_and_agents_of_support_replies.sql |
+| 20261213170113 | 20261213180500_count_closed_cases_in_support_resolution_metrics | 20261213180500_count_closed_cases_in_support_resolution_metrics.sql |
+| 20261213171451 | 20261213183300_allow_couriers_to_link_assigned_deliveries_to_support | 20261213183300_allow_couriers_to_link_assigned_deliveries_to_support.sql |
+| 20261213150924 | 20261213150700_move_courier_shift_review_to_private | 20261213150700_move_courier_shift_review_to_private.sql |
+| 20261213151352 | 20261213150800_move_courier_shift_list_to_private | 20261213150800_move_courier_shift_list_to_private.sql |
+| 20261213151504 | 20261213150900_fix_restaurant_delivery_partner_handoff | 20261213150900_fix_restaurant_delivery_partner_handoff.sql |
+| 20261213151524 | 20261213151000_secure_restaurant_food_delivery_request | 20261213151000_secure_restaurant_food_delivery_request.sql |
+| 20261213164259 | 20261213170000_unified_support_ticketing_and_assignment | 20261213170000_unified_support_ticketing_and_assignment.sql |
+| 20261213170422 | 20261213181500_fix_support_escalation_recipient_loop | 20261213181500_fix_support_escalation_recipient_loop.sql |
+| 20261213171220 | 20261213183000_link_support_cases_to_authorized_orders | 20261213183000_link_support_cases_to_authorized_orders.sql |
+| 20261213171357 | 20261213183200_show_linked_order_in_support_console | 20261213183200_show_linked_order_in_support_console.sql |
+| 20261127174113 | authenticated_public_business_directory | 20261127191500_authenticated_business_directory.sql (name differs; content comparison required) |
+
+The pairs above explain some apparent gaps, but do not close the entire 416-to-226 reconciliation. Similarity ranking is a discovery aid only; it must never be used to decide that a migration is safe to skip or apply.
