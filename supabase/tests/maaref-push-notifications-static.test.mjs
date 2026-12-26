@@ -40,7 +40,7 @@ assert.match(worker, /self\.clients\.openWindow\(target\.href\)/);
 assert.match(dispatcher, /input\.action === "get-config"/);
 assert.match(dispatcher, /admin\.auth\.getUser\(token\)/);
 assert.match(dispatcher, /if \(!isServiceRoleCall && !isSharedSecretCall\)/);
-assert.match(dispatcher, /\.eq\("status", "pending"\)/);
+assert.match(dispatcher, /status\.eq\.pending/);
 assert.match(dispatcher, /status: terminal \? "failed" : "pending"/);
 assert.match(dispatcher, /statusCode === 404 \|\| statusCode === 410/);
 
