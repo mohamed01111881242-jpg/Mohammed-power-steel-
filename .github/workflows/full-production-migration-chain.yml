@@ -643,8 +643,12 @@ jobs:
       - name: Verify three-minute restaurant delivery partner response SLA and timer permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-three-minute-sla.sql
 
-      - name: Run real concurrent restaurant delivery partner response RPCs on disposable PostgreSQL
-        run: bash supabase/tests/restaurant-delivery-real-concurrency.sh
+      - name: Stress real concurrent restaurant delivery partner response RPCs on disposable PostgreSQL (10 rounds)
+        run: |
+          for attempt in $(seq 1 10); do
+            echo "Concurrent delivery response stress round ${attempt}/10"
+            bash supabase/tests/restaurant-delivery-real-concurrency.sh
+          done
 
       - name: Verify support ticket lifecycle, staff assignment, privacy, and audit history
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/support-ticket-assignment-audit-regression.sql
