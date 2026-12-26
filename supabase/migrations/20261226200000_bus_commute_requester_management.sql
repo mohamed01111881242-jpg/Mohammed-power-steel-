@@ -238,8 +238,11 @@ before insert or update of passenger_id,allocation_id,occurrence_id
 on public.bus_commute_allocation_passengers
 for each row execute function public.bus_commute_guard_active_passenger();
 
+-- PostgreSQL cannot change OUT-column shape with CREATE OR REPLACE; drop/recreate this RPC.
+drop function if exists public.bus_commute_requester_list_status();
+
 -- Owner-scoped daily ledger now includes the day-cancellation state.
-create or replace function public.bus_commute_requester_list_status()
+create function public.bus_commute_requester_list_status()
 returns table (
   request_id uuid, request_name text, organization_name text, direction text,
   starts_on date, ends_on date, request_status text, passenger_id uuid,
