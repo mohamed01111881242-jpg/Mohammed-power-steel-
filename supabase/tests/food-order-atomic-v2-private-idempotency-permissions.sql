@@ -33,6 +33,31 @@ begin
     raise exception 'atomic checkout RPC must remain SECURITY DEFINER with an empty search_path';
   end if;
 
+  if has_function_privilege('anon',
+      'public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)',
+      'EXECUTE') then
+    raise exception 'anon must not execute atomic checkout';
+  end if;
+  if not has_function_privilege('authenticated',
+      'public.create_food_order_atomic_v2(uuid,uuid,uuid,text,text,text,double precision,double precision,text,jsonb,text)',
+      'EXECUTE') then
+    raise exception 'authenticated customers must be able to execute atomic checkout';
+  end if;
+
+  if has_table_privilege('anon','public.delivery_handoff_details','select')
+     or has_table_privilege('anon','public.delivery_handoff_details','insert')
+     or has_table_privilege('authenticated','public.delivery_handoff_details','select')
+     or has_table_privilege('authenticated','public.delivery_handoff_details','insert') then
+    raise exception 'delivery contact and address handoff must remain unavailable through direct client table access';
+  end if;
+
+  if has_function_privilege('anon',
+      'private.restaurant_tenant_checkout_is_entitled(uuid)','EXECUTE')
+     or has_function_privilege('authenticated',
+      'private.restaurant_tenant_checkout_is_entitled(uuid)','EXECUTE') then
+    raise exception 'commercial entitlement helper must not be directly executable by clients';
+  end if;
+
   if not exists (
     select 1
     from pg_proc p
