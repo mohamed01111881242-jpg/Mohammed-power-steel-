@@ -643,11 +643,26 @@ jobs:
         run: |
           cp supabase/tests/fixtures/main-replay-bootstrap/20261217034300_ambassador_referral_tables.sql supabase/migrations/20261217034300_ci_bootstrap_ambassador_referral_tables.sql
 
-      - name: Start only the disposable local PostgreSQL database
-        run: supabase db start --debug
+      - name: Start disposable local Supabase stack including Auth and PostgREST
+        run: supabase start --debug
 
       - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
+
+      - name: Export disposable local Supabase API keys for integration tests
+        run: |
+          while IFS='=' read -r name value; do
+            case "$name" in
+              API_URL|ANON_KEY|SERVICE_ROLE_KEY)
+                value="${value#\"}"
+                value="${value%\"}"
+                echo "$name=$value" >> "$GITHUB_ENV"
+                ;;
+            esac
+          done < <(supabase status -o env)
+
+      - name: Verify real Auth signup, login, courier invitations, and tenant isolation
+        run: node supabase/tests/account-auth-isolation.integration.mjs
 
       - name: Verify all 225 main-plus-promotion migrations and forty-seven disposable bootstraps
         run: |
