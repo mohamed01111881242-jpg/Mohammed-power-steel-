@@ -311,8 +311,14 @@ BEGIN
 
   RETURN QUERY
   SELECT d.delivery_request_id,d.id,d.restaurant_organization_id,rorg.name,
-    r.title,r.city,r.details,pl.pickup_address,pl.pickup_latitude,pl.pickup_longitude,
-    h.dropoff_address,h.dropoff_latitude,h.dropoff_longitude,pl.ready_at,
+    r.title,r.city,r.details,
+    CASE WHEN d.turn_started_at IS NOT NULL AND d.response_deadline_at>now() THEN pl.pickup_address END,
+    CASE WHEN d.turn_started_at IS NOT NULL AND d.response_deadline_at>now() THEN pl.pickup_latitude END,
+    CASE WHEN d.turn_started_at IS NOT NULL AND d.response_deadline_at>now() THEN pl.pickup_longitude END,
+    CASE WHEN d.turn_started_at IS NOT NULL AND d.response_deadline_at>now() THEN h.dropoff_address END,
+    CASE WHEN d.turn_started_at IS NOT NULL AND d.response_deadline_at>now() THEN h.dropoff_latitude END,
+    CASE WHEN d.turn_started_at IS NOT NULL AND d.response_deadline_at>now() THEN h.dropoff_longitude END,
+    pl.ready_at,
     d.partner_priority,d.created_at,d.turn_started_at,d.response_deadline_at,
     CASE WHEN d.response_deadline_at IS NULL THEN NULL
       ELSE greatest(0,ceil(extract(epoch FROM (d.response_deadline_at-now())))::integer)
