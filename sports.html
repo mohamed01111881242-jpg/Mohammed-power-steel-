@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c">
+<title>معارف | حجز الملاعب</title>
+<style>
+:root{--green:#176b4a;--dark:#123b2c;--bg:#f3f7f4;--ink:#183328;--muted:#6c7c73;--line:#dfe9e2;--gold:#d7ad56}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{border:0;border-radius:11px;padding:10px 15px;background:var(--green);color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.light{background:#e8f2ec;color:var(--green)}a{color:inherit}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}.top{background:linear-gradient(120deg,#102f24,#247653);color:#fff;padding:17px 0}.toprow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-size:21px;font-weight:900}.brand small{display:block;font-size:11px;color:#d5e8dc;font-weight:400}.links{display:flex;gap:12px;flex-wrap:wrap}.links a{color:#fff;text-decoration:none;font-size:13px}.hero{margin:18px 0;padding:clamp(20px,4vw,34px);border-radius:22px;color:#fff;background:radial-gradient(circle at 12% 15%,#3b946c 0,transparent 35%),linear-gradient(120deg,#0c3023,#176b4a 62%,#27845f);box-shadow:0 16px 35px #123b2c20}.hero h1{font-size:clamp(25px,4vw,36px);margin:0 0 5px}.hero p{margin:0;color:#dcece2}.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}.card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:0 8px 22px #123b2c09;margin-bottom:13px}.card h2,.card h3{margin:0 0 10px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{display:grid;gap:5px;margin:8px 0}.field label{font-size:12px;font-weight:800}.field input,.field select,.field textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}.field textarea{min-height:70px;resize:vertical}.muted{color:var(--muted);font-size:12px}.list{display:grid;gap:9px}.facility,.court,.booking{border:1px solid var(--line);border-radius:13px;padding:13px;background:#fff}.facility.selected,.court.selected{border:2px solid var(--green);background:#f5fbf7}.facility-head,.court-head{display:flex;justify-content:space-between;align-items:start;gap:10px}.facility h3,.court h3{margin:0;font-size:16px}.tag{display:inline-block;border-radius:30px;background:#e8f2ec;color:var(--green);padding:3px 9px;font-size:10px;font-weight:800}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.empty{padding:22px;text-align:center;border:1px dashed var(--line);border-radius:13px;color:var(--muted);background:#fbfdfb}.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.slot{background:#f5faf6;color:var(--ink);border:1px solid #dbe9df;text-align:right}.slot.selected{background:#e3f3e9;border:2px solid var(--green)}.slot strong{display:block}.slot small{color:var(--muted)}.notice{padding:11px 13px;border-radius:11px;background:#fff7e7;border:1px solid #eddfbb;color:#71521a;font-size:12px;margin:10px 0}.notice.error{background:#fff1ef;border-color:#f0cbc5;color:#8d3028}.notice.ok{background:#edf8f0;border-color:#cbe6d1;color:#1d653b}.hidden{display:none!important}.auth{display:grid;grid-template-columns:1fr 1fr;gap:8px}.footer{text-align:center;padding:22px;color:var(--muted);font-size:11px}@media(max-width:850px){.layout{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}}@media(max-width:520px){.wrap{width:calc(100% - 18px)}.slots{grid-template-columns:1fr}.card{padding:13px}.auth{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap toprow"><div class="brand">معارف <small>حجز الملاعب الرياضية</small></div><nav class="links"><a href="./index.html">الرئيسية</a><a href="./sports-owner.html">إدارة ملعبك</a><a href="./customer.html">حساب العميل</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><h1>احجز ملعبك في الوقت اللي يناسبك</h1><p>اختار المنطقة والملعب والموعد، وشوف السعر قبل إرسال طلب الحجز. الحجز يتأكد بعد موافقة إدارة الملعب.</p></section>
+<div id="globalMessage" class="notice hidden" role="status" aria-live="polite"></div>
+<div class="layout">
+<section>
+ <div class="card">
+  <h2>ابحث عن ملعب</h2>
+  <div class="filters">
+   <div class="field"><label for="cityFilter">المدينة / المنطقة</label><input id="cityFilter" placeholder="مثال: العبور"></div>
+   <div class="field"><label for="sportFilter">نوع الرياضة</label><select id="sportFilter"><option value="">كل الرياضات</option><option value="football">كرة قدم</option><option value="padel">بادل</option><option value="tennis">تنس</option><option value="basketball">كرة سلة</option><option value="volleyball">كرة طائرة</option><option value="other">أخرى</option></select></div>
+  </div>
+  <div class="actions"><button id="searchFacilities">بحث</button><button class="light" id="clearFilters">مسح</button></div>
+ </div>
+ <div class="card"><h2>الملاعب المتاحة</h2><div id="facilityList" class="list"><div class="empty">جاري تحميل الملاعب...</div></div></div>
+ <div class="card" id="courtPanel"><h2>اختار الملعب الفرعي</h2><div id="courtList" class="list"><div class="empty">اختار مركزًا من القائمة لعرض الملاعب.</div></div></div>
+ <div class="card" id="availabilityPanel"><h2>المواعيد والأسعار</h2>
+  <div class="filters"><div class="field"><label for="bookingDate">تاريخ الحجز</label><input id="bookingDate" type="date"></div><div class="field"><label for="durationHint">المدة</label><select id="durationHint"><option value="">كل المدد</option><option value="30">30 دقيقة</option><option value="60">ساعة</option><option value="90">ساعة ونصف</option><option value="120">ساعتان</option><option value="150">ساعتان ونصف</option><option value="180">3 ساعات</option></select></div></div>
+  <div class="muted">المواعيد بتظهر حسب ساعات العمل والأسعار المسجلة لدى الملعب.</div>
+  <div id="slotList" class="slots"><div class="empty">اختار ملعبًا فرعيًا وتاريخًا لعرض المواعيد.</div></div>
+  <div class="field"><label for="customerNote">ملاحظة للملعب (اختياري)</label><textarea id="customerNote" maxlength="500" placeholder="أي تفاصيل إضافية..."></textarea></div>
+  <div class="actions"><button id="sendBooking" disabled>إرسال طلب الحجز</button></div>
+  <div id="bookingMessage" class="muted" aria-live="polite"></div>
+ </div>
+</section>
+<aside>
+ <div class="card"><h2>تسجيل الدخول</h2><div id="authState" class="muted">سجّل الدخول لإرسال طلب حجز ومتابعة حجوزاتك.</div>
+  <form id="authForm">
+   <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required></div>
+   <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required minlength="6"></div>
+   <div class="auth"><button type="submit">دخول</button><button type="button" class="light" id="signUp">حساب جديد</button></div>
+  </form>
+  <button id="signOut" class="light hidden" style="margin-top:9px">تسجيل الخروج</button>
+ </div>
+ <div class="card"><h2>حجوزاتي</h2><div id="myBookings" class="list"><div class="empty">سجّل الدخول لعرض حجوزاتك.</div></div></div>
+ <div class="notice">طلب الحجز يظل «بانتظار موافقة الملعب» إلى أن يقبله صاحب الملعب. لا يتم خصم أي مبلغ إلكتروني في هذه النسخة.</div>
+</aside>
+</div>
+</main>
+<footer class="footer">معارف · حجز الملاعب · الأسعار بالجنيه المصري</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sportNames={football:'كرة قدم',padel:'بادل',tennis:'تنس',basketball:'كرة سلة',volleyball:'كرة طائرة',other:'رياضات أخرى'};
+let user=null,facilities=[],selectedFacility=null,courts=[],selectedCourt=null,slots=[],selectedSlot=null;
+function message(text,type=''){const el=$('globalMessage');el.textContent=text;el.className='notice'+(type?' '+type:'');el.classList.remove('hidden');}
+function hideMessage(){$('globalMessage').classList.add('hidden');}
+function formatTime(value){return new Intl.DateTimeFormat('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'}).format(new Date(value));}
+function formatDate(value){return new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeZone:'Africa/Cairo'}).format(new Date(value));}
+function setToday(){const d=new Date();const local=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);$('bookingDate').min=local;$('bookingDate').value=local;}
+async function loadFacilities(){
+ hideMessage();$('facilityList').innerHTML='<div class="empty">جاري البحث...</div>';
+ if(!db){message('الاتصال بالخدمة غير متاح. حاول تحديث الصفحة.','error');return;}
+ let q=db.from('sports_facilities').select('id,name,description,address,city,phone,latitude,longitude').eq('is_active',true).eq('is_approved',true).order('created_at',{ascending:false}).limit(100);
+ const city=$('cityFilter').value.trim();if(city)q=q.ilike('city','%'+city+'%');
+ const {data,error}=await q;
+ if(error){$('facilityList').innerHTML='<div class="empty">خدمة الملاعب غير مفعلة على قاعدة البيانات حتى الآن.</div>';message('تعذر تحميل الملاعب: '+error.message,'error');return;}
+ facilities=data||[];renderFacilities();
+}
+function renderFacilities(){
+ const host=$('facilityList');
+ if(!facilities.length){host.innerHTML='<div class="empty">مفيش ملاعب معتمدة في البحث ده حاليًا.</div>';return;}
+ host.innerHTML=facilities.map(f=>'<article class="facility '+(selectedFacility?.id===f.id?'selected':'')+'"><div class="facility-head"><div><h3>'+esc(f.name)+'</h3><div class="muted">'+esc(f.city)+' · '+esc(f.address)+'</div><div class="muted">'+esc(f.description||'')+'</div></div><span class="tag">معتمد</span></div><div class="actions"><button data-facility="'+esc(f.id)+'">عرض الملاعب</button></div></article>').join('');
+ host.querySelectorAll('[data-facility]').forEach(b=>b.addEventListener('click',()=>chooseFacility(b.dataset.facility)));
+}
+async function chooseFacility(id){
+ selectedFacility=facilities.find(x=>x.id===id)||null;selectedCourt=null;selectedSlot=null;slots=[];renderFacilities();
+ $('courtList').innerHTML='<div class="empty">جاري تحميل الملاعب الفرعية...</div>';$('slotList').innerHTML='<div class="empty">اختار ملعبًا فرعيًا.</div>';$('sendBooking').disabled=true;
+ if(!selectedFacility)return;
+ const {data,error}=await db.from('sports_courts').select('id,name,sport_type,surface_type,capacity,description').eq('facility_id',id).eq('is_active',true).order('name');
+ if(error){$('courtList').innerHTML='<div class="empty">تعذر تحميل الملاعب الفرعية.</div>';message(error.message,'error');return;}
+ courts=data||[];
+ if(!courts.length){$('courtList').innerHTML='<div class="empty">المركز لم يضف ملاعب فرعية متاحة بعد.</div>';return;}
+ $('courtList').innerHTML=courts.map(c=>'<article class="court"><div class="court-head"><div><h3>'+esc(c.name)+'</h3><div class="muted">'+esc(sportNames[c.sport_type]||c.sport_type)+' · '+esc(c.surface_type||'')+' · '+Number(c.capacity)+' أفراد</div><div class="muted">'+esc(c.description||'')+'</div></div><span class="tag">'+esc(sportNames[c.sport_type]||'ملعب')+'</span></div><div class="actions"><button data-court="'+esc(c.id)+'">اختيار الملعب</button></div></article>').join('');
+ $('courtList').querySelectorAll('[data-court]').forEach(b=>b.addEventListener('click',()=>{selectedCourt=courts.find(c=>c.id===b.dataset.court)||null;selectedSlot=null;$('sendBooking').disabled=true;loadAvailability();}));
+}
+async function loadAvailability(){
+ $('slotList').innerHTML='<div class="empty">جاري تحميل المواعيد...</div>';if(!selectedCourt)return;
+ const date=$('bookingDate').value;if(!date)return;
+ const {data,error}=await db.rpc('sports_get_court_availability',{p_court_id:selectedCourt.id,p_date:date});
+ if(error){$('slotList').innerHTML='<div class="empty">تعذر تحميل المواعيد.</div>';message(error.message,'error');return;}
+ slots=(data||[]).filter(x=>!$('durationHint').value||Math.round((new Date(x.ends_at)-new Date(x.starts_at))/60000)===Number($('durationHint').value));
+ selectedSlot=null;$('sendBooking').disabled=true;
+ if(!slots.length){$('slotList').innerHTML='<div class="empty">لا توجد فترات متاحة في التاريخ أو المدة المختارة.</div>';return;}
+ $('slotList').innerHTML=slots.map((x,i)=>'<button type="button" class="slot" data-slot="'+i+'"><strong>'+formatTime(x.starts_at)+' – '+formatTime(x.ends_at)+'</strong><small>'+Number(x.amount).toFixed(2)+' '+esc(x.currency||'EGP')+'</small></button>').join('');
+ $('slotList').querySelectorAll('[data-slot]').forEach(b=>b.addEventListener('click',()=>{selectedSlot=slots[Number(b.dataset.slot)];$('slotList').querySelectorAll('.slot').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');$('sendBooking').disabled=!user;}));
+}
+async function refreshBookings(){
+ if(!user){$('myBookings').innerHTML='<div class="empty">سجّل الدخول لعرض حجوزاتك.</div>';return;}
+ const {data,error}=await db.rpc('sports_list_my_bookings');
+ if(error){$('myBookings').innerHTML='<div class="empty">تعذر تحميل الحجوزات.</div>';return;}
+ const mine=(data||[]).filter(x=>x.customer_user_id===user.id);
+ if(!mine.length){$('myBookings').innerHTML='<div class="empty">لسه مفيش حجوزات مسجلة.</div>';return;}
+ $('myBookings').innerHTML=mine.map(b=>'<article class="booking"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+'</strong><div class="muted">'+formatDate(b.starts_at)+' · '+formatTime(b.starts_at)+' – '+formatTime(b.ends_at)+'</div><div><b>'+Number(b.amount).toFixed(2)+' جنيه</b> · '+esc(b.status)+'</div>'+(b.status==='requested'||b.status==='confirmed'?'<div class="actions"><button class="light" data-cancel="'+esc(b.id)+'">إلغاء الحجز</button></div>':'')+'</article>').join('');
+ $('myBookings').querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>cancelBooking(b.dataset.cancel)));
+}
+async function cancelBooking(id){
+ if(!confirm('تأكيد إلغاء طلب الحجز؟'))return;
+ const {error}=await db.rpc('sports_customer_cancel_booking',{p_booking_id:id,p_note:'إلغاء من العميل'});
+ if(error){message(error.message,'error');return;}message('تم إلغاء الحجز وإتاحة الفترة من جديد.','ok');await refreshBookings();await loadAvailability();
+}
+$('sendBooking').addEventListener('click',async()=>{
+ if(!user){message('سجّل الدخول أولًا لإرسال طلب الحجز.','error');return;}
+ if(!selectedCourt||!selectedSlot)return;
+ $('sendBooking').disabled=true;$('bookingMessage').textContent='جاري إرسال طلب الحجز...';
+ const {data,error}=await db.rpc('sports_create_booking',{p_court_id:selectedCourt.id,p_starts_at:selectedSlot.starts_at,p_ends_at:selectedSlot.ends_at,p_customer_note:$('customerNote').value.trim()});
+ if(error){$('bookingMessage').textContent='';message(error.message,'error');$('sendBooking').disabled=false;await loadAvailability();return;}
+ $('bookingMessage').textContent='تم إرسال طلبك. الحجز في انتظار موافقة الملعب.';
+ message('تم إرسال طلب الحجز بنجاح. تابع حالته من «حجوزاتي».','ok');selectedSlot=null;$('slotList').innerHTML='<div class="empty">تم إرسال الطلب. اختر موعدًا آخر إذا احتجت.</div>';await refreshBookings();$('sendBooking').disabled=true;
+});
+$('bookingDate').addEventListener('change',loadAvailability);$('durationHint').addEventListener('change',loadAvailability);
+$('searchFacilities').addEventListener('click',loadFacilities);$('clearFilters').addEventListener('click',()=>{$('cityFilter').value='';$('sportFilter').value='';loadFacilities();});
+$('sportFilter').addEventListener('change',async()=>{await loadFacilities();if(selectedFacility)await chooseFacility(selectedFacility.id);});
+$('authForm').addEventListener('submit',async e=>{e.preventDefault();const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){message(error.message,'error');return;}user=data.user;renderAuth();await refreshBookings();if(selectedSlot)$('sendBooking').disabled=false;});
+$('signUp').addEventListener('click',async()=>{const {data,error}=await db.auth.signUp({email:$('email').value.trim(),password:$('password').value});if(error){message(error.message,'error');return;}message(data.session?'تم إنشاء الحساب وتسجيل الدخول.':'تم إنشاء الحساب. راجع بريدك لتأكيده قبل تسجيل الدخول.','ok');});
+$('signOut').addEventListener('click',async()=>{await db.auth.signOut();user=null;renderAuth();await refreshBookings();$('sendBooking').disabled=true;});
+function renderAuth(){$('authState').textContent=user?'تم تسجيل الدخول: '+user.email:'سجّل الدخول لإرسال طلب حجز ومتابعة حجوزاتك.';$('authForm').classList.toggle('hidden',!!user);$('signOut').classList.toggle('hidden',!user);if(selectedSlot)$('sendBooking').disabled=!user;}
+async function boot(){
+ setToday();
+ if(!db){message('تعذر بدء الاتصال بخدمة الحجز.','error');return;}
+ const {data}=await db.auth.getSession();user=data.session?.user||null;renderAuth();
+ db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;renderAuth();void refreshBookings();});
+ await loadFacilities();await refreshBookings();
+}
+boot();
+</script>
+</body></html>
