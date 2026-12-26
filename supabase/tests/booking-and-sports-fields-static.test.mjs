@@ -214,3 +214,13 @@ assert.match(commuteRecoverySql, /security definer[\s\S]{0,80}set search_path = 
 assert.match(commuteRecoverySql, /revoke all on function public\.bus_commute_driver_respond_allocation\(uuid, boolean\)[\s\S]*grant execute[\s\S]*to authenticated/i);
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
+
+ 
+assert.match(commuteRecoverySql, /drop constraint if exists bus_commute_allocation_passengers_passenger_id_occurrence_id_key/i,
+  'Rejected/expired passenger allocations must be eligible for a later re-offer');
+assert.match(commuteRecoverySql, /a\.status='accepted' or \(a\.status='offered' and a\.expires_at>now\(\)\)/i,
+  'Only accepted or unexpired offers may reserve passenger seats');
+assert.match(commuteRecoverySql, /bus_commute_driver_offer_passengers[\s\S]*?for update[\s\S]*?bus_commute_allocation_passengers/i,
+  'Offer creation must serialize driver capacity before writing passenger allocations');
+assert.match(commuteRecoverySql, /rejected\/expired history is retained without blocking a later valid re-offer/i,
+  'Document the recurring commute re-offer contract');
