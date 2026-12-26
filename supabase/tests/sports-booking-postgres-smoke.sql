@@ -46,6 +46,13 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select public.sports_admin_set_facility_approval(:'facility_id',true);
+do $
+begin
+ if not exists(select 1 from public.sports_admin_list_facilities()
+   where id=current_setting('test.facility_id')::uuid and is_approved) then
+  raise exception 'Admin review queue did not return the approved facility';
+ end if;
+end $;
 
 -- Customer one sees slots and creates a booking request.
 reset role;
@@ -57,7 +64,19 @@ begin
    current_setting('test.court_id')::uuid,date '2030-01-07') where starts_at='2030-01-07 10:00:00+02'::timestamptz) then
   raise exception 'Expected 10:00 slot to be available';
  end if;
-end $$;
+end $;
+do $
+begin
+ begin
+  perform public.sports_create_booking(
+   current_setting('test.court_id')::uuid,'2030-01-07 10:15:00+02'::timestamptz,
+   '2030-01-07 11:15:00+02'::timestamptz,'off-grid attempt'
+  );
+  raise exception 'Off-grid booking unexpectedly succeeded';
+ exception when others then
+  if sqlerrm not like 'Booking must start on a 30-minute boundary%' then raise; end if;
+ end;
+end $;
 select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
  '2030-01-07 11:00:00+02'::timestamptz,'first customer'
@@ -101,6 +120,9 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 select public.sports_owner_update_booking(current_setting('test.booking_id')::uuid,'confirmed','approved by owner');
+
+-- Owner changes the published price after booking; the existing booking amount must remain unchanged.
+update public.sports_court_pricing set price=150 where court_id=current_setting('test.court_id')::uuid and weekday=1;
 
 -- Owner adds a blackout; availability must omit the blocked slot.
 insert into public.sports_court_blackouts(court_id,starts_at,ends_at,reason)
