@@ -14,7 +14,7 @@ assert.match(inbox, /x\.turn_started_at\s*&&\s*deadline/,
   'active turn must require a server-provided turn start and deadline');
 assert.match(inbox, /x\.turn_started_at\s*\?\s*'1'\s*:\s*'0'/,
   'turn-start state must be carried to the countdown element');
-assert.match(inbox, /CASE WHEN d\.turn_started_at IS NOT NULL AND d\.response_deadline_at>now\(\)/,
+assert.match(migration, /CASE WHEN d\.turn_started_at IS NOT NULL AND d\.response_deadline_at>now\(\)/,
   'address visibility must be gated by active server deadline in the SQL migration');
 
 const countdown = inbox.slice(inbox.indexOf('const updateCountdowns'), inbox.indexOf("$('#externalPartnerRequests')"));
