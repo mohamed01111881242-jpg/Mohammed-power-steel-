@@ -5,6 +5,7 @@ const bus = readFileSync('bus.html', 'utf8');
 const busAdmin = readFileSync('bus-admin.html', 'utf8');
 const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8');
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
+const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 
 // Existing bus booking must remain server-authoritative and visibly distinguish
 // a request awaiting driver approval from a confirmed/boarded booking.
@@ -76,5 +77,17 @@ for (const required of [
 }
 assert.ok(!sportsSql.includes('create policy sports_bookings_public_read'), 'Bookings must not have public read access');
 assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'), 'Bookings must not be granted to anon');
+
+for (const contract of [
+  'sports_get_court_availability',
+  'sports_create_booking',
+  'sports_list_my_bookings',
+  'sports_owner_update_booking',
+  'sports_customer_cancel_booking',
+  'sports_admin_set_facility_approval',
+  'Pending requests do not expire automatically'
+]) {
+  assert.ok(sportsApi.includes(contract), 'Missing sports API contract: ' + contract);
+}
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
