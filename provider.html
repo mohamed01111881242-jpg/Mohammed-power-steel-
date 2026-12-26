@@ -682,6 +682,10 @@ $('#externalPartnerRequests')?.addEventListener('click',async e=>{
  if(reject){
   const {data,error}=await db.rpc('respond_external_delivery_request',{p_delivery_request_id:requestId,p_organization_id:companyId,p_accept:false,p_response_notes:null});
   if(error){alert('تعذر تسجيل الاعتذار: '+error.message);button.disabled=false;return;}
+  if(data?.state==='rejected')alert('تم تسجيل اعتذار شركتك، وسيتم تفعيل دور الشركة التالية حسب الأولوية.');
+  else if(data?.state==='expired')alert('انتهت مهلة هذا الطلب بالفعل، وتم تحويله تلقائيًا للمرحلة التالية.');
+  else if(data?.state==='waiting_turn')alert('لم يحن دور شركتك بعد. لن يُسجل الاعتذار قبل بدء مهلة شركتك.');
+  else alert('لم يؤكد النظام تسجيل الاعتذار. الحالة الحالية: '+String(data?.state||'غير متاحة'));
   await loadDeliveryDispatch();return;
  }
  const {data:quote,error:quoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:requestId,company_organization_id:companyId}});
@@ -690,7 +694,12 @@ $('#externalPartnerRequests')?.addEventListener('click',async e=>{
  if(!accepted){button.disabled=false;return;}
  const {data,error}=await db.rpc('respond_external_delivery_request',{p_delivery_request_id:requestId,p_organization_id:companyId,p_accept:true,p_response_notes:null});
  if(error){alert('لم يتم قبول الطلب: '+error.message);button.disabled=false;return;}
- alert('تم قبول طلب المطعم. انتقل إلى قسم توزيع مهام التوصيل لترشيح أقرب مندوب واعتماد تعيينه.');
+ if(data?.state==='accepted')alert('تم قبول طلب المطعم. انتقل إلى قسم توزيع مهام التوصيل لترشيح أقرب مندوب واعتماد تعيينه.');
+ else if(data?.state==='expired')alert('انتهت مهلة الرد قبل تأكيد القبول. لن يتم قبول الطلب بعد انتهاء الوقت.');
+ else if(data?.state==='waiting_turn')alert('لم يحن دور شركتك بعد؛ الطلب ما زال في انتظار الشركة الأعلى أولوية.');
+ else if(data?.state==='free_courier_priority')alert('الأولوية حاليًا لمندوب معارف المتاح. لم يتم قبول الطلب من شركتك بعد.');
+ else if(data?.state==='already_accepted_by_another_company')alert('شركة أخرى قبلت الطلب بالفعل.');
+ else alert('لم يؤكد النظام قبول الطلب. الحالة الحالية: '+String(data?.state||'غير متاحة'));
  await loadDeliveryDispatch();
 });
 function renderMaarefDeliveryMap(points){const host=$('#maarefDeliveryMap');if(!host||!window.L)return;if(!window.maarefDeliveryMap){window.maarefDeliveryMap=L.map(host,{scrollWheelZoom:false}).setView([30.0444,31.2357],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(window.maarefDeliveryMap);window.maarefDeliveryLayer=L.layerGroup().addTo(window.maarefDeliveryMap);}const layer=window.maarefDeliveryLayer;layer.clearLayers();const valid=(points||[]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));valid.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:p.kind==='pickup'?8:7,color:'#fff',weight:2,fillColor:p.kind==='pickup'?'#d97706':'#176b4a',fillOpacity:.95}).bindPopup(esc(p.label)).addTo(layer));if(valid.length){window.maarefDeliveryMap.fitBounds(L.latLngBounds(valid.map(p=>[p.lat,p.lng])).pad(.18),{maxZoom:14});$('#deliveryMapStatus').textContent=valid.length+' موقع ظاهر';}else{$('#deliveryMapStatus').textContent='لا توجد مواقع مسجلة حاليًا';window.maarefDeliveryMap.setView([30.0444,31.2357],10);}setTimeout(()=>window.maarefDeliveryMap.invalidateSize(),120);}
