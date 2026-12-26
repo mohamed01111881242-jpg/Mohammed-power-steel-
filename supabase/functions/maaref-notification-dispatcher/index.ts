@@ -11,6 +11,38 @@ const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+function constantTimeEquals(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+function safeTargetPath(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) throw new Error("Notification target path is invalid");
+  const raw = value.trim();
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("//") || raw.includes("\\\\") || /[\\u0000-\\u001f\\u007f]/.test(raw)) {
+    throw new Error("Notification target path is invalid");
+  }
+  if (raw.split(/[?#]/, 1)[0].split("/").some((segment) => segment === "." || segment === "..")) {
+    throw new Error("Notification target path is invalid");
+  }
+  const parsed = new URL(raw, "https://maaref.invalid/");
+  if (parsed.origin !== "https://maaref.invalid") throw new Error("Notification target path is invalid");
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
+
+function buildWhatsAppTargetUrl(baseUrl: string, targetPath: string): string {
+  const base = new URL(baseUrl);
+  if (base.protocol !== "https:" || base.username || base.password) throw new Error("App base URL must use HTTPS");
+  if (!base.pathname.endsWith("/")) base.pathname += "/";
+  const url = new URL(safeTargetPath(targetPath).replace(/^\\/+/, ""), base);
+  if (url.origin !== base.origin) throw new Error("Notification target URL is invalid");
+  return url.toString();
+}
+
 async function sendWhatsApp(phone: string, title: string, body: string, targetPath: string) {
   const token = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN");
   const phoneId = Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID");
@@ -23,14 +55,14 @@ async function sendWhatsApp(phone: string, title: string, body: string, targetPa
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
     method: "POST",
     headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
+    signal: AbortSignal.timeout(12000),\n    body: JSON.stringify({
       messaging_product: "whatsapp", recipient_type: "individual", to: phone.replace(/\D/g, ""), type: "template",
       template: { name: template, language: { code: language }, components: [{ type: "body", parameters: [
         { type: "text", text: title.slice(0, 180) }, { type: "text", text: body.slice(0, 180) }, { type: "text", text: url.slice(0, 220) },
       ] }] },
     }),
   });
-  if (!response.ok) throw new Error(`WhatsApp API returned HTTP ${response.status}: ${(await response.text()).slice(0, 400)}`);
+  if (!response.ok) throw new Error(`WhatsApp API returned HTTP ${response.status}`);
 }
 
 Deno.serve(async (req) => {
@@ -86,7 +118,7 @@ Deno.serve(async (req) => {
         const pub = Deno.env.get("MAAREF_VAPID_PUBLIC_KEY"), priv = Deno.env.get("MAAREF_VAPID_PRIVATE_KEY"), subject = Deno.env.get("MAAREF_VAPID_SUBJECT");
         if (!pub || !priv || !subject) throw new Error("VAPID secrets are not configured");
         webpush.setVapidDetails(subject, pub, priv);
-        const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: notification.target_path, tag: `maaref-${notification.id}` });
+        const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: safeTargetPath(notification.target_path), tag: `maaref-${notification.id}` });
         for (const sub of subscriptions) {
           try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } }, payload); }
           catch (error) {
@@ -108,7 +140,11 @@ Deno.serve(async (req) => {
       }
       await admin.from("maaref_notification_jobs").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).eq("id", job.id); sent++;
     } catch (error) {
-      const message = String((error as Error)?.message || error).slice(0, 700), attempts = Number(job.attempts || 0) + 1, terminal = attempts >= 5;
+      const statusCode = Number((error as { statusCode?: number })?.statusCode || 0);
+      const message = error instanceof Error && /^WhatsApp API returned HTTP \\d+$/.test(error.message)
+        ? error.message
+        : statusCode > 0 ? `Push provider returned HTTP ${statusCode}` : "Notification delivery failed; provider details were omitted.";
+      const attempts = Number(job.attempts || 0) + 1, terminal = attempts >= 5;
       await admin.from("maaref_notification_jobs").update({
         status: terminal ? "failed" : "pending", last_error: message,
         next_attempt_at: new Date(Date.now() + Math.min(60, 2 ** attempts) * 60_000).toISOString(),
