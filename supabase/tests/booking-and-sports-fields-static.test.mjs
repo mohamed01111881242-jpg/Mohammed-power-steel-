@@ -106,7 +106,10 @@ for (const contract of [
   assert.ok(sportsApi.includes(contract), 'Missing sports API contract: ' + contract);
 }
 
-assert.ok(!sportsSmoke.split('\n').some(line => ['do 
+assert.ok(!sportsSmoke.split('\n').some(line => ['do $','end $;'].includes(line.trim())), 'PostgreSQL smoke blocks must use matching dollar-quote delimiters');
+
+for (const scenario of [
+  'Self-approval unexpectedly succeeded',
   'Cross-customer booking read unexpectedly succeeded',
   'Direct booking table read unexpectedly succeeded',
   'Facility owner could not list their own booking',
