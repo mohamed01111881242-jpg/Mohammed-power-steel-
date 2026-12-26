@@ -26,7 +26,7 @@ permissions:
 concurrency:
   # Serialize push and PR replays into one disposable PostgreSQL runner.
   group: maaref-main-delivery-promotion
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   replay-all-production-migrations:
@@ -70,7 +70,6 @@ jobs:
           # Restore platform courier profiles before temporary-courier RPCs reference them.
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203232105_add_platform_free_courier_dispatch.sql supabase/migrations/20261203232105_ci_bootstrap_platform_free_courier_dispatch.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203232125_platform_courier_profile_and_task_rpcs.sql supabase/migrations/20261203232125_ci_bootstrap_platform_courier_profile_rpcs.sql
-          cp supabase/tests/fixtures/main-replay-bootstrap/20261203232745_free_courier_wallet_and_payouts.sql supabase/migrations/20261203232745_ci_bootstrap_platform_courier_wallet.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203232612_free_courier_hours_and_leave_controls.sql supabase/migrations/20261203232612_ci_bootstrap_platform_courier_hours.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203232745_free_courier_wallet_and_payouts.sql supabase/migrations/20261203232745_ci_bootstrap_platform_courier_wallet.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261206020321_expand_scoped_platform_staff_permissions.sql supabase/migrations/20261206020321_ci_bootstrap_scoped_platform_permissions.sql
@@ -89,6 +88,11 @@ jobs:
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203123123_reliable_courier_company_membership_lookup.sql supabase/migrations/20261203123123_ci_bootstrap_delivery_company_memberships.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204001917_maaref_temporary_courier_booking.sql supabase/migrations/20261204001917_ci_bootstrap_maaref_temporary_courier_booking.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204002007_maaref_temp_courier_attendance.sql supabase/migrations/20261204002007_ci_bootstrap_temp_courier_attendance.sql
+          # The hosted settlement table was provisioned outside main's migration history;
+          # mirror its verified production catalog definition only in this disposable replay.
+          cp supabase/tests/fixtures/main-replay-bootstrap/20261204003299_temp_courier_settlements_schema.sql supabase/migrations/20261204003299_ci_bootstrap_temp_courier_settlements.sql
+          # Restore the exact original function migration that creates the booking confirmation RPC.
+          cp supabase/tests/fixtures/main-replay-bootstrap/20261204003301_temp_courier_daily_wage_total_settlement.sql supabase/migrations/20261204003301_ci_bootstrap_temp_courier_daily_wage_total_settlement.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204001918_open_temp_courier_dispute_external_rpc.sql supabase/migrations/20261204001918_ci_bootstrap_open_temp_courier_dispute.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204005113_delivery_handoff_otp_proof_and_status_guard.sql supabase/migrations/20261204005113_ci_bootstrap_delivery_handoff_proof.sql
           # Do not replay the development negotiation schema here: main has its own canonical
@@ -587,12 +591,12 @@ jobs:
       - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
 
-      - name: Verify all 223 main-plus-promotion migrations and thirty-eight disposable bootstraps
+      - name: Verify all 218 main-plus-promotion migrations and forty-three disposable bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261127172531','20261127172534','20261128012753','20261129191209','20261128005420','20261127234440','20261201195426','20261203114211','20261203232105','20261203232125','20261203232612','20261203232745','20261203232745','20261206020321','20261206021918','20261206094054','20261206101100','20261206101154','20261206101316','20261206101839','20261212170259','20261212205750','20261203122539','20261204001917','20261204002007','20261204005113','20261128012926','20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
-          echo "canonical_migrations|total_with_twenty_one_test_bootstraps"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261127172531','20261127172534','20261128012753','20261129191209','20261128005420','20261127234440','20261201195426','20261203114211','20261203232105','20261203232125','20261203232612','20261203232745','20261206020321','20261206021918','20261206094054','20261206101100','20261206101154','20261206101316','20261206101839','20261212170259','20261212205750','20261203113919','20261203123123','20261203122539','20261204001917','20261204001918','20261204002007','20261204003299','20261204003301','20261204005113','20261128012926','20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          echo "canonical_migrations|total_with_forty-three_test_bootstraps"
           echo "$result"
-          test "$result" = "223|261"
+          test "$result" = "218|261"
 
       - name: Verify restaurant delivery partner RPC permissions and tenant boundary
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
