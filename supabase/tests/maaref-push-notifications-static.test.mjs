@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const aiNegotiatorSource = readFileSync('supabase/functions/ai-negotiator/index.ts', 'utf8');
+const platformAssistantSource = readFileSync('supabase/functions/platform-assistant/index.ts', 'utf8');
 const worker = readFileSync('maaref-sw.js', 'utf8');
 const notifications = readFileSync('maaref-notifications.js', 'utf8');
 const manifest = JSON.parse(readFileSync('maaref.webmanifest', 'utf8'));
@@ -76,3 +78,18 @@ assert.match(routeQuote, /\[dropoffLatitude, -90, 90\]/);
 assert.match(routeQuote, /\[pickupLongitude, -180, 180\]/);
 assert.match(routeQuote, /\[dropoffLongitude, -180, 180\]/);
 assert.match(routeQuote, /if \(!coordinatesAreValid\)/);
+
+
+// Production-readiness guards: atomic per-user AI limits and recoverable,
+// leased notification jobs with per-subscription sent markers.
+assert.match(dispatcher, /lease_expires_at/);
+assert.match(dispatcher, /status\.eq\.processing/);
+assert.match(dispatcher, /maaref_notification_push_deliveries/);
+assert.match(dispatcher, /priorDelivery\?\.status === "sent"/);
+assert.match(dispatcher, /status: "sent", sent_at:/);
+assert.match(aiNegotiatorSource, /consume_maaref_ai_rate_limit/);
+assert.match(platformAssistantSource, /consume_maaref_ai_rate_limit/);
+assert.match(aiNegotiatorSource, /p_limit: 20, p_window_seconds: 60/);
+assert.match(platformAssistantSource, /p_limit: 30, p_window_seconds: 60/);
+assert.match(aiNegotiatorSource, /ai_rate_limited/);
+assert.match(platformAssistantSource, /ai_rate_limited/);
