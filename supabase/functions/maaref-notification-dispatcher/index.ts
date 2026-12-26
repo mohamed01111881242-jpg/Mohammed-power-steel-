@@ -91,16 +91,21 @@ Deno.serve(async (req) => {
   if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
 
   const now = new Date().toISOString();
+  const leaseExpiry = new Date(Date.now() - 60_000).toISOString();
+  const leaseUntil = new Date(Date.now() + 90_000).toISOString();
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
     .select("id,user_id,notification_id,channel,attempts,maaref_notifications(id,title,body,target_path,payload)")
-    .eq("status", "pending").lte("next_attempt_at", now).order("created_at", { ascending: true }).limit(80);
+    .or(`status.eq.pending,and(status.eq.processing,lease_expires_at.lt.${now})`)
+    .lte("next_attempt_at", now).order("created_at", { ascending: true }).limit(80);
   if (jobsError) return json({ error: jobsError.message }, 500);
   let sent = 0, skipped = 0, failed = 0, claimed = 0;
 
   for (const job of jobs || []) {
     const { data: lock } = await admin.from("maaref_notification_jobs")
-      .update({ status: "processing", attempts: Number(job.attempts || 0) + 1, last_error: null })
-      .eq("id", job.id).eq("status", "pending").select("id").maybeSingle();
+      .update({ status: "processing", claimed_at: now, lease_expires_at: leaseUntil, attempts: Number(job.attempts || 0) + 1, last_error: null })
+      .eq("id", job.id)
+      .or(`status.eq.pending,and(status.eq.processing,lease_expires_at.lt.${now})`)
+      .lte("next_attempt_at", now).select("id").maybeSingle();
     if (!lock) continue;
     claimed++;
     const notification = Array.isArray(job.maaref_notifications) ? job.maaref_notifications[0] : job.maaref_notifications;
@@ -109,7 +114,7 @@ Deno.serve(async (req) => {
       const { data: prefs } = await admin.from("maaref_notification_preferences").select("*").eq("user_id", job.user_id).maybeSingle();
       if (job.channel === "push") {
         if (prefs?.push_enabled === false) {
-          await admin.from("maaref_notification_jobs").update({ status: "skipped" }).eq("id", job.id); skipped++; continue;
+          await admin.from("maaref_notification_jobs").update({ status: "skipped", lease_expires_at: null }).eq("id", job.id); skipped++; continue;
         }
         const { data: subscriptions, error: subError } = await admin.from("maaref_push_subscriptions").select("id,endpoint,p256dh,auth_secret").eq("user_id", job.user_id);
         if (subError) throw subError;
@@ -121,11 +126,33 @@ Deno.serve(async (req) => {
         webpush.setVapidDetails(subject, pub, priv);
         const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: safeTargetPath(notification.target_path), tag: `maaref-${notification.id}` });
         for (const sub of subscriptions) {
-          try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } }, payload); }
-          catch (error) {
+          const { data: priorDelivery, error: deliveryReadError } = await admin.from("maaref_notification_push_deliveries")
+            .select("status").eq("job_id", job.id).eq("subscription_id", sub.id).maybeSingle();
+          if (deliveryReadError) throw deliveryReadError;
+          if (priorDelivery?.status === "sent") continue;
+
+          const { error: deliveryInitError } = await admin.from("maaref_notification_push_deliveries")
+            .upsert({ job_id: job.id, subscription_id: sub.id, status: "pending", updated_at: new Date().toISOString() }, { onConflict: "job_id,subscription_id", ignoreDuplicates: true });
+          if (deliveryInitError) throw deliveryInitError;
+          try {
+            await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } }, payload);
+            const { error: deliverySaveError } = await admin.from("maaref_notification_push_deliveries")
+              .update({ status: "sent", sent_at: new Date().toISOString(), last_error: null, updated_at: new Date().toISOString() })
+              .eq("job_id", job.id).eq("subscription_id", sub.id);
+            if (deliverySaveError) throw deliverySaveError;
+          } catch (error) {
             const statusCode = Number((error as { statusCode?: number }).statusCode || 0);
-            if (statusCode === 404 || statusCode === 410) await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
-            else throw error;
+            if (statusCode === 404 || statusCode === 410) {
+              await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
+              await admin.from("maaref_notification_push_deliveries")
+                .update({ status: "skipped", last_error: "Push subscription expired", updated_at: new Date().toISOString() })
+                .eq("job_id", job.id).eq("subscription_id", sub.id);
+            } else {
+              await admin.from("maaref_notification_push_deliveries")
+                .update({ status: "failed", last_error: "Push provider delivery failed", updated_at: new Date().toISOString() })
+                .eq("job_id", job.id).eq("subscription_id", sub.id);
+              throw error;
+            }
           }
         }
       } else if (job.channel === "whatsapp") {
@@ -134,12 +161,12 @@ Deno.serve(async (req) => {
         }
         const waConfigured = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN") && Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID") && Deno.env.get("META_WHATSAPP_TEMPLATE_NAME") && Deno.env.get("META_GRAPH_VERSION") && Deno.env.get("MAAREF_APP_BASE_URL");
         if (!waConfigured) {
-          await admin.from("maaref_notification_jobs").update({ status: "pending", attempts: Number(job.attempts || 0), next_attempt_at: new Date(Date.now() + 60 * 60_000).toISOString(), last_error: "WhatsApp integration is not configured yet" }).eq("id", job.id);
+          await admin.from("maaref_notification_jobs").update({ status: "pending", claimed_at: null, lease_expires_at: null, attempts: Number(job.attempts || 0), next_attempt_at: new Date(Date.now() + 60 * 60_000).toISOString(), last_error: "WhatsApp integration is not configured yet" }).eq("id", job.id);
           skipped++; continue;
         }
         await sendWhatsApp(prefs.whatsapp_phone, notification.title, notification.body, notification.target_path);
       }
-      await admin.from("maaref_notification_jobs").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).eq("id", job.id); sent++;
+      await admin.from("maaref_notification_jobs").update({ status: "sent", sent_at: new Date().toISOString(), claimed_at: null, lease_expires_at: null, last_error: null }).eq("id", job.id); sent++;
     } catch (error) {
       const statusCode = Number((error as { statusCode?: number })?.statusCode || 0);
       const message = error instanceof Error && /^WhatsApp API returned HTTP \d+$/.test(error.message)
@@ -147,7 +174,7 @@ Deno.serve(async (req) => {
         : statusCode > 0 ? `Push provider returned HTTP ${statusCode}` : "Notification delivery failed; provider details were omitted.";
       const attempts = Number(job.attempts || 0) + 1, terminal = attempts >= 5;
       await admin.from("maaref_notification_jobs").update({
-        status: terminal ? "failed" : "pending", last_error: message,
+        status: terminal ? "failed" : "pending", claimed_at: null, lease_expires_at: null, last_error: message,
         next_attempt_at: new Date(Date.now() + Math.min(60, 2 ** attempts) * 60_000).toISOString(),
       }).eq("id", job.id); failed++;
     }
