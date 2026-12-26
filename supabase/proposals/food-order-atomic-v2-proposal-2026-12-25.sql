@@ -12,6 +12,10 @@ create table if not exists private.food_order_mutation_requests (
   constraint food_order_mutation_payload_hash_len check (octet_length(payload_hash)=32)
 );
 
+-- The idempotency ledger is an internal implementation detail. Only the
+-- SECURITY DEFINER checkout function owner may read or mutate it directly.
+revoke all on table private.food_order_mutation_requests from public, anon, authenticated;
+
 -- Commercial tenant/branch/license gate. Fail closed unless the restaurant is
 -- mapped to an active tenant branch with a live product license and restaurants.max > 0.
 create or replace function private.restaurant_tenant_checkout_is_entitled(p_restaurant_organization_id uuid)
