@@ -128,8 +128,8 @@ assert.match(sportsCustomer, /id="sportFilter"/);
 assert.match(sportsCustomer, /q=q\.in\('id',ids\)/, 'Sport filter must restrict facilities to those with active matching courts');
 assert.match(sportsCustomer, /sports_create_booking/);
 assert.match(sportsOwner, /sports_owner_update_booking/);
-assert.match(sportsSql, /returns table\(\s\S]*?is_customer boolean\)/);
-assert.doesNotMatch(sportsSql, /returns table\(\s\S]*?customer_user_id uuid\)/, 'Booking list RPC must not expose customer auth UUIDs');
+assert.match(sportsSql, /returns table\([\s\S]*?is_customer boolean\)/);
+assert.doesNotMatch(sportsSql, /returns table\([\s\S]*?customer_user_id uuid\)/, 'Booking list RPC must not expose customer auth UUIDs');
 assert.match(sportsCustomer, /x\.is_customer===true/);
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
