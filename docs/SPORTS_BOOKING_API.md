@@ -51,7 +51,7 @@ select public.sports_customer_cancel_booking(
   p_note := 'Optional reason'
 );
 ```
-Only the customer who created the booking can cancel it. Cancellation changes the status and frees the interval.
+Only the customer who created the booking can cancel it, and only before its start time. Cancellation changes the status and frees the interval.
 
 ## Facility owner actions
 
@@ -66,7 +66,7 @@ select public.sports_owner_update_booking(
   p_note := 'Optional owner note'
 );
 ```
-Only the owner of the booking’s facility can decide. A request can be confirmed or rejected. A confirmed booking can be marked completed only after its end time.
+Only the owner of the booking’s facility can decide. A request can be confirmed or rejected only before its start time. A confirmed booking can be marked completed only after its end time.
 
 ## Admin review and approval
 
