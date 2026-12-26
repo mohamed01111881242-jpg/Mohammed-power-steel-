@@ -362,17 +362,18 @@ $$;
 create or replace function public.sports_owner_update_booking(p_booking_id uuid,p_status text,p_note text default '')
 returns void language plpgsql security definer set search_path=''
 as $$
-declare v_current text;v_ends_at timestamptz;
+declare v_current text;v_starts_at timestamptz;v_ends_at timestamptz;
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
  if p_status not in ('confirmed','rejected','completed') then raise exception 'Unsupported owner status'; end if;
- select b.status,b.ends_at into v_current,v_ends_at from public.sports_bookings b
+ select b.status,b.starts_at,b.ends_at into v_current,v_starts_at,v_ends_at from public.sports_bookings b
  join public.sports_courts c on c.id=b.court_id join public.sports_facilities f on f.id=c.facility_id
  where b.id=p_booking_id and f.owner_user_id=auth.uid() for update of b;
  if not found then raise exception 'Booking not found or not owned by you' using errcode='42501'; end if;
  if (v_current='requested' and p_status not in ('confirmed','rejected')) or (v_current='confirmed' and p_status<>'completed') then
   raise exception 'Invalid booking status transition';
  end if;
+ if p_status='confirmed' and v_starts_at<=now() then raise exception 'A booking cannot be confirmed after its start time'; end if;
  if p_status='completed' and v_ends_at>now() then raise exception 'A future booking cannot be completed'; end if;
  update public.sports_bookings set status=p_status,owner_note=left(trim(coalesce(p_note,'')),500),updated_at=now() where id=p_booking_id;
 end $$;
@@ -380,12 +381,12 @@ end $$;
 create or replace function public.sports_customer_cancel_booking(p_booking_id uuid,p_note text default '')
 returns void language plpgsql security definer set search_path=''
 as $$
-declare v_status text;
+declare v_status text;v_starts_at timestamptz;
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
- select status into v_status from public.sports_bookings where id=p_booking_id and customer_user_id=auth.uid() for update;
+ select status,starts_at into v_status,v_starts_at from public.sports_bookings where id=p_booking_id and customer_user_id=auth.uid() for update;
  if not found then raise exception 'Booking not found' using errcode='42501'; end if;
- if v_status not in ('requested','confirmed') then raise exception 'This booking can no longer be cancelled'; end if;
+ if v_status not in ('requested','confirmed') or v_starts_at<=now() then raise exception 'This booking can no longer be cancelled'; end if;
  update public.sports_bookings set status='cancelled',customer_note=left(trim(coalesce(p_note,'')),500),updated_at=now() where id=p_booking_id;
 end $$;
 
