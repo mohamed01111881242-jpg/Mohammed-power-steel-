@@ -329,7 +329,7 @@ assert.match(commutePage, /data-commute-action="remove"/);
 assert.match(commutePage, /data-commute-action="cancel-day"/);
 assert.match(commutePage, /data-commute-action="reopen-day"/);
 assert.match(commutePage, /bus_commute_requester_reopen_unallocated_day/);
-assert.match(commuteSmoke, /Passenger rename\\/removal audit history was not preserved/);
+assert.ok(commuteSmoke.includes('Passenger rename/removal audit history was not preserved'));
 assert.match(commuteSmoke, /Cancelling a day with accepted seats unexpectedly succeeded/);
 assert.match(commuteSmoke, /Single-day cancellation did not remain visible/);
 assert.match(commuteSmoke, /Reopening distribution was not audited/);
