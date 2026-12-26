@@ -38,7 +38,7 @@ function buildWhatsAppTargetUrl(baseUrl: string, targetPath: string): string {
   const base = new URL(baseUrl);
   if (base.protocol !== "https:" || base.username || base.password) throw new Error("App base URL must use HTTPS");
   if (!base.pathname.endsWith("/")) base.pathname += "/";
-  const url = new URL(safeTargetPath(targetPath).replace(/^\\/+/, ""), base);
+  const url = new URL(safeTargetPath(targetPath).replace(/^\/+/, ""), base);
   if (url.origin !== base.origin) throw new Error("Notification target URL is invalid");
   return url.toString();
 }
@@ -51,11 +51,12 @@ async function sendWhatsApp(phone: string, title: string, body: string, targetPa
   const version = Deno.env.get("META_GRAPH_VERSION");
   const baseUrl = Deno.env.get("MAAREF_APP_BASE_URL");
   if (!token || !phoneId || !template || !version || !baseUrl) throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
-  const url = new URL(targetPath.replace(/^\/+/, ""), baseUrl.endsWith("/") ? baseUrl : baseUrl + "/").toString();
+  const url = buildWhatsAppTargetUrl(baseUrl, targetPath);
   const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
     method: "POST",
     headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(12000),\n    body: JSON.stringify({
+    signal: AbortSignal.timeout(12000),
+    body: JSON.stringify({
       messaging_product: "whatsapp", recipient_type: "individual", to: phone.replace(/\D/g, ""), type: "template",
       template: { name: template, language: { code: language }, components: [{ type: "body", parameters: [
         { type: "text", text: title.slice(0, 180) }, { type: "text", text: body.slice(0, 180) }, { type: "text", text: url.slice(0, 220) },
@@ -141,7 +142,7 @@ Deno.serve(async (req) => {
       await admin.from("maaref_notification_jobs").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).eq("id", job.id); sent++;
     } catch (error) {
       const statusCode = Number((error as { statusCode?: number })?.statusCode || 0);
-      const message = error instanceof Error && /^WhatsApp API returned HTTP \\d+$/.test(error.message)
+      const message = error instanceof Error && /^WhatsApp API returned HTTP \d+$/.test(error.message)
         ? error.message
         : statusCode > 0 ? `Push provider returned HTTP ${statusCode}` : "Notification delivery failed; provider details were omitted.";
       const attempts = Number(job.attempts || 0) + 1, terminal = attempts >= 5;
