@@ -5,6 +5,7 @@ const worker = readFileSync('maaref-sw.js', 'utf8');
 const notifications = readFileSync('maaref-notifications.js', 'utf8');
 const manifest = JSON.parse(readFileSync('maaref.webmanifest', 'utf8'));
 const dispatcher = readFileSync('supabase/functions/maaref-notification-dispatcher/index.ts', 'utf8');
+const routeQuote = readFileSync('supabase/functions/delivery-route-quote/index.ts', 'utf8');
 const setup = readFileSync('docs/NOTIFICATIONS_SETUP.md', 'utf8');
 
 // The PWA manifest must resolve inside the deployed site and use a same-origin scope.
@@ -65,3 +66,13 @@ assert.match(dispatcher, /safeTargetPath\(notification\.target_path\)/);
 assert.match(dispatcher, /signal: AbortSignal\.timeout\(12000\)/);
 assert.doesNotMatch(dispatcher, /WhatsApp API returned HTTP \$\{response\.status\}: \$\{\(await response\.text\(\)\)/);
 assert.match(dispatcher, /provider details were omitted/);
+
+ 
+// Delivery route coordinates are validated as finite latitude/longitude values
+// before any external routing request is constructed.
+assert.match(routeQuote, /Number\.isFinite\(value\)/);
+assert.match(routeQuote, /\[pickupLatitude, -90, 90\]/);
+assert.match(routeQuote, /\[dropoffLatitude, -90, 90\]/);
+assert.match(routeQuote, /\[pickupLongitude, -180, 180\]/);
+assert.match(routeQuote, /\[dropoffLongitude, -180, 180\]/);
+assert.match(routeQuote, /if \(!coordinatesAreValid\)/);
