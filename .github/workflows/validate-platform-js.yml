@@ -17,6 +17,7 @@ on:
       - "bus-routes-admin.html"
       - "docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
+      - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
       - "city-admin.html"
       - "app.html"
       - "qafla.html"
