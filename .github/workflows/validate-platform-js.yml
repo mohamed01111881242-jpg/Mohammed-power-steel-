@@ -24,7 +24,12 @@ on:
       - "supabase/tests/maaref-push-notifications-static.test.mjs"
       - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
       - "supabase/migrations/20261226140000_sports_booking_notifications.sql"
+      - "supabase/migrations/20261216153000_bus_recurring_commute_foundation.sql"
+      - "supabase/migrations/20261216154500_bus_commute_schedule_rpcs.sql"
+      - "supabase/migrations/20261216160000_bus_commute_driver_allocation_response.sql"
+      - "supabase/migrations/20261216161000_bus_commute_group_requests_and_offers.sql"
       - "supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql"
+      - "supabase/tests/bus-commute-postgres-smoke.sql"
       - "supabase/tests/sports-booking-postgres-smoke.sql"
       - "supabase/tests/sports-booking-notifications-smoke.sql"
       - "supabase/tests/sports-booking-concurrency.sh"
@@ -136,6 +141,43 @@ jobs:
           SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226130000_sports_facility_booking_core.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/sports-booking-postgres-smoke.sql
+
+      - name: Apply recurring commute migrations and run PostgreSQL lifecycle smoke test
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
+          CREATE TABLE public.bus_driver_profiles (
+            user_id uuid PRIMARY KEY REFERENCES auth.users(id),
+            approval_status text NOT NULL,
+            is_active boolean NOT NULL DEFAULT true,
+            vehicle_seats integer NOT NULL DEFAULT 4,
+            service_area text NOT NULL
+          );
+          CREATE TABLE public.bus_routes (
+            id uuid PRIMARY KEY,
+            is_active boolean NOT NULL DEFAULT true,
+            direction text NOT NULL,
+            paired_route_id uuid,
+            service_area text NOT NULL
+          );
+          CREATE TABLE public.bus_route_stops (
+            id uuid PRIMARY KEY,
+            route_id uuid NOT NULL REFERENCES public.bus_routes(id),
+            is_active boolean NOT NULL DEFAULT true
+          );
+          CREATE TABLE public.bus_trips (id uuid PRIMARY KEY);
+          SQL
+          for migration in \
+            supabase/migrations/20261216153000_bus_recurring_commute_foundation.sql \
+            supabase/migrations/20261216154500_bus_commute_schedule_rpcs.sql \
+            supabase/migrations/20261216160000_bus_commute_driver_allocation_response.sql \
+            supabase/migrations/20261216161000_bus_commute_group_requests_and_offers.sql \
+            supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql; do
+            psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f "$migration"
+          done
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/bus-commute-postgres-smoke.sql
 
       - name: Run two-session concurrent booking race test
         shell: bash
