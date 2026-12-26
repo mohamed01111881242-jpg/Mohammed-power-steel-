@@ -345,11 +345,11 @@ select public.bus_commute_requester_manage_passenger(:'passenger_three'::uuid,'r
 do $requester_passenger_history$
 begin
  if exists (select 1 from public.bus_commute_passengers
-            where id=:'passenger_three'::uuid and is_active) then
+            where id=current_setting('test.passenger_three')::uuid and is_active) then
    raise exception 'Removed passenger remained active';
  end if;
  if (select count(*) from public.bus_commute_request_change_log
-     where passenger_id=:'passenger_three'::uuid
+     where passenger_id=current_setting('test.passenger_three')::uuid
        and action in ('passenger_renamed','passenger_removed'))<>2 then
    raise exception 'Passenger rename/removal audit history was not preserved';
  end if;
