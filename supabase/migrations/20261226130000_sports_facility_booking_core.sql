@@ -64,6 +64,14 @@ create table if not exists public.sports_court_pricing (
  created_at timestamptz not null default now(),
  check (ends_at > starts_at)
 );
+alter table public.sports_court_pricing
+ add constraint sports_court_pricing_no_same_duration_overlap
+ exclude using gist (
+  court_id with =,
+  weekday with =,
+  duration_minutes with =,
+  tsrange(timestamp '2000-01-01' + starts_at,timestamp '2000-01-01' + ends_at,'[)') with &&
+ );
 create index if not exists sports_court_pricing_lookup_idx on public.sports_court_pricing(court_id,weekday,is_active,starts_at,ends_at);
 
 create table if not exists public.sports_court_blackouts (
@@ -77,6 +85,21 @@ create table if not exists public.sports_court_blackouts (
  check (ends_at > starts_at)
 );
 create index if not exists sports_court_blackouts_period_idx on public.sports_court_blackouts using gist (tstzrange(starts_at,ends_at,'[)'));
+
+create or replace function public.sports_guard_blackout_actor()
+returns trigger language plpgsql set search_path=''
+as $
+begin
+ if tg_op='INSERT' then
+  new.created_by:=auth.uid();
+ elsif new.created_by is distinct from old.created_by then
+  raise exception 'Blackout creator cannot be changed';
+ end if;
+ return new;
+end $;
+drop trigger if exists sports_blackout_actor_guard on public.sports_court_blackouts;
+create trigger sports_blackout_actor_guard before insert or update on public.sports_court_blackouts
+for each row execute function public.sports_guard_blackout_actor();
 
 create table if not exists public.sports_bookings (
  id uuid primary key default gen_random_uuid(),
@@ -297,17 +320,18 @@ $$;
 create or replace function public.sports_owner_update_booking(p_booking_id uuid,p_status text,p_note text default '')
 returns void language plpgsql security definer set search_path=''
 as $$
-declare v_current text;
+declare v_current text;v_ends_at timestamptz;
 begin
  if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
  if p_status not in ('confirmed','rejected','completed') then raise exception 'Unsupported owner status'; end if;
- select b.status into v_current from public.sports_bookings b
+ select b.status,b.ends_at into v_current,v_ends_at from public.sports_bookings b
  join public.sports_courts c on c.id=b.court_id join public.sports_facilities f on f.id=c.facility_id
  where b.id=p_booking_id and f.owner_user_id=auth.uid() for update of b;
  if not found then raise exception 'Booking not found or not owned by you' using errcode='42501'; end if;
  if (v_current='requested' and p_status not in ('confirmed','rejected')) or (v_current='confirmed' and p_status<>'completed') then
   raise exception 'Invalid booking status transition';
  end if;
+ if p_status='completed' and v_ends_at>now() then raise exception 'A future booking cannot be completed'; end if;
  update public.sports_bookings set status=p_status,owner_note=left(trim(coalesce(p_note,'')),500),updated_at=now() where id=p_booking_id;
 end $$;
 
