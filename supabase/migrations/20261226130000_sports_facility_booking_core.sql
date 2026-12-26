@@ -117,18 +117,28 @@ create or replace function public.sports_guard_facility_update()
 returns trigger language plpgsql security definer set search_path=''
 as $$
 begin
- if new.owner_user_id is distinct from old.owner_user_id then
-  raise exception 'Facility owner cannot be changed';
- end if;
- if new.is_approved is distinct from old.is_approved
-  and not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
-  raise exception 'Only platform administrators can approve facilities' using errcode='42501';
+ if tg_op='INSERT' then
+  if new.is_approved and not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+   raise exception 'Only platform administrators can approve facilities' using errcode='42501';
+  end if;
+  if new.owner_user_id is distinct from auth.uid()
+   and not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+   raise exception 'Facility owner must be the signed-in user' using errcode='42501';
+  end if;
+ else
+  if new.owner_user_id is distinct from old.owner_user_id then
+   raise exception 'Facility owner cannot be changed';
+  end if;
+  if new.is_approved is distinct from old.is_approved
+   and not exists(select 1 from public.platform_admins a where a.user_id=auth.uid()) then
+   raise exception 'Only platform administrators can approve facilities' using errcode='42501';
+  end if;
  end if;
  new.updated_at:=now();
  return new;
 end $$;
 drop trigger if exists sports_facility_guard_update on public.sports_facilities;
-create trigger sports_facility_guard_update before update on public.sports_facilities
+create trigger sports_facility_guard_update before insert or update on public.sports_facilities
 for each row execute function public.sports_guard_facility_update();
 
 create or replace function public.sports_touch_updated_at()
@@ -171,6 +181,9 @@ alter table public.sports_booking_events enable row level security;
 drop policy if exists sports_facilities_public_read on public.sports_facilities;
 create policy sports_facilities_public_read on public.sports_facilities for select to anon,authenticated
  using (is_active and is_approved);
+drop policy if exists sports_facilities_admin_read on public.sports_facilities;
+create policy sports_facilities_admin_read on public.sports_facilities for select to authenticated
+ using (exists(select 1 from public.platform_admins a where a.user_id=auth.uid()));
 drop policy if exists sports_facilities_owner_all on public.sports_facilities;
 create policy sports_facilities_owner_all on public.sports_facilities for all to authenticated
  using (owner_user_id=auth.uid()) with check (owner_user_id=auth.uid());
@@ -213,7 +226,7 @@ revoke all on public.sports_bookings,public.sports_booking_events from anon,auth
 revoke all on public.sports_facilities,public.sports_courts,public.sports_court_hours,public.sports_court_pricing,public.sports_court_blackouts from anon;
 grant select on public.sports_facilities,public.sports_courts,public.sports_court_hours,public.sports_court_pricing to anon,authenticated;
 grant insert,update,delete on public.sports_facilities,public.sports_courts,public.sports_court_hours,public.sports_court_pricing,public.sports_court_blackouts to authenticated;
-grant select on public.sports_court_blackouts to authenticated;
+grant select,insert,update,delete on public.sports_court_blackouts to authenticated;
 
 create or replace function public.sports_admin_set_facility_approval(p_facility_id uuid,p_approved boolean)
 returns void language plpgsql security definer set search_path=''
