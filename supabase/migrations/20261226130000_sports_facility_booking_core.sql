@@ -48,7 +48,7 @@ create table if not exists public.sports_court_hours (
  closes_at time not null,
  is_closed boolean not null default false,
  updated_at timestamptz not null default now(),
- check (closes_at > opens_at),
+ check (is_closed or closes_at > opens_at),
  unique(court_id,weekday)
 );
 create table if not exists public.sports_court_pricing (
@@ -71,7 +71,7 @@ alter table public.sports_court_pricing
   weekday with =,
   duration_minutes with =,
   tsrange(timestamp '2000-01-01' + (starts_at - time '00:00'),timestamp '2000-01-01' + (ends_at - time '00:00'),'[)') with &&
- );
+ ) where (is_active);
 create index if not exists sports_court_pricing_lookup_idx on public.sports_court_pricing(court_id,weekday,is_active,starts_at,ends_at);
 
 create table if not exists public.sports_court_blackouts (
