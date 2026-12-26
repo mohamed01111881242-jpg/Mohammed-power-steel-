@@ -14,7 +14,7 @@ alter table private.maaref_ai_rate_limits enable row level security;
 revoke all on private.maaref_ai_rate_limits from public, anon, authenticated;
 grant all on private.maaref_ai_rate_limits to service_role;
 
-create or replace function private.consume_maaref_ai_rate_limit(
+create or replace function public.consume_maaref_ai_rate_limit(
   p_user_id uuid,
   p_action text,
   p_limit integer,
@@ -51,8 +51,8 @@ begin
 end;
 $$;
 
-revoke all on function private.consume_maaref_ai_rate_limit(uuid,text,integer,integer) from public, anon, authenticated;
-grant execute on function private.consume_maaref_ai_rate_limit(uuid,text,integer,integer) to service_role;
+revoke all on function public.consume_maaref_ai_rate_limit(uuid,text,integer,integer) from public, anon, authenticated;
+grant execute on function public.consume_maaref_ai_rate_limit(uuid,text,integer,integer) to service_role;
 
 alter table public.maaref_notification_jobs
   add column if not exists claimed_at timestamptz,
