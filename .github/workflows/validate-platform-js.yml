@@ -71,3 +71,5 @@ jobs:
         run: node supabase/tests/production-deploy-guard-static.test.mjs
       - name: Verify Pages artifact source isolation
         run: node supabase/tests/pages-artifact-source-isolation-static.test.mjs
+      - name: Verify provider offer duplicate-submission guard
+        run: node --test supabase/tests/provider-offer-submission-static.test.mjs
