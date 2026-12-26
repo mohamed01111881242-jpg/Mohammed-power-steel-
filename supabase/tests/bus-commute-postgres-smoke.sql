@@ -357,6 +357,21 @@ begin
 end
 $requester_passenger_history$;
 
+do $requester_reopen_day$
+declare v_count integer;
+begin
+ v_count:=public.bus_commute_requester_reopen_unallocated_day(
+   current_setting('test.request_id')::uuid,'2030-01-14'
+ );
+ if v_count<>2 then raise exception 'Reopen did not return the two active unallocated passengers'; end if;
+ if (select count(*) from public.bus_commute_request_change_log
+     where commute_request_id=current_setting('test.request_id')::uuid
+       and action='distribution_reopened' and service_date='2030-01-14')<>1 then
+   raise exception 'Reopening distribution was not audited';
+ end if;
+end
+$requester_reopen_day$;
+
 do $accepted_day_cancel_guard$
 begin
  begin
