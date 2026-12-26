@@ -7,6 +7,7 @@ const commutePage = readFileSync('bus-commute.html', 'utf8');
 const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8');
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
 const commuteRecoverySql = readFileSync('supabase/migrations/20261226150000_bus_commute_allocation_recovery.sql', 'utf8');
+const commuteAdminSql = readFileSync('supabase/migrations/20261226170000_bus_commute_admin_controls.sql', 'utf8');
 const commuteSmoke = readFileSync('supabase/tests/bus-commute-postgres-smoke.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
@@ -252,3 +253,18 @@ assert.match(commutePage, /bus_commute_requests/);
 assert.match(commutePage, /data-tab="requestTab"/);
 assert.match(commutePage, /data-tab="driverTab"/);
 assert.match(commutePage, /15 دقيقة/);
+
+ 
+// Recurring commute lines are administered only through permission-checked RPCs.
+assert.match(busAdmin, /bus_commute_admin_list_lines/);
+assert.match(busAdmin, /bus_commute_admin_set_line_status/);
+assert.match(busAdmin, /id="recurringCommuteAdmin"/);
+assert.match(busAdmin, /data-commute-status="active"/);
+assert.match(commuteAdminSql, /admin_check_platform_permission\('transport\.read'\)/i);
+assert.match(commuteAdminSql, /admin_check_platform_permission\('transport\.manage'\)/i);
+assert.match(commuteAdminSql, /create or replace function public\.bus_commute_admin_list_lines\(\)/i);
+assert.match(commuteAdminSql, /create or replace function public\.bus_commute_admin_set_line_status\([\s\S]*p_status text/i);
+assert.match(commuteAdminSql, /approval_status <> 'approved'[\s\S]*vehicle_seats/i);
+assert.match(commuteAdminSql, /paired_route_id is distinct from/i);
+assert.match(commuteAdminSql, /v_schedule_count <> 2/i);
+assert.match(commuteAdminSql, /revoke all on function public\.bus_commute_admin_set_line_status\(uuid,text\)[\s\S]*grant execute[\s\S]*to authenticated/i);
