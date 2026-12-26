@@ -19,6 +19,11 @@ VALUES
  ('92000000-0000-4000-8000-000000000003','Concurrency Fixture Delivery B','delivery_company','91000000-0000-4000-8000-000000000002',true,'القاهرة')
 ON CONFLICT (id) DO NOTHING;
 
+-- Fixture setup runs as the local postgres owner. Clear the end-user JWT so
+-- the subscription quota trigger treats these seed memberships as trusted setup;
+-- the concurrent RPC sessions below establish each real company user's JWT.
+SELECT set_config('request.jwt.claim.sub','',false);
+
 INSERT INTO public.memberships(organization_id,user_id,member_role)
 VALUES
  ('92000000-0000-4000-8000-000000000002','91000000-0000-4000-8000-000000000001','manager'),
