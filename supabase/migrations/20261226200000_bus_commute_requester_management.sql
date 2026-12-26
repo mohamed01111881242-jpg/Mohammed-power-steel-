@@ -46,7 +46,7 @@ declare
   v_is_active boolean;
 begin
   if v_uid is null then raise exception 'سجل الدخول أولاً' using errcode='42501'; end if;
-  if p_passenger_id is null or p_action not in ('rename','remove') then
+  if p_passenger_id is null or p_action is null or p_action not in ('rename','remove') then
     raise exception 'طلب تعديل الراكب غير صحيح';
   end if;
   if p_action='rename' and (nullif(btrim(coalesce(p_display_name,'')),'') is null
@@ -138,6 +138,11 @@ begin
       and a.status='accepted'
   ) then
     raise exception 'لا يمكن إلغاء هذا اليوم لوجود ركاب تم قبولهم؛ تواصل مع السائق لمعالجة التخصيص أولاً';
+  end if;
+
+  if exists (select 1 from public.bus_commute_cancelled_service_days c
+             where c.commute_request_id=v_request.id and c.service_date=p_service_date) then
+    raise exception 'يوم التشغيل ملغي بالفعل';
   end if;
 
   insert into public.bus_commute_cancelled_service_days(
@@ -391,3 +396,64 @@ $function$;
 
 revoke all on function public.bus_commute_driver_list_open_requests(uuid) from public,anon;
 grant execute on function public.bus_commute_driver_list_open_requests(uuid) to authenticated;
+
+-- Explicitly reopen a request for driver discovery on one date when active
+-- passengers remain unallocated; the existing driver flow then offers only those seats.
+create or replace function public.bus_commute_requester_reopen_unallocated_day(
+  p_request_id uuid,
+  p_service_date date
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_uid uuid := (select auth.uid());
+  v_request public.bus_commute_requests;
+  v_count integer;
+begin
+  if v_uid is null then raise exception 'سجل الدخول أولاً' using errcode='42501'; end if;
+  select * into v_request from public.bus_commute_requests
+  where id=p_request_id and requester_user_id=v_uid for update;
+  if not found then raise exception 'الطلب غير موجود أو لا تملكه' using errcode='42501'; end if;
+  if v_request.status in ('cancelled','completed') then raise exception 'الطلب مغلق'; end if;
+  if p_service_date<v_request.starts_on or p_service_date>v_request.ends_on
+     or extract(dow from p_service_date)::smallint <> all(v_request.weekdays) then
+    raise exception 'التاريخ ليس من أيام تشغيل هذا الطلب';
+  end if;
+  if exists (select 1 from public.bus_commute_cancelled_service_days c
+             where c.commute_request_id=v_request.id and c.service_date=p_service_date) then
+    raise exception 'لا يمكن إعادة التوزيع ليوم ملغي';
+  end if;
+
+  select count(*)::integer into v_count
+  from public.bus_commute_passengers p
+  where p.commute_request_id=v_request.id and p.is_active
+    and not exists (
+      select 1 from public.bus_commute_allocation_passengers ap
+      join public.bus_commute_allocations a on a.id=ap.allocation_id and a.occurrence_id=ap.occurrence_id
+      join public.bus_commute_occurrences o on o.id=a.occurrence_id
+      where ap.passenger_id=p.id and o.service_date=p_service_date
+        and (a.status='accepted' or (a.status='offered' and a.expires_at>now()))
+    );
+  if v_count=0 then raise exception 'لا يوجد ركاب غير موزعين في هذا اليوم'; end if;
+
+  update public.bus_commute_requests set status='partially_allocated',updated_at=now()
+  where id=v_request.id;
+  insert into public.bus_commute_request_change_log(
+    commute_request_id,service_date,actor_user_id,action,before_data,after_data
+  ) values (
+    v_request.id,p_service_date,v_uid,'distribution_reopened',
+    jsonb_build_object('request_status',v_request.status),
+    jsonb_build_object('request_status','partially_allocated','unallocated_passengers',v_count)
+  );
+  return v_count;
+end;
+$function$;
+
+revoke all on function public.bus_commute_requester_reopen_unallocated_day(uuid,date)
+  from public,anon;
+grant execute on function public.bus_commute_requester_reopen_unallocated_day(uuid,date)
+  to authenticated;
+
