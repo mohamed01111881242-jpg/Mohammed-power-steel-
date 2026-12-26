@@ -312,7 +312,7 @@ select public.bus_commute_driver_offer_passengers(
  current_setting('test.request_id')::uuid,
  '50000000-0000-4000-8000-000000000002',
  array[current_setting('test.passenger_two')::uuid]
-) as second_driver_offer_id \\gset
+) as second_driver_offer_id \gset
 select set_config('test.second_driver_offer_id', :'second_driver_offer_id', false);
 select public.bus_commute_driver_respond_allocation(:'second_driver_offer_id'::uuid,true);
 reset role;
@@ -327,4 +327,4 @@ begin
 end
 $same_date_success$;
 
-\\echo 'PASS: same-date passenger allocation is unique across drivers/occurrences; duplicate passengers are hidden and rejected while other passengers remain offerable.'
+\echo 'PASS: same-date passenger allocation is unique across drivers/occurrences; duplicate passengers are hidden and rejected while other passengers remain offerable.'
