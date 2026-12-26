@@ -28,7 +28,7 @@ for (const required of [
   'sports_facilities', 'sports_courts', 'sports_court_hours',
   'sports_court_pricing', 'sports_court_blackouts', 'sports_bookings',
   'sports_booking_events', 'PostgreSQL', 'RLS', 'Africa/Cairo',
-  'طلبان متزامنان', 'الحجز المؤقت المنتهي', 'لا نضيف بوابة دفع'
+  'طلبان متزامنان', 'الطلب المعلق يظل حاجزًا لها', 'لا نضيف بوابة دفع'
 ]) {
   assert.ok(spec.includes(required), 'Missing sports booking requirement: ' + required);
 }
@@ -50,6 +50,9 @@ for (const required of [
   "p_starts_at at time zone 'Africa/Cairo'",
   'grant select,insert,update,delete on public.sports_court_blackouts to authenticated',
   'sports_log_booking_event',
+  'sports_court_pricing_no_same_duration_overlap',
+  'sports_guard_blackout_actor',
+  'A future booking cannot be completed',
   'sports_create_booking',
   'sports_owner_update_booking',
   'sports_customer_cancel_booking',
