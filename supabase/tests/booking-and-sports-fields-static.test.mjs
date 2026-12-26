@@ -224,3 +224,13 @@ assert.match(commuteRecoverySql, /bus_commute_driver_offer_passengers[\s\S]*?for
   'Offer creation must serialize driver capacity before writing passenger allocations');
 assert.match(commuteRecoverySql, /rejected\/expired history is retained without blocking a later valid re-offer/i,
   'Document the recurring commute re-offer contract');
+
+ 
+assert.match(commuteRecoverySql, /create or replace function public\.bus_commute_driver_list_open_requests\(uuid\)/i,
+  'Approved drivers need an authorized list of group requests matching their own occurrence');
+assert.match(commuteRecoverySql, /where id=p_occurrence_id and driver_id=v_uid[\s\S]*status in \('scheduled','offered'\)/i,
+  'Driver request listing must be restricted to their own scheduled occurrence');
+assert.match(commuteRecoverySql, /jsonb_build_object\('id',p\.id,'display_name',p\.display_name\)/i,
+  'Driver roster must return passenger names and allocation IDs without account IDs or contact data');
+assert.match(commuteRecoverySql, /revoke all on function public\.bus_commute_driver_list_open_requests\(uuid\)[\s\S]*grant execute[\s\S]*to authenticated/i,
+  'Driver request listing must be authenticated-only');
