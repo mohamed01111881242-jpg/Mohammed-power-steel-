@@ -7,6 +7,9 @@ const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
+const sportsNotifications = readFileSync('supabase/migrations/20261226140000_sports_booking_notifications.sql', 'utf8');
+const sportsNotificationsSmoke = readFileSync('supabase/tests/sports-booking-notifications-smoke.sql', 'utf8');
+const sportsConcurrency = readFileSync('supabase/tests/sports-booking-concurrency.sh', 'utf8');
 const sportsCustomer = readFileSync('sports.html', 'utf8');
 const sportsOwner = readFileSync('sports-owner.html', 'utf8');
 
@@ -131,5 +134,31 @@ assert.match(sportsOwner, /sports_owner_update_booking/);
 assert.match(sportsSql, /returns table\([\s\S]*?is_customer boolean\)/);
 assert.doesNotMatch(sportsSql, /returns table\([\s\S]*?customer_user_id uuid\)/, 'Booking list RPC must not expose customer auth UUIDs');
 assert.match(sportsCustomer, /x\.is_customer===true/);
+
+
+for (const required of [
+  'private.notify_sports_booking',
+  'private.queue_maaref_notification',
+  'sports-booking-created:',
+  'sports-booking-status:',
+  'sports-owner.html',
+  'sports.html',
+  "'Africa/Cairo'"
+]) {
+  assert.ok(sportsNotifications.includes(required), 'Missing sports notification safeguard: ' + required);
+}
+for (const scenario of [
+  'New sports booking did not notify the facility owner',
+  'Owner confirmation did not notify the customer',
+  'Customer cancellation did not notify the facility owner',
+  'Owner received a redundant notification for their own action',
+  'Customer received a redundant notification for their own action'
+]) {
+  assert.ok(sportsNotificationsSmoke.includes(scenario), 'Missing sports notification smoke scenario: ' + scenario);
+}
+assert.match(sportsConcurrency, /psql .*session-a\.sql[\s\S]*psql .*session-b\.sql/);
+assert.match(sportsConcurrency, /exclusion constraint/);
+assert.match(sportsCustomer, /maaref-notifications\.js/);
+assert.match(sportsOwner, /maaref-notifications\.js/);
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
