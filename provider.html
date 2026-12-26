@@ -610,7 +610,6 @@ async function createOffer(requestId){
  }
 }
 async function createOfferWorkflow(requestId,orgId,req){
- const req=matches.find(x=>x.request_id===requestId);if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
  let suggestedPrice='',deliveryRouteQuoteId=null,routeDistanceKm='',routeMinutes='';
  const {data:requestInfo}=await db.from('service_requests').select('request_type').eq('id',requestId).maybeSingle();
  const activeOrg=orgs.find(o=>o.id===orgId);
