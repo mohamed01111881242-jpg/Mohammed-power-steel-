@@ -86,7 +86,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 select public.bus_commute_submit_group_request(
  'Smoke Test Group','Smoke Test Org',
  '20000000-0000-4000-8000-000000000001','outbound',
- null,null,'2030-01-07','2030-01-07',array[1]::smallint[],
+ null,null,'2030-01-07','2030-01-14',array[1]::smallint[],
  '[{"display_name":"Passenger One"},{"display_name":"Passenger Two"},{"display_name":"Passenger Three"}]'::jsonb
 ) as request_id \gset
 select set_config('test.request_id', :'request_id', false);
@@ -210,8 +210,13 @@ begin
   select count(*)::integer into v_total
   from public.bus_commute_requester_list_status()
   where request_id=current_setting('test.request_id')::uuid;
-  if v_total<>3 then
-    raise exception 'Requester tracking did not return all three passengers';
+  if v_total<>6 then
+    raise exception 'Daily requester tracking did not return three passengers for each of two service dates';
+  end if;
+  if (select count(*) from public.bus_commute_requester_list_status()
+      where request_id=current_setting('test.request_id')::uuid
+        and service_date='2030-01-14' and allocation_id is null)<>3 then
+    raise exception 'Daily requester tracking did not show all passengers as unassigned on the second service date';
   end if;
   select count(*)::integer, max(driver_name), max(plate_number), max(remaining_seats)
   into v_accepted,v_driver,v_plate,v_remaining
