@@ -285,6 +285,17 @@ assert.match(commuteSmoke, /Requester tracking did not expose the accepted drive
 assert.match(commutePage, /bus_commute_requester_list_status/);
 assert.match(commutePage, /تفاصيل الركاب والعروض/);
 assert.match(commutePage, /مقاعد مقبولة/);
+assert.match(commuteSameDateSql, /generate_series\(r\.starts_on::timestamp,r\.ends_on::timestamp,interval '1 day'\)/i,
+  'Organization tracking must expand the request into each calendar service date');
+assert.match(commuteSameDateSql, /calendar\.service_date/i,
+  'Each passenger status must be tied to a specific service date');
+assert.match(commuteSameDateSql, /where r\.requester_user_id=v_uid/i,
+  'Daily requester tracking must remain scoped to the signed-in organization');
+assert.match(commutePage, /إجمالي سجلات الركاب اليومية/);
+assert.match(commutePage, /byDate/);
+assert.match(commuteSmoke, /Daily requester tracking did not return three passengers for each of two service dates/);
+assert.match(commuteSmoke, /Daily requester tracking did not show all passengers as unassigned on the second service date/);
+
 
 
 
