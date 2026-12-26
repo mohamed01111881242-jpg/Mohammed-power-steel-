@@ -66,6 +66,7 @@ for (const required of [
   'generate_series(',
   'sports_create_booking',
   'Booking must start on a 30-minute boundary',
+  'make_interval(mins=>ceil(extract(minute from (p_date+greatest(h.opens_at,p.starts_at))::timestamp)/30.0)::integer*30)',
   "interval '30 minutes'",
   'sports_owner_update_booking',
   'sports_customer_cancel_booking',
