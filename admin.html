@@ -1609,7 +1609,27 @@ async function loadAdminAuditLog(){
  if(!cloudUser){host.innerHTML=empty('سجّل الدخول بحساب المالك أولًا.');return;}
  const {data,error}=await cloud.from('platform_admin_audit_log').select('action,entity_type,entity_id,details,created_at').order('created_at',{ascending:false}).limit(30);
  if(error){host.innerHTML=empty('تعذر تحميل السجل: '+esc(error.message));return;}
- host.innerHTML=(data||[]).map(x=>'<div class="item"><div><strong>تعديل إدارة نشاط</strong><p>'+esc(x.details?.organization_name||'نشاط')+' · '+(x.details?.is_listed?'ظاهر بالسوق':'مخفي عن السوق')+' · '+(x.details?.is_verified?'موثّق':'غير موثّق')+'</p><p class="muted">'+dateLabel(x.created_at)+' · '+esc(x.details?.note||'')+'</p></div></div>').join('')||empty('لا توجد قرارات إدارية مسجلة بعد.');
+ const actionLabels={
+  admin_set_platform_staff:'تعديل صلاحيات مشرف',
+  admin_set_organization_moderation:'تعديل ظهور أو توثيق نشاط',
+  admin_review_platform_courier:'مراجعة مندوب',
+  admin_resolve_temp_courier_incident:'حسم اعتراض مندوب',
+  decide_ai_action_approval:'قرار موافقة ذكاء اصطناعي',
+  platform_feature_control_updated:'تعديل إعداد تشغيل'
+ };
+ const entityLabels={organization:'نشاط',user:'مستخدم',platform_staff:'مشرف منصة',courier:'مندوب',ai_action_approval:'موافقة ذكاء اصطناعي',platform_feature_control:'إعداد تشغيل'};
+ host.innerHTML=(data||[]).map(x=>{
+  const details=x.details&&typeof x.details==='object'?x.details:{};
+  const action=String(x.action||'admin_action');
+  const summary=details.organization_name||details.note||details.reason||details.decision_note||details.description||'تم تسجيل القرار في سجل التدقيق.';
+  const state=[];
+  if(typeof details.is_listed==='boolean')state.push(details.is_listed?'ظاهر بالسوق':'مخفي عن السوق');
+  if(typeof details.is_verified==='boolean')state.push(details.is_verified?'موثّق':'غير موثّق');
+  if(typeof details.is_active==='boolean')state.push(details.is_active?'المشرف نشط':'المشرف موقوف');
+  if(Array.isArray(details.permissions))state.push('الصلاحيات: '+details.permissions.map(esc).join('، '));
+  if(details.status)state.push('الحالة: '+esc(details.status));
+  return '<div class="item"><div><strong>'+esc(actionLabels[action]||action)+'</strong><p>'+esc(summary)+'</p><p class="muted">'+esc(entityLabels[x.entity_type]||x.entity_type||'عنصر غير محدد')+(x.entity_id?' · '+esc(x.entity_id):'')+(state.length?' · '+state.join(' · '):'')+'</p><p class="muted">'+dateLabel(x.created_at)+'</p></div></div>';
+ }).join('')||empty('لا توجد قرارات إدارية مسجلة بعد.');
 }
 $('#refreshAdminAudit')?.addEventListener('click',loadAdminAuditLog);
 const platformPermissionLabels={'users.read':'عرض المستخدمين','users.review':'مراجعة المستخدمين','organizations.read':'عرض الأنشطة','organizations.moderate':'توثيق وإخفاء الأنشطة','requests.read':'عرض الطلبات','requests.review':'مراجعة الطلبات','subscriptions.read':'عرض الاشتراكات','subscriptions.manage':'إدارة الاشتراكات','finance.read':'عرض التقارير المالية','finance.manage':'إدارة الحركات المالية','delivery.read':'عرض التوصيل','delivery.manage':'إدارة التوصيل','couriers.read':'عرض ملفات المندوبين','couriers.manage':'إدارة المندوبين','transport.read':'عرض المواصلات والباصات','transport.manage':'إدارة الخطوط والتعريفات والرحلات','city.read':'عرض نبض المدينة','city.manage':'إدارة طلبات المدينة ومقدمي الخدمات','support.read':'عرض محادثات الدعم','support.manage':'إدارة محادثات الدعم والشكاوى','safety.read':'عرض بلاغات السلامة والاستغاثة','safety.manage':'إدارة بلاغات السلامة والاستغاثة','ai.read':'عرض تشغيل الذكاء الاصطناعي','ai.manage':'إدارة إعدادات الذكاء الاصطناعي','reports.read':'عرض التقارير','settings.read':'عرض الإعدادات'};

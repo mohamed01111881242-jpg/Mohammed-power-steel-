@@ -24,6 +24,7 @@ on:
       - "maaref-temp-courier.js"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
+      - "supabase/tests/**"
   pull_request:
     branches: [main]
 
@@ -69,3 +70,5 @@ jobs:
           PY
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
+      - name: Verify Maaref supervisor access and admin audit regressions
+        run: node supabase/tests/maaref-admin-access-static.test.mjs
