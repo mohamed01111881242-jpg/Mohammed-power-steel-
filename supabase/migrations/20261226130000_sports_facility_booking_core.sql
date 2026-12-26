@@ -381,12 +381,12 @@ drop function if exists public.sports_list_my_bookings();
 create function public.sports_list_my_bookings()
 returns table(id uuid,court_id uuid,facility_name text,court_name text,starts_at timestamptz,ends_at timestamptz,amount numeric,currency text,status text,customer_note text,owner_note text,is_customer boolean)
 language sql stable security definer set search_path=''
-as $
+as $$
  select b.id,b.court_id,f.name,c.name,b.starts_at,b.ends_at,b.amount,b.currency,b.status,b.customer_note,b.owner_note,(b.customer_user_id=auth.uid())
  from public.sports_bookings b join public.sports_courts c on c.id=b.court_id join public.sports_facilities f on f.id=c.facility_id
  where auth.uid() is not null and (b.customer_user_id=auth.uid() or f.owner_user_id=auth.uid())
  order by b.starts_at desc
-$;
+$$;
 
 create or replace function public.sports_owner_update_booking(p_booking_id uuid,p_status text,p_note text default '')
 returns void language plpgsql security definer set search_path=''
