@@ -9,6 +9,8 @@ const manifest = JSON.parse(readFileSync('maaref.webmanifest', 'utf8'));
 const dispatcher = readFileSync('supabase/functions/maaref-notification-dispatcher/index.ts', 'utf8');
 const routeQuote = readFileSync('supabase/functions/delivery-route-quote/index.ts', 'utf8');
 const setup = readFileSync('docs/NOTIFICATIONS_SETUP.md', 'utf8');
+const readiness = readFileSync('docs/MAAREF_PRODUCTION_READINESS_ACCEPTANCE.md', 'utf8');
+const readinessMigration = readFileSync('supabase/migrations/20261226210000_maaref_ai_limits_and_notification_recovery.sql', 'utf8');
 
 // The PWA manifest must resolve inside the deployed site and use a same-origin scope.
 assert.equal(manifest.scope, './');
@@ -93,3 +95,16 @@ assert.match(aiNegotiatorSource, /p_limit: 20, p_window_seconds: 60/);
 assert.match(platformAssistantSource, /p_limit: 30, p_window_seconds: 60/);
 assert.match(aiNegotiatorSource, /ai_rate_limited/);
 assert.match(platformAssistantSource, /ai_rate_limited/);
+
+
+// The rate-limit RPC is exposed only to service_role and uses an atomic upsert.
+// RLS/Auth production acceptance remains explicitly gated on a real test project.
+assert.match(readinessMigration, /create or replace function public\.consume_maaref_ai_rate_limit/);
+assert.match(readinessMigration, /revoke all on function public\.consume_maaref_ai_rate_limit\(uuid,text,integer,integer\) from public, anon, authenticated/);
+assert.match(readinessMigration, /grant execute on function public\.consume_maaref_ai_rate_limit\(uuid,text,integer,integer\) to service_role/);
+assert.match(readinessMigration, /on conflict \(user_id, action_key\) do update/);
+assert.match(readinessMigration, /lease_expires_at/);
+assert.match(readinessMigration, /unique\(job_id, subscription_id\)/i);
+assert.match(readiness, /لا يكفي محاكاة JWT في PostgreSQL وحده/);
+assert.match(readiness, /لا يوجد ادعاء exactly-once/);
+assert.match(readiness, /لا يوجد اعتماد إنتاجي بعد/);
