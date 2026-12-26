@@ -57,6 +57,8 @@ for (const required of [
   'sports_get_court_availability',
   'generate_series(',
   'sports_create_booking',
+  'Booking must start on a 30-minute boundary',
+  "interval '30 minutes'",
   'sports_owner_update_booking',
   'sports_customer_cancel_booking',
   'create policy sports_facilities_admin_read',
