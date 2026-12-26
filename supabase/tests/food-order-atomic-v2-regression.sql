@@ -70,6 +70,9 @@ BEGIN
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'commercially mapped restaurant without license fell back to standalone checkout'; END IF;
 
+  -- Restore the licensed-tenant payload for the direct/reseller pricing and idempotency cases.
+  v_payload := '[{"menu_item_id":"40000000-0000-4000-8000-000000000001","quantity":2,"variant_name":"Regular","price":0,"unit_price_egp":0,"line_total":0,"addons":["Tahina","Pickle"]}]'::jsonb;
+
   -- A valid license and restaurants.max do not grant checkout without the dedicated pilot permission.
   v_failed:=false;
   BEGIN
