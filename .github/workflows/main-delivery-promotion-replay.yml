@@ -3,8 +3,7 @@ name: Full production migration chain — disposable Supabase PostgreSQL
 on:
   push:
     branches:
-      - reconcile/main-dev-safety-2026-12-24
-      - work/partner-three-minute-sla-2026-12-26
+      - promotion/restaurant-delivery-priority-sla-main-2026-12-26
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -14,7 +13,7 @@ on:
       - "supabase/tests/restaurant-delivery-real-concurrency.sh"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
-      - ".github/workflows/full-production-migration-chain.yml"
+      - ".github/workflows/main-delivery-promotion-replay.yml"
   pull_request:
     branches:
       - main
@@ -500,7 +499,7 @@ jobs:
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
-      - name: Replay the exact 422 canonical production migrations with disposable prerequisites
+      - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
 
       - name: Verify all 223 main-plus-promotion migrations and twelve disposable bootstraps
@@ -533,6 +532,5 @@ jobs:
         if: always() && steps.cli.outcome == 'success'
         run: supabase stop --no-backup
 
-# CI retrigger: execute the complete canonical replay and support-ticket regression on disposable PostgreSQL.
-
-# Support regression fixture correction: retrigger isolated replay validation.
+# This workflow uses disposable-only timestamp normalization for the two duplicate legacy versions in main.
+# No renamed files or bootstrap migrations are committed to the repository.
