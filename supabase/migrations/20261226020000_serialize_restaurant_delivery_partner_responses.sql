@@ -15,6 +15,16 @@ DECLARE
   v_dispatch public.restaurant_external_delivery_dispatch%rowtype;
   v_result jsonb;
 BEGIN
+  -- Authorize the company manager before reading dispatch state or exposing SLA details.
+  IF (SELECT auth.uid()) IS NULL
+     OR NOT private.has_org_role(p_organization_id,ARRAY['owner','admin','manager'])
+     OR NOT EXISTS (
+       SELECT 1 FROM public.organizations
+       WHERE id=p_organization_id AND account_type='delivery_company'
+     ) THEN
+    RAISE EXCEPTION 'Delivery company manager access required' USING errcode='42501';
+  END IF;
+
   -- Acquire the parent lock first. Without this, two simultaneous responses
   -- can lock different child rows and then deadlock while the preserved
   -- implementation attempts to lock the same parent row.
