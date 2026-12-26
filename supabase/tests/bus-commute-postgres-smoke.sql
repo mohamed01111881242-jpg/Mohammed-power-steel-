@@ -192,3 +192,40 @@ end $$;
 
 reset role;
 \echo 'PASS: recurring commute migrations applied; rejected/expired offers release passengers; re-offers work; open-request RPC hides active allocations and account identifiers; acceptance updates request/occurrence state.'
+
+-- The organization sees every passenger, the latest offer/decision, driver and
+-- vehicle details, and seat counts, but never receives passenger/driver auth IDs.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+do $requester_tracking$
+declare
+  v_total integer;
+  v_accepted integer;
+  v_driver text;
+  v_plate text;
+  v_remaining integer;
+  v_result text;
+begin
+  select count(*)::integer into v_total
+  from public.bus_commute_requester_list_status()
+  where request_id=current_setting('test.request_id')::uuid;
+  if v_total<>3 then
+    raise exception 'Requester tracking did not return all three passengers';
+  end if;
+  select count(*)::integer, max(driver_name), max(plate_number), max(remaining_seats)
+  into v_accepted,v_driver,v_plate,v_remaining
+  from public.bus_commute_requester_list_status()
+  where request_id=current_setting('test.request_id')::uuid
+    and allocation_status='accepted';
+  if v_accepted<>1 or v_driver<>'Smoke Driver' or v_plate<>'TEST-123' or v_remaining<>3 then
+    raise exception 'Requester tracking did not expose the accepted driver, vehicle and remaining capacity';
+  end if;
+  v_result:=pg_get_function_result('public.bus_commute_requester_list_status()'::regprocedure);
+  if v_result ilike '%user_id%' then
+    raise exception 'Requester tracking exposed an account identifier in its return contract';
+  end if;
+end
+$requester_tracking$;
+reset role;
+
+\echo 'PASS: requester tracking returns the full passenger roster, latest allocation, driver/vehicle details and remaining seats without auth identifiers.'
