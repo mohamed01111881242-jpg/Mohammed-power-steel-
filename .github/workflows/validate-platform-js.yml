@@ -140,6 +140,8 @@ jobs:
           CREATE TABLE public.platform_admins (
             user_id uuid PRIMARY KEY REFERENCES auth.users(id)
           );
+          CREATE FUNCTION public.admin_check_platform_permission(p_permission text)
+            RETURNS boolean LANGUAGE sql STABLE AS $ SELECT true $;
           SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226130000_sports_facility_booking_core.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/sports-booking-postgres-smoke.sql
@@ -155,14 +157,19 @@ jobs:
             approval_status text NOT NULL,
             is_active boolean NOT NULL DEFAULT true,
             vehicle_seats integer NOT NULL DEFAULT 4,
-            service_area text NOT NULL
+            service_area text NOT NULL,
+            full_name text,
+            phone text,
+            vehicle_type text,
+            plate_number text
           );
           CREATE TABLE public.bus_routes (
             id uuid PRIMARY KEY,
             is_active boolean NOT NULL DEFAULT true,
             direction text NOT NULL,
             paired_route_id uuid,
-            service_area text NOT NULL
+            service_area text NOT NULL,
+            route_label text
           );
           CREATE TABLE public.bus_route_stops (
             id uuid PRIMARY KEY,
