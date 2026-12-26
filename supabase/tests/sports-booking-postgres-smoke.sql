@@ -21,6 +21,7 @@ returning id as facility_id \gset
 insert into public.sports_courts(facility_id,name,sport_type,surface_type)
 values(:'facility_id','Court A','football','artificial grass')
 returning id as court_id \gset
+select set_config('test.court_id', :'court_id', true);
 insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
 values(:'court_id',1,'08:00','22:00',false);
 insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
@@ -61,6 +62,7 @@ select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
  '2030-01-07 11:00:00+02'::timestamptz,'first customer'
 ) as booking_id \gset
+select set_config('test.booking_id', :'booking_id', true);
 
 -- Another customer cannot acquire the same interval; adjacent interval is valid.
 reset role;
@@ -70,7 +72,7 @@ do $$
 begin
  begin
   perform public.sports_create_booking(
-   :'court_id'::uuid,'2030-01-07 10:00:00+02'::timestamptz,
+   current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
    '2030-01-07 11:00:00+02'::timestamptz,'overlap attempt'
   );
   raise exception 'Overlapping booking unexpectedly succeeded';
@@ -79,7 +81,7 @@ begin
  end;
 end $$;
 select public.sports_create_booking(
- :'court_id'::uuid,'2030-01-07 11:00:00+02'::timestamptz,
+ current_setting('test.court_id')::uuid,'2030-01-07 11:00:00+02'::timestamptz,
  '2030-01-07 12:00:00+02'::timestamptz,'adjacent booking'
 ) as adjacent_booking_id \gset
 
@@ -111,13 +113,13 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003'
 do $$
 begin
  if exists(select 1 from public.sports_get_court_availability(
-   :'court_id'::uuid,date '2030-01-07')
+   current_setting('test.court_id')::uuid,date '2030-01-07')
    where starts_at='2030-01-07 12:00:00+02'::timestamptz) then
   raise exception 'Blackout slot was incorrectly exposed';
  end if;
  begin
   perform public.sports_create_booking(
-   :'court_id'::uuid,'2030-01-07 12:00:00+02'::timestamptz,
+   current_setting('test.court_id')::uuid,'2030-01-07 12:00:00+02'::timestamptz,
    '2030-01-07 13:00:00+02'::timestamptz,'blackout attempt'
   );
   raise exception 'Booking during blackout unexpectedly succeeded';
@@ -125,18 +127,18 @@ begin
   if sqlerrm not like 'Court is blocked%' then raise; end if;
  end;
 end $$;
-select public.sports_customer_cancel_booking(:'booking_id'::uuid,'cancelled by customer');
+select public.sports_customer_cancel_booking(current_setting('test.booking_id')::uuid,'cancelled by customer');
 
 reset role;
 do $$
 begin
- if (select count(*) from public.sports_booking_events where booking_id=:'booking_id'::uuid) <> 3 then
+ if (select count(*) from public.sports_booking_events where booking_id=current_setting('test.booking_id')::uuid) <> 3 then
   raise exception 'Expected create, confirm, and cancel audit events';
  end if;
- if (select amount from public.sports_bookings where id=:'booking_id'::uuid) <> 100 then
+ if (select amount from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 100 then
   raise exception 'Booking amount snapshot changed unexpectedly';
  end if;
- if (select status from public.sports_bookings where id=:'booking_id'::uuid) <> 'cancelled' then
+ if (select status from public.sports_bookings where id=current_setting('test.booking_id')::uuid) <> 'cancelled' then
   raise exception 'Customer cancellation did not persist';
  end if;
 end $$;
