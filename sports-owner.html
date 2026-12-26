@@ -47,7 +47,7 @@
    <div class="formgrid"><div class="field"><label for="priceStart">بداية التسعير</label><input id="priceStart" type="time" value="08:00" required></div><div class="field"><label for="priceEnd">نهاية التسعير</label><input id="priceEnd" type="time" value="23:00" required></div></div>
    <div class="field"><label for="priceAmount">السعر بالجنيه</label><input id="priceAmount" type="number" min="1" step="0.01" required></div>
    <button type="submit">حفظ السعر</button>
-  </form></div>
+  </form><div id="priceRules" class="list" style="margin-top:12px"><div class="empty">اختار ملعبًا لعرض الأسعار الحالية.</div></div></div>
   <div class="card"><h2>إغلاق / صيانة ملعب</h2><form id="blackoutForm">
    <div class="field"><label for="blackoutCourt">الملعب الفرعي</label><select id="blackoutCourt" required></select></div>
    <div class="field"><label for="blackoutStart">من</label><input id="blackoutStart" type="datetime-local" required></div>
@@ -90,6 +90,19 @@ async function loadCourts(){
  const options=courts.map(c=>({id:c.id,label:(facilities.find(f=>f.id===c.facility_id)?.name||'')+' · '+c.name+' · '+(sports[c.sport_type]||c.sport_type)}));
  ['hoursCourt','priceCourt','blackoutCourt'].forEach(id=>fillSelect(id,options,'اختار الملعب'));
 }
+async function loadPriceRules(){
+ const courtId=$('priceCourt').value;
+ if(!courtId){$('priceRules').innerHTML='<div class="empty">اختار ملعبًا لعرض الأسعار الحالية.</div>';return;}
+ const {data,error}=await db.from('sports_court_pricing').select('id,weekday,starts_at,ends_at,duration_minutes,price,currency,is_active').eq('court_id',courtId).order('weekday').order('starts_at');
+ if(error){$('priceRules').innerHTML='<div class="empty">تعذر تحميل الأسعار.</div>';say(error.message,'error');return;}
+ const rows=data||[];
+ $('priceRules').innerHTML=rows.length?rows.map(p=>'<article class="item"><strong>'+days[p.weekday]+' · '+p.starts_at.slice(0,5)+'–'+p.ends_at.slice(0,5)+' · '+p.duration_minutes+' دقيقة</strong><div class="muted">'+Number(p.price).toFixed(2)+' '+esc(p.currency)+' · '+(p.is_active?'ساري':'متوقف')+'</div>'+(p.is_active?'<div class="actions"><button class="light" data-disable-price="'+esc(p.id)+'">إيقاف هذا السعر</button></div>':'')+'</article>').join(''):'<div class="empty">لم يتم تسجيل أسعار لهذا الملعب بعد.</div>';
+ $('priceRules').querySelectorAll('[data-disable-price]').forEach(b=>b.addEventListener('click',()=>disablePrice(b.dataset.disablePrice)));
+}
+async function disablePrice(id){
+ const {error}=await db.from('sports_court_pricing').update({is_active:false}).eq('id',id);
+ if(error){say(error.message,'error');return;}say('تم إيقاف السعر، ويمكن إضافة سعر بديل.','ok');await loadPriceRules();
+}
 async function loadBookings(){
  const {data,error}=await db.rpc('sports_list_my_bookings');if(error){say(error.message,'error');return;}
  const ids=new Set(courts.map(c=>c.id));bookings=(data||[]).filter(b=>ids.has(b.court_id));
@@ -127,7 +140,7 @@ $('hoursForm').addEventListener('submit',async e=>{
 });
 $('priceForm').addEventListener('submit',async e=>{
  e.preventDefault();const payload={court_id:$('priceCourt').value,weekday:Number($('priceDay').value),starts_at:$('priceStart').value,ends_at:$('priceEnd').value,duration_minutes:Number($('priceDuration').value),price:Number($('priceAmount').value)};
- const {error}=await db.from('sports_court_pricing').insert(payload);if(error){say(error.message,'error');return;}say('تم حفظ السعر. لو ظهر تعارض في فترة التسعير، عدّل الفترة أو أوقف السعر القديم.','ok');e.target.reset();
+ const {error}=await db.from('sports_court_pricing').insert(payload);if(error){say(error.message,'error');return;}say('تم حفظ السعر.','ok');await loadPriceRules();
 });
 $('blackoutForm').addEventListener('submit',async e=>{
  e.preventDefault();const start=new Date($('blackoutStart').value),end=new Date($('blackoutEnd').value);if(!(end>start)){say('وقت النهاية يجب أن يكون بعد البداية.','error');return;}
@@ -139,7 +152,7 @@ async function startWorkspace(){
  await loadFacilities();await loadCourts();await loadBookings();await loadAdminQueue();
 }
 $('reloadFacilities').addEventListener('click',async()=>{await loadFacilities();await loadCourts();await loadBookings();});
-$('reloadBookings').addEventListener('click',loadBookings);$('reloadAdmin').addEventListener('click',loadAdminQueue);
+$('reloadBookings').addEventListener('click',loadBookings);$('reloadAdmin').addEventListener('click',loadAdminQueue);$('priceCourt').addEventListener('change',loadPriceRules);
 async function boot(){
  if(!db){say('الاتصال بالخدمة غير متاح.','error');return;}
  const {data,error}=await db.auth.getSession();if(error){say(error.message,'error');return;}
