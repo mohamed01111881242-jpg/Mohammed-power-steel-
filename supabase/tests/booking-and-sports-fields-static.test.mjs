@@ -283,7 +283,7 @@ assert.doesNotMatch(commuteRequesterSql, /returns table\([\s\S]*?user_id uuid/i,
 assert.match(commuteSmoke, /Daily requester tracking did not return three passengers for each of two service dates/);
 assert.match(commuteSmoke, /Requester tracking did not expose the accepted driver, vehicle and remaining capacity/);
 assert.match(commutePage, /bus_commute_requester_list_status/);
-assert.match(commutePage, /تفاصيل الركاب والعروض/);
+assert.match(commutePage, /إجمالي سجلات الركاب اليومية/);
 assert.match(commutePage, /مقاعد مقبولة/);
 assert.match(commuteSameDateSql, /generate_series\(r\.starts_on::timestamp,r\.ends_on::timestamp,interval '1 day'\)/i,
   'Organization tracking must expand the request into each calendar service date');
