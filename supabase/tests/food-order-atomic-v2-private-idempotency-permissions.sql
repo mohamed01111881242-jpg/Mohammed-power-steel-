@@ -32,6 +32,18 @@ begin
   ) then
     raise exception 'atomic checkout RPC must remain SECURITY DEFINER with an empty search_path';
   end if;
+
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='private'
+      and p.proname='create_delivery_request_for_food_order'
+      and p.prosrc ilike '%return new;%'
+      and p.prosrc not ilike '%insert into public.service_requests%'
+  ) then
+    raise exception 'disposable replay must match hosted no-op food-order delivery trigger';
+  end if;
 end;
 $test$;
 
