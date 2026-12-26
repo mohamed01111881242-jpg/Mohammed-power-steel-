@@ -6,6 +6,7 @@ const busAdmin = readFileSync('bus-admin.html', 'utf8');
 const spec = readFileSync('docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md', 'utf8');
 const sportsSql = readFileSync('supabase/migrations/20261226130000_sports_facility_booking_core.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
+const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
 
 // Existing bus booking must remain server-authoritative and visibly distinguish
 // a request awaiting driver approval from a confirmed/boarded booking.
@@ -89,6 +90,17 @@ for (const contract of [
   'Pending requests do not expire automatically'
 ]) {
   assert.ok(sportsApi.includes(contract), 'Missing sports API contract: ' + contract);
+}
+
+for (const scenario of [
+  'Self-approval unexpectedly succeeded',
+  'Overlapping booking unexpectedly succeeded',
+  'Off-grid booking unexpectedly succeeded',
+  'Blackout slot was incorrectly exposed',
+  'Booking amount snapshot changed unexpectedly',
+  'Expected create, confirm, and cancel audit events'
+]) {
+  assert.ok(sportsSmoke.includes(scenario), 'Missing PostgreSQL smoke scenario: ' + scenario);
 }
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
