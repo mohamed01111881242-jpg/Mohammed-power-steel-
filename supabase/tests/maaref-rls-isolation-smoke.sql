@@ -125,10 +125,10 @@ reset role; commit;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000004',true);
-do $ begin
+do $body$ begin
  if exists(select 1 from maaref_rls_test.service_requests) then raise exception 'non-member customer must not see marketplace requests'; end if;
  if exists(select 1 from maaref_rls_test.organizations) then raise exception 'non-member customer must not see organizations'; end if;
-end $;
+end $body$;
 reset role; commit;
 
 -- Provider B sees untargeted + B-targeted service requests, but not C-targeted or food orders.
