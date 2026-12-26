@@ -105,7 +105,7 @@ async function refreshBookings(){
  if(!user){$('myBookings').innerHTML='<div class="empty">سجّل الدخول لعرض حجوزاتك.</div>';return;}
  const {data,error}=await db.rpc('sports_list_my_bookings');
  if(error){$('myBookings').innerHTML='<div class="empty">تعذر تحميل الحجوزات.</div>';return;}
- const mine=(data||[]).filter(x=>x.customer_user_id===user.id);
+ const mine=(data||[]).filter(x=>x.is_customer===true);
  if(!mine.length){$('myBookings').innerHTML='<div class="empty">لسه مفيش حجوزات مسجلة.</div>';return;}
  $('myBookings').innerHTML=mine.map(b=>'<article class="booking"><strong>'+esc(b.facility_name)+' · '+esc(b.court_name)+'</strong><div class="muted">'+formatDate(b.starts_at)+' · '+formatTime(b.starts_at)+' – '+formatTime(b.ends_at)+'</div><div><b>'+Number(b.amount).toFixed(2)+' جنيه</b> · '+esc(b.status)+'</div>'+(b.status==='requested'||b.status==='confirmed'?'<div class="actions"><button class="light" data-cancel="'+esc(b.id)+'">إلغاء الحجز</button></div>':'')+'</article>').join('');
  $('myBookings').querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>cancelBooking(b.dataset.cancel)));
