@@ -123,7 +123,7 @@ select public.bus_commute_driver_offer_passengers(
  array[:'passenger_one'::uuid]
 ) as active_offer_id \gset
 select set_config('test.active_offer_id', :'active_offer_id', false);
-do $
+do $$
 declare v_payload jsonb;
 begin
  select passengers into v_payload
