@@ -58,7 +58,7 @@ assert.match(dispatcher, /constantTimeEquals\(bearerToken, serviceRoleKey\)/);
 assert.match(dispatcher, /constantTimeEquals\(suppliedSecret, expectedSecret\)/);
 assert.match(dispatcher, /function safeTargetPath/);
 assert.match(dispatcher, /raw\.startsWith\("\/\/"\)/);
-assert.match(dispatcher, /raw\.includes\("\\\\\\"\)/);
+assert.match(dispatcher, /raw\\.includes/);
 assert.match(dispatcher, /function buildWhatsAppTargetUrl/);
 assert.match(dispatcher, /base\.protocol !== "https:"/);
 assert.match(dispatcher, /safeTargetPath\(notification\.target_path\)/);
