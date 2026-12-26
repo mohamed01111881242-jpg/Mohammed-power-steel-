@@ -53,7 +53,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003'
 do $$
 begin
  if not exists(select 1 from public.sports_get_court_availability(
-   :'court_id'::uuid,date '2030-01-07') where starts_at='2030-01-07 10:00:00+02'::timestamptz) then
+   current_setting('test.court_id')::uuid,date '2030-01-07') where starts_at='2030-01-07 10:00:00+02'::timestamptz) then
   raise exception 'Expected 10:00 slot to be available';
  end if;
 end $$;
@@ -87,7 +87,7 @@ select public.sports_create_booking(
 do $$
 begin
  begin
-  perform public.sports_customer_cancel_booking(:'booking_id'::uuid,'unauthorized');
+  perform public.sports_customer_cancel_booking(current_setting('test.booking_id')::uuid,'unauthorized');
   raise exception 'Cross-customer cancellation unexpectedly succeeded';
  exception when insufficient_privilege then
   null;
