@@ -55,6 +55,41 @@ begin
  end if;
 end $$;
 
+-- A second facility owner may manage only their own unpublished facility.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',true);
+insert into public.sports_facilities(owner_user_id,name,address,city)
+values(auth.uid(),'Second Owner Center','789 Other Street','Cairo')
+returning id as second_facility_id \\gset
+insert into public.sports_courts(facility_id,name,sport_type,surface_type)
+values(:'second_facility_id','Second Owner Court','padel','acrylic')
+returning id as second_court_id \\gset
+insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
+values(:'second_court_id',1,'08:00','22:00',false);
+insert into public.sports_court_pricing(court_id,weekday,starts_at,ends_at,duration_minutes,price)
+values(:'second_court_id',1,'08:00','22:00',60,200);
+do $
+declare v_rows integer;
+begin
+ update public.sports_facilities set name='Hijacked Center'
+ where id=current_setting('test.facility_id')::uuid;
+ get diagnostics v_rows = row_count;
+ if v_rows <> 0 then raise exception 'Another owner modified a facility they do not own'; end if;
+ update public.sports_courts set name='Hijacked Court'
+ where id=current_setting('test.court_id')::uuid;
+ get diagnostics v_rows = row_count;
+ if v_rows <> 0 then raise exception 'Another owner modified a court they do not own'; end if;
+ update public.sports_court_hours set closes_at='23:00'
+ where court_id=current_setting('test.court_id')::uuid and weekday=1;
+ get diagnostics v_rows = row_count;
+ if v_rows <> 0 then raise exception 'Another owner modified hours they do not own'; end if;
+ update public.sports_court_pricing set price=1
+ where court_id=current_setting('test.court_id')::uuid and weekday=1;
+ get diagnostics v_rows = row_count;
+ if v_rows <> 0 then raise exception 'Another owner modified pricing they do not own'; end if;
+end $;
+
 -- Customer one sees slots and creates a booking request.
 reset role;
 set local role authenticated;
@@ -135,6 +170,17 @@ begin
   null;
  end;
 end $$;
+
+-- A different facility owner cannot confirm or reject this booking.
+do $
+begin
+ begin
+  perform public.sports_owner_update_booking(current_setting('test.booking_id')::uuid,'confirmed','unauthorized owner');
+  raise exception 'Another owner changed a booking outside their facility';
+ exception when insufficient_privilege then
+  null;
+ end;
+end $;
 
 -- Owner can confirm the first booking; customer one can then cancel it.
 reset role;
