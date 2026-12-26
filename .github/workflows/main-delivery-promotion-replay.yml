@@ -7,6 +7,8 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
+      - "supabase/tests/restaurant-delivery-partner-tenant-boundary.sh"
+      - "supabase/tests/restaurant-delivery-partner-sla-runtime.sh"
       - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
       - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
       - "supabase/tests/restaurant-delivery-real-concurrency-fixture.sql"
@@ -598,14 +600,20 @@ jobs:
           echo "$result"
           test "$result" = "218|261"
 
-      - name: Verify restaurant delivery partner RPC permissions and tenant boundary
+      - name: Verify restaurant delivery partner RPC permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
+
+      - name: Verify live restaurant delivery partner tenant isolation
+        run: bash supabase/tests/restaurant-delivery-partner-tenant-boundary.sh
 
       - name: Verify partner priority, SLA contract, and parent-before-child lock order
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-priority-rpc.sql
 
       - name: Verify three-minute partner deadline and scheduler permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-three-minute-sla.sql
+
+      - name: Verify runtime three-minute SLA activation and expiry
+        run: bash supabase/tests/restaurant-delivery-partner-sla-runtime.sh
 
       - name: Stress real concurrent partner responses on disposable PostgreSQL (10 rounds)
         run: |
