@@ -160,21 +160,28 @@ async function refreshRequests(){
   groups.get(row.request_id).push(row);
  }
  $('myRequests').innerHTML=[...groups.entries()].map(([requestId,rows])=>{
-  const r=rows[0], allocations=new Map();
-  for(const p of rows)if(p.allocation_id&&!allocations.has(p.allocation_id))allocations.set(p.allocation_id,p);
-  const accepted=[...allocations.values()].reduce((n,a)=>n+Number(a.accepted_seats||0),0);
-  const offered=[...allocations.values()].reduce((n,a)=>n+Number(a.offered_seats||0),0);
-  const assigned=rows.filter(p=>p.allocation_status==='accepted').length;
-  const pending=rows.filter(p=>p.allocation_status==='offered').length;
-  const people=rows.map(p=>{
-   const status=p.allocation_status||'unassigned';
-   const driver=p.driver_name?'<div class="muted">السائق: '+esc(p.driver_name)+' · '+esc(p.vehicle_type||'مركبة غير محددة')+' · '+esc(p.plate_number||'بدون رقم لوحة')+'</div>':'';
-   const seats=p.allocation_id?'<div class="muted">سعة المركبة: '+esc(p.vehicle_seats)+' · مقاعد مقبولة: '+esc(p.accepted_seats)+' · عروض نشطة: '+esc(p.offered_seats)+' · متبقي: '+esc(p.remaining_seats)+'</div>':'';
-   const expiry=status==='offered'&&p.offer_expires_at?'<div class="muted">ينتهي العرض: '+esc(new Date(p.offer_expires_at).toLocaleString('ar-EG'))+'</div>':'';
-   return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(p.passenger_name)+'</strong><strong>'+esc(commuteStatusLabel(status))+'</strong></div><div class="muted">'+(p.service_date?'تاريخ الخدمة: '+esc(p.service_date):'لم يحدد سائق/موعد بعد')+'</div>'+driver+seats+expiry+'</div>';
+  const r=rows[0], byDate=new Map();
+  for(const p of rows){
+   const date=p.service_date;
+   if(!byDate.has(date))byDate.set(date,[]);
+   byDate.get(date).push(p);
+  }
+  const daily=[...byDate.entries()].map(([date,passengers])=>{
+   const allocations=new Map();
+   for(const p of passengers)if(p.allocation_id&&!allocations.has(p.allocation_id))allocations.set(p.allocation_id,p);
+   const accepted=passengers.filter(p=>p.allocation_status==='accepted').length;
+   const pending=passengers.filter(p=>p.allocation_status==='offered').length;
+   const people=passengers.map(p=>{
+    const status=p.allocation_status||'unassigned';
+    const driver=p.driver_name?'<div class="muted">السائق: '+esc(p.driver_name)+' · '+esc(p.vehicle_type||'مركبة غير محددة')+' · '+esc(p.plate_number||'بدون رقم لوحة')+'</div>':'';
+    const seats=p.allocation_id?'<div class="muted">سعة المركبة: '+esc(p.vehicle_seats)+' · مقاعد مقبولة: '+esc(p.accepted_seats)+' · عروض نشطة: '+esc(p.offered_seats)+' · متبقي: '+esc(p.remaining_seats)+'</div>':'';
+    const expiry=status==='offered'&&p.offer_expires_at?'<div class="muted">ينتهي العرض: '+esc(new Date(p.offer_expires_at).toLocaleString('ar-EG'))+'</div>':'';
+    return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(p.passenger_name)+'</strong><strong>'+esc(commuteStatusLabel(status))+'</strong></div>'+driver+seats+expiry+'</div>';
+   }).join('');
+   const vehicleSummary=[...allocations.values()].map(a=>'<div class="muted">مركبة '+esc(a.plate_number||'غير محددة')+' · '+esc(a.accepted_seats)+' مقبول · '+esc(a.offered_seats)+' عرض نشط · '+esc(a.remaining_seats)+' مقعد متبقٍ</div>').join('');
+   return '<details class="item" open><summary><strong>'+esc(date)+'</strong> · '+passengers.length+' راكب · '+accepted+' مقبول · '+pending+' عرض معلق · '+(passengers.length-accepted-pending)+' لم يوزع</summary>'+vehicleSummary+'<div class="list" style="margin-top:10px">'+people+'</div></details>';
   }).join('');
-  const allocationSummary=[...allocations.values()].map(a=>'<div class="muted">مركبة '+esc(a.plate_number||'غير محددة')+' · '+esc(a.accepted_seats)+' مقبول · '+esc(a.offered_seats)+' عرض نشط · '+esc(a.remaining_seats)+' مقعد متبقٍ</div>').join('');
-  return '<article class="item"><h4>'+esc(r.request_name)+'</h4><div class="muted">'+esc(r.organization_name||'')+' · '+esc(r.starts_on)+' إلى '+esc(r.ends_on)+' · '+(r.direction==='outbound'?'ذهاب':'عودة')+'</div><div>حالة الطلب: <strong>'+esc(r.request_status)+'</strong></div><div class="muted">إجمالي الركاب: '+rows.length+' · مقبولون: '+assigned+' · عروض معلقة: '+pending+' · غير موزعين/بحاجة لإعادة عرض: '+(rows.length-assigned-pending)+'</div>'+allocationSummary+'<details style="margin-top:10px"><summary>تفاصيل الركاب والعروض</summary><div class="list" style="margin-top:10px">'+people+'</div></details></article>';
+  return '<article class="item"><h4>'+esc(r.request_name)+'</h4><div class="muted">'+esc(r.organization_name||'')+' · '+esc(r.starts_on)+' إلى '+esc(r.ends_on)+' · '+(r.direction==='outbound'?'ذهاب':'عودة')+'</div><div>حالة الطلب: <strong>'+esc(r.request_status)+'</strong></div><div class="muted">عدد أيام التشغيل: '+byDate.size+' · إجمالي سجلات الركاب اليومية: '+rows.length+'</div><div class="list" style="margin-top:10px">'+daily+'</div></article>';
  }).join('')||'<div class="muted">لم ترسل طلبات بعد.</div>';
 }
 $('refreshRequests').onclick=refreshRequests;
