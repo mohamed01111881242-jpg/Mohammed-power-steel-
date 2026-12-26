@@ -29,6 +29,9 @@ declare
   v_now timestamptz := clock_timestamp();
 begin
   if p_user_id is null
+     or p_action is null
+     or p_limit is null
+     or p_window_seconds is null
      or p_action not in ('platform-assistant','ai-negotiator')
      or p_limit < 1 or p_limit > 120
      or p_window_seconds < 10 or p_window_seconds > 3600 then
