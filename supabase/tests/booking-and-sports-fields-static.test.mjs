@@ -95,17 +95,17 @@ assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'),
  
 // Keep SECURITY DEFINER routines hardened against search_path hijacking, and
 // preserve the facility approval guard on both INSERT and UPDATE paths.
-const securityDefinerBlocks = [...sportsSql.matchAll(/create or replace function[\\s\\S]*?\\$\\$;/gi)]
+const securityDefinerBlocks = [...sportsSql.matchAll(/create (?:or replace )?function[\s\S]*?\$\$;/gi)]
   .map(match => match[0])
   .filter(block => /security definer/i.test(block));
 assert.ok(securityDefinerBlocks.length >= 5, 'Expected the protected sports SECURITY DEFINER routines');
 for (const block of securityDefinerBlocks) {
-  assert.match(block, /security definer[\\s\\S]{0,80}set search_path=''/i,
+  assert.match(block, /security definer[\s\S]{0,80}set search_path=''/i,
     'Every sports SECURITY DEFINER routine must pin an empty search_path');
 }
-assert.match(sportsSql, /if tg_op='INSERT' then[\\s\\S]{0,220}new\\.is_approved[\\s\\S]{0,220}Only platform administrators can approve facilities/i,
+assert.match(sportsSql, /if tg_op='INSERT' then[\s\S]{0,220}new\.is_approved[\s\S]{0,220}Only platform administrators can approve facilities/i,
   'Facility approval must be guarded on INSERT, not only UPDATE');
-assert.match(sportsSql, /new\\.owner_user_id is distinct from auth\\.uid\(\)/,
+assert.match(sportsSql, /new\.owner_user_id is distinct from auth\.uid\(\)/,
   'A facility INSERT must bind its owner to the signed-in user unless an admin creates it');
 for (const signature of [
   'sports_admin_set_facility_approval(uuid,boolean)',
