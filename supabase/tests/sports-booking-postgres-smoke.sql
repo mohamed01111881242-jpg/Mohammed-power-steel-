@@ -106,7 +106,7 @@ select public.sports_create_booking(
 ) as adjacent_booking_id \gset
 
 -- Customer two cannot read or cancel customer one's booking directly or through the scoped RPC.
-do $
+do $$
 begin
  if exists(select 1 from public.sports_list_my_bookings()
    where id=current_setting('test.booking_id')::uuid) then
@@ -118,8 +118,8 @@ begin
  exception when insufficient_privilege then
   null;
  end;
-end $;
-do $
+end $$;
+do $$
 begin
  begin
   perform public.sports_customer_cancel_booking(current_setting('test.booking_id')::uuid,'unauthorized');
@@ -134,13 +134,13 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',true);
 select public.sports_owner_update_booking(current_setting('test.booking_id')::uuid,'confirmed','approved by owner');
-do $
+do $$
 begin
  if not exists(select 1 from public.sports_list_my_bookings()
    where id=current_setting('test.booking_id')::uuid) then
   raise exception 'Facility owner could not list their own booking';
  end if;
-end $;
+end $$;
 
 -- Owner changes the published price after booking; the existing booking amount must remain unchanged.
 update public.sports_court_pricing set price=150 where court_id=current_setting('test.court_id')::uuid and weekday=1;
