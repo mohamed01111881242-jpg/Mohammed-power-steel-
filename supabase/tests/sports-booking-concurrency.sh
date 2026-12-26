@@ -21,7 +21,7 @@ tmp="$(mktemp -d)"
 cleanup() {
   if [[ -n "${pid_a:-}" ]]; then wait "$pid_a" 2>/dev/null || true; fi
   rm -rf "$tmp"
-  psql -v ON_ERROR_STOP=1 -qAtc "delete from public.sports_facilities where id='$facility_id';" >/dev/null
+  psql -v ON_ERROR_STOP=1 -qAtc "delete from public.sports_booking_events where booking_id in (select id from public.sports_bookings where court_id='$court_id'); delete from public.sports_bookings where court_id='$court_id'; delete from public.sports_facilities where id='$facility_id';" >/dev/null
 }
 trap cleanup EXIT
 
