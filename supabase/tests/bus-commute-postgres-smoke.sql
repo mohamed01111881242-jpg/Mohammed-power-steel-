@@ -80,7 +80,7 @@ select public.bus_commute_driver_offer_passengers(
 ) as rejected_offer_id \gset
 select set_config('test.rejected_offer_id', :'rejected_offer_id', false);
 select public.bus_commute_driver_respond_allocation(:'rejected_offer_id'::uuid,false);
-do $
+do $$
 begin
  if (select status from public.bus_commute_requests where id=current_setting('test.request_id')::uuid) <> 'submitted' then
   raise exception 'Rejected offer did not restore request to submitted';
@@ -103,7 +103,7 @@ where id=:'expired_offer_id'::uuid;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select public.bus_commute_driver_respond_allocation(:'expired_offer_id'::uuid,true);
-do $
+do $$
 begin
  if (select status from public.bus_commute_allocations where id=current_setting('test.expired_offer_id')::uuid) <> 'expired' then
   raise exception 'Expired offer was not marked expired';
@@ -141,7 +141,7 @@ end $$;
 
 -- A driver accepts a current offer; the request becomes partially allocated.
 select public.bus_commute_driver_respond_allocation(:'active_offer_id'::uuid,true);
-do $
+do $$
 begin
  if (select status from public.bus_commute_allocations where id=current_setting('test.active_offer_id')::uuid) <> 'accepted' then
   raise exception 'Driver acceptance was not persisted';
