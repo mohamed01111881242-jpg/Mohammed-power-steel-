@@ -86,6 +86,7 @@ for (const contract of [
   'sports_customer_cancel_booking',
   'sports_admin_set_facility_approval',
   'sports_admin_list_facilities',
+  'sports_admin_list_facilities',
   'Pending requests do not expire automatically'
 ]) {
   assert.ok(sportsApi.includes(contract), 'Missing sports API contract: ' + contract);
