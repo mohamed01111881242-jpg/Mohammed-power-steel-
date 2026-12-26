@@ -340,7 +340,7 @@ as $$
  join public.sports_court_pricing p on p.court_id=c.id and p.weekday=h.weekday
  cross join lateral generate_series(
   date_trunc('hour',(p_date+greatest(h.opens_at,p.starts_at))::timestamp)
-   + ceil(extract(minute from (p_date+greatest(h.opens_at,p.starts_at))::timestamp)/30.0)*interval '30 minutes',
+   + make_interval(mins=>ceil(extract(minute from (p_date+greatest(h.opens_at,p.starts_at))::timestamp)/30.0)::integer*30),
   ((p_date+least(h.closes_at,p.ends_at))-make_interval(mins=>p.duration_minutes))::timestamp,
   interval '30 minutes'
  ) as slots(slot_start)
