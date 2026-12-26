@@ -88,7 +88,7 @@ create index if not exists sports_court_blackouts_period_idx on public.sports_co
 
 create or replace function public.sports_guard_blackout_actor()
 returns trigger language plpgsql set search_path=''
-as $
+as $$
 begin
  if tg_op='INSERT' then
   new.created_by:=auth.uid();
@@ -96,7 +96,7 @@ begin
   raise exception 'Blackout creator cannot be changed';
  end if;
  return new;
-end $;
+end $$;
 drop trigger if exists sports_blackout_actor_guard on public.sports_court_blackouts;
 create trigger sports_blackout_actor_guard before insert or update on public.sports_court_blackouts
 for each row execute function public.sports_guard_blackout_actor();
@@ -310,7 +310,7 @@ end $$;
 create or replace function public.sports_get_court_availability(p_court_id uuid,p_date date)
 returns table(starts_at timestamptz,ends_at timestamptz,amount numeric,currency text)
 language sql stable security definer set search_path=''
-as $
+as $$
  select
   (slots.slot_start at time zone 'Africa/Cairo') as starts_at,
   ((slots.slot_start+make_interval(mins=>p.duration_minutes)) at time zone 'Africa/Cairo') as ends_at,
@@ -389,11 +389,13 @@ end $$;
 
 revoke all on function public.sports_admin_set_facility_approval(uuid,boolean) from public,anon,authenticated;
 revoke all on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) from public,anon,authenticated;
-revoke all on function public.sports_get_court_availability(uuid,date) from public,anon,authenticated;\nrevoke all on function public.sports_list_my_bookings() from public,anon,authenticated;
+revoke all on function public.sports_get_court_availability(uuid,date) from public,anon,authenticated;
+revoke all on function public.sports_list_my_bookings() from public,anon,authenticated;
 revoke all on function public.sports_owner_update_booking(uuid,text,text) from public,anon,authenticated;
 revoke all on function public.sports_customer_cancel_booking(uuid,text) from public,anon,authenticated;
 grant execute on function public.sports_admin_set_facility_approval(uuid,boolean) to authenticated;
 grant execute on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) to authenticated;
-grant execute on function public.sports_get_court_availability(uuid,date) to anon,authenticated;\ngrant execute on function public.sports_list_my_bookings() to authenticated;
+grant execute on function public.sports_get_court_availability(uuid,date) to anon,authenticated;
+grant execute on function public.sports_list_my_bookings() to authenticated;
 grant execute on function public.sports_owner_update_booking(uuid,text,text) to authenticated;
 grant execute on function public.sports_customer_cancel_booking(uuid,text) to authenticated;
