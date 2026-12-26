@@ -23,7 +23,7 @@ function constantTimeEquals(left: string, right: string): boolean {
 function safeTargetPath(value: unknown): string {
   if (typeof value !== "string" || !value.trim()) throw new Error("Notification target path is invalid");
   const raw = value.trim();
-  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("//") || raw.includes("\\\\") || /[\\u0000-\\u001f\\u007f]/.test(raw)) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("//") || raw.includes("\\") || /[\u0000-\u001f\u007f]/.test(raw)) {
     throw new Error("Notification target path is invalid");
   }
   if (raw.split(/[?#]/, 1)[0].split("/").some((segment) => segment === "." || segment === "..")) {
@@ -85,8 +85,8 @@ Deno.serve(async (req) => {
   const expectedSecret = Deno.env.get("MAAREF_DISPATCH_SECRET");
   const suppliedSecret = req.headers.get("x-maaref-dispatch-secret");
   const bearerToken = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  const isServiceRoleCall = bearerToken.length > 0 && bearerToken === serviceRoleKey;
-  const isSharedSecretCall = Boolean(expectedSecret && suppliedSecret && suppliedSecret === expectedSecret);
+  const isServiceRoleCall = bearerToken.length > 0 && constantTimeEquals(bearerToken, serviceRoleKey);
+  const isSharedSecretCall = Boolean(expectedSecret && suppliedSecret && constantTimeEquals(suppliedSecret, expectedSecret));
   if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
 
   const now = new Date().toISOString();
