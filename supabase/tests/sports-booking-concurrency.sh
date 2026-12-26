@@ -11,6 +11,7 @@ export PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD
 court_id="90000000-0000-4000-8000-000000000001"
 facility_id="90000000-0000-4000-8000-000000000002"
 owner_id="00000000-0000-4000-8000-000000000002"
+admin_id="00000000-0000-4000-8000-000000000001"
 customer_a="00000000-0000-4000-8000-000000000003"
 customer_b="00000000-0000-4000-8000-000000000004"
 booking_start="2030-01-07 14:00:00+02"
@@ -26,8 +27,10 @@ trap cleanup EXIT
 
 psql -v ON_ERROR_STOP=1 -q <<SQL
 insert into auth.users(id) values
- ('$owner_id'),('$customer_a'),('$customer_b')
+ ('$admin_id'),('$owner_id'),('$customer_a'),('$customer_b')
 on conflict (id) do nothing;
+insert into public.platform_admins(user_id) values ('$admin_id') on conflict (user_id) do nothing;
+select set_config('request.jwt.claim.sub','$admin_id',false);
 insert into public.sports_facilities(id,owner_user_id,name,address,city,is_approved)
 values ('$facility_id','$owner_id','Concurrency Test Facility','123 Test Street','Cairo',true);
 insert into public.sports_courts(id,facility_id,name,sport_type,surface_type)
