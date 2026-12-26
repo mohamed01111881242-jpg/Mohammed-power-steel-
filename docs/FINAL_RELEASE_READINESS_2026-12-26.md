@@ -13,9 +13,9 @@
 | Check | Result | Evidence | Scope |
 |---|---|---|---|
 | Disposable Supabase full replay | PASS | [Run 52000896001](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52000896001) | 226 canonical migrations + 47 disposable-only bootstrap records; Auth signup/login; membership and tenant isolation; role/identity escalation guards; partner RPC permissions; priority/SLA/lock ordering; scheduler/runtime expiry; 10 concurrency rounds; exactly-one-winner acceptance race |
-| Provider mobile browser smoke | PASS | [Run 52000892703](https://github.com/mohamed01111812-jpg/Mohammed-power-steel-/actions/runs/52000892703) | Local unauthenticated portal load at 390x844; HTTP 200; expected title/inbox DOM; delivery navigation; no page errors or horizontal overflow |
-| JavaScript validation | PASS | [Run 52000895961](https://github.com/mohamed01111812-jpg/Mohammed-power-steel-/actions/runs/52000895961) | Static syntax/regression checks |
-| Wrangler static dry-run | PASS | [Run 52000896005](https://github.com/mohamed01111812-jpg/Mohammed-power-steel-/actions/runs/52000896005) | Packaging validation only; not a deploy |
+| Provider mobile browser smoke | PASS | [Run 52000892703](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52000892703) | Local unauthenticated portal load at 390x844; HTTP 200; expected title/inbox DOM; delivery navigation; no page errors or horizontal overflow |
+| JavaScript validation | PASS | [Run 52000895961](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52000895961) | Static syntax/regression checks |
+| Wrangler static dry-run | PASS | [Run 52000896005](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52000896005) | Packaging validation only; not a deploy |
 | Cloudflare Workers Builds check | SUCCESS | Build `c48a35e4-5505-4b7f-8e10-09f48a0b625c` | Build check only; no production deployment claim |
 
 ## Release blockers / not yet proven
