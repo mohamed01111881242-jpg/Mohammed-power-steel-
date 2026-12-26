@@ -26,6 +26,12 @@ create table if not exists public.bus_commute_request_change_log (
   created_at timestamptz not null default now()
 );
 
+alter table public.bus_commute_request_change_log
+  drop constraint if exists bus_commute_request_change_log_action_check;
+alter table public.bus_commute_request_change_log
+  add constraint bus_commute_request_change_log_action_check
+  check (action in ('passenger_renamed','passenger_removed','service_day_cancelled','distribution_reopened'));
+
 create index if not exists bus_commute_change_log_request_created_idx
   on public.bus_commute_request_change_log(commute_request_id, created_at desc);
 
