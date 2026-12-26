@@ -10,6 +10,7 @@ const commuteRecoverySql = readFileSync('supabase/migrations/20261226150000_bus_
 const commuteAdminSql = readFileSync('supabase/migrations/20261226170000_bus_commute_admin_controls.sql', 'utf8');
 const commuteRequesterSql = readFileSync('supabase/migrations/20261226180000_bus_commute_requester_tracking.sql', 'utf8');
 const commuteSameDateSql = readFileSync('supabase/migrations/20261226190000_bus_commute_same_date_passenger_guard.sql', 'utf8');
+const commuteManagementSql = readFileSync('supabase/migrations/20261226200000_bus_commute_requester_management.sql', 'utf8');
 const commuteSmoke = readFileSync('supabase/tests/bus-commute-postgres-smoke.sql', 'utf8');
 const sportsApi = readFileSync('docs/SPORTS_BOOKING_API.md', 'utf8');
 const sportsSmoke = readFileSync('supabase/tests/sports-booking-postgres-smoke.sql', 'utf8');
@@ -313,3 +314,23 @@ assert.match(commuteSameDateSql, /revoke all on function public\.bus_commute_dri
 assert.match(commuteSmoke, /Same-date driver roster did not hide the passenger already accepted by another vehicle/);
 assert.match(commuteSmoke, /Duplicate same-date passenger offer unexpectedly succeeded/);
 assert.match(commuteSmoke, /Second driver could not accept an unallocated passenger on the same service date/);
+
+assert.match(commuteManagementSql, /bus_commute_requester_manage_passenger/);
+assert.match(commuteManagementSql, /bus_commute_requester_cancel_service_day/);
+assert.match(commuteManagementSql, /bus_commute_requester_reopen_unallocated_day/);
+assert.match(commuteManagementSql, /requester_user_id=v_uid/i);
+assert.match(commuteManagementSql, /is_active boolean not null default true/i);
+assert.match(commuteManagementSql, /bus_commute_request_change_log/);
+assert.match(commuteManagementSql, /bus_commute_cancelled_service_days/);
+assert.match(commuteManagementSql, /accepted.*لا يمكن إلغاء هذا اليوم/s);
+assert.match(commuteManagementSql, /revoke all on function public\\.bus_commute_requester_manage_passenger[\\s\\S]*grant execute[\\s\\S]*to authenticated/i);
+assert.match(commutePage, /data-commute-action="rename"/);
+assert.match(commutePage, /data-commute-action="remove"/);
+assert.match(commutePage, /data-commute-action="cancel-day"/);
+assert.match(commutePage, /data-commute-action="reopen-day"/);
+assert.match(commutePage, /bus_commute_requester_reopen_unallocated_day/);
+assert.match(commuteSmoke, /Passenger rename\\/removal audit history was not preserved/);
+assert.match(commuteSmoke, /Cancelling a day with accepted seats unexpectedly succeeded/);
+assert.match(commuteSmoke, /Single-day cancellation did not remain visible/);
+assert.match(commuteSmoke, /Reopening distribution was not audited/);
+
