@@ -49,3 +49,19 @@ assert.match(setup, /حتى تُضاف الأسرار ويُفعّل المجد�
 assert.match(setup, /اعتماد القالب/);
 
 console.log('Maaref PWA and push-notification safeguards verified.');
+
+ 
+// Dispatcher hardening: authorization comparisons are constant-time, notification
+// navigation is same-origin relative-only, and WhatsApp calls have bounded timeouts.
+assert.match(dispatcher, /function constantTimeEquals/);
+assert.match(dispatcher, /constantTimeEquals\(bearerToken, serviceRoleKey\)/);
+assert.match(dispatcher, /constantTimeEquals\(suppliedSecret, expectedSecret\)/);
+assert.match(dispatcher, /function safeTargetPath/);
+assert.match(dispatcher, /raw\.startsWith\("\/\/"\)/);
+assert.match(dispatcher, /raw\.includes\("\\\\\\"\)/);
+assert.match(dispatcher, /function buildWhatsAppTargetUrl/);
+assert.match(dispatcher, /base\.protocol !== "https:"/);
+assert.match(dispatcher, /safeTargetPath\(notification\.target_path\)/);
+assert.match(dispatcher, /signal: AbortSignal\.timeout\(12000\)/);
+assert.doesNotMatch(dispatcher, /WhatsApp API returned HTTP \$\{response\.status\}: \$\{\(await response\.text\(\)\)/);
+assert.match(dispatcher, /provider details were omitted/);
