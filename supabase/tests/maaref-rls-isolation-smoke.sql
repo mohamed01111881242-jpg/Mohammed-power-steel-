@@ -106,7 +106,7 @@ begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 do $$ declare v_rows integer; begin
- if (select count(*) from maaref_rls_test.service_requests where organization_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')<>5 then raise exception 'customer A must see its own organization requests'; end if;
+ if (select count(*) from maaref_rls_test.service_requests where organization_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')<>6 then raise exception 'customer A must see its own organization requests'; end if;
  if exists(select 1 from maaref_rls_test.service_requests where id='22222222-2222-4222-8222-222222222222') then raise exception 'customer A must not see provider B private request'; end if;
  if exists(select 1 from maaref_rls_test.organizations where id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') then raise exception 'customer A must not see provider B organization'; end if;
  update maaref_rls_test.service_requests set summary='unauthorized' where id='22222222-2222-4222-8222-222222222222';
