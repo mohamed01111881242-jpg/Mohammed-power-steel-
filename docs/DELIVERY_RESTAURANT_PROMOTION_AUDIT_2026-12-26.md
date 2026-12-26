@@ -216,3 +216,26 @@ The source audit's filename inventory identifies these later/adjacent migrations
 - The eight source migrations above were successfully fetched from the development branch and inspected; their Git blob SHAs are retained in the Git history.
 - The report remains based on `main` and contains documentation only.
 - No SQL was executed against production or any connected production database. No production migration, deployment, merge, or release was performed.
+
+
+## Expanded route, handoff and response-RPC trace
+
+Additional source migrations were fetched and inspected to resolve the transitive prerequisites:
+
+| Source migration | Objects introduced / changed | Dependency implications |
+|---|---|---|
+| `20261201195329_secure_delivery_handoff_details.sql` | Creates `delivery_handoff_details`; defines `save_delivery_handoff` and `get_delivery_handoff`; locks table behind security-definer RPCs | Requires `service_requests`, `offers`, `organizations`, `private.is_org_member`; contains customer/provider access checks and private address/phone/coordinate disclosure |
+| `20261201195418_delivery_routes_and_km_pricing.sql` | Creates `delivery_route_details`, `delivery_pricing_rules`; defines route, pricing and courier route RPCs | Requires `service_requests`, `auth.users`, `organizations`, `delivery_courier_assignments`, `delivery_request_pickup_locations`, `delivery_handoff_details`, `private.has_org_role`, `private.is_platform_admin` |
+| `20261201195421_delivery_route_quotes_per_company.sql` | Creates `delivery_route_quotes`; adds FK column to `offers`; installs route-change and offer-validation triggers | Requires `service_requests`, `organizations`, `delivery_pricing_rules`, `delivery_route_details`, `offers`; its trigger functions must be present before later response RPCs depend on company quotes |
+| `20261201203503_secure_partner_external_routes.sql` | Defines external restaurant delivery request creation and route-detail persistence | Requires `service_requests`, `organizations`, `delivery_handoff_details`, `delivery_request_pickup_locations`, `delivery_route_details`, `private.has_org_role` |
+| `20261226003200_enforce_restaurant_partner_priority_in_response_rpc.sql` | Replaces authoritative `respond_external_delivery_request`; locks parent request and partner queue in deterministic priority order | Requires `restaurant_external_delivery_dispatch`, `delivery_route_quotes`, `delivery_coverage_areas`, `delivery_route_details`, `offers`, `private.dispatch_ready_restaurant_food_order`, `private.has_org_role` |
+
+### Security and correctness constraints surfaced
+
+- Handoff details are intentionally inaccessible through direct table grants; access is mediated by authenticated security-definer RPCs. The privacy and authorization migrations must be promoted as a unit with the calling workflows.
+- Route and quote correctness is enforced by database triggers: route changes invalidate quotes, and offer quote IDs must match both the delivery request and provider company. Omitting these trigger migrations would make the response RPC's quote validation incomplete.
+- The priority response RPC itself locks the parent request and the queue in deterministic priority order, checks coverage at both ends of intercity routes, preserves free-Maaref-courier-first behavior, requires a valid unexpired company quote, creates the accepted offer, and cancels remaining pending partner rows.
+- The SLA wrapper and serialization fix must therefore wrap this exact priority-aware implementation, not an earlier response function version. A promotion must prove that the `ALTER FUNCTION ... SET SCHEMA private` operation targets the intended final signature and that the private function remains non-executable by public/anon/authenticated roles.
+- The source filename for the partner coverage/offer-flow migration in the inventory is `20261201203705_delivery_partner_coverage_and_offer_flow.sql` (not an inferred or shortened timestamp).
+
+These findings increase the known dependency closure; they do not yet establish that the complete chain is ready to replay on a main-based disposable database.
