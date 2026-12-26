@@ -91,7 +91,6 @@ Deno.serve(async (req) => {
   if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
 
   const now = new Date().toISOString();
-  const leaseUntil = new Date(Date.now() + 10 * 60_000).toISOString();
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
     .select("id,user_id,notification_id,channel,attempts,maaref_notifications(id,title,body,target_path,payload)")
     .or(`status.eq.pending,and(status.eq.processing,lease_expires_at.lt.${now}),and(status.eq.processing,lease_expires_at.is.null)`)
@@ -100,6 +99,7 @@ Deno.serve(async (req) => {
   let sent = 0, skipped = 0, failed = 0, claimed = 0;
 
   for (const job of jobs || []) {
+    const leaseUntil = new Date(Date.now() + 10 * 60_000).toISOString();
     const { data: lock } = await admin.from("maaref_notification_jobs")
       .update({ status: "processing", claimed_at: now, lease_expires_at: leaseUntil, attempts: Number(job.attempts || 0) + 1, last_error: null })
       .eq("id", job.id)
