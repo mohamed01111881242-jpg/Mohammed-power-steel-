@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 
 const apiUrl = (process.env.API_URL || process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const anonKey = process.env.ANON_KEY || process.env.SUPABASE_ANON_KEY;
 const serviceKey = process.env.SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 assert.ok(apiUrl && anonKey && serviceKey, 'local Supabase API_URL, ANON_KEY, and SERVICE_ROLE_KEY are required');
 
-const runTag = `ci-${process.env.GITHUB_RUN_ID || Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
+const runTag = `ci-${process.env.GITHUB_RUN_ID || Date.now()}-${randomUUID().slice(0, 8)}`;
 const password = `Maaref-CI-${crypto.randomUUID()}-aA1!`;
 
 async function call(path, { method = 'GET', key = anonKey, token = key, body, prefer } = {}) {
