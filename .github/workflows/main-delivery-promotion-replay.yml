@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
+      - test/atomic-checkout-full-schema-runtime-2026-12-26
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
