@@ -80,6 +80,7 @@ jobs:
           cp supabase/tests/fixtures/main-replay-bootstrap/20261212205750_target_food_orders_to_selected_restaurant.sql supabase/migrations/20261212205750_ci_bootstrap_targeted_provider.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203114211_employee_membership_codes_and_general_job_applications.sql supabase/migrations/20261203114211_ci_bootstrap_employee_membership_codes.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203122539_courier_company_profiles_and_status_controls.sql supabase/migrations/20261203122539_ci_bootstrap_courier_company_profiles.sql
+          cp supabase/tests/fixtures/main-replay-bootstrap/20261203113919_delivery_courier_company_join_workflow.sql supabase/migrations/20261203113919_ci_bootstrap_delivery_company_join_workflow.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203123123_reliable_courier_company_membership_lookup.sql supabase/migrations/20261203123123_ci_bootstrap_delivery_company_memberships.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204001917_maaref_temporary_courier_booking.sql supabase/migrations/20261204001917_ci_bootstrap_maaref_temporary_courier_booking.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204002007_maaref_temp_courier_attendance.sql supabase/migrations/20261204002007_ci_bootstrap_temp_courier_attendance.sql
