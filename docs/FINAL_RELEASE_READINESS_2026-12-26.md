@@ -31,3 +31,14 @@
 
 ## Safety
 All replay and Auth test accounts described above were created only in the disposable local Supabase environment. Production database access remained read-only. PR #51 remains draft/open/unmerged.
+
+## Follow-up inspection: authenticated provider browser test feasibility
+
+Inspected `provider.html`, `.github/workflows/provider-browser-preview.yml`, and `supabase/tests/account-auth-isolation.integration.mjs` on the current branch.
+
+- The provider page currently hardcodes the hosted production Supabase URL and publishable key in its inline script.
+- The existing browser preview workflow starts only a static HTTP server; it does not start local Supabase.
+- The Auth integration script does provision three independent local identities (customer, provider A, provider B), creates two delivery-company organizations, and verifies membership isolation. It keeps its random password and access tokens inside the process and does not export browser credentials.
+- Therefore the existing DB isolation test is valid, but it cannot safely be reused as an authenticated browser test without a deliberate test-only runtime configuration seam and a local-only browser session handoff.
+- Do not solve this by adding test credentials to repository files, browser query parameters, CI artifacts, screenshots, or production Auth. The next implementation should let the browser test inject local Supabase config before app initialization and keep ephemeral credentials in process memory, then run two isolated browser contexts in the same disposable Supabase job.
+- No application code was changed in this inspection. This remains an explicit release blocker, not a passed test.
