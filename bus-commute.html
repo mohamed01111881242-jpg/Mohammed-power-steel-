@@ -82,7 +82,8 @@ async function enter(u){
  ]);
  profile=p.data||null;routes=r.data||[];
  fillRouteSelect('outRoute',routes.filter(x=>x.direction==='outbound'),'اختر خط الذهاب');
- fillRouteSelect('requestRoute',routes,'اختر خط السير');
+ filterRequestRoutes();
+ const today=new Date();const localToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);$('lineStart').min=localToday;$('requestStart').min=localToday;$('requestEnd').min=localToday;$('lineStart').value=localToday;$('requestStart').value=localToday;$('requestEnd').value=localToday;
  $('driverProfileStatus')?.remove();
  if(r.error) say('lineStatus','تعذر تحميل الخطوط: '+r.error.message,true);
  if(p.error) say('lineStatus','تعذر قراءة ملف السائق: '+p.error.message,true);
@@ -103,6 +104,8 @@ async function loadStops(routeId,pickId,dropId){
  const opts='<option value="">بدون تحديد محطة</option>'+(data||[]).map(s=>'<option value="'+s.id+'">'+esc(s.stop_name||s.name||'محطة '+s.stop_order)+'</option>').join('');
  $(pickId).innerHTML=opts;$(dropId).innerHTML=opts;if(error) say('requestStatus',error.message,true);
 }
+function filterRequestRoutes(){const direction=$('direction').value;fillRouteSelect('requestRoute',routes.filter(r=>r.direction===direction),'اختر خط السير');$('pickupStop').innerHTML='<option value="">بدون تحديد محطة</option>';$('dropoffStop').innerHTML='<option value="">بدون تحديد محطة</option>';}
+$('direction').onchange=filterRequestRoutes;
 $('requestRoute').onchange=()=>loadStops($('requestRoute').value,'pickupStop','dropoffStop');
 $('lineForm').onsubmit=async e=>{
  e.preventDefault();if(!profile||profile.approval_status!=='approved'||!profile.is_active){say('lineStatus','يلزم اعتماد ملف السائق أولًا.',true);return;}
