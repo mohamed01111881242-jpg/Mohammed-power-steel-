@@ -592,9 +592,24 @@ $('#restaurantDeliveryPrep')?.addEventListener('click',async e=>{
   await loadRestaurantDeliveryPrep(orgId);
  }catch(err){alert('لم يتم إنشاء طلب المندوب: '+(err?.message||'تعذر تحديد الموقع'));btn.disabled=false;}
 });
+const activeOfferSubmissionKeys=new Set();
 async function createOffer(requestId){
  const orgId=$('#requestOrg').value||$('#homeOrg').value;
- const req=matches.find(x=>x.request_id===requestId);if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
+ const req=matches.find(x=>x.request_id===requestId);
+ if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
+ const lockKey=orgId+':'+requestId;
+ if(activeOfferSubmissionKeys.has(lockKey))return;
+ activeOfferSubmissionKeys.add(lockKey);
+ const buttons=Array.from(document.querySelectorAll('[data-create-offer]')).filter(button=>button.dataset.createOffer===requestId);
+ buttons.forEach(button=>{if(!button.dataset.originalLabel)button.dataset.originalLabel=button.textContent.trim();button.disabled=true;button.textContent='جارٍ تجهيز العرض...';});
+ try{await createOfferWorkflow(requestId,orgId,req);}
+ catch(error){alert('تعذر إتمام إرسال العرض: '+(error?.message||String(error)));}
+ finally{
+  activeOfferSubmissionKeys.delete(lockKey);
+  buttons.forEach(button=>{if(button.isConnected){button.disabled=false;button.textContent=button.dataset.originalLabel||'قدّم عرض سعر';}});
+ }
+}
+async function createOfferWorkflow(requestId,orgId,req){
  let suggestedPrice='',deliveryRouteQuoteId=null,routeDistanceKm='',routeMinutes='';
  const {data:requestInfo}=await db.from('service_requests').select('request_type').eq('id',requestId).maybeSingle();
  const activeOrg=orgs.find(o=>o.id===orgId);
