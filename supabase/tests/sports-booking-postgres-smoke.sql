@@ -18,6 +18,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 insert into public.sports_facilities(owner_user_id,name,address,city)
 values(auth.uid(),'Test Sports Center','123 Test Street','Cairo')
 returning id as facility_id \gset
+select set_config('test.facility_id', :'facility_id', true);
 insert into public.sports_courts(facility_id,name,sport_type,surface_type)
 values(:'facility_id','Court A','football','artificial grass')
 returning id as court_id \gset
@@ -46,13 +47,13 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
 select public.sports_admin_set_facility_approval(:'facility_id',true);
-do $
+do $$
 begin
  if not exists(select 1 from public.sports_admin_list_facilities()
    where id=current_setting('test.facility_id')::uuid and is_approved) then
   raise exception 'Admin review queue did not return the approved facility';
  end if;
-end $;
+end $$;
 
 -- Customer one sees slots and creates a booking request.
 reset role;
@@ -64,8 +65,8 @@ begin
    current_setting('test.court_id')::uuid,date '2030-01-07') where starts_at='2030-01-07 10:00:00+02'::timestamptz) then
   raise exception 'Expected 10:00 slot to be available';
  end if;
-end $;
-do $
+end $$;
+do $$
 begin
  begin
   perform public.sports_create_booking(
@@ -76,7 +77,7 @@ begin
  exception when others then
   if sqlerrm not like 'Booking must start on a 30-minute boundary%' then raise; end if;
  end;
-end $;
+end $$;
 select public.sports_create_booking(
  current_setting('test.court_id')::uuid,'2030-01-07 10:00:00+02'::timestamptz,
  '2030-01-07 11:00:00+02'::timestamptz,'first customer'
