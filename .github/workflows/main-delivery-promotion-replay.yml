@@ -638,6 +638,10 @@ jobs:
           $function$;
           SQL
 
+      - name: Restore exact hosted ambassador referral tables for disposable replay
+        run: |
+          cp supabase/tests/fixtures/main-replay-bootstrap/20261217034300_ambassador_referral_tables.sql supabase/migrations/20261217034300_ci_bootstrap_ambassador_referral_tables.sql
+
       - name: Start only the disposable local PostgreSQL database
         run: supabase db start --debug
 
