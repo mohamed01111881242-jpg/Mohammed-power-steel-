@@ -82,7 +82,7 @@ for (const required of [
 ]) {
   assert.ok(sportsSql.includes(required), 'Missing sports database safeguard: ' + required);
 }
-assert.ok(!sportsSql.split('\n').some(line => line.trim() === 'as ), 'Every SQL function must use a matching dollar-quote terminator');
+assert.ok(!sportsSql.split('\\n').some(line => ['as $', '$;', 'end $;'].includes(line.trim())), 'Every SQL function must use a matching dollar-quote terminator');
 assert.ok(!sportsSql.includes('create policy sports_bookings_public_read'), 'Bookings must not have public read access');
 assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'), 'Bookings must not be granted to anon');
 
