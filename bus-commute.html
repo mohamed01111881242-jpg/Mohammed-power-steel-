@@ -173,17 +173,42 @@ async function refreshRequests(){
    const pending=passengers.filter(p=>p.allocation_status==='offered').length;
    const people=passengers.map(p=>{
     const status=p.allocation_status||'unassigned';
+    const canManage=!['accepted','offered'].includes(status)&&!p.service_day_cancelled;
     const driver=p.driver_name?'<div class="muted">السائق: '+esc(p.driver_name)+' · '+esc(p.vehicle_type||'مركبة غير محددة')+' · '+esc(p.plate_number||'بدون رقم لوحة')+'</div>':'';
     const seats=p.allocation_id?'<div class="muted">سعة المركبة: '+esc(p.vehicle_seats)+' · مقاعد مقبولة: '+esc(p.accepted_seats)+' · عروض نشطة: '+esc(p.offered_seats)+' · متبقي: '+esc(p.remaining_seats)+'</div>':'';
     const expiry=status==='offered'&&p.offer_expires_at?'<div class="muted">ينتهي العرض: '+esc(new Date(p.offer_expires_at).toLocaleString('ar-EG'))+'</div>':'';
-    return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(p.passenger_name)+'</strong><strong>'+esc(commuteStatusLabel(status))+'</strong></div>'+driver+seats+expiry+'</div>';
+    const controls=canManage?'<div class="row"><button type="button" class="light" data-commute-action="rename" data-passenger="'+esc(p.passenger_id)+'">تعديل الاسم</button><button type="button" class="danger" data-commute-action="remove" data-passenger="'+esc(p.passenger_id)+'">إزالة الراكب</button></div>':'';
+    return '<div class="item"><div class="row" style="justify-content:space-between"><strong>'+esc(p.passenger_name)+'</strong><strong>'+esc(commuteStatusLabel(status))+'</strong></div>'+driver+seats+expiry+controls+'</div>';
    }).join('');
    const vehicleSummary=[...allocations.values()].map(a=>'<div class="muted">مركبة '+esc(a.plate_number||'غير محددة')+' · '+esc(a.accepted_seats)+' مقبول · '+esc(a.offered_seats)+' عرض نشط · '+esc(a.remaining_seats)+' مقعد متبقٍ</div>').join('');
-   return '<details class="item" open><summary><strong>'+esc(date)+'</strong> · '+passengers.length+' راكب · '+accepted+' مقبول · '+pending+' عرض معلق · '+(passengers.length-accepted-pending)+' لم يوزع</summary>'+vehicleSummary+'<div class="list" style="margin-top:10px">'+people+'</div></details>';
+   const cancelDay=!passengers[0]?.service_day_cancelled&&!['cancelled','completed'].includes(r.request_status)?'<button type="button" class="danger" data-commute-action="cancel-day" data-request="'+esc(requestId)+'" data-date="'+esc(date)+'">إلغاء يوم التشغيل</button>':'';
+   const dayLabel=passengers[0]?.service_day_cancelled?' · يوم ملغي':'';
+   return '<details class="item" open><summary><strong>'+esc(date)+'</strong>'+dayLabel+' · '+passengers.length+' راكب · '+accepted+' مقبول · '+pending+' عرض معلق · '+(passengers.length-accepted-pending)+' لم يوزع</summary>'+cancelDay+vehicleSummary+'<div class="list" style="margin-top:10px">'+people+'</div></details>';
   }).join('');
   return '<article class="item"><h4>'+esc(r.request_name)+'</h4><div class="muted">'+esc(r.organization_name||'')+' · '+esc(r.starts_on)+' إلى '+esc(r.ends_on)+' · '+(r.direction==='outbound'?'ذهاب':'عودة')+'</div><div>حالة الطلب: <strong>'+esc(r.request_status)+'</strong></div><div class="muted">عدد أيام التشغيل: '+byDate.size+' · إجمالي سجلات الركاب اليومية: '+rows.length+'</div><div class="list" style="margin-top:10px">'+daily+'</div></article>';
  }).join('')||'<div class="muted">لم ترسل طلبات بعد.</div>';
 }
+$('myRequests').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-commute-action]');if(!b||!user)return;
+ const action=b.dataset.commuteAction;b.disabled=true;
+ try{
+  if(action==='rename'){
+   const name=prompt('اكتب الاسم الجديد للراكب:');if(name===null)return;
+   const {error}=await db.rpc('bus_commute_requester_manage_passenger',{p_passenger_id:b.dataset.passenger,p_action:'rename',p_display_name:name});
+   if(error)throw error;
+  }else if(action==='remove'){
+   if(!confirm('إزالة الراكب من الطلب؟ سيظل سجل التغيير محفوظًا.'))return;
+   const {error}=await db.rpc('bus_commute_requester_manage_passenger',{p_passenger_id:b.dataset.passenger,p_action:'remove',p_display_name:null});
+   if(error)throw error;
+  }else if(action==='cancel-day'){
+   if(!confirm('إلغاء يوم التشغيل المحدد فقط؟ لن يتم إلغاء بقية أيام الطلب.'))return;
+   const {error}=await db.rpc('bus_commute_requester_cancel_service_day',{p_request_id:b.dataset.request,p_service_date:b.dataset.date,p_reason:'إلغاء من لوحة المنشأة'});
+   if(error)throw error;
+  }
+  await refreshRequests();
+ }catch(err){alert(err.message||'تعذر تنفيذ التغيير');}
+ finally{b.disabled=false;}
+});
 $('refreshRequests').onclick=refreshRequests;
 db.auth.onAuthStateChange((_event,session)=>{if(session&&!user)enter(session.user);});
 boot();
