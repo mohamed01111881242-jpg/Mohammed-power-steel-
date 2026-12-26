@@ -79,3 +79,6 @@ Historical source: `20261223150000_commercial_addon_request_lifecycle.sql`.
 
 ## Safety boundary
 This is a read-only reconciliation report and ordered test plan. It does not claim all 416 hosted history records have been content-matched. It does not authorize production changes. PR #51 remains draft/open/unmerged.
+
+## 5. Test inventory gap
+A repository-tree scan at commit `6aaed68351af909a790cb9fdaa177d7520d25821` found no dedicated SQL regression test file for the commercial add-on lifecycle, direct-contact-email split, hardened license issuance, or the audit-trigger corrections. The commercial owner UI files exist, but UI presence is not evidence of database lifecycle coverage. Before these candidates are considered adoption-ready, add disposable-PostgreSQL tests for the role matrix, RLS/grants, idempotency, concurrent activation/issuance, audit event cardinality, and legacy RPC compatibility described above.
