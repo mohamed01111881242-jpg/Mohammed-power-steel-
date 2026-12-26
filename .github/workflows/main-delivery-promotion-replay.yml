@@ -276,6 +276,20 @@ jobs:
             return;
           end;
           $bootstrap$;
+
+          -- The hosted environment exposes this admin RPC outside the committed
+          -- migration history. This no-data stub exists only for disposable replay.
+          create or replace function public.admin_list_temp_courier_incidents()
+          returns jsonb
+          language plpgsql stable security definer set search_path to ''
+          as $bootstrap$
+          begin
+            if auth.uid() is null or lower(coalesce(auth.jwt()->>'email','')) <> 'mohamed01111881242@gmail.com' then
+              raise exception 'غير مصرح: إدارة المنصة فقط' using errcode='42501';
+            end if;
+            return '[]'::jsonb;
+          end;
+          $bootstrap$;
           SQL
 
       - name: Add disposable baseline for the externally provisioned temporary-courier incidents table
