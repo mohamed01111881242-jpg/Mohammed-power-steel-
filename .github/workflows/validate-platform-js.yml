@@ -127,27 +127,6 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y postgresql-client
           fi
-      - name: Test Maaref AI limits and notification recovery migration on ephemeral PostgreSQL
-        shell: bash
-        env:
-          PGPASSWORD: postgres
-        run: |
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
-          CREATE ROLE service_role NOLOGIN;
-          CREATE SCHEMA IF NOT EXISTS private;
-          CREATE TABLE public.maaref_notification_jobs (
-            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-            status text NOT NULL DEFAULT 'pending',
-            next_attempt_at timestamptz NOT NULL DEFAULT now(),
-            attempts integer NOT NULL DEFAULT 0
-          );
-          CREATE TABLE public.maaref_push_subscriptions (
-            id uuid PRIMARY KEY DEFAULT gen_random_uuid()
-          );
-          SQL
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226210000_maaref_ai_limits_and_notification_recovery.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/maaref-production-controls-smoke.sql
-
       - name: Apply sports migration to ephemeral PostgreSQL
         shell: bash
         env:
@@ -178,6 +157,27 @@ jobs:
           SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226130000_sports_facility_booking_core.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/sports-booking-postgres-smoke.sql
+
+      - name: Test Maaref AI limits and notification recovery migration on ephemeral PostgreSQL
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test <<'SQL'
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA IF NOT EXISTS private;
+          CREATE TABLE public.maaref_notification_jobs (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            status text NOT NULL DEFAULT 'pending',
+            next_attempt_at timestamptz NOT NULL DEFAULT now(),
+            attempts integer NOT NULL DEFAULT 0
+          );
+          CREATE TABLE public.maaref_push_subscriptions (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid()
+          );
+          SQL
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/migrations/20261226210000_maaref_ai_limits_and_notification_recovery.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d maaref_test -f supabase/tests/maaref-production-controls-smoke.sql
 
       - name: Apply recurring commute migrations and run PostgreSQL lifecycle smoke test
         shell: bash
