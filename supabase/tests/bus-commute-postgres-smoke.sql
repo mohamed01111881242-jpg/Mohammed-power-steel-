@@ -311,7 +311,7 @@ $same_date_duplicate_offer$;
 select public.bus_commute_driver_offer_passengers(
  current_setting('test.request_id')::uuid,
  '50000000-0000-4000-8000-000000000002',
- array[current_setting('test.passenger_two')::uuid]
+ array[:'passenger_two'::uuid]
 ) as second_driver_offer_id \gset
 select set_config('test.second_driver_offer_id', :'second_driver_offer_id', false);
 select public.bus_commute_driver_respond_allocation(:'second_driver_offer_id'::uuid,true);
