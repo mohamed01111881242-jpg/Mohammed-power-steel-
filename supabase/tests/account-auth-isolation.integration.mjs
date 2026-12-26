@@ -133,6 +133,29 @@ assert.equal(mismatchedRetry.ok, false, 'same idempotency key with a changed pay
 assert.match(String(mismatchedRetry.data?.message || mismatchedRetry.raw),
   /different order payload/i, 'changed-payload retry must return the idempotency mismatch reason');
 
+// Negative catalog regressions: malformed prices and duplicate option/add-on names must fail closed.
+async function patchMenuCatalog(patch, label) {
+  mustOk(await call(`/rest/v1/restaurant_menu_items?id=eq.${menuItemId}`, {
+    method: 'PATCH', token: restaurantToken, prefer: 'return=minimal', body: patch,
+  }), label);
+}
+async function expectCatalogRejected(label, variantName = 'Regular', addons = ['Tahina']) {
+  const args = { ...checkoutArgs, p_idempotency_key: randomUUID(),
+    p_items: [{ menu_item_id: menuItemId, quantity: 1, variant_name: variantName, addons }] };
+  const result = await call('/rest/v1/rpc/create_food_order_atomic_v2', {
+    method: 'POST', token: customerToken, body: args,
+  });
+  assert.equal(result.ok, false, `${label}: malformed catalog entry must be rejected`);
+}
+await patchMenuCatalog({ price_options: [{ name: 'Regular', price: 'not-a-number' }] }, 'set malformed option price');
+await expectCatalogRejected('malformed option price');
+await patchMenuCatalog({ price_options: [{ name: 'Regular', price: 50 }, { name: 'Regular', price: 55 }] }, 'set duplicate option names');
+await expectCatalogRejected('duplicate option names');
+await patchMenuCatalog({ price_options: [{ name: 'Regular', price: 50 }], addons: [{ name: 'Tahina', price: 'bad-price' }] }, 'set malformed add-on price');
+await expectCatalogRejected('malformed add-on price');
+await patchMenuCatalog({ addons: [{ name: 'Tahina', price: 5 }, { name: 'Tahina', price: 7 }] }, 'set duplicate add-on names');
+await expectCatalogRejected('duplicate add-on names');
+
 const parentRows = mustOk(await call(
   `/rest/v1/service_requests?select=id,request_type,organization_id,created_by,targeted_provider_organization_id&id=eq.${orderId}`,
   { key: serviceKey, token: serviceKey },
