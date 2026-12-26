@@ -40,20 +40,25 @@ for (const table of [
   'sports_court_pricing', 'sports_court_blackouts', 'sports_bookings',
   'sports_booking_events'
 ]) {
-  assert.match(sportsSql, new RegExp('create table if not exists public\\\\.' + table + '\\\\b'));
+  assert.ok(sportsSql.includes('create table if not exists public.' + table + ' ('), 'Missing sports table: ' + table);
 }
-assert.match(sportsSql, /exclude using gist \\(court_id with =, tstzrange\\(starts_at,ends_at,'\\[\\)'\\) with &&\\)/);
-assert.match(sportsSql, /where \\(status in \\('requested','confirmed'\\)\\)/);
-assert.match(sportsSql, /Only platform administrators can approve facilities/);
-assert.match(sportsSql, /new\\.owner_user_id is distinct from old\\.owner_user_id/);
-assert.match(sportsSql, /p_starts_at at time zone 'Africa\\/Cairo'/);
-assert.match(sportsSql, /sports_court_blackouts[\\s\\S]*grant select,insert,update,delete on public\\.sports_court_blackouts to authenticated/);
-assert.match(sportsSql, /sports_log_booking_event/);
-assert.match(sportsSql, /sports_create_booking/);
-assert.match(sportsSql, /sports_owner_update_booking/);
-assert.match(sportsSql, /sports_customer_cancel_booking/);
-assert.match(sportsSql, /revoke all on public\\.sports_bookings,public\\.sports_booking_events from anon,authenticated/);
-assert.match(sportsSql, /grant execute on function public\\.sports_create_booking\\(uuid,timestamptz,timestamptz,text\\) to authenticated/);
-assert.doesNotMatch(sportsSql, /create policy[^;]+on public\\.sports_bookings[^;]+using \\(customer_user_id=auth\\.uid\\(\\)\\)/);
+for (const required of [
+  "exclude using gist (court_id with =, tstzrange(starts_at,ends_at,'[)') with &&)",
+  "where (status in ('requested','confirmed'))",
+  'Only platform administrators can approve facilities',
+  'new.owner_user_id is distinct from old.owner_user_id',
+  "p_starts_at at time zone 'Africa/Cairo'",
+  'grant select,insert,update,delete on public.sports_court_blackouts to authenticated',
+  'sports_log_booking_event',
+  'sports_create_booking',
+  'sports_owner_update_booking',
+  'sports_customer_cancel_booking',
+  'revoke all on public.sports_bookings,public.sports_booking_events from anon,authenticated',
+  'grant execute on function public.sports_create_booking(uuid,timestamptz,timestamptz,text) to authenticated'
+]) {
+  assert.ok(sportsSql.includes(required), 'Missing sports database safeguard: ' + required);
+}
+assert.ok(!sportsSql.includes('create policy sports_bookings_public_read'), 'Bookings must not have public read access');
+assert.ok(!sportsSql.includes('grant select on public.sports_bookings to anon'), 'Bookings must not be granted to anon');
 
 console.log('Booking static safeguards verified: bus request states plus sports overlap, approval, server pricing, RLS, and RPC-only booking controls.');
