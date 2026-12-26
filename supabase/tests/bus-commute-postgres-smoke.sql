@@ -1,0 +1,153 @@
+\set ON_ERROR_STOP on
+
+-- Applied after the recurring commute foundation, schedule, allocation-response,
+-- group-request, and recovery migrations on an isolated PostgreSQL service.
+insert into auth.users(id) values
+ ('10000000-0000-4000-8000-000000000001'),
+ ('10000000-0000-4000-8000-000000000002')
+on conflict (id) do nothing;
+
+insert into public.bus_driver_profiles(user_id,approval_status,is_active,vehicle_seats,service_area)
+values ('10000000-0000-4000-8000-000000000001','approved',true,4,'Cairo')
+on conflict (user_id) do update
+set approval_status='approved',is_active=true,vehicle_seats=4,service_area='Cairo';
+
+insert into public.bus_routes(id,is_active,direction,paired_route_id,service_area)
+values
+ ('20000000-0000-4000-8000-000000000001',true,'outbound','20000000-0000-4000-8000-000000000002','Cairo'),
+ ('20000000-0000-4000-8000-000000000002',true,'return','20000000-0000-4000-8000-000000000001','Cairo')
+on conflict (id) do nothing;
+
+insert into public.bus_commute_lines(
+ id,owner_user_id,driver_id,line_name,outbound_route_id,return_route_id,
+ weekdays,starts_on,ends_on,status
+) values (
+ '30000000-0000-4000-8000-000000000001',
+ '10000000-0000-4000-8000-000000000001',
+ '10000000-0000-4000-8000-000000000001',
+ 'Smoke Test Line',
+ '20000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000002',
+ array[1]::smallint[],'2030-01-07','2030-01-07','active'
+);
+
+insert into public.bus_commute_direction_schedules(
+ id,commute_line_id,direction,route_id,departure_time
+) values (
+ '40000000-0000-4000-8000-000000000001',
+ '30000000-0000-4000-8000-000000000001',
+ 'outbound','20000000-0000-4000-8000-000000000001','08:00'
+);
+
+insert into public.bus_commute_occurrences(
+ id,direction_schedule_id,commute_line_id,service_date,driver_id,route_id,departure_at,status
+) values (
+ '50000000-0000-4000-8000-000000000001',
+ '40000000-0000-4000-8000-000000000001',
+ '30000000-0000-4000-8000-000000000001',
+ '2030-01-07',
+ '10000000-0000-4000-8000-000000000001',
+ '20000000-0000-4000-8000-000000000001',
+ '2030-01-07 08:00:00+02','scheduled'
+);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+select public.bus_commute_submit_group_request(
+ 'Smoke Test Group','Smoke Test Org',
+ '20000000-0000-4000-8000-000000000001','outbound',
+ null,null,'2030-01-07','2030-01-07',array[1]::smallint[],
+ '[{"display_name":"Passenger One"},{"display_name":"Passenger Two"},{"display_name":"Passenger Three"}]'::jsonb
+) as request_id \gset
+
+select id as passenger_one
+from public.bus_commute_passengers
+where commute_request_id=:'request_id'::uuid and display_name='Passenger One' \gset
+select id as passenger_two
+from public.bus_commute_passengers
+where commute_request_id=:'request_id'::uuid and display_name='Passenger Two' \gset
+select id as passenger_three
+from public.bus_commute_passengers
+where commute_request_id=:'request_id'::uuid and display_name='Passenger Three' \gset
+
+-- Reject an offer: request and occurrence must become available again.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select public.bus_commute_driver_offer_passengers(
+ :'request_id'::uuid,'50000000-0000-4000-8000-000000000001',
+ array[:'passenger_one'::uuid]
+) as rejected_offer_id \gset
+select public.bus_commute_driver_respond_allocation(:'rejected_offer_id'::uuid,false);
+do $$
+begin
+ if (select status from public.bus_commute_requests where id=:'request_id'::uuid) <> 'submitted' then
+  raise exception 'Rejected offer did not restore request to submitted';
+ end if;
+ if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'scheduled' then
+  raise exception 'Rejected offer did not restore occurrence to scheduled';
+ end if;
+end $$;
+
+-- Expire another offer and verify that the same passenger can be offered again.
+select public.bus_commute_driver_offer_passengers(
+ :'request_id'::uuid,'50000000-0000-4000-8000-000000000001',
+ array[:'passenger_one'::uuid]
+) as expired_offer_id \gset
+reset role;
+update public.bus_commute_allocations
+set expires_at=now()-interval '1 minute'
+where id=:'expired_offer_id'::uuid;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select public.bus_commute_driver_respond_allocation(:'expired_offer_id'::uuid,true);
+do $$
+begin
+ if (select status from public.bus_commute_allocations where id=:'expired_offer_id'::uuid) <> 'expired' then
+  raise exception 'Expired offer was not marked expired';
+ end if;
+ if (select status from public.bus_commute_requests where id=:'request_id'::uuid) <> 'submitted' then
+  raise exception 'Expired offer did not restore request to submitted';
+ end if;
+ if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'scheduled' then
+  raise exception 'Expired offer did not restore occurrence to scheduled';
+ end if;
+end $$;
+
+-- The open-request RPC returns only the two unallocated passengers, not the passenger
+-- who has a current offer; it exposes names/IDs for roster handling only.
+select public.bus_commute_driver_offer_passengers(
+ :'request_id'::uuid,'50000000-0000-4000-8000-000000000001',
+ array[:'passenger_one'::uuid]
+) as active_offer_id \gset
+do $$
+declare v_payload jsonb;
+begin
+ select passengers into v_payload
+ from public.bus_commute_driver_list_open_requests('50000000-0000-4000-8000-000000000001');
+ if jsonb_array_length(v_payload) <> 2 then
+  raise exception 'Driver open-request RPC did not return exactly two unallocated passengers';
+ end if;
+ if v_payload @> jsonb_build_array(jsonb_build_object('id',:'passenger_one'::uuid)) then
+  raise exception 'Driver open-request RPC exposed a passenger with an active offer';
+ end if;
+ if v_payload::text like '%passenger_user_id%' then
+  raise exception 'Driver open-request RPC exposed passenger account identity';
+ end if;
+end $$;
+
+-- A driver accepts a current offer; the request becomes partially allocated.
+select public.bus_commute_driver_respond_allocation(:'active_offer_id'::uuid,true);
+do $$
+begin
+ if (select status from public.bus_commute_allocations where id=:'active_offer_id'::uuid) <> 'accepted' then
+  raise exception 'Driver acceptance was not persisted';
+ end if;
+ if (select status from public.bus_commute_requests where id=:'request_id'::uuid) <> 'partially_allocated' then
+  raise exception 'Partially assigned group request has the wrong status';
+ end if;
+ if (select status from public.bus_commute_occurrences where id='50000000-0000-4000-8000-000000000001') <> 'confirmed' then
+  raise exception 'Accepted occurrence was not confirmed';
+ end if;
+end $$;
+
+reset role;
+\echo 'PASS: recurring commute migrations applied; rejected/expired offers release passengers; re-offers work; open-request RPC hides active allocations and account identifiers; acceptance updates request/occurrence state.'
