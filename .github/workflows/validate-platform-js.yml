@@ -69,3 +69,6 @@ jobs:
           PY
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
+
+      - name: Verify bus route activation safeguards
+        run: node supabase/tests/bus-route-activation-static.test.mjs
