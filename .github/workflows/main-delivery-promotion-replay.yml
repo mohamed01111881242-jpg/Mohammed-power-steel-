@@ -67,6 +67,7 @@ jobs:
           # Restore the exact temporary-courier booking foundation before its work-log dependency.
           # Restore platform courier profiles before temporary-courier RPCs reference them.
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203232105_add_platform_free_courier_dispatch.sql supabase/migrations/20261203232105_ci_bootstrap_platform_free_courier_dispatch.sql
+          cp supabase/tests/fixtures/main-replay-bootstrap/20261203122539_courier_company_profiles_and_status_controls.sql supabase/migrations/20261203122539_ci_bootstrap_courier_company_profiles.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261204001917_maaref_temporary_courier_booking.sql supabase/migrations/20261204001917_ci_bootstrap_maaref_temporary_courier_booking.sql
           # Do not replay the development negotiation schema here: main has its own canonical
           # negotiation foundation migration and expects its is_shared column definition.
@@ -532,12 +533,12 @@ jobs:
       - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
 
-      - name: Verify all 223 main-plus-promotion migrations and twenty-one disposable bootstraps
+      - name: Verify all 223 main-plus-promotion migrations and twenty-two disposable bootstraps
         run: |
-          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261127172531','20261127172534','20261128012753','20261128005420','20261127234440','20261201195426','20261203232105','20261204001917','20261128012926','20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
+          result="$(docker exec supabase_db_maarefledger psql -U postgres -d postgres -Atc "select count(*) filter (where version not in ('20261127172531','20261127172534','20261128012753','20261128005420','20261127234440','20261201195426','20261203232105','20261203122539','20261204001917','20261128012926','20261202231437','20261204003023','20261205233012','20261206090858','20261206091220','20261206135449','20261206140642','20261213000657','20261213114545','20261213114650','20261213125006','202612131250061')) || '|' || count(*) from supabase_migrations.schema_migrations;")"
           echo "canonical_migrations|total_with_twenty_one_test_bootstraps"
           echo "$result"
-          test "$result" = "223|244"
+          test "$result" = "223|245"
 
       - name: Verify restaurant delivery partner RPC permissions and tenant boundary
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
