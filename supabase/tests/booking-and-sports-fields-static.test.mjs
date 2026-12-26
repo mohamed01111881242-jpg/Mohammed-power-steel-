@@ -280,7 +280,7 @@ assert.match(commuteRequesterSql, /vehicle_seats[\s\S]*accepted_seats[\s\S]*offe
 assert.match(commuteRequesterSql, /revoke all on function public\.bus_commute_requester_list_status\(\)[\s\S]*grant execute[\s\S]*to authenticated/i);
 assert.doesNotMatch(commuteRequesterSql, /returns table\([\s\S]*?user_id uuid/i,
   'Requester tracking must not expose driver or passenger account UUIDs');
-assert.match(commuteSmoke, /Requester tracking did not return all three passengers/);
+assert.match(commuteSmoke, /Daily requester tracking did not return three passengers for each of two service dates/);
 assert.match(commuteSmoke, /Requester tracking did not expose the accepted driver, vehicle and remaining capacity/);
 assert.match(commutePage, /bus_commute_requester_list_status/);
 assert.match(commutePage, /تفاصيل الركاب والعروض/);
