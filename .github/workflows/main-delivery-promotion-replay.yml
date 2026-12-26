@@ -664,6 +664,9 @@ jobs:
       - name: Verify partner priority, SLA contract, and parent-before-child lock order
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-priority-rpc.sql
 
+      - name: Load shared disposable delivery fixture for SLA starvation regression
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-real-concurrency-fixture.sql
+
       - name: Verify three-minute partner deadline and scheduler permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-three-minute-sla.sql
 
