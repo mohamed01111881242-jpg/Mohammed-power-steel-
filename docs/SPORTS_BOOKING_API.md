@@ -68,7 +68,13 @@ select public.sports_owner_update_booking(
 ```
 Only the owner of the booking’s facility can decide. A request can be confirmed or rejected. A confirmed booking can be marked completed only after its end time.
 
-## Admin approval
+## Admin review and approval
+
+The admin review queue is available only to platform admins:
+
+```sql
+select * from public.sports_admin_list_facilities();
+```
 
 ```sql
 select public.sports_admin_set_facility_approval(
