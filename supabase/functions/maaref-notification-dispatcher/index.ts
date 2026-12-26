@@ -91,7 +91,6 @@ Deno.serve(async (req) => {
   if (!isServiceRoleCall && !isSharedSecretCall) return json({ error: "Forbidden" }, 403);
 
   const now = new Date().toISOString();
-  const leaseExpiry = new Date(Date.now() - 60_000).toISOString();
   const leaseUntil = new Date(Date.now() + 90_000).toISOString();
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
     .select("id,user_id,notification_id,channel,attempts,maaref_notifications(id,title,body,target_path,payload)")
@@ -119,7 +118,7 @@ Deno.serve(async (req) => {
         const { data: subscriptions, error: subError } = await admin.from("maaref_push_subscriptions").select("id,endpoint,p256dh,auth_secret").eq("user_id", job.user_id);
         if (subError) throw subError;
         if (!subscriptions?.length) {
-          await admin.from("maaref_notification_jobs").update({ status: "skipped" }).eq("id", job.id); skipped++; continue;
+          await admin.from("maaref_notification_jobs").update({ status: "skipped", claimed_at: null, lease_expires_at: null }).eq("id", job.id); skipped++; continue;
         }
         const pub = Deno.env.get("MAAREF_VAPID_PUBLIC_KEY"), priv = Deno.env.get("MAAREF_VAPID_PRIVATE_KEY"), subject = Deno.env.get("MAAREF_VAPID_SUBJECT");
         if (!pub || !priv || !subject) throw new Error("VAPID secrets are not configured");
@@ -157,7 +156,7 @@ Deno.serve(async (req) => {
         }
       } else if (job.channel === "whatsapp") {
         if (!prefs?.whatsapp_enabled || !prefs?.whatsapp_phone || !prefs?.whatsapp_consent_at) {
-          await admin.from("maaref_notification_jobs").update({ status: "skipped" }).eq("id", job.id); skipped++; continue;
+          await admin.from("maaref_notification_jobs").update({ status: "skipped", claimed_at: null, lease_expires_at: null }).eq("id", job.id); skipped++; continue;
         }
         const waConfigured = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN") && Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID") && Deno.env.get("META_WHATSAPP_TEMPLATE_NAME") && Deno.env.get("META_GRAPH_VERSION") && Deno.env.get("MAAREF_APP_BASE_URL");
         if (!waConfigured) {
