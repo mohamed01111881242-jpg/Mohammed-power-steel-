@@ -23,6 +23,7 @@ on:
       - "*.js"
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
+      - "supabase/tests/account-onboarding-static.test.mjs"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
