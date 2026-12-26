@@ -84,3 +84,71 @@ BEGIN
   END IF;
 END
 $test$;
+
+-- Behavioral starvation regression. The shared disposable concurrency fixture
+-- supplies one eligible request with two pending delivery partners. More than
+-- 500 older delivery requests without a partner dispatch must not hide it.
+DO $starvation$
+DECLARE
+  v_started timestamptz;
+  v_deadline timestamptz;
+  v_old_count integer;
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.restaurant_external_delivery_dispatch
+    WHERE delivery_request_id='93000000-0000-4000-8000-000000000001'
+  ) THEN
+    INSERT INTO public.service_requests(
+      id,organization_id,created_by,request_type,title,details,city,status,is_public,created_at
+    )
+    SELECT
+      md5('sla-starvation-'||g::text)::uuid,
+      '92000000-0000-4000-8000-000000000001',
+      '91000000-0000-4000-8000-000000000001',
+      'delivery',
+      'طلب توصيل خارجي: backlog غير قابل للتقدم '||g::text,
+      'Older non-actionable request used by the SLA starvation regression.',
+      'القاهرة','open',false,
+      now()-interval '2 days'+make_interval(secs=>g)
+    FROM generate_series(1,501) g
+    ON CONFLICT (id) DO NOTHING;
+
+    SELECT count(*) INTO v_old_count
+    FROM public.service_requests r
+    WHERE r.id IN (
+      SELECT md5('sla-starvation-'||g::text)::uuid FROM generate_series(1,501) g
+    );
+    IF v_old_count<>501 THEN
+      RAISE EXCEPTION 'expected 501 old non-actionable requests, found %',v_old_count;
+    END IF;
+
+    UPDATE public.restaurant_external_delivery_dispatch
+    SET status='pending',turn_started_at=NULL,response_deadline_at=NULL,
+        responded_by=NULL,responded_at=NULL,response_notes=NULL
+    WHERE delivery_request_id='93000000-0000-4000-8000-000000000001';
+
+    PERFORM private.refresh_restaurant_delivery_partner_sla(NULL);
+
+    SELECT d.turn_started_at,d.response_deadline_at
+    INTO v_started,v_deadline
+    FROM public.restaurant_external_delivery_dispatch d
+    WHERE d.delivery_request_id='93000000-0000-4000-8000-000000000001'
+      AND d.delivery_organization_id='92000000-0000-4000-8000-000000000002'
+      AND d.status='pending';
+
+    IF v_started IS NULL OR v_deadline IS NULL THEN
+      RAISE EXCEPTION 'eligible request after 501 older non-actionable requests was starved';
+    END IF;
+    IF abs(extract(epoch FROM (v_deadline-v_started))-180)>2 THEN
+      RAISE EXCEPTION 'new eligible partner turn must receive a fresh 180-second window';
+    END IF;
+
+    DELETE FROM public.service_requests
+    WHERE id IN (
+      SELECT md5('sla-starvation-'||g::text)::uuid FROM generate_series(1,501) g
+    );
+  ELSE
+    RAISE NOTICE 'SLA starvation behavior skipped: shared disposable delivery fixture is not loaded';
+  END IF;
+END
+$starvation$;
