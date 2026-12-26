@@ -250,7 +250,7 @@ assert.match(commutePage, /bus_commute_submit_group_request/);
 assert.match(commutePage, /bus_commute_driver_list_open_requests/);
 assert.match(commutePage, /bus_commute_driver_offer_passengers/);
 assert.match(commutePage, /bus_commute_driver_respond_allocation/);
-assert.match(commutePage, /bus_commute_requests/);
+assert.match(commutePage, /bus_commute_requester_list_status/, 'Organization status view must use the owner-scoped RPC');
 assert.match(commutePage, /data-tab="requestTab"/);
 assert.match(commutePage, /data-tab="driverTab"/);
 assert.match(commutePage, /15 دقيقة/);
