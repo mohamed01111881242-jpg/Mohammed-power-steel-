@@ -301,9 +301,10 @@ begin
   from public.bus_commute_requests r
   join public.bus_commute_passengers p on p.commute_request_id=r.id
   cross join lateral (
-    select d::date as service_date
-    from generate_series(r.starts_on::timestamp,r.ends_on::timestamp,interval '1 day') d
-    where extract(dow from d)::smallint=any(r.weekdays)
+    select dates.service_day::date as service_date
+    from generate_series(r.starts_on::timestamp,r.ends_on::timestamp,interval '1 day')
+      as dates(service_day)
+    where extract(dow from dates.service_day)::smallint=any(r.weekdays)
   ) calendar
   left join lateral (
     select a.id as allocation_id,
