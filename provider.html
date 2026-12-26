@@ -303,7 +303,7 @@ body[data-sector-theme="mobility"] .pill{background:#e4f0ff;color:#14548d}
 <div class="field"><label>نهاية الحملة</label><input id="campaignEnd" type="datetime-local" required></div>
 <div class="field"><label>عدد الطلبات المكتملة المطلوبة</label><input id="campaignTarget" type="number" min="1" value="20" required></div>
 <div class="field"><label>المكافأة بالجنيه</label><input id="campaignReward" type="number" min="0.01" step="0.01" required></div>
-<div class="field full"><button type="submit">إنشاء الحملة</button></div></form><div id="companyCampaignAwards" class="list"></div><div id="companyCourierReliability" class="list"></div></div><div class="card" id="companyExternalPanel"><h3>طلبات التوصيل الخارجية من المطاعم الشريكة</h3><p class="muted">تظهر هنا الطلبات الموجهة لشركتك. احسب معارف السعر من تعريفتك، ثم وافق أو اعتذر. لا يتم إسناد المندوب قبل موافقتك.</p><div id="externalPartnerRequests" class="list"><div class="empty">جارٍ تحميل طلبات المطاعم الشريكة.</div></div></div><div class="card" id="companyOpenDeliveryRequests"><div class="head"><h3>طلبات العملاء الجديدة للتوصيل</h3><button type="button" class="light" id="refreshCompanyOpenDeliveryRequests">تحديث</button></div><p class="muted">تظهر هنا طلبات الطرود المفتوحة في مناطق تغطية شركتك. أرسل عرض السعر للعميل؛ وبعد موافقته يظهر الطلب في مهام التوزيع لتعيين مندوب.</p><div id="companyOpenDeliveryRequestsList" class="list">جارٍ تحميل طلبات العملاء...</div></div><div id="deliveryDispatchList" class="list"><div class="empty">جارٍ تحميل مهام التوصيل المقبولة.</div></div><p class="muted">بوابة المندوب: <a href="./courier.html">افتح شاشة المندوب</a></p></div></div></section><section class="page" id="offers"><div class="head"><h2>عروض الأسعار التي أرسلتها</h2><button class="light" id="refreshOffers">تحديث</button></div><div id="myOffers" class="list"></div></section>
+<div class="field full"><button type="submit">إنشاء الحملة</button></div></form><div id="companyCampaignAwards" class="list"></div><div id="companyCourierReliability" class="list"></div></div><div class="card" id="companyExternalPanel"><h3>طلبات التوصيل الخارجية من المطاعم الشريكة</h3><p class="muted">تظهر هنا الطلبات عندما يحين دور شركتك وفق أولوية التغطية. يبدأ عداد 3 دقائق عند تفعيل دورك؛ احسب السعر ثم وافق أو اعتذر قبل انتهاء المهلة. لا يتم إسناد المندوب قبل موافقتك.</p><div id="externalPartnerRequests" class="list"><div class="empty">جارٍ تحميل طلبات المطاعم الشريكة.</div></div></div><div class="card" id="companyOpenDeliveryRequests"><div class="head"><h3>طلبات العملاء الجديدة للتوصيل</h3><button type="button" class="light" id="refreshCompanyOpenDeliveryRequests">تحديث</button></div><p class="muted">تظهر هنا طلبات الطرود المفتوحة في مناطق تغطية شركتك. أرسل عرض السعر للعميل؛ وبعد موافقته يظهر الطلب في مهام التوزيع لتعيين مندوب.</p><div id="companyOpenDeliveryRequestsList" class="list">جارٍ تحميل طلبات العملاء...</div></div><div id="deliveryDispatchList" class="list"><div class="empty">جارٍ تحميل مهام التوصيل المقبولة.</div></div><p class="muted">بوابة المندوب: <a href="./courier.html">افتح شاشة المندوب</a></p></div></div></section><section class="page" id="offers"><div class="head"><h2>عروض الأسعار التي أرسلتها</h2><button class="light" id="refreshOffers">تحديث</button></div><div id="myOffers" class="list"></div></section>
 <section class="page" id="negotiation"><div class="head"><h2>المفاوض الذكي</h2><button class="light" id="refreshNegotiations">تحديث الجلسات</button></div><div class="notice">اكتب للمفاوض ما تريد توضيحه أو التفاوض عليه. رسالتك خاصة بك افتراضيًا، ولا تُشارك مع العميل إلا إذا اخترت السماح بالمشاركة. الاتفاق لا يصبح نهائيًا إلا بعد موافقة الطرفين على نفس الشروط.</div><div id="negotiationList" class="list"></div></section>
 <section class="page" id="marketPromotions">
 <div class="head"><h2>إعلاناتي وعروضي</h2><button class="light" id="refreshPromotions" type="button">تحديث</button></div>
@@ -351,7 +351,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const providerTypes=['company','contractor','workshop','factory','professional','supplier','restaurant','delivery_company'];
 const typeNames={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل'};
 function applyProviderSectorTheme(){const active=orgs.find(o=>o.id===($('#homeOrg')?.value||orgs[0]?.id))||orgs[0];const type=active?.account_type||'';const theme=type==='restaurant'?'food':type==='delivery_company'?'mobility':['company','workshop','factory','supplier','contractor','professional'].includes(type)?'mono':'';document.body.dataset.sectorTheme=theme;}
-let user=null,orgs=[],matches=[],offers=[],sessions=[];
+let user=null,orgs=[],matches=[],offers=[],sessions=[],partnerSlaCountdownTimer=null,partnerSlaRefreshTimer=null,partnerSlaLoading=false;
 function status(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
 function hasDeliveryCompany(){return orgs.some(o=>o.account_type==='delivery_company'&&['owner','admin','manager'].includes(o.role));}
 function canManageBusiness(){return orgs.some(o=>['owner','admin','manager'].includes(o.role));}
@@ -642,15 +642,52 @@ async function loadOffers(){
 
 async function loadExternalPartnerRequests(companyIds){
  const target=$('#externalPartnerRequests');if(!target)return;
+ if(partnerSlaCountdownTimer){clearInterval(partnerSlaCountdownTimer);partnerSlaCountdownTimer=null;}
+ if(partnerSlaRefreshTimer){clearInterval(partnerSlaRefreshTimer);partnerSlaRefreshTimer=null;}
  if(!companyIds.length){target.innerHTML='<div class="empty">لا توجد شركة توصيل مرتبطة بالحساب.</div>';return;}
  const results=await Promise.all(companyIds.map(async organizationId=>{
-  const {data,error}=await db.rpc('list_external_delivery_partner_requests',{p_organization_id:organizationId});
+  const {data,error}=await db.rpc('list_external_delivery_partner_requests_sla',{p_organization_id:organizationId});
   return {organizationId,data:data||[],error};
  }));
  const errors=results.filter(x=>x.error);
  const rows=results.flatMap(x=>x.data.map(row=>({...row,companyOrganizationId:x.organizationId})));
- if(errors.length&&!rows.length){target.innerHTML='<div class="notice">تعذر تحميل طلبات الشراكة: '+esc(errors[0].error.message)+'</div>';return;}
- target.innerHTML=rows.map(x=>'<article class="item"><strong>'+esc(x.request_title)+'</strong><p class="muted">المطعم: '+esc(x.restaurant_name)+' · '+esc(x.request_city||'')+' · أولوية الشراكة '+Number(x.partner_priority)+'</p><p>الاستلام: '+esc(x.pickup_address)+'<br>التسليم: '+esc(x.dropoff_address)+'</p><p class="muted">'+esc(x.request_details||'')+'</p><div class="actions"><button type="button" data-external-accept="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">احسب السعر ووافق</button><button type="button" class="light" data-external-reject="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'">اعتذار عن الطلب</button></div></article>').join('')||'<div class="empty">لا توجد طلبات خارجية معلقة من المطاعم الشريكة.</div>';
+ if(errors.length&&!rows.length){target.innerHTML='<div class="notice">تعذر تحميل طلبات الشراكة ومؤقت الاستجابة: '+esc(errors[0].error.message)+' — تأكد من تفعيل تحديث قاعدة البيانات المصرح به.</div>';return;}
+ target.innerHTML=rows.map(x=>{
+  const deadline=String(x.response_deadline_at||'');
+  const active=Boolean(x.turn_started_at&&deadline&&Number.isFinite(Date.parse(deadline))&&Date.parse(deadline)>Date.now());
+  const initialLabel=!x.turn_started_at?'بانتظار دور شركتك':!deadline?'المهلة لم تبدأ أو غير متاحة':active?'جارٍ حساب المهلة...':'انتهت المهلة — جارٍ تحديث الطلبات';
+  const disabled=active?'':' disabled';
+  return '<article class="item"><div class="head"><strong>'+esc(x.request_title)+'</strong><span class="pill">أولوية '+Number(x.partner_priority)+'</span></div><p class="muted">المطعم: '+esc(x.restaurant_name)+' · '+esc(x.request_city||'')+'</p><p><strong>الوقت المتبقي للرد: <span class="partner-sla-countdown" data-partner-deadline="'+esc(deadline)+'" data-turn-started="'+(x.turn_started_at?'1':'0')+'">'+initialLabel+'</span></strong></p><p>الاستلام: '+esc(x.pickup_address)+'<br>التسليم: '+esc(x.dropoff_address)+'</p><p class="muted">'+esc(x.request_details||'')+'</p><div class="actions"><button type="button" data-external-accept="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'"'+disabled+'>احسب السعر ووافق</button><button type="button" class="light" data-external-reject="'+esc(x.delivery_request_id)+'" data-company="'+esc(x.companyOrganizationId)+'"'+disabled+'>اعتذار عن الطلب</button></div></article>';
+ }).join('')||'<div class="empty">لا توجد طلبات مطاعم في دور شركتك حاليًا. ستظهر المهمة عندما يحين دورك حسب أولوية التغطية.</div>';
+ if(errors.length)target.insertAdjacentHTML('beforeend','<p class="muted">تعذر تحديث بعض الشركات: '+errors.map(x=>esc(x.error.message)).join(' · ')+'</p>');
+ const updateCountdowns=()=>{
+  const now=Date.now();
+  target.querySelectorAll('[data-partner-deadline]').forEach(el=>{
+   const deadline=Date.parse(el.dataset.partnerDeadline);
+   if(el.dataset.turnStarted!=='1'){
+    el.textContent='بانتظار دور شركتك';
+    const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=true);
+    return;
+   }
+   if(!Number.isFinite(deadline)){
+    el.textContent='المهلة غير متاحة — لا يمكن الرد';
+    const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=true);
+    return;
+   }
+   const remaining=Math.max(0,Math.ceil((deadline-now)/1000));
+   if(remaining===0){
+    el.textContent='انتهت المهلة — جارٍ تحديث الطلبات';
+    const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=true);
+   }else{
+    const minutes=Math.floor(remaining/60),seconds=remaining%60;
+    el.textContent=String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0');
+    const card=el.closest('.item');card?.querySelectorAll('button[data-external-accept],button[data-external-reject]').forEach(b=>b.disabled=false);
+   }
+  });
+ };
+ updateCountdowns();
+ if(rows.length)partnerSlaCountdownTimer=setInterval(updateCountdowns,1000);
+ partnerSlaRefreshTimer=setInterval(()=>{if(!partnerSlaLoading){partnerSlaLoading=true;loadExternalPartnerRequests(companyIds).finally(()=>{partnerSlaLoading=false;});}},15000);
 }
 $('#externalPartnerRequests')?.addEventListener('click',async e=>{
  const accept=e.target.closest('[data-external-accept]'),reject=e.target.closest('[data-external-reject]');
@@ -660,6 +697,10 @@ $('#externalPartnerRequests')?.addEventListener('click',async e=>{
  if(reject){
   const {data,error}=await db.rpc('respond_external_delivery_request',{p_delivery_request_id:requestId,p_organization_id:companyId,p_accept:false,p_response_notes:null});
   if(error){alert('تعذر تسجيل الاعتذار: '+error.message);button.disabled=false;return;}
+  if(data?.state==='rejected')alert('تم تسجيل اعتذار شركتك، وسيتم تفعيل دور الشركة التالية حسب الأولوية.');
+  else if(data?.state==='expired')alert('انتهت مهلة هذا الطلب بالفعل، وتم تحويله تلقائيًا للمرحلة التالية.');
+  else if(data?.state==='waiting_turn')alert('لم يحن دور شركتك بعد. لن يُسجل الاعتذار قبل بدء مهلة شركتك.');
+  else alert('لم يؤكد النظام تسجيل الاعتذار. الحالة الحالية: '+String(data?.state||'غير متاحة'));
   await loadDeliveryDispatch();return;
  }
  const {data:quote,error:quoteError}=await db.functions.invoke('delivery-route-quote',{body:{delivery_request_id:requestId,company_organization_id:companyId}});
@@ -668,7 +709,12 @@ $('#externalPartnerRequests')?.addEventListener('click',async e=>{
  if(!accepted){button.disabled=false;return;}
  const {data,error}=await db.rpc('respond_external_delivery_request',{p_delivery_request_id:requestId,p_organization_id:companyId,p_accept:true,p_response_notes:null});
  if(error){alert('لم يتم قبول الطلب: '+error.message);button.disabled=false;return;}
- alert('تم قبول طلب المطعم. انتقل إلى قسم توزيع مهام التوصيل لترشيح أقرب مندوب واعتماد تعيينه.');
+ if(data?.state==='accepted')alert('تم قبول طلب المطعم. انتقل إلى قسم توزيع مهام التوصيل لترشيح أقرب مندوب واعتماد تعيينه.');
+ else if(data?.state==='expired')alert('انتهت مهلة الرد قبل تأكيد القبول. لن يتم قبول الطلب بعد انتهاء الوقت.');
+ else if(data?.state==='waiting_turn')alert('لم يحن دور شركتك بعد؛ الطلب ما زال في انتظار الشركة الأعلى أولوية.');
+ else if(data?.state==='free_courier_priority')alert('الأولوية حاليًا لمندوب معارف المتاح. لم يتم قبول الطلب من شركتك بعد.');
+ else if(data?.state==='already_accepted_by_another_company')alert('شركة أخرى قبلت الطلب بالفعل.');
+ else alert('لم يؤكد النظام قبول الطلب. الحالة الحالية: '+String(data?.state||'غير متاحة'));
  await loadDeliveryDispatch();
 });
 function renderMaarefDeliveryMap(points){const host=$('#maarefDeliveryMap');if(!host||!window.L)return;if(!window.maarefDeliveryMap){window.maarefDeliveryMap=L.map(host,{scrollWheelZoom:false}).setView([30.0444,31.2357],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(window.maarefDeliveryMap);window.maarefDeliveryLayer=L.layerGroup().addTo(window.maarefDeliveryMap);}const layer=window.maarefDeliveryLayer;layer.clearLayers();const valid=(points||[]).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));valid.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:p.kind==='pickup'?8:7,color:'#fff',weight:2,fillColor:p.kind==='pickup'?'#d97706':'#176b4a',fillOpacity:.95}).bindPopup(esc(p.label)).addTo(layer));if(valid.length){window.maarefDeliveryMap.fitBounds(L.latLngBounds(valid.map(p=>[p.lat,p.lng])).pad(.18),{maxZoom:14});$('#deliveryMapStatus').textContent=valid.length+' موقع ظاهر';}else{$('#deliveryMapStatus').textContent='لا توجد مواقع مسجلة حاليًا';window.maarefDeliveryMap.setView([30.0444,31.2357],10);}setTimeout(()=>window.maarefDeliveryMap.invalidateSize(),120);}
