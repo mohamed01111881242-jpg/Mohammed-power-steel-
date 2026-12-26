@@ -69,7 +69,7 @@ const modules=[
 {id:'reports',title:'التقارير',icon:'📊',read:'reports.read',desc:'مؤشرات الأداء والتقارير'},
 {id:'settings',title:'إعدادات العرض',icon:'⚙️',read:'settings.read',desc:'إعدادات القسم المسموح لك بها'}
 ];
-let authMode='login',currentUser=null,currentAccess=null,installPrompt=null,supportChannel=null;
+let authMode='login',currentUser=null,currentAccess=null,installPrompt=null,supportChannel=null,accessRequestId=0;
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function status(msg,error=false){const el=$('#authStatus');if(!el)return;el.textContent=msg;el.classList.toggle('error',error);}
 function setMode(mode){authMode=mode;$('#loginTab').classList.toggle('active',mode==='login');$('#registerTab').classList.toggle('active',mode==='register');$('#nameField').classList.toggle('hidden',mode!=='register');$('#authSubmit').textContent=mode==='register'?'إنشاء الحساب':'دخول إلى التطبيق';$('#password').autocomplete=mode==='register'?'new-password':'current-password';status(mode==='register'?'أنشئ حسابك بالبريد الإلكتروني وكلمة مرور. سيتم اعتماد الدور لاحقًا من المالك.':'أدخل بيانات حسابك المعتمد.');}
@@ -267,10 +267,57 @@ async function loadSafetyTools(){
  host.querySelectorAll('[data-sos]').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.sos,note=host.querySelector('#sos-note-'+CSS.escape(id))?.value||'';b.disabled=true;const {error:saveError}=await db.rpc('admin_resolve_courier_sos_alert',{p_alert_id:id,p_status:b.dataset.sosStatus,p_note:note});if(saveError){alert('تعذر تحديث البلاغ: '+saveError.message);b.disabled=false;return;}await loadSafetyTools();}));
 }
 function openModule(id){const m=modules.find(x=>x.id===id);if(!m)return;if(m.href){window.location.href=m.href;return;}if(id==='support'){loadSupportTools();return;}if(id==='safety'){loadSafetyTools();return;}if(id==='couriers'){loadCourierTools();return;}if(id==='delivery'){loadDeliveryTools();return;}if(id==='finance'){loadFinanceTools();return;}if(id==='subscriptions'){loadSubscriptionsTools();return;}if(id==='reports'){loadReportsTools();return;}const p=currentAccess?.permissions||[];const canManage=currentAccess?.status==='owner'||p.includes(m.manage);$('#moduleView').classList.remove('hidden');$('#moduleView').innerHTML='<div class="section-head"><h3>'+m.icon+' '+esc(m.title)+'</h3><span class="pill">'+(canManage?'صلاحية الإدارة معتمدة':'قراءة فقط')+'</span></div><p>'+esc(m.desc)+'</p><div class="notice">تم التحقق من صلاحية هذا القسم من قاعدة البيانات. أدوات التشغيل التفصيلية لهذا القسم يجري ربطها تدريجيًا؛ لن تظهر أدوات تعديل غير معتمدة.</div>';$('#moduleView').scrollIntoView({behavior:'smooth',block:'start'});}
-async function loadAccess(user){if(!db||!user)return;currentUser=user;status('جارٍ التحقق من الدور والصلاحيات من قاعدة البيانات...');const {data,error}=await db.rpc('get_my_platform_staff_access');if(error){status('تعذر قراءة الصلاحيات: '+error.message,true);showOnly('authPanel');return;}currentAccess=data||{status:'pending',permissions:[]};if(currentAccess.status==='pending'){showOnly('pendingPanel');$('#pendingTitle').textContent='حسابك في انتظار الاعتماد';$('#pendingText').textContent='الحساب مسجل، لكن المالك لم يحدد لك دورًا بعد. لن تظهر أدوات الإدارة قبل الاعتماد.';return;}if(currentAccess.status==='inactive'){showOnly('pendingPanel');$('#pendingTitle').textContent='الحساب موقوف مؤقتًا';$('#pendingText').textContent='تم إيقاف صلاحيات هذا الحساب من إدارة المنصة. تواصل مع المالك.';return;}if(!['active','owner'].includes(currentAccess.status)){showOnly('authPanel');status('تعذر التحقق من حالة الحساب.',true);return;}showOnly('appPanel');$('#welcomeTitle').textContent='أهلًا '+(currentAccess.full_name||'بك');$('#roleSubtitle').textContent=roleName(currentAccess)+' — الأقسام المتاحة تظهر حسب صلاحياتك';$('#roleBadge').textContent=roleName(currentAccess);$('#accountState').textContent='نشط';renderModules(currentAccess);}
+async function loadAccess(user){
+ if(!db||!user)return;
+ const requestId=++accessRequestId;
+ currentUser=user;currentAccess=null;
+ showOnly('pendingPanel');
+ $('#pendingTitle').textContent='جارٍ التحقق من الصلاحيات';
+ $('#pendingText').textContent='يتم التحقق من حسابك وصلاحياتك الحالية من قاعدة البيانات...';
+ status('جارٍ التحقق من الدور والصلاحيات من قاعدة البيانات...');
+ const {data,error}=await db.rpc('get_my_platform_staff_access');
+ if(requestId!==accessRequestId)return;
+ const {data:authData,error:authError}=await db.auth.getUser();
+ if(requestId!==accessRequestId)return;
+ if(authError||authData?.user?.id!==user.id){
+  currentUser=null;currentAccess=null;showOnly('authPanel');
+  status('انتهت الجلسة أو تغير الحساب. سجّل الدخول مرة أخرى.',true);return;
+ }
+ if(error){
+  currentAccess=null;status('تعذر قراءة الصلاحيات: '+error.message,true);
+  showOnly('authPanel');return;
+ }
+ const validStatuses=['pending','inactive','active','owner'];
+ if(!data||typeof data!=='object'||Array.isArray(data)||!validStatuses.includes(data.status)||!Array.isArray(data.permissions)){
+  currentAccess=null;status('استجابة الصلاحيات غير صالحة؛ تم إيقاف عرض لوحة المشرف احترازيًا.',true);
+  showOnly('authPanel');return;
+ }
+ currentAccess=data;
+ if(currentAccess.status==='pending'){
+  showOnly('pendingPanel');$('#pendingTitle').textContent='حسابك في انتظار الاعتماد';
+  $('#pendingText').textContent='الحساب مسجل، لكن المالك لم يحدد لك دورًا بعد. لن تظهر أدوات الإدارة قبل الاعتماد.';return;
+ }
+ if(currentAccess.status==='inactive'){
+  showOnly('pendingPanel');$('#pendingTitle').textContent='الحساب موقوف مؤقتًا';
+  $('#pendingText').textContent='تم إيقاف صلاحيات هذا الحساب من إدارة المنصة. تواصل مع المالك.';return;
+ }
+ showOnly('appPanel');$('#welcomeTitle').textContent='أهلًا '+(currentAccess.full_name||'بك');
+ $('#roleSubtitle').textContent=roleName(currentAccess)+' — الأقسام المتاحة تظهر حسب صلاحياتك';
+ $('#roleBadge').textContent=roleName(currentAccess);$('#accountState').textContent='نشط';
+ renderModules(currentAccess);
+}
 async function refreshAccess(){if(!db)return;const {data,error}=await db.auth.getUser();if(error||!data.user){showOnly('authPanel');return;}await loadAccess(data.user);}
 $('#loginTab').addEventListener('click',()=>setMode('login'));$('#registerTab').addEventListener('click',()=>setMode('register'));$('#authForm').addEventListener('submit',submitAuth);$('#refreshBtn').addEventListener('click',refreshAccess);$('#pendingRefresh').addEventListener('click',refreshAccess);$('#logoutBtn').addEventListener('click',async()=>{await db?.auth.signOut();currentUser=null;currentAccess=null;showOnly('authPanel');setMode('login');});
-db?.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(session?.user)loadAccess(session.user);else if(event==='SIGNED_OUT')showOnly('authPanel');},0);});
+db?.auth.onAuthStateChange((event,session)=>{
+ accessRequestId++;
+ if(!session?.user){
+  currentUser=null;currentAccess=null;
+  if(supportChannel){db.removeChannel(supportChannel);supportChannel=null;}
+  showOnly('authPanel');setMode('login');return;
+ }
+ const eventRequestId=accessRequestId;
+ setTimeout(()=>{if(eventRequestId===accessRequestId)loadAccess(session.user);},0);
+});
 (async()=>{if(!db){status('تعذر تحميل الاتصال السحابي.',true);return;}const {data}=await db.auth.getSession();if(data.session?.user)await loadAccess(data.session.user);else showOnly('authPanel');})();
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('#installBtn').classList.remove('hidden');});
 $('#installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#installBtn').classList.add('hidden');});
