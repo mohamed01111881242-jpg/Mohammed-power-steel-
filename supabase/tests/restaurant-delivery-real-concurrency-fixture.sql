@@ -48,7 +48,7 @@ INSERT INTO public.restaurant_external_delivery_dispatch(
 )
 VALUES
  ('93000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000002',1,'pending'),
- ('93000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000003',2,'pending')
+ ('93000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000003',2,'pending')
 ON CONFLICT (delivery_request_id,delivery_organization_id) DO UPDATE
 SET partner_priority=excluded.partner_priority,status='pending',
     turn_started_at=NULL,response_deadline_at=NULL,
