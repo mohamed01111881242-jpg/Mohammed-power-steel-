@@ -91,6 +91,13 @@ jobs:
       - name: Verify booking and sports-facility safeguards
         run: node supabase/tests/booking-and-sports-fields-static.test.mjs
 
+      - name: Ensure PostgreSQL client tools are available
+        shell: bash
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
       - name: Apply sports migration to ephemeral PostgreSQL
         shell: bash
         env:
