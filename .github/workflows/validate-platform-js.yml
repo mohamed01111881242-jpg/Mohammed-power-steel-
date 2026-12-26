@@ -15,6 +15,8 @@ on:
       - "bus-admin.html"
       - "bus.html"
       - "bus-routes-admin.html"
+      - "docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md"
+      - "supabase/tests/booking-and-sports-fields-static.test.mjs"
       - "city-admin.html"
       - "app.html"
       - "qafla.html"
@@ -69,3 +71,5 @@ jobs:
           PY
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
+      - name: Verify booking and sports-facility safeguards
+        run: node supabase/tests/booking-and-sports-fields-static.test.mjs
