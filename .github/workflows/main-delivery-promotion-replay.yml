@@ -658,6 +658,8 @@ jobs:
           # the complete canonical migration chain to the ephemeral local Supabase DB.
           # It is never pushed to the hosted production project from this workflow.
           docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql
+          # PostgREST must refresh its schema cache before the authenticated RPC integration test.
+          docker exec supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';"
 
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
