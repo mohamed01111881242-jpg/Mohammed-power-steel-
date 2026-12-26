@@ -498,3 +498,44 @@ This supersedes the earlier preliminary count of 87 missing files in the report.
 ### Promotion consequence
 
 The development branch is not a small feature branch relative to `main`: its migration history is materially different. Do not transplant the full directory or use a broad merge. The next promotion artifact must be a dependency-closed, timestamp-ordered, main-based bundle with each included migration justified and all referenced prerequisites verified. The 331-file inventory is a warning about divergence, not a directive to port every file.
+
+## Semantic comparison batch — main vs development (2026-12-26)
+
+Direct source-file comparisons were performed for the following paired migrations. Whitespace/comments were normalized for comparison; this is source equivalence evidence, not a substitute for database replay.
+
+| Development migration | Existing main counterpart | Comparison result |
+|---|---|---|
+| `20261201203503_secure_partner_external_routes.sql` | `20261202061000_secure_partner_external_routes.sql` | Byte-for-byte identical |
+| `20261212165342_route_restaurant_delivery_by_company_coverage.sql` | `20261212170000_route_restaurant_delivery_by_company_coverage.sql` | Byte-for-byte identical |
+| `20261201203705_delivery_partner_coverage_and_offer_flow.sql` | `20261202062000_delivery_partner_coverage_and_offer_flow.sql` | Identical after whitespace/comment normalization |
+| `20261201204229_sequential_restaurant_partner_dispatch.sql` | `20261202067000_sequential_restaurant_partner_dispatch.sql` | Identical after whitespace/comment normalization |
+| `20261201203338_restaurant_external_delivery_dispatch.sql` | `20261202060000_restaurant_external_delivery_dispatch.sql` | Identical after whitespace normalization; observed difference is formatting whitespace only |
+
+These five pairs are therefore not missing features and should not be recopied into main.
+
+### Foundational migrations are not interchangeable by filename
+
+Two other pairs were compared and are not identical:
+- `20261127214952_add_restaurants_and_delivery_accounts.sql` vs `20261130130000_enable_restaurant_and_delivery_sectors.sql`: main's version includes explicit null rejection for account type, SQLSTATE 42501 for unauthenticated access, and `SECURITY INVOKER`; the development copy is older/different. Keep the current main version; do not overwrite it with the development copy.
+- `20261127215046_restaurant_menus_and_delivery_coverage.sql` vs `20261130180000_restaurant_menu_and_delivery_areas.sql`: main's version has a different menu schema and additional delivery-area definitions/constraints. It is not a drop-in replacement. Preserve main's schema and compare later menu changes as incremental alterations only.
+
+### New behavior absent from the main migration inventory
+
+The following development migrations have no corresponding later-timestamped migration in the current main inventory and represent the current candidate delta:
+1. `20261226003200_enforce_restaurant_partner_priority_in_response_rpc.sql` — authoritative RPC enforces partner priority, pickup/dropoff coverage, free-Maaref-courier-first behavior, valid route quote, and queue advancement.
+2. `20261226010000_restaurant_delivery_partner_three_minute_sla.sql` — adds turn/deadline fields and expired state, preserves the priority-aware RPC under a private name, creates the SLA wrapper/list RPC, and schedules the 15-second refresher.
+3. `20261226020000_serialize_restaurant_delivery_partner_responses.sql` — enforces parent-request-before-dispatch-child locking around the SLA wrapper.
+
+These three must be treated as one ordered unit. The SLA migration renames the existing public response RPC into `private.respond_external_delivery_request_without_sla`; therefore it must follow the priority RPC migration. The serialization migration then replaces the public wrapper and must follow the SLA migration.
+
+### Promotion status after this batch
+
+- The 331 number remains the count of development-only filenames, not missing functionality.
+- At least five key delivery/coverage/dispatch filename gaps have now been proven equivalent to main and must be excluded from any copy list.
+- Two foundational filename gaps map to different, already-present main implementations and must not be copied over main.
+- The three priority/SLA/serialization migrations are the only newly confirmed candidate behavior in this batch; they remain unpromoted pending a main-based disposable replay, including dependency and lock/concurrency tests.
+- No SQL was applied, no production database was touched, and no deployment or merge occurred.
+
+### Report correction notice
+
+The earlier sections of this document contain the preliminary scoped statement that 87 migrations were missing. That number is superseded by the complete directory inventory correction later in this report: 331 development-only filenames. The 87 figure must not be used as the full inventory count.
