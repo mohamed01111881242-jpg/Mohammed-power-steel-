@@ -16,6 +16,7 @@ on:
       - "bus.html"
       - "bus-routes-admin.html"
       - "docs/BOOKINGS_AND_SPORTS_FIELDS_FOUNDATION.md"
+      - "docs/SPORTS_BOOKING_API.md"
       - "supabase/tests/booking-and-sports-fields-static.test.mjs"
       - "supabase/migrations/20261226130000_sports_facility_booking_core.sql"
       - "city-admin.html"
