@@ -85,7 +85,7 @@ async function chooseFacility(id){
  if(!selectedFacility)return;
  const {data,error}=await db.from('sports_courts').select('id,name,sport_type,surface_type,capacity,description').eq('facility_id',id).eq('is_active',true).order('name');
  if(error){$('courtList').innerHTML='<div class="empty">تعذر تحميل الملاعب الفرعية.</div>';message(error.message,'error');return;}
- courts=data||[];
+ const sportFilter=$('sportFilter').value;courts=(data||[]).filter(c=>!sportFilter||c.sport_type===sportFilter);
  if(!courts.length){$('courtList').innerHTML='<div class="empty">المركز لم يضف ملاعب فرعية متاحة بعد.</div>';return;}
  $('courtList').innerHTML=courts.map(c=>'<article class="court"><div class="court-head"><div><h3>'+esc(c.name)+'</h3><div class="muted">'+esc(sportNames[c.sport_type]||c.sport_type)+' · '+esc(c.surface_type||'')+' · '+Number(c.capacity)+' أفراد</div><div class="muted">'+esc(c.description||'')+'</div></div><span class="tag">'+esc(sportNames[c.sport_type]||'ملعب')+'</span></div><div class="actions"><button data-court="'+esc(c.id)+'">اختيار الملعب</button></div></article>').join('');
  $('courtList').querySelectorAll('[data-court]').forEach(b=>b.addEventListener('click',()=>{selectedCourt=courts.find(c=>c.id===b.dataset.court)||null;selectedSlot=null;$('sendBooking').disabled=true;loadAvailability();}));
