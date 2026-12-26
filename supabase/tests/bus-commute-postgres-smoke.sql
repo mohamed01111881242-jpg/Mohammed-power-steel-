@@ -7,15 +7,15 @@ insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 
-insert into public.bus_driver_profiles(user_id,approval_status,is_active,vehicle_seats,service_area)
-values ('10000000-0000-4000-8000-000000000001','approved',true,4,'Cairo')
+insert into public.bus_driver_profiles(user_id,approval_status,is_active,vehicle_seats,service_area,full_name,phone,vehicle_type,plate_number)
+values ('10000000-0000-4000-8000-000000000001','approved',true,4,'Cairo','Smoke Driver','01000000000','Microbus','TEST-123')
 on conflict (user_id) do update
 set approval_status='approved',is_active=true,vehicle_seats=4,service_area='Cairo';
 
-insert into public.bus_routes(id,is_active,direction,paired_route_id,service_area)
+insert into public.bus_routes(id,is_active,direction,paired_route_id,service_area,route_label)
 values
- ('20000000-0000-4000-8000-000000000001',true,'outbound','20000000-0000-4000-8000-000000000002','Cairo'),
- ('20000000-0000-4000-8000-000000000002',true,'return','20000000-0000-4000-8000-000000000001','Cairo')
+ ('20000000-0000-4000-8000-000000000001',true,'outbound','20000000-0000-4000-8000-000000000002','Cairo','Smoke outbound'),
+ ('20000000-0000-4000-8000-000000000002',true,'return','20000000-0000-4000-8000-000000000001','Cairo','Smoke return')
 on conflict (id) do nothing;
 
 insert into public.bus_commute_lines(
@@ -38,6 +38,35 @@ insert into public.bus_commute_direction_schedules(
  '30000000-0000-4000-8000-000000000001',
  'outbound','20000000-0000-4000-8000-000000000001','08:00'
 );
+
+insert into public.bus_commute_direction_schedules(
+ id,commute_line_id,direction,route_id,departure_time
+) values (
+ '40000000-0000-4000-8000-000000000002',
+ '30000000-0000-4000-8000-000000000001',
+ 'return','20000000-0000-4000-8000-000000000002','17:00'
+);
+
+-- Admin review RPCs must list the pending line and activate it only after
+-- checking the approved driver, paired active routes, and both schedules.
+select public.bus_commute_admin_set_line_status(
+ '30000000-0000-4000-8000-000000000001','active'
+);
+do $
+declare v_line_count integer;
+begin
+ select count(*)::integer into v_line_count
+ from public.bus_commute_admin_list_lines()
+ where id='30000000-0000-4000-8000-000000000001'
+   and status='active'
+   and driver_name='Smoke Driver'
+   and outbound_route='Smoke outbound'
+   and return_route='Smoke return'
+   and jsonb_array_length(schedules)=2;
+ if v_line_count <> 1 then
+   raise exception 'Admin commute line list/approval did not return the activated line and both schedules';
+ end if;
+end $;
 
 insert into public.bus_commute_occurrences(
  id,direction_schedule_id,commute_line_id,service_date,driver_id,route_id,departure_at,status
