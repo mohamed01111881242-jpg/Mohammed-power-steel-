@@ -31,6 +31,12 @@
 <div class="row" style="margin-top:10px"><a href="./bus-routes-admin.html" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#176b4a;color:#fff;text-decoration:none;font-weight:800">إعداد خطوط السير والمحطات والأسعار ←</a><a href="#busDriverRewardsAdmin" style="display:inline-block;padding:10px 14px;border-radius:10px;background:#e8f2ec;color:#176b4a;text-decoration:none;font-weight:800">إعداد السائقين والحوافز</a></div>
 </section>
 
+<section class="card" id="recurringCommuteAdmin" style="margin:14px 0">
+<div class="row" style="justify-content:space-between"><div><h3>🕒 اعتماد خطوط النقل المتكرر</h3><p class="muted">راجع السائق، المسارين، المواعيد وأيام التشغيل. اعتماد الخط يتيح للسائق إنشاء رحلاته اليومية؛ الإيقاف يمنع إنشاء مواعيد جديدة ولا يحذف الرحلات السابقة.</p></div><button type="button" class="light" id="refreshCommuteLines">تحديث الخطوط</button></div>
+<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="item"><div class="muted">بانتظار المراجعة</div><div class="stat" id="commutePendingCount">—</div></div><div class="item"><div class="muted">خطوط معتمدة</div><div class="stat" id="commuteActiveCount">—</div></div><div class="item"><div class="muted">خطوط موقوفة</div><div class="stat" id="commutePausedCount">—</div></div></div>
+<div id="commuteLinesList" class="list"><div class="status">جارٍ تحميل خطوط النقل...</div></div>
+<div id="commuteLinesStatus" class="muted" aria-live="polite"></div>
+</section>
 <div class="grid"><div class="card"><div class="muted">السائقون المسجلون</div><div class="stat" id="driverCount">0</div></div><div class="card"><div class="muted">بانتظار الاعتماد</div><div class="stat" id="pendingCount">0</div></div><div class="card"><div class="muted">رحلات نشطة</div><div class="stat" id="tripCount">0</div></div><div class="card"><div class="muted">حجوزات مؤكدة</div><div class="stat" id="bookingCount">0</div></div></div>
 <div class="layout"><section class="card"><div class="row"><h3>السائقون وطلبات الاعتماد</h3><button class="light" id="refresh">تحديث</button></div><div id="drivers" class="list"></div></section><section class="card"><h3>خريطة العربيات العاملة</h3><div id="adminBusMap" class="map"></div><div class="muted">يظهر موقع آخر تحديث لكل رحلة نشطة.</div></section></div>
 <section class="card"><h3>💰 إدارة تعريفات المسارات</h3><p class="muted">الإدارة تنشئ التعريفة المرجعية لكل نوع عربية ومنطقة. السعر النهائي للراكب يُحدد من أسعار كل جزء بين محطتين في صفحة إدارة خطوط السير.</p>
@@ -114,7 +120,46 @@ async function refresh(){
  await loadBusDriverRewardsConfig();
  await refreshWalletAdmin();
  await refreshBusSupportAdmin();
+ await refreshCommuteLines();
 }
+
+const commuteDayNames=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+async function refreshCommuteLines(){
+ const box=$('commuteLinesList');if(!box)return;
+ const {data,error}=await db.rpc('bus_commute_admin_list_lines');
+ if(error){box.innerHTML='<div class="status">'+safe(error.message)+'</div>';$('commuteLinesStatus').textContent='تعذر تحميل خطوط النقل المتكرر.';return;}
+ const rows=data||[];
+ $('commutePendingCount').textContent=rows.filter(x=>x.status==='pending').length;
+ $('commuteActiveCount').textContent=rows.filter(x=>x.status==='active').length;
+ $('commutePausedCount').textContent=rows.filter(x=>x.status==='paused').length;
+ const statusLabels={pending:'بانتظار الاعتماد',active:'معتمد ونشط',paused:'موقوف مؤقتًا',completed:'مكتمل',cancelled:'ملغي'};
+ const dayLabel=values=>(values||[]).map(n=>commuteDayNames[Number(n)]??'').filter(Boolean).join('، ');
+ box.innerHTML=rows.map(line=>{
+  const times=(line.schedules||[]).map(x=>(x.direction==='outbound'?'ذهاب':'عودة')+' '+String(x.departure_time||'').slice(0,5)+' · '+(x.route_label||'')).join('<br>');
+  const controls=window.canManageBus?(
+   (line.status==='pending'||line.status==='paused'?'<button type="button" data-commute-line="'+line.id+'" data-commute-status="active">اعتماد / تفعيل</button>':'')+
+   (line.status==='active'?'<button type="button" class="light" data-commute-line="'+line.id+'" data-commute-status="paused">إيقاف مؤقت</button>':'')+
+   (['pending','active','paused'].includes(line.status)?'<button type="button" class="danger" data-commute-line="'+line.id+'" data-commute-status="cancelled">إلغاء الخط</button>':'')
+  ):'<span class="muted">وضع مشاهدة فقط</span>';
+  return '<article class="item"><div class="row" style="justify-content:space-between"><strong>'+safe(line.line_name)+'</strong><span class="pill">'+safe(statusLabels[line.status]||line.status)+'</span></div>'+
+   '<p>'+safe(line.driver_name)+' · '+safe(line.driver_phone||'بدون هاتف')+'</p><p class="muted">'+safe(line.vehicle_type||'')+' · '+safe(line.plate_number||'')+' · '+Number(line.vehicle_seats||0)+' مقعد · '+safe(line.service_area||'')+'</p>'+
+   '<p>الذهاب: '+safe(line.outbound_route||'')+'<br>العودة: '+safe(line.return_route||'')+'</p><p class="muted">'+times+'</p>'+
+   '<p class="muted">الأيام: '+safe(dayLabel(line.weekdays))+' · من '+safe(line.starts_on)+' إلى '+safe(line.ends_on||'بدون تاريخ نهاية')+'</p>'+
+   '<div class="row">'+controls+'</div></article>';
+ }).join('')||'<div class="status">لا توجد خطوط نقل متكرر حتى الآن.</div>';
+ box.querySelectorAll('[data-commute-line]').forEach(button=>button.onclick=async()=>{
+  const next=button.dataset.commuteStatus;
+  const labels={active:'اعتماد وتفعيل',paused:'إيقاف مؤقت',cancelled:'إلغاء'};
+  if(!confirm('تأكيد '+labels[next]+' هذا الخط؟'))return;
+  button.disabled=true;
+  const {data,error}=await db.rpc('bus_commute_admin_set_line_status',{p_line_id:button.dataset.commuteLine,p_status:next});
+  if(error){$('commuteLinesStatus').textContent='لم يتم تحديث الخط: '+error.message;button.disabled=false;return;}
+  $('commuteLinesStatus').textContent='تم تحديث حالة الخط إلى: '+(statusLabels[data]||data)+'.';
+  await refreshCommuteLines();
+ });
+ $('commuteLinesStatus').textContent='عدد الخطوط المعروضة: '+rows.length+'. أزرار الاعتماد والتعديل متاحة فقط لصاحب صلاحية transport.manage.';
+}
+$('refreshCommuteLines').onclick=refreshCommuteLines;
 
 async function refreshBusSupportAdmin(){
  const {data,error}=await db.rpc('admin_list_bus_support_threads',{p_status:null});
