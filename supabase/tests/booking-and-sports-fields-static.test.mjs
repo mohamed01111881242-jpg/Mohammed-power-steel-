@@ -219,24 +219,8 @@ console.log('Booking static safeguards verified: bus request states plus sports 
  
 assert.match(commuteRecoverySql, /pg_get_constraintdef\(c\.oid\) = 'UNIQUE \(passenger_id, occurrence_id\)'/i,
   'Rejected/expired passenger allocations must be eligible for a later re-offer');
-assert.ok(!commuteSmoke.split('\\n').some(line => ['do 
-assert.match(commuteRecoverySql, /a\.status='accepted' or \(a\.status='offered' and a\.expires_at>now\(\)\)/i,
-  'Only accepted or unexpired offers may reserve passenger seats');
-assert.match(commuteRecoverySql, /bus_commute_driver_offer_passengers[\s\S]*?for update[\s\S]*?bus_commute_allocation_passengers/i,
-  'Offer creation must serialize driver capacity before writing passenger allocations');
-assert.match(commuteRecoverySql, /rejected\/expired history is retained without blocking a later valid re-offer/i,
-  'Document the recurring commute re-offer contract');
-
- 
-assert.match(commuteRecoverySql, /create or replace function public\.bus_commute_driver_list_open_requests\(\s*p_occurrence_id\s+uuid\s*\)/i,
-  'Approved drivers need an authorized list of group requests matching their own occurrence');
-assert.match(commuteRecoverySql, /where id=p_occurrence_id and driver_id=v_uid[\s\S]*status in \('scheduled','offered'\)/i,
-  'Driver request listing must be restricted to their own scheduled occurrence');
-assert.match(commuteRecoverySql, /jsonb_build_object\('id',p\.id,'display_name',p\.display_name\)/i,
-  'Driver roster must return passenger names and allocation IDs without account IDs or contact data');
-assert.match(commuteRecoverySql, /revoke all on function public\.bus_commute_driver_list_open_requests\(uuid\)[\s\S]*grant execute[\s\S]*to authenticated/i,
-  'Driver request listing must be authenticated-only');
-,'end $;'].includes(line.trim())), 'Commute PostgreSQL smoke blocks must use matching dollar-quote delimiters');
+assert.ok(!commuteSmoke.split('\n').some(line => ['do $','end $;'].includes(line.trim())),
+  'Commute PostgreSQL smoke blocks must use matching dollar-quote delimiters');
 assert.match(commuteRecoverySql, /a\.status='accepted' or \(a\.status='offered' and a\.expires_at>now\(\)\)/i,
   'Only accepted or unexpired offers may reserve passenger seats');
 assert.match(commuteRecoverySql, /bus_commute_driver_offer_passengers[\s\S]*?for update[\s\S]*?bus_commute_allocation_passengers/i,
