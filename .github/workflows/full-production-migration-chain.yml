@@ -5,6 +5,7 @@ on:
     branches:
       - reconcile/main-dev-safety-2026-12-24
       - work/partner-three-minute-sla-2026-12-26
+      - test/restaurant-delivery-real-concurrency-2026-12-26
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/platform-notification-permission-boundary.sql"
@@ -14,6 +15,10 @@ on:
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
       - "supabase/tests/restaurant-delivery-partner-three-minute-sla.sql"
+      - "supabase/tests/restaurant-delivery-real-concurrency-fixture.sql"
+      - "supabase/tests/restaurant-delivery-real-concurrency.sh"
+      - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
+      - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/support-ticket-assignment-audit-regression.sql"
       - ".github/workflows/full-production-migration-chain.yml"
   pull_request:
@@ -639,6 +644,16 @@ jobs:
 
       - name: Verify three-minute restaurant delivery partner response SLA and timer permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-three-minute-sla.sql
+
+      - name: Stress real concurrent restaurant delivery partner response RPCs on disposable PostgreSQL (10 rounds)
+        run: |
+          for attempt in $(seq 1 10); do
+            echo "Concurrent delivery response stress round ${attempt}/10"
+            bash supabase/tests/restaurant-delivery-real-concurrency.sh
+          done
+
+      - name: Stress simultaneous restaurant delivery partner acceptances on disposable PostgreSQL
+        run: bash supabase/tests/restaurant-delivery-acceptance-concurrency.sh
 
       - name: Verify support ticket lifecycle, staff assignment, privacy, and audit history
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/support-ticket-assignment-audit-regression.sql
