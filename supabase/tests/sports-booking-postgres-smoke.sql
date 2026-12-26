@@ -172,7 +172,7 @@ begin
 end $$;
 
 -- A different facility owner cannot confirm or reject this booking.
-do $
+do $other_owner_booking$
 begin
  begin
   perform public.sports_owner_update_booking(current_setting('test.booking_id')::uuid,'confirmed','unauthorized owner');
@@ -180,7 +180,7 @@ begin
  exception when insufficient_privilege then
   null;
  end;
-end $;
+end $other_owner_booking$;
 
 -- Owner can confirm the first booking; customer one can then cancel it.
 reset role;
