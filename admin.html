@@ -1230,12 +1230,18 @@ $('#providerSettlementList')?.addEventListener('click',async e=>{
  if(!Number.isFinite(amount)||amount<=0||amount>maximum){alert('راجع المبلغ؛ يجب ألا يتجاوز المتبقي المستحق.');return;}
  if(!confirm('هل استلمت هذا المبلغ بالفعل وتحققت منه؟ سيتم تسجيله كسداد، ولن يتم تنفيذ خصم أو تحويل.'))return;
  b.disabled=true;
+ const storageKey='maaref_settlement_payment_'+id;
+ let idempotencyKey=b.dataset.idempotencyKey||null;
+ try{idempotencyKey=sessionStorage.getItem(storageKey)||idempotencyKey;}catch{}
+ if(!idempotencyKey){idempotencyKey=window.crypto?.randomUUID?.()||('settlement-'+Date.now()+'-'+Math.random().toString(36).slice(2));try{sessionStorage.setItem(storageKey,idempotencyKey);}catch{}}
+ b.dataset.idempotencyKey=idempotencyKey;
  const {data,error}=await cloud.rpc('admin_record_provider_settlement_payment',{
   p_obligation_id:id,p_amount_egp:amount,p_payment_method:methodInput?.value||'cash',
-  p_payment_reference:referenceInput?.value?.trim()||null
+  p_payment_reference:referenceInput?.value?.trim()||null,p_idempotency_key:idempotencyKey
  });
- if(error){alert('تعذر تسجيل السداد: '+error.message);b.disabled=false;return;}
- alert('تم تسجيل السداد. المتبقي: '+financeFmt(data?.remaining_egp)+' جنيه.');
+ if(error){if(error.message?.includes('Idempotency key was already used for a different payment')){try{sessionStorage.removeItem(storageKey);}catch{}await loadProviderSettlements();}alert('تعذر تسجيل السداد: '+error.message);b.disabled=false;return;}
+ try{sessionStorage.removeItem(storageKey);}catch{}
+ alert((data?.idempotent_replay?'تم تأكيد العملية السابقة دون تكرارها. ':'تم تسجيل السداد. ')+'المتبقي: '+financeFmt(data?.remaining_egp)+' جنيه.');
  await loadProviderSettlements();
 });
 $('#financeRefreshBtn')?.addEventListener('click',loadFinanceDashboard);
