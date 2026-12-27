@@ -1,0 +1,59 @@
+name: Free Playwright owner dashboard browser checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/owner-dashboard-playwright-2026-12-27
+    paths:
+      - "admin.html"
+      - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
+      - ".github/workflows/owner-dashboard-playwright.yml"
+  pull_request:
+    branches:
+      - fix/owner-login-first-primary-only-2026-12-27
+    paths:
+      - "admin.html"
+      - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
+      - ".github/workflows/owner-dashboard-playwright.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  owner-browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright without changing project dependencies
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium only
+        run: npx playwright install --with-deps chromium
+      - name: Start local read-only static preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-owner-preview.log 2>&1 &
+          echo $! >/tmp/maaref-owner-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/admin.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/maaref-owner-preview.log
+          exit 1
+      - name: Test owner login gate on desktop and mobile Chromium
+        run: node supabase/tests/owner-dashboard-playwright.smoke.mjs
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-owner-playwright-${{ github.run_id }}
+          path: |
+            artifacts/
+            /tmp/maaref-owner-preview.log
+          if-no-files-found: warn
+          retention-days: 7
