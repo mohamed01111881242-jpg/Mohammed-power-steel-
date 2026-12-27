@@ -2655,6 +2655,8 @@ async function loadQueue(){
 }
 async function openCase(id){
  selected=id;
+ const historyHost=$('unifiedSupportHistory');
+ if(historyHost){historyHost.classList.add('hidden');historyHost.innerHTML='';}
  $('unifiedSupportThread').style.display='block';
  const c=rows.find(x=>x.case_id===id);
  $('unifiedSupportTitle').textContent=c?.subject||'محادثة الدعم';
@@ -2676,12 +2678,13 @@ $('unifiedSupportSector')?.addEventListener('change',loadQueue);
 $('unifiedSupportClose')?.addEventListener('click',()=>{$('unifiedSupportThread').style.display='none';selected=null;});
 $('unifiedSupportHistoryToggle')?.addEventListener('click',async()=>{
  if(!selected)return;
- const host=$('unifiedSupportHistory');
+ const caseId=selected,host=$('unifiedSupportHistory');
  const opening=host.classList.contains('hidden');
  host.classList.toggle('hidden',!opening);
  if(!opening)return;
  host.innerHTML='<div class="empty">جارٍ تحميل سجل الإسناد والتحويل...</div>';
- const {data,error}=await db.rpc('support_get_assignment_history',{p_case_id:selected});
+ const {data,error}=await db.rpc('support_get_assignment_history',{p_case_id:caseId});
+ if(selected!==caseId)return;
  if(error){host.innerHTML='<div class="empty">تعذر تحميل سجل التحويلات: '+esc(error.message)+'</div>';return;}
  const actionNames={claimed:'استلام',transferred:'تحويل',released:'إرجاع للطابور',reassigned:'إسناد'};
  host.innerHTML=(data||[]).map(item=>'<article class="item" style="display:block"><strong>'+esc(actionNames[item.action]||item.action)+'</strong><p class="muted">من: '+esc(item.from_name||'—')+' · إلى: '+esc(item.to_name||'—')+'</p><p>'+esc(item.reason||'بدون سبب مسجل')+'</p><p class="muted">بواسطة: '+esc(item.actor_user_id||'—')+' · '+new Date(item.created_at).toLocaleString('ar-EG')+'</p></article>').join('')||'<div class="empty">لا توجد عمليات إسناد أو تحويل مسجلة.</div>';
