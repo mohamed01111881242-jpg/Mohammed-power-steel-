@@ -16,12 +16,18 @@ Safety: proposal branch only. No production database writes, no migration execut
 5. Model selection is recorded as an immutable/effective-dated policy snapshot for each eligible delivery settlement. Activating or suspending the add-on affects future eligible deliveries only; it must never recalculate or rewrite historical contracts, settlements, wallet entries, or remittances.
 6. Preserve both models through additive schema changes and regression tests. Do not overwrite the existing contract percentages or change the current completion trigger behavior for legacy companies.
 
-### Rules for deliveries explicitly covered by the optional add-on
+### Maaref's own platform/free couriers — automatic policy
 
-7. For an add-on-enabled delivery, the courier's gross delivery entitlement is the full delivery fee before the Maaref administration share.
-8. For that add-on-enabled delivery only, Maaref administration share is 15% of the full gross delivery fee and the courier's net delivery earning is the remaining 85%.
-9. Add EGP 4 courier completion incentive after a delivery is completed successfully, according to the applicable policy snapshot. It is not earned for cancelled, failed, reversed, or duplicate completion events.
-10. For restaurant food orders, the customer pays EGP 2 per product unit. If persisted product subtotal is below EGP 1,000, cap the fee at EGP 12 per order; if subtotal is EGP 1,000 or more (including exactly EGP 1,000), there is no cap. Delivery distance, delivery fees, and service fees are not units. The courier collects this amount from the customer and owes it to Maaref as a separate remittance liability.
+7. A courier directly approved and dispatched by Maaref is automatically on the Maaref platform-courier model; no company add-on request is involved.
+8. The courier's gross delivery entitlement is the full delivery fee before the Maaref share. Maaref receives 15% of gross; the courier earns the remaining 85%.
+9. Add EGP 4 after each successfully completed delivery. It is not earned for cancelled, failed, reversed, or duplicate completion events.
+10. For restaurant food orders in this Maaref platform-courier lane, the customer pays EGP 2 per product unit. If persisted product subtotal is below EGP 1,000, cap the fee at EGP 12 per order; if subtotal is EGP 1,000 or more (including exactly EGP 1,000), there is no cap. Delivery distance, delivery fees, and separately charged service fees are not units. The courier owes this collection to Maaref only when the courier actually collects it.
+
+### Company deliveries — optional add-on only
+
+11. A company remains on its existing 85% courier / 10% company / 5% Maaref model unless it requests the separate add-on and Maaref administration approves and activates it.
+12. For a company delivery covered by an activated add-on, use an effective-dated policy snapshot for the approved 15% Maaref / 85% courier split. Do not assume the EGP 4 incentive or product-unit fee applies to that company unless the approved add-on policy explicitly includes it.
+13. The add-on must never alter the legacy contract or historical settlements; only future eligible deliveries use the approved snapshot.
 11. The courier app exposes only that courier's net earnings, incentive, remittance due, remittance paid, and remittance balance. It must not expose Maaref revenue, the 15% amount/rate, company margin, or another courier's information.
 12. The internal finance/admin view may show the full gross, applicable platform share, net courier entitlement, customer collections, remittance liabilities, selected model, and settlement status.
 13. Keep the courier earnings subledger separate from the Maaref remittance subledger. A single delivery may create both sets of entries, but never collapse them into one balance or deduct the same amount twice.
