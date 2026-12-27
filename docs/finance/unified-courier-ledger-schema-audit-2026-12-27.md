@@ -64,9 +64,11 @@ Current production function behavior, verified from `pg_get_functiondef`:
 Read-only inspection of current production function definitions and triggers confirms two different completion paths:
 
 - **Delivery-company courier:** `private.snapshot_delivery_fee_settlement` runs after the company assignment changes to `delivered`. It reads the active company/courier compensation contract, snapshots the percentages and amounts into `delivery_fee_settlements` (unique by delivery request), and inserts the courier earning into `courier_wallet_ledger` using the delivery-scoped idempotency key `delivery-earning:<request_id>`. The finance-ledger trigger creates separate company/platform entries. This is the existing 85/10/5 path and must remain untouched for legacy companies.
-- **Maaref platform/free courier:** the current `update_platform_delivery_status` verifies the delivery handoff proof, changes the assignment to `delivered`, marks the service request completed, and sends the customer notification. It does not create an earning, a platform-share entry, or a remittance entry. The only reviewed writer for `platform_courier_wallet_ledger` is the manual finance/admin adjustment RPC. No completion trigger is attached to `platform_delivery_assignments`; the live table has only its operating-zone guard trigger.
+- **Maaref platform/free courier:** `submit_delivery_handoff_proof` validates the one-time handoff code, stores the proof, updates the platform assignment to `delivered`, completes the request, and sends the customer notification. `update_platform_delivery_status` is a separate proof-gated status RPC that can also update the assignment to `delivered` and complete the request. Neither path creates an earning, a platform-share entry, or a remittance entry. The only reviewed writer for `platform_courier_wallet_ledger` is the manual finance/admin adjustment RPC. No completion trigger is attached to `platform_delivery_assignments`; the live table has only its operating-zone guard trigger.
 
-Therefore, the platform-courier automatic earning path is a real missing integration, not an existing trigger to reuse. Its implementation must be additive and idempotent, and must not reuse the company settlement trigger or silently change company compensation contracts.
+The trusted global parcel quote is stored in `delivery_route_quotes` where `organization_id IS NULL`; the reviewed `save_delivery_route_quote` function writes that table, while no reviewed writer sets `service_requests.delivery_fee_egp`. The quote table is RLS-enabled with no direct client table grants. Platform assignments currently have no route-quote reference or fee/distance snapshot. Therefore a completion-time lookup of the current quote could use a quote that changed after assignment or could find no quote after route invalidation. The quote must be snapshotted when the platform assignment is first inserted and made immutable.
+
+A draft additive proposal was added at `supabase/proposals/platform-courier-completion-snapshot-proposal.sql`. It snapshots the global quote at assignment creation and records one immutable completion fact when status first becomes `delivered`. It flags missing or expired quotes. It intentionally does not post wallet earnings, platform share, incentive, or remittance; the compensation policy and isolated tests are still required.
 
 Remaining accounting gaps:
 1. Payout requests are serialized and balance-checked, but a completed payout is represented only by the payout-request status/amount. There is no linked immutable payout event in the wallet ledger for a unified, auditable cash-disbursement history.
@@ -75,6 +77,15 @@ Remaining accounting gaps:
 4. The platform courier UI displays approved/paid earnings, pending movements, and payout history; the reviewed admin UI can approve/reject/mark paid and manually add an earning. Neither reviewed UI path provides a separate Maaref remittance account for cash collections, partial remittances, or outstanding courier-to-Maaref liabilities.
 
 No correction was applied to the live functions or tables. This is a read-only audit. Any future fix must be additive, preserve current access controls, and be verified in an isolated database.
+
+## Completion snapshot proposal and test status
+
+Added proposal-only SQL:
+- `supabase/proposals/platform-courier-completion-snapshot-proposal.sql`: snapshots the global quote at assignment insertion, prevents later edits to the assignment's quote snapshot, and records one immutable completion fact on the first transition to `delivered`. It does not write to the courier wallet.
+- `supabase/tests/platform-courier-completion-snapshot.sql`: disposable SQL regression fixture for valid, missing, and expired quotes; duplicate completion; immutable fact rows; and no wallet credit.
+- `supabase/tests/platform-courier-completion-snapshot-static.test.mjs`: static contract checks for the proposal and fixture.
+
+The proposal uses the existing handoff-proof completion transition rather than replacing `submit_delivery_handoff_proof` or `update_platform_delivery_status`. The SQL fixture has not been executed because the connected Supabase workspace currently lists only the active `al-maaref-platform` and `qafla-production` projects; neither is an isolated disposable test database. Do not use either for this test. The proposal is intentionally outside `supabase/migrations/` and must not be deployed.
 
 ## Blocking gaps before a financial migration
 
@@ -87,7 +98,8 @@ No correction was applied to the live functions or tables. This is a read-only a
 
 ## Required next actions
 
-1. Design and test an additive platform-courier completion writer that records the delivery entitlement exactly once while leaving the current payout flow intact until its linked payout-ledger design is approved.
+1. Provision or identify an isolated PostgreSQL test database, then execute the completion snapshot proposal and disposable regression fixture there. Fix any SQL/test failures before creating a real migration.
+2. Confirm the default compensation policy for Maaref's own platform/free couriers (15% Maaref / 85% courier plus EGP 4 incentive, or a different rule). The optional company add-on must not be applied to platform couriers by assumption.
 2. Trace delivery completion, restaurant COD snapshots, and company/platform settlement triggers end-to-end.
 3. Preserve the existing 85/10/5 company contract and settlement flow as-is. Design a separate optional add-on activation workflow: company request → admin review/decision → effective-dated activation for future eligible deliveries only. Do not rewrite historical settlements.
 4. Build only additive, append-only remittance entries with idempotency, linked reversals, partial remittances, and courier-scoped reads.
