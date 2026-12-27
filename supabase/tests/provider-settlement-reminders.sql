@@ -28,6 +28,7 @@ begin
     now()
   );
   if v_obligation is null then raise exception 'TEST_FAILURE: obligation registration returned null'; end if;
+  perform set_config('test.provider_settlement_obligation_id',v_obligation::text,true);
   if (select count(*) from public.provider_settlement_obligations
       where source_type='test_verified_provider_debt'
         and source_id='c3000000-0000-4000-8000-000000000011') <> 1 then
@@ -45,20 +46,11 @@ do $provider_support$
 declare v_case uuid;
 begin
   v_case := public.create_provider_settlement_support_case(
-    (select id from public.provider_settlement_obligations
-      where source_type='test_verified_provider_debt'
-        and source_id='c3000000-0000-4000-8000-000000000011'),
+    current_setting('test.provider_settlement_obligation_id')::uuid,
     'أحتاج مراجعة طريقة سداد المديونية.'
   );
   if v_case is null then raise exception 'TEST_FAILURE: support case was not created'; end if;
-  if not exists(select 1 from public.support_cases
-    where id=v_case and requester_user_id='c3000000-0000-4000-8000-000000000001'
-      and related_entity_type='provider_settlement_obligation'
-      and related_entity_id=(select id from public.provider_settlement_obligations
-        where source_type='test_verified_provider_debt'
-          and source_id='c3000000-0000-4000-8000-000000000011')) then
-    raise exception 'TEST_FAILURE: support case is not linked to the provider obligation';
-  end if;
+  perform set_config('test.provider_settlement_support_case_id',v_case::text,true);
   raise notice 'PASS: provider can open a support case linked to their own settlement';
 end;
 $provider_support$;
@@ -69,9 +61,7 @@ select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-00000000
 do $authorization$
 declare v_id uuid;
 begin
-  select id into v_id from public.provider_settlement_obligations
-  where source_type='test_verified_provider_debt'
-    and source_id='c3000000-0000-4000-8000-000000000011';
+  v_id := current_setting('test.provider_settlement_obligation_id')::uuid;
   begin
     perform public.create_provider_settlement_support_case(v_id,'محاولة وصول غير مصرح بها.');
     raise exception 'TEST_FAILURE: unrelated user opened a settlement support case';
@@ -87,9 +77,7 @@ select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-00000000
 do $payment$
 declare v_id uuid; v_result jsonb;
 begin
-  select id into v_id from public.provider_settlement_obligations
-  where source_type='test_verified_provider_debt'
-    and source_id='c3000000-0000-4000-8000-000000000011';
+  v_id := current_setting('test.provider_settlement_obligation_id')::uuid;
   v_result := public.admin_record_provider_settlement_payment(v_id,125.50,'bank_transfer','TEST-SETTLEMENT-001');
   if v_result->>'status' <> 'paid' or (v_result->>'remaining_egp')::numeric <> 0 then
     raise exception 'TEST_FAILURE: full payment did not close the obligation: %',v_result;
@@ -102,6 +90,19 @@ end;
 $payment$;
 
 reset role;
+
+do $linked_case_check$
+begin
+  if not exists(select 1 from public.support_cases
+    where id=current_setting('test.provider_settlement_support_case_id')::uuid
+      and requester_user_id='c3000000-0000-4000-8000-000000000001'
+      and related_entity_type='provider_settlement_obligation'
+      and related_entity_id=current_setting('test.provider_settlement_obligation_id')::uuid) then
+    raise exception 'TEST_FAILURE: support case is not linked to the provider obligation';
+  end if;
+  raise notice 'PASS: support ticket retains its settlement reference';
+end;
+$linked_case_check$;
 
 do $schedule$
 begin
