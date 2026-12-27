@@ -125,7 +125,13 @@ begin
     from public.restaurant_delivery_quotes
     where id=v_original.quote_id;
   else
-    v_previous_fee:=v_current_change.accepted_delivery_fee_piasters;
+    -- Compare the next route quote with the amount already approved for collection,
+    -- not merely the last route quote. A cheaper subsequent route never refunds or
+    -- erases a previously accepted increase; later increases are only the new excess.
+    select v_original.delivery_fee_piasters + coalesce(sum(e.incremental_fee_piasters),0)
+      into v_previous_fee
+    from public.restaurant_order_destination_change_events e
+    where e.request_id=p_request_id;
     select * into v_previous_quote
     from public.restaurant_delivery_quotes
     where id=v_current_change.proposed_quote_id;
@@ -267,7 +273,11 @@ begin
     from public.restaurant_delivery_quotes
     where id=v_original.quote_id;
   else
-    v_previous_fee := v_current_change.accepted_delivery_fee_piasters;
+    -- Keep customer-approved payable delivery fee monotonic across repeated changes.
+    select v_original.delivery_fee_piasters + coalesce(sum(e.incremental_fee_piasters),0)
+      into v_previous_fee
+    from public.restaurant_order_destination_change_events e
+    where e.request_id=p_request_id;
     select * into v_previous_quote
     from public.restaurant_delivery_quotes
     where id=v_current_change.proposed_quote_id;
