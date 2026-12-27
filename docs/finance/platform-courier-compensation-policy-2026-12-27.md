@@ -56,7 +56,7 @@ The approved customer fee is EGP 2 per product unit for restaurant food orders. 
 
 When the courier collects this fee, record it only in the Maaref remittance ledger, not as courier earnings. For non-product parcel deliveries, product-unit fee is zero.
 
-Derive quantity and subtotal only from persisted `restaurant_order_items` linked to the parent food-order request, never client totals. Use the product-unit quantity sum; do not count add-on selections as extra units. The subtotal used for the EGP 1,000 boundary must exclude delivery and separately charged service fees.
+Derive quantity and subtotal only from persisted `restaurant_order_items` linked to the parent food-order request, never client totals. Product units are `sum(quantity)`. Product subtotal is `sum(line_total_egp)`; the verified order-item constraint defines each line total as `(unit_price_egp + extras_total_egp) × quantity`, so selected add-ons contribute to product subtotal but do not count as extra units. Exclude delivery and separately charged service fees from this subtotal.
 
 ## Exactly-once and audit requirements
 
