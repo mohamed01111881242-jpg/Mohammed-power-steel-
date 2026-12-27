@@ -23,14 +23,14 @@ for (const token of [
 assert.match(proposal, /route_quote_valid_at_assignment/);
 assert.match(proposal, /quote_expired_at_assignment/);
 assert.match(proposal, /missing_route_quote/);
-assert.match(proposal, /awaiting_compensation_policy/);
+assert.match(proposal, /awaiting_financial_ledger_validation/);
 assert.doesNotMatch(proposal, /insert into public\.platform_courier_wallet_ledger/i,
   "The proposal must not credit the courier wallet before compensation policy approval");
 assert.doesNotMatch(proposal, /create or replace function public\.update_platform_delivery_status/i,
   "Do not replace the existing handoff/status RPC");
 
 for (const token of [
-  "awaiting_compensation_policy",
+  "awaiting_financial_ledger_validation",
   "missing_route_quote",
   "quote_expired_at_assignment",
   "exactly one completion fact",
