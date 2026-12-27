@@ -16,7 +16,7 @@ const css=`
 .mn-item.unread{border-right:4px solid #176b4a;background:#f5faf6}
 .mn-item strong{display:block;font-size:13px}
 .mn-item p{margin:4px 0;color:#53645a;font-size:12px}
-.mn-item small{color:#87948b;font-size:10px}
+.mn-item small{color:#87948b;font-size:10px}\n.mn-item .mn-action{display:inline-block;margin-top:8px;border:0;border-radius:8px;padding:7px 10px;background:#176b4a;color:#fff;font:700 11px Tahoma;cursor:pointer}
 #mn-settings{padding:12px;border-top:1px solid #e6eee8;display:grid;gap:10px}
 #mn-settings label{display:flex;gap:8px;align-items:center;font-size:12px}
 #mn-settings input[type=tel]{width:100%;padding:9px;border:1px solid #d7e3db;border-radius:8px}
@@ -102,11 +102,11 @@ function showToast(title,body){
 }
 function render(){
  const unread=rows.filter(x=>!x.read_at).length;$('mn-count').textContent=unread>99?'99+':String(unread);$('mn-count').hidden=!unread;
- $('mn-list').innerHTML=rows.length?rows.map(x=>'<article class="mn-item '+(!x.read_at?'unread':'')+'" data-notification="'+x.id+'"><strong>'+String(x.title||'').replace(/[&<>]/g,'')+'</strong><p>'+String(x.body||'').replace(/[&<>]/g,'')+'</p><small>'+new Date(x.created_at).toLocaleString('ar-EG')+(x.read_at?' · تمت القراءة':' · جديد')+'</small></article>').join(''):'<p style="text-align:center;color:#75847a;padding:18px">لا توجد إشعارات حتى الآن.</p>';
+ $('mn-list').innerHTML=rows.length?rows.map(x=>'<article class="mn-item '+(!x.read_at?'unread':'')+'" data-notification="'+x.id+'"><strong>'+String(x.title||'').replace(/[&<>]/g,'')+'</strong><p>'+String(x.body||'').replace(/[&<>]/g,'')+'</p><small>'+new Date(x.created_at).toLocaleString('ar-EG')+(x.read_at?' · تمت القراءة':' · جديد')+'</small>'+(x.payload?.action_type==='provider_settlement_support'?'<button type="button" class="mn-action" data-notification-action="'+x.id+'">'+String(x.payload.action_label||'التواصل مع الدعم بشأن الدفع').replace(/[&<>]/g,'')+'</button>':'')+'</article>').join(''):'<p style="text-align:center;color:#75847a;padding:18px">لا توجد إشعارات حتى الآن.</p>';
 }
 async function loadRows(){
  if(!uid)return;
- const {data,error}=await client.from('maaref_notifications').select('id,title,body,target_path,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(30);
+ const {data,error}=await client.from('maaref_notifications').select('id,title,body,target_path,payload,read_at,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(30);
  if(error){$('mn-list').textContent='تعذر تحميل الإشعارات: '+error.message;return;}
  rows=data||[];render();
 }
@@ -201,7 +201,7 @@ async function start(user){
 $('mn-bell').addEventListener('click',()=>{$('mn-panel').classList.toggle('open');if($('mn-panel').classList.contains('open')){loadRows();loadPrefs();}});
 $('mn-close').addEventListener('click',()=>$('mn-panel').classList.remove('open'));
 $('mn-refresh').addEventListener('click',loadRows);$('mn-enable-push').addEventListener('click',enablePush);$('mn-push').addEventListener('change',()=>{if($('mn-push').checked)enablePush();});$('mn-test-sound').addEventListener('click',()=>{unlockAlertAudio();playAlertSound(false);$('mn-status').textContent='تم طلب تشغيل صوت تجريبي. إذا لم تسمعه، ارفع صوت الجهاز واسمح بالصوت للمتصفح.';});$('mn-save').addEventListener('click',savePrefs);
-$('mn-list').addEventListener('click',e=>{const item=e.target.closest('[data-notification]');if(!item)return;const id=item.dataset.notification,row=rows.find(x=>x.id===id);markRead(id);if(row?.target_path)location.href=row.target_path;});
+$('mn-list').addEventListener('click',e=>{const action=e.target.closest('[data-notification-action]');const item=e.target.closest('[data-notification]');if(!item)return;const id=action?.dataset.notificationAction||item.dataset.notification,row=rows.find(x=>x.id===id);if(action)e.stopPropagation();markRead(id);if(row?.target_path)location.href=row.target_path;});
 client.auth.getSession().then(({data})=>start(data.session?.user)).catch(()=>{});
 client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>start(session?.user),0);});
 })();
