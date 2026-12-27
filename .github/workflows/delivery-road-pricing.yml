@@ -15,8 +15,10 @@ on:
     paths:
       - "src/delivery-road-pricing.mjs"
       - "src/server/driving-route-adapter.mjs"
+      - "src/server/delivery-quote-service.mjs"
       - "supabase/tests/delivery-road-pricing.test.mjs"
       - "supabase/tests/driving-route-adapter.test.mjs"
+      - "supabase/tests/delivery-quote-service.test.mjs"
       - ".github/workflows/delivery-road-pricing.yml"
 permissions:
   contents: read
