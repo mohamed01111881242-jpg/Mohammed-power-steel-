@@ -16,6 +16,8 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
+      - "supabase/tests/platform-support-staff-permissions.sql"
+      - "supabase/tests/unified-support-ticket-lifecycle.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
