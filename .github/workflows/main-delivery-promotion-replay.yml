@@ -90,9 +90,8 @@ jobs:
           cp supabase/tests/fixtures/main-replay-bootstrap/20261206101839_bus_driver_levels_points.sql supabase/migrations/20261206101839_ci_bootstrap_bus_driver_levels_points.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261212170259_service_request_timeline_audit.sql supabase/migrations/20261212170259_ci_bootstrap_service_request_timeline.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261212205750_target_food_orders_to_selected_restaurant.sql supabase/migrations/20261212205750_ci_bootstrap_targeted_provider.sql
-          # Restore the exact original restaurant operations migration from the historical test branch.
-          # It must precede the Dec 16 customer progress RPC that reads this table.
-          cp supabase/tests/fixtures/main-replay-bootstrap/20261214084519_restaurant_order_operations_and_dashboard.sql supabase/migrations/20261214084519_ci_bootstrap_restaurant_order_operations_and_dashboard.sql
+          # The exact restaurant operations migration is now a canonical file in supabase/migrations;
+          # do not create a second CI bootstrap with the same version.
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203114211_employee_membership_codes_and_general_job_applications.sql supabase/migrations/20261203114211_ci_bootstrap_employee_membership_codes.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203122539_courier_company_profiles_and_status_controls.sql supabase/migrations/20261203122539_ci_bootstrap_courier_company_profiles.sql
           cp supabase/tests/fixtures/main-replay-bootstrap/20261203113919_delivery_courier_company_join_workflow.sql supabase/migrations/20261203113919_ci_bootstrap_delivery_company_join_workflow.sql
