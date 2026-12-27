@@ -253,7 +253,7 @@ create or replace function public.admin_list_provider_settlement_obligations(
 )
 language plpgsql stable security definer
 set search_path = ''
-as $
+as $$
 begin
   if not private.has_platform_permission('finance.read') then
     raise exception 'Finance read permission required' using errcode='42501';
@@ -282,7 +282,7 @@ begin
   order by case o.status when 'due' then 0 when 'disputed' then 1 when 'not_due' then 2 else 3 end,o.created_at desc
   limit 500;
 end;
-$;
+$$;
 revoke all on function public.admin_list_provider_settlement_obligations(text,text) from public,anon;
 grant execute on function public.admin_list_provider_settlement_obligations(text,text) to authenticated;
 -- The platform owner records a payment only after receiving/verifying it.
