@@ -2044,9 +2044,10 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')load();
   const access=$('#adminCourierAccess'),workspace=$('#adminCourierWorkspace');
   try{
    const session=await db.auth.getSession();currentUser=session.data?.session?.user||null;
-   if(!currentUser){
+   // Legacy temporary-booking RPCs below still enforce the configured owner email server-side.
+   if(!currentUser||String(currentUser.email||'').toLowerCase()!=='mohamed01111881242@gmail.com'){
     if(access)access.classList.remove('hidden');if(workspace)workspace.classList.add('hidden');
-    msg('سجّل الدخول أولًا.',true);return;
+    msg('يلزم تسجيل الدخول ببريد مالك المنصة لهذه الأدوات القديمة.',true);return;
    }
    const {data:rows,error}=await db.rpc('admin_list_all_couriers');
    if(error)throw error;
