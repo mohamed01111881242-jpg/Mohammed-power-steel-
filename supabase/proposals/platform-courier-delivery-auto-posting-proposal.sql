@@ -79,6 +79,23 @@ create table if not exists public.platform_courier_expected_remittance_snapshots
   )
 );
 
+create or replace function private.prevent_platform_courier_expected_remittance_mutation()
+returns trigger
+language plpgsql
+set search_path=''
+as $function$
+begin
+  raise exception 'Expected remittance snapshots are immutable; reconcile with separate confirmation events';
+end
+$function$;
+
+revoke all on function private.prevent_platform_courier_expected_remittance_mutation() from public,anon,authenticated;
+drop trigger if exists trg_prevent_platform_courier_expected_remittance_mutation
+  on public.platform_courier_expected_remittance_snapshots;
+create trigger trg_prevent_platform_courier_expected_remittance_mutation
+before update or delete on public.platform_courier_expected_remittance_snapshots
+for each row execute function private.prevent_platform_courier_expected_remittance_mutation();
+
 alter table public.platform_courier_expected_remittance_snapshots enable row level security;
 revoke all on public.platform_courier_expected_remittance_snapshots from public,anon,authenticated;
 create index if not exists platform_courier_expected_remittance_courier_idx
