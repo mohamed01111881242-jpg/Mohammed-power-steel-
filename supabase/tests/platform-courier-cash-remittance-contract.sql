@@ -63,6 +63,25 @@ begin
       and indexdef ilike '%(idempotency_key)%'
   ) then raise exception 'receipt idempotency unique index missing'; end if;
 
+  -- RPCs must exist only after the proposal SQL has been applied to this disposable database.
+  if to_regprocedure('public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)') is null
+     or to_regprocedure('public.verify_platform_courier_collection(uuid,text,text)') is null
+     or to_regprocedure('public.assess_platform_courier_remittance(uuid,text)') is null
+     or to_regprocedure('public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text)') is null
+     or to_regprocedure('public.reverse_platform_courier_remittance_receipt(uuid,text,text)') is null
+     or to_regprocedure('public.reverse_platform_courier_remittance_obligation(uuid,bigint,text,text)') is null then
+    raise exception 'One or more remittance RPCs are missing';
+  end if;
+
+  if (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='public' and p.proname in (
+        'record_platform_courier_collection','verify_platform_courier_collection',
+        'assess_platform_courier_remittance','post_platform_courier_remittance_receipt',
+        'reverse_platform_courier_remittance_receipt','reverse_platform_courier_remittance_obligation')
+      and p.prosecdef) <> 6 then
+    raise exception 'All remittance RPCs must be SECURITY DEFINER and permission-checked';
+  end if;
+
   -- The schema must not grant direct client access.
   if has_table_privilege('authenticated','public.platform_courier_collection_events','select')
      or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','insert') then
