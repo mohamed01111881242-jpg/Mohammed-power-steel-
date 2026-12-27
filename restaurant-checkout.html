@@ -122,7 +122,7 @@ function setDeliveryPin(lat,lng,zoom=18){
  $('latitude').value=lat.toFixed(7);$('longitude').value=lng.toFixed(7);
  if(deliveryMap){deliveryMap.setView([lat,lng],zoom);if(!deliveryMarker){deliveryMarker=L.marker([lat,lng],{draggable:true}).addTo(deliveryMap);deliveryMarker.on('dragend',()=>{const p=deliveryMarker.getLatLng();setDeliveryPin(p.lat,p.lng,18);});}else deliveryMarker.setLatLng([lat,lng]);}
  updateNavigationLink(lat,lng);reverseGeocode(lat,lng);
- deliveryQuote=null;renderPriceBreakdown();
+ deliveryQuote=null;quoteRequestSequence++;renderPriceBreakdown();
  if(activeUser&&cartState?.restaurantId){clearTimeout(quoteTimer);quoteTimer=setTimeout(()=>refreshDeliveryQuote(),800);}
 }
 function initDeliveryMap(){
