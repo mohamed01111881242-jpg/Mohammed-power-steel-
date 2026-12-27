@@ -35,3 +35,5 @@ jobs:
 # CI now covers the immutable COD snapshot and expected-remittance wallet projection.
 
 # Retry static assertions after normalizing multiline SQL formatting.
+
+# Include immutable expected-remittance history guard in the CI contract.
