@@ -32,9 +32,9 @@ assert.doesNotMatch(html, /\.from\('service_requests'\)\.(?:insert|update|upsert
 assert.doesNotMatch(html, /\.from\('restaurant_order_items'\)\.(?:insert|update|upsert|delete)/,
   'restaurant tools must not directly mutate restaurant_order_items');
 
-// This UI currently has no explicit kitchen transition control; keep the gap visible
-// rather than mistaking delivery dispatch for preparation-state management.
+// Kitchen transitions belong to the dedicated restaurant operations page, not this
+// business-tools page; this guard only verifies the latter's catalog and delivery scope.
 assert.ok(!/data-(?:restaurant-)?(?:kitchen|food-order-state|preparation-state)/i.test(html),
   'restaurant kitchen state controls are not yet implemented in this page');
 
-console.log('restaurant tenant scoping, role gates, menu mutation scope, and delivery RPC safeguards passed; kitchen-state workflow remains a tracked gap');
+console.log('restaurant business-tools tenant scoping, role gates, menu mutation scope, and delivery RPC safeguards passed; kitchen transitions are handled in the separate restaurant operations workspace');
