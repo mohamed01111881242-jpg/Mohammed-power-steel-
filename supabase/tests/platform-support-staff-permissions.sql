@@ -103,6 +103,28 @@ begin
 end;
 $invalid_permissions$;
 
+-- Verify the exact public permission probe used by the support RPCs as the staff identity.
+select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims',
+  '{"sub":"b1000000-0000-4000-8000-000000000002","role":"authenticated","email":"platform-support-agent@maaref.invalid"}',true);
+
+do $support_probe$
+begin
+  if not public.admin_check_platform_permission('support.read') then
+    raise exception 'TEST_FAILURE: support RPC permission probe rejected support.read';
+  end if;
+  if not public.admin_check_platform_permission('support.manage') then
+    raise exception 'TEST_FAILURE: support RPC permission probe rejected support.manage';
+  end if;
+  raise notice 'PASS: support RPC permission probe recognizes delegated support permissions';
+end;
+$support_probe$;
+
+-- Return to owner identity to deactivate the delegated staff account.
+select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims',
+  '{"sub":"b1000000-0000-4000-8000-000000000001","role":"authenticated","email":"platform-support-owner@maaref.invalid"}',true);
+
 -- Deactivation must immediately remove delegated support authorization.
 select public.admin_set_platform_staff(
   'b1000000-0000-4000-8000-000000000002',
