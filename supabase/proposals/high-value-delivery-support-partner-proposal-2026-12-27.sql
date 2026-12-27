@@ -396,3 +396,110 @@ as $function$
 $function$;
 revoke all on function public.list_my_high_value_delivery_partner_support_requests() from public,anon;
 grant execute on function public.list_my_high_value_delivery_partner_support_requests() to authenticated;
+
+
+-- Read-only eligibility endpoint for the primary courier's task card.
+create or replace function public.get_my_high_value_delivery_partner_support_status(
+  p_delivery_request_id uuid
+) returns table(
+  eligible boolean,reason text,support_request_id uuid,support_case_id uuid,
+  order_total_piasters bigint,threshold_piasters bigint
+)
+language plpgsql stable security definer set search_path=''
+as $function$
+declare
+  v_delivery public.service_requests%rowtype;
+  v_food public.service_requests%rowtype;
+  v_dispatch public.restaurant_external_delivery_dispatch%rowtype;
+  v_policy public.restaurant_high_value_delivery_policies%rowtype;
+  v_total bigint;
+  v_fee integer;
+  v_request uuid;
+  v_case uuid;
+begin
+  if (select auth.uid()) is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  select * into v_delivery from public.service_requests
+  where id=p_delivery_request_id and request_type='delivery';
+  if v_delivery.id is null or v_delivery.parent_request_id is null then
+    return query select false,'طلب توصيل غير صالح'::text,null::uuid,null::uuid,null::bigint,null::bigint; return;
+  end if;
+  select * into v_food from public.service_requests where id=v_delivery.parent_request_id;
+  select * into v_dispatch from public.restaurant_external_delivery_dispatch
+  where delivery_request_id=p_delivery_request_id and status='accepted';
+  if v_dispatch.id is null or not exists(
+    select 1 from public.memberships m
+    join public.delivery_courier_profiles cp on cp.organization_id=m.organization_id and cp.courier_user_id=m.user_id
+    where m.organization_id=v_dispatch.delivery_organization_id
+      and m.user_id=(select auth.uid()) and m.member_role='staff' and cp.company_status='active'
+  ) then
+    return query select false,'المهمة ليست مسندة إلى عضويتك النشطة'::text,null::uuid,null::uuid,null::bigint,null::bigint; return;
+  end if;
+  select * into v_policy from public.restaurant_high_value_delivery_policies
+  where restaurant_organization_id=v_dispatch.restaurant_organization_id;
+  if v_policy.restaurant_organization_id is null or not v_policy.enabled then
+    return query select false,'ميزة الطلبات عالية القيمة غير مفعلة'::text,null::uuid,null::uuid,null::bigint,null::bigint; return;
+  end if;
+  select coalesce(round(sum(i.line_total_egp)*100),0)::bigint into v_total
+  from public.restaurant_order_items i
+  where i.request_id=v_food.id and i.restaurant_organization_id=v_dispatch.restaurant_organization_id;
+  select s.delivery_fee_piasters into v_fee from public.restaurant_order_delivery_fee_snapshots s
+  where s.request_id=v_food.id and s.restaurant_organization_id=v_dispatch.restaurant_organization_id;
+  if v_total<=0 or v_fee is null then
+    return query select false,'لا يوجد إجمالي طلب موثوق'::text,null::uuid,null::uuid,null::bigint,v_policy.threshold_piasters; return;
+  end if;
+  v_total:=v_total+v_fee;
+  select r.id,r.support_case_id into v_request,v_case
+  from public.high_value_delivery_partner_support_requests r
+  where r.delivery_request_id=p_delivery_request_id and r.status in ('submitted','in_review')
+  order by r.created_at desc limit 1;
+  return query select v_total>=v_policy.threshold_piasters,
+    case when v_total>=v_policy.threshold_piasters then 'مؤهل لطلب مندوب شريك عبر الدعم' else 'قيمة الطلب أقل من الحد المحدد' end,
+    v_request,v_case,v_total,v_policy.threshold_piasters;
+end;
+$function$;
+revoke all on function public.get_my_high_value_delivery_partner_support_status(uuid) from public,anon;
+grant execute on function public.get_my_high_value_delivery_partner_support_status(uuid) to authenticated;
+
+-- Support case context and eligible second-courier directory. No customer phone is exposed.
+create or replace function public.support_get_high_value_delivery_partner_case(p_support_case_id uuid)
+returns table(support_request_id uuid,delivery_request_id uuid,status text,order_total_piasters bigint,threshold_piasters bigint,reason text)
+language plpgsql stable security definer set search_path=''
+as $function$
+begin
+  if (select auth.uid()) is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  return query
+  select r.id,r.delivery_request_id,r.status,r.order_total_piasters,r.threshold_piasters,r.reason
+  from public.high_value_delivery_partner_support_requests r
+  join public.support_cases sc on sc.id=r.support_case_id
+  where r.support_case_id=p_support_case_id
+    and (public.admin_check_platform_permission('support.manage') or sc.assigned_to=(select auth.uid()));
+end;
+$function$;
+revoke all on function public.support_get_high_value_delivery_partner_case(uuid) from public,anon;
+grant execute on function public.support_get_high_value_delivery_partner_case(uuid) to authenticated;
+
+create or replace function public.support_list_high_value_delivery_partner_candidates(p_support_request_id uuid)
+returns table(partner_organization_id uuid,company_name text,courier_user_id uuid,courier_name text,vehicle_type text,service_areas text[])
+language plpgsql stable security definer set search_path=''
+as $function$
+declare v_request public.high_value_delivery_partner_support_requests%rowtype;
+begin
+  select * into v_request from public.high_value_delivery_partner_support_requests where id=p_support_request_id;
+  if v_request.id is null or not (
+    public.admin_check_platform_permission('support.manage') or exists(
+      select 1 from public.support_cases sc where sc.id=v_request.support_case_id and sc.assigned_to=(select auth.uid())
+    )
+  ) then raise exception 'Assigned support agent or supervisor permission required' using errcode='42501'; end if;
+  return query
+  select o.id,o.name,m.user_id,coalesce(nullif(cp.display_name,''),pr.full_name,''),cp.vehicle_type,cp.service_areas
+  from public.organizations o
+  join public.memberships m on m.organization_id=o.id and m.member_role='staff'
+  join public.delivery_courier_profiles cp on cp.organization_id=m.organization_id and cp.courier_user_id=m.user_id and cp.company_status='active'
+  left join public.profiles pr on pr.id=m.user_id
+  where o.account_type='delivery_company' and o.is_listed=true
+    and m.user_id<>v_request.requester_courier_user_id
+  order by o.is_verified desc,o.name,coalesce(nullif(cp.display_name,''),pr.full_name,'');
+end;
+$function$;
+revoke all on function public.support_list_high_value_delivery_partner_candidates(uuid) from public,anon;
+grant execute on function public.support_list_high_value_delivery_partner_candidates(uuid) to authenticated;
