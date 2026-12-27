@@ -5,8 +5,8 @@ begin;
 -- Deterministic isolated users and facility fixtures.
 insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at)
 values
- ('a1000000-0000-4000-8000-000000000001','authenticated','authenticated','sports-owner-fixture@example.invalid','','now()','now()'),
- ('a1000000-0000-4000-8000-000000000002','authenticated','authenticated','sports-customer-fixture@example.invalid','','now()','now()')
+ ('a1000000-0000-4000-8000-000000000001','authenticated','authenticated','sports-owner-fixture@example.invalid','',now(),now()),
+ ('a1000000-0000-4000-8000-000000000002','authenticated','authenticated','sports-customer-fixture@example.invalid','',now(),now())
 on conflict (id) do nothing;
 
 insert into public.sports_facilities(id,owner_user_id,name,address,city,is_active,is_approved)
