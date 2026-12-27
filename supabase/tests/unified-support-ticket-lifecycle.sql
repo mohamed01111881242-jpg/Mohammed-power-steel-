@@ -17,7 +17,8 @@ on conflict (id) do nothing;
 insert into public.platform_admins(user_id,note)
 values ('b2000000-0000-4000-8000-000000000001','Disposable support lifecycle test');
 
-set local role authenticated;
+-- Seed delegated staff as the synthetic platform owner. Keep SQL session role postgres
+-- for deterministic department/routing setup; the RPC still checks auth.uid() claims.
 select set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-000000000001","role":"authenticated","email":"mohamed01111881242@gmail.com"}',true);
@@ -25,15 +26,16 @@ select set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-00000000
 select public.admin_set_platform_staff('b2000000-0000-4000-8000-000000000003',array['support.read']::text[],true);
 select public.admin_set_platform_staff('b2000000-0000-4000-8000-000000000004',array['support.read']::text[],true);
 select public.admin_set_platform_staff('b2000000-0000-4000-8000-000000000005',array['support.read','support.manage']::text[],true);
-
-reset role;
--- Deterministic routing: agent one has the oldest staff update timestamp.
-update public.platform_admin_staff set updated_at=now()-interval '3 minutes'
-where user_id='b2000000-0000-4000-8000-000000000003';
-update public.platform_admin_staff set updated_at=now()-interval '2 minutes'
-where user_id='b2000000-0000-4000-8000-000000000004';
-update public.platform_admin_staff set updated_at=now()-interval '1 minute'
-where user_id='b2000000-0000-4000-8000-000000000005';
+update public.platform_admin_staff set support_departments=array['restaurants']::text[],
+  updated_at=case user_id
+    when 'b2000000-0000-4000-8000-000000000003' then now()-interval '3 minutes'
+    when 'b2000000-0000-4000-8000-000000000004' then now()-interval '2 minutes'
+    else now()-interval '1 minute' end
+where user_id in (
+ 'b2000000-0000-4000-8000-000000000003',
+ 'b2000000-0000-4000-8000-000000000004',
+ 'b2000000-0000-4000-8000-000000000005'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000002',true);
