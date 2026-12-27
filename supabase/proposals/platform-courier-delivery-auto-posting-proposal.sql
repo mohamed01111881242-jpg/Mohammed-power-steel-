@@ -55,6 +55,7 @@ create table if not exists public.platform_courier_expected_remittance_snapshots
   payment_method text not null check (payment_method in ('cash_on_delivery','online','unknown')),
   expected_customer_amount_piasters bigint,
   expected_delivery_fee_piasters bigint,
+  expected_destination_delta_piasters bigint not null default 0 check (expected_destination_delta_piasters >= 0),
   expected_product_unit_fee_piasters bigint,
   expected_maaref_share_piasters bigint,
   expected_remittance_piasters bigint,
@@ -123,6 +124,8 @@ declare
   v_payment public.restaurant_order_payment_snapshots%rowtype;
   v_expected_maaref_share_piasters bigint;
   v_collection_status text;
+  v_destination_delta_piasters bigint := 0;
+  v_adjusted_delivery_fee_piasters bigint := 0;
 begin
   if old.status is not distinct from new.status or new.status <> 'delivered' then
     return new;
@@ -147,7 +150,20 @@ begin
     return new;
   end if;
 
-  v_gross_piasters := round(new.quoted_delivery_fee_egp * 100)::bigint;
+  -- Add only customer-approved positive destination deltas to courier delivery
+  -- entitlement. The original route quote and payment snapshot remain immutable.
+  select r.parent_request_id into v_food_order_request_id
+  from public.service_requests r
+  where r.id=new.delivery_request_id and r.request_type='delivery';
+  if v_food_order_request_id is not null then
+    select coalesce(sum(e.incremental_fee_piasters),0)::bigint
+      into v_destination_delta_piasters
+    from public.restaurant_order_destination_change_events e
+    where e.request_id=v_food_order_request_id;
+  end if;
+
+  v_gross_piasters := round(new.quoted_delivery_fee_egp * 100)::bigint
+    + v_destination_delta_piasters;
   if v_gross_piasters < 0 then
     raise exception 'Invalid negative delivery quote';
   end if;
@@ -196,10 +212,6 @@ begin
 
   -- Accrue the expected remittance at the same delivered transition.
   -- This is a provisional collection obligation, not proof that cash was received.
-  select r.parent_request_id into v_food_order_request_id
-  from public.service_requests r
-  where r.id=new.delivery_request_id and r.request_type='delivery';
-
   if v_food_order_request_id is not null then
     select * into v_payment
     from public.restaurant_order_payment_snapshots p
@@ -215,9 +227,11 @@ begin
       )
       on conflict(assignment_id) do nothing;
     else
+      v_adjusted_delivery_fee_piasters :=
+        v_payment.delivery_fee_piasters + v_destination_delta_piasters;
       if v_payment.payment_method='cash_on_delivery' then
         v_expected_maaref_share_piasters :=
-          round(v_payment.delivery_fee_piasters*0.15)::bigint;
+          round(v_adjusted_delivery_fee_piasters*0.15)::bigint;
         v_collection_status := 'awaiting_cash_confirmation';
       else
         v_expected_maaref_share_piasters := 0;
@@ -227,13 +241,14 @@ begin
       insert into public.platform_courier_expected_remittance_snapshots(
         assignment_id,delivery_request_id,food_order_request_id,courier_user_id,
         payment_method,expected_customer_amount_piasters,expected_delivery_fee_piasters,
-        expected_product_unit_fee_piasters,expected_maaref_share_piasters,
-        expected_remittance_piasters,collection_status
+        expected_destination_delta_piasters,expected_product_unit_fee_piasters,
+        expected_maaref_share_piasters,expected_remittance_piasters,collection_status
       ) values (
         new.id,new.delivery_request_id,v_food_order_request_id,new.courier_user_id,
-        v_payment.payment_method,v_payment.expected_customer_amount_piasters,
-        v_payment.delivery_fee_piasters,v_payment.product_unit_fee_piasters,
-        v_expected_maaref_share_piasters,
+        v_payment.payment_method,
+        v_payment.expected_customer_amount_piasters+v_destination_delta_piasters,
+        v_adjusted_delivery_fee_piasters,v_destination_delta_piasters,
+        v_payment.product_unit_fee_piasters,v_expected_maaref_share_piasters,
         case when v_payment.payment_method='cash_on_delivery'
           then v_expected_maaref_share_piasters+v_payment.product_unit_fee_piasters else 0 end,
         v_collection_status
