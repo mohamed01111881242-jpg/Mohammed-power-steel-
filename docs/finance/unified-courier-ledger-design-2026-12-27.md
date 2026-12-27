@@ -92,11 +92,11 @@ Do not assume the 15% is a second deduction from the courier after the net is ca
 11. Courier-scoped reads return only that courier's net earning and own remittance balance. They never expose Maaref gross revenue, 15% rate/share, company margin, or another courier's data.
 12. Company manager, support agent, platform finance admin, and courier roles are tested against explicit allow/deny matrices.
 13. Concurrent completion, payout, and remittance operations are serialized/locked to prevent double posting or overspending.
+14. No direct authenticated/anon table writes; all mutations go through narrowly scoped, audited RPCs.
+15. Existing courier wallet, payout, finance overview, dispatch, and restaurant checkout tests remain green.
 16. Pending platform-courier earnings are excluded from withdrawable balance until approved; two concurrent payout requests cannot reserve the same balance.
 17. Each paid payout is represented by a linked, idempotent payout ledger event; payout reversal/failed transfer uses a linked reversal rather than editing the original event.
 18. Existing platform-courier reads retain SECURITY INVOKER, self-only RLS, and column-limited grants; courier users cannot write wallet/payout tables directly.
-14. No direct authenticated/anon table writes; all mutations go through narrowly scoped, audited RPCs.
-15. Existing courier wallet, payout, finance overview, dispatch, and restaurant checkout tests remain green.
 
 ## Open policy details to resolve before financial migration
 
