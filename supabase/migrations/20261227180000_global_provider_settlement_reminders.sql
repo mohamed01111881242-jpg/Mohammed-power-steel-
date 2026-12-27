@@ -177,12 +177,12 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   perform private.sync_bus_provider_settlement_obligations();
   return new;
 end;
-$;
+$$;
 revoke all on function private.sync_bus_wallet_payment_settlement() from public,anon,authenticated;
 do $bus_wallet_trigger$
 begin
