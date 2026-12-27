@@ -49,11 +49,14 @@ Track assessed, collected, remitted, partially remitted, reversed, disputed, and
 
 ## Product-unit fee boundary
 
-The separately agreed customer fee is EGP 2 per product unit, capped at EGP 12 for orders with product subtotal below EGP 1,000. It is not part of the delivery fee and is not multiplied by distance. When the courier collects it, record it only in the Maaref remittance ledger, not as courier earnings.
+The approved customer fee is EGP 2 per product unit for restaurant food orders. The cap depends on the persisted product subtotal:
+- If product subtotal is below EGP 1,000: EGP 2 per unit, capped at EGP 12 per order.
+- If product subtotal is EGP 1,000 or more (including exactly EGP 1,000): EGP 2 per unit with no EGP 12 cap.
+- Delivery distance, delivery fee, and service fees are not product units and are not counted as units.
 
-The policy for orders with product subtotal EGP 1,000 or more is not specified in the current approval. Keep that component disabled/unassessed for those orders until Maaref administration confirms the rule. Do not infer a cap, exemption, or alternative rate.
+When the courier collects this fee, record it only in the Maaref remittance ledger, not as courier earnings. For non-product parcel deliveries, product-unit fee is zero.
 
-For restaurant orders, derive product quantities and subtotal from persisted `restaurant_order_items` linked to the parent order request, not client totals. For non-product parcel deliveries, product-unit fee is zero.
+Derive quantity and subtotal only from persisted `restaurant_order_items` linked to the parent food-order request, never client totals. Use the product-unit quantity sum; do not count add-on selections as extra units. The subtotal used for the EGP 1,000 boundary must exclude delivery and separately charged service fees.
 
 ## Exactly-once and audit requirements
 
