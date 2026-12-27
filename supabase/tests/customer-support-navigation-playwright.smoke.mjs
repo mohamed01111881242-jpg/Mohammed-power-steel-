@@ -34,7 +34,7 @@ try {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({ contentType: 'application/javascript', body: mockSupabase }));
-    await page.route('https://llkxjglbxxsrhagjfhqx.supabase.co/**', route => route.abort());
+    await page.route('**/customer.html', route => route.fulfill({ contentType: 'text/html', body: customerFixture }));
 
     await page.goto(base + '/app.html', { waitUntil: 'domcontentloaded' });
     const frame = page.locator('#serviceFrame');
@@ -59,7 +59,7 @@ try {
   const directErrors = [];
   direct.on('pageerror', e => directErrors.push(e.message));
   await direct.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({ contentType: 'application/javascript', body: mockSupabase }));
-  await direct.route('https://llkxjglbxxsrhagjfhqx.supabase.co/**', route => route.abort());
+  await direct.route('**/customer.html', route => route.fulfill({ contentType: 'text/html', body: customerFixture }));
   await direct.goto(base + '/customer.html#support-center', { waitUntil: 'domcontentloaded' });
   await direct.locator('#maarefSupportShade.open').waitFor({ state: 'visible', timeout: 10000 });
   assert.deepEqual(directErrors, [], 'direct support route must not throw browser errors');
@@ -68,7 +68,7 @@ try {
 
   console.log(JSON.stringify({
     result: 'PASS',
-    scope: 'support navigation and anonymous-user guard only; Supabase mocked; all backend calls isolated; no production writes',
+    scope: 'support navigation and anonymous-user guard only; customer page isolated with the real support widget script and mocked auth; no backend calls or production writes',
     results
   }, null, 2));
 } finally {
