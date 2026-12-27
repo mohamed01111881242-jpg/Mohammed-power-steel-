@@ -66,3 +66,18 @@ The proposal currently adds the collection, obligation, receipt, allocation, and
 - Static source tests: `supabase/tests/platform-courier-cash-remittance-static.test.mjs` and `supabase/tests/platform-courier-cash-remittance-rpcs-static.test.mjs`.
 - RPC proposal: `supabase/proposals/platform-courier-cash-remittance-rpcs-proposal.sql`.
 - The SQL fixture now checks for all six RPCs and SECURITY DEFINER posture. It is prepared for a disposable restored database, but remains unexecuted. Static source checks have not yet been run through the repository test runner. Do not claim the database tests passed.
+
+
+## Courier wallet reconciliation dashboard — proposal only
+- Added `get_my_platform_courier_remittance_dashboard()` as a courier-scoped read model.
+- Separates pending cash evidence, finance-verified cash collected, assessed remittance, net remitted receipts, and remaining verified remittance due.
+- Receipt reversals restore the outstanding amount; obligation reversals reduce only the unpaid balance. All figures are derived from append-only collection, obligation, allocation, and reversal records.
+- The RPC requires an authenticated user and filters every aggregate to that courier. It does not expose finance notes, other couriers, or the legacy company 85/10/5 settlement.
+- Courier wallet UI now shows the five distinct remittance figures alongside the earlier expected COD amount. Missing RPC support is displayed as unavailable, not as zero.
+- Added a static contract test and included it in the dedicated GitHub Actions workflow.
+
+## Important limitations
+- The delivery proof RPC `submit_delivery_handoff_proof` remains unchanged. Cash evidence submission is still a separate proposal RPC after delivery, not atomic with handoff.
+- The courier-entered cash amount is unverified evidence until finance review; it is not automatically treated as a final debt or proof of customer payment.
+- The current checkout payment snapshot proposal still requires isolated PostgreSQL validation and review of all callers before any activation.
+- No SQL was applied to Supabase, no migration was created, and no production write, merge, or deployment occurred.
