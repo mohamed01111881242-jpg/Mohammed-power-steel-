@@ -11,8 +11,14 @@ page.on('pageerror', error => pageErrors.push(error.message));
 
 await page.addInitScript(() => {
   const query = () => {
-    const q = { then: resolve => Promise.resolve({ data: [], error: null }).then(resolve) };
-    return new Proxy(q, { get: (target, key) => key in target ? target[key] : () => q });
+    const q = {};
+    for (const method of ['select', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'or', 'order', 'limit', 'range', 'insert', 'update', 'upsert', 'delete', 'match', 'filter']) {
+      q[method] = () => q;
+    }
+    q.single = async () => ({ data: null, error: null });
+    q.maybeSingle = async () => ({ data: null, error: null });
+    q.then = (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject);
+    return q;
   };
   const channel = {
     on() { return this; },
@@ -22,6 +28,7 @@ await page.addInitScript(() => {
   const client = {
     auth: {
       getSession: async () => ({ data: { session: null }, error: null }),
+      getUser: async () => ({ data: { user: null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => ({ error: null })
     },
