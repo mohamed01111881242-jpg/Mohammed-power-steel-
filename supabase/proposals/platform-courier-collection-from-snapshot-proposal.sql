@@ -21,6 +21,9 @@ declare
   v_parent_request uuid;
   v_snapshot public.restaurant_order_payment_snapshots%rowtype;
   v_payment_method text;
+  v_destination_delta_piasters bigint := 0;
+  v_expected_delivery_fee_piasters bigint := 0;
+  v_expected_customer_amount_piasters bigint := 0;
   v_event_id uuid;
 begin
   if v_user is null then
@@ -61,10 +64,21 @@ begin
     raise exception 'Immutable payment snapshot is missing; no cash debt may be inferred';
   end if;
 
+  -- Sum only accepted positive deltas. The immutable checkout snapshot is never
+  -- rewritten, and the same delta sum feeds the expected customer and delivery caps.
+  select coalesce(sum(e.incremental_fee_piasters),0)::bigint
+    into v_destination_delta_piasters
+  from public.restaurant_order_destination_change_events e
+  where e.request_id=v_parent_request;
+  v_expected_delivery_fee_piasters :=
+    v_snapshot.delivery_fee_piasters + v_destination_delta_piasters;
+  v_expected_customer_amount_piasters :=
+    v_snapshot.expected_customer_amount_piasters + v_destination_delta_piasters;
+
   if v_snapshot.payment_method='cash_on_delivery' then
     v_payment_method:='cash';
-    if p_cash_collected_piasters>v_snapshot.expected_customer_amount_piasters
-       or p_cash_delivery_component_piasters>v_snapshot.delivery_fee_piasters
+    if p_cash_collected_piasters>v_expected_customer_amount_piasters
+       or p_cash_delivery_component_piasters>v_expected_delivery_fee_piasters
        or p_cash_product_unit_component_piasters>v_snapshot.product_unit_fee_piasters
        or p_cash_delivery_component_piasters+p_cash_product_unit_component_piasters>p_cash_collected_piasters then
       raise exception 'Actual collection exceeds immutable order components or has inconsistent allocation';
@@ -83,7 +97,7 @@ begin
   v_event_id:=public.record_platform_courier_collection(
     p_assignment_id,
     v_payment_method,
-    v_snapshot.expected_customer_amount_piasters,
+    v_expected_customer_amount_piasters,
     p_cash_collected_piasters,
     p_cash_delivery_component_piasters,
     p_cash_product_unit_component_piasters,
