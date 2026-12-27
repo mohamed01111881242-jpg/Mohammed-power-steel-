@@ -17,6 +17,7 @@ on:
       - "supabase/tests/food-order-destination-change-static.test.mjs"
       - "customer.html"
       - "supabase/tests/customer-destination-change-ui-static.test.mjs"
+      - "supabase/tests/destination-change-cod-ledger-static.test.mjs"
       - "docs/finance/platform-courier-cash-remittance-design-2026-12-27.md"
       - "supabase/tests/platform-courier-remittance-dashboard-static.test.mjs"
       - ".github/workflows/platform-courier-delivery-auto-posting-static.yml"
@@ -46,6 +47,8 @@ jobs:
         run: node supabase/tests/food-order-destination-change-static.test.mjs
       - name: Verify gated customer destination consent UI contract
         run: node supabase/tests/customer-destination-change-ui-static.test.mjs
+      - name: Verify destination-change COD and courier ledger delta contract
+        run: node supabase/tests/destination-change-cod-ledger-static.test.mjs
 
 # Static contract workflow for the automatic delivered-transition posting proposal.
 
