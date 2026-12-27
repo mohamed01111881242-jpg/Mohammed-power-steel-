@@ -112,3 +112,11 @@ The proposal currently adds the collection, obligation, receipt, allocation, and
 | Concurrent receipts | Lock obligation/profile and reject over-allocation |
 | Receipt reversal | Append reversal rows; restore outstanding amount |
 - Static contract coverage was added to GitHub Actions. SQL execution remains pending because no isolated PostgreSQL instance is currently available.
+
+
+## Courier handoff UI cash capture — proposal branch only
+- The delivery-proof dialog now asks for actual total cash collected and the delivery/product-fee components. It explicitly says to enter actual received cash, not the expected amount.
+- After `submit_delivery_handoff_proof` succeeds, the UI calls the server-derived collection RPC. This is intentionally sequential rather than claiming atomicity: the handoff remains delivered even if the collection RPC is temporarily unavailable.
+- A stable idempotency key is generated for the dialog session and reused on retry. If cash recording fails, the dialog offers retry or continue with delivery already saved; continuing leaves the expected remittance pending and does not fabricate a cash record.
+- Once handoff is saved, the proof submit and cancel controls are disabled/hidden to prevent accidental re-submission or cancellation of a completed delivery.
+- The evidence is pending finance review. This UI does not itself verify that the customer paid, nor does it create a final remittance debt.
