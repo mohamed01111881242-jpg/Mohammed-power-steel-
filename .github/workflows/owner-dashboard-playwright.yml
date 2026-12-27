@@ -9,6 +9,7 @@ on:
       - "admin.html"
       - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
       - "supabase/tests/portal-rendering-playwright.smoke.mjs"
+      - "supabase/tests/portal-form-safety-playwright.smoke.mjs"
       - ".github/workflows/owner-dashboard-playwright.yml"
   pull_request:
     branches:
@@ -16,6 +17,8 @@ on:
     paths:
       - "admin.html"
       - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
+      - "supabase/tests/portal-rendering-playwright.smoke.mjs"
+      - "supabase/tests/portal-form-safety-playwright.smoke.mjs"
       - ".github/workflows/owner-dashboard-playwright.yml"
 
 permissions:
@@ -46,10 +49,11 @@ jobs:
           done
           cat /tmp/maaref-owner-preview.log
           exit 1
-      - name: Test owner login gate on desktop and mobile Chromium
+      - name: Test portal rendering, login gates, and safe form validation on desktop and mobile Chromium
         run: |
           node supabase/tests/owner-dashboard-playwright.smoke.mjs
           node supabase/tests/portal-rendering-playwright.smoke.mjs
+          node supabase/tests/portal-form-safety-playwright.smoke.mjs
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
