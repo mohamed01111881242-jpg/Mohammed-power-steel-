@@ -40,6 +40,8 @@ on:
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
+      - "courier.html"
+      - "support.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - "supabase/tests/fixtures/main-replay-bootstrap/**"
   pull_request:
