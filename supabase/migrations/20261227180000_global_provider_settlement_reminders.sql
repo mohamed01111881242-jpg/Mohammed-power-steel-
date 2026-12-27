@@ -142,7 +142,6 @@ begin
     left join public.bus_trips t on t.driver_id=d.user_id and t.status='completed'
     left join public.bus_bookings b on b.trip_id=t.id and b.status='boarded'
     where s.id=true and s.platform_commission_percent is not null
-      and d.approval_status='approved' and d.is_active=true
     group by d.user_id,s.platform_commission_percent
   ), upserted as (
     insert into public.provider_settlement_obligations(
