@@ -23,6 +23,7 @@ declare
   v_user uuid := (select auth.uid());
   v_assignment public.platform_delivery_assignments%rowtype;
   v_id uuid;
+  v_created boolean:=false;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if p_assignment_id is null or length(trim(coalesce(p_idempotency_key,'')))<12 then
@@ -61,6 +62,7 @@ begin
   )
   on conflict(idempotency_key) do nothing
   returning id into v_id;
+  v_created:=v_id is not null;
 
   if v_id is null then
     select id into v_id from public.platform_courier_collection_events
@@ -73,6 +75,12 @@ begin
       and courier_cash_delivery_component_piasters=p_cash_delivery_component_piasters
       and courier_cash_product_unit_component_piasters=p_cash_product_unit_component_piasters;
     if v_id is null then raise exception 'Idempotency key was already used with different collection data'; end if;
+  end if;
+  if v_created then
+    insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+    values(v_user,'platform_courier_collection.recorded','platform_courier_collection_events',v_id,
+      jsonb_build_object('assignment_id',v_assignment.id,'payment_method',p_payment_method,
+        'cash_collected_piasters',p_cash_collected_piasters));
   end if;
   return v_id;
 end
