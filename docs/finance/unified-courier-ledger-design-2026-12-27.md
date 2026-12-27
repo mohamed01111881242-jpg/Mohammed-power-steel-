@@ -48,7 +48,7 @@ The branch already contains:
 - `delivery_company_ledger` for dispatch-related company ledger events.
 - `delivery_route_details` / `delivery_pricing_rules` for route and per-kilometre quote foundations.
 
-These are distinct historical systems. Do not create a parallel wallet or blindly backfill. Before implementation, locate the exact creation migrations, full constraints, triggers, payout/review RPCs, RLS policies, and current caller flows for the platform-courier tables.
+These are distinct historical systems. Do not create a parallel wallet or blindly backfill. The platform-courier wallet/payout definitions and writer RPCs have been located in CI-only main-replay bootstrap fixtures, but their original chronological production migrations were not found in the normal migration directory. Treat those fixtures as schema evidence only, not as migrations to replay or deploy. Reconcile them with the hosted catalog and original migration history before implementation. The current platform-courier payout request path has an un-serialized read-then-insert balance check; the wallet summary also counts pending earnings in available balance; paid payouts are reserved through the payout-request row without a linked wallet payout event. The existing platform wallet lacks idempotency and reversal references. These are blockers to reuse as a reliable unified accounting ledger.
 
 ## Required unified accounting model
 
@@ -92,6 +92,9 @@ Do not assume the 15% is a second deduction from the courier after the net is ca
 11. Courier-scoped reads return only that courier's net earning and own remittance balance. They never expose Maaref gross revenue, 15% rate/share, company margin, or another courier's data.
 12. Company manager, support agent, platform finance admin, and courier roles are tested against explicit allow/deny matrices.
 13. Concurrent completion, payout, and remittance operations are serialized/locked to prevent double posting or overspending.
+16. Pending platform-courier earnings are excluded from withdrawable balance until approved; two concurrent payout requests cannot reserve the same balance.
+17. Each paid payout is represented by a linked, idempotent payout ledger event; payout reversal/failed transfer uses a linked reversal rather than editing the original event.
+18. Existing platform-courier reads retain SECURITY INVOKER, self-only RLS, and column-limited grants; courier users cannot write wallet/payout tables directly.
 14. No direct authenticated/anon table writes; all mutations go through narrowly scoped, audited RPCs.
 15. Existing courier wallet, payout, finance overview, dispatch, and restaurant checkout tests remain green.
 
