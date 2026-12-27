@@ -15,7 +15,7 @@ assert.match(html, /deliveryQuote=null;renderPriceBreakdown\(\)/);
 assert.match(html, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/);
 assert.match(html, /maaref_food_order_payload_fingerprint/);
 assert.match(html, /quoteRequestSequence\+\+/);
-const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match => match[1]);
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 assert.ok(inlineScripts.length > 0, "checkout must include its application script");
 for (const script of inlineScripts) new vm.Script(script);
 console.log("Checkout road quote and COD breakdown guards passed; confirmation remains fail-closed.");
