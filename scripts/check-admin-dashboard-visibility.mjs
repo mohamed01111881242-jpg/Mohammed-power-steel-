@@ -28,7 +28,7 @@ test('all three courier management hosts exist exactly once', () => {
 test('owner quick workspace is revealed only after server-side access check', () => {
   assert.match(html, /get_platform_subscription_dashboard/);
   assert.match(html, /\$\('#cloudOrgBox'\)\.classList\.remove\('hidden'\)/);
-  assert.doesNotMatch(html, /<section class="card hidden" id="cloudOrgBox"/);
+  assert.match(html, /<section class="card hidden" id="cloudOrgBox"/);
 });
 
 test('obsolete create organization handler with missing fields is removed', () => {
