@@ -12,7 +12,7 @@ assert.match(sql, /dropoff_latitude is distinct from p_dropoff_latitude/);
 assert.match(sql, /dropoff_longitude is distinct from p_dropoff_longitude/);
 assert.match(sql, /expires_at<=now\(\)/);
 assert.match(sql, /consumed_by_request_id is not null/);
-assert.match(sql, /pickup_location_version is distinct from v_quote\.pickup_location_version/);
+assert.match(sql, /location_version is distinct from v_quote.pickup_location_version/);
 assert.match(sql, /policy_version is distinct from v_quote\.policy_version/);
 assert.match(sql, /for update/);
 assert.match(sql, /for share/);
