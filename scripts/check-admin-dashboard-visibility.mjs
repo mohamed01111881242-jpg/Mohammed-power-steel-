@@ -98,3 +98,23 @@ test('critical refresh and support controls have event handlers', () => {
   assert.match(html, /\$\('adminNotificationHistoryRefresh'\)\.addEventListener\('click',loadHistory\)/);
   assert.match(html, /\$\('unifiedSupportTransfer'\)\?\.addEventListener\('click'/);
 });
+
+test('every static dashboard button exposes a traceable action path', () => {
+  const markup = html.slice(0, html.indexOf('<script'));
+  const buttons = [...markup.matchAll(/<button\b([^>]*)>/g)];
+  assert.ok(buttons.length >= 100, 'expected the full dashboard control set');
+  for (const match of buttons) {
+    const attrs = match[1];
+    const id = (attrs.match(/\bid=["']([^"']+)/) || [])[1];
+    const hasInline = /\bonclick\s*=/.test(attrs);
+    const hasNav = /\bdata-page\s*=/.test(attrs);
+    const hasDelegatedAction = /\bdata-[a-z-]+\s*=/.test(attrs);
+    const isSubmit = /\btype=["']submit["']/.test(attrs);
+    assert.ok(id || hasInline || hasNav || hasDelegatedAction || isSubmit,
+      'button has no id, inline handler, delegated action, navigation target, or form submit: ' + attrs);
+    if (id && !hasInline && !hasNav && !isSubmit) {
+      const occurrences = (html.match(new RegExp(id, 'g')) || []).length;
+      assert.ok(occurrences >= 2, 'button id is not referenced by its behavior code: ' + id);
+    }
+  }
+});
