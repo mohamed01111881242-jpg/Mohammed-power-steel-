@@ -2055,14 +2055,14 @@ let courierCashEvidencePending=null;
 async function saveCourierCashEvidence(pending){
  const p=courierCashEvidencePending;
  if(!p||!pending||p.assignmentId!==pending.id)return {error:new Error('No pending cash evidence')};
- return await db.rpc('record_my_platform_courier_collection_from_snapshot',{
+ try{return await db.rpc('record_my_platform_courier_collection_from_snapshot',{
   p_assignment_id:p.assignmentId,
   p_cash_collected_piasters:p.cashCollected,
   p_cash_delivery_component_piasters:p.cashDelivery,
   p_cash_product_unit_component_piasters:p.cashProducts,
   p_idempotency_key:p.idempotencyKey,
   p_source_reference:'courier-handoff:'+p.assignmentId
- });
+ });}catch(error){return {error};}
 }
 function finishCourierProof(pending){
  const dialog=document.getElementById('courierProofDialog');
@@ -2114,6 +2114,7 @@ document.getElementById('courierProofForm')?.addEventListener('submit',async e=>
   const {error}=await db.rpc('submit_delivery_handoff_proof',{p_assignment_id:pending.id,p_source:pending.source,p_recipient_name:recipient,p_confirmation_code:code,p_latitude:pos.lat,p_longitude:pos.lng,p_accuracy_m:pos.accuracy,p_photo_url:uploadedPath,p_signature_text:signature,p_note:note});
   if(error)throw error;
   pending.proofSaved=true;
+  document.getElementById('cancelCourierProof').hidden=true;
   courierCashEvidencePending={assignmentId:pending.id,cashCollected:Math.round(cashCollected*100),cashDelivery:Math.round(cashDelivery*100),cashProducts:Math.round(cashProducts*100),idempotencyKey:pending.collectionKey};
   status.textContent='تم اعتماد التسليم وحفظ إثباته. جارٍ تسجيل النقد المقبوض...';
   const collection=await saveCourierCashEvidence(pending);
