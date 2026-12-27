@@ -142,6 +142,66 @@ begin
 end;
 $linked_case_check$;
 
+
+-- Exercise all four actual Thursday reminder slots using a fixed Cairo-local clock.
+-- 2026-12-31 is Thursday; UTC timestamps below map to 11:02, 15:02, 19:02 and 23:02 in Cairo.
+do $reminder_delivery$
+declare
+  v_obligation uuid;
+  v_count integer;
+  v_expected smallint;
+  v_utc timestamptz;
+begin
+  v_obligation := private.register_provider_settlement_obligation(
+    'test_verified_provider_debt_reminders',
+    'c3000000-0000-4000-8000-000000000012',
+    'professional',
+    'c3000000-0000-4000-8000-000000000001',
+    null,
+    90.00,
+    now()
+  );
+
+  for v_expected,v_utc in
+    select x.n,x.at_utc from (values
+      (1::smallint,timestamptz '2026-12-31 09:02:00+00'),
+      (2::smallint,timestamptz '2026-12-31 13:02:00+00'),
+      (3::smallint,timestamptz '2026-12-31 17:02:00+00'),
+      (4::smallint,timestamptz '2026-12-31 21:02:00+00')
+    ) as x(n,at_utc)
+  loop
+    perform private.process_provider_settlement_reminders(v_utc);
+    select count(*) into v_count
+    from public.provider_settlement_reminder_events e
+    where e.obligation_id=v_obligation
+      and e.recipient_user_id='c3000000-0000-4000-8000-000000000001'
+      and e.reminder_date=date '2026-12-31'
+      and e.reminder_number=v_expected;
+    if v_count<>1 then
+      raise exception 'TEST_FAILURE: expected exactly one reminder event for slot %, got %',v_expected,v_count;
+    end if;
+    select count(*) into v_count
+    from public.maaref_notifications n
+    where n.user_id='c3000000-0000-4000-8000-000000000001'
+      and n.event_key='provider-settlement-reminder:'||v_obligation::text||':2026-12-31:'||v_expected::text
+      and n.payload->>'action_type'='provider_settlement_support'
+      and n.payload->>'action_label'='التواصل مع الدعم بشأن الدفع';
+    if v_count<>1 then
+      raise exception 'TEST_FAILURE: slot % did not create exactly one actionable in-app notification',v_expected;
+    end if;
+    -- Replaying the same worker slot must not duplicate either the event or notification.
+    perform private.process_provider_settlement_reminders(v_utc);
+    select count(*) into v_count from public.provider_settlement_reminder_events e
+    where e.obligation_id=v_obligation and e.reminder_date=date '2026-12-31'
+      and e.reminder_number=v_expected;
+    if v_count<>1 then
+      raise exception 'TEST_FAILURE: slot % was duplicated on worker retry',v_expected;
+    end if;
+  end loop;
+  raise notice 'PASS: all four Thursday reminders queue once with the payment-support action';
+end;
+$reminder_delivery$;
+
 do $schedule$
 begin
   if not exists(select 1 from cron.job where jobname='maaref-provider-settlement-reminders-every-minute'
