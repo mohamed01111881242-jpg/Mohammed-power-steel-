@@ -94,7 +94,7 @@ test('critical refresh and support controls have event handlers', () => {
   assert.match(html, /slaSoundButton\.addEventListener\('click'/);
   assert.match(html, /\$\('ambassadorRefresh'\)\?\.addEventListener\('click',load\)/);
   assert.match(html, /document\.getElementById\('adminFoodOrderRefresh'\)/);
-  assert.match(html, /\\$\\('adminNotificationSearchBtn'\\)\.addEventListener\('click',searchRecipients\)/);
-  assert.match(html, /\\$\\('adminNotificationHistoryRefresh'\\)\.addEventListener\('click',loadHistory\)/);
-  assert.match(html, /\\$\\('unifiedSupportTransfer'\\)\\?\\.addEventListener\('click'/);
+  assert.match(html, /\$\('adminNotificationSearchBtn'\)\.addEventListener\('click',searchRecipients\)/);
+  assert.match(html, /\$\('adminNotificationHistoryRefresh'\)\.addEventListener\('click',loadHistory\)/);
+  assert.match(html, /\$\('unifiedSupportTransfer'\)\?\.addEventListener\('click'/);
 });
