@@ -13,6 +13,7 @@ on:
       - "supabase/proposals/platform-courier-remittance-dashboard-proposal.sql"
       - "supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql"
       - "supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs"
+      - "docs/finance/platform-courier-cash-remittance-design-2026-12-27.md"
       - "supabase/tests/platform-courier-remittance-dashboard-static.test.mjs"
       - ".github/workflows/platform-courier-delivery-auto-posting-static.yml"
   workflow_dispatch:
@@ -47,3 +48,5 @@ jobs:
 # Include immutable expected-remittance history guard in the CI contract.
 
 # Keep the courier reconciliation dashboard contract in the same validation batch.
+
+# Validate the complete handoff cash capture, retry, and reconciliation proposal batch.
