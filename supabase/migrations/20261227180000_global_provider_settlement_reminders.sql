@@ -129,7 +129,9 @@ declare v_count integer;
 begin
   if to_regclass('public.bus_platform_settings') is null
      or to_regclass('public.bus_driver_wallet_payments') is null
-     or to_regclass('public.bus_driver_profiles') is null then
+     or to_regclass('public.bus_driver_profiles') is null
+     or to_regclass('public.bus_trips') is null
+     or to_regclass('public.bus_bookings') is null then
     return 0;
   end if;
 
