@@ -1,0 +1,25 @@
+name: Platform courier delivery auto-posting — static contract
+on:
+  push:
+    branches:
+      - feature/unified-courier-ledger-design-2026-12-27
+    paths:
+      - "supabase/proposals/platform-courier-delivery-auto-posting-proposal.sql"
+      - "supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs"
+      - ".github/workflows/platform-courier-delivery-auto-posting-static.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: platform-courier-delivery-auto-posting-static
+  cancel-in-progress: false
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify automatic delivery posting contract
+        run: node supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs
