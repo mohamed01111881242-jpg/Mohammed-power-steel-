@@ -58,11 +58,8 @@ create table if not exists public.platform_courier_remittance_receipts (
   received_by uuid not null references auth.users(id) on delete restrict,
   received_at timestamptz not null default now(),
   idempotency_key text not null unique,
-  status text not null default 'posted' check (status in ('posted','reversed','disputed')),
-  reversal_of_receipt_id uuid unique references public.platform_courier_remittance_receipts(id) on delete restrict,
   note text,
-  created_at timestamptz not null default now(),
-  check (reversal_of_receipt_id is null or status = 'posted')
+  created_at timestamptz not null default now()
 );
 
 create index if not exists platform_courier_remittance_receipts_courier_idx
@@ -82,17 +79,89 @@ create table if not exists public.platform_courier_remittance_allocations (
 create index if not exists platform_courier_remittance_allocations_obligation_idx
   on public.platform_courier_remittance_allocations(obligation_id);
 
+create table if not exists public.platform_courier_remittance_reversals (
+  id uuid primary key default gen_random_uuid(),
+  receipt_id uuid references public.platform_courier_remittance_receipts(id) on delete restrict,
+  obligation_id uuid references public.platform_courier_remittance_obligations(id) on delete restrict,
+  amount_piasters bigint not null check (amount_piasters > 0),
+  reason text not null check (length(trim(reason)) >= 5),
+  reversed_by uuid not null references auth.users(id) on delete restrict,
+  idempotency_key text not null unique,
+  created_at timestamptz not null default now(),
+  check (num_nonnulls(receipt_id,obligation_id) = 1)
+);
+
+create index if not exists platform_courier_remittance_reversals_receipt_idx
+  on public.platform_courier_remittance_reversals(receipt_id);
+create index if not exists platform_courier_remittance_reversals_obligation_idx
+  on public.platform_courier_remittance_reversals(obligation_id);
+
+-- Collection evidence may move once from pending to verified/disputed.
+-- All other finance rows are append-only; corrections use reversal rows.
+create or replace function private.guard_platform_courier_remittance_history()
+returns trigger
+language plpgsql
+set search_path=''
+as $function$
+begin
+  if tg_op='DELETE' then
+    raise exception 'Financial history is append-only; use a linked reversal';
+  end if;
+
+  if tg_table_name='platform_courier_collection_events'
+     and old.verification_status='pending'
+     and new.verification_status in ('verified','disputed')
+     and old.id=new.id
+     and old.assignment_id=new.assignment_id
+     and old.delivery_request_id=new.delivery_request_id
+     and old.courier_user_id=new.courier_user_id
+     and old.payment_method=new.payment_method
+     and old.expected_customer_amount_piasters=new.expected_customer_amount_piasters
+     and old.courier_cash_collected_piasters=new.courier_cash_collected_piasters
+     and old.idempotency_key=new.idempotency_key
+     and old.created_at=new.created_at
+     then return new;
+  end if;
+
+  raise exception 'Financial history is immutable; append a compensating event';
+end
+$function$;
+
+revoke all on function private.guard_platform_courier_remittance_history() from public,anon,authenticated;
+
+create trigger trg_guard_platform_courier_collection_history
+before update or delete on public.platform_courier_collection_events
+for each row execute function private.guard_platform_courier_remittance_history();
+
+create trigger trg_guard_platform_courier_obligation_history
+before update or delete on public.platform_courier_remittance_obligations
+for each row execute function private.guard_platform_courier_remittance_history();
+
+create trigger trg_guard_platform_courier_receipt_history
+before update or delete on public.platform_courier_remittance_receipts
+for each row execute function private.guard_platform_courier_remittance_history();
+
+create trigger trg_guard_platform_courier_allocation_history
+before update or delete on public.platform_courier_remittance_allocations
+for each row execute function private.guard_platform_courier_remittance_history();
+
+create trigger trg_guard_platform_courier_reversal_history
+before update or delete on public.platform_courier_remittance_reversals
+for each row execute function private.guard_platform_courier_remittance_history();
+
 -- All financial records are server-written through finance-controlled RPCs only.
 -- No direct client table access is granted by this proposal.
 alter table public.platform_courier_collection_events enable row level security;
 alter table public.platform_courier_remittance_obligations enable row level security;
 alter table public.platform_courier_remittance_receipts enable row level security;
 alter table public.platform_courier_remittance_allocations enable row level security;
+alter table public.platform_courier_remittance_reversals enable row level security;
 
 revoke all on public.platform_courier_collection_events from public,anon,authenticated;
 revoke all on public.platform_courier_remittance_obligations from public,anon,authenticated;
 revoke all on public.platform_courier_remittance_receipts from public,anon,authenticated;
 revoke all on public.platform_courier_remittance_allocations from public,anon,authenticated;
+revoke all on public.platform_courier_remittance_reversals from public,anon,authenticated;
 
 comment on table public.platform_courier_collection_events is
   'Server-recorded payment/collection evidence. Only verified courier cash creates courier remittance obligations.';
@@ -102,5 +171,7 @@ comment on table public.platform_courier_remittance_receipts is
   'Append-only receipt header for full or partial courier remittances to Maaref.';
 comment on table public.platform_courier_remittance_allocations is
   'Immutable allocations of remittance receipts to assessed obligations.';
+comment on table public.platform_courier_remittance_reversals is
+  'Append-only compensating events for receipt or obligation corrections; never edits the original event.';
 
 commit;
