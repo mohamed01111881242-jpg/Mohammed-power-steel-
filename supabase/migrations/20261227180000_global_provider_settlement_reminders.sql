@@ -331,6 +331,12 @@ begin
         status=case when v_paid>=amount_due_egp then 'paid' else 'due' end,
         updated_at=now()
   where id=p_obligation_id;
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values((select auth.uid()),'provider_settlement_payment_recorded','provider_settlement_obligation',p_obligation_id,
+    jsonb_build_object('payment_id',v_payment_id,'amount_egp',round(p_amount_egp,2),
+      'payment_method',p_payment_method,'payment_reference',nullif(btrim(coalesce(p_payment_reference,'')),''),
+      'amount_paid_total_egp',least(v_ob.amount_due_egp,v_paid),
+      'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0)));
   return jsonb_build_object('payment_id',v_payment_id,'amount_paid_egp',least(v_ob.amount_due_egp,v_paid),
     'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0),
     'status',case when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end);
