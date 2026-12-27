@@ -84,9 +84,19 @@ try {
       const button = page.locator('[data-view="' + view + '"]');
       await button.click();
       await page.waitForFunction(expected => document.querySelector('#serviceFrame')?.getAttribute('src') === expected, expectedSrc);
+      await page.waitForFunction(() => {
+        const frame = document.querySelector('#serviceFrame');
+        try {
+          return !!frame?.contentDocument &&
+            frame.contentDocument.readyState === 'complete' &&
+            (frame.contentDocument.body?.innerText || '').trim().length > 20;
+        } catch { return false; }
+      }, { timeout: 10000 }).catch(error => {
+        throw new Error('unified app iframe did not render content for ' + view + ': ' + error.message);
+      });
       assert.equal(await button.getAttribute('class').then(value => (value || '').split(/\\s+/).includes('active')), true,
         'unified app must mark the selected ' + view + ' navigation button active');
-      results.push({ page: 'unified-app-navigation', viewport: viewport.label, view, iframeTarget: expectedSrc, activeState: true });
+      results.push({ page: 'unified-app-navigation', viewport: viewport.label, view, iframeTarget: expectedSrc, iframeContentLoaded: true, activeState: true });
     }
     await page.screenshot({ path: 'artifacts/unified-app-navigation-' + viewport.label + '.png', fullPage: true });
     await context.close();
