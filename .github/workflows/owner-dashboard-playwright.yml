@@ -22,6 +22,9 @@ on:
       - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
       - "supabase/tests/portal-rendering-playwright.smoke.mjs"
       - "supabase/tests/portal-form-safety-playwright.smoke.mjs"
+      - "supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs"
+      - "obour.html"
+      - "restaurant-checkout.html"
       - ".github/workflows/owner-dashboard-playwright.yml"
 
 permissions:
