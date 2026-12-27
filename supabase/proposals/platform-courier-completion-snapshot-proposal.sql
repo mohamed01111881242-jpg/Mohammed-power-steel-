@@ -115,7 +115,7 @@ create table if not exists public.platform_courier_delivery_completion_facts (
   route_quote_expires_at timestamptz,
   route_quote_valid_at_assignment boolean,
   snapshot_status text not null
-    check (snapshot_status in ('awaiting_compensation_policy','missing_route_quote','quote_expired_at_assignment')),
+    check (snapshot_status in ('awaiting_financial_ledger_validation','missing_route_quote','quote_expired_at_assignment')),
   completed_at timestamptz not null,
   created_at timestamptz not null default now(),
   check (gross_delivery_fee_egp is null or gross_delivery_fee_egp >= 0),
@@ -167,7 +167,7 @@ begin
       then 'missing_route_quote'
     when new.route_quote_valid_at_assignment is false
       then 'quote_expired_at_assignment'
-    else 'awaiting_compensation_policy'
+    else 'awaiting_financial_ledger_validation'
   end;
 
   insert into public.platform_courier_delivery_completion_facts(
