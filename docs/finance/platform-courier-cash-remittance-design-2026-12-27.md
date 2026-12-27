@@ -81,3 +81,34 @@ The proposal currently adds the collection, obligation, receipt, allocation, and
 - The courier-entered cash amount is unverified evidence until finance review; it is not automatically treated as a final debt or proof of customer payment.
 - The current checkout payment snapshot proposal still requires isolated PostgreSQL validation and review of all callers before any activation.
 - No SQL was applied to Supabase, no migration was created, and no production write, merge, or deployment occurred.
+
+
+## Server-derived courier cash evidence — proposal only
+- Added `record_my_platform_courier_collection_from_snapshot`: courier submits only actual cash and its delivery/product-fee components; the expected total and payment method are loaded from the immutable order payment snapshot on the server.
+- The RPC locks and verifies that the delivery assignment belongs to the authenticated courier and is already delivered.
+- COD collection is capped by the immutable expected customer total and component ceilings. Partial or zero collection can be recorded as pending evidence; excess collection is rejected.
+- Online-paid orders accept zero courier cash only. Missing parent order or missing payment snapshot fails closed and routes to manual finance review.
+- The wrapper delegates to the existing idempotent collection-event RPC. It does not assess a remittance obligation or create a final debt; finance verification and assessment remain separate.
+- This avoids trusting a client-supplied expected total, but does not prove the customer actually paid the courier. Evidence remains pending until finance review.
+
+### Required isolated regression matrix before activation
+| Case | Expected behavior |
+|---|---|
+| COD exact cash | Record pending evidence using server snapshot total |
+| COD partial cash | Record actual amount; keep pending, assess only after finance verification |
+| COD zero cash | Record zero evidence; no cash remittance assessment |
+| COD over expected | Reject |
+| Delivery/product component above snapshot | Reject |
+| Components greater than actual cash | Reject |
+| Duplicate key, identical payload | Return same event |
+| Duplicate key, changed payload | Reject |
+| Online order, zero courier cash | Record online / no cash due |
+| Online order, positive courier cash | Reject |
+| Missing parent or payment snapshot | Fail closed; no inferred debt |
+| Wrong courier or undelivered assignment | Reject |
+| Finance disputed event | No remittance assessment |
+| Finance verified event | Eligible for separate assessment |
+| Partial remittance receipt | Allocate only up to outstanding obligation |
+| Concurrent receipts | Lock obligation/profile and reject over-allocation |
+| Receipt reversal | Append reversal rows; restore outstanding amount |
+- Static contract coverage was added to GitHub Actions. SQL execution remains pending because no isolated PostgreSQL instance is currently available.
