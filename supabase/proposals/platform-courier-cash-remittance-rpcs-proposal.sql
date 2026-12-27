@@ -280,6 +280,10 @@ begin
     v_total:=v_total+v_item.amount_piasters;
   end loop;
 
+  if (select count(*) from jsonb_array_elements(p_allocations)) <>
+     (select count(distinct x->>'obligation_id') from jsonb_array_elements(p_allocations) x) then
+    raise exception 'Duplicate obligation IDs are not allowed in one receipt';
+  end if;
   if v_total<=0 then raise exception 'Receipt amount must be positive'; end if;
   v_receipt_no:='MR-'||to_char(now() at time zone 'Africa/Cairo','YYYYMMDD')||'-'||lpad(nextval('public.platform_courier_remittance_receipt_seq')::text,8,'0');
 
@@ -319,6 +323,7 @@ declare
   v_receipt public.platform_courier_remittance_receipts%rowtype;
   v_allocation record;
   v_count integer:=0;
+  v_courier uuid;
 begin
   if auth.uid() is null or not public.admin_check_platform_permission('finance.manage') then
     raise exception 'Finance manage permission required' using errcode='42501';
@@ -326,6 +331,9 @@ begin
   if length(trim(coalesce(p_reason,'')))<5 or length(trim(coalesce(p_idempotency_key,'')))<12 then
     raise exception 'Reason and idempotency key are required';
   end if;
+  select courier_user_id into v_courier from public.platform_courier_remittance_receipts where id=p_receipt_id;
+  if v_courier is null then raise exception 'Receipt not found'; end if;
+  perform 1 from public.platform_courier_profiles where user_id=v_courier for update;
   select * into v_receipt from public.platform_courier_remittance_receipts
   where id=p_receipt_id for update;
   if not found then raise exception 'Receipt not found'; end if;
@@ -354,15 +362,72 @@ begin
 end
 $function$;
 
+
+create or replace function public.reverse_platform_courier_remittance_obligation(
+  p_obligation_id uuid,
+  p_amount_piasters bigint,
+  p_reason text,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_obligation public.platform_courier_remittance_obligations%rowtype;
+  v_outstanding bigint;
+begin
+  if auth.uid() is null or not public.admin_check_platform_permission('finance.manage') then
+    raise exception 'Finance manage permission required' using errcode='42501';
+  end if;
+  if p_amount_piasters is null or p_amount_piasters<=0
+     or length(trim(coalesce(p_reason,'')))<5
+     or length(trim(coalesce(p_idempotency_key,'')))<12 then
+    raise exception 'Positive amount, reason and idempotency key are required';
+  end if;
+  select * into v_obligation from public.platform_courier_remittance_obligations
+  where id=p_obligation_id;
+  if not found then raise exception 'Obligation not found'; end if;
+  perform 1 from public.platform_courier_profiles
+  where user_id=v_obligation.courier_user_id for update;
+  select * into v_obligation from public.platform_courier_remittance_obligations
+  where id=p_obligation_id for update;
+
+  select v_obligation.amount_piasters
+    -coalesce((select sum(a.amount_piasters) from public.platform_courier_remittance_allocations a
+      where a.obligation_id=v_obligation.id),0)
+    +coalesce((select sum(r.amount_piasters) from public.platform_courier_remittance_reversals r
+      where r.obligation_id=v_obligation.id and r.receipt_id is not null),0)
+    -coalesce((select sum(r.amount_piasters) from public.platform_courier_remittance_reversals r
+      where r.obligation_id=v_obligation.id and r.receipt_id is null),0)
+  into v_outstanding;
+  if p_amount_piasters>v_outstanding then
+    raise exception 'Obligation reversal exceeds unpaid outstanding balance; reverse allocated receipts first';
+  end if;
+
+  insert into public.platform_courier_remittance_reversals(
+    obligation_id,amount_piasters,reason,reversed_by,idempotency_key
+  ) values(p_obligation_id,p_amount_piasters,left(p_reason,500),auth.uid(),p_idempotency_key);
+
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'platform_courier_remittance.obligation_reversed',
+    'platform_courier_remittance_obligations',p_obligation_id,
+    jsonb_build_object('amount_piasters',p_amount_piasters,'reason',left(p_reason,500)));
+  return jsonb_build_object('obligation_id',p_obligation_id,'reversed_piasters',p_amount_piasters,'status','reversed');
+end
+$function$;
+
 revoke all on function public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text) from public,anon;
 revoke all on function public.verify_platform_courier_collection(uuid,text,text) from public,anon;
 revoke all on function public.assess_platform_courier_remittance(uuid,text) from public,anon;
 revoke all on function public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text) from public,anon;
 revoke all on function public.reverse_platform_courier_remittance_receipt(uuid,text,text) from public,anon;
+revoke all on function public.reverse_platform_courier_remittance_obligation(uuid,bigint,text,text) from public,anon;
 grant execute on function public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text) to authenticated;
 grant execute on function public.verify_platform_courier_collection(uuid,text,text) to authenticated;
 grant execute on function public.assess_platform_courier_remittance(uuid,text) to authenticated;
 grant execute on function public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text) to authenticated;
 grant execute on function public.reverse_platform_courier_remittance_receipt(uuid,text,text) to authenticated;
+grant execute on function public.reverse_platform_courier_remittance_obligation(uuid,bigint,text,text) to authenticated;
 
 commit;
