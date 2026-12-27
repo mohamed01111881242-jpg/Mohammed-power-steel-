@@ -75,7 +75,7 @@ test('every owner navigation target maps to an existing page section', () => {
 });
 
 test('admin dashboard HTML has no duplicate element IDs', () => {
-  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(ids.length, new Set(ids).size, 'duplicate DOM id detected');
 });
 
@@ -92,7 +92,7 @@ test('critical refresh and support controls have event handlers', () => {
     'unifiedSupportRelease'
   ]) assert.ok(html.includes(id), 'missing control: ' + id);
   assert.match(html, /slaSoundButton\.addEventListener\('click'/);
-  assert.match(html, /\\$\\('ambassadorRefresh'\\)\\?\\.addEventListener\\('click',load\\)/);
+  assert.match(html, /\$\('ambassadorRefresh'\)\?\.addEventListener\('click',load\)/);
   assert.match(html, /document\.getElementById\('adminFoodOrderRefresh'\)/);
   assert.match(html, /\\$\\('adminNotificationSearchBtn'\\)\.addEventListener\('click',searchRecipients\)/);
   assert.match(html, /\\$\\('adminNotificationHistoryRefresh'\\)\.addEventListener\('click',loadHistory\)/);
