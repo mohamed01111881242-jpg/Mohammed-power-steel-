@@ -87,5 +87,6 @@ test('owner finance page can review provider dues and record verified receipts',
   assert.match(admin, /p_idempotency_key:idempotencyKey/);
   assert.match(admin, /isBusWallet=x\.source_type==='bus_driver_platform_commission'/);
   assert.match(migration, /Bus driver payments must be recorded through the existing bus wallet workflow/);
+  assert.match(migration, /bus_wallet_payment_sync_provider_settlement/);
   assert.match(admin, /هل استلمت هذا المبلغ بالفعل وتحققت منه/);
 });
