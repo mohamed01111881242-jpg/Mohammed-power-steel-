@@ -31,7 +31,7 @@ assert.match(html, /if\(stage==='ready'\)\{try\{await createRestaurantCourierTas
   'courier task creation must follow the ready transition');
 assert.match(html, /طلب مندوب الآن/,
   'restaurant must retain a manual courier-dispatch retry action');
-assert.match(html, /تعذر إنشاء مهمة المندوب/,
+assert.match(html, /لم يتم إنشاء مهمة المندوب/,
   'dispatch failure must not be silently swallowed');
 
 console.log('restaurant kitchen confirmed → preparing → ready UI, scoped RPC authorization, and post-ready courier dispatch contract passed');
