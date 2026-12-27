@@ -8,6 +8,7 @@ on:
       - feature/org-delivery-pricing-policy-2026-12-27
       - feature/restaurant-delivery-quote-snapshots-2026-12-27
       - feature/atomic-order-delivery-quote-2026-12-27
+      - feature/restaurant-checkout-road-quote-ui-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
