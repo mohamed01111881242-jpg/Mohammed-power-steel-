@@ -14,9 +14,10 @@ Status: read-only repository audit; implementation blocked pending source-of-tru
 
 2. `courier_compensation_contracts` and `delivery_fee_settlements` are created in `20261201250000_courier_hours_compensation_settlement.sql`.
    - Company courier settlement requires an active compensation contract.
-   - The default contract split is 85% courier / 10% company / 5% platform.
-   - The delivery completion trigger calculates the courier wallet earning using the contract's courier percentage, not 100% gross.
-   - This historical split conflicts with the newly approved Maaref policy (100% gross basis, 15% Maaref share, 85% net courier entitlement). Do not silently reuse or overwrite historical contract percentages.
+   - The existing company model is an approved, working commercial model: 85% courier / 10% company / 5% Maaref platform.
+   - Preserve it unchanged for companies using or leasing the existing delivery system.
+   - Its delivery completion trigger calculates the courier wallet earning using the active contract's courier percentage.
+   - The newly approved 100%-gross basis / 15% Maaref / 85% courier model is NOT a replacement. It is a separate optional add-on that a company may request later and that only Maaref administration can review and activate. Keep model selection and activation explicit, auditable, and effective-dated. Never silently migrate existing companies or rewrite historical settlements.
 
 3. `delivery_finance_ledger` is created in `20261201270000_delivery_finance_ledger_review.sql`.
    - It records delivery-company and platform entries separately.
@@ -37,7 +38,7 @@ Status: read-only repository audit; implementation blocked pending source-of-tru
 
 - The creation migration and all write/review RPCs for `platform_courier_wallet_ledger` and `platform_courier_payout_requests` have not yet been positively identified from the reviewed migration set. Existing read migrations reference these tables, but that is not enough to safely extend them.
 - The full delivery completion trigger chain and the exact point at which food COD collection values become trusted server-side snapshots must be traced.
-- The existing company lane's 85/10/5 compensation model conflicts with the newly approved 100%-gross / 15%-Maaref / 85%-courier rule.
+- The existing company lane's 85/10/5 model must remain the default, unchanged commercial behavior. The 100%-gross / 15%-Maaref / 85%-courier model must be implemented as an optional, company-requested, admin-approved add-on, with no automatic migration or historical recalculation.
 - The exact eligible product-unit definition for the EGP 2 surcharge and the >= EGP 1,000 boundary remain unresolved.
 - No isolated PostgreSQL replay/test evidence was produced during this audit.
 
@@ -45,7 +46,7 @@ Status: read-only repository audit; implementation blocked pending source-of-tru
 
 1. Locate the original platform courier wallet/payout creation migrations and every mutation RPC; inspect their complete SQL and callers.
 2. Trace delivery completion, restaurant COD snapshots, and company/platform settlement triggers end-to-end.
-3. Define a compatibility adapter or explicit migration plan for the legacy company contract split; do not rewrite historical settlements.
+3. Preserve the existing 85/10/5 company contract and settlement flow as-is. Design a separate optional add-on activation workflow: company request → admin review/decision → effective-dated activation for future eligible deliveries only. Do not rewrite historical settlements.
 4. Build only additive, append-only remittance entries with idempotency, linked reversals, partial remittances, and courier-scoped reads.
 5. Resolve the open policy boundaries before encoding surcharge eligibility or partner pay.
 6. Run migration replay and role/concurrency/regression tests in an isolated PostgreSQL environment only.
