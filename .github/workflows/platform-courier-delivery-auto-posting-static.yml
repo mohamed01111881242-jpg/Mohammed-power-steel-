@@ -11,6 +11,8 @@ on:
       - "restaurant-checkout.html"
       - "courier.html"
       - "supabase/proposals/platform-courier-remittance-dashboard-proposal.sql"
+      - "supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql"
+      - "supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs"
       - "supabase/tests/platform-courier-remittance-dashboard-static.test.mjs"
       - ".github/workflows/platform-courier-delivery-auto-posting-static.yml"
   workflow_dispatch:
@@ -33,6 +35,8 @@ jobs:
         run: node supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs
       - name: Verify courier remittance reconciliation dashboard contract
         run: node supabase/tests/platform-courier-remittance-dashboard-static.test.mjs
+      - name: Verify server-derived courier collection contract
+        run: node supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs
 
 # Static contract workflow for the automatic delivered-transition posting proposal.
 
