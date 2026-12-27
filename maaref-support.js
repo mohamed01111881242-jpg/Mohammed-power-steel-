@@ -74,7 +74,7 @@ const currentSector=async()=>{
  }
  return 'customer';
 };
-let mySector='customer',activeCase=null;
+let mySector='customer',activeCase=null,settlementObligationId=new URLSearchParams(location.search).get('settlement_id');
 function showTab(name){
  $('maarefSupportNew').classList.toggle('hidden',name!=='new');
  $('maarefSupportMine').classList.toggle('hidden',name!=='mine');
@@ -137,6 +137,11 @@ window.openMaarefSupport=async function(tab='new'){
  mySector=await currentSector();
  $('maarefSupportSector').innerHTML=sectors.map(([v,l])=>'<option value="'+v+'" '+(v===mySector?'selected':'')+'>'+l+'</option>').join('');
  await loadRelatedOrders();
+ if(settlementObligationId){
+  $('maarefSupportCategory').value='payment';
+  $('maarefSupportSubject').value='استفسار بشأن مديونية التسوية';
+  $('maarefSupportMessage').value='أرغب في التواصل مع الدعم بشأن سداد المديونية المسجلة في معارف. برجاء مراجعة المبلغ وطريقة السداد.';
+ }
  showTab(tab==='mine'?'mine':'new');
 };
 fab.addEventListener('click',()=>window.openMaarefSupport('new'));
@@ -149,17 +154,25 @@ $('maarefSupportCreate').addEventListener('click',async()=>{
  if(subject.length<4||!message){$('maarefSupportNotice').textContent='اكتب عنوانًا لا يقل عن 4 أحرف وتفاصيل المشكلة.';return;}
  b.disabled=true;$('maarefSupportNotice').textContent='جارٍ إرسال التذكرة...';
  try{
-  const selected=$('maarefSupportRelated').value.split(':');const relatedType=selected.length===2?selected[0]:null;const relatedId=selected.length===2?selected[1]:null;
-  const {data,error}=await db.rpc('create_support_case',{p_sector:$('maarefSupportSector').value,p_category:$('maarefSupportCategory').value,p_subject:subject,p_message:message,p_related_entity_type:relatedType,p_related_entity_id:relatedId,p_priority:$('maarefSupportUrgent').checked?'urgent':'normal'});
+  let data,error;
+  if(settlementObligationId){
+   ({data,error}=await db.rpc('create_provider_settlement_support_case',{p_obligation_id:settlementObligationId,p_message:message}));
+  }else{
+   const selected=$('maarefSupportRelated').value.split(':');const relatedType=selected.length===2?selected[0]:null;const relatedId=selected.length===2?selected[1]:null;
+   ({data,error}=await db.rpc('create_support_case',{p_sector:$('maarefSupportSector').value,p_category:$('maarefSupportCategory').value,p_subject:subject,p_message:message,p_related_entity_type:relatedType,p_related_entity_id:relatedId,p_priority:$('maarefSupportUrgent').checked?'urgent':'normal'}));
+  }
   if(error)throw error;
   $('maarefSupportSubject').value='';$('maarefSupportMessage').value='';$('maarefSupportRelated').value='';$('maarefSupportUrgent').checked=false;
   $('maarefSupportNotice').textContent='تم إرسال طلب الدعم بنجاح. رقم التذكرة: '+data;
+  settlementObligationId=null;
+  if(location.search.includes('settlement_id='))history.replaceState(null,'',location.pathname);
   showTab('mine');
  }catch(err){$('maarefSupportNotice').textContent='تعذر إرسال التذكرة: '+err.message;}
  finally{b.disabled=false;}
 });
 $('maarefSupportCases').addEventListener('click',e=>{const c=e.target.closest('[data-case]');if(c)openCase(c.dataset.case);});
 $('maarefSupportBack').addEventListener('click',()=>showTab('mine'));
+if(new URLSearchParams(location.search).get('open_support')==='1')setTimeout(()=>window.openMaarefSupport('new'),700);
 $('maarefSupportSend').addEventListener('click',async()=>{
  if(!activeCase)return;const b=$('maarefSupportSend'),body=$('maarefSupportReply').value.trim();if(!body)return;b.disabled=true;
  try{const {error}=await db.rpc('support_reply_case',{p_case_id:activeCase,p_body:body,p_status:'open',p_is_internal:false});if(error)throw error;$('maarefSupportReply').value='';await openCase(activeCase);}
