@@ -1,0 +1,3 @@
+# Trusted driving-route adapter
+
+The server-side adapter requests an OSRM-compatible driving route using server-configured ROUTE_DISTANCE_BASE_URL and ROUTE_DISTANCE_PROVIDER. It accepts only a successful route response with positive road distance and valid duration. Browser-submitted distances are not accepted. Configure a provider endpoint and any required credentials only in server-side secrets; do not expose them to the browser. The public OSRM demo endpoint is not assumed to be free, production-safe, or available. Timeout is bounded and failures stop checkout pricing rather than falling back to straight-line distance.
