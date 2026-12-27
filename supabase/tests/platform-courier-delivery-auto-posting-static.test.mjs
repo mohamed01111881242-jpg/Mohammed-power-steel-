@@ -28,6 +28,7 @@ for (const token of [
   "online_not_applicable",
   "expected_remittance_piasters",
   "get_my_platform_courier_expected_remittance_summary",
+  "prevent_platform_courier_expected_remittance_mutation",
 ]) {
   assert.ok(lower.includes(token.toLowerCase()), `Missing automatic posting safeguard: ${token}`);
 }
