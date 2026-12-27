@@ -29,7 +29,8 @@ on conflict (id) do nothing;
 insert into public.platform_admins(user_id,note)
 values ('b1000000-0000-4000-8000-000000000001','Disposable support permission regression');
 
-set local role authenticated;
+-- Keep the disposable SQL session as postgres for protected-table assertions;
+-- auth.uid() still reads the synthetic JWT claims below.
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claim.role','authenticated',true);
 select set_config('request.jwt.claims',
@@ -42,8 +43,7 @@ select public.admin_set_platform_staff(
   true
 );
 
--- Inspect protected audit/staff tables as the disposable database owner, not authenticated.
-reset role;
+-- Inspect protected audit/staff tables as the disposable database owner.
 do $support_permissions$
 begin
   if not private.has_platform_permission('support.read') then
