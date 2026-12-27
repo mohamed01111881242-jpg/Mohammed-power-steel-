@@ -771,7 +771,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div id="unifiedSupportCases" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التذاكر...</div></div>
  </div>
  <section id="unifiedSupportThread" class="card" style="display:none">
-  <div class="section-head"><div><h3 id="unifiedSupportTitle">محادثة الدعم</h3><p class="muted" id="unifiedSupportMeta"></p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" class="btn-light" id="unifiedSupportHistoryToggle">سجل التحويلات</button><button type="button" class="btn-light" id="unifiedSupportClose">إغلاق المحادثة</button></div></div>
+  <div class="section-head"><div><h3 id="unifiedSupportTitle">محادثة الدعم</h3><p class="muted" id="unifiedSupportMeta"></p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" class="btn-light" id="unifiedSupportHistoryToggle">سجل التحويلات</button><button type="button" class="btn-light" id="unifiedSupportClose">العودة إلى قائمة التذاكر</button></div></div>
   <div id="unifiedSupportMessages" class="list" style="max-height:430px;overflow:auto;padding:10px;background:#f5f9f6;border-radius:12px"></div>
   <div id="unifiedSupportHistory" class="list hidden" style="margin-top:10px;padding:10px;background:#f8faf8;border:1px solid var(--line);border-radius:12px" aria-live="polite"></div>
   <form id="unifiedSupportReplyForm" class="formgrid" style="margin-top:12px">
@@ -2663,6 +2663,7 @@ async function openCase(id){
  $('unifiedSupportMeta').textContent=(sectorNames[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');
  $('unifiedSupportMessages').innerHTML='<div class="empty">جارٍ تحميل المحادثة...</div>';
  const {data,error}=await db.rpc('support_get_case_messages',{p_case_id:id});
+ if(selected!==id)return;
  if(error){$('unifiedSupportMessages').innerHTML='<div class="empty">تعذر فتح المحادثة: '+esc(error.message)+'</div>';return;}
  $('unifiedSupportMessages').innerHTML=(data||[]).map(m=>'<article class="item" style="background:'+(m.is_internal?'#fff8e8':'#fff')+'"><div class="muted">'+esc(m.sender_role==='requester'?'العميل':m.sender_role==='supervisor'?'المشرف':m.sender_role==='agent'?'موظف الدعم':'النظام')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div><p style="white-space:pre-wrap">'+esc(m.body)+'</p></article>').join('')||'<div class="empty">لا توجد رسائل بعد.</div>';
  $('unifiedSupportThread').scrollIntoView({behavior:'smooth',block:'start'});
