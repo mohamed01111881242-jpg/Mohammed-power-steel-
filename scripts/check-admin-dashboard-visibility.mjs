@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+
+test('owner market and growth navigation can be displayed', () => {
+  assert.match(html, /id="owner-dashboard-visibility-fix-2026"/);
+  assert.match(html, /button\[data-admin-group="market"\].*display:inline-flex!important/s);
+  assert.match(html, /data-admin-subgroup="market"\]\.active\{display:flex!important\}/);
+  assert.match(html, /data-admin-subgroup="growth"\]\.active\{display:flex!important\}/);
+});
+
+test('delivery company navigation is not forcibly hidden', () => {
+  assert.match(html, /button\[data-page="deliveryCompanies"\]\{display:inline-flex!important\}/);
+});
+
+test('all three courier management hosts exist exactly once', () => {
+  for (const id of [
+    'platformFreeCourierAdminList',
+    'platformFreeCourierLeaveAdminList',
+    'platformFreeCourierPayoutAdminList'
+  ]) {
+    assert.equal((html.match(new RegExp('id="' + id + '"', 'g')) || []).length, 1, id);
+  }
+});
+
+test('owner quick workspace is revealed only after server-side access check', () => {
+  assert.match(html, /get_platform_subscription_dashboard/);
+  assert.match(html, /\$\('#cloudOrgBox'\)\.classList\.remove\('hidden'\)/);
+  assert.doesNotMatch(html, /<section class="card hidden" id="cloudOrgBox"/);
+});
+
+test('obsolete create organization handler with missing fields is removed', () => {
+  assert.doesNotMatch(html, /createCloudOrgBtn.*addEventListener/);
+});
+
+test('users navigation is not duplicated in the market subgroup', () => {
+  const start = html.indexOf('data-admin-subgroup="market"');
+  const end = html.indexOf('</div>', start);
+  const market = html.slice(start, end);
+  assert.doesNotMatch(market, /data-page="users"/);
+});
