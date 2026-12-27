@@ -13,6 +13,9 @@ create table if not exists public.platform_courier_collection_events (
   payment_method text not null check (payment_method in ('cash','online','unknown')),
   expected_customer_amount_piasters bigint not null check (expected_customer_amount_piasters >= 0),
   courier_cash_collected_piasters bigint not null default 0 check (courier_cash_collected_piasters >= 0),
+  courier_cash_delivery_component_piasters bigint not null default 0 check (courier_cash_delivery_component_piasters >= 0),
+  courier_cash_product_unit_component_piasters bigint not null default 0 check (courier_cash_product_unit_component_piasters >= 0),
+  check (courier_cash_delivery_component_piasters + courier_cash_product_unit_component_piasters <= courier_cash_collected_piasters),
   verification_status text not null default 'pending'
     check (verification_status in ('pending','verified','disputed','reversed')),
   source_reference text,
