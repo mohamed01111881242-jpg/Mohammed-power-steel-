@@ -18,13 +18,14 @@ assert.equal(courierEntitlement, 12300);
 assert.notEqual(courierEntitlement - maarefShare, 12300 - maarefShare,
   "No second 15% deduction may be applied to courier entitlement");
 
-// Separate product-unit fee: EGP 2 per unit, capped at EGP 12 only below EGP 1,000 subtotal.
+// EGP 2 per product unit; cap at EGP 12 only when product subtotal is below EGP 1,000.
 const unitFee = (units, subtotalPiasters) => subtotalPiasters < 100000
   ? Math.min(units * 200, 1200)
-  : null; // deliberately unresolved until the admin confirms the >= EGP 1,000 policy
+  : units * 200;
 assert.equal(unitFee(2, 17000), 400);
 assert.equal(unitFee(7, 17000), 1200);
-assert.equal(unitFee(2, 100000), null);
-assert.equal(unitFee(2, 120000), null);
+assert.equal(unitFee(2, 100000), 400, "Exactly EGP 1,000 has no cap");
+assert.equal(unitFee(7, 120000), 1400, "At/above EGP 1,000 the per-unit fee has no cap");
+assert.equal(unitFee(10, 120000), 2000, "High-value order fee remains EGP 2 per unit");
 
 console.log("Platform courier compensation arithmetic contract passed.");
