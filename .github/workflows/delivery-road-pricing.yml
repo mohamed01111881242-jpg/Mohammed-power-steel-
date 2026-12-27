@@ -1,0 +1,26 @@
+name: Delivery road-distance pricing isolated tests
+on:
+  pull_request:
+    paths:
+      - "src/delivery-road-pricing.mjs"
+      - "supabase/tests/delivery-road-pricing.test.mjs"
+      - ".github/workflows/delivery-road-pricing.yml"
+  push:
+    branches:
+      - "feature/delivery-road-distance-pricing-2026-12-27"
+    paths:
+      - "src/delivery-road-pricing.mjs"
+      - "supabase/tests/delivery-road-pricing.test.mjs"
+      - ".github/workflows/delivery-road-pricing.yml"
+permissions:
+  contents: read
+jobs:
+  isolated-pricing-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test road-distance pricing rules
+        run: node --test supabase/tests/delivery-road-pricing.test.mjs
