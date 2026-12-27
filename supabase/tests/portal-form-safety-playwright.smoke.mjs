@@ -17,13 +17,14 @@ try {
     await page.addInitScript(() => {
       const query = () => {
         const q = {
-          select: () => q, insert: () => q, update: () => q, upsert: () => q, delete: () => q,
-          eq: () => q, neq: () => q, in: () => q, order: () => q, limit: () => q,
           maybeSingle: async () => ({ data: null, error: null }),
           single: async () => ({ data: null, error: null }),
           then: (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject)
         };
-        return q;
+        return new Proxy(q, { get(target, key) {
+          if (key in target) return target[key];
+          return () => q;
+        }});
       };
       const auth = {
         getSession: async () => ({ data: { session: null }, error: null }),
