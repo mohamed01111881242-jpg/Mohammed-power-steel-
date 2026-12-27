@@ -134,7 +134,7 @@ begin
 
   with balances as (
     select d.user_id,
-      round(coalesce(sum(b.total_fare),0) * s.platform_commission_percent / 100,2)::numeric(14,2) as amount_due,
+      coalesce(sum(round(b.total_fare * s.platform_commission_percent / 100,2)),0)::numeric(14,2) as amount_due,
       (select coalesce(sum(p.amount_egp),0) from public.bus_driver_wallet_payments p where p.driver_id=d.user_id)::numeric(14,2) as bus_paid,
       (select coalesce(sum(sp.amount_egp),0)
        from public.provider_settlement_payments sp
@@ -217,6 +217,24 @@ drop trigger if exists provider_settlement_delivery_company_ledger_sync on publi
 create trigger provider_settlement_delivery_company_ledger_sync
 after insert or update of status,amount_egp on public.delivery_finance_ledger
 for each row execute function private.sync_delivery_company_provider_obligation();
+
+-- Backfill already-posted platform fees so the first Thursday run includes existing
+-- reviewed obligations, without reinterpreting pending, disputed or reversed entries.
+do $backfill$
+declare v_row record;
+begin
+  for v_row in
+    select l.id,l.organization_id,l.amount_egp,l.created_at
+    from public.delivery_finance_ledger l
+    where l.party_type='platform' and l.status='posted' and l.amount_egp>0
+  loop
+    perform private.register_provider_settlement_obligation(
+      'delivery_company_platform_fee',v_row.id,'delivery_company',null,
+      v_row.organization_id,v_row.amount_egp,v_row.created_at
+    );
+  end loop;
+end;
+$backfill$;
 
 -- The platform owner records a payment only after receiving/verifying it.
 -- This RPC does not initiate a charge or transfer.
@@ -384,6 +402,7 @@ begin
     select o.* from public.provider_settlement_obligations o
     where o.status='due' and o.amount_due_egp>o.amount_paid_egp
     order by o.created_at,o.id
+    for update skip locked
   loop
     v_remaining := round(v_ob.amount_due_egp-v_ob.amount_paid_egp,2);
     v_target := case
