@@ -19,6 +19,7 @@ on:
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/platform-support-staff-permissions.sql"
       - "supabase/tests/unified-support-ticket-lifecycle.sql"
+      - "supabase/tests/provider-settlement-reminders.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
@@ -654,6 +655,9 @@ jobs:
 
       - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
+
+      - name: Verify global provider settlement reminders and linked support access
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/provider-settlement-reminders.sql
 
       - name: Apply atomic restaurant checkout candidate against the full disposable production schema
         run: |
