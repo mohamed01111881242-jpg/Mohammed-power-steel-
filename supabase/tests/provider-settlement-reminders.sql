@@ -79,6 +79,7 @@ declare v_id uuid; v_result jsonb;
 begin
   v_id := current_setting('test.provider_settlement_obligation_id')::uuid;
   v_result := public.admin_record_provider_settlement_payment(v_id,125.50,'bank_transfer','TEST-SETTLEMENT-001');
+  perform set_config('test.provider_settlement_payment_id',v_result->>'payment_id',true);
   if v_result->>'status' <> 'paid' or (v_result->>'remaining_egp')::numeric <> 0 then
     raise exception 'TEST_FAILURE: full payment did not close the obligation: %',v_result;
   end if;
@@ -102,6 +103,14 @@ begin
     raise exception 'TEST_FAILURE: support case is not linked to the provider obligation';
   end if;
   raise notice 'PASS: support ticket retains its settlement reference';
+  if not exists(select 1 from public.platform_admin_audit_log
+    where action='provider_settlement_payment_recorded'
+      and entity_type='provider_settlement_obligation'
+      and entity_id=current_setting('test.provider_settlement_obligation_id')::uuid
+      and details->>'payment_id'=current_setting('test.provider_settlement_payment_id')) then
+    raise exception 'TEST_FAILURE: settlement payment audit record is missing';
+  end if;
+  raise notice 'PASS: payment receipt is written to the platform audit log';
 end;
 $linked_case_check$;
 
