@@ -38,4 +38,12 @@ assert.doesNotMatch(sql, /update public\.restaurant_order_delivery_fee_snapshots
 assert.doesNotMatch(sql, /update public\.restaurant_order_payment_snapshots/i,
   "The original immutable payment snapshot must never be overwritten.");
 
+
+for (const token of ["public.preview_my_food_order_destination_change","p_new_quote_id uuid","requires_customer_acceptance","proposed_distance_meters","incremental_fee_piasters","quote_expires_at","grant execute on function public.preview_my_food_order_destination_change","v_new_quote.pickup_latitude is distinct from v_previous_quote.pickup_latitude","v_new_quote.pickup_longitude is distinct from v_previous_quote.pickup_longitude"]) {
+  assert.ok(lower.includes(token.toLowerCase()), `Missing customer quote-preview safeguard: ${token}`);
+}
+assert.match(sql, /create or replace function public\.preview_my_food_order_destination_change/i);
+assert.match(sql, /requires_customer_acceptance',true/i);
+assert.match(sql, /greatest\(0,v_new_quote\.delivery_fee_piasters-v_previous_fee\)/i);
+
 console.log("Customer-approved destination-change static contract passed.");
