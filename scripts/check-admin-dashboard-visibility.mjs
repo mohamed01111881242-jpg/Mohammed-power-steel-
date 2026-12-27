@@ -157,3 +157,71 @@ test('support assignment history is exposed through its permission-checked RPC',
   assert.ok(script.includes("rpc('support_get_assignment_history'"));
   assert.match(script, /unifiedSupportHistoryToggle.*addEventListener/s);
 });
+
+
+test('support queue is scoped to assigned agents while supervisors can manage the queue', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.support_list_queue');
+  const end = migration.indexOf('create or replace function public.support_claim_case', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /admin_check_platform_permission\('support\.read'\)/);
+  assert.match(fn, /v_manager or c\.assigned_to=auth\.uid\(\)/);
+  assert.match(fn, /not m\.is_internal/);
+});
+
+test('support messages hide internal notes from requesters and unrelated staff', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.support_get_case_messages');
+  const end = migration.indexOf('create or replace function public.support_reply_case', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /auth\.uid\(\) is distinct from v_case\.requester_user_id/);
+  assert.match(fn, /auth\.uid\(\) is distinct from v_case\.assigned_to/);
+  assert.match(fn, /not m\.is_internal or v_manager or auth\.uid\(\)=v_case\.assigned_to/);
+  assert.match(fn, /Not authorized to view this support case/);
+});
+
+test('support reply rules reject requester internal notes, closed-case replies, and unrelated users', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.support_reply_case');
+  const end = migration.indexOf('drop function if exists public.support_list_agents', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /This case is closed/);
+  assert.match(fn, /Requesters cannot send internal notes/);
+  assert.match(fn, /Only the requester, assigned agent, or supervisor can reply/);
+  assert.match(fn, /p_is_internal/);
+  assert.match(fn, /for update/);
+});
+
+test('support transfers require the assigned agent or supervisor and an active eligible target', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.support_transfer_case');
+  const end = migration.indexOf('create or replace function public.support_get_case_messages', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /v_current is distinct from auth\.uid\(\)/);
+  assert.match(fn, /s\.is_active and 'support\.read'=any\(s\.permissions\)/);
+  assert.match(fn, /support_departments/);
+  assert.match(fn, /Transfer reason is required/);
+  assert.match(fn, /support_case_assignment_history/);
+  assert.match(fn, /for update/);
+});
+
+test('support claim is atomic and only supervisors can claim unassigned open cases', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.support_claim_case');
+  const end = migration.indexOf('create or replace function public.support_transfer_case', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /admin_check_platform_permission\('support\.manage'\)/);
+  assert.match(fn, /assigned_to is null and status not in \('resolved','closed'\)/);
+  assert.match(fn, /get diagnostics v_rows=row_count/);
+  assert.match(fn, /if v_rows=1 then insert into public\.support_case_assignment_history/);
+});
+
+test('assignment history is restricted to the assigned employee or a support supervisor', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.support_get_assignment_history');
+  const end = migration.indexOf('create or replace function public.support_get_quality_metrics', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /auth\.uid\(\) is distinct from v_assigned and not v_manager/);
+  assert.match(fn, /Not authorized to view assignment history/);
+  assert.match(fn, /order by h\.created_at/);
+});
