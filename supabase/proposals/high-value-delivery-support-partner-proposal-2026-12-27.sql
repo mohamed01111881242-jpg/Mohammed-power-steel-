@@ -20,7 +20,7 @@ create table if not exists public.high_value_delivery_partner_support_requests (
   delivery_request_id uuid not null references public.service_requests(id) on delete cascade,
   food_order_request_id uuid not null references public.service_requests(id) on delete cascade,
   restaurant_organization_id uuid not null references public.organizations(id) on delete restrict,
-  primary_delivery_organization_id uuid not null references public.organizations(id) on delete restrict,
+  primary_delivery_organization_id uuid references public.organizations(id) on delete restrict,
   requester_courier_user_id uuid not null references auth.users(id) on delete restrict,
   support_case_id uuid not null unique references public.support_cases(id) on delete restrict,
   order_total_piasters bigint not null check (order_total_piasters > 0),
@@ -125,6 +125,8 @@ declare
   v_delivery public.service_requests%rowtype;
   v_food public.service_requests%rowtype;
   v_dispatch public.restaurant_external_delivery_dispatch%rowtype;
+  v_primary_org uuid;
+  v_restaurant_org uuid;
   v_policy public.restaurant_high_value_delivery_policies%rowtype;
   v_food_total_piasters bigint;
   v_delivery_fee_piasters bigint;
@@ -150,22 +152,38 @@ begin
 
   select * into v_dispatch from public.restaurant_external_delivery_dispatch
   where delivery_request_id=p_delivery_request_id and status='accepted' for share;
-  if v_dispatch.id is null then
-    raise exception 'لا توجد شركة توصيل أساسية مقبولة لهذا الطلب' using errcode='42501';
+  if v_dispatch.id is not null then
+    if not exists(
+      select 1 from public.memberships m
+      join public.delivery_courier_profiles cp
+        on cp.organization_id=m.organization_id and cp.courier_user_id=m.user_id
+      where m.organization_id=v_dispatch.delivery_organization_id
+        and m.user_id=v_user and m.member_role='staff' and cp.company_status='active'
+    ) then
+      raise exception 'طلب المساندة متاح للمندوب الأساسي المسند للشركة فقط' using errcode='42501';
+    end if;
+    v_primary_org:=v_dispatch.delivery_organization_id;
+    v_restaurant_org:=v_dispatch.restaurant_organization_id;
+  else
+    -- Also support the free Maaref courier lane; the primary remains that courier.
+    if not exists(
+      select 1 from public.platform_delivery_assignments a
+      where a.delivery_request_id=p_delivery_request_id
+        and a.courier_user_id=v_user
+        and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
+    ) then
+      raise exception 'طلب المساندة متاح للمندوب الأساسي النشط فقط' using errcode='42501';
+    end if;
+    v_primary_org:=null;
+    v_restaurant_org:=v_delivery.organization_id;
   end if;
 
-  if not exists(
-    select 1 from public.memberships m
-    join public.delivery_courier_profiles cp
-      on cp.organization_id=m.organization_id and cp.courier_user_id=m.user_id
-    where m.organization_id=v_dispatch.delivery_organization_id
-      and m.user_id=v_user and m.member_role='staff' and cp.company_status='active'
-  ) then
-    raise exception 'طلب المساندة متاح للمندوب المسند لشركة التوصيل فقط' using errcode='42501';
+  if not exists(select 1 from public.organizations
+    where id=v_restaurant_org and account_type='restaurant') then
+    raise exception 'جهة المطعم المرتبطة بالتوصيل غير صحيحة';
   end if;
-
   select * into v_policy from public.restaurant_high_value_delivery_policies
-  where restaurant_organization_id=v_dispatch.restaurant_organization_id for share;
+  where restaurant_organization_id=v_restaurant_org for share;
   if v_policy.restaurant_organization_id is null or not v_policy.enabled then
     raise exception 'ميزة الطلبات عالية القيمة غير مفعلة لهذا المطعم' using errcode='55000';
   end if;
@@ -174,11 +192,11 @@ begin
     into v_food_total_piasters
   from public.restaurant_order_items i
   where i.request_id=v_food.id
-    and i.restaurant_organization_id=v_dispatch.restaurant_organization_id;
+    and i.restaurant_organization_id=v_restaurant_org;
   select s.delivery_fee_piasters into v_delivery_fee_piasters
   from public.restaurant_order_delivery_fee_snapshots s
   where s.request_id=v_food.id
-    and s.restaurant_organization_id=v_dispatch.restaurant_organization_id;
+    and s.restaurant_organization_id=v_restaurant_org;
   if v_food_total_piasters<=0 or v_delivery_fee_piasters is null then
     raise exception 'لا يوجد إجمالي موثوق مكتمل لهذا الطلب' using errcode='55000';
   end if;
@@ -206,8 +224,8 @@ begin
     primary_delivery_organization_id,requester_courier_user_id,support_case_id,
     order_total_piasters,threshold_piasters,policy_version,reason
   ) values(
-    p_delivery_request_id,v_food.id,v_dispatch.restaurant_organization_id,
-    v_dispatch.delivery_organization_id,v_user,v_case_id,
+    p_delivery_request_id,v_food.id,v_restaurant_org,
+    v_primary_org,v_user,v_case_id,
     v_order_total_piasters,v_policy.threshold_piasters,v_policy.policy_version,trim(p_reason)
   ) returning id into v_request_id;
   return v_request_id;
@@ -434,6 +452,7 @@ declare
   v_delivery public.service_requests%rowtype;
   v_food public.service_requests%rowtype;
   v_dispatch public.restaurant_external_delivery_dispatch%rowtype;
+  v_restaurant_org uuid;
   v_policy public.restaurant_high_value_delivery_policies%rowtype;
   v_total bigint;
   v_fee integer;
@@ -449,24 +468,34 @@ begin
   select * into v_food from public.service_requests where id=v_delivery.parent_request_id;
   select * into v_dispatch from public.restaurant_external_delivery_dispatch
   where delivery_request_id=p_delivery_request_id and status='accepted';
-  if v_dispatch.id is null or not exists(
-    select 1 from public.memberships m
-    join public.delivery_courier_profiles cp on cp.organization_id=m.organization_id and cp.courier_user_id=m.user_id
-    where m.organization_id=v_dispatch.delivery_organization_id
-      and m.user_id=(select auth.uid()) and m.member_role='staff' and cp.company_status='active'
-  ) then
-    return query select false,'المهمة ليست مسندة إلى عضويتك النشطة'::text,null::uuid,null::uuid,null::bigint,null::bigint; return;
+  if v_dispatch.id is not null then
+    if not exists(
+      select 1 from public.memberships m
+      join public.delivery_courier_profiles cp on cp.organization_id=m.organization_id and cp.courier_user_id=m.user_id
+      where m.organization_id=v_dispatch.delivery_organization_id
+        and m.user_id=(select auth.uid()) and m.member_role='staff' and cp.company_status='active'
+    ) then
+      return query select false,'المهمة ليست مسندة إلى عضويتك النشطة'::text,null::uuid,null::uuid,null::bigint,null::bigint; return;
+    end if;
+    v_restaurant_org:=v_dispatch.restaurant_organization_id;
+  else
+    if not exists(select 1 from public.platform_delivery_assignments a
+      where a.delivery_request_id=p_delivery_request_id and a.courier_user_id=(select auth.uid())
+        and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')) then
+      return query select false,'المهمة ليست مسندة إليك كمندوب أساسي نشط'::text,null::uuid,null::uuid,null::bigint,null::bigint; return;
+    end if;
+    v_restaurant_org:=v_delivery.organization_id;
   end if;
   select * into v_policy from public.restaurant_high_value_delivery_policies
-  where restaurant_organization_id=v_dispatch.restaurant_organization_id;
+  where restaurant_organization_id=v_restaurant_org;
   if v_policy.restaurant_organization_id is null or not v_policy.enabled then
     return query select false,'ميزة الطلبات عالية القيمة غير مفعلة'::text,null::uuid,null::uuid,null::bigint,null::bigint; return;
   end if;
   select coalesce(round(sum(i.line_total_egp)*100),0)::bigint into v_total
   from public.restaurant_order_items i
-  where i.request_id=v_food.id and i.restaurant_organization_id=v_dispatch.restaurant_organization_id;
+  where i.request_id=v_food.id and i.restaurant_organization_id=v_restaurant_org;
   select s.delivery_fee_piasters into v_fee from public.restaurant_order_delivery_fee_snapshots s
-  where s.request_id=v_food.id and s.restaurant_organization_id=v_dispatch.restaurant_organization_id;
+  where s.request_id=v_food.id and s.restaurant_organization_id=v_restaurant_org;
   if v_total<=0 or v_fee is null then
     return query select false,'لا يوجد إجمالي طلب موثوق'::text,null::uuid,null::uuid,null::bigint,v_policy.threshold_piasters; return;
   end if;
