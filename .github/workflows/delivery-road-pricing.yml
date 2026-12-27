@@ -3,11 +3,13 @@ on:
   pull_request:
     paths:
       - "src/delivery-road-pricing.mjs"
+      - "src/checkout-price-summary.mjs"
       - "src/server/driving-route-adapter.mjs"
       - "src/server/delivery-quote-service.mjs"
       - "supabase/tests/driving-route-adapter.test.mjs"
       - "supabase/tests/delivery-quote-service.test.mjs"
       - "supabase/tests/delivery-road-pricing.test.mjs"
+      - "supabase/tests/checkout-price-summary.test.mjs"
       - ".github/workflows/delivery-road-pricing.yml"
   push:
     branches:
@@ -31,4 +33,4 @@ jobs:
         with:
           node-version: 22
       - name: Test road-distance pricing rules
-        run: node --test supabase/tests/delivery-road-pricing.test.mjs supabase/tests/driving-route-adapter.test.mjs supabase/tests/delivery-quote-service.test.mjs
+        run: node --test supabase/tests/delivery-road-pricing.test.mjs supabase/tests/driving-route-adapter.test.mjs supabase/tests/delivery-quote-service.test.mjs supabase/tests/checkout-price-summary.test.mjs
