@@ -1,0 +1,99 @@
+# Unified courier settlement ledger — approved design
+
+Date: 2026-12-27
+Status: approved design / implementation pending isolated schema and regression tests
+Scope: primary courier, partner courier, delivery-company courier, and Maaref platform courier.
+Safety: proposal branch only. No production database writes, no migration execution, no live pricing activation.
+
+## Approved business rules
+
+1. The customer-facing delivery fee is priced at EGP 7 per road-kilometre, subject to the active quote snapshot and actual routed distance.
+2. The courier's gross delivery entitlement is the full delivery fee before the Maaref administration share.
+3. Maaref administration share is 15% of the full gross delivery fee.
+4. The courier's net delivery earning is gross delivery fee less the 15% Maaref share.
+5. Add EGP 4 courier completion incentive after a delivery is completed successfully. It is not earned for cancelled, failed, reversed, or duplicate completion events.
+6. For qualifying food orders below EGP 1,000, the customer pays an additional EGP 2 per product unit, capped at EGP 12. Delivery distance is not counted as a product unit. The courier collects this amount from the customer and owes it to Maaref as a remittance liability.
+7. The courier app exposes only that courier's net earnings, incentive, remittance due, remittance paid, and remittance balance. It must not expose Maaref revenue, the 15% amount/rate, company margin, or another courier's information.
+8. The internal finance/admin view may show the full gross, platform share, net courier entitlement, customer collections, remittance liabilities, and settlement status.
+9. Keep the courier earnings subledger separate from the Maaref remittance subledger. A single delivery may create both sets of entries, but never collapse them into one balance or deduct the same amount twice.
+10. All financial entries are immutable append-only events. Corrections use linked reversal/adjustment entries; no destructive edits or deletion of posted entries.
+
+## Illustrative arithmetic
+
+For a 20 km road route at EGP 7/km:
+- Customer delivery charge / gross courier entitlement: EGP 140.
+- Maaref share: EGP 21 (15% × 140).
+- Courier net delivery earning: EGP 119.
+- Completion incentive: EGP 4.
+- Courier net entitlement after completion: EGP 123.
+- EGP 21 is a remittance liability/credit due to Maaref, not an additional deduction from EGP 123.
+- Any product-unit surcharge collected in cash is separately recorded as Maaref remittance due, not courier earnings.
+
+## Existing schema discovered — reuse before extending
+
+The branch already contains:
+- `courier_wallet_ledger` and `courier_payout_requests` for delivery-company couriers.
+- `delivery_fee_settlements` with gross delivery fee and courier/company/platform split.
+- `delivery_finance_ledger` with delivery-company and platform finance entries.
+- `platform_courier_wallet_ledger` and `platform_courier_payout_requests` referenced by existing read RPCs and per-order earnings RPC.
+- `delivery_company_ledger` for dispatch-related company ledger events.
+- `delivery_route_details` / `delivery_pricing_rules` for route and per-kilometre quote foundations.
+
+These are distinct historical systems. Do not create a parallel wallet or blindly backfill. Before implementation, locate the exact creation migrations, full constraints, triggers, payout/review RPCs, RLS policies, and current caller flows for the platform-courier tables.
+
+## Required unified accounting model
+
+For each completed delivery, use one immutable, idempotent settlement identity and post balanced, separately typed events:
+
+A. Courier entitlement ledger:
+- gross_delivery_earning (gross 100% basis)
+- maaref_share_deduction (15%)
+- courier_net_delivery_earning (net 85%, derived exactly once)
+- completion_incentive (+EGP 4)
+- partner_courier_entitlement (only if a partner was assigned and accepted; separately calculated under an approved partner split policy)
+- payout / payout reversal / correction
+
+B. Maaref remittance ledger:
+- platform_share_collected_due (15% share collected by courier from COD customer)
+- product_unit_surcharge_due (EGP 2/unit capped at EGP 12 for eligible orders under EGP 1,000)
+- other explicitly approved customer collections due to Maaref
+- remittance payment / partial remittance / remittance reversal / correction
+
+Do not assume the 15% is a second deduction from the courier after the net is calculated. The 15% must be reflected once in the earnings subledger and once as the corresponding liability/collection in the remittance subledger, with linked references and no duplicate balance impact.
+
+## Partner courier rules
+
+- Primary courier remains accountable for the delivery unless a separate approved reassignment event transfers responsibility.
+- Partner courier entitlement is a separate earning, not an automatic deduction from the primary courier.
+- Do not invent a partner percentage or split. Require an explicit policy snapshot for each partner assignment before posting partner earnings.
+- Support may initiate/coordinate a partner assignment but cannot edit balances, approve payouts, or waive remittances.
+
+## Required invariants and tests
+
+1. 20 km × EGP 7 = EGP 140; Maaref share = EGP 21; net delivery earning = EGP 119; completed-order incentive = EGP 4; courier net = EGP 123.
+2. Repeated delivery-completed trigger / retry creates exactly one earning, one platform share, one incentive, and one remittance liability per relevant collection type.
+3. A cancelled/failed/uncompleted delivery creates no completion incentive and no posted earning.
+4. Reversal creates linked inverse entries and preserves the original audit record.
+5. Eligible food order surcharge is EGP 2 × product units, capped at EGP 12, only when order subtotal is below EGP 1,000.
+6. Surcharge does not count delivery distance, add-on line items, or fees as product units unless an explicit product-unit definition says otherwise.
+7. Test subtotal below EGP 1,000, exactly EGP 1,000, and above EGP 1,000; the exact-boundary eligibility must be encoded explicitly.
+8. Test 0, 1, 2, 6, and 10 product units; cap applies at EGP 12.
+9. Test cash-on-delivery collection, partial remittance, full remittance, duplicate remittance attempt, and remittance reversal.
+10. Test primary courier only, company courier, platform courier, primary + accepted partner, rejected partner, and partner timeout.
+11. Courier-scoped reads return only that courier's net earning and own remittance balance. They never expose Maaref gross revenue, 15% rate/share, company margin, or another courier's data.
+12. Company manager, support agent, platform finance admin, and courier roles are tested against explicit allow/deny matrices.
+13. Concurrent completion, payout, and remittance operations are serialized/locked to prevent double posting or overspending.
+14. No direct authenticated/anon table writes; all mutations go through narrowly scoped, audited RPCs.
+15. Existing courier wallet, payout, finance overview, dispatch, and restaurant checkout tests remain green.
+
+## Open policy details to resolve before financial migration
+
+- Partner courier compensation split/bonus: not approved yet.
+- Whether the EGP 2/unit surcharge applies to restaurant food items only or all product types: confirm exact eligible order types.
+- For orders with subtotal exactly EGP 1,000 or higher, surcharge is currently understood as not applicable; encode only after confirmation.
+- Remittance settlement timing and channels (daily cutoff, cash office, bank/wallet) need a product/operations policy.
+- Company-employed courier payout path must remain compatible with company payroll/settlement and not be double-counted with platform payouts.
+
+## Implementation gate
+
+Do not author or apply the financial migration until the existing platform-courier ledger creation and write RPCs, the delivery completion trigger chain, partner-assignment events, and isolated PostgreSQL test harness are all inspected. Run all migration and regression tests against an isolated database only. Keep production read-only.
