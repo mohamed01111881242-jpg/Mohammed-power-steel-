@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const sql = readFileSync('supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql','utf8');
+const courier = readFileSync('courier.html','utf8');
 const lower = sql.toLowerCase();
 
 for (const token of [
@@ -26,4 +27,10 @@ assert.doesNotMatch(sql,/p_expected_customer_amount_piasters\s+bigint/i,
   'The caller must not supply the expected customer total.');
 assert.doesNotMatch(sql,/insert into public\.platform_courier_remittance_obligations/i,
   'Collection evidence must not itself create an assessed debt.');
-console.log('Server-derived courier collection static contract passed.');
+for (const id of ['proofCashCollected','proofCashDelivery','proofCashProducts','retryCourierCashRecord','continueWithoutCashRecord']) {
+  assert.ok(courier.includes(id), `missing courier cash capture control: ${id}`);
+}
+assert.ok(courier.includes("db.rpc('record_my_platform_courier_collection_from_snapshot'"));
+assert.ok(courier.includes('pending.proofSaved=true'));
+assert.ok(courier.includes('pending.collectionKey'));
+console.log('Server-derived courier collection and handoff retry static contract passed.');
