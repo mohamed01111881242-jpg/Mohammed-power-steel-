@@ -9,6 +9,7 @@ on:
       - feature/restaurant-delivery-quote-snapshots-2026-12-27
       - feature/atomic-order-delivery-quote-2026-12-27
       - feature/restaurant-checkout-road-quote-ui-2026-12-27
+      - feature/high-value-delivery-support-partner-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -19,6 +20,8 @@ on:
       - "supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql"
       - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
       - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
+      - "supabase/proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql"
+      - "supabase/tests/high-value-delivery-support-partner-guard.test.mjs"
       - "supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql"
       - "supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs"
       - "supabase/functions/restaurant-delivery-quote/**"
@@ -710,6 +713,12 @@ jobs:
 
       - name: Verify atomic food-order v3 trusted quote guards
         run: node supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs
+
+      - name: Apply high-value delivery support partner proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql
+
+      - name: Verify high-value delivery support partner request guards
+        run: node supabase/tests/high-value-delivery-support-partner-guard.test.mjs
 
       - name: Verify restaurant checkout road quote and COD price breakdown
         run: node supabase/tests/restaurant-checkout-road-quote-ui.test.mjs
