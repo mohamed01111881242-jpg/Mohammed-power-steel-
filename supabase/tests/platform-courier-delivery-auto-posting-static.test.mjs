@@ -38,7 +38,7 @@ assert.match(sql, /on conflict\(idempotency_key\) where idempotency_key is not n
 assert.doesNotMatch(sql, /public\.delivery_courier_assignments/i,
   "The platform-courier proposal must not alter the legacy company-courier settlement lane.");
 assert.match(checkout, /id="productUnitFee"/);
-assert.match(checkout, /subtotal\\+fee\\+productUnitFee/);
+assert.match(checkout, /subtotal\+fee\+productUnitFee/);
 assert.match(courier, /get_my_platform_courier_expected_remittance_summary/);
 assert.match(courier, /توريد متوقع لمعـارف/);
 assert.doesNotMatch(sql, /platform_courier_remittance_obligations/i,
