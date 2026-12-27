@@ -104,10 +104,10 @@ The proposal uses the existing handoff-proof completion transition rather than r
 ## Blocking gaps before a financial migration
 
 - The platform-courier source and two follow-up fixes are now recovered under `supabase/recovered-migrations/`, with SQL text verified against the live production migration ledger. They remain archival only and must not be replayed.
-- The full delivery completion trigger chain and the exact point at which food COD collection values become trusted server-side snapshots must be traced.
+- The delivery completion chain is traced. The separate COD/payment source audit found no authoritative payment method or cash-collected field in the inspected order tables/RPC; see `docs/finance/platform-courier-cod-collection-source-audit-2026-12-27.md`.
 - The existing company lane's 85/10/5 model must remain the default, unchanged commercial behavior. The 100%-gross / 15%-Maaref / 85%-courier model must be implemented as an optional, company-requested, admin-approved add-on, with no automatic migration or historical recalculation. The current compensation-contract RPC is not an acceptable add-on activation path because company managers can create a new split without the add-on approval workflow.
 - No company-side add-on request UI/table or Maaref admin approval/activation workflow has yet been identified in the inspected migrations. This is a missing additive workflow, not permission to alter the existing contract RPC.
-- The product-unit fee rule is confirmed. Implementation must still verify the persisted product-subtotal calculation and authoritative COD/payment collection state before posting a remittance.
+- The product-unit fee rule and persisted subtotal calculation are confirmed: units are `sum(quantity)`; subtotal is `sum(line_total_egp)`, with add-on prices included in line totals but not counted as units. The COD/payment collection state remains unverified and blocks courier cash-remittance posting. See `docs/finance/platform-courier-cod-collection-source-audit-2026-12-27.md`.
 - The production catalog and migration ledger were inspected read-only. No isolated PostgreSQL replay/test evidence was produced during this audit.
 
 ## Required next actions
