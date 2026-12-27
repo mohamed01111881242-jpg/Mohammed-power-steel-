@@ -41,6 +41,17 @@ input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;
 </div><div id="cases" class="list"><div class="empty">جارٍ التحميل...</div></div></section>
 <section id="thread" class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div><h2 id="threadTitle" style="margin:0">التذكرة</h2><div id="threadMeta" class="muted"></div></div><button class="light" id="closeThread">إغلاق</button></div>
 <div id="messages" class="messages" style="margin-top:12px"></div><div id="assignmentHistory" class="list" style="margin-top:10px"></div>
+<section id="highValuePartnerPanel" class="panel" style="display:none;margin-top:12px;border-color:#d7b56c;background:#fffaf0">
+ <h3 style="margin-top:0">🤝 إسناد مندوب شريك لطلب عالي القيمة</h3>
+ <p id="highValuePartnerMeta" class="muted"></p>
+ <div class="formgrid">
+  <div class="full"><label for="highValuePartnerCandidate">المندوب الشريك المتاح</label><select id="highValuePartnerCandidate"><option value="">جارٍ تحميل المندوبين...</option></select></div>
+  <div class="full"><label for="highValuePartnerNote">تعليمات للمندوب الشريك (اختياري)</label><textarea id="highValuePartnerNote" maxlength="1000" rows="2" placeholder="حدد دوره أو نقطة الالتقاء أو تفاصيل المساندة"></textarea></div>
+  <div><button type="button" id="assignHighValuePartner">إرسال عرض المساندة</button></div>
+  <div><button type="button" class="light" id="refreshHighValueCandidates">تحديث القائمة</button></div>
+ </div>
+ <p id="highValuePartnerState" class="muted" aria-live="polite"></p>
+</section>
 <form id="replyForm" class="formgrid"><div class="full"><label for="reply">الرد</label><textarea id="reply" maxlength="4000" required></textarea></div><div><label for="nextStatus">الحالة بعد الرد</label><select id="nextStatus"><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">إغلاق</option></select></div><div style="display:flex;align-items:end"><label><input type="checkbox" id="internal" style="width:auto"> ملاحظة داخلية فقط</label></div><div><button type="submit">إرسال الرد</button></div></form>
 <div id="transferTools" class="formgrid" style="border-top:1px solid var(--line);padding-top:12px"><div><label for="agent">تحويل إلى موظف</label><select id="agent"><option value="">اختر الموظف</option></select></div><div><label for="reason">سبب التحويل</label><input id="reason" maxlength="250" placeholder="سبب واضح للتحويل"></div><div><button type="button" id="transfer">تحويل</button></div><div><button type="button" class="light" id="release">إرجاع للطابور</button></div></div>
 </section></div>
@@ -99,6 +110,49 @@ async function loadQueue(){
  return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
  }).join('')||'<div class="empty">لا توجد تذاكر في هذه القائمة.</div>';
 }
+
+let activeHighValueSupportRequestId=null;
+async function loadHighValuePartnerPanel(caseId){
+ const panel=$('highValuePartnerPanel');if(!panel)return;
+ activeHighValueSupportRequestId=null;panel.style.display='none';
+ const {data,error}=await db.rpc('support_get_high_value_delivery_partner_case',{p_support_case_id:caseId});
+ if(error||!data?.length)return;
+ const row=data[0];activeHighValueSupportRequestId=row.support_request_id;
+ panel.style.display='block';
+ $('highValuePartnerMeta').textContent='قيمة الطلب: '+(Number(row.order_total_piasters||0)/100).toFixed(2)+' جنيه · الحد: '+(Number(row.threshold_piasters||0)/100).toFixed(2)+' جنيه · حالة المساندة: '+row.status+' · سبب المندوب: '+(row.reason||'');
+ $('highValuePartnerState').textContent=row.status==='fulfilled'?'تم إكمال مهمة المساندة.':row.status==='rejected'?'تم رفض طلب المساندة.':'اختر مندوبًا نشطًا؛ سيصل إليه عرض مستقل ولا تنتقل إليه مسؤولية المندوب الأساسي.';
+ $('assignHighValuePartner').disabled=['fulfilled','rejected','cancelled'].includes(row.status);
+ await loadHighValueCandidates();
+}
+async function loadHighValueCandidates(){
+ if(!activeHighValueSupportRequestId)return;
+ $('highValuePartnerCandidate').innerHTML='<option value="">جارٍ تحميل القائمة...</option>';
+ const {data,error}=await db.rpc('support_list_high_value_delivery_partner_candidates',{p_support_request_id:activeHighValueSupportRequestId});
+ if(error){$('highValuePartnerCandidate').innerHTML='<option value="">تعذر تحميل المندوبين</option>';$('highValuePartnerState').textContent=error.message;return;}
+ $('highValuePartnerCandidate').innerHTML='<option value="">اختر المندوب الشريك</option>'+(data||[]).map(x=>'<option value="'+esc(x.partner_organization_id)+'|'+esc(x.courier_user_id)+'">'+esc(x.company_name)+' — '+esc(x.courier_name||'مندوب')+(x.vehicle_type?' · '+esc(x.vehicle_type):'')+'</option>').join('');
+ if(!(data||[]).length)$('highValuePartnerState').textContent='لا يوجد مندوبون نشطون مؤهلون حاليًا. لا يتم إسناد المهمة تلقائيًا.';
+}
+$('refreshHighValueCandidates')?.addEventListener('click',loadHighValueCandidates);
+$('assignHighValuePartner')?.addEventListener('click',async()=>{
+ if(!activeHighValueSupportRequestId)return;
+ const selected=$('highValuePartnerCandidate').value.split('|');
+ if(selected.length!==2||!selected[0]||!selected[1]){alert('اختر الشركة والمندوب الشريك أولًا.');return;}
+ const b=$('assignHighValuePartner');b.disabled=true;
+ try{
+  const {data,error}=await db.rpc('support_assign_high_value_delivery_partner',{
+   p_support_request_id:activeHighValueSupportRequestId,
+   p_partner_organization_id:selected[0],
+   p_partner_courier_user_id:selected[1],
+   p_note:$('highValuePartnerNote').value.trim()||null
+  });
+  if(error)throw error;
+  $('highValuePartnerState').textContent='تم إرسال عرض المساندة للمندوب الشريك. رقم الإسناد: '+data;
+  $('highValuePartnerNote').value='';
+  await loadHighValueCandidates();
+ }catch(err){alert('تعذر إسناد المندوب الشريك: '+err.message);}
+ finally{b.disabled=false;}
+});
+
 async function openCase(id){
  active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');const eligible=agents.filter(a=>a.is_supervisor||(a.departments||['all']).includes('all')||(a.departments||[]).includes(c?.department)||(a.departments||[]).includes('general'));$('agent').innerHTML='<option value="">اختر الموظف</option>'+eligible.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+'</option>').join('');
  const [{data,error},{data:history},{data:linked}]=await Promise.all([
@@ -107,6 +161,7 @@ async function openCase(id){
   db.rpc('support_get_case_context',{p_case_id:id})
  ]);
  const relation=linked?.[0];if(relation?.related_entity_id)$('threadMeta').textContent+=' · مرتبط بـ '+(relation.related_label||'طلب')+' · '+(relation.related_status||'');
+ await loadHighValuePartnerPanel(id);
  if(error){$('messages').textContent=error.message;return;}
  $('messages').innerHTML=(data||[]).map(m=>'<article class="msg '+(m.is_internal?'internal':'')+'"><div class="muted">'+esc(m.sender_role==='requester'?'صاحب الطلب':m.sender_role==='supervisor'?'مشرف':'موظف دعم')+(m.is_internal?' · ملاحظة داخلية':'')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div>'+esc(m.body)+'</article>').join('');
  $('assignmentHistory').innerHTML=(history||[]).length?'<div class="muted">سجل التحويلات والاستلام</div>'+(history||[]).map(h=>'<article class="case"><strong>'+esc(h.action==='claimed'?'استلام':h.action==='transferred'?'تحويل':h.action==='released'?'إرجاع للطابور':'توزيع تلقائي')+'</strong><div class="muted">'+esc(h.from_name||'الطابور')+' ← '+esc(h.to_name||'الطابور')+' · '+new Date(h.created_at).toLocaleString('ar-EG')+'</div><div class="muted">'+esc(h.reason||'')+'</div></article>').join(''):'';
