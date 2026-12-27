@@ -21,6 +21,9 @@ assert.match(collection,/v_expected_customer_amount_piasters,\s*p_cash_collected
 assert.doesNotMatch(posting,/update public\.restaurant_order_payment_snapshots/i);
 assert.doesNotMatch(collection,/update public\.restaurant_order_payment_snapshots/i);
 
+assert.match(assessment,/v_event\.courier_cash_delivery_component_piasters>\s*round\(v_fact\.gross_delivery_fee_egp\*100\)::bigint\+v_destination_delta_piasters/i);
+assert.match(assessment,/customer-approved destination increases/i);
+
 // Regression: successive route quotes must never refund/erase an accepted increase,
 // and must never charge the same accepted increase twice.
 const original = 5000;
