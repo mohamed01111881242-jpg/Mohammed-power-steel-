@@ -16,6 +16,7 @@ on:
       - "customer.html"
       - "supabase/tests/customer-food-order-lifecycle-static.test.mjs"
       - "supabase/tests/customer-restaurant-checkout-handoff.test.mjs"
+      - "supabase/tests/customer-restaurant-checkout-browser-handoff.smoke.mjs"
       - "business-tools.html"
       - "supabase/tests/restaurant-business-tools-safety.test.mjs"
       - ".github/workflows/owner-dashboard-playwright.yml"
@@ -72,6 +73,7 @@ jobs:
           node supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs
           node supabase/tests/customer-food-order-lifecycle-static.test.mjs
           node supabase/tests/customer-restaurant-checkout-handoff.test.mjs
+          node supabase/tests/customer-restaurant-checkout-browser-handoff.smoke.mjs
           node supabase/tests/restaurant-business-tools-safety.test.mjs
       - name: Upload browser evidence
         if: always()
