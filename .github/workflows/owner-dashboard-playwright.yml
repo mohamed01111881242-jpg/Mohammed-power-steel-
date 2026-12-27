@@ -46,7 +46,9 @@ jobs:
           cat /tmp/maaref-owner-preview.log
           exit 1
       - name: Test owner login gate on desktop and mobile Chromium
-        run: node supabase/tests/owner-dashboard-playwright.smoke.mjs
+        run: |
+          node supabase/tests/owner-dashboard-playwright.smoke.mjs
+          node supabase/tests/portal-rendering-playwright.smoke.mjs
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
