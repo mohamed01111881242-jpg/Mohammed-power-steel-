@@ -15,7 +15,7 @@ create table if not exists public.provider_settlement_obligations (
   provider_organization_id uuid references public.organizations(id) on delete restrict,
   amount_due_egp numeric(14,2) not null check (amount_due_egp > 0),
   amount_paid_egp numeric(14,2) not null default 0 check (amount_paid_egp >= 0),
-  status text not null default 'due' check (status in ('due','paid','disputed','cancelled')),
+  status text not null default 'due' check (status in ('due','paid','disputed','cancelled','not_due')),
   source_created_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -208,6 +208,12 @@ begin
     update public.provider_settlement_obligations
       set status='cancelled',updated_at=now()
     where source_type='delivery_company_platform_fee' and source_id=new.id;
+  else
+    -- A fee returned to review or reduced to zero is not currently payable.
+    -- If finance posts it again, the trusted adapter can reactivate it as due.
+    update public.provider_settlement_obligations
+      set status='not_due',updated_at=now()
+    where source_type='delivery_company_platform_fee' and source_id=new.id;
   end if;
   return new;
 end;
@@ -253,13 +259,13 @@ begin
   if not private.has_platform_permission('finance.manage') then
     raise exception 'Finance management permission required' using errcode='42501';
   end if;
-  if p_amount_egp is null or p_amount_egp<=0
+  if p_amount_egp is null or round(p_amount_egp,2)<=0
      or coalesce(p_payment_method,'') not in ('cash','bank_transfer','wallet','other') then
     raise exception 'Invalid settlement payment';
   end if;
   select * into v_ob from public.provider_settlement_obligations
   where id=p_obligation_id for update;
-  if not found or v_ob.status in ('disputed','cancelled','paid') then
+  if not found or v_ob.status in ('disputed','cancelled','paid','not_due') then
     raise exception 'Settlement is not payable';
   end if;
   if round(p_amount_egp,2) > v_ob.amount_due_egp-v_ob.amount_paid_egp then
