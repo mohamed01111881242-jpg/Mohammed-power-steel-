@@ -118,6 +118,11 @@ begin
      and old.payment_method=new.payment_method
      and old.expected_customer_amount_piasters=new.expected_customer_amount_piasters
      and old.courier_cash_collected_piasters=new.courier_cash_collected_piasters
+     and old.courier_cash_delivery_component_piasters=new.courier_cash_delivery_component_piasters
+     and old.courier_cash_product_unit_component_piasters=new.courier_cash_product_unit_component_piasters
+     and old.source_reference is not distinct from new.source_reference
+     and old.recorded_by is not distinct from new.recorded_by
+     and old.collected_at is not distinct from new.collected_at
      and old.idempotency_key=new.idempotency_key
      and old.created_at=new.created_at
      then return new;
