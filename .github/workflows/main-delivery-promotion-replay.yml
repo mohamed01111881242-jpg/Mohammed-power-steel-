@@ -713,6 +713,9 @@ jobs:
       - name: Verify membership role and identity escalation guards on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/membership-role-escalation-diagnostic.sql
 
+      - name: Verify delegated platform support permissions on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-support-staff-permissions.sql
+
       - name: Verify restaurant delivery partner RPC permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
 
