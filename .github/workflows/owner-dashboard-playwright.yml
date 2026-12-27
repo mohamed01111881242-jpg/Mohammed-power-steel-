@@ -10,6 +10,7 @@ on:
       - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
       - "supabase/tests/portal-rendering-playwright.smoke.mjs"
       - "supabase/tests/portal-form-safety-playwright.smoke.mjs"
+      - "supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs"
       - ".github/workflows/owner-dashboard-playwright.yml"
   pull_request:
     branches:
@@ -54,6 +55,7 @@ jobs:
           node supabase/tests/owner-dashboard-playwright.smoke.mjs
           node supabase/tests/portal-rendering-playwright.smoke.mjs
           node supabase/tests/portal-form-safety-playwright.smoke.mjs
+          node supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
