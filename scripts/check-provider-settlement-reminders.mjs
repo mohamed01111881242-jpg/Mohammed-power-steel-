@@ -39,6 +39,9 @@ test('payment recording is finance-authorized, capped to remaining balance, and 
   assert.match(migration, /private\.has_platform_permission\('finance\.manage'\)/);
   assert.match(migration, /Payment exceeds the outstanding amount/);
   assert.match(migration, /provider_settlement_payment_recorded/);
+  assert.match(migration, /idempotency_key uuid not null default gen_random_uuid\(\) unique/);
+  assert.match(migration, /p_idempotency_key uuid default null/);
+  assert.match(migration, /idempotent_replay/);
   assert.match(migration, /status=case when v_paid>=amount_due_egp then 'paid' else 'due' end/);
   assert.doesNotMatch(migration, /stripe|payment_intent|charge_customer/i);
 });
@@ -81,5 +84,6 @@ test('owner finance page can review provider dues and record verified receipts',
   assert.match(admin, /id="providerSettlementRefresh"/);
   assert.match(admin, /rpc\('admin_list_provider_settlement_obligations'/);
   assert.match(admin, /rpc\('admin_record_provider_settlement_payment'/);
+  assert.match(admin, /p_idempotency_key:idempotencyKey/);
   assert.match(admin, /هل استلمت هذا المبلغ بالفعل وتحققت منه/);
 });
