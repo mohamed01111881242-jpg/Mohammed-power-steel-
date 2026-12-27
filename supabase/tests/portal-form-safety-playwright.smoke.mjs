@@ -53,6 +53,7 @@ try {
     });
 
     for (const path of pages) {
+      pageErrors.length = 0;
       const response = await page.goto(base + path, { waitUntil: 'domcontentloaded', timeout: 30000 });
       assert.equal(response?.status(), 200, path + ' must resolve in local preview');
 
