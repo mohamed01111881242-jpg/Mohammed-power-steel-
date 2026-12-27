@@ -18,6 +18,8 @@ Status: read-only repository audit; implementation blocked pending source-of-tru
    - Preserve it unchanged for companies using or leasing the existing delivery system.
    - Its delivery completion trigger calculates the courier wallet earning using the active contract's courier percentage.
    - The newly approved 100%-gross basis / 15% Maaref / 85% courier model is NOT a replacement. It is a separate optional add-on that a company may request later and that only Maaref administration can review and activate. Keep model selection and activation explicit, auditable, and effective-dated. Never silently migrate existing companies or rewrite historical settlements.
+   - The settlement row snapshots the percentage amounts and contract ID for the delivery, and is unique by delivery request. The completion trigger reads the active contract when the assignment becomes delivered, inserts the settlement, and creates the company-courier earning entry idempotently.
+   - Important implementation constraint: the existing `create_courier_compensation_contract` RPC lets an organization owner/admin/manager end the prior active contract and create another split (with the platform percentage restricted unless the caller is a platform admin). Do not implement the optional add-on by having a company manager change these existing contract percentages. That would bypass the required Maaref approval and could alter the legacy operating path.
 
 3. `delivery_finance_ledger` is created in `20261201270000_delivery_finance_ledger_review.sql`.
    - It records delivery-company and platform entries separately.
@@ -38,7 +40,8 @@ Status: read-only repository audit; implementation blocked pending source-of-tru
 
 - The creation migration and all write/review RPCs for `platform_courier_wallet_ledger` and `platform_courier_payout_requests` have not yet been positively identified from the reviewed migration set. Existing read migrations reference these tables, but that is not enough to safely extend them.
 - The full delivery completion trigger chain and the exact point at which food COD collection values become trusted server-side snapshots must be traced.
-- The existing company lane's 85/10/5 model must remain the default, unchanged commercial behavior. The 100%-gross / 15%-Maaref / 85%-courier model must be implemented as an optional, company-requested, admin-approved add-on, with no automatic migration or historical recalculation.
+- The existing company lane's 85/10/5 model must remain the default, unchanged commercial behavior. The 100%-gross / 15%-Maaref / 85%-courier model must be implemented as an optional, company-requested, admin-approved add-on, with no automatic migration or historical recalculation. The current compensation-contract RPC is not an acceptable add-on activation path because company managers can create a new split without the add-on approval workflow.
+- No company-side add-on request UI/table or Maaref admin approval/activation workflow has yet been identified in the inspected migrations. This is a missing additive workflow, not permission to alter the existing contract RPC.
 - The exact eligible product-unit definition for the EGP 2 surcharge and the >= EGP 1,000 boundary remain unresolved.
 - No isolated PostgreSQL replay/test evidence was produced during this audit.
 
