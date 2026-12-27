@@ -8,6 +8,7 @@ on:
     paths:
       - "admin.html"
       - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
+      - "supabase/tests/owner-dashboard-navigation-playwright.smoke.mjs"
       - "supabase/tests/portal-rendering-playwright.smoke.mjs"
       - "supabase/tests/portal-form-safety-playwright.smoke.mjs"
       - "supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs"
@@ -69,6 +70,7 @@ jobs:
       - name: Test portal rendering, login gates, and safe form validation on desktop and mobile Chromium
         run: |
           node supabase/tests/owner-dashboard-playwright.smoke.mjs
+          node supabase/tests/owner-dashboard-navigation-playwright.smoke.mjs
           node supabase/tests/portal-rendering-playwright.smoke.mjs
           node supabase/tests/portal-form-safety-playwright.smoke.mjs
           node supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs
