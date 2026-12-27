@@ -771,8 +771,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div id="unifiedSupportCases" class="list" style="margin-top:14px"><div class="empty">جارٍ تحميل التذاكر...</div></div>
  </div>
  <section id="unifiedSupportThread" class="card" style="display:none">
-  <div class="section-head"><div><h3 id="unifiedSupportTitle">محادثة الدعم</h3><p class="muted" id="unifiedSupportMeta"></p></div><button type="button" class="btn-light" id="unifiedSupportClose">إغلاق المحادثة</button></div>
+  <div class="section-head"><div><h3 id="unifiedSupportTitle">محادثة الدعم</h3><p class="muted" id="unifiedSupportMeta"></p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" class="btn-light" id="unifiedSupportHistoryToggle">سجل التحويلات</button><button type="button" class="btn-light" id="unifiedSupportClose">إغلاق المحادثة</button></div></div>
   <div id="unifiedSupportMessages" class="list" style="max-height:430px;overflow:auto;padding:10px;background:#f5f9f6;border-radius:12px"></div>
+  <div id="unifiedSupportHistory" class="list hidden" style="margin-top:10px;padding:10px;background:#f8faf8;border:1px solid var(--line);border-radius:12px" aria-live="polite"></div>
   <form id="unifiedSupportReplyForm" class="formgrid" style="margin-top:12px">
    <div class="field full"><label for="unifiedSupportReply">الرد أو الملاحظة الداخلية</label><textarea id="unifiedSupportReply" maxlength="4000" required placeholder="اكتب ردًا واضحًا للعميل أو ملاحظة للفريق..."></textarea></div>
    <div class="field"><label for="unifiedSupportReplyStatus">الحالة بعد الرد</label><select id="unifiedSupportReplyStatus"><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">إغلاق</option></select></div>
@@ -2673,6 +2674,18 @@ $('unifiedSupportRefresh')?.addEventListener('click',loadQueue);
 $('unifiedSupportStatus')?.addEventListener('change',loadQueue);
 $('unifiedSupportSector')?.addEventListener('change',loadQueue);
 $('unifiedSupportClose')?.addEventListener('click',()=>{$('unifiedSupportThread').style.display='none';selected=null;});
+$('unifiedSupportHistoryToggle')?.addEventListener('click',async()=>{
+ if(!selected)return;
+ const host=$('unifiedSupportHistory');
+ const opening=host.classList.contains('hidden');
+ host.classList.toggle('hidden',!opening);
+ if(!opening)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل سجل الإسناد والتحويل...</div>';
+ const {data,error}=await db.rpc('support_get_assignment_history',{p_case_id:selected});
+ if(error){host.innerHTML='<div class="empty">تعذر تحميل سجل التحويلات: '+esc(error.message)+'</div>';return;}
+ const actionNames={claimed:'استلام',transferred:'تحويل',released:'إرجاع للطابور',reassigned:'إسناد'};
+ host.innerHTML=(data||[]).map(item=>'<article class="item" style="display:block"><strong>'+esc(actionNames[item.action]||item.action)+'</strong><p class="muted">من: '+esc(item.from_name||'—')+' · إلى: '+esc(item.to_name||'—')+'</p><p>'+esc(item.reason||'بدون سبب مسجل')+'</p><p class="muted">بواسطة: '+esc(item.actor_user_id||'—')+' · '+new Date(item.created_at).toLocaleString('ar-EG')+'</p></article>').join('')||'<div class="empty">لا توجد عمليات إسناد أو تحويل مسجلة.</div>';
+});
 $('unifiedSupportReplyForm')?.addEventListener('submit',async e=>{
  e.preventDefault();if(!selected)return;
  const b=e.currentTarget.querySelector('button[type=submit]'),body=$('unifiedSupportReply').value.trim();if(!body||b.disabled)return;b.disabled=true;
