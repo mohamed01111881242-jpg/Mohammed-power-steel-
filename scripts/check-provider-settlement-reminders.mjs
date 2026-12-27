@@ -38,6 +38,7 @@ test('only reviewed delivery fees and computed bus commission are currently auto
 test('payment recording is finance-authorized, capped to remaining balance, and does not charge', () => {
   assert.match(migration, /private\.has_platform_permission\('finance\.manage'\)/);
   assert.match(migration, /Payment exceeds the outstanding amount/);
+  assert.match(migration, /provider_settlement_payment_recorded/);
   assert.match(migration, /status=case when v_paid>=amount_due_egp then 'paid' else 'due' end/);
   assert.doesNotMatch(migration, /stripe|payment_intent|charge_customer/i);
 });
