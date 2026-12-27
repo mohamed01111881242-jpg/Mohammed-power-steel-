@@ -15,7 +15,7 @@ for (const token of [
   "on conflict(assignment_id) do nothing",
   "v_maaref_piasters := round(v_gross_piasters * 0.15)",
   "v_courier_piasters := v_gross_piasters - v_maaref_piasters",
-  "'completion-bonus'",
+  "completion-bonus",
   "4.00",
   "blocked_missing_quote",
   "enable row level security",
