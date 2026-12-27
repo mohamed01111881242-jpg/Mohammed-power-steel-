@@ -27,7 +27,7 @@
 - `post_platform_courier_remittance_receipt`: finance-only; supports partial allocation, rejects amounts above outstanding, and emits a numbered receipt.
 - `reverse_platform_courier_remittance_event`: finance-only; creates linked reversal events with reason and audit actor.
 
-No RPC is included in the proposal yet. These signatures are design contracts, not deployed functions.
+The proposal currently adds the collection, obligation, receipt, allocation, and reversal record shapes only. It includes RLS with direct client grants revoked and append-only guards; the collection event permits only the pending-to-verified/disputed transition. No financial posting RPC is included yet. These signatures are design contracts, not deployed functions.
 
 ## Blocking test matrix
 - Cash / online / unknown collection states.
@@ -48,4 +48,7 @@ No RPC is included in the proposal yet. These signatures are design contracts, n
 - No production writes or migrations were executed.
 - The connected Supabase projects are production projects only; no isolated project was available.
 - The current execution container has no `psql`, `postgres`, `initdb`, or Docker executable. Therefore PostgreSQL integration tests could not be run in this environment.
-- The SQL fixture is prepared for a disposable restored database, but remains unexecuted. Do not claim the database tests passed.
+- Proposal SQL: `supabase/proposals/platform-courier-cash-remittance-proposal.sql`.
+- Disposable contract fixture: `supabase/tests/platform-courier-cash-remittance-contract.sql`.
+- Static source test: `supabase/tests/platform-courier-cash-remittance-static.test.mjs`.
+- The SQL fixture is prepared for a disposable restored database, but remains unexecuted. Static source checks have not yet been run through the repository test runner. Do not claim the database tests passed.
