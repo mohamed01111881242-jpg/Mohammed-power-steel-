@@ -43,3 +43,14 @@ The candidate sports foundation is currently on PR #50:
 The feature key is registered on this branch, but it is **not yet wired into sports RPCs or direct table write policies**. Do not treat the sports sector as safely switchable yet. The next implementation unit is a complete review and enforcement patch for every sports write path, while preserving reads/cancellations and handling existing bookings when disabled.
 
 No sports UI files or notification migration have been copied. No PR has been opened, no merge has occurred, no workflow has been run, and no production database or deployment has been changed.
+
+## Enforcement implementation added (2026-12-28)
+- Restored the reviewed sports core migration from PR #50 as an isolated branch migration; no PR #50 history was merged.
+- Added `sports_bookings` feature key disabled by default.
+- Added a BEFORE INSERT trigger on `sports_bookings` that rejects new booking rows while the feature is disabled. This also protects the table if another privileged RPC path is added later.
+- Replaced `sports_get_court_availability(uuid,date)` using the exact source function body, changing only its public availability predicate to require `platform_feature_is_enabled('sports_bookings')`.
+- Added 15 command-specific restrictive policies (INSERT/UPDATE/DELETE on five owner-managed setup tables). SELECT policies remain unchanged. Platform admins are exempt from these management-write restrictions.
+- Existing list/cancel/owner booking lifecycle and admin approval RPC grants are intentionally unchanged.
+- Added catalog-level SQL regression checks for the trigger, availability predicate, all 15 policies, lifecycle/admin grants, and explicit feature enable.
+- **Not yet executed:** no disposable PostgreSQL replay or SQL regression test has run on this branch. The existing full-replay workflow hardcodes the main migration count and copies the feature-control bootstrap fixture under the same version now restored as a canonical migration; it must be adapted for this branch before it can safely run. Do not treat CI as passed.
+- No pull request, merge, deployment, or production database change was performed.
