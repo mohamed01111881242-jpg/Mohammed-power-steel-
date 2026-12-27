@@ -257,6 +257,25 @@ begin
   update public.provider_settlement_obligations set status='cancelled' where id=v_cancelled;
   update public.provider_settlement_obligations set status='not_due' where id=v_not_due;
 
+  -- Replaying the same trusted source must not silently reactivate excluded statuses.
+  perform private.register_provider_settlement_obligation(
+    'test_disputed_no_reminder','c3000000-0000-4000-8000-000000000032',
+    'professional','c3000000-0000-4000-8000-000000000001',null,40.00,now()
+  );
+  perform private.register_provider_settlement_obligation(
+    'test_cancelled_no_reminder','c3000000-0000-4000-8000-000000000033',
+    'professional','c3000000-0000-4000-8000-000000000001',null,30.00,now()
+  );
+  perform private.register_provider_settlement_obligation(
+    'test_not_due_no_reminder','c3000000-0000-4000-8000-000000000034',
+    'professional','c3000000-0000-4000-8000-000000000001',null,20.00,now()
+  );
+  if (select status from public.provider_settlement_obligations where id=v_disputed)<>'disputed'
+     or (select status from public.provider_settlement_obligations where id=v_cancelled)<>'cancelled'
+     or (select status from public.provider_settlement_obligations where id=v_not_due)<>'not_due' then
+    raise exception 'TEST_FAILURE: source re-sync reactivated a disputed, cancelled, or not-due obligation';
+  end if;
+
   perform private.process_provider_settlement_reminders(timestamptz '2026-12-31 09:02:00+00');
   select count(*) into v_count from public.provider_settlement_reminder_events
     where obligation_id=v_due and reminder_date=date '2026-12-31' and reminder_number=1;
