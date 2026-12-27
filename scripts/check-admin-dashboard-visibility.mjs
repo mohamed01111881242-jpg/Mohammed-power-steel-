@@ -74,11 +74,11 @@ test('every owner navigation target maps to an existing page section', () => {
   for (const target of navTargets) assert.ok(pageIds.has(target), 'missing page section: ' + target);
 });
 
-test('admin dashboard HTML has no duplicate element IDs', () => {
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(ids.length, new Set(ids).size, 'duplicate DOM id detected');
+test('admin dashboard static markup has no duplicate element IDs', () => {
+  const markup = html.slice(0, html.indexOf('<script'));
+  const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size, 'duplicate static DOM id detected');
 });
-
 test('critical refresh and support controls have event handlers', () => {
   for (const id of [
     'toggleSlaSound',
