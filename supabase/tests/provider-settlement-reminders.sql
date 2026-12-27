@@ -71,6 +71,25 @@ begin
 end;
 $authorization$;
 
+do $finance_denied$
+begin
+  begin
+    perform count(*) from public.admin_list_provider_settlement_obligations('all','all');
+    raise exception 'TEST_FAILURE: unrelated user listed provider debts';
+  exception when insufficient_privilege then
+    raise notice 'PASS: unrelated user cannot list provider debts';
+  end;
+  begin
+    perform public.admin_record_provider_settlement_payment(
+      current_setting('test.provider_settlement_obligation_id')::uuid,1,'cash',null
+    );
+    raise exception 'TEST_FAILURE: unrelated user recorded a provider payment';
+  exception when insufficient_privilege then
+    raise notice 'PASS: unrelated user cannot record provider payments';
+  end;
+end;
+$finance_denied$;
+
 select set_config('request.jwt.claim.sub','c3000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-000000000003","role":"authenticated","email":"settlement-owner@maaref.invalid"}',true);
 
