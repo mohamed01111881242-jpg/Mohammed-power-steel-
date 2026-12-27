@@ -49,3 +49,8 @@ test('client-side email allowlist is not used as an authorization boundary', () 
   assert.doesNotMatch(ownerSessionFlow, /mohamed01111881242@gmail\\.com/);
   assert.match(ownerSessionFlow, /get_platform_subscription_dashboard/);
 });
+
+test('ambassador refresh button triggers only one data load listener', () => {
+  assert.equal((html.match(/\$\('ambassadorRefresh'\)\?\.addEventListener\('click',load\)/g) || []).length, 1);
+  assert.doesNotMatch(html, /closest\('#ambassadorRefresh'\)/);
+});
