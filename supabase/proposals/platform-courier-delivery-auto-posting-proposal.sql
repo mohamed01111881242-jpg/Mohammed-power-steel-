@@ -45,6 +45,45 @@ create table if not exists public.platform_courier_delivery_financial_postings (
   )
 );
 
+create table if not exists public.platform_courier_expected_remittance_snapshots (
+  id uuid primary key default gen_random_uuid(),
+  assignment_id uuid not null unique
+    references public.platform_delivery_assignments(id) on delete restrict,
+  delivery_request_id uuid not null references public.service_requests(id) on delete restrict,
+  food_order_request_id uuid references public.service_requests(id) on delete restrict,
+  courier_user_id uuid not null references auth.users(id) on delete restrict,
+  payment_method text not null check (payment_method in ('cash_on_delivery','online','unknown')),
+  expected_customer_amount_piasters bigint,
+  expected_delivery_fee_piasters bigint,
+  expected_product_unit_fee_piasters bigint,
+  expected_maaref_share_piasters bigint,
+  expected_remittance_piasters bigint,
+  collection_status text not null
+    check (collection_status in ('awaiting_cash_confirmation','online_not_applicable','missing_payment_snapshot')),
+  created_at timestamptz not null default now(),
+  check (
+    collection_status <> 'awaiting_cash_confirmation'
+    or (
+      payment_method='cash_on_delivery'
+      and expected_customer_amount_piasters is not null
+      and expected_delivery_fee_piasters is not null
+      and expected_product_unit_fee_piasters is not null
+      and expected_maaref_share_piasters is not null
+      and expected_remittance_piasters =
+        expected_maaref_share_piasters + expected_product_unit_fee_piasters
+    )
+  ),
+  check (
+    collection_status <> 'online_not_applicable'
+    or (payment_method='online' and expected_remittance_piasters=0)
+  )
+);
+
+alter table public.platform_courier_expected_remittance_snapshots enable row level security;
+revoke all on public.platform_courier_expected_remittance_snapshots from public,anon,authenticated;
+create index if not exists platform_courier_expected_remittance_courier_idx
+  on public.platform_courier_expected_remittance_snapshots(courier_user_id,created_at desc);
+
 create index if not exists platform_courier_delivery_financial_postings_courier_idx
   on public.platform_courier_delivery_financial_postings(courier_user_id,completed_at desc);
 
@@ -63,6 +102,10 @@ declare
   v_courier_piasters bigint;
   v_posting_id uuid;
   v_completed_at timestamptz;
+  v_food_order_request_id uuid;
+  v_payment public.restaurant_order_payment_snapshots%rowtype;
+  v_expected_maaref_share_piasters bigint;
+  v_collection_status text;
 begin
   if old.status is not distinct from new.status or new.status <> 'delivered' then
     return new;
@@ -134,6 +177,54 @@ begin
   )
   on conflict(idempotency_key) where idempotency_key is not null do nothing;
 
+  -- Accrue the expected remittance at the same delivered transition.
+  -- This is a provisional collection obligation, not proof that cash was received.
+  select r.parent_request_id into v_food_order_request_id
+  from public.service_requests r
+  where r.id=new.delivery_request_id and r.request_type='delivery';
+
+  if v_food_order_request_id is not null then
+    select * into v_payment
+    from public.restaurant_order_payment_snapshots p
+    where p.request_id=v_food_order_request_id;
+
+    if not found then
+      insert into public.platform_courier_expected_remittance_snapshots(
+        assignment_id,delivery_request_id,food_order_request_id,courier_user_id,
+        payment_method,collection_status
+      ) values (
+        new.id,new.delivery_request_id,v_food_order_request_id,new.courier_user_id,
+        'unknown','missing_payment_snapshot'
+      )
+      on conflict(assignment_id) do nothing;
+    else
+      if v_payment.payment_method='cash_on_delivery' then
+        v_expected_maaref_share_piasters :=
+          round(v_payment.delivery_fee_piasters*0.15)::bigint;
+        v_collection_status := 'awaiting_cash_confirmation';
+      else
+        v_expected_maaref_share_piasters := 0;
+        v_collection_status := 'online_not_applicable';
+      end if;
+
+      insert into public.platform_courier_expected_remittance_snapshots(
+        assignment_id,delivery_request_id,food_order_request_id,courier_user_id,
+        payment_method,expected_customer_amount_piasters,expected_delivery_fee_piasters,
+        expected_product_unit_fee_piasters,expected_maaref_share_piasters,
+        expected_remittance_piasters,collection_status
+      ) values (
+        new.id,new.delivery_request_id,v_food_order_request_id,new.courier_user_id,
+        v_payment.payment_method,v_payment.expected_customer_amount_piasters,
+        v_payment.delivery_fee_piasters,v_payment.product_unit_fee_piasters,
+        v_expected_maaref_share_piasters,
+        case when v_payment.payment_method='cash_on_delivery'
+          then v_expected_maaref_share_piasters+v_payment.product_unit_fee_piasters else 0 end,
+        v_collection_status
+      )
+      on conflict(assignment_id) do nothing;
+    end if;
+  end if;
+
   return new;
 end
 $function$;
@@ -150,5 +241,44 @@ execute function private.post_platform_courier_delivery_entitlement();
 
 comment on table public.platform_courier_delivery_financial_postings is
   'Idempotent completion posting record for Maaref platform-courier entitlement. Does not represent courier cash collected or remitted.';
+
+create or replace function public.get_my_platform_courier_expected_remittance_summary()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path=''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_expected_piasters bigint := 0;
+  v_orders bigint := 0;
+  v_missing bigint := 0;
+begin
+  if v_user is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+
+  select coalesce(sum(expected_remittance_piasters),0),count(*)
+    into v_expected_piasters,v_orders
+  from public.platform_courier_expected_remittance_snapshots
+  where courier_user_id=v_user
+    and collection_status='awaiting_cash_confirmation';
+
+  select count(*) into v_missing
+  from public.platform_courier_expected_remittance_snapshots
+  where courier_user_id=v_user
+    and collection_status='missing_payment_snapshot';
+
+  return jsonb_build_object(
+    'expected_remittance_egp',v_expected_piasters::numeric/100,
+    'orders_awaiting_cash_confirmation',v_orders,
+    'orders_missing_payment_snapshot',v_missing
+  );
+end
+$function$;
+
+revoke all on function public.get_my_platform_courier_expected_remittance_summary() from public,anon;
+grant execute on function public.get_my_platform_courier_expected_remittance_summary() to authenticated;
 
 commit;
