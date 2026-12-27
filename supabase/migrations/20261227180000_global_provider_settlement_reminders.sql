@@ -242,6 +242,49 @@ begin
 end;
 $backfill$;
 
+create or replace function public.admin_list_provider_settlement_obligations(
+  p_status text default 'due',
+  p_sector text default null
+) returns table(
+  obligation_id uuid,source_type text,source_id uuid,sector text,
+  provider_user_id uuid,provider_organization_id uuid,provider_label text,provider_email text,
+  amount_due_egp numeric,amount_paid_egp numeric,remaining_egp numeric,status text,
+  source_created_at timestamptz,created_at timestamptz
+)
+language plpgsql stable security definer
+set search_path = ''
+as $
+begin
+  if not private.has_platform_permission('finance.read') then
+    raise exception 'Finance read permission required' using errcode='42501';
+  end if;
+  if coalesce(p_status,'all') not in ('all','due','paid','disputed','cancelled','not_due') then
+    raise exception 'Invalid settlement status';
+  end if;
+  return query
+  select o.id,o.source_type,o.source_id,o.sector,o.provider_user_id,o.provider_organization_id,
+    coalesce(org.name,profile.full_name,provider.email,'مقدم خدمة')::text,
+    coalesce(provider.email,org_contact.email)::text,
+    o.amount_due_egp,o.amount_paid_egp,greatest(o.amount_due_egp-o.amount_paid_egp,0)::numeric(14,2),
+    o.status,o.source_created_at,o.created_at
+  from public.provider_settlement_obligations o
+  left join public.organizations org on org.id=o.provider_organization_id
+  left join public.profiles profile on profile.id=o.provider_user_id
+  left join auth.users provider on provider.id=o.provider_user_id
+  left join lateral (
+    select u.email from public.memberships m join auth.users u on u.id=m.user_id
+    where m.organization_id=o.provider_organization_id
+    order by case m.member_role when 'owner' then 0 when 'admin' then 1 when 'manager' then 2 else 3 end,m.created_at
+    limit 1
+  ) org_contact on true
+  where (coalesce(p_status,'all')='all' or o.status=p_status)
+    and (p_sector is null or p_sector='all' or o.sector=p_sector)
+  order by case o.status when 'due' then 0 when 'disputed' then 1 when 'not_due' then 2 else 3 end,o.created_at desc
+  limit 500;
+end;
+$;
+revoke all on function public.admin_list_provider_settlement_obligations(text,text) from public,anon;
+grant execute on function public.admin_list_provider_settlement_obligations(text,text) to authenticated;
 -- The platform owner records a payment only after receiving/verifying it.
 -- This RPC does not initiate a charge or transfer.
 create or replace function public.admin_record_provider_settlement_payment(
