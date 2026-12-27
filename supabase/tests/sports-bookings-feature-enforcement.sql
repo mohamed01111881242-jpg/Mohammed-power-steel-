@@ -13,12 +13,22 @@ insert into public.sports_facilities(id,owner_user_id,name,address,city,is_activ
 values ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','Feature Gate Test Facility','123 Test Street','Cairo',true,true);
 insert into public.sports_courts(id,facility_id,name,sport_type)
 values ('a3000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','Feature Gate Test Court','football');
+insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
+values ('a3000000-0000-4000-8000-000000000001',extract(dow from current_date+1)::smallint,'00:00','23:59',false);
+insert into public.sports_court_pricing(court_id,weekday,starts_at,ends_at,duration_minutes,price)
+values ('a3000000-0000-4000-8000-000000000001',extract(dow from current_date+1)::smallint,'00:00','23:59',30,100);
 
 -- The sector must start disabled and direct booking inserts must be rejected.
 do $disabled_insert$
+declare v_slots integer;
 begin
   if public.platform_feature_is_enabled('sports_bookings') then
     raise exception 'TEST_FAILURE: sports_bookings must start disabled';
+  end if;
+  select count(*) into v_slots from public.sports_get_court_availability(
+    'a3000000-0000-4000-8000-000000000001',current_date+1);
+  if v_slots <> 0 then
+    raise exception 'TEST_FAILURE: availability was returned while feature disabled';
   end if;
   begin
     insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,status)
@@ -34,6 +44,16 @@ $disabled_insert$;
 -- Enabling the feature allows a booking to be created; the booking trigger is
 -- the final server-side guard, independent of the caller's RPC path.
 update public.platform_feature_controls set enabled=true where feature_key='sports_bookings';
+do $enabled_availability$
+declare v_slots integer;
+begin
+  select count(*) into v_slots from public.sports_get_court_availability(
+    'a3000000-0000-4000-8000-000000000001',current_date+1);
+  if v_slots = 0 then
+    raise exception 'TEST_FAILURE: availability did not return after explicit enable';
+  end if;
+end;
+$enabled_availability$;
 insert into public.sports_bookings(id,court_id,customer_user_id,starts_at,ends_at,amount,status)
 values
  ('a4000000-0000-4000-8000-000000000002','a3000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002',now()+interval '3 days',now()+interval '3 days 1 hour',100,'requested'),
