@@ -59,6 +59,15 @@ Current production function behavior, verified from `pg_get_functiondef`:
 - `admin_post_platform_courier_wallet_entry` requires `finance.manage` and can add earning/bonus/adjustment/deduction rows, but the table does not capture an idempotency key or reversal reference. It is a manual adjustment path, not a safe automatic delivery-completion writer.
 - The existing read hardening must remain intact: SECURITY INVOKER, self-only RLS, and column-limited SELECT grants.
 
+## Live delivery-completion writer comparison
+
+Read-only inspection of current production function definitions and triggers confirms two different completion paths:
+
+- **Delivery-company courier:** `private.snapshot_delivery_fee_settlement` runs after the company assignment changes to `delivered`. It reads the active company/courier compensation contract, snapshots the percentages and amounts into `delivery_fee_settlements` (unique by delivery request), and inserts the courier earning into `courier_wallet_ledger` using the delivery-scoped idempotency key `delivery-earning:<request_id>`. The finance-ledger trigger creates separate company/platform entries. This is the existing 85/10/5 path and must remain untouched for legacy companies.
+- **Maaref platform/free courier:** the current `update_platform_delivery_status` verifies the delivery handoff proof, changes the assignment to `delivered`, marks the service request completed, and sends the customer notification. It does not create an earning, a platform-share entry, or a remittance entry. The only reviewed writer for `platform_courier_wallet_ledger` is the manual finance/admin adjustment RPC. No completion trigger is attached to `platform_delivery_assignments`; the live table has only its operating-zone guard trigger.
+
+Therefore, the platform-courier automatic earning path is a real missing integration, not an existing trigger to reuse. Its implementation must be additive and idempotent, and must not reuse the company settlement trigger or silently change company compensation contracts.
+
 Remaining accounting gaps:
 1. Payout requests are serialized and balance-checked, but a completed payout is represented only by the payout-request status/amount. There is no linked immutable payout event in the wallet ledger for a unified, auditable cash-disbursement history.
 2. The platform wallet lacks delivery-level idempotency and reversal linkage. A future automated delivery writer cannot rely on table constraints alone for exactly-once posting.
@@ -78,7 +87,7 @@ No correction was applied to the live functions or tables. This is a read-only a
 
 ## Required next actions
 
-1. Trace platform courier delivery completion and determine the safest additive exactly-once earning writer, without changing the existing wallet or its payout path.
+1. Design and test an additive platform-courier completion writer that records the delivery entitlement exactly once while leaving the current payout flow intact until its linked payout-ledger design is approved.
 2. Trace delivery completion, restaurant COD snapshots, and company/platform settlement triggers end-to-end.
 3. Preserve the existing 85/10/5 company contract and settlement flow as-is. Design a separate optional add-on activation workflow: company request → admin review/decision → effective-dated activation for future eligible deliveries only. Do not rewrite historical settlements.
 4. Build only additive, append-only remittance entries with idempotency, linked reversals, partial remittances, and courier-scoped reads.
