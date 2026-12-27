@@ -253,9 +253,11 @@ begin
   if not private.has_platform_permission('finance.read') then
     raise exception 'Finance read permission required' using errcode='42501';
   end if;
-  perform private.sync_bus_provider_settlement_obligations();
   if coalesce(p_status,'all') not in ('all','due','paid','disputed','cancelled','not_due') then
     raise exception 'Invalid settlement status';
+  end if;
+  if p_sector is null or p_sector in ('all','bus') then
+    perform private.sync_bus_provider_settlement_obligations();
   end if;
   return query
   select o.id,o.source_type,o.source_id,o.sector,o.provider_user_id,o.provider_organization_id,
@@ -304,7 +306,6 @@ begin
      or p_idempotency_key is null then
     raise exception 'Invalid settlement payment';
   end if;
-  perform private.sync_bus_provider_settlement_obligations();
   select * into v_ob from public.provider_settlement_obligations
   where id=p_obligation_id for update;
   if not found then raise exception 'Settlement is not payable'; end if;
