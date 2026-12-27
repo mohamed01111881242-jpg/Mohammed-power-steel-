@@ -105,7 +105,7 @@ begin
     provider_organization_id=excluded.provider_organization_id,
     amount_due_egp=excluded.amount_due_egp,
     status=case
-      when public.provider_settlement_obligations.status in ('disputed','cancelled') then public.provider_settlement_obligations.status
+      when public.provider_settlement_obligations.status in ('disputed','cancelled','not_due') then public.provider_settlement_obligations.status
       when public.provider_settlement_obligations.amount_paid_egp >= excluded.amount_due_egp then 'paid'
       else 'due'
     end,
