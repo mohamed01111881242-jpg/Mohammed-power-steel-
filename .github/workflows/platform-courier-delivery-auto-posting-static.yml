@@ -15,6 +15,8 @@ on:
       - "supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs"
       - "supabase/proposals/food-order-destination-change-proposal-2026-12-27.sql"
       - "supabase/tests/food-order-destination-change-static.test.mjs"
+      - "customer.html"
+      - "supabase/tests/customer-destination-change-ui-static.test.mjs"
       - "docs/finance/platform-courier-cash-remittance-design-2026-12-27.md"
       - "supabase/tests/platform-courier-remittance-dashboard-static.test.mjs"
       - ".github/workflows/platform-courier-delivery-auto-posting-static.yml"
@@ -42,6 +44,8 @@ jobs:
         run: node supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs
       - name: Verify customer-approved destination change contract
         run: node supabase/tests/food-order-destination-change-static.test.mjs
+      - name: Verify gated customer destination consent UI contract
+        run: node supabase/tests/customer-destination-change-ui-static.test.mjs
 
 # Static contract workflow for the automatic delivered-transition posting proposal.
 
