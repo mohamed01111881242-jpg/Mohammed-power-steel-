@@ -1826,7 +1826,7 @@ async function refreshHighValueSupportSlots(){
    if(error||!data?.length){slot.innerHTML='';continue;}
    const s=data[0];
    if(!s.eligible){slot.innerHTML='';continue;}
-   if(s.support_request_id){slot.innerHTML='<strong>طلب المساندة لدى الدعم</strong><p class="muted">الحالة: '+esc(s.reason||'قيد المراجعة')+' · رقم التذكرة: '+esc(String(s.support_case_id||'').slice(0,8))+'</p>';continue;}
+   if(s.support_request_id){slot.innerHTML='<strong>تم إرسال طلب المساندة إلى الدعم</strong><p class="muted">رقم التذكرة: '+esc(String(s.support_case_id||'').slice(0,8))+' · يمكنك متابعة الرد من مركز الدعم.</p>';continue;}
    slot.innerHTML='<strong>طلب عالي القيمة — يمكنك طلب مندوب شريك</strong><p class="muted">القيمة المحسوبة: '+(Number(s.order_total_piasters||0)/100).toFixed(2)+' جنيه. الطلب يذهب للدعم لاختيار المندوب الشريك.</p><button type="button" data-high-value-support="'+esc(id)+'">طلب مندوب شريك عبر الدعم</button>';
   }catch(_){slot.innerHTML='';}
  }
