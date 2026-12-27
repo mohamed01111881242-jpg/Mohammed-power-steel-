@@ -30,6 +30,7 @@ test('only reviewed delivery fees and computed bus commission are currently auto
   assert.match(migration, /new\.status='reversed'/);
   assert.match(migration, /set status='not_due'/);
   assert.match(migration, /'cancelled','not_due'/);
+  assert.match(migration, /status in \('disputed','cancelled','not_due'\)/);
   assert.match(migration, /bus_driver_platform_commission/);
   assert.match(migration, /b\.status='boarded'/);
   assert.match(migration, /t\.status='completed'/);
