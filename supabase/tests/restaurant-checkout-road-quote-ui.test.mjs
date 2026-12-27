@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const html = readFileSync(new URL("../../restaurant-checkout.html", import.meta.url), "utf8");
+assert.match(html, /id="priceBreakdown"/);
+assert.match(html, /id="roadDistance"/);
+assert.match(html, /id="roadEta"/);
+assert.match(html, /id="deliveryFee"/);
+assert.match(html, /id="codTotal"/);
+assert.match(html, /functions\.invoke\('restaurant-delivery-quote'/);
+assert.match(html, /p_delivery_quote_id:deliveryQuote\.quote_id/);
+assert.match(html, /create_food_order_atomic_v3/);
+assert.match(html, /quote_expires_at/);
+assert.match(html, /deliveryQuote=null;renderPriceBreakdown\(\)/);
+assert.match(html, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/);
+assert.match(html, /maaref_food_order_payload_fingerprint/);
+console.log("Checkout road quote and COD breakdown guards passed; confirmation remains fail-closed.");
