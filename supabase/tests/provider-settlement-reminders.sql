@@ -153,6 +153,10 @@ begin
         and contype='u') < 1 then
     raise exception 'TEST_FAILURE: reminder idempotency constraint is missing';
   end if;
+  if to_regclass('public.bus_driver_wallet_payments') is not null and not exists(
+    select 1 from pg_trigger where tgname='bus_wallet_payment_sync_provider_settlement'
+      and tgrelid='public.bus_driver_wallet_payments'::regclass and not tgisinternal
+  ) then raise exception 'TEST_FAILURE: bus wallet receipts do not refresh settlement balances'; end if;
   raise notice 'PASS: scheduled worker and reminder idempotency constraint exist';
 end;
 $schedule$;
