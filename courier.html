@@ -1515,18 +1515,20 @@ async function loadFreeCourierTasks(){
 
 
 async function loadFreeCourierWallet(){
- const [summary,entries,payouts,remittance]=await Promise.all([
+ const [summary,entries,payouts,remittance,ledgerResult]=await Promise.all([
   db.rpc('get_my_platform_courier_wallet_summary'),
   db.rpc('list_my_platform_courier_wallet_entries'),
   db.rpc('list_my_platform_courier_payouts'),
-  db.rpc('get_my_platform_courier_expected_remittance_summary')
+  db.rpc('get_my_platform_courier_expected_remittance_summary'),
+  db.rpc('get_my_platform_courier_remittance_dashboard')
  ]);
  const host=$('#freeCourierWalletSummary');
  if(summary.error){host.innerHTML='<div class="notice">تعذر تحميل المحفظة: '+esc(summary.error.message)+'</div>';return;}
  const w=summary.data||{};
- const due=remittance.error?null:(remittance.data||{});
- host.innerHTML=[['الرصيد المتاح',w.available_balance],['إجمالي المستحقات',w.posted_credit],['الخصومات',w.posted_debit],['حركات قيد المراجعة',w.pending_entries],['طلبات سحب محجوزة',w.reserved_payouts],['توريد متوقع لمعـارف — بانتظار تأكيد التحصيل',due?.expected_remittance_egp],['طلبات بانتظار تأكيد النقد',due?.orders_awaiting_cash_confirmation]].map(x=>'<article class="task"><span class="muted">'+x[0]+'</span><h3>'+(x[1]===undefined||x[1]===null?'غير متاح':Number(x[1]||0).toFixed(2)+' '+(typeof x[1]==='number'&&x[0].includes('طلبات')?'طلب':'جنيه'))+'</h3></article>').join('');
- if(remittance.error)host.insertAdjacentHTML('beforeend','<div class="notice">تعذر تحميل مديونيات التوريد المتوقعة: '+esc(remittance.error.message)+'</div>');
+ const due=remittance.error?null:(remittance.data||{}),ledger=ledgerResult.error?null:(ledgerResult.data||{});
+ host.innerHTML=[['الرصيد المتاح',w.available_balance],['إجمالي المستحقات',w.posted_credit],['الخصومات',w.posted_debit],['حركات قيد المراجعة',w.pending_entries],['طلبات سحب محجوزة',w.reserved_payouts],['تحصيل نقدي بانتظار المراجعة',ledger?.pending_collection_egp],['نقد تم التحقق من تحصيله',ledger?.verified_cash_collected_egp],['إجمالي توريد معارف المعتمد',ledger?.assessed_remittance_egp],['ما تم توريده فعليًا (صافي)',ledger?.remitted_net_egp],['المتبقي للتوريد بعد التسويات',ledger?.verified_remittance_due_egp],['إجمالي متوقع بانتظار تأكيد التحصيل',due?.expected_remittance_egp]].map(x=>'<article class="task"><span class="muted">'+x[0]+'</span><h3>'+(x[1]===undefined||x[1]===null?'غير متاح':Number(x[1]||0).toFixed(2)+' جنيه')+'</h3></article>').join('');
+ if(remittance.error)host.insertAdjacentHTML('beforeend','<div class="notice">تعذر تحميل التوقعات: '+esc(remittance.error.message)+'</div>');
+ if(ledgerResult.error)host.insertAdjacentHTML('beforeend','<div class="notice">تعذر تحميل سجل التوريد المعتمد: '+esc(ledgerResult.error.message)+'</div>');
  if(Number(due?.orders_missing_payment_snapshot||0)>0)host.insertAdjacentHTML('beforeend','<div class="notice">توجد '+Number(due.orders_missing_payment_snapshot)+' مهمة مكتملة تحتاج مراجعة لقطة الدفع قبل احتساب التوريد.</div>');
  $('#freeCourierPayoutHistory').innerHTML=payouts.error?'<div class="notice">'+esc(payouts.error.message)+'</div>':(payouts.data||[]).map(x=>'<article class="task"><strong>طلب سحب '+Number(x.amount_egp).toFixed(2)+' جنيه</strong><span class="pill">'+esc(({pending:'بانتظار المراجعة',approved:'تمت الموافقة — بانتظار الصرف',rejected:'مرفوض',paid:'تم الصرف'}[x.status]||x.status))+'</span><p class="muted">'+esc(new Date(x.created_at).toLocaleString('ar-EG'))+' · '+esc(x.note||'')+'</p><p>'+esc(x.review_note||'')+'</p></article>').join('')||'<p class="muted">لا توجد طلبات سحب بعد.</p>';
  $('#freeCourierWalletEntries').innerHTML=entries.error?'<div class="notice">'+esc(entries.error.message)+'</div>':(entries.data||[]).map(x=>'<article class="item"><div><strong>'+esc(({earning:'مستحق توصيل',bonus:'مكافأة',adjustment:'تسوية',deduction:'خصم'}[x.entry_type]||x.entry_type))+'</strong><p class="muted">'+esc(x.description||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div><strong>'+Number(x.amount_egp).toFixed(2)+' جنيه</strong></article>').join('')||'<p class="muted">لا توجد حركات مالية مسجلة.</p>';
