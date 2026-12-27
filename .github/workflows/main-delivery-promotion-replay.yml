@@ -10,6 +10,7 @@ on:
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-order-operations-tenant-lifecycle.sql"
       - "supabase/tests/restaurant-precreated-delivery-handoff-regression.sql"
+      - "supabase/tests/restaurant-courier-handoff-ui-contract.test.mjs"
       - "supabase/tests/restaurant-delivery-partner-tenant-boundary.sh"
       - "supabase/tests/restaurant-delivery-partner-sla-runtime.sh"
       - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
@@ -656,6 +657,9 @@ jobs:
 
       - name: Verify pre-created restaurant delivery child handoff and idempotent retry
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-precreated-delivery-handoff-regression.sql
+
+      - name: Verify restaurant to courier handoff UI contract and fail-closed checkout
+        run: node supabase/tests/restaurant-courier-handoff-ui-contract.test.mjs
 
       - name: Verify two-restaurant kitchen lifecycle, tenant isolation, and customer progress
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-order-operations-tenant-lifecycle.sql
