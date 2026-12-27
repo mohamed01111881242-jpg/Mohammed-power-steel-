@@ -21,6 +21,7 @@ on:
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
+      - ".github/workflows/sports-bookings-isolated-replay.yml"
       - "supabase/tests/fixtures/main-replay-bootstrap/**"
   pull_request:
     branches:
