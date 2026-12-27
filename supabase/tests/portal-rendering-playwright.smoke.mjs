@@ -43,6 +43,22 @@ try {
       await page.screenshot({ path: 'artifacts/portal-' + route.label + '-' + viewport.label + '.png', fullPage: true });
       results.push({ page: route.label, viewport: viewport.label, httpStatus: response.status(), title: state.title, visibleText: state.bodyTextLength, runtimeErrors: runtimeErrors.length });
     }
+
+    // Exercise the unified app's actual navigation buttons and iframe targets.
+    await page.goto(base + '/app.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const appRoutes = {
+      customer: './customer.html', provider: './provider.html', courier: './courier.html',
+      bus: './bus.html', city: './obour.html', qafla: './qafla.html', support: './customer.html#customerInsights'
+    };
+    for (const [view, expectedSrc] of Object.entries(appRoutes)) {
+      const button = page.locator('[data-view="' + view + '"]');
+      await button.click();
+      await page.waitForFunction(expected => document.querySelector('#serviceFrame')?.getAttribute('src') === expected, expectedSrc);
+      assert.equal(await button.getAttribute('class').then(value => (value || '').split(/\\s+/).includes('active')), true,
+        'unified app must mark the selected ' + view + ' navigation button active');
+      results.push({ page: 'unified-app-navigation', viewport: viewport.label, view, iframeTarget: expectedSrc, activeState: true });
+    }
+    await page.screenshot({ path: 'artifacts/unified-app-navigation-' + viewport.label + '.png', fullPage: true });
     await context.close();
   }
   console.log(JSON.stringify({ result: 'PASS', scope: 'local static portal rendering only; Supabase calls blocked; no authentication and no production writes', pages: routes.length, viewports: 2, results }, null, 2));
