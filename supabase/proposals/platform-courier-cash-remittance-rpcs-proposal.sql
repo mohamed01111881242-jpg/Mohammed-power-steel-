@@ -136,6 +136,7 @@ declare
   v_product_fee_piasters bigint:=0;
   v_delivery_share_piasters bigint:=0;
   v_expected_product_fee_piasters bigint:=0;
+  v_destination_delta_piasters bigint:=0;
   v_delivery_obligation uuid;
   v_product_obligation uuid;
 begin
@@ -160,12 +161,20 @@ begin
     raise exception 'A valid immutable delivery quote snapshot is required';
   end if;
 
-  if v_event.courier_cash_delivery_component_piasters>round(v_fact.gross_delivery_fee_egp*100)::bigint then
-    raise exception 'Collected delivery-fee component exceeds the immutable quoted fee';
-  end if;
-
   select r.parent_request_id into v_parent_request
   from public.service_requests r where r.id=v_event.delivery_request_id;
+  if v_parent_request is not null then
+    select coalesce(sum(e.incremental_fee_piasters),0)::bigint
+      into v_destination_delta_piasters
+    from public.restaurant_order_destination_change_events e
+    where e.request_id=v_parent_request;
+  end if;
+
+  if v_event.courier_cash_delivery_component_piasters>
+     round(v_fact.gross_delivery_fee_egp*100)::bigint+v_destination_delta_piasters then
+    raise exception 'Collected delivery-fee component exceeds the original quote plus customer-approved destination increases';
+  end if;
+
   if v_parent_request is not null then
     select coalesce(sum(i.quantity),0),coalesce(round(sum(i.line_total_egp)*100),0)
     into v_units,v_subtotal_piasters
