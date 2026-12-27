@@ -43,7 +43,7 @@ The original creation SQL was recovered from the production migration ledger
 - `20261203232745_free_courier_wallet_and_payouts` creates payout requests and the wallet/payout RPCs.
 - `20261203233143_exclude_pending_entries_from_available_wallet_balance` corrects the wallet summary so only approved/paid earnings and deductions affect the withdrawable balance.
 - `20261203233231_serialize_free_courier_payout_requests` locks the approved courier profile row before checking and reserving payout balance, serializing requests for the same courier.
-The latter two migrations are present in the live production migration ledger and their definitions match the live function behavior. Their canonical SQL files are missing from this branch's normal `supabase/migrations/` directory; they must be recovered into a non-executing archive path, not replayed against production.
+The latter two migrations are present in the live production migration ledger and their definitions match the live function behavior. All four SQL files were recovered under `supabase/recovered-migrations/` and compared directly with the live migration ledger statements; the SQL text matches after trimming trailing whitespace. The archive README explicitly prohibits replaying these files.
 
 Live production schema was inspected read-only on 2026-12-27:
 - `platform_courier_wallet_ledger` columns: id, courier_user_id, optional delivery_request_id, entry_type, amount_egp, status, description, created_at. Allowed entry types are earning/bonus/adjustment/deduction; statuses are pending/approved/paid/reversed.
@@ -61,15 +61,15 @@ Current production function behavior, verified from `pg_get_functiondef`:
 
 Remaining accounting gaps:
 1. Payout requests are serialized and balance-checked, but a completed payout is represented only by the payout-request status/amount. There is no linked immutable payout event in the wallet ledger for a unified, auditable cash-disbursement history.
-2. The platform wallet lacks delivery-level idempotency and reversal linkage. A retried automated delivery writer cannot rely on table constraints alone for exactly-once posting.
+2. The platform wallet lacks delivery-level idempotency and reversal linkage. A future automated delivery writer cannot rely on table constraints alone for exactly-once posting.
 3. The manual finance adjustment RPC has no delivery reference/idempotency parameter; do not repurpose it for automated settlement.
-4. The platform courier UI displays earnings and payout history, while the reviewed admin UI can approve/reject/mark paid and manually add an earning. Neither reviewed UI path provides a separate Maaref remittance account for cash collections, partial remittances, or outstanding courier-to-Maaref liabilities.
+4. The platform courier UI displays approved/paid earnings, pending movements, and payout history; the reviewed admin UI can approve/reject/mark paid and manually add an earning. Neither reviewed UI path provides a separate Maaref remittance account for cash collections, partial remittances, or outstanding courier-to-Maaref liabilities.
 
 No correction was applied to the live functions or tables. This is a read-only audit. Any future fix must be additive, preserve current access controls, and be verified in an isolated database.
 
 ## Blocking gaps before a financial migration
 
-- The platform-courier source and two follow-up fixes are confirmed in the live production migration ledger. Their canonical migration files are missing from this branch's normal migration directory; recover the exact statements to a non-executing archive path and reconcile repository history without replaying them.
+- The platform-courier source and two follow-up fixes are now recovered under `supabase/recovered-migrations/`, with SQL text verified against the live production migration ledger. They remain archival only and must not be replayed.
 - The full delivery completion trigger chain and the exact point at which food COD collection values become trusted server-side snapshots must be traced.
 - The existing company lane's 85/10/5 model must remain the default, unchanged commercial behavior. The 100%-gross / 15%-Maaref / 85%-courier model must be implemented as an optional, company-requested, admin-approved add-on, with no automatic migration or historical recalculation. The current compensation-contract RPC is not an acceptable add-on activation path because company managers can create a new split without the add-on approval workflow.
 - No company-side add-on request UI/table or Maaref admin approval/activation workflow has yet been identified in the inspected migrations. This is a missing additive workflow, not permission to alter the existing contract RPC.
@@ -78,7 +78,7 @@ No correction was applied to the live functions or tables. This is a read-only a
 
 ## Required next actions
 
-1. Locate the original platform courier wallet/payout creation migrations and every mutation RPC; inspect their complete SQL and callers.
+1. Trace platform courier delivery completion and determine the safest additive exactly-once earning writer, without changing the existing wallet or its payout path.
 2. Trace delivery completion, restaurant COD snapshots, and company/platform settlement triggers end-to-end.
 3. Preserve the existing 85/10/5 company contract and settlement flow as-is. Design a separate optional add-on activation workflow: company request → admin review/decision → effective-dated activation for future eligible deliveries only. Do not rewrite historical settlements.
 4. Build only additive, append-only remittance entries with idempotency, linked reversals, partial remittances, and courier-scoped reads.
