@@ -78,6 +78,20 @@ Remaining accounting gaps:
 
 No correction was applied to the live functions or tables. This is a read-only audit. Any future fix must be additive, preserve current access controls, and be verified in an isolated database.
 
+## Confirmed Maaref platform/free-courier compensation policy
+
+The user has now confirmed that couriers working directly for Maaref (not a private delivery company) automatically follow the Maaref platform policy:
+- 15% of gross delivery fee is Maaref's share.
+- 85% is the courier's delivery earning.
+- EGP 4 is added as the completion incentive per completed delivery.
+- Example at EGP 140 gross: EGP 21 Maaref share, EGP 119 courier delivery earning, EGP 4 incentive, EGP 123 total courier entitlement.
+
+This is separate from the existing company-courier 85/10/5 contract and the optional company add-on. A new policy note and arithmetic regression test were added:
+- `docs/finance/platform-courier-compensation-policy-2026-12-27.md`
+- `supabase/tests/platform-courier-compensation-policy-static.test.mjs`
+
+The policy note preserves the separate remittance ledger: the EGP 21 share is a courier-to-Maaref liability when cash was collected, not a second deduction from the EGP 123 courier entitlement. The EGP 2/unit product fee (capped at EGP 12) is also a separate remittance item only for product subtotals below EGP 1,000. The rule for orders at/above EGP 1,000 remains unconfirmed and is deliberately left unassessed.
+
 ## Completion snapshot proposal and test status
 
 Added proposal-only SQL:
