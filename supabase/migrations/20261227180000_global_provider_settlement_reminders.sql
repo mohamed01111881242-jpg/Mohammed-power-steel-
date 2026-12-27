@@ -236,7 +236,7 @@ begin
     raise exception 'Platform administrator access required' using errcode='42501';
   end if;
   if p_amount_egp is null or p_amount_egp<=0
-     or p_payment_method not in ('cash','bank_transfer','wallet','other') then
+     or coalesce(p_payment_method,'') not in ('cash','bank_transfer','wallet','other') then
     raise exception 'Invalid settlement payment';
   end if;
   select * into v_ob from public.provider_settlement_obligations
@@ -271,6 +271,64 @@ end;
 $$;
 revoke all on function public.admin_record_provider_settlement_payment(uuid,numeric,text,text) from public,anon;
 grant execute on function public.admin_record_provider_settlement_payment(uuid,numeric,text,text) to authenticated;
+
+
+-- A provider can open a payment-support case only for their own obligation.
+-- The case is created through the existing support router, then linked atomically.
+create or replace function public.create_provider_settlement_support_case(
+  p_obligation_id uuid,
+  p_message text
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_ob public.provider_settlement_obligations%rowtype;
+  v_sector text;
+  v_case_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if char_length(trim(coalesce(p_message,''))) not between 1 and 4000 then
+    raise exception 'اكتب تفاصيل طلبك للدعم';
+  end if;
+  select * into v_ob from public.provider_settlement_obligations
+  where id=p_obligation_id for share;
+  if not found or v_ob.status='cancelled' then
+    raise exception 'التسوية غير متاحة';
+  end if;
+  if not (
+    v_ob.provider_user_id=(select auth.uid())
+    or (v_ob.provider_organization_id is not null
+        and private.has_org_role(v_ob.provider_organization_id,array['owner','admin','manager']))
+  ) then
+    raise exception 'لا يمكنك فتح تذكرة بشأن مديونية تخص مقدم خدمة آخر' using errcode='42501';
+  end if;
+
+  v_sector := case
+    when v_ob.sector in ('bus','courier','delivery_company','restaurant','professional','workshop','company','factory','supplier','contractor','platform')
+      then v_ob.sector
+    when v_ob.sector in ('education','sports','fields','bookings','hotel','hall')
+      then 'company'
+    else 'professional'
+  end;
+  v_case_id := public.create_support_case(
+    v_sector,'payment','استفسار بشأن مديونية التسوية',
+    trim(p_message),null,null,'normal'
+  );
+  update public.support_cases
+    set related_entity_type='provider_settlement_obligation',
+        related_entity_id=p_obligation_id,
+        updated_at=now()
+  where id=v_case_id and requester_user_id=(select auth.uid());
+  if not found then raise exception 'تعذر ربط تذكرة الدعم بطلب التسوية'; end if;
+  return v_case_id;
+end;
+$;
+revoke all on function public.create_provider_settlement_support_case(uuid,text) from public,anon;
+grant execute on function public.create_provider_settlement_support_case(uuid,text) to authenticated;
 
 -- Thursday worker, Africa/Cairo: 11:00 / 15:00 / 19:00 / 23:00.
 -- Unique event identity protects retries and repeated cron invocations.
