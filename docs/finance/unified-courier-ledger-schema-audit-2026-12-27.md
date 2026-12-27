@@ -90,7 +90,7 @@ This is separate from the existing company-courier 85/10/5 contract and the opti
 - `docs/finance/platform-courier-compensation-policy-2026-12-27.md`
 - `supabase/tests/platform-courier-compensation-policy-static.test.mjs`
 
-The policy note preserves the separate remittance ledger: the EGP 21 share is a courier-to-Maaref liability when cash was collected, not a second deduction from the EGP 123 courier entitlement. The EGP 2/unit product fee (capped at EGP 12) is also a separate remittance item only for product subtotals below EGP 1,000. The rule for orders at/above EGP 1,000 remains unconfirmed and is deliberately left unassessed.
+The policy note preserves the separate remittance ledger: the EGP 21 share is a courier-to-Maaref liability when cash was collected, not a second deduction from the EGP 123 courier entitlement. The EGP 2/unit product fee is approved for restaurant food orders: capped at EGP 12 only when persisted product subtotal is below EGP 1,000, and uncapped at/above EGP 1,000. It remains a separate remittance item.
 
 ## Completion snapshot proposal and test status
 
@@ -107,18 +107,18 @@ The proposal uses the existing handoff-proof completion transition rather than r
 - The full delivery completion trigger chain and the exact point at which food COD collection values become trusted server-side snapshots must be traced.
 - The existing company lane's 85/10/5 model must remain the default, unchanged commercial behavior. The 100%-gross / 15%-Maaref / 85%-courier model must be implemented as an optional, company-requested, admin-approved add-on, with no automatic migration or historical recalculation. The current compensation-contract RPC is not an acceptable add-on activation path because company managers can create a new split without the add-on approval workflow.
 - No company-side add-on request UI/table or Maaref admin approval/activation workflow has yet been identified in the inspected migrations. This is a missing additive workflow, not permission to alter the existing contract RPC.
-- The exact eligible product-unit definition for the EGP 2 surcharge and the >= EGP 1,000 boundary remain unresolved.
+- The product-unit fee rule is confirmed. Implementation must still verify the persisted product-subtotal calculation and authoritative COD/payment collection state before posting a remittance.
 - The production catalog and migration ledger were inspected read-only. No isolated PostgreSQL replay/test evidence was produced during this audit.
 
 ## Required next actions
 
 1. Provision or identify an isolated PostgreSQL test database, then execute the completion snapshot proposal and disposable regression fixture there. Fix any SQL/test failures before creating a real migration.
-2. Confirm the default compensation policy for Maaref's own platform/free couriers (15% Maaref / 85% courier plus EGP 4 incentive, or a different rule). The optional company add-on must not be applied to platform couriers by assumption.
-2. Trace delivery completion, restaurant COD snapshots, and company/platform settlement triggers end-to-end.
-3. Preserve the existing 85/10/5 company contract and settlement flow as-is. Design a separate optional add-on activation workflow: company request → admin review/decision → effective-dated activation for future eligible deliveries only. Do not rewrite historical settlements.
-4. Build only additive, append-only remittance entries with idempotency, linked reversals, partial remittances, and courier-scoped reads.
-5. Resolve the open policy boundaries before encoding surcharge eligibility or partner pay.
-6. Run migration replay and role/concurrency/regression tests in an isolated PostgreSQL environment only.
+2. Platform/free-courier policy is confirmed: 15% Maaref / 85% courier plus EGP 4 per completed delivery. Product-unit fee is EGP 2 per unit, capped at EGP 12 only below EGP 1,000 product subtotal and uncapped at/above EGP 1,000.
+3. Trace delivery completion, restaurant order creation, COD/payment mode, and collection confirmation end-to-end. The inspected `service_requests` and `restaurant_order_items` columns do not show a trusted COD/payment collection field; do not post cash remittance until its authoritative source is found.
+4. Preserve the existing 85/10/5 company contract and settlement flow as-is. Design a separate optional add-on activation workflow: company request → admin review/decision → effective-dated activation for future eligible deliveries only. Do not rewrite historical settlements.
+5. Build only additive, append-only remittance entries with idempotency, linked reversals, partial remittances, and courier-scoped reads.
+6. Partner-courier compensation remains unapproved; do not post partner earnings.
+7. Run migration replay and role/concurrency/regression tests in an isolated PostgreSQL environment only.
 
 ## Safety
 
