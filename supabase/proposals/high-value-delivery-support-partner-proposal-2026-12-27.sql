@@ -284,6 +284,12 @@ begin
     'الدعم يطلب مشاركتك كمندوب شريك في طلب توصيل عالي القيمة. افتح مهام المساندة للرد.',
     'courier.html',jsonb_build_object('assignment_id',v_assignment_id,'delivery_request_id',v_request.delivery_request_id)
   );
+  perform private.queue_maaref_notification(
+    v_request.requester_courier_user_id,'high-value-partner-assigned:'||v_assignment_id::text,
+    'delivery','تم ترشيح مندوب شريك لطلبك',
+    'أرسل الدعم عرض مساندة إلى مندوب شريك. ستظل أنت المندوب الأساسي والمسؤول عن إتمام الطلب.',
+    'courier.html',jsonb_build_object('assignment_id',v_assignment_id,'delivery_request_id',v_request.delivery_request_id)
+  );
   return v_assignment_id;
 end;
 $function$;
@@ -304,6 +310,16 @@ begin
   where id=p_assignment_id and partner_courier_user_id=(select auth.uid()) for update;
   if v_assignment.id is null then raise exception 'Partner offer not found' using errcode='42501'; end if;
   if v_assignment.status<>'offered' then return v_assignment.status; end if;
+  if p_decision='accepted' and not exists(
+    select 1 from public.memberships m
+    join public.delivery_courier_profiles cp
+      on cp.organization_id=m.organization_id and cp.courier_user_id=m.user_id
+    where m.organization_id=v_assignment.partner_organization_id
+      and m.user_id=(select auth.uid()) and m.member_role='staff'
+      and cp.company_status='active'
+  ) then
+    raise exception 'Courier membership or active profile is no longer valid' using errcode='42501';
+  end if;
   update public.high_value_delivery_partner_assignments
   set status=p_decision,responded_at=now()
   where id=v_assignment.id;
@@ -314,6 +330,13 @@ begin
     set status='in_review',updated_at=now()
     where id=v_assignment.support_request_id and status='in_review';
   end if;
+  perform private.queue_maaref_notification(
+    (select requester_courier_user_id from public.high_value_delivery_partner_support_requests where id=v_assignment.support_request_id),
+    'high-value-partner-response:'||v_assignment.id::text||':'||p_decision,
+    'delivery',case when p_decision='accepted' then 'قبل المندوب الشريك المساندة' else 'اعتذر المندوب الشريك عن المساندة' end,
+    case when p_decision='accepted' then 'قبل المندوب الشريك المشاركة في الطلب. ستظل أنت المندوب الأساسي.' else 'اعتذر المندوب المرشح؛ يمكن للدعم اختيار مندوب آخر.' end,
+    'courier.html',jsonb_build_object('assignment_id',v_assignment.id,'delivery_request_id',v_assignment.delivery_request_id,'state',p_decision)
+  );
   return p_decision;
 end;
 $function$;
