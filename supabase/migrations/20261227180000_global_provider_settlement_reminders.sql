@@ -117,8 +117,8 @@ $$;
 revoke all on function private.register_provider_settlement_obligation(text,uuid,text,uuid,uuid,numeric,timestamptz)
   from public,anon,authenticated;
 
--- Bus-driver dues use the same basis as bus_driver_wallet_summary:
--- completed trips + boarded bookings, less existing bus-wallet payments.
+-- Bus-driver dues use the aggregate-gross commission formula in bus_driver_wallet_summary
+-- and bus_admin_wallet_overview: completed trips + boarded bookings, less wallet payments.
 create or replace function private.sync_bus_provider_settlement_obligations()
 returns integer
 language plpgsql
@@ -135,7 +135,7 @@ begin
 
   with balances as (
     select d.user_id,
-      coalesce(sum(round(b.total_fare * s.platform_commission_percent / 100,2)),0)::numeric(14,2) as amount_due,
+      round(coalesce(sum(b.total_fare),0) * s.platform_commission_percent / 100,2)::numeric(14,2) as amount_due,
       (select coalesce(sum(p.amount_egp),0) from public.bus_driver_wallet_payments p where p.driver_id=d.user_id)::numeric(14,2) as bus_paid,
       (select coalesce(sum(sp.amount_egp),0)
        from public.provider_settlement_payments sp
