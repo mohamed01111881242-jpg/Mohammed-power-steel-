@@ -474,14 +474,14 @@ revoke all on function public.support_get_case_context(uuid) from public,anon;
 grant execute on function public.support_get_case_context(uuid) to authenticated;
 -- Thursday worker, Africa/Cairo: 11:00 / 15:00 / 19:00 / 23:00.
 -- Unique event identity protects retries and repeated cron invocations.
-create or replace function private.process_provider_settlement_reminders()
+create or replace function private.process_provider_settlement_reminders(p_now timestamptz default now())
 returns integer
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_local timestamp := timezone('Africa/Cairo',now());
+  v_local timestamp := timezone('Africa/Cairo',coalesce(p_now,now()));
   v_date date := v_local::date;
   v_time time := v_local::time;
   v_slot time;
@@ -562,7 +562,7 @@ begin
   return v_count;
 end;
 $$;
-revoke all on function private.process_provider_settlement_reminders() from public,anon,authenticated;
+revoke all on function private.process_provider_settlement_reminders(timestamptz) from public,anon,authenticated;
 
 do $$
 begin
@@ -580,5 +580,5 @@ $$;
 
 comment on table public.provider_settlement_obligations is
   'Canonical payable obligations for all Maaref sectors. Trusted sector adapters register only verified dues.';
-comment on function private.process_provider_settlement_reminders() is
+comment on function private.process_provider_settlement_reminders(timestamptz) is
   'Queues four idempotent Thursday reminders in Africa/Cairo at 11:00, 15:00, 19:00 and 23:00 for outstanding, undisputed obligations.';
