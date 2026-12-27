@@ -5,6 +5,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const destination = read("../proposals/food-order-destination-change-proposal-2026-12-27.sql");
 const posting = read("../proposals/platform-courier-delivery-auto-posting-proposal.sql");
 const collection = read("../proposals/platform-courier-collection-from-snapshot-proposal.sql");
+const assessment = read("../proposals/platform-courier-cash-remittance-rpcs-proposal.sql");
 
 assert.equal((destination.match(/v_original\.delivery_fee_piasters \+ coalesce\(sum\(e\.incremental_fee_piasters\),0\)/g)||[]).length,2,
   "preview and acceptance must compare against cumulative already-approved customer charges");
