@@ -7,16 +7,25 @@ Safety: proposal branch only. No production database writes, no migration execut
 
 ## Approved business rules
 
-1. The customer-facing delivery fee is priced at EGP 7 per road-kilometre, subject to the active quote snapshot and actual routed distance.
-2. The courier's gross delivery entitlement is the full delivery fee before the Maaref administration share.
-3. Maaref administration share is 15% of the full gross delivery fee.
-4. The courier's net delivery earning is gross delivery fee less the 15% Maaref share.
-5. Add EGP 4 courier completion incentive after a delivery is completed successfully. It is not earned for cancelled, failed, reversed, or duplicate completion events.
-6. For qualifying food orders below EGP 1,000, the customer pays an additional EGP 2 per product unit, capped at EGP 12. Delivery distance is not counted as a product unit. The courier collects this amount from the customer and owes it to Maaref as a remittance liability.
-7. The courier app exposes only that courier's net earnings, incentive, remittance due, remittance paid, and remittance balance. It must not expose Maaref revenue, the 15% amount/rate, company margin, or another courier's information.
-8. The internal finance/admin view may show the full gross, platform share, net courier entitlement, customer collections, remittance liabilities, and settlement status.
-9. Keep the courier earnings subledger separate from the Maaref remittance subledger. A single delivery may create both sets of entries, but never collapse them into one balance or deduct the same amount twice.
-10. All financial entries are immutable append-only events. Corrections use linked reversal/adjustment entries; no destructive edits or deletion of posted entries.
+### Commercial model compatibility and optional add-on
+
+1. The existing company model remains the default and must continue unchanged for every company using or leasing the current Maaref delivery system: 85% courier / 10% delivery company / 5% Maaref.
+2. The 15% Maaref / 85% courier model is a separate optional add-on, not a replacement, migration, or automatic change to the existing company model.
+3. A company may request the add-on from its company dashboard. Only Maaref administration may approve, reject, activate, suspend, or set its effective date. A company must never activate it for itself.
+4. The add-on is inactive by default. Companies that do not request it, or whose request is not approved and activated, remain on the existing 85/10/5 model.
+5. Model selection is recorded as an immutable/effective-dated policy snapshot for each eligible delivery settlement. Activating or suspending the add-on affects future eligible deliveries only; it must never recalculate or rewrite historical contracts, settlements, wallet entries, or remittances.
+6. Preserve both models through additive schema changes and regression tests. Do not overwrite the existing contract percentages or change the current completion trigger behavior for legacy companies.
+
+### Rules for deliveries explicitly covered by the optional add-on
+
+7. For an add-on-enabled delivery, the courier's gross delivery entitlement is the full delivery fee before the Maaref administration share.
+8. For that add-on-enabled delivery only, Maaref administration share is 15% of the full gross delivery fee and the courier's net delivery earning is the remaining 85%.
+9. Add EGP 4 courier completion incentive after a delivery is completed successfully, according to the applicable policy snapshot. It is not earned for cancelled, failed, reversed, or duplicate completion events.
+10. For qualifying food orders below EGP 1,000, the customer pays an additional EGP 2 per product unit, capped at EGP 12. Delivery distance is not counted as a product unit. The courier collects this amount from the customer and owes it to Maaref as a remittance liability; do not apply this surcharge outside its approved eligibility scope.
+11. The courier app exposes only that courier's net earnings, incentive, remittance due, remittance paid, and remittance balance. It must not expose Maaref revenue, the 15% amount/rate, company margin, or another courier's information.
+12. The internal finance/admin view may show the full gross, applicable platform share, net courier entitlement, customer collections, remittance liabilities, selected model, and settlement status.
+13. Keep the courier earnings subledger separate from the Maaref remittance subledger. A single delivery may create both sets of entries, but never collapse them into one balance or deduct the same amount twice.
+14. All financial entries are immutable append-only events. Corrections use linked reversal/adjustment entries; no destructive edits or deletion of posted entries.
 
 ## Illustrative arithmetic
 
