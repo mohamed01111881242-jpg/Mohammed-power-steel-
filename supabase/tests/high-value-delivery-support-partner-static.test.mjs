@@ -38,4 +38,13 @@ assert.doesNotMatch(sql, /grant (select|insert|update|delete|all) on public\.hig
 assert.doesNotMatch(sql, /update public\.restaurant_external_delivery_dispatch/i);
 assert.doesNotMatch(sql, /update public\.service_requests\s+set status/i);
 
+const courier = readFileSync(new URL("../../courier.html", import.meta.url), "utf8");
+const support = readFileSync(new URL("../../support.html", import.meta.url), "utf8");
+assert.match(courier, /request_high_value_delivery_partner_support/);
+assert.match(courier, /respond_high_value_delivery_partner_offer/);
+assert.match(courier, /complete_high_value_delivery_partner_assistance/);
+assert.match(courier, /get_my_accepted_high_value_delivery_partner_task/);
+assert.match(support, /support_assign_high_value_delivery_partner/);
+assert.match(support, /support_list_high_value_delivery_partner_candidates/);
+assert.match(support, /highValuePartnerPanel/);
 console.log("High-value delivery support-partner static contract passed.");
