@@ -3,7 +3,7 @@ name: Free customer support browser checks
 on:
   push:
     branches:
-      - main
+      - fix/customer-support-navigation-2026-12-27
     paths:
       - "app.html"
       - "customer.html"
@@ -12,7 +12,7 @@ on:
       - ".github/workflows/customer-support-playwright.yml"
   pull_request:
     branches:
-      - fix/customer-support-navigation-2026-12-27
+      - main
     paths:
       - "app.html"
       - "customer.html"
