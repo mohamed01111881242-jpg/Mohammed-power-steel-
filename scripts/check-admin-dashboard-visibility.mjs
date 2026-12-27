@@ -66,3 +66,35 @@ test('controls without a simple direct binding still have an explicit action pat
   assert.match(html, /\$\('unifiedSupportTransfer'\)\?\.addEventListener\('click'/);
   assert.match(html, /\$\('unifiedSupportRelease'\)\?\.addEventListener\('click'/);
 });
+
+test('every owner navigation target maps to an existing page section', () => {
+  const pageIds = new Set([...html.matchAll(/<section class="page(?: active)?" id="([^"]+)"/g)].map(match => match[1]));
+  const navTargets = [...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(navTargets.length >= 20, 'expected the full owner navigation');
+  for (const target of navTargets) assert.ok(pageIds.has(target), 'missing page section: ' + target);
+});
+
+test('admin dashboard HTML has no duplicate element IDs', () => {
+  const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size, 'duplicate DOM id detected');
+});
+
+test('critical refresh and support controls have event handlers', () => {
+  for (const id of [
+    'toggleSlaSound',
+    'ambassadorRefresh',
+    'adminFoodOrderRefresh',
+    'adminNotificationSearchBtn',
+    'adminNotificationHistoryRefresh',
+    'unifiedSupportRefresh',
+    'unifiedSupportClose',
+    'unifiedSupportTransfer',
+    'unifiedSupportRelease'
+  ]) assert.ok(html.includes(id), 'missing control: ' + id);
+  assert.match(html, /slaSoundButton\.addEventListener\('click'/);
+  assert.match(html, /\\$\\('ambassadorRefresh'\\)\\?\\.addEventListener\\('click',load\\)/);
+  assert.match(html, /document\.getElementById\('adminFoodOrderRefresh'\)/);
+  assert.match(html, /\\$\\('adminNotificationSearchBtn'\\)\.addEventListener\('click',searchRecipients\)/);
+  assert.match(html, /\\$\\('adminNotificationHistoryRefresh'\\)\.addEventListener\('click',loadHistory\)/);
+  assert.match(html, /\\$\\('unifiedSupportTransfer'\\)\\?\\.addEventListener\('click'/);
+});
