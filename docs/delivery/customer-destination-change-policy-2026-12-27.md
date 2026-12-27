@@ -96,3 +96,14 @@ This specification must be implemented additively, covered by static and disposa
 - The release flag is deliberately hard-coded false. The panel is not exposed to customers until the destination SQL proposal is validated/applied in an isolated environment, the edge function and its configuration are confirmed, and the delta is integrated into COD totals, courier cash evidence, and remittance exactly once. The existing immutable payment snapshot must remain unchanged.
 - Added a static UI contract test and wired it into the courier static workflow.
 - No database SQL was applied and no production function was deployed. Static CI must run before this batch can be considered passed.
+
+## Approved destination delta — COD and courier ledger integration proposal
+
+- The original immutable `restaurant_order_payment_snapshots` row is never updated. The authoritative payable amount is derived as original expected COD + the sum of accepted positive destination deltas.
+- Repeated changes now compare the next quote against the amount already approved for collection (original delivery fee + prior positive deltas), not just the previous route quote. This prevents a cheaper intermediate route from erasing a previously accepted increase or causing a later increase to be counted twice.
+- At delivered transition, courier gross delivery entitlement includes the same accepted delta sum. The existing 15% Maaref share is recalculated on that adjusted delivery fee and the courier receives the exact 85% remainder; the separate EGP 4 completion bonus remains unchanged.
+- The expected-remittance snapshot now records the destination delta separately and stores adjusted expected customer total, adjusted delivery component, 15% share, and remittance due.
+- The courier collection RPC derives the same delta sum from accepted events. It raises the COD ceiling and delivery-component ceiling by that amount, while leaving product-unit fee unchanged. The finance assessment RPC validates the recorded delivery cash component against the immutable original route quote plus accepted deltas.
+- No client-supplied delta is trusted. No original payment snapshot or historical ledger event is edited. The same accepted-event sum is used by entitlement, expected remittance, cash evidence, and finance assessment.
+- Regression coverage includes repeated route quotes (EGP 50 -> 70 -> 60 -> 65 -> 80): the approved payable increments are EGP 20 then EGP 10, not EGP 25 or EGP 35; the total payable delivery amount is EGP 80.
+- These are proposal-only SQL and static contract changes. They still require isolated PostgreSQL tests for acceptance/delivery/collection/assessment concurrency, duplicate keys, partial cash, online orders, and reversal paths. Customer release remains disabled.
