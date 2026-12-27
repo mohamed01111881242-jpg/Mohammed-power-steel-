@@ -1,4 +1,5 @@
 name: Full production migration chain — disposable Supabase PostgreSQL
+# High-value partner assistance is replayed only after atomic-v3 snapshots are present.
 
 on:
   push:
