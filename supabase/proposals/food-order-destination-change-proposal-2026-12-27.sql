@@ -58,6 +58,122 @@ create trigger trg_prevent_restaurant_order_destination_change_mutation
 before update or delete on public.restaurant_order_destination_change_events
 for each row execute function private.prevent_restaurant_order_destination_change_mutation();
 
+-- Read-only preview for the customer consent screen. It does not consume the quote,
+-- change the destination, or create a financial entry.
+create or replace function public.preview_my_food_order_destination_change(
+  p_request_id uuid,
+  p_new_quote_id uuid,
+  p_new_address text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_actor uuid := (select auth.uid());
+  v_request public.service_requests%rowtype;
+  v_handoff public.delivery_handoff_details%rowtype;
+  v_original public.restaurant_order_delivery_fee_snapshots%rowtype;
+  v_current_change public.restaurant_order_destination_change_events%rowtype;
+  v_previous_quote public.restaurant_delivery_quotes%rowtype;
+  v_new_quote public.restaurant_delivery_quotes%rowtype;
+  v_previous_fee bigint;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if p_request_id is null or p_new_quote_id is null
+     or nullif(btrim(p_new_address),'') is null
+     or length(btrim(p_new_address)) not between 5 and 500 then
+    raise exception 'Valid request, quote, and destination address are required' using errcode='22023';
+  end if;
+
+  select * into v_request
+  from public.service_requests
+  where id=p_request_id and request_type='food_order' and created_by=v_actor;
+  if v_request.id is null then
+    raise exception 'Food order not found for this customer' using errcode='42501';
+  end if;
+  if lower(coalesce(v_request.status,'')) in ('delivered','completed','cancelled','canceled') then
+    raise exception 'Destination can no longer be changed for this order' using errcode='55000';
+  end if;
+
+  select * into v_handoff
+  from public.delivery_handoff_details
+  where request_id=p_request_id;
+  if v_handoff.request_id is null then
+    raise exception 'Delivery address record is missing' using errcode='55000';
+  end if;
+
+  select * into v_original
+  from public.restaurant_order_delivery_fee_snapshots
+  where request_id=p_request_id;
+  if v_original.request_id is null then
+    raise exception 'Original immutable delivery quote snapshot is missing' using errcode='55000';
+  end if;
+
+  select * into v_current_change
+  from public.restaurant_order_destination_change_events
+  where request_id=p_request_id
+  order by accepted_at desc,id desc
+  limit 1;
+
+  if v_current_change.id is null then
+    v_previous_fee:=v_original.delivery_fee_piasters;
+    select * into v_previous_quote
+    from public.restaurant_delivery_quotes
+    where id=v_original.quote_id;
+  else
+    v_previous_fee:=v_current_change.accepted_delivery_fee_piasters;
+    select * into v_previous_quote
+    from public.restaurant_delivery_quotes
+    where id=v_current_change.proposed_quote_id;
+  end if;
+  if v_previous_quote.id is null then
+    raise exception 'Current accepted route quote is missing' using errcode='55000';
+  end if;
+
+  select * into v_new_quote
+  from public.restaurant_delivery_quotes
+  where id=p_new_quote_id;
+
+  if v_new_quote.id is null
+     or v_new_quote.customer_user_id is distinct from v_actor
+     or v_new_quote.restaurant_organization_id is distinct from v_original.restaurant_organization_id
+     or v_new_quote.expires_at<=now()
+     or v_new_quote.consumed_by_request_id is not null
+     or v_new_quote.consumed_at is not null
+     or v_new_quote.route_distance_meters<=0
+     or v_new_quote.delivery_fee_piasters<0
+     or v_new_quote.policy_version is distinct from v_previous_quote.policy_version
+     or v_new_quote.pickup_location_version is distinct from v_previous_quote.pickup_location_version
+     or v_new_quote.pickup_latitude is distinct from v_previous_quote.pickup_latitude
+     or v_new_quote.pickup_longitude is distinct from v_previous_quote.pickup_longitude then
+    raise exception 'New route quote is expired, consumed, or incompatible with the accepted order' using errcode='22023';
+  end if;
+
+  return jsonb_build_object(
+    'success',true,
+    'request_id',p_request_id,
+    'quote_id',v_new_quote.id,
+    'previous_address',v_handoff.dropoff_address,
+    'proposed_address',btrim(p_new_address),
+    'previous_distance_meters',v_previous_quote.route_distance_meters,
+    'proposed_distance_meters',v_new_quote.route_distance_meters,
+    'previous_delivery_fee_piasters',v_previous_fee,
+    'proposed_delivery_fee_piasters',v_new_quote.delivery_fee_piasters,
+    'incremental_fee_piasters',greatest(0,v_new_quote.delivery_fee_piasters-v_previous_fee),
+    'quote_expires_at',v_new_quote.expires_at,
+    'currency','EGP',
+    'requires_customer_acceptance',true
+  );
+end
+$function$;
+
+revoke all on function public.preview_my_food_order_destination_change(uuid,uuid,text) from public,anon;
+grant execute on function public.preview_my_food_order_destination_change(uuid,uuid,text) to authenticated;
+
 create or replace function public.accept_my_food_order_destination_change(
   p_request_id uuid,
   p_new_quote_id uuid,
@@ -173,7 +289,9 @@ begin
      or v_new_quote.route_distance_meters<=0
      or v_new_quote.delivery_fee_piasters<0
      or v_new_quote.policy_version is distinct from v_previous_quote.policy_version
-     or v_new_quote.pickup_location_version is distinct from v_previous_quote.pickup_location_version then
+     or v_new_quote.pickup_location_version is distinct from v_previous_quote.pickup_location_version
+     or v_new_quote.pickup_latitude is distinct from v_previous_quote.pickup_latitude
+     or v_new_quote.pickup_longitude is distinct from v_previous_quote.pickup_longitude then
     raise exception 'New route quote is expired, consumed, or incompatible with the accepted order' using errcode='22023';
   end if;
 
