@@ -1,3 +1,4 @@
+-- Keep delegated support permissions in the canonical platform staff allow-list.
 -- Allow the unified support desk permissions on platform staff.
 -- The support RPCs already check these permission keys; the original staff
 -- constraint only allowed the pre-support platform permission set.
