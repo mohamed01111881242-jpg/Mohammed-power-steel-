@@ -13,6 +13,33 @@ try {
   ]) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
+    // A deterministic in-memory Supabase stub keeps the UI bootable while all network access remains blocked.
+    await page.addInitScript(() => {
+      const query = () => {
+        const q = {
+          select: () => q, insert: () => q, update: () => q, upsert: () => q, delete: () => q,
+          eq: () => q, neq: () => q, in: () => q, order: () => q, limit: () => q,
+          maybeSingle: async () => ({ data: null, error: null }),
+          single: async () => ({ data: null, error: null }),
+          then: (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject)
+        };
+        return q;
+      };
+      const auth = {
+        getSession: async () => ({ data: { session: null }, error: null }),
+        getUser: async () => ({ data: { user: null }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signInWithPassword: async () => ({ data: { user: null, session: null }, error: { message: 'Test mode: authentication disabled' } }),
+        signUp: async () => ({ data: { user: null, session: null }, error: { message: 'Test mode: authentication disabled' } }),
+        signOut: async () => ({ error: null })
+      };
+      window.supabase = { createClient: () => ({
+        auth, from: () => query(),
+        rpc: async () => ({ data: null, error: { message: 'Test mode: backend disabled' } }),
+        channel: () => ({ on() { return this; }, subscribe() { return this; }, unsubscribe() {} }),
+        removeChannel: async () => ({})
+      }) };
+    });
     const blockedRequests = [];
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
