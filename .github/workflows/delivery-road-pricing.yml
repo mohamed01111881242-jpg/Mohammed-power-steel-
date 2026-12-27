@@ -6,6 +6,8 @@ on:
       - "src/checkout-price-summary.mjs"
       - "src/server/driving-route-adapter.mjs"
       - "src/server/delivery-quote-service.mjs"
+      - "supabase/functions/delivery-route-quote/index.ts"
+      - "supabase/tests/delivery-route-quote-provider-config.test.mjs"
       - "supabase/tests/driving-route-adapter.test.mjs"
       - "supabase/tests/delivery-quote-service.test.mjs"
       - "supabase/tests/delivery-road-pricing.test.mjs"
@@ -14,11 +16,14 @@ on:
   push:
     branches:
       - "feature/delivery-road-distance-pricing-2026-12-27"
+      - "fix/server-route-provider-config-2026-12-27"
     paths:
       - "src/delivery-road-pricing.mjs"
       - "src/checkout-price-summary.mjs"
       - "src/server/driving-route-adapter.mjs"
       - "src/server/delivery-quote-service.mjs"
+      - "supabase/functions/delivery-route-quote/index.ts"
+      - "supabase/tests/delivery-route-quote-provider-config.test.mjs"
       - "supabase/tests/delivery-road-pricing.test.mjs"
       - "supabase/tests/checkout-price-summary.test.mjs"
       - "supabase/tests/driving-route-adapter.test.mjs"
@@ -34,5 +39,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Test road-distance pricing rules
-        run: node --test supabase/tests/delivery-road-pricing.test.mjs supabase/tests/driving-route-adapter.test.mjs supabase/tests/delivery-quote-service.test.mjs supabase/tests/checkout-price-summary.test.mjs
+      - name: Test road-distance pricing and provider configuration
+        run: node --test supabase/tests/delivery-road-pricing.test.mjs supabase/tests/driving-route-adapter.test.mjs supabase/tests/delivery-quote-service.test.mjs supabase/tests/checkout-price-summary.test.mjs supabase/tests/delivery-route-quote-provider-config.test.mjs

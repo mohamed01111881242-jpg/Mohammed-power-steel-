@@ -8,11 +8,26 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+function trustedRouteConfig() {
+  let base = (Deno.env.get("ROUTE_DISTANCE_BASE_URL") ?? "").trim();
+  while (base.endsWith("/")) base = base.slice(0, -1);
+  const provider = (Deno.env.get("ROUTE_DISTANCE_PROVIDER") ?? "").trim();
+  if (!base || !provider) throw new Error("Driving route provider is not configured.");
+  const parsed = new URL(base);
+  if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new Error("Driving route provider configuration is invalid.");
+  }
+  return { base, provider };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const authorization = req.headers.get("Authorization") ?? "";
+  const token = authorization.toLowerCase().startsWith("bearer ")
+    ? authorization.slice(7).trim()
+    : authorization.trim();
   if (!token) return json({ error: "سجّل الدخول أولًا." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
@@ -68,15 +83,22 @@ Deno.serve(async (req: Request) => {
   if (routeError || !route) return json({ error: "بيانات الاستلام والتسليم غير مكتملة." }, 409);
 
   try {
+    const { base, provider } = trustedRouteConfig();
     const coordinates = `${route.pickup_longitude},${route.pickup_latitude};${route.dropoff_longitude},${route.dropoff_latitude}`;
-    const routeResponse = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson`, {
+    const routeUrl = new URL(base + "/route/v1/driving/" + coordinates);
+    routeUrl.searchParams.set("overview", "full");
+    routeUrl.searchParams.set("geometries", "geojson");
+    routeUrl.searchParams.set("alternatives", "false");
+    routeUrl.searchParams.set("steps", "false");
+    const routeResponse = await fetch(routeUrl, {
       headers: { "Accept": "application/json" },
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(5000),
     });
     if (!routeResponse.ok) return json({ error: "تعذر حساب الطريق الآن. حاول مرة أخرى." }, 502);
     const routeData = await routeResponse.json();
     const road = routeData?.code === "Ok" ? routeData.routes?.[0] : null;
-    if (!road || !Number.isFinite(road.distance) || road.distance <= 0) {
+    if (!road || !Number.isFinite(road.distance) || road.distance <= 0 ||
+        !Number.isFinite(road.duration) || road.duration < 0) {
       return json({ error: "لم يتم العثور على طريق صالح بين الموقعين." }, 422);
     }
 
@@ -101,9 +123,6 @@ Deno.serve(async (req: Request) => {
     });
     if (quoteSaveError) return json({ error: "تم حساب السعر لكن تعذر حفظ عرض الشركة بشكل مستقل." }, 500);
 
-    // The exact route geometry is returned only to the customer who created the request.
-    // A company receives distance and price only while a public request is open or it is an active partner recipient.
-
     return json({
       success: true,
       quote_id: quoteId,
@@ -117,11 +136,11 @@ Deno.serve(async (req: Request) => {
       delivery_fee_egp: price.delivery_fee_egp,
       quote_expires_at: expiresAt,
       route_geometry: isRequester ? road.geometry : null,
-      route_provider: isRequester ? "osrm" : null,
+      route_provider: isRequester ? provider : null,
       note: "المسافة محسوبة على الطريق. السعر صالح لمدة 15 دقيقة، ويعاد حسابه عند تغيير المسار أو التعريفة.",
     });
   } catch (error) {
     console.error("Delivery route quote failed", error);
-    return json({ error: "خدمة حساب المسار غير متاحة حاليًا." }, 502);
+    return json({ error: "خدمة حساب المسار غير متاحة حاليًا." }, 503);
   }
 });
