@@ -2044,9 +2044,9 @@ window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')load();
   const access=$('#adminCourierAccess'),workspace=$('#adminCourierWorkspace');
   try{
    const session=await db.auth.getSession();currentUser=session.data?.session?.user||null;
-   if(!currentUser||String(currentUser.email||'').toLowerCase()!=='mohamed01111881242@gmail.com'){
+   if(!currentUser){
     if(access)access.classList.remove('hidden');if(workspace)workspace.classList.add('hidden');
-    msg('يلزم تسجيل الدخول ببريد مالك المنصة',true);return;
+    msg('سجّل الدخول أولًا.',true);return;
    }
    const {data:rows,error}=await db.rpc('admin_list_all_couriers');
    if(error)throw error;
