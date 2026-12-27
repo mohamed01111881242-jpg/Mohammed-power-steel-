@@ -25,6 +25,8 @@ test('remittance assessment uses immutable quote and persisted item quantities',
   assert.match(rpc, /sum\(i\.line_total_egp\)/);
   assert.match(rpc, /least\(v_expected_product_fee_piasters,1200\)/);
   assert.match(rpc, /round\(v_event\.courier_cash_delivery_component_piasters\*0\.15\)/);
+  assert.match(rpc, /v_destination_delta_piasters/);
+  assert.match(rpc, /customer-approved destination increases/);
 });
 
 test('receipt posting serializes per courier and rejects over-allocation', () => {
