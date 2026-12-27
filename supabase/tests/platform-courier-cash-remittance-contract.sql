@@ -82,6 +82,12 @@ begin
     raise exception 'All remittance RPCs must be SECURITY DEFINER and permission-checked';
   end if;
 
+  if has_function_privilege('anon','public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)','execute')
+     or has_function_privilege('anon','public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text)','execute')
+     or not has_function_privilege('authenticated','public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)','execute') then
+    raise exception 'Remittance RPC execute grants are not restricted as expected';
+  end if;
+
   -- The schema must not grant direct client access.
   if has_table_privilege('authenticated','public.platform_courier_collection_events','select')
      or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','insert') then
