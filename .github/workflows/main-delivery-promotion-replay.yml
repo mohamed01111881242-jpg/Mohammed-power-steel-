@@ -723,6 +723,15 @@ jobs:
       - name: Verify restaurant checkout road quote and COD price breakdown
         run: node supabase/tests/restaurant-checkout-road-quote-ui.test.mjs
 
+      - name: Verify high-value delivery support-partner contract
+        run: node supabase/tests/high-value-delivery-support-partner-static.test.mjs
+
+      - name: Apply high-value delivery support-partner proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql
+
+      - name: Verify high-value delivery support-partner schema and permissions
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/high-value-delivery-support-partner-schema.sql
+
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
 
