@@ -95,6 +95,20 @@ begin
   if v_request.id is null then
     raise exception 'Food order not found for this customer' using errcode='42501';
   end if;
+  select * into v_existing
+  from public.restaurant_order_destination_change_events
+  where customer_user_id=v_actor and idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.payload_hash is distinct from v_hash then
+      raise exception 'Idempotency key was reused with a different destination change' using errcode='22023';
+    end if;
+    return jsonb_build_object(
+      'success',true,'replayed',true,'event_id',v_existing.id,
+      'incremental_fee_piasters',v_existing.incremental_fee_piasters,
+      'accepted_delivery_fee_piasters',v_existing.accepted_delivery_fee_piasters
+    );
+  end if;
+
   if lower(coalesce(v_request.status,'')) in ('delivered','completed','cancelled','canceled') then
     raise exception 'Destination can no longer be changed for this order' using errcode='55000';
   end if;
@@ -248,20 +262,6 @@ begin
     where d.parent_request_id=p_request_id and a.status='delivered'
   ) then
     raise exception 'Delivery was completed before destination acceptance' using errcode='55000';
-  end if;
-
-  select * into v_existing
-  from public.restaurant_order_destination_change_events
-  where customer_user_id=v_actor and idempotency_key=p_idempotency_key;
-  if found then
-    if v_existing.payload_hash is distinct from v_hash then
-      raise exception 'Idempotency key was reused with a different destination change' using errcode='22023';
-    end if;
-    return jsonb_build_object(
-      'success',true,'replayed',true,'event_id',v_existing.id,
-      'incremental_fee_piasters',v_existing.incremental_fee_piasters,
-      'accepted_delivery_fee_piasters',v_existing.accepted_delivery_fee_piasters
-    );
   end if;
 
   select * into v_handoff
