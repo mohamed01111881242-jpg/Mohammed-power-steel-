@@ -1,8 +1,9 @@
 -- PROPOSAL ONLY — DO NOT APPLY TO PRODUCTION.
 -- This is an additive, non-financial completion snapshot for Maaref platform couriers.
 -- It intentionally does NOT post wallet earnings, platform share, incentive, or remittance.
--- Those postings remain blocked until the platform-courier compensation policy is explicitly confirmed
--- and the complete financial workflow can be tested against an isolated PostgreSQL database.
+-- The platform-courier compensation policy is now confirmed, but postings remain blocked until
+-- the complete financial workflow can be tested against an isolated PostgreSQL database and
+-- authoritative COD/payment collection state is verified.
 
 begin;
 
