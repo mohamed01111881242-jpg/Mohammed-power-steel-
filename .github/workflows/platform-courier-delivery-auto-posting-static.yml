@@ -23,3 +23,5 @@ jobs:
           node-version: 22
       - name: Verify automatic delivery posting contract
         run: node supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs
+
+# Static contract workflow for the automatic delivered-transition posting proposal.
