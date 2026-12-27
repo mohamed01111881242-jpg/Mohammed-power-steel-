@@ -20,6 +20,7 @@ for (const token of [
   "support.manage",
   "support.read",
   "delivery_courier_profiles",
+  "platform_delivery_assignments",
   "private.queue_maaref_notification",
   "for update",
   "for share",
@@ -27,6 +28,7 @@ for (const token of [
 
 assert.match(sql, /sum\(i\.line_total_egp\)\*100/);
 assert.match(sql, /v_food_total_piasters\+v_delivery_fee_piasters/);
+assert.match(sql, /a\.status in \('accepted','heading_to_pickup','picked_up','heading_to_customer'\)/);
 assert.match(sql, /m\.member_role='staff'/);
 assert.match(sql, /cp\.company_status='active'/);
 assert.match(sql, /a\.status='accepted'/);
