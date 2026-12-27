@@ -8,6 +8,7 @@ on:
     paths:
       - "admin.html"
       - "supabase/tests/owner-dashboard-playwright.smoke.mjs"
+      - "supabase/tests/portal-rendering-playwright.smoke.mjs"
       - ".github/workflows/owner-dashboard-playwright.yml"
   pull_request:
     branches:
