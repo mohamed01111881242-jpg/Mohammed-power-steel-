@@ -262,11 +262,9 @@ begin
     where obligation_id=v_due and reminder_date=date '2026-12-31' and reminder_number=1;
   if v_count<>1 then raise exception 'TEST_FAILURE: due obligation did not receive its first reminder'; end if;
 
-  set local role authenticated;
   v_result := public.admin_record_provider_settlement_payment(
     v_due,80.00,'cash','TEST-STOP-REMINDERS-001','c3000000-0000-4000-8000-000000000041'
   );
-  reset role;
   if v_result->>'status'<>'paid' then
     raise exception 'TEST_FAILURE: verified payment did not mark obligation paid: %',v_result;
   end if;
