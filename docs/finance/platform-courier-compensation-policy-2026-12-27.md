@@ -4,7 +4,7 @@
 
 This policy applies automatically to couriers who are directly approved and dispatched by Maaref as platform/free couriers. They are not delivery-company couriers.
 
-It does not change the existing company-courier compensation contract (85% courier / 10% delivery company / 5% Maaref). It also does not activate or replace the optional company add-on: companies remain on their existing contract unless they request the add-on and Maaref administration approves it.
+It does not change the existing company-courier compensation contract (85% courier / 10% delivery company / 5% Maaref). It also does not activate or replace the optional company add-on: companies remain on their existing contract unless they request the add-on and Maaref administration approves it. The product-unit fee below is part of this Maaref platform-courier lane; do not apply it to a legacy company lane unless an approved company add-on explicitly includes it.
 
 ## Confirmed platform-courier formula
 
@@ -49,7 +49,7 @@ Track assessed, collected, remitted, partially remitted, reversed, disputed, and
 
 ## Product-unit fee boundary
 
-The approved customer fee is EGP 2 per product unit for restaurant food orders. The cap depends on the persisted product subtotal:
+The approved customer fee in the Maaref platform/free-courier lane is EGP 2 per product unit for restaurant food orders. The cap depends on the persisted product subtotal:
 - If product subtotal is below EGP 1,000: EGP 2 per unit, capped at EGP 12 per order.
 - If product subtotal is EGP 1,000 or more (including exactly EGP 1,000): EGP 2 per unit with no EGP 12 cap.
 - Delivery distance, delivery fee, and service fees are not product units and are not counted as units.
