@@ -292,3 +292,14 @@ test('platform staff permission constraint explicitly permits unified support ro
   const staffPermissionHelper = readFileSync(new URL('../supabase/migrations/20261203020000_platform_staff_permissions.sql', import.meta.url), 'utf8');
   assert.match(staffPermissionHelper, /p_permission = any\(s\.permissions\)/);
 });
+
+
+test('owner staff management RPC accepts the same support permissions as the table constraint', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261227170000_allow_platform_support_staff_permissions.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.admin_set_platform_staff');
+  const end = migration.indexOf('revoke all on function public.admin_set_platform_staff', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /'support\.read','support\.manage'/);
+  assert.match(fn, /Unsupported platform permission/);
+  assert.match(migration, /add constraint platform_admin_staff_permissions_allowed check/);
+});
