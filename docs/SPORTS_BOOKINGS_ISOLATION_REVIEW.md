@@ -1,0 +1,34 @@
+# Isolated sports-bookings implementation review (2026-12-28)
+
+## Branch boundary
+This branch starts directly from current `main` at `3d9091f9631e8c356e6dfb6f7091eef9ea02c45a`.
+It intentionally does not inherit the 263-commit sports/bus feature branch or its unrelated recurring-commute migrations.
+No production database was changed.
+
+## Candidate source reviewed
+The candidate sports foundation is currently on PR #50:
+- `sports.html`
+- `sports-owner.html`
+- `supabase/migrations/20261226130000_sports_facility_booking_core.sql`
+- `supabase/migrations/20261226140000_sports_booking_notifications.sql`
+- sports PostgreSQL smoke, concurrency, notification, and static tests.
+
+## Blocking integration findings
+
+1. **The sports core has no central feature gate.** The booking RPC and availability RPC currently do not call `platform_feature_is_enabled`. Owner/admin facility and court management is also exposed through direct RLS policies, so simply adding a check to the customer booking RPC would not fully disable sector setup/management.
+2. **Main's migration tree is incomplete for the existing feature-control table.** Current `main` contains `20261228090000_fail_closed_platform_feature_controls.sql`, but the original table-creation migration `20261206021918_add_owner_operational_feature_controls.sql` is present only as a replay fixture, not as a normal migration. A clean replay therefore needs the exact original migration restored from an approved source before adding a sports key. Do not invent a replacement schema.
+3. **The sports notification migration depends on `private.queue_maaref_notification`.** That function was not found by the main-branch code search. Do not copy/apply the notification migration until its authoritative implementation and queue table are located and verified against main.
+4. **The existing sports CI is not a full main migration replay.** It bootstraps a small synthetic schema and applies the sports core migration in isolation. It does not prove the complete main migration chain plus sports integration.
+5. **The candidate sports UI and its static tests are coupled to the wider PR #50 branch.** Copy only after checking imports, links, and all referenced RPC names against the isolated SQL contract.
+
+## Required safe implementation sequence
+
+- Restore the exact feature-control table migration from the already verified source (same SHA previously checked: `5a2363bf706537d74196b26a3fa957c316485471`) as a normal migration on this branch, then apply the fail-closed migration in replay order.
+- Add `sports_bookings` with an explicit disabled initial state. Keep unknown keys fail-closed.
+- Gate new facility/court onboarding and customer availability/booking creation while disabled. Preserve owner/customer read access to their own existing bookings and preserve customer cancellation and owner handling of existing bookings; do not strand active commitments.
+- Verify all direct RLS write paths and every SECURITY DEFINER RPC, not just the obvious booking function.
+- Rework notification integration only after locating the production queue function and testing deduplication/tenant scoping.
+- Run a clean PostgreSQL 16 replay of the complete main migration chain plus the isolated additions, followed by sports smoke, two-session overlap race, tenant/owner isolation, off/on behavior, cancellation-while-disabled, and notification tests.
+
+## Current status
+This is an implementation review checkpoint, not a deployable feature. No sports migrations, UI files, notifications, or production changes have been added in this checkpoint. No PR has been opened, no merge has occurred, and no workflow has been run.
