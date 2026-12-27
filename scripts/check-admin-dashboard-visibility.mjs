@@ -36,7 +36,7 @@ test('obsolete create organization handler with missing fields is removed', () =
 });
 
 test('users navigation is not duplicated in the market subgroup', () => {
-  const start = html.indexOf('data-admin-subgroup="market"');
+  const start = html.indexOf('<div class="subnav-group" data-admin-subgroup="market">');
   const end = html.indexOf('</div>', start);
   const market = html.slice(start, end);
   assert.doesNotMatch(market, /data-page="users"/);
