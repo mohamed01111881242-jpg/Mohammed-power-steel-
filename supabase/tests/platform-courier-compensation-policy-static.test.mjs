@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 
 const gross = 14000; // EGP 140.00, piasters
 const maarefRateBps = 1500;
-const courierRateBps = 8500;
 const incentive = 400; // EGP 4.00, piasters
 const maarefShare = Math.round(gross * maarefRateBps / 10000);
 const courierEarning = gross - maarefShare; // remainder guarantees exact reconciliation
