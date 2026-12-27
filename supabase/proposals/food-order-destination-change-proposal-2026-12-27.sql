@@ -232,6 +232,24 @@ begin
     raise exception 'Destination can no longer be changed for this order' using errcode='55000';
   end if;
 
+  -- Serialize destination acceptance against delivery completion. If delivery wins
+  -- the row lock, this transaction observes delivered and refuses the change; if this
+  -- transaction wins, the delivered trigger waits and then sees the accepted delta.
+  perform a.id
+  from public.platform_delivery_assignments a
+  join public.service_requests d on d.id=a.delivery_request_id
+  where d.parent_request_id=p_request_id
+  order by a.id
+  for update of a;
+  if exists (
+    select 1
+    from public.platform_delivery_assignments a
+    join public.service_requests d on d.id=a.delivery_request_id
+    where d.parent_request_id=p_request_id and a.status='delivered'
+  ) then
+    raise exception 'Delivery was completed before destination acceptance' using errcode='55000';
+  end if;
+
   select * into v_existing
   from public.restaurant_order_destination_change_events
   where customer_user_id=v_actor and idempotency_key=p_idempotency_key;
