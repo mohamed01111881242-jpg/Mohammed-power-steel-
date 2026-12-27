@@ -9,6 +9,14 @@ assert.match(html, /db\.rpc\('create_food_order_atomic_v2'/,
   'checkout must use the single atomic RPC');
 assert.match(html, /maaref_food_order_idempotency_key/,
   'checkout must persist an idempotency key across ambiguous retries');
+assert.match(html, /maaref_food_order_payload_fingerprint/,
+  'checkout must bind the retry key to the exact submitted payload');
+assert.match(html, /savedFingerprint!==payloadFingerprint/,
+  'changed cart, contact, or delivery data must receive a new idempotency key');
+assert.match(html, /sessionStorage\\.setItem\\('maaref_food_order_payload_fingerprint'/,
+  'checkout must persist the payload fingerprint before the request');
+assert.match(html, /sessionStorage\\.removeItem\\('maaref_food_order_payload_fingerprint'\\)/,
+  'checkout may clear the fingerprint only after successful order creation');
 assert.match(html, /sessionStorage\.setItem\('maaref_food_order_idempotency_key'/,
   'checkout must persist the idempotency key before the request');
 assert.match(html, /sessionStorage\.removeItem\('maaref_food_order_idempotency_key'/,
