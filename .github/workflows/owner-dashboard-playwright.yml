@@ -17,6 +17,10 @@ on:
       - "supabase/tests/customer-food-order-lifecycle-static.test.mjs"
       - "business-tools.html"
       - "supabase/tests/restaurant-business-tools-safety.test.mjs"
+      - "customer.html"
+      - "supabase/tests/customer-food-order-lifecycle-static.test.mjs"
+      - "business-tools.html"
+      - "supabase/tests/restaurant-business-tools-safety.test.mjs"
       - ".github/workflows/owner-dashboard-playwright.yml"
   pull_request:
     branches:
