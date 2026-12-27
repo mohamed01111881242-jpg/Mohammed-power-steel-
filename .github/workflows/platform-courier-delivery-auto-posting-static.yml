@@ -33,3 +33,5 @@ jobs:
 # Static contract workflow for the automatic delivered-transition posting proposal.
 
 # CI now covers the immutable COD snapshot and expected-remittance wallet projection.
+
+# Retry static assertions after normalizing multiline SQL formatting.
