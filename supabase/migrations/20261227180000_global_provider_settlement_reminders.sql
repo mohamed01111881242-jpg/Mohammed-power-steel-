@@ -137,10 +137,6 @@ begin
     select d.user_id,
       round(coalesce(sum(b.total_fare),0) * s.platform_commission_percent / 100,2)::numeric(14,2) as amount_due,
       (select coalesce(sum(p.amount_egp),0) from public.bus_driver_wallet_payments p where p.driver_id=d.user_id)::numeric(14,2) as bus_paid,
-      (select coalesce(sum(sp.amount_egp),0)
-       from public.provider_settlement_payments sp
-       join public.provider_settlement_obligations so on so.id=sp.obligation_id
-       where so.source_type='bus_driver_platform_commission' and so.source_id=d.user_id)::numeric(14,2) as manual_paid
     from public.bus_driver_profiles d
     cross join public.bus_platform_settings s
     left join public.bus_trips t on t.driver_id=d.user_id and t.status='completed'
@@ -153,8 +149,8 @@ begin
       source_type,source_id,sector,provider_user_id,amount_due_egp,amount_paid_egp,status
     )
     select 'bus_driver_platform_commission',user_id,'bus',user_id,
-      amount_due,bus_paid+manual_paid,
-      case when bus_paid+manual_paid >= amount_due then 'paid' else 'due' end
+      amount_due,bus_paid,
+      case when bus_paid >= amount_due then 'paid' else 'due' end
     from balances
     where amount_due>0
     on conflict(source_type,source_id) do update set
