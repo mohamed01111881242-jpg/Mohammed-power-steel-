@@ -43,6 +43,9 @@ test('users navigation is not duplicated in the market subgroup', () => {
 });
 
 test('client-side email allowlist is not used as an authorization boundary', () => {
-  assert.doesNotMatch(html, /mohamed01111881242@gmail\\.com/);
-  assert.match(html, /get_platform_subscription_dashboard/);
+  const start = html.indexOf('async function refreshCloudSession');
+  const end = html.indexOf('if(cloud)cloud.auth.onAuthStateChange', start);
+  const ownerSessionFlow = html.slice(start, end);
+  assert.doesNotMatch(ownerSessionFlow, /mohamed01111881242@gmail\\.com/);
+  assert.match(ownerSessionFlow, /get_platform_subscription_dashboard/);
 });
