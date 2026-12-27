@@ -6,6 +6,10 @@ on:
     paths:
       - "supabase/proposals/platform-courier-delivery-auto-posting-proposal.sql"
       - "supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs"
+      - "supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql"
+      - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
+      - "restaurant-checkout.html"
+      - "courier.html"
       - ".github/workflows/platform-courier-delivery-auto-posting-static.yml"
   workflow_dispatch:
 permissions:
@@ -21,7 +25,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify automatic delivery posting contract
+      - name: Verify authoritative COD snapshot and checkout fee contract
+        run: node supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs
+      - name: Verify automatic delivery earnings and expected remittance contract
         run: node supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs
 
 # Static contract workflow for the automatic delivered-transition posting proposal.
