@@ -30,5 +30,16 @@ The candidate sports foundation is currently on PR #50:
 - Rework notification integration only after locating the production queue function and testing deduplication/tenant scoping.
 - Run a clean PostgreSQL 16 replay of the complete main migration chain plus the isolated additions, followed by sports smoke, two-session overlap race, tenant/owner isolation, off/on behavior, cancellation-while-disabled, and notification tests.
 
+## Work completed on this isolated branch
+
+- Restored the exact original feature-control migration from the verified main replay fixture to its normal migration path:
+  `supabase/migrations/20261206021918_add_owner_operational_feature_controls.sql`.
+  Source and restored content SHA: `5a2363bf706537d74196b26a3fa957c316485471`.
+- Added `20261228100000_add_sports_bookings_feature_control.sql`, registering `sports_bookings` as disabled by default.
+- Added `supabase/tests/sports-bookings-feature-control.sql` to verify the new key starts disabled, unknown keys remain disabled, and explicit enabling is recognized.
+
 ## Current status
-This is an implementation review checkpoint, not a deployable feature. No sports migrations, UI files, notifications, or production changes have been added in this checkpoint. No PR has been opened, no merge has occurred, and no workflow has been run.
+
+The feature key is registered on this branch, but it is **not yet wired into sports RPCs or direct table write policies**. Do not treat the sports sector as safely switchable yet. The next implementation unit is a complete review and enforcement patch for every sports write path, while preserving reads/cancellations and handling existing bookings when disabled.
+
+No sports UI files or notification migration have been copied. No PR has been opened, no merge has occurred, no workflow has been run, and no production database or deployment has been changed.
