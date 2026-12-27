@@ -282,3 +282,13 @@ test('support thread ignores stale message responses after switching tickets', (
   assert.match(html, /id="unifiedSupportClose">العودة إلى قائمة التذاكر</);
   assert.doesNotMatch(html, /id="unifiedSupportClose">إغلاق المحادثة</);
 });
+
+
+test('platform staff permission constraint explicitly permits unified support roles', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261227170000_allow_platform_support_staff_permissions.sql', import.meta.url), 'utf8');
+  assert.match(migration, /drop constraint if exists platform_admin_staff_permissions_allowed/);
+  assert.match(migration, /'support\.read','support\.manage'/);
+  assert.match(migration, /add constraint platform_admin_staff_permissions_allowed check/);
+  const staffPermissionHelper = readFileSync(new URL('../supabase/migrations/20261203020000_platform_staff_permissions.sql', import.meta.url), 'utf8');
+  assert.match(staffPermissionHelper, /p_permission = any\(s\.permissions\)/);
+});
