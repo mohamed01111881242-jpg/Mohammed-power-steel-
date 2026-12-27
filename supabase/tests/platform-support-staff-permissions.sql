@@ -42,6 +42,8 @@ select public.admin_set_platform_staff(
   true
 );
 
+-- Inspect protected audit/staff tables as the disposable database owner, not authenticated.
+reset role;
 do $support_permissions$
 begin
   if not private.has_platform_permission('support.read') then
@@ -104,6 +106,7 @@ end;
 $invalid_permissions$;
 
 -- Verify the exact public permission probe used by the support RPCs as the staff identity.
+set local role authenticated;
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims',
   '{"sub":"b1000000-0000-4000-8000-000000000002","role":"authenticated","email":"platform-support-agent@maaref.invalid"}',true);
@@ -131,7 +134,7 @@ select public.admin_set_platform_staff(
   array['support.read','support.manage']::text[],
   false
 );
-
+reset role;
 do $deactivated$
 begin
   if private.has_platform_permission('support.read') then
@@ -145,6 +148,7 @@ end;
 $deactivated$;
 
 -- A normal authenticated user cannot use the owner-only staff management RPC.
+set local role authenticated;
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims',
   '{"sub":"b1000000-0000-4000-8000-000000000003","role":"authenticated","email":"platform-support-outsider@maaref.invalid"}',true);
