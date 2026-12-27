@@ -225,3 +225,29 @@ test('assignment history is restricted to the assigned employee or a support sup
   assert.match(fn, /Not authorized to view assignment history/);
   assert.match(fn, /order by h\.created_at/);
 });
+
+
+test('customer support history returns only the requester own cases and public last messages', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.list_my_support_cases');
+  const end = migration.indexOf('create or replace function public.support_list_queue', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /c\.requester_user_id=auth\.uid\(\)/);
+  assert.match(fn, /m\.case_id=c\.id and not m\.is_internal/);
+  assert.doesNotMatch(fn, /support_case_messages m where m\.case_id=c\.id order by/);
+});
+
+test('support case creation validates identity, sector, subject, message and priority before assignment', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  const start = migration.indexOf('create or replace function public.create_support_case');
+  const end = migration.indexOf('create or replace function public.list_my_support_cases', start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /Authentication required/);
+  assert.match(fn, /Invalid support sector/);
+  assert.match(fn, /Subject must be 4 to 160 characters/);
+  assert.match(fn, /Message must be 1 to 4000 characters/);
+  assert.match(fn, /Invalid priority/);
+  assert.match(fn, /for update of s skip locked/);
+  assert.match(fn, /support_case_assignment_history/);
+  assert.match(fn, /queue_maaref_notification/);
+});
