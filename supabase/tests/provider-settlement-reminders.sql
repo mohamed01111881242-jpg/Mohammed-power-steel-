@@ -94,11 +94,15 @@ select set_config('request.jwt.claim.sub','c3000000-0000-4000-8000-000000000003'
 select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-000000000003","role":"authenticated","email":"settlement-owner@maaref.invalid"}',true);
 
 do $payment$
-declare v_id uuid; v_result jsonb;
+declare v_id uuid; v_result jsonb; v_replay jsonb;
 begin
   v_id := current_setting('test.provider_settlement_obligation_id')::uuid;
-  v_result := public.admin_record_provider_settlement_payment(v_id,125.50,'bank_transfer','TEST-SETTLEMENT-001');
+  v_result := public.admin_record_provider_settlement_payment(v_id,125.50,'bank_transfer','TEST-SETTLEMENT-001','c3000000-0000-4000-8000-000000000021');
   perform set_config('test.provider_settlement_payment_id',v_result->>'payment_id',true);
+  v_replay := public.admin_record_provider_settlement_payment(v_id,125.50,'bank_transfer','TEST-SETTLEMENT-001','c3000000-0000-4000-8000-000000000021');
+  if v_replay->>'payment_id'<>v_result->>'payment_id' or v_replay->>'idempotent_replay'<>'true' then
+    raise exception 'TEST_FAILURE: repeated payment request was not idempotent: %',v_replay;
+  end if;
   if v_result->>'status' <> 'paid' or (v_result->>'remaining_egp')::numeric <> 0 then
     raise exception 'TEST_FAILURE: full payment did not close the obligation: %',v_result;
   end if;
