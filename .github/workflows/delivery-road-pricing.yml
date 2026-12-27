@@ -12,7 +12,9 @@ on:
       - "feature/delivery-road-distance-pricing-2026-12-27"
     paths:
       - "src/delivery-road-pricing.mjs"
+      - "src/server/driving-route-adapter.mjs"
       - "supabase/tests/delivery-road-pricing.test.mjs"
+      - "supabase/tests/driving-route-adapter.test.mjs"
       - ".github/workflows/delivery-road-pricing.yml"
 permissions:
   contents: read
