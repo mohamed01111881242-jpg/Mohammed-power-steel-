@@ -1126,6 +1126,42 @@ async function loadCustomerReport(){
  host.innerHTML=rows.map(x=>'<article class="card"><span class="muted">'+x[0]+'</span><h3 style="font-size:25px;color:#176b4a">'+Number(x[1]||0).toLocaleString('ar-EG')+'</h3></article>').join('');
 }
 
+// Destination-change consent flow remains disabled until the quote, SQL, and COD delta paths are validated.
+const CUSTOMER_DESTINATION_CHANGE_RELEASE_ENABLED=false;
+const customerDestinationChangeDrafts=new Map();
+function renderDestinationChangePreview(requestId,preview){
+ const host=document.querySelector('[data-destination-change-preview="'+requestId+'"]');if(!host)return;
+ const money=p=>(Number(p||0)/100).toLocaleString('ar-EG',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';
+ const km=m=>(Number(m||0)/1000).toLocaleString('ar-EG',{maximumFractionDigits:2})+' كم';
+ host.innerHTML='<div class="notice" style="margin-top:10px"><strong>راجع فرق السعر قبل الموافقة</strong><p>العنوان الحالي: '+esc(preview.previous_address||'—')+'</p><p>العنوان الجديد: '+esc(preview.proposed_address||'—')+'</p><p>المسافة: '+km(preview.previous_distance_meters)+' ← '+km(preview.proposed_distance_meters)+'</p><p>أجرة التوصيل: '+money(preview.previous_delivery_fee_piasters)+' ← '+money(preview.proposed_delivery_fee_piasters)+'</p><p><strong>الزيادة المطلوبة فقط: '+money(preview.incremental_fee_piasters)+'</strong></p><p class="muted">العرض صالح حتى '+esc(new Date(preview.quote_expires_at).toLocaleString('ar-EG'))+'. لن يتغير عنوانك إلا بعد موافقتك.</p><div class="actions"><button type="button" data-destination-change-accept="'+esc(requestId)+'">أوافق على العنوان والزيادة</button><button type="button" class="light" data-destination-change-decline="'+esc(requestId)+'">رفض التغيير</button></div></div>';
+}
+async function prepareCustomerDestinationChange(form){
+ const requestId=form.dataset.destinationChangeForm,restaurantId=form.dataset.restaurantId,status=form.querySelector('[data-destination-change-status]');
+ const address=form.querySelector('[name="destination_address"]').value.trim(),lat=Number(form.querySelector('[name="destination_latitude"]').value),lng=Number(form.querySelector('[name="destination_longitude"]').value);
+ if(address.length<5||address.length>500||!Number.isFinite(lat)||lat < -90||lat>90||!Number.isFinite(lng)||lng < -180||lng>180){status.textContent='اكتب العنوان وحدد نقطة التسليم على الخريطة أولًا.';return;}
+ const button=form.querySelector('button[type="submit"]');button.disabled=true;status.textContent='جارٍ حساب مسافة الطريق والسعر من الخادم...';
+ try{
+  const {data:quote,error:quoteError}=await db.functions.invoke('restaurant-delivery-quote',{body:{restaurant_organization_id:restaurantId,dropoff_latitude:lat,dropoff_longitude:lng}});
+  if(quoteError)throw quoteError;
+  if(!quote?.success||!quote.quote_id||!quote.quote_expires_at||Date.parse(quote.quote_expires_at)<=Date.now())throw new Error(quote?.error||'لم يرجع الخادم عرض سعر صالحًا.');
+  const {data:preview,error:previewError}=await db.rpc('preview_my_food_order_destination_change',{p_request_id:requestId,p_new_quote_id:quote.quote_id,p_new_address:address});
+  if(previewError)throw previewError;
+  if(!preview?.success||preview.requires_customer_acceptance!==true)throw new Error('لم تكتمل معاينة فرق السعر. لم يتم تغيير العنوان.');
+  if(!globalThis.crypto?.randomUUID)throw new Error('المتصفح لا يدعم مفتاح حماية الموافقة.');
+  customerDestinationChangeDrafts.set(requestId,{quoteId:quote.quote_id,address,preview,idempotencyKey:crypto.randomUUID()});
+  renderDestinationChangePreview(requestId,preview);status.textContent='تم تجهيز العرض. لم يتغير عنوانك بعد؛ راجع التفاصيل ثم قرر.';
+ }catch(error){status.textContent='تعذر تجهيز عرض تغيير العنوان: '+(error?.message||String(error));}
+ finally{button.disabled=false;}
+}
+async function openCustomerDestinationChangeMap(requestId){
+ const form=document.querySelector('[data-destination-change-form="'+requestId+'"]');if(!form)return;
+ const status=form.querySelector('[data-destination-change-status]'),mapId='customerDestinationMap_'+requestId.replace(/[^a-zA-Z0-9_-]/g,'_');
+ try{await MaarefRouting.mountMap(mapId,{center:{lat:30.0444,lng:31.2357},zoom:11,editable:'dropoff',onPointChange:p=>{
+  form.querySelector('[name="destination_latitude"]').value=p.lat.toFixed(7);form.querySelector('[name="destination_longitude"]').value=p.lng.toFixed(7);
+  status.textContent='تم تحديد نقطة التسليم. اكتب وصف العنوان ثم اطلب معاينة السعر.';
+ }});}catch(error){status.textContent='تعذر تحميل الخريطة: '+(error?.message||String(error));}
+}
+
 const customerRequestStatusLabels={open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',draft:'مسودة'};
 async function loadCustomerRequests(){
  const host=$('#customerRequestList'),note=$('#customerRequestListStatus');
@@ -1181,6 +1217,12 @@ async function loadCustomerRequests(){
      deliveryProgressHtml='<div class="notice">الوجبة جاهزة، وجارٍ إنشاء مهمة التوصيل أو إسنادها إلى مندوب.</div>';
     }
    }
+   let destinationChangeHtml='';
+   const destinationCanChange=r.request_type==='food_order'&&r.status!=='cancelled'&&r.status!=='completed'&&delivery&&!['delivered','cancelled','failed'].includes(delivery.delivery_state);
+   if(CUSTOMER_DESTINATION_CHANGE_RELEASE_ENABLED&&destinationCanChange&&delivery.restaurant_organization_id){
+    const mapId='customerDestinationMap_'+esc(r.id).replace(/[^a-zA-Z0-9_-]/g,'_');
+    destinationChangeHtml='<div style="margin-top:12px"><button type="button" class="light" data-destination-change-open="'+esc(r.id)+'">تغيير عنوان التسليم</button><form data-destination-change-form="'+esc(r.id)+'" data-restaurant-id="'+esc(delivery.restaurant_organization_id)+'" class="card" style="display:none;margin-top:10px"><label class="field">العنوان الجديد<input name="destination_address" minlength="5" maxlength="500" required placeholder="اسم الشارع ورقم العمارة والعلامة المميزة"></label><div id="'+mapId+'" style="height:260px;border-radius:12px;margin:10px 0"></div><input type="hidden" name="destination_latitude"><input type="hidden" name="destination_longitude"><div class="muted">اضغط على الخريطة لتحديد نقطة التسليم الجديدة.</div><button type="submit">احسب فرق السعر</button><p data-destination-change-status class="muted" aria-live="polite"></p><div data-destination-change-preview="'+esc(r.id)+'"></div></form></div>';
+   }
    let restaurantReviewHtml='';
    if(r.request_type==='food_order'&&(r.status==='completed'||delivery?.delivery_state==='delivered')){
     const progress=foodProgressById.get(r.id),review=restaurantReviewsByRequest.get(r.id);
@@ -1190,7 +1232,7 @@ async function loadCustomerRequests(){
      restaurantReviewHtml='<form data-restaurant-review-form="'+esc(r.id)+'" data-restaurant-org="'+esc(progress.restaurant_organization_id)+'" style="margin-top:12px;padding:13px;border:1px solid #ead9a5;border-radius:12px;background:#fffaf0"><strong>⭐ قيّم تجربتك مع '+esc(progress.restaurant_name)+'</strong><div class="grid" style="margin-top:9px"><label class="field">تقييمك<select name="rating" required><option value="">اختار التقييم</option><option value="5">5 - ممتاز</option><option value="4">4 - جيد جدًا</option><option value="3">3 - جيد</option><option value="2">2 - مقبول</option><option value="1">1 - سيئ</option></select></label><label class="field">تعليقك<textarea name="review_text" maxlength="1200" placeholder="شاركنا رأيك في جودة الطعام والتجربة"></textarea></label></div><button type="submit">إرسال التقييم</button></form>';
     }
    }
-   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+deliveryProgressHtml+restaurantReviewHtml+controls+'</article>';
+   return '<article class="card" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><strong>'+esc(r.title||'طلب خدمة')+'</strong><span class="pill">'+esc(customerRequestStatusLabels[r.status]||r.status||'غير محددة')+'</span></div><p>'+esc(r.details||'لا توجد تفاصيل إضافية')+'</p><p class="muted">📍 '+esc(r.city||'لم تحدد المنطقة')+' · '+esc(new Date(r.created_at).toLocaleString('ar-EG'))+'</p>'+budget+foodProgressHtml+deliveryProgressHtml+destinationChangeHtml+restaurantReviewHtml+controls+'</article>';
   }).join('');
   if(note)note.textContent='تم تحميل '+requests.length.toLocaleString('ar-EG')+' طلبات.';
  }catch(error){
@@ -1199,6 +1241,7 @@ async function loadCustomerRequests(){
  }
 }
 $('#customerRequestList').addEventListener('submit',async function(event){
+ const destinationForm=event.target.closest('[data-destination-change-form]');if(destinationForm){event.preventDefault();if(CUSTOMER_DESTINATION_CHANGE_RELEASE_ENABLED)await prepareCustomerDestinationChange(destinationForm);return;}
  const form=event.target.closest('[data-restaurant-review-form]');if(!form)return;event.preventDefault();
  if(!user){alert('سجّل الدخول لإرسال تقييمك.');return;}
  const button=form.querySelector('button[type="submit"]'),data=new FormData(form),rating=Number(data.get('rating')),reviewText=String(data.get('review_text')||'').trim();
@@ -1210,6 +1253,12 @@ $('#customerRequestList').addEventListener('submit',async function(event){
  await loadCustomerRequests();
 });
 $('#customerRequestList').addEventListener('click',async function(event){
+ const destinationOpen=event.target.closest('[data-destination-change-open]');
+ const destinationAccept=event.target.closest('[data-destination-change-accept]');
+ const destinationDecline=event.target.closest('[data-destination-change-decline]');
+ if(destinationOpen){if(!CUSTOMER_DESTINATION_CHANGE_RELEASE_ENABLED)return;const requestId=destinationOpen.dataset.destinationChangeOpen;const form=document.querySelector('[data-destination-change-form="'+requestId+'"]');if(form){form.style.display='block';destinationOpen.disabled=true;await openCustomerDestinationChangeMap(requestId);}return;}
+ if(destinationDecline){const requestId=destinationDecline.dataset.destinationChangeDecline;customerDestinationChangeDrafts.delete(requestId);const preview=document.querySelector('[data-destination-change-preview="'+requestId+'"]');if(preview)preview.innerHTML='';const form=document.querySelector('[data-destination-change-form="'+requestId+'"]');if(form)form.querySelector('[data-destination-change-status]').textContent='تم رفض التغيير. العنوان الأصلي ما زال كما هو.';return;}
+ if(destinationAccept){if(!CUSTOMER_DESTINATION_CHANGE_RELEASE_ENABLED)return;const requestId=destinationAccept.dataset.destinationChangeAccept,draft=customerDestinationChangeDrafts.get(requestId);if(!draft||!confirm('هل توافق على العنوان الجديد والزيادة المعروضة؟'))return;destinationAccept.disabled=true;destinationAccept.textContent='جارٍ اعتماد موافقتك...';const {data,error}=await db.rpc('accept_my_food_order_destination_change',{p_request_id:requestId,p_new_quote_id:draft.quoteId,p_new_address:draft.address,p_idempotency_key:draft.idempotencyKey});if(error||!data?.success){alert('لم يتم تغيير العنوان: '+(error?.message||'لم يؤكد الخادم نجاح العملية.'));destinationAccept.disabled=false;destinationAccept.textContent='أوافق على العنوان والزيادة';return;}customerDestinationChangeDrafts.delete(requestId);alert('تم اعتماد تغيير العنوان.');await loadCustomerRequests();return;}
  const cancel=event.target.closest('[data-customer-request-cancel]');
  const edit=event.target.closest('[data-customer-request-edit]');
  if(!cancel&&!edit)return;
