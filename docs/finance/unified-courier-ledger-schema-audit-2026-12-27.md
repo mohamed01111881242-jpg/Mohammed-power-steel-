@@ -89,6 +89,14 @@ Concrete correctness risks found in the existing fixture implementation:
    particular, deductions are stored as positive amounts and interpreted by type in the summary;
    a future unified layer must normalize signs without rewriting existing rows.
 
+
+Caller/UI review (read-only):
+- `courier.html` loads the independent courier summary, wallet entries, and payout history through the existing RPCs; the courier can submit a payout request through `request_platform_courier_payout`.
+- The independent courier wallet UI labels `posted_credit` as “إجمالي المستحقات”. Because the current summary includes pending rows in that aggregate, the displayed label can overstate approved/withdrawable earnings. The UI separately displays pending entries, but the underlying available-balance calculation still counts them.
+- `admin.html` lists free-courier payout requests and offers approve/reject/mark-paid actions through `admin_review_platform_courier_payout`. It also exposes a manual “add earning” action through `admin_post_platform_courier_wallet_entry`.
+- The reviewed admin/courier UI paths do not show a distinct Maaref remittance account for cash collections, partial remittances, or outstanding courier-to-Maaref liabilities. The existing wallet is an earnings/payout wallet, not the requested remittance ledger.
+- The current manual “add earning” action accepts an amount and description but does not capture a delivery ID or idempotency reference in the existing table. It must not be repurposed for automated delivery completion posting.
+
 No correction was applied to these existing functions or tables. These are audit findings only.
 A future fix must be additive, preserve current read access controls, and be covered by isolated
 concurrency, replay, duplicate, payout, and reversal tests before any deployment.
