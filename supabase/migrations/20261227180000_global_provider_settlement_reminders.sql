@@ -232,8 +232,8 @@ set search_path = ''
 as $$
 declare v_ob public.provider_settlement_obligations%rowtype; v_paid numeric(14,2); v_payment_id uuid;
 begin
-  if not private.is_platform_admin() then
-    raise exception 'Platform administrator access required' using errcode='42501';
+  if not private.has_platform_permission('finance.manage') then
+    raise exception 'Finance management permission required' using errcode='42501';
   end if;
   if p_amount_egp is null or p_amount_egp<=0
      or coalesce(p_payment_method,'') not in ('cash','bank_transfer','wallet','other') then
@@ -386,9 +386,11 @@ begin
     order by o.created_at,o.id
   loop
     v_remaining := round(v_ob.amount_due_egp-v_ob.amount_paid_egp,2);
-    v_target := case when v_ob.sector='bus'
-      then 'bus.html?open_support=1&settlement_id='||v_ob.id::text
-      else 'provider.html?open_support=1&settlement_id='||v_ob.id::text end;
+    v_target := case
+      when v_ob.sector='bus' then 'bus.html?open_support=1&settlement_id='||v_ob.id::text
+      when v_ob.sector='courier' then 'courier.html?open_support=1&settlement_id='||v_ob.id::text
+      else 'provider.html?open_support=1&settlement_id='||v_ob.id::text
+    end;
 
     for v_user in
       select v_ob.provider_user_id where v_ob.provider_user_id is not null
