@@ -50,7 +50,7 @@ test('notification carries a visible payment-support action and exact obligation
   assert.match(migration, /'action_type','provider_settlement_support'/);
   assert.match(notifications, /x\.payload\?\.action_type==='provider_settlement_support'/);
   assert.match(notifications, /data-notification-action/);
-  assert.match(notifications, /data-notification-action=\"\+x\.id/);
+  assert.match(notifications, /data-notification-action="'\+x\.id/);
 });
 
 test('payment-support action opens a prefilled support ticket linked to the same obligation', () => {
