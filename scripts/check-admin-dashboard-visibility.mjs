@@ -146,3 +146,14 @@ test('support backend enforces role and assignment boundaries for privileged act
   assert.match(migration, /support_get_quality_metrics[\s\S]*?admin_check_platform_permission\('support\.manage'\)/);
   assert.match(migration, /Requesters cannot send internal notes/);
 });
+
+
+test('support assignment history is exposed through its permission-checked RPC', () => {
+  const start = html.indexOf('<script id="unifiedSupportAdminScript">');
+  const end = html.indexOf('</script>', start);
+  const script = html.slice(start, end);
+  assert.match(html, /id="unifiedSupportHistoryToggle"/);
+  assert.match(html, /id="unifiedSupportHistory"/);
+  assert.ok(script.includes("rpc('support_get_assignment_history'"));
+  assert.match(script, /unifiedSupportHistoryToggle.*addEventListener/s);
+});
