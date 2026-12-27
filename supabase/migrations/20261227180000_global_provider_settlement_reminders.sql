@@ -282,7 +282,7 @@ create or replace function public.create_provider_settlement_support_case(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_ob public.provider_settlement_obligations%rowtype;
   v_sector text;
@@ -326,7 +326,7 @@ begin
   if not found then raise exception 'تعذر ربط تذكرة الدعم بطلب التسوية'; end if;
   return v_case_id;
 end;
-$;
+$$;
 revoke all on function public.create_provider_settlement_support_case(uuid,text) from public,anon;
 grant execute on function public.create_provider_settlement_support_case(uuid,text) to authenticated;
 
@@ -334,7 +334,7 @@ grant execute on function public.create_provider_settlement_support_case(uuid,te
 create or replace function public.support_get_case_context(p_case_id uuid)
 returns table(related_entity_type text,related_entity_id uuid,related_label text,related_status text)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 declare v_case public.support_cases%rowtype;v_manager boolean;
 begin
  select * into v_case from public.support_cases where id=p_case_id;
@@ -352,7 +352,7 @@ begin
  else
   return query select null::text,null::uuid,null::text,null::text;
  end if;
-end $;
+end $$;
 revoke all on function public.support_get_case_context(uuid) from public,anon;
 grant execute on function public.support_get_case_context(uuid) to authenticated;
 -- Thursday worker, Africa/Cairo: 11:00 / 15:00 / 19:00 / 23:00.
