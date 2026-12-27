@@ -23,7 +23,7 @@ Example: 20 road-km at EGP 7/km:
 - Completion incentive: EGP 4.
 - Total courier entitlement: EGP 123.
 
-Use integer piasters for persisted amounts and a documented deterministic rounding rule for percentages. Do not calculate money from a client-submitted total.
+Use integer piasters for persisted amounts. Round Maaref's 15% share to the nearest piastre, then calculate the courier's 85% earning as the exact remainder (gross minus Maaref share); never round both shares independently, because that can create or lose a piastre. Do not calculate money from a client-submitted total.
 
 ## Two separate accounting ledgers
 
