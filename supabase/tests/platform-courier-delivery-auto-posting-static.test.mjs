@@ -35,7 +35,8 @@ for (const token of [
 
 assert.match(sql, /unique index if not exists platform_courier_wallet_ledger_idempotency_uidx/i);
 assert.match(sql, /on conflict\(idempotency_key\) where idempotency_key is not null do nothing/i);
-assert.match(sql, /v_expected_maaref_share_piasters\s*:=\s*round\(v_payment\.delivery_fee_piasters\*0\.15\)/i);
+assert.match(sql, /v_expected_maaref_share_piasters\s*:=\s*round\(v_adjusted_delivery_fee_piasters\*0\.15\)/i);
+assert.match(sql, /v_adjusted_delivery_fee_piasters\s*:=\s*v_payment\.delivery_fee_piasters\s*\+\s*v_destination_delta_piasters/i);
 assert.doesNotMatch(sql, /public\.delivery_courier_assignments/i,
   "The platform-courier proposal must not alter the legacy company-courier settlement lane.");
 assert.match(checkout, /id="productUnitFee"/);
