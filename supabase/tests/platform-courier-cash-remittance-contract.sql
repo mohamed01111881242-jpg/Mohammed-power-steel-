@@ -21,12 +21,24 @@ begin
   if to_regclass('public.platform_courier_remittance_allocations') is null then
     raise exception 'remittance allocations table missing';
   end if;
+  if to_regclass('public.platform_courier_remittance_reversals') is null then
+    raise exception 'remittance reversals table missing';
+  end if;
 
   if not (select relrowsecurity from pg_class where oid='public.platform_courier_collection_events'::regclass) then
     raise exception 'collection events RLS must be enabled';
   end if;
   if not (select relrowsecurity from pg_class where oid='public.platform_courier_remittance_receipts'::regclass) then
     raise exception 'receipt RLS must be enabled';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.platform_courier_remittance_reversals'::regclass) then
+    raise exception 'reversal RLS must be enabled';
+  end if;
+  if not exists (select 1 from pg_trigger where tgname='trg_guard_platform_courier_receipt_history' and not tgisinternal) then
+    raise exception 'receipt append-only guard missing';
+  end if;
+  if not exists (select 1 from pg_trigger where tgname='trg_guard_platform_courier_collection_history' and not tgisinternal) then
+    raise exception 'collection verification transition guard missing';
   end if;
 
   -- Payment method constraints must reject non-cash cash amounts.
@@ -42,7 +54,7 @@ begin
   if not exists (
     select 1 from pg_indexes where schemaname='public'
       and tablename='platform_courier_collection_events'
-      and indexdef ilike '%(idempotency_key)%'
+      and indexdef ilike '%unique%' and indexdef ilike '%(idempotency_key)%'
   ) then raise exception 'collection idempotency unique index missing'; end if;
 
   if not exists (
