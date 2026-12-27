@@ -2953,7 +2953,6 @@ document.addEventListener('click',async e=>{
  }catch(err){say('لم يكتمل الإجراء: '+(err.message||String(err)),true);if(b)b.disabled=false;}
 });
 $('ambassadorRefresh')?.addEventListener('click',load);
-document.addEventListener('click',e=>{const b=e.target.closest('#ambassadorRefresh');if(b)load();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-amb-save],[data-amb-approve],[data-amb-paid],[data-amb-copy],[data-amb-copy-provider]');if(b&&b.disabled)return;});
 const nav=document.querySelector('#adminSubnav [data-page="ambassadors"]');
 if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||document.getElementById('cloudOrgBox')?.classList.contains('hidden')===false)load();});}
