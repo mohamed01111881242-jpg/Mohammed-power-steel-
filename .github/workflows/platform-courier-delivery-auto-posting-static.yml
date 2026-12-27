@@ -41,3 +41,5 @@ jobs:
 # Retry static assertions after normalizing multiline SQL formatting.
 
 # Include immutable expected-remittance history guard in the CI contract.
+
+# Keep the courier reconciliation dashboard contract in the same validation batch.
