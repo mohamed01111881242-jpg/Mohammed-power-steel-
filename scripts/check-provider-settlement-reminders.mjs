@@ -46,7 +46,7 @@ test('payment recording is finance-authorized, capped to remaining balance, and 
 test('settled, disputed and cancelled obligations are excluded from reminder delivery', () => {
   assert.match(migration, /where o\.status='due' and o\.amount_due_egp>o\.amount_paid_egp/);
   assert.match(migration, /status in \('disputed','cancelled'\)/);
-  assert.match(migration, /status='paid'/);
+  assert.match(migration, /then 'paid'/);
 });
 
 test('notification carries a visible payment-support action and exact obligation reference', () => {
