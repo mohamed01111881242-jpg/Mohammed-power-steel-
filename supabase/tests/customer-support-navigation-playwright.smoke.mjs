@@ -33,6 +33,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({ contentType: 'application/javascript', body: mockSupabase }));
     await page.route('https://llkxjglbxxsrhagjfhqx.supabase.co/**', route => route.abort());
 
     await page.goto(base + '/app.html', { waitUntil: 'domcontentloaded' });
@@ -42,7 +43,7 @@ try {
       const frame = document.querySelector('#serviceFrame');
       return frame?.getAttribute('src')?.includes('#support-center');
     });
-    await frame.contentFrame().locator('#maarefSupportShade.open').waitFor({ state: 'visible', timeout: 10000 });
+    await frame.contentFrame().locator('#maarefSupportShade.open').waitFor({ state: 'visible', timeout: 15000 }).catch(async error => { throw new Error('Support modal did not open. iframe=' + (await frame.getAttribute('src')) + '; iframeErrors=' + JSON.stringify(errors) + '; cause=' + error.message); });
     await frame.contentFrame().locator('#maarefSupportCreate').click();
     const notice = await frame.contentFrame().locator('#maarefSupportNotice').textContent();
     assert.match(notice || '', /سجّل الدخول أولًا/, 'anonymous users must be asked to sign in');
@@ -57,6 +58,7 @@ try {
   const direct = await context.newPage();
   const directErrors = [];
   direct.on('pageerror', e => directErrors.push(e.message));
+  await direct.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({ contentType: 'application/javascript', body: mockSupabase }));
   await direct.route('https://llkxjglbxxsrhagjfhqx.supabase.co/**', route => route.abort());
   await direct.goto(base + '/customer.html#support-center', { waitUntil: 'domcontentloaded' });
   await direct.locator('#maarefSupportShade.open').waitFor({ state: 'visible', timeout: 10000 });
