@@ -1,0 +1,29 @@
+name: Restaurant order operations source guard
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "restaurant.html"
+      - "supabase/recovered-migrations/20261214084519_restaurant_order_operations_and_dashboard.sql"
+      - "supabase/migrations/20261216120625_customer_food_order_delivery_tracking.sql"
+      - "supabase/tests/restaurant-order-operations-source.test.mjs"
+      - ".github/workflows/restaurant-order-operations-source.yml"
+  push:
+    branches: [recovery/restaurant-order-operations-source-2026-12-27]
+    paths:
+      - "restaurant.html"
+      - "supabase/recovered-migrations/20261214084519_restaurant_order_operations_and_dashboard.sql"
+      - "supabase/migrations/20261216120625_customer_food_order_delivery_tracking.sql"
+      - "supabase/tests/restaurant-order-operations-source.test.mjs"
+      - ".github/workflows/restaurant-order-operations-source.yml"
+permissions:
+  contents: read
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test supabase/tests/restaurant-order-operations-source.test.mjs
