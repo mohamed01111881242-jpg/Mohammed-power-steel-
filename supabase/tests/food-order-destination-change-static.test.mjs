@@ -43,6 +43,9 @@ for (const token of ["public.preview_my_food_order_destination_change","p_new_qu
   assert.ok(lower.includes(token.toLowerCase()), `Missing customer quote-preview safeguard: ${token}`);
 }
 assert.match(sql, /create or replace function public\.preview_my_food_order_destination_change/i);
+assert.match(sql, /perform a\.id[\s\S]*?for update of a/i);
+assert.match(sql, /Delivery was completed before destination acceptance/i);
+assert.ok(sql.indexOf("where customer_user_id=v_actor and idempotency_key=p_idempotency_key") < sql.indexOf("Destination can no longer be changed for this order"), "idempotent retries must replay before status guards");
 assert.match(sql, /requires_customer_acceptance',true/i);
 assert.match(sql, /greatest\(0,v_new_quote\.delivery_fee_piasters-v_previous_fee\)/i);
 
