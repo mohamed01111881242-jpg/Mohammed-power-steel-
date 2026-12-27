@@ -118,3 +118,31 @@ test('every static dashboard button exposes a traceable action path', () => {
     }
   }
 });
+
+
+test('unified support queue registers one refresh action and routes operations through guarded RPCs', () => {
+  const start = html.indexOf('<script id="unifiedSupportAdminScript">');
+  const end = html.indexOf('</script>', start);
+  const script = html.slice(start, end);
+  assert.equal((script.match(/\$\('unifiedSupportRefresh'\)\?\.addEventListener\('click',loadQueue\)/g) || []).length, 1,
+    'refresh must not issue duplicate queue requests');
+  for (const rpc of [
+    'support_list_queue',
+    'support_claim_case',
+    'support_get_case_messages',
+    'support_reply_case',
+    'support_transfer_case',
+    'support_list_agents'
+  ]) assert.ok(script.includes("rpc('" + rpc + "'"), 'missing support RPC: ' + rpc);
+  assert.match(script, /db\.auth\.onAuthStateChange/);
+  assert.match(script, /poll=setInterval/);
+});
+
+test('support backend enforces role and assignment boundaries for privileged actions', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', import.meta.url), 'utf8');
+  assert.match(migration, /support_claim_case[\s\S]*?admin_check_platform_permission\('support\.manage'\)/);
+  assert.match(migration, /support_transfer_case[\s\S]*?v_current is distinct from auth\.uid\(\)/);
+  assert.match(migration, /support_reply_case[\s\S]*?Only the requester, assigned agent, or supervisor can reply/);
+  assert.match(migration, /support_get_quality_metrics[\s\S]*?admin_check_platform_permission\('support\.manage'\)/);
+  assert.match(migration, /Requesters cannot send internal notes/);
+});
