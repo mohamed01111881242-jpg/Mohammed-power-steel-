@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Disposable tenant boundary test for per-organization delivery pricing.
 INSERT INTO auth.users(id) VALUES
@@ -84,4 +84,4 @@ END
 $tenant_b$;
 
 RESET ROLE;
-\\echo 'Organization delivery pricing policy passed: scoped read/write, RLS isolation, versioning, and bounds'
+\echo 'Organization delivery pricing policy passed: scoped read/write, RLS isolation, versioning, and bounds'
