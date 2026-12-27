@@ -133,6 +133,11 @@ begin
       and details->>'payment_id'=current_setting('test.provider_settlement_payment_id')) then
     raise exception 'TEST_FAILURE: settlement payment audit record is missing';
   end if;
+  if (select count(*) from public.platform_admin_audit_log
+    where action='provider_settlement_payment_recorded'
+      and entity_id=current_setting('test.provider_settlement_obligation_id')::uuid) <> 1 then
+    raise exception 'TEST_FAILURE: idempotent retry duplicated the payment audit event';
+  end if;
   raise notice 'PASS: payment receipt is written to the platform audit log';
 end;
 $linked_case_check$;
