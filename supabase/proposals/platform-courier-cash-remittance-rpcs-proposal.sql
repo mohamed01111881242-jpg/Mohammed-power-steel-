@@ -3,12 +3,6 @@
 -- Do not apply to production. These RPCs are unactivated design candidates.
 begin;
 
-alter table public.platform_courier_collection_events
-  add column if not exists courier_cash_delivery_component_piasters bigint not null default 0
-    check (courier_cash_delivery_component_piasters >= 0),
-  add column if not exists courier_cash_product_unit_component_piasters bigint not null default 0
-    check (courier_cash_product_unit_component_piasters >= 0);
-
 create sequence if not exists public.platform_courier_remittance_receipt_seq;
 
 create or replace function public.record_platform_courier_collection(
