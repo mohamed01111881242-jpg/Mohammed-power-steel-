@@ -20,21 +20,20 @@ When the server accepts the platform courier assignment transition to `delivered
 
 ## Important distinction: remittance debt
 
-The repository's current checkout and inspected production schema do not capture an authoritative payment method, COD amount, or actual courier cash collected. The checkout currently has no payment-method selection and the atomic food-order release is fail-closed.
+The atomic v3 checkout proposal now creates an immutable `restaurant_order_payment_snapshots` row from server-validated menu items and the consumed route quote. Current checkout payment is explicitly cash on delivery; online is a reserved schema value for a future verified payment integration. The browser's total is display-only.
 
-Therefore this proposal automatically posts the courier entitlement (85% plus EGP 4) at delivery, but it deliberately does **not** invent a courier-to-Maaref cash debt. The 15% share and EGP 2/unit product fee become remittance obligations only when the system can prove that the courier actually collected those components in cash. The next required implementation is an immutable payment/COD snapshot created by the server-side atomic checkout, then an expected-vs-actual cash collection reconciliation. Online-paid orders must never create courier cash debt.
+At the same `delivered` transition, the platform-courier trigger creates an immutable expected-remittance snapshot. For COD it records 15% of the quoted delivery fee plus the approved 2 EGP/unit product fee (capped at 12 EGP only when food subtotal is below 1,000 EGP). It appears in the courier wallet as **expected remittance pending cash confirmation**, not as proof of actual cash received. Future online-paid orders are marked not applicable and create no courier cash debt. Missing payment snapshots are explicitly flagged for review rather than guessed.
 
-The courier wallet UI should eventually show three separate values:
-1. Earned and approved amount (including the EGP 4 completion bonus).
-2. Expected cash collection pending confirmation (if COD).
-3. Verified remittance due to Maaref, less receipts already posted.
+The remaining next step is the actual cash-confirmation flow at delivery, including a courier-entered amount, server-side component allocation, reconciliation against the expected snapshot, and posting verified remittance obligations/receipts. Until that exists, the amount is an expected collection balance, not a verified cash debt.
+
+The courier wallet now shows separate earned balance and expected remittance pending cash confirmation. A later phase must add confirmed collection and verified remittance less receipts; those must never be merged with courier earnings.
 
 Do not combine these values or deduct the 15% twice from courier earnings.
 
 ## Validation and release gate
 
 - Proposal only; not a migration and not applied to either Supabase project.
-- Static source contract test added at `supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs`.
+- Static source contract tests cover the atomic COD snapshot, fee calculation, delivery-triggered expected remittance, and courier wallet read path.
 - PostgreSQL syntax/integration test remains required in a disposable database.
 - Existing completion snapshot, COD/remittance RPC, and atomic checkout proposals still require integrated isolated testing.
 - Keep PR #72 Draft. No production writes, no deployment, no financial activation.
