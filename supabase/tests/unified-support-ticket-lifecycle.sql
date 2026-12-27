@@ -50,7 +50,7 @@ begin
   -- Requester creates a ticket; least-loaded department-compatible agent gets it.
   v_case := public.create_support_case(
     'restaurant','menu','اختبار دورة تذكرة المطعم',
-    'أحتاج مساعدة في تعديل المنيو والفروع.','restaurant',null,'high'
+    'أحتاج مساعدة في تعديل المنيو والفروع.',null,null,'high'
   );
   if v_case is null then raise exception 'TEST_FAILURE: ticket creation returned null'; end if;
   if not exists(select 1 from public.list_my_support_cases() m where m.case_id=v_case) then
