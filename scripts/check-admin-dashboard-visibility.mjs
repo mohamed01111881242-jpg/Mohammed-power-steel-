@@ -268,3 +268,17 @@ test('support assignment history is reset on ticket switch and stale responses a
   assert.match(historyHandler, /const caseId=selected/);
   assert.match(historyHandler, /if\(selected!==caseId\)return/);
 });
+
+
+test('support thread ignores stale message responses after switching tickets', () => {
+  const start = html.indexOf('<script id="unifiedSupportAdminScript">');
+  const end = html.indexOf('</script>', start);
+  const script = html.slice(start, end);
+  const openStart = script.indexOf('async function openCase(id)');
+  const openEnd = script.indexOf("$('unifiedSupportCases')?.addEventListener", openStart);
+  const openCase = script.slice(openStart, openEnd);
+  assert.match(openCase, /const \{data,error\}=await db\.rpc\('support_get_case_messages'/);
+  assert.match(openCase, /if\(selected!==id\)return/);
+  assert.match(html, /id="unifiedSupportClose">العودة إلى قائمة التذاكر</);
+  assert.doesNotMatch(html, /id="unifiedSupportClose">إغلاق المحادثة</);
+});
