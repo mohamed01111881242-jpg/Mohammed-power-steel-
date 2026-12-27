@@ -652,7 +652,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <style id="maaref-courier-fast-first-paint-v4">
 .courier-map-loading{height:100%;min-height:350px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#234d39;background:linear-gradient(135deg,#edf5ef,#e5eee8);border-radius:14px;text-align:center}.courier-map-loading small{font-size:12px;color:#708078}.courier-map-loading-dot{width:27px;height:27px;border:3px solid #c9ded0;border-top-color:#16865b;border-radius:50%;animation:courierMapSpin .8s linear infinite}@keyframes courierMapSpin{to{transform:rotate(360deg)}}#courierPrimaryMap[aria-busy=true]{contain:layout paint;min-height:350px}@media(prefers-reduced-motion:reduce){.courier-map-loading-dot{animation:none}}
 </style>
-</head>
+<style>
+.high-value-support-slot{margin-top:12px;padding:10px;border:1px dashed #d7b56c;border-radius:12px;background:#fffaf0}
+.high-value-support-slot button{background:#8a5a12;color:#fff}
+.high-value-partner-card{padding:12px;border:1px solid #dce8df;border-radius:13px;background:#f8fbf9;margin:8px 0}
+.high-value-partner-card .actions{display:flex;gap:8px;flex-wrap:wrap}
+</style></head>
 <body><main class="wrap">
 <header class="top"><div><h2 style="margin:0">🚴 بوابة المندوب — معارف</h2><small class="muted">استقبل مهامك، حدّث حالتها، وسلّم الطلب بأمان</small></div><button id="signOut" class="light" type="button">خروج</button></header>
 <section id="authCard" class="card"><h3>دخول المندوب</h3><p class="muted">لإنشاء حساب جديد أدخل كود الدعوة ورقم الهاتف والبريد الإلكتروني وكلمة المرور فقط. بعد التسجيل ستفتح لك واجهة المندوب.</p><div class="grid"><div class="field"><label>كود التسجيل من الإدارة أو الشركة</label><input id="courierInviteCode" type="text" inputmode="text" autocomplete="off" maxlength="32" placeholder="MRF-A1B2C3D4E5F607182930"></div><div class="field"><label>رقم الهاتف</label><input id="courierAccountPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="01xxxxxxxxx" required></div><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="name@gmail.com"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="new-password" placeholder="8 أحرف على الأقل"></div></div><div class="actions"><button id="signInCourier" type="button">دخول المندوب</button><button id="signUpCourier" class="light" type="button">إنشاء حساب مندوب جديد</button><button id="forgotCourierPassword" class="light" type="button">نسيت كلمة المرور؟</button></div><p id="authStatus" class="notice">بعد التسجيل يمكنك اختيار شركة التوصيل وإرسال طلب الانضمام. لن تستقبل مهام إلا بعد قبول الشركة.</p></section>
@@ -783,7 +788,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  </form>
  <div id="courierShiftRequests" class="grid"><p class="muted">جارٍ تحميل طلبات الورديات...</p></div>
 </section>
-</details><section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section>
+</details><section class="card" id="courier-tasks"><div class="top"><h3>مهامي</h3><span id="activeCount" class="pill">0 / 2 نشطة</span></div><div id="tasks" class="grid"><p class="muted">لا توجد مهام حتى الآن.</p></div></section><section class="card" id="highValuePartnerTasks"><div class="top"><h3>🤝 مهام المساندة</h3><button type="button" class="light" id="refreshHighValuePartnerTasks">تحديث</button></div><div id="highValuePartnerTaskList"><p class="muted">جارٍ تحميل عروض المساندة...</p></div></section>
 <details class="courier-fold"><summary>⭐ الالتزام والتقييم<span aria-hidden="true">＋</span></summary><section class="card" id="courier-reliability"><h3>مؤشر الالتزام وسجل التنبيهات</h3><div id="courierRatingSummary" class="notice">جارٍ تحميل تقييمات العملاء...</div><div id="reliabilitySummary" class="notice">جارٍ تحميل مؤشرات الالتزام...</div><div id="reliabilityEvents"></div><p class="muted">الرفض وعدم الاستجابة يؤثران على مؤشر الالتزام. يمكنك طلب مراجعة أي واقعة من مسؤول شركتك؛ لا تُحتسب الأعطال التقنية أو العروض التي لم تصلك.</p></section>
 </details><details class="courier-fold"><summary>💬 الدعم والمساعدة<span aria-hidden="true">＋</span></summary><section class="card" id="courier-support">
  <h3>مركز دعم معارف للمندوبين</h3><p class="muted">افتح طلبًا للدعم الفني أو الحساب أو المستحقات أو مشكلة في مهمة. ستظهر ردود فريق معارف هنا.</p>
@@ -1812,6 +1817,47 @@ async function updateCourierPrimaryMapInternal(force){
 // Menu toggle is registered once in the navigation controller below.
 document.getElementById('courierSidebar')?.addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.classList.remove('open');});
 document.getElementById('courierLocateMe')?.addEventListener('click',()=>updateCourierPrimaryMap(true));
+
+async function refreshHighValueSupportSlots(){
+ for(const slot of document.querySelectorAll('[data-high-value-slot]')){
+  const id=slot.dataset.highValueSlot;
+  try{
+   const {data,error}=await db.rpc('get_my_high_value_delivery_partner_support_status',{p_delivery_request_id:id});
+   if(error||!data?.length){slot.innerHTML='';continue;}
+   const s=data[0];
+   if(!s.eligible){slot.innerHTML='';continue;}
+   if(s.support_request_id){slot.innerHTML='<strong>طلب المساندة لدى الدعم</strong><p class="muted">الحالة: '+esc(s.reason||'قيد المراجعة')+' · رقم التذكرة: '+esc(String(s.support_case_id||'').slice(0,8))+'</p>';continue;}
+   slot.innerHTML='<strong>طلب عالي القيمة — يمكنك طلب مندوب شريك</strong><p class="muted">القيمة المحسوبة: '+(Number(s.order_total_piasters||0)/100).toFixed(2)+' جنيه. الطلب يذهب للدعم لاختيار المندوب الشريك.</p><button type="button" data-high-value-support="'+esc(id)+'">طلب مندوب شريك عبر الدعم</button>';
+  }catch(_){slot.innerHTML='';}
+ }
+}
+async function loadHighValuePartnerOffers(){
+ const host=document.getElementById('highValuePartnerTaskList');if(!host||!user)return;
+ const {data,error}=await db.rpc('list_my_high_value_delivery_partner_offers');
+ if(error){host.innerHTML='<p class="muted">خدمة مهام المساندة ستظهر بعد اعتماد تفعيلها.</p>';return;}
+ const rows=data||[];
+ if(!rows.length){host.innerHTML='<p class="muted">لا توجد عروض مساندة مسندة إليك حاليًا.</p>';return;}
+ const cards=[];
+ for(const a of rows){
+  let details='';
+  if(a.status==='accepted'){
+   const task=await db.rpc('get_my_accepted_high_value_delivery_partner_task',{p_assignment_id:a.assignment_id});
+   if(!task.error&&task.data?.length){const x=task.data[0];details='<div class="notice"><b>بيانات المهمة بعد قبولك</b><p>الاستلام: '+esc(x.pickup_address)+'</p><p>التسليم: '+esc(x.dropoff_address)+' · '+esc(x.dropoff_city)+'</p><p>إحداثيات الاستلام: '+esc(x.pickup_latitude)+', '+esc(x.pickup_longitude)+'</p><p>إحداثيات التسليم: '+esc(x.dropoff_latitude)+', '+esc(x.dropoff_longitude)+'</p></div>';}
+  }
+  cards.push('<article class="high-value-partner-card"><strong>طلب مساندة · '+esc(String(a.delivery_request_id).slice(0,8))+'</strong><p class="muted">الحالة: '+esc(a.status)+' · '+new Date(a.assigned_at).toLocaleString('ar-EG')+'</p>'+esc(a.support_note||'')+details+(a.status==='offered'?'<div class="actions"><button data-partner-response="accepted" data-partner-id="'+esc(a.assignment_id)+'">قبول المساندة</button><button class="light" data-partner-response="declined" data-partner-id="'+esc(a.assignment_id)+'">اعتذار</button></div>':'')+(a.status==='accepted'?'<button class="light" data-partner-complete="'+esc(a.assignment_id)+'">إنهاء دوري كمندوب مساعد</button>':'')+'</article>');
+ }
+ host.innerHTML=cards.join('');
+}
+document.addEventListener('click',async e=>{
+ const request=e.target.closest('[data-high-value-support]');
+ if(request){const reason=prompt('اشرح لماذا تحتاج إلى مندوب شريك لهذا الطلب (10 أحرف على الأقل):');if(!reason||reason.trim().length<10)return;request.disabled=true;const {data,error}=await db.rpc('request_high_value_delivery_partner_support',{p_delivery_request_id:request.dataset.highValueSupport,p_reason:reason.trim()});if(error){alert('تعذر إرسال طلب المساندة: '+error.message);request.disabled=false;}else{alert('تم إرسال طلب المساندة إلى الدعم. سيختار فريق الدعم المندوب الشريك.');await refreshHighValueSupportSlots();}return;}
+ const response=e.target.closest('[data-partner-response]');
+ if(response){response.disabled=true;const {error}=await db.rpc('respond_high_value_delivery_partner_offer',{p_assignment_id:response.dataset.partnerId,p_decision:response.dataset.partnerResponse});if(error)alert('تعذر الرد: '+error.message);await loadHighValuePartnerOffers();return;}
+ const complete=e.target.closest('[data-partner-complete]');
+ if(complete){if(!confirm('هل أنهيت دورك كمندوب مساعد؟ لن يتغير وضع المندوب الأساسي.'))return;complete.disabled=true;const {error}=await db.rpc('complete_high_value_delivery_partner_assistance',{p_assignment_id:complete.dataset.partnerComplete});if(error)alert('تعذر إنهاء مهمة المساندة: '+error.message);await loadHighValuePartnerOffers();}
+});
+document.getElementById('refreshHighValuePartnerTasks')?.addEventListener('click',loadHighValuePartnerOffers);
+
 async function loadTasks(){
  const {data,error}=await db.rpc('list_my_delivery_tasks');
  if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
@@ -1835,8 +1881,11 @@ async function loadTasks(){
   (privateData?'<div class="notice courier-handoff-card" data-handoff="'+esc(t.delivery_request_id)+'">جارٍ تحميل بيانات العميل بعد استلام الطرد...</div>':'')+
   (action?'<div class="courier-next-action"><small>الخطوة التالية المطلوبة</small><div class="actions"><button data-next="'+action[0]+'" data-id="'+esc(t.assignment_id)+'">'+(s==='heading_to_customer'?'تأكيد التسليم برمز العميل':action[1])+'</button>'+(s==='heading_to_customer'?'<button class="light" data-request-code="company" data-id="'+esc(t.assignment_id)+'">إرسال رمز للعميل</button>':'')+(s==='accepted'||s==='heading_to_pickup'||s==='picked_up'||s==='heading_to_customer'?'<button class="light" data-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button>':'')+'</div></div>':'')+
   (s==='delivered'?'<button type="button" class="light" data-rate-customer="company" data-id="'+esc(t.assignment_id)+'">تقييم العميل</button>':'')+
+  (['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(s)?'<div class="high-value-support-slot" data-high-value-slot="'+esc(t.delivery_request_id)+'"><small class="muted">التحقق من أهلية طلب المساندة...</small></div>':'')+
   '</article>';
  }).join(''):'<p class="muted">لا توجد مهام مسندة إليك حاليًا. فعّل التوفر ليتم ترشيحك.</p>';
+ await refreshHighValueSupportSlots();
+ await loadHighValuePartnerOffers();
  for(const task of tasks.filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status))){
   const mapId='courier-map-'+task.delivery_request_id,infoId='courier-route-info-'+task.delivery_request_id;
   const info=document.getElementById(infoId);if(!info)continue;
