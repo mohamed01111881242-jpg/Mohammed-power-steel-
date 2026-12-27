@@ -21,7 +21,7 @@ Safety: proposal branch only. No production database writes, no migration execut
 7. For an add-on-enabled delivery, the courier's gross delivery entitlement is the full delivery fee before the Maaref administration share.
 8. For that add-on-enabled delivery only, Maaref administration share is 15% of the full gross delivery fee and the courier's net delivery earning is the remaining 85%.
 9. Add EGP 4 courier completion incentive after a delivery is completed successfully, according to the applicable policy snapshot. It is not earned for cancelled, failed, reversed, or duplicate completion events.
-10. For qualifying food orders below EGP 1,000, the customer pays an additional EGP 2 per product unit, capped at EGP 12. Delivery distance is not counted as a product unit. The courier collects this amount from the customer and owes it to Maaref as a remittance liability; do not apply this surcharge outside its approved eligibility scope.
+10. For restaurant food orders, the customer pays EGP 2 per product unit. If persisted product subtotal is below EGP 1,000, cap the fee at EGP 12 per order; if subtotal is EGP 1,000 or more (including exactly EGP 1,000), there is no cap. Delivery distance, delivery fees, and service fees are not units. The courier collects this amount from the customer and owes it to Maaref as a separate remittance liability.
 11. The courier app exposes only that courier's net earnings, incentive, remittance due, remittance paid, and remittance balance. It must not expose Maaref revenue, the 15% amount/rate, company margin, or another courier's information.
 12. The internal finance/admin view may show the full gross, applicable platform share, net courier entitlement, customer collections, remittance liabilities, selected model, and settlement status.
 13. Keep the courier earnings subledger separate from the Maaref remittance subledger. A single delivery may create both sets of entries, but never collapse them into one balance or deduct the same amount twice.
@@ -70,7 +70,7 @@ A. Courier entitlement ledger:
 
 B. Maaref remittance ledger:
 - platform_share_collected_due (15% share collected by courier from COD customer)
-- product_unit_surcharge_due (EGP 2/unit capped at EGP 12 for eligible orders under EGP 1,000)
+- product_unit_surcharge_due (EGP 2/unit; cap EGP 12 only when persisted product subtotal is below EGP 1,000; no cap at/above EGP 1,000)
 - other explicitly approved customer collections due to Maaref
 - remittance payment / partial remittance / remittance reversal / correction
 
@@ -89,7 +89,7 @@ Do not assume the 15% is a second deduction from the courier after the net is ca
 2. Repeated delivery-completed trigger / retry creates exactly one earning, one platform share, one incentive, and one remittance liability per relevant collection type.
 3. A cancelled/failed/uncompleted delivery creates no completion incentive and no posted earning.
 4. Reversal creates linked inverse entries and preserves the original audit record.
-5. Eligible food order surcharge is EGP 2 × product units, capped at EGP 12, only when order subtotal is below EGP 1,000.
+5. Food-order surcharge is EGP 2 × product units; cap at EGP 12 only below EGP 1,000 product subtotal; no cap at/above EGP 1,000.
 6. Surcharge does not count delivery distance, add-on line items, or fees as product units unless an explicit product-unit definition says otherwise.
 7. Test subtotal below EGP 1,000, exactly EGP 1,000, and above EGP 1,000; the exact-boundary eligibility must be encoded explicitly.
 8. Test 0, 1, 2, 6, and 10 product units; cap applies at EGP 12.
@@ -107,8 +107,7 @@ Do not assume the 15% is a second deduction from the courier after the net is ca
 ## Open policy details to resolve before financial migration
 
 - Partner courier compensation split/bonus: not approved yet.
-- Whether the EGP 2/unit surcharge applies to restaurant food items only or all product types: confirm exact eligible order types.
-- For orders with subtotal exactly EGP 1,000 or higher, surcharge is currently understood as not applicable; encode only after confirmation.
+- Product-unit surcharge is approved for restaurant food orders: EGP 2/unit, capped at EGP 12 only below EGP 1,000 product subtotal; no cap at/above EGP 1,000. Non-product parcel deliveries have no product-unit surcharge.
 - Remittance settlement timing and channels (daily cutoff, cash office, bank/wallet) need a product/operations policy.
 - Company-employed courier payout path must remain compatible with company payroll/settlement and not be double-counted with platform payouts.
 
