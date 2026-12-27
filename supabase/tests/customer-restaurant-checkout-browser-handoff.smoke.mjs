@@ -96,11 +96,21 @@ try {
   assert.equal(saved?.restaurantName, expected.restaurantName);
   assert.equal(saved?.restaurantCity, expected.restaurantCity);
   assert.deepEqual(saved?.items, expected.items);
-  assert.deepEqual(pageErrors, [], 'customer cart handoff must not throw browser runtime errors');
+
+  // Verify that the destination page consumes the exact snapshot from this same browser session.
+  await page.locator('#restaurantTitle').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#restaurantTitle').innerText(), /مطعم اختبار المتصفح/);
+  assert.match(await page.locator('#cartLines').innerText(), /وجبة اختبار المتصفح/);
+  assert.match(await page.locator('#cartLines').innerText(), /2/);
+  assert.match(await page.locator('#cartTotal').innerText(), /١٧٠|170/);
+  await page.locator('#authCard').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#checkoutForm').isVisible(), false,
+    'checkout form must remain hidden until a real customer session exists');
+  assert.deepEqual(pageErrors, [], 'customer cart handoff and checkout rendering must not throw browser runtime errors');
 
   console.log(JSON.stringify({
     result: 'PASS',
-    scope: 'customer click → session cart snapshot → checkout navigation',
+    scope: 'customer click → session cart snapshot → checkout navigation → checkout render',
     restaurant: saved.restaurantName,
     itemCount: saved.items.length,
     quantity: saved.items[0].quantity,
