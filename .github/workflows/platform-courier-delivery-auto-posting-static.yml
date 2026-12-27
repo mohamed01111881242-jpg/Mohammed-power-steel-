@@ -31,3 +31,5 @@ jobs:
         run: node supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs
 
 # Static contract workflow for the automatic delivered-transition posting proposal.
+
+# CI now covers the immutable COD snapshot and expected-remittance wallet projection.
