@@ -20,6 +20,9 @@ on:
       - "supabase/tests/platform-support-staff-permissions.sql"
       - "supabase/tests/unified-support-ticket-lifecycle.sql"
       - "supabase/tests/provider-settlement-reminders.sql"
+      - "scripts/check-provider-settlement-reminders.mjs"
+      - "maaref-notifications.js"
+      - "maaref-support.js"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
@@ -658,6 +661,12 @@ jobs:
 
       - name: Verify global provider settlement reminders and linked support access
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/provider-settlement-reminders.sql
+
+      - name: Verify settlement reminder browser scripts and static security contracts
+        run: |
+          node --check maaref-notifications.js
+          node --check maaref-support.js
+          node --test scripts/check-provider-settlement-reminders.mjs
 
       - name: Apply atomic restaurant checkout candidate against the full disposable production schema
         run: |
