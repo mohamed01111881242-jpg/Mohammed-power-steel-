@@ -28,10 +28,10 @@ Safety: proposal branch only. No production database writes, no migration execut
 11. A company remains on its existing 85% courier / 10% company / 5% Maaref model unless it requests the separate add-on and Maaref administration approves and activates it.
 12. For a company delivery covered by an activated add-on, use an effective-dated policy snapshot for the approved 15% Maaref / 85% courier split. Do not assume the EGP 4 incentive or product-unit fee applies to that company unless the approved add-on policy explicitly includes it.
 13. The add-on must never alter the legacy contract or historical settlements; only future eligible deliveries use the approved snapshot.
-11. The courier app exposes only that courier's net earnings, incentive, remittance due, remittance paid, and remittance balance. It must not expose Maaref revenue, the 15% amount/rate, company margin, or another courier's information.
-12. The internal finance/admin view may show the full gross, applicable platform share, net courier entitlement, customer collections, remittance liabilities, selected model, and settlement status.
-13. Keep the courier earnings subledger separate from the Maaref remittance subledger. A single delivery may create both sets of entries, but never collapse them into one balance or deduct the same amount twice.
-14. All financial entries are immutable append-only events. Corrections use linked reversal/adjustment entries; no destructive edits or deletion of posted entries.
+14. The courier app exposes only that courier's net earnings, incentive, remittance due, remittance paid, and remittance balance. It must not expose Maaref revenue, the 15% amount/rate, company margin, or another courier's information.
+15. The internal finance/admin view may show the full gross, applicable platform share, net courier entitlement, customer collections, remittance liabilities, selected model, and settlement status.
+16. Keep the courier earnings subledger separate from the Maaref remittance subledger. A single delivery may create both sets of entries, but never collapse them into one balance or deduct the same amount twice.
+17. All financial entries are immutable append-only events. Corrections use linked reversal/adjustment entries; no destructive edits or deletion of posted entries.
 
 ## Illustrative arithmetic
 
@@ -60,7 +60,7 @@ The live company-courier completion trigger snapshots the active compensation co
 
 The global parcel price is stored in `delivery_route_quotes` with `organization_id IS NULL`; `service_requests.delivery_fee_egp` is not populated by the reviewed quote writer. The current platform assignment has no quote snapshot columns, so reading the current quote only at delivery completion would be vulnerable to quote replacement/deletion after assignment. The safe prerequisite is to snapshot the global quote (ID, fee, road distance, pricing rule, created/expiry times, and validity at assignment time) when the platform assignment is first inserted, then preserve that snapshot as immutable.
 
-A draft proposal now exists at `supabase/proposals/platform-courier-completion-snapshot-proposal.sql`. It adds an immutable completion fact when assignment status first becomes `delivered`, with idempotency on assignment/request. Missing or already-expired quotes are flagged for finance review. This proposal deliberately does **not** write to `platform_courier_wallet_ledger`, create the 15% share, add the EGP 4 incentive, or create remittance entries; those require an explicit platform-courier compensation policy and isolated regression tests.
+A draft proposal now exists at `supabase/proposals/platform-courier-completion-snapshot-proposal.sql`. It adds an immutable completion fact when assignment status first becomes `delivered`, with idempotency on assignment/request. Missing or already-expired quotes are flagged for finance review. This proposal deliberately does **not** write to `platform_courier_wallet_ledger`, create the 15% share, add the EGP 4 incentive, or create remittance entries. The platform-courier policy is now confirmed; isolated regression tests and a verified payment/collection source remain required before financial posting.
 
 ## Required unified accounting model
 
