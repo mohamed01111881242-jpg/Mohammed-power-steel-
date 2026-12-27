@@ -20,7 +20,7 @@ create table if not exists public.provider_settlement_obligations (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (source_type, source_id),
-  check (num_nonnulls(provider_user_id, provider_organization_id) = 1),
+  check (num_nonnulls(provider_user_id, provider_organization_id) = 1)
   -- Paid may exceed due when an older sector wallet has a historical overpayment; remaining is clamped to zero.
 );
 create index if not exists provider_settlement_obligations_due_idx
