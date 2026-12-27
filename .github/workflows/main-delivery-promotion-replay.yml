@@ -37,6 +37,7 @@ on:
     branches:
       - main
       - recovery/restaurant-order-operations-source-2026-12-27
+      - feature/org-delivery-pricing-policy-2026-12-27
   workflow_dispatch:
 
 permissions:
