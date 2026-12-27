@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {calculateDeliveryQuote,validateDrivingRoute} from "../src/delivery-road-pricing.mjs";
+import {calculateDeliveryQuote,validateDrivingRoute} from "../../src/delivery-road-pricing.mjs";
 const policy={organizationId:"restaurant-A",enabled:true,version:"7",baseFeePiasters:1500,includedKm:2,perExtraKmPiasters:400,minimumFeePiasters:1500,maximumFeePiasters:4000,maximumDistanceKm:20};
 const route=km=>({profile:"driving",distanceSource:"road_route",distanceMeters:km*1000,provider:"test-route-provider",routeVersion:"test-v1"});
 test("included distance charges base/minimum fee only",()=>{const q=calculateDeliveryQuote({route:route(1.8),policy,organizationId:"restaurant-A",now:"2026-12-27T10:00:00Z"});assert.equal(q.feeEgp,15);assert.equal(q.billableExtraKm,0);assert.equal(q.distanceMethod,"driving_road_route");assert.equal(q.policyVersion,"7");});
