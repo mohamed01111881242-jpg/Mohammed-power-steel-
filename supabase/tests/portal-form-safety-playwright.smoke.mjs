@@ -16,15 +16,17 @@ try {
     // A deterministic in-memory Supabase stub keeps the UI bootable while all network access remains blocked.
     await page.addInitScript(() => {
       const query = () => {
-        const q = {
+        const target = {
           maybeSingle: async () => ({ data: null, error: null }),
           single: async () => ({ data: null, error: null }),
           then: (resolve, reject) => Promise.resolve({ data: [], error: null }).then(resolve, reject)
         };
-        return new Proxy(q, { get(target, key) {
-          if (key in target) return target[key];
-          return () => q;
+        let proxy;
+        proxy = new Proxy(target, { get(object, key) {
+          if (key in object) return object[key];
+          return () => proxy;
         }});
+        return proxy;
       };
       const auth = {
         getSession: async () => ({ data: { session: null }, error: null }),
