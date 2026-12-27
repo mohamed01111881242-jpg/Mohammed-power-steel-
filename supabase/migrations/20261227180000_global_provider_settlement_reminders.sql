@@ -35,6 +35,7 @@ create index if not exists provider_settlement_obligations_provider_org_idx
 
 create table if not exists public.provider_settlement_payments (
   id uuid primary key default gen_random_uuid(),
+  idempotency_key uuid not null default gen_random_uuid() unique,
   obligation_id uuid not null references public.provider_settlement_obligations(id) on delete restrict,
   amount_egp numeric(14,2) not null check (amount_egp > 0),
   payment_method text not null check (payment_method in ('cash','bank_transfer','wallet','other')),
@@ -291,33 +292,58 @@ create or replace function public.admin_record_provider_settlement_payment(
   p_obligation_id uuid,
   p_amount_egp numeric,
   p_payment_method text default 'cash',
-  p_payment_reference text default null
+  p_payment_reference text default null,
+  p_idempotency_key uuid default null
 ) returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare v_ob public.provider_settlement_obligations%rowtype; v_paid numeric(14,2); v_payment_id uuid;
+declare v_ob public.provider_settlement_obligations%rowtype; v_existing public.provider_settlement_payments%rowtype; v_paid numeric(14,2); v_payment_id uuid;
 begin
   if not private.has_platform_permission('finance.manage') then
     raise exception 'Finance management permission required' using errcode='42501';
   end if;
   if p_amount_egp is null or round(p_amount_egp,2)<=0
-     or coalesce(p_payment_method,'') not in ('cash','bank_transfer','wallet','other') then
+     or coalesce(p_payment_method,'') not in ('cash','bank_transfer','wallet','other')
+     or p_idempotency_key is null then
     raise exception 'Invalid settlement payment';
   end if;
   select * into v_ob from public.provider_settlement_obligations
   where id=p_obligation_id for update;
-  if not found or v_ob.status in ('disputed','cancelled','paid','not_due') then
+  if not found then raise exception 'Settlement is not payable'; end if;
+
+  -- A retry with the same key returns the original payment instead of posting twice.
+  select * into v_existing from public.provider_settlement_payments
+  where idempotency_key=p_idempotency_key;
+  if found then
+    if v_existing.obligation_id<>p_obligation_id
+       or v_existing.amount_egp<>round(p_amount_egp,2)
+       or v_existing.payment_method<>p_payment_method
+       or coalesce(v_existing.payment_reference,'')<>coalesce(nullif(btrim(coalesce(p_payment_reference,'')),''),'') then
+      raise exception 'Idempotency key was already used for a different payment';
+    end if;
+    select coalesce(sum(amount_egp),0) into v_paid
+    from public.provider_settlement_payments where obligation_id=p_obligation_id;
+    if v_ob.source_type='bus_driver_platform_commission' then
+      select v_paid+coalesce(sum(amount_egp),0) into v_paid
+      from public.bus_driver_wallet_payments where driver_id=v_ob.provider_user_id;
+    end if;
+    return jsonb_build_object('payment_id',v_existing.id,'amount_paid_egp',least(v_ob.amount_due_egp,v_paid),
+      'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0),
+      'status',case when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end,
+      'idempotent_replay',true);
+  end if;
+  if v_ob.status in ('disputed','cancelled','paid','not_due') then
     raise exception 'Settlement is not payable';
   end if;
   if round(p_amount_egp,2) > v_ob.amount_due_egp-v_ob.amount_paid_egp then
     raise exception 'Payment exceeds the outstanding amount';
   end if;
   insert into public.provider_settlement_payments(
-    obligation_id,amount_egp,payment_method,payment_reference,recorded_by
+    idempotency_key,obligation_id,amount_egp,payment_method,payment_reference,recorded_by
   ) values (
-    p_obligation_id,round(p_amount_egp,2),p_payment_method,
+    p_idempotency_key,p_obligation_id,round(p_amount_egp,2),p_payment_method,
     nullif(btrim(coalesce(p_payment_reference,'')),''),(select auth.uid())
   ) returning id into v_payment_id;
   select coalesce(sum(amount_egp),0) into v_paid
@@ -339,11 +365,12 @@ begin
       'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0)));
   return jsonb_build_object('payment_id',v_payment_id,'amount_paid_egp',least(v_ob.amount_due_egp,v_paid),
     'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0),
-    'status',case when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end);
+    'status',case when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end,
+    'idempotent_replay',false);
 end;
 $$;
-revoke all on function public.admin_record_provider_settlement_payment(uuid,numeric,text,text) from public,anon;
-grant execute on function public.admin_record_provider_settlement_payment(uuid,numeric,text,text) to authenticated;
+revoke all on function public.admin_record_provider_settlement_payment(uuid,numeric,text,text,uuid) from public,anon;
+grant execute on function public.admin_record_provider_settlement_payment(uuid,numeric,text,text,uuid) to authenticated;
 
 
 -- A provider can open a payment-support case only for their own obligation.
