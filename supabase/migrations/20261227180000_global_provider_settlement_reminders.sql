@@ -335,6 +335,9 @@ begin
         when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end,
       'idempotent_replay',true);
   end if;
+  if v_ob.source_type='bus_driver_platform_commission' then
+    raise exception 'Bus driver payments must be recorded through the existing bus wallet workflow';
+  end if;
   if v_ob.status in ('disputed','cancelled','paid','not_due') then
     raise exception 'Settlement is not payable';
   end if;
