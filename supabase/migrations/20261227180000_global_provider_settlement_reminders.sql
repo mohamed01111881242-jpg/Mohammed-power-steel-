@@ -21,7 +21,7 @@ create table if not exists public.provider_settlement_obligations (
   updated_at timestamptz not null default now(),
   unique (source_type, source_id),
   check (num_nonnulls(provider_user_id, provider_organization_id) = 1),
-  check (amount_paid_egp <= amount_due_egp)
+  -- Paid may exceed due when an older sector wallet has a historical overpayment; remaining is clamped to zero.
 );
 create index if not exists provider_settlement_obligations_due_idx
   on public.provider_settlement_obligations(status, updated_at)
@@ -103,10 +103,10 @@ begin
     sector=excluded.sector,
     provider_user_id=excluded.provider_user_id,
     provider_organization_id=excluded.provider_organization_id,
-    amount_due_egp=greatest(excluded.amount_due_egp,public.provider_settlement_obligations.amount_paid_egp),
+    amount_due_egp=excluded.amount_due_egp,
     status=case
       when public.provider_settlement_obligations.status in ('disputed','cancelled') then public.provider_settlement_obligations.status
-      when public.provider_settlement_obligations.amount_paid_egp >= greatest(excluded.amount_due_egp,public.provider_settlement_obligations.amount_paid_egp) then 'paid'
+      when public.provider_settlement_obligations.amount_paid_egp >= excluded.amount_due_egp then 'paid'
       else 'due'
     end,
     updated_at=now()
@@ -153,17 +153,16 @@ begin
       source_type,source_id,sector,provider_user_id,amount_due_egp,amount_paid_egp,status
     )
     select 'bus_driver_platform_commission',user_id,'bus',user_id,
-      greatest(amount_due,bus_paid+manual_paid),
-      least(bus_paid+manual_paid,greatest(amount_due,bus_paid+manual_paid)),
+      amount_due,bus_paid+manual_paid,
       case when bus_paid+manual_paid >= amount_due then 'paid' else 'due' end
     from balances
     where amount_due>0
     on conflict(source_type,source_id) do update set
-      amount_due_egp=greatest(excluded.amount_due_egp,excluded.amount_paid_egp),
+      amount_due_egp=excluded.amount_due_egp,
       amount_paid_egp=excluded.amount_paid_egp,
       status=case
         when public.provider_settlement_obligations.status in ('disputed','cancelled') then public.provider_settlement_obligations.status
-        when excluded.amount_paid_egp>=greatest(excluded.amount_due_egp,excluded.amount_paid_egp) then 'paid'
+        when excluded.amount_paid_egp>=excluded.amount_due_egp then 'paid'
         else 'due'
       end,
       updated_at=now()
@@ -196,7 +195,7 @@ begin
     join public.provider_settlement_obligations o on o.id=p.obligation_id
     where o.source_type='delivery_company_platform_fee' and o.source_id=new.id;
     update public.provider_settlement_obligations
-      set amount_paid_egp=least(amount_due_egp,v_paid),
+      set amount_paid_egp=v_paid,
           status=case when status in ('disputed','cancelled') then status
                       when v_paid>=amount_due_egp then 'paid' else 'due' end,
           updated_at=now()
@@ -309,6 +308,7 @@ begin
      or p_idempotency_key is null then
     raise exception 'Invalid settlement payment';
   end if;
+  perform private.sync_bus_provider_settlement_obligations();
   select * into v_ob from public.provider_settlement_obligations
   where id=p_obligation_id for update;
   if not found then raise exception 'Settlement is not payable'; end if;
@@ -329,7 +329,7 @@ begin
       select v_paid+coalesce(sum(amount_egp),0) into v_paid
       from public.bus_driver_wallet_payments where driver_id=v_ob.provider_user_id;
     end if;
-    return jsonb_build_object('payment_id',v_existing.id,'amount_paid_egp',least(v_ob.amount_due_egp,v_paid),
+    return jsonb_build_object('payment_id',v_existing.id,'amount_paid_egp',v_paid,
       'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0),
       'status',case when v_ob.status in ('disputed','cancelled','not_due') then v_ob.status
         when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end,
@@ -354,7 +354,7 @@ begin
     from public.bus_driver_wallet_payments where driver_id=v_ob.provider_user_id;
   end if;
   update public.provider_settlement_obligations
-    set amount_paid_egp=least(amount_due_egp,v_paid),
+    set amount_paid_egp=v_paid,
         status=case when v_paid>=amount_due_egp then 'paid' else 'due' end,
         updated_at=now()
   where id=p_obligation_id;
@@ -364,7 +364,7 @@ begin
       'payment_method',p_payment_method,'payment_reference',nullif(btrim(coalesce(p_payment_reference,'')),''),
       'amount_paid_total_egp',least(v_ob.amount_due_egp,v_paid),
       'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0)));
-  return jsonb_build_object('payment_id',v_payment_id,'amount_paid_egp',least(v_ob.amount_due_egp,v_paid),
+  return jsonb_build_object('payment_id',v_payment_id,'amount_paid_egp',v_paid,
     'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0),
     'status',case when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end,
     'idempotent_replay',false);
