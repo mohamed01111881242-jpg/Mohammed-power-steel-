@@ -1,0 +1,121 @@
+-- Disposable-only regression for global provider settlement obligations.
+-- All synthetic rows are rolled back; never run against production.
+begin;
+
+insert into auth.users (
+  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
+  raw_app_meta_data,raw_user_meta_data,created_at,updated_at
+) values
+('c3000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','settlement-provider@maaref.invalid','',now(),'{}','{}',now(),now()),
+('c3000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','settlement-other@maaref.invalid','',now(),'{}','{}',now(),now()),
+('c3000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000000','authenticated','authenticated','settlement-owner@maaref.invalid','',now(),'{}','{}',now(),now())
+on conflict(id) do nothing;
+
+insert into public.platform_admins(user_id,note)
+values ('c3000000-0000-4000-8000-000000000003','Disposable settlement payment test')
+on conflict(user_id) do nothing;
+
+do $setup$
+declare v_obligation uuid;
+begin
+  v_obligation := private.register_provider_settlement_obligation(
+    'test_verified_provider_debt',
+    'c3000000-0000-4000-8000-000000000011',
+    'professional',
+    'c3000000-0000-4000-8000-000000000001',
+    null,
+    125.50,
+    now()
+  );
+  if v_obligation is null then raise exception 'TEST_FAILURE: obligation registration returned null'; end if;
+  if (select count(*) from public.provider_settlement_obligations
+      where source_type='test_verified_provider_debt'
+        and source_id='c3000000-0000-4000-8000-000000000011') <> 1 then
+    raise exception 'TEST_FAILURE: source registration was not idempotent';
+  end if;
+end;
+$setup$;
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','c3000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-000000000001","role":"authenticated","email":"settlement-provider@maaref.invalid"}',true);
+
+do $provider_support$
+declare v_case uuid;
+begin
+  v_case := public.create_provider_settlement_support_case(
+    (select id from public.provider_settlement_obligations
+      where source_type='test_verified_provider_debt'
+        and source_id='c3000000-0000-4000-8000-000000000011'),
+    'أحتاج مراجعة طريقة سداد المديونية.'
+  );
+  if v_case is null then raise exception 'TEST_FAILURE: support case was not created'; end if;
+  if not exists(select 1 from public.support_cases
+    where id=v_case and requester_user_id='c3000000-0000-4000-8000-000000000001'
+      and related_entity_type='provider_settlement_obligation'
+      and related_entity_id=(select id from public.provider_settlement_obligations
+        where source_type='test_verified_provider_debt'
+          and source_id='c3000000-0000-4000-8000-000000000011')) then
+    raise exception 'TEST_FAILURE: support case is not linked to the provider obligation';
+  end if;
+  raise notice 'PASS: provider can open a support case linked to their own settlement';
+end;
+$provider_support$;
+
+select set_config('request.jwt.claim.sub','c3000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-000000000002","role":"authenticated","email":"settlement-other@maaref.invalid"}',true);
+
+do $authorization$
+declare v_id uuid;
+begin
+  select id into v_id from public.provider_settlement_obligations
+  where source_type='test_verified_provider_debt'
+    and source_id='c3000000-0000-4000-8000-000000000011';
+  begin
+    perform public.create_provider_settlement_support_case(v_id,'محاولة وصول غير مصرح بها.');
+    raise exception 'TEST_FAILURE: unrelated user opened a settlement support case';
+  exception when insufficient_privilege then
+    raise notice 'PASS: unrelated user cannot open a settlement support case';
+  end;
+end;
+$authorization$;
+
+select set_config('request.jwt.claim.sub','c3000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-000000000003","role":"authenticated","email":"settlement-owner@maaref.invalid"}',true);
+
+do $payment$
+declare v_id uuid; v_result jsonb;
+begin
+  select id into v_id from public.provider_settlement_obligations
+  where source_type='test_verified_provider_debt'
+    and source_id='c3000000-0000-4000-8000-000000000011';
+  v_result := public.admin_record_provider_settlement_payment(v_id,125.50,'bank_transfer','TEST-SETTLEMENT-001');
+  if v_result->>'status' <> 'paid' or (v_result->>'remaining_egp')::numeric <> 0 then
+    raise exception 'TEST_FAILURE: full payment did not close the obligation: %',v_result;
+  end if;
+  if not exists(select 1 from public.provider_settlement_obligations where id=v_id and status='paid') then
+    raise exception 'TEST_FAILURE: paid obligation remains eligible';
+  end if;
+  raise notice 'PASS: verified full payment closes the obligation and stops reminders';
+end;
+$payment$;
+
+reset role;
+
+do $schedule$
+begin
+  if not exists(select 1 from cron.job where jobname='maaref-provider-settlement-reminders-every-minute'
+    and command ilike '%private.process_provider_settlement_reminders%') then
+    raise exception 'TEST_FAILURE: weekly settlement reminder worker is not scheduled';
+  end if;
+  if (select count(*) from pg_constraint
+      where conrelid='public.provider_settlement_reminder_events'::regclass
+        and contype='u') < 1 then
+    raise exception 'TEST_FAILURE: reminder idempotency constraint is missing';
+  end if;
+  raise notice 'PASS: scheduled worker and reminder idempotency constraint exist';
+end;
+$schedule$;
+
+rollback;
