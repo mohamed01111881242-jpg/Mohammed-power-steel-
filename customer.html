@@ -1524,6 +1524,13 @@ async function handleCustomerRequestSubmit(e){
     return;
    }
   }
+  if(kind==='food_order'){
+   // Restaurant orders must use the dedicated atomic checkout. Never fall through
+   // to the legacy multi-write service_requests/items/handoff path below.
+   status.textContent='جارٍ فتح صفحة إتمام طلب المطعم الآمنة...';
+   window.location.href='./restaurant-checkout.html';
+   return;
+  }
   refreshDeliveryFields();
  if(kind==='food_order'||kind==='delivery'){
   const contactName=$('#deliveryContactName').value.trim(),contactPhone=$('#deliveryContactPhone').value.trim();
