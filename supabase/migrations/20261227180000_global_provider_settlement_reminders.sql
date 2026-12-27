@@ -247,13 +247,14 @@ create or replace function public.admin_list_provider_settlement_obligations(
   amount_due_egp numeric,amount_paid_egp numeric,remaining_egp numeric,status text,
   source_created_at timestamptz,created_at timestamptz
 )
-language plpgsql stable security definer
+language plpgsql security definer
 set search_path = ''
 as $$
 begin
   if not private.has_platform_permission('finance.read') then
     raise exception 'Finance read permission required' using errcode='42501';
   end if;
+  perform private.sync_bus_provider_settlement_obligations();
   if coalesce(p_status,'all') not in ('all','due','paid','disputed','cancelled','not_due') then
     raise exception 'Invalid settlement status';
   end if;
