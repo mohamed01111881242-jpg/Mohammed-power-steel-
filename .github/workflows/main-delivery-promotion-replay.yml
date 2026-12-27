@@ -718,7 +718,10 @@ jobs:
 
       - name: Verify delegated platform support permissions on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-support-staff-permissions.sql
-\n      - name: Verify unified support ticket lifecycle on disposable PostgreSQL\n        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/unified-support-ticket-lifecycle.sql\n
+
+      - name: Verify unified support ticket lifecycle on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/unified-support-ticket-lifecycle.sql
+
       - name: Verify restaurant delivery partner RPC permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
 
