@@ -7,7 +7,7 @@ const lower = sql.toLowerCase();
 for (const token of [
   "public.restaurant_order_destination_change_events",
   "unique(customer_user_id,idempotency_key)",
-  "unique on proposed_quote_id",
+  "proposed_quote_id uuid not null unique",
   "before update or delete",
   "destination change events are append-only",
   "public.accept_my_food_order_destination_change",
