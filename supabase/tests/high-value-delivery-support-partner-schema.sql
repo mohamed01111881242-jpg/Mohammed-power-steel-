@@ -16,6 +16,10 @@ begin
     raise exception 'Direct client access to partner assignments must remain denied';
   end if;
 
+  perform 'public.get_my_high_value_delivery_partner_support_status(uuid)'::regprocedure;
+  perform 'public.support_get_high_value_delivery_partner_case(uuid)'::regprocedure;
+  perform 'public.support_list_high_value_delivery_partner_candidates(uuid)'::regprocedure;
+
   select pg_get_functiondef('public.request_high_value_delivery_partner_support(uuid,text)'::regprocedure) into v_fn;
   if position('restaurant_order_items' in v_fn)=0
      or position('restaurant_order_delivery_fee_snapshots' in v_fn)=0
