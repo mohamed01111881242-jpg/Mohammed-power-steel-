@@ -77,3 +77,13 @@ The accepted destination and accepted quote must be updated together in one serv
 ## Release gate
 
 This specification must be implemented additively, covered by static and disposable-PostgreSQL integration tests, then browser/device tested for customer consent and courier route refresh. Until those gates pass, it is an approved rule but not a live feature. Keep PR #72 Draft; do not merge, deploy, or write to production.
+
+## Customer quote-preview contract — implementation proposal
+
+- Added proposal-only `preview_my_food_order_destination_change(request_id, new_quote_id, new_address)`.
+- The authenticated customer can retrieve the currently accepted address/route/fee and the proposed address/route/fee, positive incremental amount, currency, and quote expiry before accepting.
+- Preview is read-only: it does not consume the quote, update the handoff destination, or create a financial entry.
+- Both preview and acceptance validate that the new quote belongs to the same customer and restaurant, is unexpired and unused, and matches the accepted quote's pricing policy and pickup-location version and coordinates.
+- Acceptance remains a separate explicit customer action through `accept_my_food_order_destination_change`; declining or letting the quote expire causes no mutation.
+- The customer page currently loads food-order progress through the legacy request flow, while `restaurant-checkout.html` uses the new atomic checkout proposal but is deliberately fail-closed. The quote-generation endpoint and a tested customer-side handoff for this preview RPC have not yet been established. Therefore no consent button or live UI was added in this batch; wiring a speculative UI would risk showing a quote that the server cannot produce or safely bind.
+- The proposal still needs disposable-PostgreSQL execution and end-to-end customer consent tests. It remains outside `supabase/migrations/`.
