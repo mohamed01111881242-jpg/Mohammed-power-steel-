@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {calculateDeliveryQuote,validateDrivingRoute} from "../src/delivery-road-pricing.mjs";
+const policy={organizationId:"restaurant-A",enabled:true,version:"7",baseFeePiasters:1500,includedKm:2,perExtraKmPiasters:400,minimumFeePiasters:1500,maximumFeePiasters:10000,maximumDistanceKm:20};
+const route=km=>({profile:"driving",distanceSource:"road_route",distanceMeters:km*1000,provider:"test-route-provider",routeVersion:"test-v1"});
+test("included distance charges base/minimum fee only",()=>{const q=calculateDeliveryQuote({route:route(1.8),policy,organizationId:"restaurant-A",now:"2026-12-27T10:00:00Z"});assert.equal(q.feeEgp,15);assert.equal(q.billableExtraKm,0);assert.equal(q.distanceMethod,"driving_road_route");assert.equal(q.policyVersion,"7");});
+test("charges each started extra kilometer",()=>{const q=calculateDeliveryQuote({route:route(5),policy,organizationId:"restaurant-A"});assert.equal(q.billableExtraKm,3);assert.equal(q.feeEgp,27);});
+test("fractional extra distance rounds up",()=>{const q=calculateDeliveryQuote({route:route(2.01),policy,organizationId:"restaurant-A"});assert.equal(q.billableExtraKm,1);assert.equal(q.feeEgp,19);});
+test("enforces organization policy scope",()=>assert.throws(()=>calculateDeliveryQuote({route:route(3),policy,organizationId:"restaurant-B"}),/does not belong/));
+test("rejects straight-line and unverified routes",()=>{assert.throws(()=>validateDrivingRoute({profile:"driving",distanceSource:"straight_line",distanceMeters:3000,provider:"x",routeVersion:"1"}),/straight-line/);assert.throws(()=>calculateDeliveryQuote({route:{distanceMeters:3000},policy,organizationId:"restaurant-A"}),/Verified driving-road route/);});
+test("rejects out-of-coverage trips",()=>assert.throws(()=>calculateDeliveryQuote({route:route(20.1),policy,organizationId:"restaurant-A"}),/outside/));
+test("caps fee at organization maximum",()=>{const q=calculateDeliveryQuote({route:route(10),policy,organizationId:"restaurant-A"});assert.equal(q.feeEgp,100);});
+test("rejects disabled and malformed policies",()=>{assert.throws(()=>calculateDeliveryQuote({route:route(3),policy:{...policy,enabled:false},organizationId:"restaurant-A"}),/not enabled/);assert.throws(()=>calculateDeliveryQuote({route:route(3),policy:{...policy,perExtraKmPiasters:-1},organizationId:"restaurant-A"}),/Invalid delivery pricing policy/);});
