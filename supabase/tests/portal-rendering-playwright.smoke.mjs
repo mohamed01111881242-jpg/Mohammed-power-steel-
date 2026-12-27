@@ -44,6 +44,36 @@ try {
       results.push({ page: route.label, viewport: viewport.label, httpStatus: response.status(), title: state.title, visibleText: state.bodyTextLength, runtimeErrors: runtimeErrors.length });
     }
 
+
+    // Verify signed-out entry points stay at their login gates; all backend calls are blocked.
+    await page.goto(base + '/provider.html', { waitUntil: 'domcontentloaded' });
+    await page.locator('#authCard').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#workspace').isVisible(), false, 'provider workspace must remain hidden while signed out');
+    await page.locator('#authEmail').waitFor({ state: 'visible' });
+    await page.locator('#authPassword').waitFor({ state: 'visible' });
+    results.push({ page: 'provider-auth-gate', viewport: viewport.label, loginVisible: true, workspaceHidden: true });
+
+    await page.goto(base + '/courier.html', { waitUntil: 'domcontentloaded' });
+    await page.locator('#authCard').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#workspace').isVisible(), false, 'courier workspace must remain hidden while signed out');
+    await page.locator('#signInCourier').waitFor({ state: 'visible' });
+    await page.locator('#signUpCourier').waitFor({ state: 'visible' });
+    results.push({ page: 'courier-auth-gate', viewport: viewport.label, loginVisible: true, workspaceHidden: true });
+
+    await page.goto(base + '/bus.html', { waitUntil: 'domcontentloaded' });
+    await page.locator('#authForm').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#driverPanel').isVisible(), false, 'bus driver panel must remain hidden while signed out');
+    await page.locator('#authEmail').waitFor({ state: 'visible' });
+    await page.locator('#authPassword').waitFor({ state: 'visible' });
+    results.push({ page: 'bus-auth-gate', viewport: viewport.label, loginVisible: true, driverPanelHidden: true });
+
+    await page.goto(base + '/customer.html', { waitUntil: 'domcontentloaded' });
+    const accountFold = page.locator('details.customer-fold').filter({ has: page.locator('#account') });
+    await accountFold.locator('summary').click();
+    await page.locator('#authEmail').waitFor({ state: 'visible' });
+    await page.locator('#authPassword').waitFor({ state: 'visible' });
+    results.push({ page: 'customer-auth-entry', viewport: viewport.label, accountSectionExpandable: true, emailPasswordFieldsVisible: true });
+
     // Exercise the unified app's actual navigation buttons and iframe targets.
     await page.goto(base + '/app.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
     const appRoutes = {
