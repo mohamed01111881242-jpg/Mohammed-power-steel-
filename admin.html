@@ -303,7 +303,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 <div id="cloudAuthStatus" class="notice">جارٍ تجهيز الاتصال...</div>
 </section>
-<section class="card" id="cloudOrgBox" style="margin-bottom:18px">
+<section class="card hidden" id="cloudOrgBox" style="margin-bottom:18px">
 <div class="owner-command-head"><div><span class="pill">لوحة تحكم المالك</span><h2 style="margin:8px 0 3px">الطلبات والخدمات الفعّالة</h2><p class="muted" style="margin:0">من هنا تفتح كل خدمة وتراجع حالتها وتحدّث بياناتها. التحكم متاح من لوحة الإدارة دون الحاجة لتعديل برمجي.</p></div><button type="button" class="btn-light" id="ownerQuickRefresh" onclick="document.getElementById('controlRefreshAll')?.click();document.getElementById('dashboardRefreshBtn')?.click()">↻ فحص وتحديث عام</button></div>
 <div class="owner-command-grid">
 <article class="owner-command-card owner-command-primary"><div class="owner-command-icon">📦</div><div><strong>طلبات الشغل والتوريد</strong><p>مراجعة الطلبات الجديدة والحالية ومتابعة عروض الأسعار.</p></div><div class="owner-command-actions"><button type="button" onclick="go('requests')">فتح الطلبات</button><button type="button" class="btn-light" onclick="go('requests');document.getElementById('requestList')?.scrollIntoView({behavior:'smooth',block:'start'})">مراجعة القائمة</button></div></article>
