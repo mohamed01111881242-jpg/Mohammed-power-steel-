@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const sql = readFileSync(new URL("../proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql", import.meta.url), "utf8");
 const checkout = readFileSync(new URL("../../restaurant-checkout.html", import.meta.url), "utf8");
 
-assert.match(sql, /create or replace function public\.create_food_order_atomic_v3/);
+assert.ok(sql.includes("create or replace function public.create_food_order_atomic_v3"), "atomic v3 function declaration must exist");
 assert.match(sql, /p_delivery_quote_id uuid/);
 assert.match(sql, /customer_user_id is distinct from v_actor/);
 assert.match(sql, /restaurant_organization_id is distinct from p_restaurant_organization_id/);
