@@ -82,8 +82,9 @@ begin
   if v_result->>'status' <> 'paid' or (v_result->>'remaining_egp')::numeric <> 0 then
     raise exception 'TEST_FAILURE: full payment did not close the obligation: %',v_result;
   end if;
-  if not exists(select 1 from public.provider_settlement_obligations where id=v_id and status='paid') then
-    raise exception 'TEST_FAILURE: paid obligation remains eligible';
+  if not exists(select 1 from public.admin_list_provider_settlement_obligations('all','all')
+    where obligation_id=v_id and status='paid') then
+    raise exception 'TEST_FAILURE: finance list does not show the paid obligation';
   end if;
   raise notice 'PASS: verified full payment closes the obligation and stops reminders';
 end;
