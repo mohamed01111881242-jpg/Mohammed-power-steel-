@@ -241,6 +241,10 @@ declare
   v_obligation public.platform_courier_remittance_obligations%rowtype;
   v_outstanding bigint;
   v_existing uuid;
+  v_existing_courier uuid;
+  v_existing_amount bigint;
+  v_payload_total bigint;
+  v_payload_mismatch boolean;
 begin
   if auth.uid() is null or not public.admin_check_platform_permission('finance.manage') then
     raise exception 'Finance manage permission required' using errcode='42501';
@@ -255,9 +259,32 @@ begin
   where user_id=p_courier_user_id and approval_status='approved' for update;
   if not found then raise exception 'Approved Maaref courier profile not found'; end if;
 
-  select id into v_existing from public.platform_courier_remittance_receipts
-  where idempotency_key=p_idempotency_key;
+  select coalesce(sum((x->>'amount_piasters')::bigint),0)
+    into v_payload_total from jsonb_array_elements(p_allocations) x;
+  if v_payload_total<=0 then raise exception 'Receipt amount must be positive'; end if;
+  if (select count(*) from jsonb_array_elements(p_allocations)) <>
+     (select count(distinct x->>'obligation_id') from jsonb_array_elements(p_allocations) x) then
+    raise exception 'Duplicate obligation IDs are not allowed in one receipt';
+  end if;
+
+  select id,courier_user_id,amount_piasters
+    into v_existing,v_existing_courier,v_existing_amount
+  from public.platform_courier_remittance_receipts where idempotency_key=p_idempotency_key;
   if v_existing is not null then
+    select exists(
+      select 1 from jsonb_array_elements(p_allocations) x
+      where not exists (
+        select 1 from public.platform_courier_remittance_allocations a
+        where a.receipt_id=v_existing
+          and a.obligation_id=(x->>'obligation_id')::uuid
+          and a.amount_piasters=(x->>'amount_piasters')::bigint
+      )
+    ) or (select count(*) from public.platform_courier_remittance_allocations a where a.receipt_id=v_existing)
+      <> jsonb_array_length(p_allocations)
+    into v_payload_mismatch;
+    if v_existing_courier<>p_courier_user_id or v_existing_amount<>v_payload_total or v_payload_mismatch then
+      raise exception 'Idempotency key was already used with a different receipt payload';
+    end if;
     return jsonb_build_object('receipt_id',v_existing,'status','already_posted');
   end if;
 
@@ -282,10 +309,7 @@ begin
     v_total:=v_total+v_item.amount_piasters;
   end loop;
 
-  if (select count(*) from jsonb_array_elements(p_allocations)) <>
-     (select count(distinct x->>'obligation_id') from jsonb_array_elements(p_allocations) x) then
-    raise exception 'Duplicate obligation IDs are not allowed in one receipt';
-  end if;
+  if v_total<>v_payload_total then raise exception 'Receipt allocation total mismatch'; end if;
   if v_total<=0 then raise exception 'Receipt amount must be positive'; end if;
   v_receipt_no:='MR-'||to_char(now() at time zone 'Africa/Cairo','YYYYMMDD')||'-'||lpad(nextval('public.platform_courier_remittance_receipt_seq')::text,8,'0');
 
