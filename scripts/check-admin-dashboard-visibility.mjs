@@ -41,3 +41,8 @@ test('users navigation is not duplicated in the market subgroup', () => {
   const market = html.slice(start, end);
   assert.doesNotMatch(market, /data-page="users"/);
 });
+
+test('client-side email allowlist is not used as an authorization boundary', () => {
+  assert.doesNotMatch(html, /mohamed01111881242@gmail\\.com/);
+  assert.match(html, /get_platform_subscription_dashboard/);
+});
