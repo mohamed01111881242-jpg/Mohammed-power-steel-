@@ -1,0 +1,62 @@
+name: Free customer support browser checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app.html"
+      - "customer.html"
+      - "maaref-support.js"
+      - "supabase/tests/customer-support-navigation-playwright.smoke.mjs"
+      - ".github/workflows/customer-support-playwright.yml"
+  pull_request:
+    branches:
+      - fix/customer-support-navigation-2026-12-27
+    paths:
+      - "app.html"
+      - "customer.html"
+      - "maaref-support.js"
+      - "supabase/tests/customer-support-navigation-playwright.smoke.mjs"
+      - ".github/workflows/customer-support-playwright.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  support-browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out candidate
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright without changing project dependencies
+        run: npm install --no-save --package-lock=false playwright
+      - name: Install Chromium only
+        run: npx playwright install --with-deps chromium
+      - name: Start local read-only static preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-support-preview.log 2>&1 &
+          echo $! >/tmp/maaref-support-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/app.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/maaref-support-preview.log
+          exit 1
+      - name: Test support navigation and anonymous guard on desktop and mobile Chromium
+        run: node supabase/tests/customer-support-navigation-playwright.smoke.mjs
+      - name: Upload support browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-support-playwright-${{ github.run_id }}
+          path: |
+            artifacts/
+            /tmp/maaref-support-preview.log
+          if-no-files-found: warn
+          retention-days: 7
