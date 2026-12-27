@@ -251,3 +251,16 @@ test('support case creation validates identity, sector, subject, message and pri
   assert.match(fn, /support_case_assignment_history/);
   assert.match(fn, /queue_maaref_notification/);
 });
+
+
+test('support assignment history is reset on ticket switch and stale responses are ignored', () => {
+  const start = html.indexOf('<script id="unifiedSupportAdminScript">');
+  const end = html.indexOf('</script>', start);
+  const script = html.slice(start, end);
+  const openStart = script.indexOf('async function openCase(id)');
+  const openEnd = script.indexOf("$('unifiedSupportCases')?.addEventListener", openStart);
+  const openCase = script.slice(openStart, openEnd);
+  assert.match(openCase, /historyHost\.classList\.add\('hidden'\)/);
+  assert.match(openCase, /historyHost\.innerHTML=''/);
+  assert.match(openCase, /if\(selected!==caseId\)return/);
+});
