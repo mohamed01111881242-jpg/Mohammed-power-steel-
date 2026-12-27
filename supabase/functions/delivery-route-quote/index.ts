@@ -9,7 +9,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 function trustedRouteConfig() {
-  const base = (Deno.env.get("ROUTE_DISTANCE_BASE_URL") ?? "").trim().replace(/\\/+$/, "");
+  let base = (Deno.env.get("ROUTE_DISTANCE_BASE_URL") ?? "").trim();
+  while (base.endsWith("/")) base = base.slice(0, -1);
   const provider = (Deno.env.get("ROUTE_DISTANCE_PROVIDER") ?? "").trim();
   if (!base || !provider) throw new Error("Driving route provider is not configured.");
   const parsed = new URL(base);
@@ -23,7 +24,10 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+  const authorization = req.headers.get("Authorization") ?? "";
+  const token = authorization.toLowerCase().startsWith("bearer ")
+    ? authorization.slice(7).trim()
+    : authorization.trim();
   if (!token) return json({ error: "سجّل الدخول أولًا." }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
