@@ -13,6 +13,8 @@ on:
       - "supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs"
       - "obour.html"
       - "restaurant-checkout.html"
+      - "customer.html"
+      - "supabase/tests/customer-food-order-lifecycle-static.test.mjs"
       - ".github/workflows/owner-dashboard-playwright.yml"
   pull_request:
     branches:
@@ -61,6 +63,7 @@ jobs:
           node supabase/tests/portal-rendering-playwright.smoke.mjs
           node supabase/tests/portal-form-safety-playwright.smoke.mjs
           node supabase/tests/restaurant-checkout-safety-playwright.smoke.mjs
+          node supabase/tests/customer-food-order-lifecycle-static.test.mjs
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
