@@ -36,9 +36,66 @@ Status: read-only repository audit; implementation blocked pending source-of-tru
 
 6. PR #71's partner assignment proposal stores partner assignment/events, but no approved partner compensation policy exists. Do not create partner earnings or subtract them from the primary courier without a separately approved snapshot policy.
 
+## Platform-courier wallet and payout source review
+
+The platform/independent courier source was located in the CI replay fixture
+`supabase/tests/fixtures/main-replay-bootstrap/20261203232745_free_courier_wallet_and_payouts.sql`,
+not in the normal `supabase/migrations/` history reviewed on this branch. Its paired wallet table
+definition is in
+`supabase/tests/fixtures/main-replay-bootstrap/20261203232105_add_platform_free_courier_dispatch.sql`.
+These files are explicitly under `tests/fixtures/main-replay-bootstrap`; treat them as CI bootstrap
+evidence, not as a replacement for the missing chronological production migration history.
+Do not replay or promote these fixture files as migrations.
+
+Confirmed platform-courier wallet shape:
+- `platform_courier_wallet_ledger`: courier, optional delivery request, entry type
+  (`earning`, `bonus`, `adjustment`, `deduction`), positive/negative-capable numeric amount,
+  status (`pending`, `approved`, `paid`, `reversed`), description, timestamp.
+- The table definition has no idempotency key, reversal reference, payout reference, or
+  append-only guard. Its unique delivery/entry identity is therefore not enforced by this table.
+- `platform_courier_payout_requests`: courier, amount, note, status
+  (`pending`, `approved`, `rejected`, `paid`), reviewer metadata, paid timestamp.
+  It has no linked wallet-ledger payout entry or idempotency key.
+
+Confirmed write/read workflow:
+- `request_platform_courier_payout` checks courier approval and available balance, then inserts
+  a pending payout request. It does not lock a courier wallet/account row or reserve funds with
+  a serialized balance check before insertion.
+- `admin_review_platform_courier_payout` locks the payout-request row and validates transitions
+  (pending → approved/rejected; approved → paid). It updates payout status and sends a notification,
+  but does not append a payout/debit event to `platform_courier_wallet_ledger`.
+- `admin_post_platform_courier_wallet_entry` can append earning/bonus/adjustment/deduction entries
+  after a platform-admin check, but the entry has no delivery identity, idempotency key, or
+  reversal linkage. It is a manual admin adjustment path, not a safe delivery settlement writer.
+- `get_my_platform_courier_wallet_summary` is later hardened to SECURITY INVOKER; the wallet and
+  payout list RPCs are also switched to SECURITY INVOKER, with self-only RLS and column-limited
+  SELECT grants. Preserve these read restrictions.
+
+Concrete correctness risks found in the existing fixture implementation:
+1. The payout request path performs a read-then-insert balance check without serialization. Two
+   concurrent requests can both observe the same available balance and reserve more than the
+   courier owns. A concurrency-safe replacement must lock a stable per-courier row or use an
+   atomic reservation mechanism, then re-check the balance inside the same transaction.
+2. The wallet summary's credit aggregate includes rows in `pending`, `approved`, and `paid`
+   states, so pending earnings contribute to `available_balance` even though the response also
+   reports them separately as pending. Pending amounts must not be withdrawable until approved.
+3. A payout marked `paid` remains subtracted as a reserved payout in the summary, but no explicit
+   payout ledger event links that cash disbursement to the wallet. The current design relies on
+   the payout-request row as a balance subtraction and cannot provide a single append-only
+   financial history for payout/reversal reconciliation.
+4. The wallet table has no idempotency or reversal linkage. A retried delivery writer or admin
+   action cannot be made exactly-once by relying on the existing table constraints alone.
+5. The wallet's entry-type and amount semantics are not a balanced double-entry model. In
+   particular, deductions are stored as positive amounts and interpreted by type in the summary;
+   a future unified layer must normalize signs without rewriting existing rows.
+
+No correction was applied to these existing functions or tables. These are audit findings only.
+A future fix must be additive, preserve current read access controls, and be covered by isolated
+concurrency, replay, duplicate, payout, and reversal tests before any deployment.
+
 ## Blocking gaps before a financial migration
 
-- The creation migration and all write/review RPCs for `platform_courier_wallet_ledger` and `platform_courier_payout_requests` have not yet been positively identified from the reviewed migration set. Existing read migrations reference these tables, but that is not enough to safely extend them.
+- The platform courier wallet and payout definitions/write RPCs have now been located in CI-only main-replay bootstrap fixtures, but their original chronological production migrations were not found in `supabase/migrations/`. The fixtures are not safe to promote or replay as migrations without reconciling them against the hosted catalog and original history.
 - The full delivery completion trigger chain and the exact point at which food COD collection values become trusted server-side snapshots must be traced.
 - The existing company lane's 85/10/5 model must remain the default, unchanged commercial behavior. The 100%-gross / 15%-Maaref / 85%-courier model must be implemented as an optional, company-requested, admin-approved add-on, with no automatic migration or historical recalculation. The current compensation-contract RPC is not an acceptable add-on activation path because company managers can create a new split without the add-on approval workflow.
 - No company-side add-on request UI/table or Maaref admin approval/activation workflow has yet been identified in the inspected migrations. This is a missing additive workflow, not permission to alter the existing contract RPC.
