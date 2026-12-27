@@ -87,3 +87,12 @@ This specification must be implemented additively, covered by static and disposa
 - Acceptance remains a separate explicit customer action through `accept_my_food_order_destination_change`; declining or letting the quote expire causes no mutation.
 - The customer page currently loads food-order progress through the legacy request flow, while `restaurant-checkout.html` uses the new atomic checkout proposal but is deliberately fail-closed. The quote-generation endpoint and a tested customer-side handoff for this preview RPC have not yet been established. Therefore no consent button or live UI was added in this batch; wiring a speculative UI would risk showing a quote that the server cannot produce or safely bind.
 - The proposal still needs disposable-PostgreSQL execution and end-to-end customer consent tests. It remains outside `supabase/migrations/`.
+
+## Customer destination consent UI — gated implementation batch
+
+- Added a customer-side destination change panel to the food-order card, with map pin selection through the existing MaarefRouting helper and a required human-readable address.
+- The customer UI requests a server-generated `restaurant-delivery-quote`, then calls the read-only destination preview RPC. It displays old/new address, road distance, old/new delivery fee, the positive delta only, and expiry.
+- Explicit acceptance calls the idempotent acceptance RPC; decline clears the pending preview locally and leaves the original address untouched.
+- The release flag is deliberately hard-coded false. The panel is not exposed to customers until the destination SQL proposal is validated/applied in an isolated environment, the edge function and its configuration are confirmed, and the delta is integrated into COD totals, courier cash evidence, and remittance exactly once. The existing immutable payment snapshot must remain unchanged.
+- Added a static UI contract test and wired it into the courier static workflow.
+- No database SQL was applied and no production function was deployed. Static CI must run before this batch can be considered passed.
