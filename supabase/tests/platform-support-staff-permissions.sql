@@ -43,7 +43,10 @@ select public.admin_set_platform_staff(
   true
 );
 
--- Inspect protected audit/staff tables as the disposable database owner.
+-- Inspect protected tables as postgres while evaluating the delegated employee identity.
+select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims',
+  '{"sub":"b1000000-0000-4000-8000-000000000002","role":"authenticated","email":"platform-support-agent@maaref.invalid"}',true);
 do $support_permissions$
 begin
   if not private.has_platform_permission('support.read') then
@@ -70,6 +73,11 @@ begin
   raise notice 'PASS: owner granted both support permissions and audit was recorded';
 end;
 $support_permissions$;
+
+-- Restore owner identity before exercising the owner-only management RPC.
+select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims',
+  '{"sub":"b1000000-0000-4000-8000-000000000001","role":"authenticated","email":"platform-support-owner@maaref.invalid"}',true);
 
 -- The owner RPC must reject duplicate and unknown permissions.
 do $invalid_permissions$
