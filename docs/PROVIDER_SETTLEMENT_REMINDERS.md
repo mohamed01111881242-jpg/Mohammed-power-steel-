@@ -19,7 +19,8 @@
 - `private.process_provider_settlement_reminders()`: عامل مجدول كل دقيقة، يرسل فقط داخل نوافذ المواعيد الأربع يوم الخميس.
 - `public.create_provider_settlement_support_case(...)`: يفتح تذكرة دعم مرتبطة بالمديونية، مع تحقق ملكية مقدم الخدمة أو صلاحية مدير المنشأة.
 - `public.admin_list_provider_settlement_obligations(...)`: يعرض التسويات في لوحة الإدارة المالية بصلاحية `finance.read`.
-- `public.admin_record_provider_settlement_payment(...)`: يسجل إيصال السداد بصلاحية `finance.manage`، ويمنع تجاوز المتبقي ويكتب أثرًا في `platform_admin_audit_log`.
+- `public.admin_record_provider_settlement_payment(...)`: يسجل إيصال السداد بصلاحية `finance.manage`، ويمنع تجاوز المتبقي، ويستخدم مفتاح idempotency لمنع تسجيل الإيصال نفسه مرتين، ويكتب أثرًا في `platform_admin_audit_log`.
+- لوحة الإدارة المالية تعرض التسويات مع تصفية حسب القطاع والحالة، وتسمح بتسجيل السداد الجزئي أو الكامل بعد تأكيد استلامه.
 
 ## مصادر مالية موصولة حاليًا
 
