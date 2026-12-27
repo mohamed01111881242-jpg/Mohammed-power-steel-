@@ -6,11 +6,24 @@ begin;
 insert into auth.users(id,aud,role,email,encrypted_password,created_at,updated_at)
 values
  ('a1000000-0000-4000-8000-000000000001','authenticated','authenticated','sports-owner-fixture@example.invalid','',now(),now()),
- ('a1000000-0000-4000-8000-000000000002','authenticated','authenticated','sports-customer-fixture@example.invalid','',now(),now())
+ ('a1000000-0000-4000-8000-000000000002','authenticated','authenticated','sports-customer-fixture@example.invalid','',now(),now()),
+ ('a1000000-0000-4000-8000-000000000003','authenticated','authenticated','sports-admin-fixture@example.invalid','',now(),now())
 on conflict (id) do nothing;
 
+insert into public.platform_admins(user_id)
+values ('a1000000-0000-4000-8000-000000000003')
+on conflict (user_id) do nothing;
+
+-- Facility creation must be attributed to its owner; approval must use the
+-- platform-admin RPC, matching the production authorization contract.
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000001',true);
 insert into public.sports_facilities(id,owner_user_id,name,address,city,is_active,is_approved)
-values ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','Feature Gate Test Facility','123 Test Street','Cairo',true,true);
+values ('a2000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','Feature Gate Test Facility','123 Test Street','Cairo',true,false);
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a1000000-0000-4000-8000-000000000003',true);
+select public.sports_admin_set_facility_approval('a2000000-0000-4000-8000-000000000001',true);
+reset role;
+select set_config('request.jwt.claim.sub','',true);
 insert into public.sports_courts(id,facility_id,name,sport_type)
 values ('a3000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','Feature Gate Test Court','football');
 insert into public.sports_court_hours(court_id,weekday,opens_at,closes_at,is_closed)
