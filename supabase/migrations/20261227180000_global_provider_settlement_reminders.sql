@@ -171,6 +171,28 @@ end;
 $$;
 revoke all on function private.sync_bus_provider_settlement_obligations() from public,anon,authenticated;
 
+-- Any bus wallet receipt immediately refreshes the linked settlement balance.
+create or replace function private.sync_bus_wallet_payment_settlement()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  perform private.sync_bus_provider_settlement_obligations();
+  return new;
+end;
+$;
+revoke all on function private.sync_bus_wallet_payment_settlement() from public,anon,authenticated;
+do $bus_wallet_trigger$
+begin
+  if to_regclass('public.bus_driver_wallet_payments') is not null then
+    execute 'drop trigger if exists bus_wallet_payment_sync_provider_settlement on public.bus_driver_wallet_payments';
+    execute 'create trigger bus_wallet_payment_sync_provider_settlement after insert on public.bus_driver_wallet_payments for each row execute function private.sync_bus_wallet_payment_settlement()';
+  end if;
+end;
+$bus_wallet_trigger$;
+
 -- Delivery-company platform fees become payable only after finance review posts them.
 create or replace function private.sync_delivery_company_provider_obligation()
 returns trigger
