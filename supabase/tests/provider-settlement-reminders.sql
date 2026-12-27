@@ -221,4 +221,71 @@ begin
 end;
 $schedule$;
 
+
+-- A verified payment must stop later reminders immediately; disputed, cancelled,
+-- and not-due obligations must never enter the reminder queue.
+do $stop_reminders$
+declare
+  v_due uuid;
+  v_disputed uuid;
+  v_cancelled uuid;
+  v_not_due uuid;
+  v_count integer;
+  v_result jsonb;
+begin
+  v_due := private.register_provider_settlement_obligation(
+    'test_stop_after_verified_payment',
+    'c3000000-0000-4000-8000-000000000031',
+    'professional','c3000000-0000-4000-8000-000000000001',null,80.00,now()
+  );
+  v_disputed := private.register_provider_settlement_obligation(
+    'test_disputed_no_reminder',
+    'c3000000-0000-4000-8000-000000000032',
+    'professional','c3000000-0000-4000-8000-000000000001',null,40.00,now()
+  );
+  v_cancelled := private.register_provider_settlement_obligation(
+    'test_cancelled_no_reminder',
+    'c3000000-0000-4000-8000-000000000033',
+    'professional','c3000000-0000-4000-8000-000000000001',null,30.00,now()
+  );
+  v_not_due := private.register_provider_settlement_obligation(
+    'test_not_due_no_reminder',
+    'c3000000-0000-4000-8000-000000000034',
+    'professional','c3000000-0000-4000-8000-000000000001',null,20.00,now()
+  );
+  update public.provider_settlement_obligations set status='disputed' where id=v_disputed;
+  update public.provider_settlement_obligations set status='cancelled' where id=v_cancelled;
+  update public.provider_settlement_obligations set status='not_due' where id=v_not_due;
+
+  perform private.process_provider_settlement_reminders(timestamptz '2026-12-31 09:02:00+00');
+  select count(*) into v_count from public.provider_settlement_reminder_events
+    where obligation_id=v_due and reminder_date=date '2026-12-31' and reminder_number=1;
+  if v_count<>1 then raise exception 'TEST_FAILURE: due obligation did not receive its first reminder'; end if;
+
+  set local role authenticated;
+  v_result := public.admin_record_provider_settlement_payment(
+    v_due,80.00,'cash','TEST-STOP-REMINDERS-001','c3000000-0000-4000-8000-000000000041'
+  );
+  reset role;
+  if v_result->>'status'<>'paid' then
+    raise exception 'TEST_FAILURE: verified payment did not mark obligation paid: %',v_result;
+  end if;
+
+  perform private.process_provider_settlement_reminders(timestamptz '2026-12-31 13:02:00+00');
+  select count(*) into v_count from public.provider_settlement_reminder_events
+    where obligation_id=v_due and reminder_date=date '2026-12-31';
+  if v_count<>1 then
+    raise exception 'TEST_FAILURE: later reminder was queued after full payment';
+  end if;
+
+  select count(*) into v_count from public.provider_settlement_reminder_events
+    where obligation_id in (v_disputed,v_cancelled,v_not_due)
+      and reminder_date=date '2026-12-31';
+  if v_count<>0 then
+    raise exception 'TEST_FAILURE: disputed, cancelled, or not-due obligation was reminded';
+  end if;
+  raise notice 'PASS: full payment stops same-day reminders; disputed/cancelled/not-due obligations are excluded';
+end;
+$stop_reminders$;
+
 rollback;
