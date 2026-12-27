@@ -68,7 +68,7 @@ begin
     into v_status,v_fee,v_distance
   from public.platform_courier_delivery_completion_facts
   where assignment_id='b6000000-0000-4000-8000-000000000011';
-  if v_status is distinct from 'awaiting_compensation_policy'
+  if v_status is distinct from 'awaiting_financial_ledger_validation'
      or v_fee is distinct from 140 or v_distance is distinct from 20 then
     raise exception 'Valid route quote was not snapshotted exactly';
   end if;
