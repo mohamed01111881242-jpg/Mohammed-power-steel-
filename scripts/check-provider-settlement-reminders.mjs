@@ -8,7 +8,7 @@ const support = readFileSync(new URL('../maaref-support.js', import.meta.url), '
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
 
 test('weekly reminder worker uses Cairo Thursday and the four approved times', () => {
-  assert.match(migration, /timezone\('Africa\/Cairo',now\(\)\)/);
+  assert.match(migration, /timezone\('Africa\/Cairo',coalesce\(p_now,now\(\)\)\)/);
   assert.match(migration, /extract\(dow from v_local\)::integer <> 4/);
   for (const time of ['11:00','15:00','19:00','23:00']) {
     assert.ok(migration.includes("time '" + time + "'"), 'missing reminder time ' + time);
