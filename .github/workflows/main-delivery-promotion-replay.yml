@@ -5,12 +5,17 @@ on:
     branches:
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
       - recovery/restaurant-order-operations-source-2026-12-27
+      - feature/org-delivery-pricing-policy-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
       - "supabase/tests/restaurant-order-operations-tenant-lifecycle.sql"
       - "supabase/proposals/organization-delivery-pricing-policy-2026-12-27.sql"
       - "supabase/tests/organization-delivery-pricing-policy-tenant.sql"
+      - "supabase/proposals/restaurant-delivery-quote-snapshots-2026-12-27.sql"
+      - "supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql"
+      - "supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs"
+      - "supabase/functions/restaurant-delivery-quote/**"
       - "supabase/tests/restaurant-precreated-delivery-handoff-regression.sql"
       - "supabase/tests/restaurant-courier-handoff-ui-contract.test.mjs"
       - "supabase/tests/restaurant-kitchen-ui-contract.test.mjs"
@@ -683,6 +688,15 @@ jobs:
 
       - name: Verify organization delivery pricing tenant isolation and policy versioning
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/organization-delivery-pricing-policy-tenant.sql
+
+      - name: Apply restaurant pickup and delivery quote snapshot proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/restaurant-delivery-quote-snapshots-2026-12-27.sql
+
+      - name: Verify restaurant pickup tenant isolation and GPS validation
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql
+
+      - name: Verify restaurant quote edge function fails closed without trusted inputs
+        run: node supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs
 
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
