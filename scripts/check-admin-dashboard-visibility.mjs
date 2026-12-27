@@ -54,3 +54,15 @@ test('ambassador refresh button triggers only one data load listener', () => {
   assert.equal((html.match(/\$\('ambassadorRefresh'\)\?\.addEventListener\('click',load\)/g) || []).length, 1);
   assert.doesNotMatch(html, /closest\('#ambassadorRefresh'\)/);
 });
+
+test('controls without a simple direct binding still have an explicit action path', () => {
+  assert.match(html, /id="ownerQuickRefresh"[^>]*onclick=/);
+  assert.match(html, /slaSoundButton\.addEventListener\('click'/);
+  assert.match(html, /button\?\.addEventListener\('click',refresh\)/);
+  assert.match(html, /\$\('adminNotificationSearchBtn'\)\.addEventListener\('click',searchRecipients\)/);
+  assert.match(html, /\$\('adminNotificationHistoryRefresh'\)\.addEventListener\('click',loadHistory\)/);
+  assert.match(html, /\$\('unifiedSupportRefresh'\)\?\.addEventListener\('click',loadQueue\)/);
+  assert.match(html, /\$\('unifiedSupportClose'\)\?\.addEventListener\('click'/);
+  assert.match(html, /\$\('unifiedSupportTransfer'\)\?\.addEventListener\('click'/);
+  assert.match(html, /\$\('unifiedSupportRelease'\)\?\.addEventListener\('click'/);
+});
