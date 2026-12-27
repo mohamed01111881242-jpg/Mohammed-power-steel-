@@ -136,7 +136,7 @@ begin
   with balances as (
     select d.user_id,
       round(coalesce(sum(b.total_fare),0) * s.platform_commission_percent / 100,2)::numeric(14,2) as amount_due,
-      (select coalesce(sum(p.amount_egp),0) from public.bus_driver_wallet_payments p where p.driver_id=d.user_id)::numeric(14,2) as bus_paid,
+      (select coalesce(sum(p.amount_egp),0) from public.bus_driver_wallet_payments p where p.driver_id=d.user_id)::numeric(14,2) as bus_paid
     from public.bus_driver_profiles d
     cross join public.bus_platform_settings s
     left join public.bus_trips t on t.driver_id=d.user_id and t.status='completed'
