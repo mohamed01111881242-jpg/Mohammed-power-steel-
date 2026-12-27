@@ -13,7 +13,7 @@ assert.match(html, /maaref_food_order_payload_fingerprint/,
   'checkout must bind the retry key to the exact submitted payload');
 assert.match(html, /savedFingerprint!==payloadFingerprint/,
   'changed cart, contact, or delivery data must receive a new idempotency key');
-assert.match(html, /else if\\(!savedFingerprint\\)/,
+assert.match(html, /else if\(!savedFingerprint\)/,
   'legacy ambiguous retries must retain their previously persisted key once');
 assert.match(html, /sessionStorage\.setItem\('maaref_food_order_payload_fingerprint'/,
   'checkout must persist the payload fingerprint before the request');
