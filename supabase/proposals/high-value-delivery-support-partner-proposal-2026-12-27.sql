@@ -227,15 +227,22 @@ declare
   v_request public.high_value_delivery_partner_support_requests%rowtype;
   v_assignment_id uuid;
 begin
-  if (select auth.uid()) is null
-     or not (public.admin_check_platform_permission('support.manage')
-       or public.admin_check_platform_permission('support.read')) then
-    raise exception 'Support permission required' using errcode='42501';
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode='42501';
   end if;
   select * into v_request from public.high_value_delivery_partner_support_requests
   where id=p_support_request_id for update;
   if v_request.id is null or v_request.status not in ('submitted','in_review') then
     raise exception 'Support request is not available for assignment';
+  end if;
+  if not (public.admin_check_platform_permission('support.manage') or exists(
+    select 1 from public.support_cases sc
+    where sc.id=v_request.support_case_id and sc.assigned_to=(select auth.uid())
+  )) then
+    raise exception 'Only the assigned support agent or a support supervisor can assign a partner' using errcode='42501';
+  end if;
+  if p_partner_courier_user_id=v_request.requester_courier_user_id then
+    raise exception 'The primary requesting courier cannot be selected as the assisting courier';
   end if;
   if not exists(select 1 from public.organizations
     where id=p_partner_organization_id and account_type='delivery_company' and is_listed=true) then
@@ -363,6 +370,9 @@ begin
   end if;
   update public.high_value_delivery_partner_assignments
   set status='completed',completed_at=now() where id=v_assignment.id;
+  update public.high_value_delivery_partner_support_requests
+  set status='fulfilled',updated_at=now()
+  where id=v_assignment.support_request_id and status='in_review';
   insert into public.high_value_delivery_partner_events(assignment_id,actor_user_id,event_type)
   values(v_assignment.id,(select auth.uid()),'completed');
   return true;
