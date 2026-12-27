@@ -654,7 +654,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="field"><label>رقم مرجعي (اختياري)</label><input name="reference" maxlength="120" placeholder="رقم إيصال أو مرجع"></div>
 <div class="field" style="align-self:end"><button type="submit">حفظ الحركة المالية</button></div>
 </form><div id="financeFormStatus" class="muted"></div></div>
-<div class="exec-panel"><div class="section-head"><h3>آخر الحركات المالية</h3><span class="muted">يمكن إلغاء الحركة الخاطئة دون حذف أثرها</span></div><div id="financeEntriesList"><div class="empty">جارٍ تحميل السجل المالي...</div></div><div class="exec-panel" style="margin-top:14px"><div class="section-head"><h3>حصة معارف من خدمات التوصيل</h3><span class="pill">مراجعة مدير المنصة</span></div><p class="muted">تظهر حصة المنصة 5% بعد اكتمال التوصيل ومراجعة شركة التوصيل. اعتماد هذا القيد يثبت مستحقات المنصة في الدفتر المالي.</p><div id="platformDeliveryFees" class="list">جارٍ تحميل مستحقات التوصيل...</div></div></div>
+<div class="exec-panel"><div class="section-head"><h3>آخر الحركات المالية</h3><span class="muted">يمكن إلغاء الحركة الخاطئة دون حذف أثرها</span></div><div id="financeEntriesList"><div class="empty">جارٍ تحميل السجل المالي...</div></div><div class="exec-panel" style="margin-top:14px"><div class="section-head"><h3>حصة معارف من خدمات التوصيل</h3><span class="pill">مراجعة مدير المنصة</span></div><p class="muted">تظهر حصة المنصة 5% بعد اكتمال التوصيل ومراجعة شركة التوصيل. اعتماد هذا القيد يثبت مستحقات المنصة في الدفتر المالي.</p><div id="platformDeliveryFees" class="list">جارٍ تحميل مستحقات التوصيل...</div></div>
+<div class="exec-panel" style="margin-top:14px">
+ <div class="section-head"><h3>تسويات مقدمي الخدمات والشركات</h3><span class="pill">مديونيات مثبتة فقط</span></div>
+ <p class="muted">اعرض المديونيات المستحقة أو المتنازع عليها أو المسددة. سجّل السداد بعد استلام المبلغ والتحقق منه فقط؛ هذا الإجراء لا ينفذ خصمًا أو تحويلًا.</p>
+ <div class="formgrid" style="margin:12px 0">
+  <div class="field"><label>حالة التسوية</label><select id="providerSettlementStatusFilter"><option value="due">مستحقة</option><option value="all">كل الحالات</option><option value="disputed">متنازع عليها</option><option value="not_due">غير مستحقة حاليًا</option><option value="paid">مسددة</option><option value="cancelled">ملغاة</option></select></div>
+  <div class="field"><label>القطاع</label><select id="providerSettlementSectorFilter"><option value="all">كل القطاعات</option><option value="bus">الباص</option><option value="delivery_company">شركات التوصيل</option><option value="restaurant">المطاعم</option><option value="professional">مقدمو الخدمات</option><option value="sports">الملاعب والرياضة</option><option value="education">الحجوزات التعليمية</option><option value="company">الشركات</option><option value="courier">المندوبون</option></select></div>
+  <div class="field" style="align-self:end"><button type="button" id="providerSettlementRefresh">تحديث التسويات</button></div>
+ </div>
+ <div id="providerSettlementList" class="list"><div class="empty">جارٍ تحميل التسويات...</div></div>
+</div>
 </div></section>
 <section class="page" id="controlCenter">
 <div class="exec-hero"><div class="exec-kicker">MAAREF · OWNER CONTROL TOOLS</div><div class="exec-title">مركز التحكم الشامل</div><p class="exec-sub">أدوات تشغيل ومراقبة وإدارة سريعة من مكان واحد. كل إجراء إداري يحتاج صلاحية مالك المنصة، والتصدير يتم بعد تأكيدك.</p><div class="exec-actions"><button type="button" id="controlRefreshAll">↻ تحديث كل الأنظمة</button><button type="button" id="controlRunHealth" class="btn-light">فحص الاتصال والصلاحيات</button><span id="controlLastRun" class="exec-kicker">لم يتم إجراء فحص بعد</span></div></div>
@@ -1193,8 +1203,41 @@ async function loadFinanceDashboard(){
  $('#financeEntriesList').innerHTML=rows.length?rows.map(x=>'<div class="finance-entry-row"><div><strong>'+safeText(x.description)+'</strong><div class="muted">'+safeText(x.category)+' · '+safeText(x.entry_date)+(x.reference?' · '+safeText(x.reference):'')+'</div></div><span class="finance-type '+x.entry_type+'">'+(x.entry_type==='income'?'إيراد':'مصروف')+'</span><strong>'+financeFmt(x.amount_egp)+' ج</strong><span class="pill">'+(x.status==='posted'?'مسجل':'ملغي')+'</span>'+(x.status==='posted'?'<button class="btn-light" data-finance-void="'+safeText(x.id)+'">إلغاء الحركة</button>':'—')+'</div>').join(''):'<div class="empty">لا توجد حركات مالية مسجلة بعد. ابدأ بإضافة أول مصروف أو عمولة محصلة.</div>';
  const {data:platformFees,error:platformFeesError}=await cloud.rpc('list_pending_platform_delivery_fees');
  $('#platformDeliveryFees').innerHTML=platformFeesError?'<div class="notice">تعذر تحميل حصة التوصيل: '+safeText(platformFeesError.message)+'</div>':(platformFees||[]).map(x=>'<article class="finance-entry-row"><div><strong>'+safeText(x.company_name||'شركة توصيل')+'</strong><div class="muted">طلب '+safeText(x.delivery_request_id)+' · '+safeText(x.description||'')+'</div></div><strong>'+financeFmt(x.amount_egp)+' جنيه</strong><span class="pill">قيد المراجعة</span><button type="button" data-platform-fee="'+safeText(x.delivery_request_id)+'" data-decision="approved">اعتماد</button><button type="button" class="btn-light" data-platform-fee="'+safeText(x.delivery_request_id)+'" data-decision="rejected">رفض</button></article>').join('')||'<div class="empty">لا توجد حصص توصيل معلقة للمراجعة.</div>';
+ await loadProviderSettlements();
  access.classList.add('hidden');dash.classList.remove('hidden');$('#financeUpdatedAt').textContent='آخر تحديث: '+new Date().toLocaleString('ar-EG');
 }
+async function loadProviderSettlements(){
+ const host=$('#providerSettlementList');if(!host||!cloudUser)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل التسويات...</div>';
+ const {data,error}=await cloud.rpc('admin_list_provider_settlement_obligations',{
+  p_status:$('#providerSettlementStatusFilter')?.value||'due',
+  p_sector:$('#providerSettlementSectorFilter')?.value||'all'
+ });
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل التسويات: '+safeText(error.message)+'</div>';return;}
+ const statusLabels={due:'مستحقة',paid:'مسددة',disputed:'متنازع عليها',cancelled:'ملغاة',not_due:'غير مستحقة حاليًا'};
+ host.innerHTML=(data||[]).map(x=>{
+  const remaining=Number(x.remaining_egp||0),canPay=x.status==='due'&&remaining>0;
+  return '<article class="finance-entry-row"><div><strong>'+safeText(x.provider_label||'مقدم خدمة')+'</strong><div class="muted">'+safeText(x.provider_email||'')+' · '+safeText(x.sector)+' · '+safeText(x.source_type)+'</div><div class="muted">مرجع المصدر: '+safeText(x.source_id)+'</div></div><div><div class="muted">المستحق: '+financeFmt(x.amount_due_egp)+' ج</div><div class="muted">المسدد: '+financeFmt(x.amount_paid_egp)+' ج</div><strong>المتبقي: '+financeFmt(remaining)+' ج</strong></div><span class="pill">'+safeText(statusLabels[x.status]||x.status)+'</span>'+(canPay?'<div class="settlement-pay-controls" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%"><input type="number" min="0.01" max="'+remaining.toFixed(2)+'" step="0.01" value="'+remaining.toFixed(2)+'" data-settlement-amount="'+safeText(x.obligation_id)+'" aria-label="المبلغ المستلم"><select data-settlement-method="'+safeText(x.obligation_id)+'" aria-label="طريقة السداد"><option value="cash">نقدي</option><option value="bank_transfer">تحويل بنكي</option><option value="wallet">محفظة</option><option value="other">أخرى</option></select><input type="text" maxlength="160" placeholder="مرجع الإيصال (اختياري)" data-settlement-reference="'+safeText(x.obligation_id)+'"><button type="button" data-record-settlement="'+safeText(x.obligation_id)+'">تسجيل السداد بعد الاستلام</button></div>':'')+'</article>';
+ }).join('')||'<div class="empty">لا توجد تسويات مطابقة للفلاتر الحالية.</div>';
+}
+$('#providerSettlementRefresh')?.addEventListener('click',loadProviderSettlements);
+$('#providerSettlementStatusFilter')?.addEventListener('change',loadProviderSettlements);
+$('#providerSettlementSectorFilter')?.addEventListener('change',loadProviderSettlements);
+$('#providerSettlementList')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-record-settlement]');if(!b)return;
+ const id=b.dataset.recordSettlement,amountInput=$('[data-settlement-amount="'+id+'"]'),methodInput=$('[data-settlement-method="'+id+'"]'),referenceInput=$('[data-settlement-reference="'+id+'"]');
+ const amount=Number(amountInput?.value||0),maximum=Number(amountInput?.max||0);
+ if(!Number.isFinite(amount)||amount<=0||amount>maximum){alert('راجع المبلغ؛ يجب ألا يتجاوز المتبقي المستحق.');return;}
+ if(!confirm('هل استلمت هذا المبلغ بالفعل وتحققت منه؟ سيتم تسجيله كسداد، ولن يتم تنفيذ خصم أو تحويل.'))return;
+ b.disabled=true;
+ const {data,error}=await cloud.rpc('admin_record_provider_settlement_payment',{
+  p_obligation_id:id,p_amount_egp:amount,p_payment_method:methodInput?.value||'cash',
+  p_payment_reference:referenceInput?.value?.trim()||null
+ });
+ if(error){alert('تعذر تسجيل السداد: '+error.message);b.disabled=false;return;}
+ alert('تم تسجيل السداد. المتبقي: '+financeFmt(data?.remaining_egp)+' جنيه.');
+ await loadProviderSettlements();
+});
 $('#financeRefreshBtn')?.addEventListener('click',loadFinanceDashboard);
 $('#financeEntryForm')?.addEventListener('submit',async e=>{
  e.preventDefault();if(!cloudUser)return;
