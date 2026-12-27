@@ -331,7 +331,8 @@ begin
     end if;
     return jsonb_build_object('payment_id',v_existing.id,'amount_paid_egp',least(v_ob.amount_due_egp,v_paid),
       'remaining_egp',greatest(v_ob.amount_due_egp-v_paid,0),
-      'status',case when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end,
+      'status',case when v_ob.status in ('disputed','cancelled','not_due') then v_ob.status
+        when v_paid>=v_ob.amount_due_egp then 'paid' else 'due' end,
       'idempotent_replay',true);
   end if;
   if v_ob.status in ('disputed','cancelled','paid','not_due') then
