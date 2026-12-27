@@ -161,10 +161,14 @@ $('checkoutForm').addEventListener('submit',async e=>{
   const payloadFingerprint=JSON.stringify(checkoutPayload);
   let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
   const savedFingerprint=sessionStorage.getItem('maaref_food_order_payload_fingerprint');
-  if(!idempotencyKey||savedFingerprint!==payloadFingerprint){
+  if(!idempotencyKey||(savedFingerprint&&savedFingerprint!==payloadFingerprint)){
    if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
    idempotencyKey=crypto.randomUUID();
    sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
+   sessionStorage.setItem('maaref_food_order_payload_fingerprint',payloadFingerprint);
+  }else if(!savedFingerprint){
+   // One-time compatibility for a key persisted by the previous client version:
+   // retain it for the first retry to avoid duplicating an order with an unknown outcome.
    sessionStorage.setItem('maaref_food_order_payload_fingerprint',payloadFingerprint);
   }
   const {data:created,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
