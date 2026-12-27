@@ -6,6 +6,7 @@ const migration = readFileSync(new URL('../supabase/migrations/20261227180000_gl
 const notifications = readFileSync(new URL('../maaref-notifications.js', import.meta.url), 'utf8');
 const support = readFileSync(new URL('../maaref-support.js', import.meta.url), 'utf8');
 const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+const settlementTests = readFileSync(new URL('../supabase/tests/provider-settlement-reminders.sql', import.meta.url), 'utf8');
 
 test('weekly reminder worker uses Cairo Thursday and the four approved times', () => {
   assert.match(migration, /timezone\('Africa\/Cairo',coalesce\(p_now,now\(\)\)\)/);
@@ -89,4 +90,12 @@ test('owner finance page can review provider dues and record verified receipts',
   assert.match(migration, /Bus driver payments must be recorded through the existing bus wallet workflow/);
   assert.match(migration, /bus_wallet_payment_sync_provider_settlement/);
   assert.match(admin, /هل استلمت هذا المبلغ بالفعل وتحققت منه/);
+});
+
+
+test('verified payment stops later reminders and disputed/cancelled/not-due debts are excluded', () => {
+  assert.match(settlementTests, /test_stop_after_verified_payment/);
+  assert.match(settlementTests, /admin_record_provider_settlement_payment/);
+  assert.match(settlementTests, /later reminder was queued after full payment/);
+  assert.match(settlementTests, /disputed, cancelled, or not-due obligation was reminded/);
 });
