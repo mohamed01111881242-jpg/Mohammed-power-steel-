@@ -143,6 +143,10 @@ select public.admin_set_platform_staff(
   false
 );
 reset role;
+-- Evaluate the deactivated employee's identity, not the owner's identity.
+select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims',
+  '{"sub":"b1000000-0000-4000-8000-000000000002","role":"authenticated","email":"platform-support-agent@maaref.invalid"}',true);
 do $deactivated$
 begin
   if private.has_platform_permission('support.read') then
