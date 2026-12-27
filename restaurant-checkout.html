@@ -44,6 +44,15 @@
 <input id="latitude" type="hidden"><input id="longitude" type="hidden">
 <div class="field full"><label for="orderNote">ملاحظات للمطعم أو المندوب (اختياري)</label><textarea id="orderNote" maxlength="1000" placeholder="أي تعليمات إضافية..."></textarea></div>
 </div>
+<section class="card" id="priceBreakdown">
+<h2>ملخص الحساب والدفع عند الاستلام</h2>
+<div class="line"><span>الوجبات والإضافات</span><strong id="foodSubtotal">—</strong></div>
+<div class="line"><span>مسافة الطريق الفعلية</span><strong id="roadDistance">لم تُحسب بعد</strong></div>
+<div class="line"><span>الوقت التقديري للطريق</span><strong id="roadEta">—</strong></div>
+<div class="line"><span>رسوم التوصيل</span><strong id="deliveryFee">بانتظار عرض السعر</strong></div>
+<div class="line total"><span>الإجمالي التقديري عند الاستلام</span><strong id="codTotal">—</strong></div>
+<p class="muted" id="quoteStatus" aria-live="polite">حدد موقع التسليم لحساب مسافة الطريق ورسوم التوصيل. لا يتم تأكيد الطلب دون عرض سعر صالح.</p>
+</section>
 <div class="hint" style="margin:14px 0">راجع الأصناف والعنوان قبل التأكيد. لا يوجد دفع إلكتروني داخل معارف؛ يتم الاتفاق والدفع مباشرة حسب آلية المطعم.</div>
 <button type="submit" id="confirmOrder" style="width:100%">تأكيد الطلب وإرساله للمطعم</button>
 <div id="orderStatus" class="status" aria-live="polite">أكمل البيانات ثم أكد طلبك.</div>
@@ -69,12 +78,23 @@ function renderCart(){
  $('cartLines').innerHTML=items.length?items.map(x=>'<div class="line"><div><strong>'+esc(x.name)+'</strong><div class="muted">'+esc(x.variantName||'السعر الأساسي')+' × '+Number(x.quantity||1)+(Array.isArray(x.addons)&&x.addons.length?' · إضافات: '+x.addons.map(a=>esc(a.name)).join('، '):'')+'</div></div><strong>'+money(x.lineTotal)+'</strong></div>').join(''):'<div class="status error">سلة الطعام غير موجودة. ارجع لقائمة المطاعم واختر الأصناف أولًا.</div>';
  $('cartTotal').textContent=money(cartTotal());
 }
+function renderPriceBreakdown(){
+ $('foodSubtotal').textContent=money(cartTotal());
+ if(!deliveryQuote){$('roadDistance').textContent='لم تُحسب بعد';$('roadEta').textContent='—';$('deliveryFee').textContent='بانتظار عرض السعر';$('codTotal').textContent='غير متاح قبل حساب التوصيل';return;}
+ const fee=Number(deliveryQuote.delivery_fee_piasters)/100;
+ $('roadDistance').textContent=Number(deliveryQuote.road_distance_km).toLocaleString('ar-EG',{maximumFractionDigits:2})+' كم';
+ $('roadEta').textContent=Number(deliveryQuote.estimated_minutes).toLocaleString('ar-EG')+' دقيقة تقريبًا';
+ $('deliveryFee').textContent=money(fee);
+ $('codTotal').textContent=money(cartTotal()+fee);
+}
+
 function setStatus(el,msg,kind=''){el.textContent=msg;el.className='status'+(kind?' '+kind:'');}
-function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){$('authStatus').textContent='';if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){$('confirmOrder').disabled=true;$('confirmOrder').textContent='إتمام الطلب متوقف مؤقتًا لحماية طلبك';setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا حتى اكتمال مسار الحفظ الذري واختباره. لم يتم إنشاء أي طلب أو حفظ أي بيانات.','error');}setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
+function showCheckout(user){activeUser=user||null;$('checkoutForm').classList.toggle('hidden',!activeUser);$('authCard').classList.toggle('hidden',!!activeUser);if(activeUser){renderPriceBreakdown();if($('latitude').value&&$('longitude').value){clearTimeout(quoteTimer);quoteTimer=setTimeout(()=>refreshDeliveryQuote(),250);}$('authStatus').textContent='';if(!ATOMIC_FOOD_ORDER_RELEASE_ENABLED){$('confirmOrder').disabled=true;$('confirmOrder').textContent='إتمام الطلب متوقف مؤقتًا لحماية طلبك';setStatus($('orderStatus'),'إرسال طلبات الطعام متوقف مؤقتًا حتى اكتمال مسار الحفظ الذري واختباره. لم يتم إنشاء أي طلب أو حفظ أي بيانات.','error');}setTimeout(()=>{initDeliveryMap();deliveryMap?.invalidateSize();},250);}}
 async function refreshSession(){if(!db){setStatus($('authStatus'),'تعذر الاتصال بالخدمة حاليًا.','error');return;}const {data,error}=await db.auth.getSession();if(error){setStatus($('authStatus'),error.message,'error');return;}showCheckout(data.session?.user||null);}
 $('signIn').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||!password){setStatus($('authStatus'),'أدخل البريد الإلكتروني وكلمة المرور.','error');return;}const {data,error}=await db.auth.signInWithPassword({email,password});if(error){setStatus($('authStatus'),'تعذر تسجيل الدخول: '+error.message,'error');return;}showCheckout(data.user);});
 $('signUp').addEventListener('click',async()=>{const email=$('email').value.trim(),password=$('password').value;if(!email||password.length<8){setStatus($('authStatus'),'أدخل بريدًا صحيحًا وكلمة مرور من 8 أحرف على الأقل.','error');return;}const {data,error}=await db.auth.signUp({email,password});if(error){setStatus($('authStatus'),'تعذر إنشاء الحساب: '+error.message,'error');return;}if(data.session)showCheckout(data.user);else setStatus($('authStatus'),'تم إنشاء الحساب. افتح رسالة تأكيد البريد إن وصلتك، ثم سجّل الدخول لإكمال الطلب.','success');});
 let deliveryMap=null,deliveryMarker=null,mapReady=false,reverseLookupBusy=false,lastAutoAddress='';
+let deliveryQuote=null,quoteTimer=null,quoteRequestSequence=0;
 function updateNavigationLink(lat,lng){const a=$('openNavigationMap');a.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(lat+','+lng);a.classList.remove('hidden');}
 async function reverseGeocode(lat,lng){
  if(reverseLookupBusy)return;reverseLookupBusy=true;
@@ -102,6 +122,8 @@ function setDeliveryPin(lat,lng,zoom=18){
  $('latitude').value=lat.toFixed(7);$('longitude').value=lng.toFixed(7);
  if(deliveryMap){deliveryMap.setView([lat,lng],zoom);if(!deliveryMarker){deliveryMarker=L.marker([lat,lng],{draggable:true}).addTo(deliveryMap);deliveryMarker.on('dragend',()=>{const p=deliveryMarker.getLatLng();setDeliveryPin(p.lat,p.lng,18);});}else deliveryMarker.setLatLng([lat,lng]);}
  updateNavigationLink(lat,lng);reverseGeocode(lat,lng);
+ deliveryQuote=null;renderPriceBreakdown();
+ if(activeUser&&cartState?.restaurantId){clearTimeout(quoteTimer);quoteTimer=setTimeout(()=>refreshDeliveryQuote(),800);}
 }
 function initDeliveryMap(){
  if(mapReady||!window.L)return;
@@ -109,6 +131,26 @@ function initDeliveryMap(){
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(deliveryMap);
  deliveryMap.on('click',e=>setDeliveryPin(e.latlng.lat,e.latlng.lng));
  mapReady=true;setTimeout(()=>deliveryMap.invalidateSize(),200);
+}
+async function refreshDeliveryQuote(){
+ const sequence=++quoteRequestSequence;
+ const lat=Number($('latitude').value),lng=Number($('longitude').value);
+ if(!activeUser||!cartState?.restaurantId||!Number.isFinite(lat)||!Number.isFinite(lng))return;
+ deliveryQuote=null;renderPriceBreakdown();
+ setStatus($('quoteStatus'),'جارٍ طلب مسافة الطريق ورسوم التوصيل من الخادم الآمن...');
+ try{
+  const {data,error}=await db.functions.invoke('restaurant-delivery-quote',{body:{restaurant_organization_id:cartState.restaurantId,dropoff_latitude:lat,dropoff_longitude:lng}});
+  if(sequence!==quoteRequestSequence)return;
+  if(error)throw error;
+  if(!data?.success||!data.quote_id||!Number.isFinite(Number(data.delivery_fee_piasters))||!Number.isFinite(Number(data.road_distance_km))||!data.quote_expires_at)throw new Error(data?.error||'لم يرجع الخادم عرض سعر صالحًا.');
+  if(Date.parse(data.quote_expires_at)<=Date.now())throw new Error('انتهت صلاحية عرض السعر. أعد تحديد الموقع لحساب سعر جديد.');
+  deliveryQuote=data;renderPriceBreakdown();
+  setStatus($('quoteStatus'),'تم حساب مسافة الطريق ورسوم التوصيل. العرض صالح حتى '+new Date(data.quote_expires_at).toLocaleTimeString('ar-EG')+'.','success');
+ }catch(err){
+  if(sequence!==quoteRequestSequence)return;
+  deliveryQuote=null;renderPriceBreakdown();
+  setStatus($('quoteStatus'),'تعذر حساب رسوم التوصيل: '+(err?.message||String(err))+' لا يمكن تأكيد الطلب قبل نجاح الحساب.','error');
+ }
 }
 function requestCurrentLocation(){
  if(!navigator.geolocation){setStatus($('locationStatus'),'المتصفح لا يدعم تحديد الموقع. اختر مكانك بالضغط على الخريطة.','error');return;}
@@ -137,22 +179,16 @@ $('checkoutForm').addEventListener('submit',async e=>{
  try{
   const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
   const user=session.session?.user||activeUser;if(!user)throw new Error('انتهت جلسة الدخول. سجّل الدخول مرة أخرى.');
-  const orgId=await ensureCustomerOrg(user),total=cartTotal();
-  // Keep the same idempotency key across ambiguous network retries.
-  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
-  if(!idempotencyKey){
-   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
-   idempotencyKey=crypto.randomUUID();
-   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
-  }
+  if(!deliveryQuote||Date.parse(deliveryQuote.quote_expires_at)<=Date.now()){await refreshDeliveryQuote();if(!deliveryQuote||Date.parse(deliveryQuote.quote_expires_at)<=Date.now())throw new Error('لا يوجد عرض توصيل صالح. راجع الموقع وحاول تحديث السعر.');}
+   const orgId=await ensureCustomerOrg(user),total=cartTotal();
   const rpcItems=cartState.items.map(x=>({
    menu_item_id:x.itemId||null,
    quantity:Number(x.quantity||0),
    variant_name:x.variantName||'السعر الأساسي',
    addons:(x.addons||[]).map(a=>String(a.name||''))
   }));
-  const {data:created,error:atomicError}=await db.rpc('create_food_order_atomic_v2',{
-   p_idempotency_key:idempotencyKey,
+  const checkoutPayload={
+   p_delivery_quote_id:deliveryQuote.quote_id,
    p_customer_organization_id:orgId,
    p_restaurant_organization_id:cartState.restaurantId,
    p_contact_name:$('contactName').value.trim(),
@@ -163,6 +199,25 @@ $('checkoutForm').addEventListener('submit',async e=>{
    p_dropoff_city:$('dropoffCity').value.trim(),
    p_items:rpcItems,
    p_order_note:$('orderNote').value.trim()||null
+  };
+  // Reuse a key only for the exact same checkout payload. Changed cart/address/contact
+  // data gets a fresh key; ambiguous retries of unchanged data keep the same key.
+  const payloadFingerprint=JSON.stringify(checkoutPayload);
+  let idempotencyKey=sessionStorage.getItem('maaref_food_order_idempotency_key');
+  const savedFingerprint=sessionStorage.getItem('maaref_food_order_payload_fingerprint');
+  if(!idempotencyKey||(savedFingerprint&&savedFingerprint!==payloadFingerprint)){
+   if(!globalThis.crypto?.randomUUID)throw new Error('هذا المتصفح لا يدعم مفتاح حماية الطلب. حدّث المتصفح ثم حاول مرة أخرى.');
+   idempotencyKey=crypto.randomUUID();
+   sessionStorage.setItem('maaref_food_order_idempotency_key',idempotencyKey);
+   sessionStorage.setItem('maaref_food_order_payload_fingerprint',payloadFingerprint);
+  }else if(!savedFingerprint){
+   // One-time compatibility for a key persisted by the previous client version:
+   // retain it for the first retry to avoid duplicating an order with an unknown outcome.
+   sessionStorage.setItem('maaref_food_order_payload_fingerprint',payloadFingerprint);
+  }
+  const {data:created,error:atomicError}=await db.rpc('create_food_order_atomic_v3',{
+   p_idempotency_key:idempotencyKey,
+   ...checkoutPayload
   });
   if(atomicError)throw atomicError;
   if(!created)throw new Error('لم يرجع الخادم رقم الطلب. أعد المحاولة بالمفتاح نفسه ولا تغيّر السلة.');
@@ -170,6 +225,7 @@ $('checkoutForm').addEventListener('submit',async e=>{
   orderFinalized=true;
   sessionStorage.removeItem('maaref_restaurant_checkout_cart');
   sessionStorage.removeItem('maaref_food_order_idempotency_key');
+  sessionStorage.removeItem('maaref_food_order_payload_fingerprint');
   $('checkoutForm').classList.add('hidden');$('doneCard').classList.remove('hidden');
   $('doneText').textContent='تم إرسال طلبك إلى '+(cartState.restaurantName||'المطعم')+'. رقم الطلب: '+orderCreatedId+'. يمكنك متابعة حالة الطلب من صفحة طلباتي.';
   setStatus($('orderStatus'),'تم تأكيد الطلب بنجاح.','success');
