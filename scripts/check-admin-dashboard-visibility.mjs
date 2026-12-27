@@ -262,5 +262,9 @@ test('support assignment history is reset on ticket switch and stale responses a
   const openCase = script.slice(openStart, openEnd);
   assert.match(openCase, /historyHost\.classList\.add\('hidden'\)/);
   assert.match(openCase, /historyHost\.innerHTML=''/);
-  assert.match(openCase, /if\(selected!==caseId\)return/);
+  const historyStart = script.indexOf("$('unifiedSupportHistoryToggle')?.addEventListener");
+  const historyEnd = script.indexOf("$('unifiedSupportReplyForm')?.addEventListener", historyStart);
+  const historyHandler = script.slice(historyStart, historyEnd);
+  assert.match(historyHandler, /const caseId=selected/);
+  assert.match(historyHandler, /if\(selected!==caseId\)return/);
 });
