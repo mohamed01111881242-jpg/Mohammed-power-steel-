@@ -25,6 +25,20 @@ select public.record_courier_obligation_opening_balance(
  50,'platform remittance opening A','platform-remittance:A:2026-12-28'
 );
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
+do $$
+begin
+ begin
+  perform public.record_courier_obligation_opening_balance(
+   '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',
+   'remittance_debt','platform',null,
+   50,'unauthorized platform opening','platform:unauthorized:2026'
+  );
+  raise exception 'FAIL: company owner created a platform creditor balance';
+ exception when others then
+  if sqlerrm='FAIL: company owner created a platform creditor balance' then raise; end if;
+  if position('platform finance administrator access' in lower(sqlerrm))=0 then raise; end if;
+ end;
+end $$;
 
 -- The same idempotency key returns the original row; a second opening row is prohibited.
 do $$
