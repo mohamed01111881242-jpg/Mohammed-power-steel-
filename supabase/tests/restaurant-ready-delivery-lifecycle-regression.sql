@@ -126,3 +126,90 @@ begin
     raise exception 'internal restaurant-aware dispatcher overload must not be public';
   end if;
 end $$;
+
+
+-- Exercise the real restaurant-ready dispatcher against a disposable courier pool.
+select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',false);
+insert into auth.users(id) values
+ ('90000000-0000-4000-8000-000000000004'),
+ ('90000000-0000-4000-8000-000000000005')
+on conflict do nothing;
+
+do $$
+declare
+ v_delivery uuid;
+ v_assignment uuid;
+ v_first_courier uuid;
+ v_second_courier uuid;
+ v_attempts integer;
+ v_result jsonb;
+begin
+ select id into v_delivery from public.service_requests
+ where parent_request_id='40000000-0000-4000-8000-000000000002'
+  and request_type='delivery';
+ if v_delivery is null then raise exception 'ready restaurant delivery child missing for dispatch runtime test'; end if;
+
+ -- No available Maaref courier: do not fabricate an offer; activate partner SLA.
+ perform public.dispatch_waiting_restaurant_food_orders();
+ if not exists(select 1 from public.restaurant_ready_dispatch_sla_calls where delivery_request_id=v_delivery) then
+  raise exception 'no-courier result did not activate the company partner SLA';
+ end if;
+ if exists(select 1 from public.platform_delivery_assignments where delivery_request_id=v_delivery) then
+  raise exception 'dispatcher created a courier assignment without an eligible courier';
+ end if;
+
+ insert into public.platform_courier_profiles(user_id,display_name,approval_status,service_areas)
+ values
+  ('90000000-0000-4000-8000-000000000004','Courier One','approved',array['القاهرة']),
+  ('90000000-0000-4000-8000-000000000005','Courier Two','approved',array['القاهرة']);
+
+ insert into public.platform_courier_presence(user_id,is_available,location_permission,last_seen_at,current_city,current_latitude,current_longitude)
+ values
+  ('90000000-0000-4000-8000-000000000004',true,'granted',now(), 'القاهرة',30.04,31.21),
+  ('90000000-0000-4000-8000-000000000005',true,'granted',now()-interval '1 second', 'القاهرة',30.04,31.21);
+
+ -- First eligible courier receives exactly one 45-second offer.
+ perform public.dispatch_waiting_restaurant_food_orders();
+ select id,courier_user_id into v_assignment,v_first_courier
+ from public.platform_delivery_assignments where delivery_request_id=v_delivery;
+ if v_assignment is null or v_first_courier is null then
+  raise exception 'ready restaurant order was not offered to an eligible Maaref courier';
+ end if;
+ select count(*) into v_attempts from public.platform_delivery_dispatch_attempts
+ where delivery_request_id=v_delivery;
+ if v_attempts<>1 then raise exception 'expected one first courier attempt, got %',v_attempts; end if;
+
+ -- Repeated heartbeat while the 45-second offer is live must not create a second offer.
+ perform public.dispatch_waiting_restaurant_food_orders();
+ select count(*) into v_attempts from public.platform_delivery_dispatch_attempts
+ where delivery_request_id=v_delivery;
+ if v_attempts<>1 then raise exception 'active 45-second offer was duplicated'; end if;
+
+ -- Expiry advances the same assignment to a different eligible courier.
+ update public.platform_delivery_dispatch_attempts
+ set expires_at=now()-interval '1 second'
+ where delivery_request_id=v_delivery and outcome='offered';
+ perform public.dispatch_waiting_restaurant_food_orders();
+ select courier_user_id into v_second_courier
+ from public.platform_delivery_assignments where id=v_assignment;
+ if v_second_courier is null or v_second_courier=v_first_courier then
+  raise exception 'expired offer did not advance to the next courier';
+ end if;
+ select count(*) into v_attempts from public.platform_delivery_dispatch_attempts
+ where delivery_request_id=v_delivery;
+ if v_attempts<>2 then raise exception 'expected exactly two sequential courier attempts, got %',v_attempts; end if;
+
+ -- A courier decline advances immediately and does not leave an active offer behind.
+ perform set_config('request.jwt.claim.sub',v_second_courier::text,false);
+ v_result:=public.respond_to_platform_delivery_offer(v_assignment,'declined');
+ if v_result->>'state'<>'declined' then
+  raise exception 'courier decline was not accepted: %',v_result;
+ end if;
+ if exists(select 1 from public.platform_delivery_assignments
+   where delivery_request_id=v_delivery and status='offered') then
+  raise exception 'declined courier left an active offer';
+ end if;
+ if not exists(select 1 from public.restaurant_ready_dispatch_sla_calls where delivery_request_id=v_delivery) then
+  raise exception 'final courier exhaustion did not re-activate company partner SLA';
+ end if;
+end $$;
