@@ -47,8 +47,9 @@ class EgyptGeoImporterIntegrationTests(unittest.TestCase):
 
     def test_bad_parent_rolls_back_whole_import(self):
         seed = fixture()
-        seed["places"][2]["parent_source_id"] = "test-adm1"
         with psycopg.connect(DSN) as conn:
+            import_seed(conn, seed)
+            seed["places"][2]["parent_source_id"] = "test-adm1"
             with conn.cursor() as cur:
                 cur.execute("SELECT count(*) FROM public.geo_places WHERE source_id IN ('test-adm1','test-adm2','node/123')")
                 before = cur.fetchone()[0]
