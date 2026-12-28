@@ -51,7 +51,7 @@ returns boolean language sql stable as $$
 $$;
 create or replace function private.queue_maaref_notification(
   uuid,text,text,text,text,text,jsonb
-) returns void language sql as $$ select $$;
+) returns void language plpgsql as $ begin return; end; $;
 
 insert into auth.users(id,email) values
 ('10000000-0000-4000-8000-000000000001','requester@test.invalid'),
@@ -65,7 +65,7 @@ insert into public.profiles(id,full_name) values
 ('10000000-0000-4000-8000-000000000004','Other Agent');
 insert into public.platform_admin_staff(user_id,permissions,support_departments) values
 ('10000000-0000-4000-8000-000000000002',array['support.read'],array['transport']),
-('10000000-0000-4000-8000-000000000004',array['support.read'],array['restaurants']);
+('10000000-0000-4000-8000-000000000004',array['support.read'],array['transport']);
 insert into public.platform_admins(user_id) values ('10000000-0000-4000-8000-000000000003');
 insert into public.service_requests(id,title,status) values
 ('20000000-0000-4000-8000-000000000001','Test service request','open');
