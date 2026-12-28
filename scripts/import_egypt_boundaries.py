@@ -108,6 +108,7 @@ def run(output: pathlib.Path) -> dict:
         manifest["levels"][level] = {
             "file": filename,
             "feature_count": len(normalized["features"]),
+            "arabic_name_feature_count": sum(1 for feature in normalized["features"] if feature["maaref"]["source_name_ar"]),
             "sha256": hashlib.sha256(payload).hexdigest(),
             "boundary_id": metadata.get("boundaryID"),
             "boundary_year": metadata.get("boundaryYear"),
@@ -136,7 +137,7 @@ def main() -> int:
         print(f"Boundary import validation failed: {exc}", file=sys.stderr)
         return 1
     for level, item in manifest["levels"].items():
-        print(f"{level}: {item['feature_count']} features; sha256={item['sha256']}")
+        print(f"{level}: {item['feature_count']} features; Arabic source names={item['arabic_name_feature_count']}; sha256={item['sha256']}")
     print("Validated staging export only. No database or production writes were performed.")
     return 0
 
