@@ -47,7 +47,8 @@ $('adminCourierRewardCampaignForm').addEventListener('submit',async e=>{
   weights,
   thresholds:[1,2,3,4].map((n)=>({tier:['first','second','third','fourth'][n-1],min_score:scores[n-1],reward_egp:Number($('adminCourierRewardTier'+n).value)})),
   max_response_seconds:Number($('adminCourierRewardMaxResponse').value),
-  max_delivery_seconds:Number($('adminCourierRewardMaxDelivery').value)
+  max_delivery_seconds:Number($('adminCourierRewardMaxDelivery').value),
+  volume_target_deliveries:Number($('adminCourierRewardVolumeTarget').value)
  };
  const configured=await db.rpc('admin_set_courier_reward_tier_rules',{p_campaign_id:campaignId,p_tier_rules:tierRules});
  if(configured.error){say('تم إنشاء الفترة لكن تعذر حفظ شرائح المكافأة: '+configured.error.message+'. عدّل الفترة قبل بدايتها أو ألغها.',true);await load();return;}
