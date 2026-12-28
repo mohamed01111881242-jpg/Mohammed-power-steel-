@@ -161,3 +161,14 @@ The production ledger and live catalog were queried read-only. No production sch
 ## PostgreSQL CI harness discovery
 
 The repository already contains a disposable PostgreSQL 17 GitHub Actions service in `.github/workflows/food-order-atomic-v2-isolated-check.yml`. It starts an ephemeral Postgres service, loads a test-only fixture, applies a proposal to that disposable database, and runs SQL, RLS, anonymous-denial, and concurrency tests. This provides a free CI pattern to reuse for workforce integration tests once the authoritative workforce schema and owner authorization source are resolved. Do not reuse the food-order fixture as a workforce schema substitute.
+
+
+## Live owner-helper body versus canonical migration — read-only confirmation
+
+A read-only catalog query of the production database recovered the deployed body of `private.is_platform_admin()`. The live function adds a fixed JWT-email allowlist predicate before checking the authenticated user's row in `public.platform_admins`.
+
+The only matching canonical migration statement in the live migration ledger is version `20261127173046_subscription_policy_and_private_rls_helpers`. Its function definition checks only whether `platform_admins.user_id = auth.uid()`; it does not include the extra JWT-email predicate. The separate version `20261212152517` only revokes direct table privileges and does not alter this function.
+
+**Finding:** the extra predicate is live database drift or an out-of-band hardening change whose approved source and rationale have not yet been recovered. This is not proof of malicious change and is not a basis to remove or replicate it. Keep it intact. Before promoting any workforce owner wrapper, recover its approval record/change provenance and add regression tests proving both the canonical admin-row check and the intended extra identity restriction.
+
+The catalog query was read-only. No function, role, policy, grant, table, or data was modified.
