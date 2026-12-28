@@ -8,6 +8,7 @@ alter table if exists public.delivery_service_areas add column if not exists geo
 alter table if exists public.platform_courier_presence add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.delivery_courier_presence add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.bus_routes add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.bus_fare_rules add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.bus_route_stops add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.courier_operating_zones add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 
@@ -34,7 +35,7 @@ begin
   foreach v_table in array array[
     'profiles','organizations','service_requests','city_service_requests',
     'delivery_service_areas','platform_courier_presence','delivery_courier_presence',
-    'bus_routes','bus_route_stops','courier_operating_zones'
+    'bus_routes','bus_route_stops','bus_fare_rules','courier_operating_zones'
   ] loop
     if to_regclass('public.'||v_table) is not null then
       execute format('drop trigger if exists validate_egypt_geo_place_reference on public.%I',v_table);
@@ -109,6 +110,60 @@ end;
 $$;
 revoke all on function public.set_my_service_request_geo_place(uuid,uuid) from public,anon;
 grant execute on function public.set_my_service_request_geo_place(uuid,uuid) to authenticated;
+
+-- Bus fare areas retain the legacy service_area text while carrying an approved place ID.
+create or replace function public.bus_admin_set_fare_rule_geo_place(p_fare_rule_id uuid,p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $fare_geo$
+declare v_level text; v_name text;
+begin
+  if not (select private.is_platform_admin()) then
+    raise exception 'غير مصرح للإدارة' using errcode='42501';
+  end if;
+  if p_geo_place_id is not null then
+    select admin_level,coalesce(nullif(display_name_ar,''),display_name)
+      into v_level,v_name
+    from public.geo_places
+    where id=p_geo_place_id and country_iso3='EGY' and is_active;
+    if not found or v_level not in ('ADM1','ADM2') then
+      raise exception 'اختر محافظة أو مركزًا معتمدًا من الكتالوج' using errcode='23514';
+    end if;
+  end if;
+  update public.bus_fare_rules
+  set geo_city_place_id=p_geo_place_id,
+      service_area=case when p_geo_place_id is null then service_area else v_name end,
+      updated_at=now(),updated_by=auth.uid()
+  where id=p_fare_rule_id;
+  if not found then raise exception 'تعريفة السعر غير موجودة'; end if;
+  update public.bus_routes
+  set geo_city_place_id=p_geo_place_id,
+      service_area=case when p_geo_place_id is null then service_area else v_name end,
+      updated_at=now()
+  where fare_rule_id=p_fare_rule_id;
+  return true;
+end;
+$fare_geo$;
+revoke all on function public.bus_admin_set_fare_rule_geo_place(uuid,uuid) from public,anon;
+grant execute on function public.bus_admin_set_fare_rule_geo_place(uuid,uuid) to authenticated;
+
+create or replace function private.sync_bus_route_geo_place_from_fare_rule()
+returns trigger language plpgsql security definer set search_path=''
+as $route_geo$
+begin
+  select f.geo_city_place_id into new.geo_city_place_id
+  from public.bus_fare_rules f where f.id=new.fare_rule_id;
+  return new;
+end;
+$route_geo$;
+revoke all on function private.sync_bus_route_geo_place_from_fare_rule() from public,anon,authenticated;
+do $route_geo_trigger$
+begin
+  if to_regclass('public.bus_routes') is not null and to_regclass('public.bus_fare_rules') is not null then
+    execute 'drop trigger if exists sync_bus_route_geo_place_from_fare_rule on public.bus_routes';
+    execute 'create trigger sync_bus_route_geo_place_from_fare_rule before insert or update of fare_rule_id on public.bus_routes for each row execute function private.sync_bus_route_geo_place_from_fare_rule()';
+  end if;
+end;
+$route_geo_trigger$;
 
 -- GPS-derived city resolution for courier presence. Text and place ID update together only
 -- when a validated active boundary actually contains the reported coordinates.
