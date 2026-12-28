@@ -55,3 +55,44 @@ begin
   or not exists(select 1 from public.restaurant_external_delivery_dispatch where delivery_request_id=v_child)
   then raise exception 'new ready flow did not create all dispatch dependencies'; end if;
 end $$;
+
+
+-- Restaurant-facing status must be readable by the accepted restaurant manager
+-- and must not expose customer contact or handoff coordinates.
+do $$
+declare
+  v_status jsonb;
+begin
+  v_status:=public.get_restaurant_food_order_delivery_status(
+    '40000000-0000-4000-8000-000000000002'
+  );
+  if v_status->>'state'<>'waiting_company_partner' then
+    raise exception 'expected waiting_company_partner, got %',v_status->>'state';
+  end if;
+  if jsonb_typeof(v_status->'company_partners')<>'array'
+     or jsonb_array_length(v_status->'company_partners')<1 then
+    raise exception 'restaurant status did not include its partner queue';
+  end if;
+  if v_status ? 'contact_phone'
+     or v_status ? 'dropoff_address'
+     or v_status ? 'dropoff_latitude'
+     or v_status ? 'pickup_address'
+     or v_status ? 'pickup_latitude' then
+    raise exception 'restaurant status leaked private handoff data';
+  end if;
+end $$;
+
+-- A user without restaurant manager membership must not read the status endpoint.
+do $$
+begin
+  perform set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000003',false);
+  begin
+    perform public.get_restaurant_food_order_delivery_status(
+      '40000000-0000-4000-8000-000000000002'
+    );
+    raise exception 'unauthorized user unexpectedly read restaurant delivery status';
+  exception
+    when insufficient_privilege then
+      null;
+  end;
+end $$;
