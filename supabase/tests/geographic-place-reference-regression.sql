@@ -51,7 +51,7 @@ begin
   begin
     update public.organizations set geo_city_place_id=gen_random_uuid() where id=v_org;
     raise exception 'Unknown place reference unexpectedly accepted';
-  exception when foreign_key_violation then null;
+  exception when check_violation or foreign_key_violation then null;
   end;
 
   if not exists(select 1 from pg_class where oid='public.platform_courier_service_area_places'::regclass and relrowsecurity) then
