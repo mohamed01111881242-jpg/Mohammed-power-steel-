@@ -46,3 +46,15 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261229100000_enforce_current_support_department_access.sql
       - name: Run positive and negative role regression checks
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/support-department-access-regression.sql
+      - name: Install Playwright test runner
+        run: npm install --no-save @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run support console browser smoke tests in Chromium
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-support-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          npx playwright test supabase/tests/support-ui.spec.cjs --reporter=line --config=/dev/null --workers=1 --timeout=30000
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: http://127.0.0.1:4173
