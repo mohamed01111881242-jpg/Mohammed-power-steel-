@@ -83,7 +83,7 @@ begin
       jsonb_build_object('tier','second','min_score',80,'reward_egp',70),
       jsonb_build_object('tier','third','min_score',70,'reward_egp',40),
       jsonb_build_object('tier','fourth','min_score',0,'reward_egp',20)),
-    'max_response_seconds',60,'max_delivery_seconds',1200
+    'max_response_seconds',60,'max_delivery_seconds',1200,'volume_target_deliveries',2
   ) where id in (v_company_campaign,v_platform_campaign);
   select public.admin_generate_courier_reward_awards(v_company_campaign) into v_count;
   if v_count<>1 then raise exception 'Expected one eligible company award, got %',v_count; end if;
