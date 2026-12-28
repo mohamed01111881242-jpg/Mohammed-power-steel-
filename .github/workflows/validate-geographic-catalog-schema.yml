@@ -1,0 +1,69 @@
+name: Validate geographic catalog migration
+
+on:
+  push:
+    branches:
+      - feat/automatic-egypt-city-boundaries-2026-12-28
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Prepare disposable roles and existing polygon helper
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon;
+          create role authenticated;
+          create schema private;
+          create or replace function private.point_in_courier_polygon(p_lat double precision,p_lng double precision,p_coordinates jsonb)
+          returns boolean language plpgsql immutable set search_path=''
+          as $$
+          declare v_i integer:=0;v_j integer;v_n integer;v_xi double precision;v_yi double precision;v_xj double precision;v_yj double precision;v_inside boolean:=false;v_point jsonb;v_px double precision;v_py double precision;v_dx double precision;v_dy double precision;v_t double precision;v_dist double precision;
+          begin
+           if jsonb_typeof(p_coordinates)<>'array' or jsonb_array_length(p_coordinates)<4 then return false;end if;
+           v_n:=jsonb_array_length(p_coordinates);v_j:=v_n-1;
+           for v_i in 0..v_n-1 loop
+            v_point:=p_coordinates->v_i;v_xi:=(v_point->>0)::double precision;v_yi:=(v_point->>1)::double precision;
+            v_point:=p_coordinates->v_j;v_xj:=(v_point->>0)::double precision;v_yj:=(v_point->>1)::double precision;
+            v_px:=(p_lng-v_xi)*111320*cos(radians(p_lat));v_py:=(p_lat-v_yi)*110540;
+            v_dx:=(v_xj-v_xi)*111320*cos(radians(p_lat));v_dy:=(v_yj-v_yi)*110540;
+            if (v_dx*v_dx+v_dy*v_dy)>0 then v_t:=greatest(0,least(1,(v_px*v_dx+v_py*v_dy)/(v_dx*v_dx+v_dy*v_dy)));else v_t:=0;end if;
+            v_dist:=sqrt(power(v_px-v_t*v_dx,2)+power(v_py-v_t*v_dy,2));
+            if v_dist<=12 then return true;end if;
+            if ((v_yi>p_lat)<>(v_yj>p_lat)) and (p_lng < (v_xj-v_xi)*(p_lat-v_yi)/nullif(v_yj-v_yi,0)+v_xi) then v_inside:=not v_inside;end if;
+            v_j:=v_i;
+           end loop;return v_inside;
+          exception when others then return false;
+          end;$$;
+          SQL
+      - name: Apply catalog migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228120000_create_automatic_geographic_catalog.sql
+      - name: Run geographic catalog regression tests
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/automatic-geographic-catalog-regression.sql
