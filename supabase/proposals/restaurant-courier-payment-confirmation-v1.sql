@@ -156,6 +156,7 @@ begin
   select * into v_payment
   from public.restaurant_courier_payments
   where courier_organization_id=v_assignment.provider_organization_id
+    and courier_user_id=v_user
     and idempotency_key=p_idempotency_key;
   if v_payment.id is not null then
     if v_payment.delivery_request_id<>p_delivery_request_id
