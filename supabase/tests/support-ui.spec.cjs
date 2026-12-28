@@ -5,7 +5,10 @@ test('support console stays hidden until an authenticated session exists', async
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: `
       window.supabase = { createClient: () => ({
-        auth: { getUser: async () => ({ data: { user: null }, error: null }) }
+        auth: {
+          getUser: async () => ({ data: { user: null }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+        }
       }) };
     ` })
   );
@@ -23,7 +26,10 @@ test('support console layout has no horizontal overflow on a narrow Android-size
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: `
       window.supabase = { createClient: () => ({
-        auth: { getUser: async () => ({ data: { user: null }, error: null }) }
+        auth: {
+          getUser: async () => ({ data: { user: null }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+        }
       }) };
     ` })
   );
