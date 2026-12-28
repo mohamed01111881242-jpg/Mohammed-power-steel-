@@ -264,14 +264,16 @@ grant execute on function public.dispatch_waiting_restaurant_food_orders()
 do $schedule$
 declare v_job_id bigint;
 begin
- select jobid into v_job_id from cron.job
- where jobname='maaref-restaurant-ready-free-courier-dispatch';
- if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
- perform cron.schedule(
-  'maaref-restaurant-ready-free-courier-dispatch',
-  '15 seconds',
-  'select public.dispatch_waiting_restaurant_food_orders();'
- );
+ if to_regclass('cron.job') is not null then
+  select jobid into v_job_id from cron.job
+  where jobname='maaref-restaurant-ready-free-courier-dispatch';
+  if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
+  perform cron.schedule(
+   'maaref-restaurant-ready-free-courier-dispatch',
+   '15 seconds',
+   'select public.dispatch_waiting_restaurant_food_orders();'
+  );
+ end if;
 end
 $schedule$;
 
