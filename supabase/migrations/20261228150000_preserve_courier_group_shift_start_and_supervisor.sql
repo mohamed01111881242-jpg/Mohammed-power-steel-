@@ -33,9 +33,10 @@ begin
   end if;
   if p_group_id is null then raise exception 'مجموعة المندوبين مطلوبة'; end if;
   if p_supervisor_user_id is not null and not exists(
-    select 1 from auth.users where id=p_supervisor_user_id
+    select 1 from public.courier_zone_group_members
+    where group_id=p_group_id and user_id=p_supervisor_user_id
   ) then
-    raise exception 'حساب المشرف غير موجود';
+    raise exception 'يجب أن يكون مشرف المجموعة عضوًا بها أولًا' using errcode='23514';
   end if;
   update public.courier_zone_groups
     set supervisor_user_id=p_supervisor_user_id,updated_at=now()
