@@ -183,3 +183,21 @@ The fixture issue discovered during testing was corrected: the third order's 300
 The SQL remains proposal-only. This successful run used disposable PostgreSQL; it does not authorize or imply production migration, deployment, or main merge.
 
 - Final rerun `52337435594` completed with **success** on commit `0714ae53c3e6431d2cb26fb88eec2b9327cfaffb`. This is the authoritative passing run for the complete restaurant/courier payment and UI batch. All 22 validation steps passed, including both UI static tests and the existing atomic checkout/lifecycle regressions.
+
+## Finance-source audit and opening-balance controls (2026-12-28)
+
+Source review confirmed:
+- `courier_wallet_ledger` is the posted/pending earnings and payout ledger. `request_courier_payout` calculates withdrawable balance from posted entries in that ledger. Custody and remittance principal must remain in the separate obligation ledger.
+- `courier_compensation_contracts` currently requires a 100% split. Defaults are 85% courier / 10% company / 5% platform. Read-only production aggregation found one active contract with exactly 85/10/5.
+- The delivered trigger snapshots those contract percentages into `delivery_fee_settlements`, creates the courier earning as `pending_review`, and creates company/platform finance rows as `pending_review`. Company and platform approvals are currently separate. Do not overwrite this flow until the requested 15% administration share is reconciled with the live contract.
+- Existing four-tier rewards are campaign awards created by platform administration for a courier group and period, based on attendance, completed volume, response speed and delivery speed. They are not the same thing as a fixed 4 EGP per-order incentive.
+- The inspected migrations did not establish an authoritative 2 EGP per-unit charge or a fixed 4 EGP per-order charge. Do not hardcode either into the delivery-fee split or the reward campaign calculation.
+
+New proposal-only control:
+- `record_courier_obligation_opening_balance(...)` records an opening custody/remittance balance only with an authenticated source reference and idempotency key.
+- Delivery-company owner/admin/manager may record only that company's own creditor balance. Platform creditor balances require a platform finance administrator.
+- A unique partial index prevents multiple opening balances for the same courier/obligation/creditor.
+- The obligation ledger is protected by an append-only trigger; corrections must be new adjustment/reversal movements.
+- Regression tests cover owner-authorized opening entries, platform-admin opening remittance, idempotency, duplicate opening prevention, unauthorized access, and update/delete rejection.
+
+The opening balance remains a manually verified source entry. No real courier balances are seeded by this proposal.
