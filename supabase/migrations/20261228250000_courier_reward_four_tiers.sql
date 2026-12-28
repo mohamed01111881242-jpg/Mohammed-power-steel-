@@ -343,3 +343,32 @@ notify pgrst,'reload schema';
 -- Re-run isolated CI with the shell-safe reward notification fixture.
 
 -- CI fixture now avoids shell expansion of PostgreSQL function bodies.
+
+create or replace function public.get_my_courier_reward_campaigns(p_organization_id uuid default null)
+returns table(
+  campaign_id uuid,name text,description text,group_name text,period_type text,
+  starts_at timestamptz,ends_at timestamptz,minimum_completed_deliveries integer,
+  minimum_attendance_days integer,tier_rules jsonb
+)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
+  return query
+  select c.id,c.name,c.description,g.name,c.period_type,c.starts_at,c.ends_at,
+    c.minimum_completed_deliveries,c.minimum_attendance_days,c.tier_rules
+  from public.courier_admin_reward_campaigns c
+  join public.courier_zone_groups g on g.id=c.group_id
+  join public.courier_zone_group_members gm on gm.group_id=c.group_id and gm.user_id=auth.uid()
+  where c.status='active' and c.ends_at>=now()
+    and ((c.courier_source='platform' and p_organization_id is null
+          and exists(select 1 from public.platform_courier_profiles p
+            where p.user_id=auth.uid() and p.approval_status='approved'))
+      or (c.courier_source='company' and p_organization_id=c.organization_id
+          and private.is_org_member(c.organization_id)))
+  order by c.starts_at asc limit 50;
+end;
+$$;
+revoke all on function public.get_my_courier_reward_campaigns(uuid) from public,anon;
+grant execute on function public.get_my_courier_reward_campaigns(uuid) to authenticated;
+notify pgrst,'reload schema';
