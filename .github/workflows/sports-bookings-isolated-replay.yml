@@ -25,6 +25,9 @@ on:
       - "supabase/tests/sports-booking-real-concurrency-fixture.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
+      - "supabase/tests/sports-booking-browser.acceptance.mjs"
+      - "sports.html"
+      - "sports-owner.html"
       - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - ".github/workflows/sports-bookings-isolated-replay.yml"
@@ -719,6 +722,18 @@ jobs:
           path: |
             artifacts/provider-auth-*.png
             /tmp/maaref-auth-provider-preview.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Verify sports customer and owner booking flows in Chromium
+        run: node supabase/tests/sports-booking-browser.acceptance.mjs
+
+      - name: Archive sports booking browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-sports-booking-browser-${{ github.run_id }}
+          path: artifacts/sports-*.png
           if-no-files-found: warn
           retention-days: 7
 
