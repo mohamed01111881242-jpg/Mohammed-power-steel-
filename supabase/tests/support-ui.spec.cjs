@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const baseURL = process.env.PLAYWRIGHT_TEST_BASE_URL || 'http://127.0.0.1:4173';
 
 test('support console stays hidden until an authenticated session exists', async ({ page }) => {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
@@ -8,7 +9,7 @@ test('support console stays hidden until an authenticated session exists', async
       }) };
     ` })
   );
-  await page.goto('/support.html');
+  await page.goto(`${baseURL}/support.html`);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.getByRole('heading', { name: 'إدارة تذاكر الدعم' })).toBeVisible();
   await expect(page.locator('#authNotice')).toContainText('يجب تسجيل الدخول');
