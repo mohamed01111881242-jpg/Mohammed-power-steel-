@@ -15,13 +15,13 @@ async function loadCampaigns(){
  const {data,error}=await db.rpc('admin_list_courier_reward_campaigns');
  if(error){$('adminCourierRewardCampaigns').innerHTML='<div class="empty">تعذر تحميل الفترات: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
- $('adminCourierRewardCampaigns').innerHTML=rows.length?rows.map(c=>'<article class="item" style="display:block"><strong>'+esc(c.name)+'</strong><p class="muted">'+esc(c.group_name)+' · '+({weekly:'أسبوعية',monthly:'شهرية',custom:'مخصصة'}[c.period_type]||c.period_type)+' · '+date(c.starts_at)+' — '+date(c.ends_at)+'</p><p>المكافأة: '+Number(c.reward_egp).toFixed(2)+' جنيه لكل مندوب · الطلبات: '+Number(c.minimum_completed_deliveries)+' · الحضور: '+Number(c.minimum_attendance_days)+' يوم</p><p class="muted">المستحقون: '+Number(c.award_count)+' · قيد المراجعة: '+Number(c.pending_count)+' · معتمد: '+Number(c.approved_count)+' · الحالة: '+esc(c.status)+'</p><div class="actions"><button type="button" class="btn-light" data-reward-evaluate="'+esc(c.campaign_id)+'">تقييم المستحقين وعرض المكافآت</button></div></article>').join(''):'<div class="empty">لم تُنشأ فترات مكافآت بعد.</div>';
+ $('adminCourierRewardCampaigns').innerHTML=rows.length?rows.map(c=>'<article class="item" style="display:block"><strong>'+esc(c.name)+'</strong><p class="muted">'+esc(c.group_name)+' · '+({weekly:'أسبوعية',monthly:'شهرية',custom:'مخصصة'}[c.period_type]||c.period_type)+' · '+date(c.starts_at)+' — '+date(c.ends_at)+'</p><p>الفئات: أولى/ثانية/ثالثة/رابعة · الطلبات: '+Number(c.minimum_completed_deliveries)+' · الحضور: '+Number(c.minimum_attendance_days)+' يوم</p><p class="muted">المستحقون: '+Number(c.award_count)+' · قيد المراجعة: '+Number(c.pending_count)+' · معتمد: '+Number(c.approved_count)+' · الحالة: '+esc(c.status)+'</p><div class="actions"><button type="button" class="btn-light" data-reward-evaluate="'+esc(c.campaign_id)+'">تقييم المستحقين وعرض المكافآت</button></div></article>').join(''):'<div class="empty">لم تُنشأ فترات مكافآت بعد.</div>';
 }
 async function loadAwards(campaignId){
  const {data,error}=await db.rpc('admin_list_courier_reward_awards',{p_campaign_id:campaignId});
  if(error){$('adminCourierRewardAwards').innerHTML='<div class="empty">تعذر تحميل المكافآت: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
- $('adminCourierRewardAwards').innerHTML='<h4>مكافآت الفترة المحددة</h4>'+(rows.length?rows.map(x=>'<article class="item" style="display:block"><strong>'+esc(x.courier_name)+'</strong><p>'+Number(x.reward_egp).toFixed(2)+' جنيه · '+Number(x.completed_deliveries)+' طلب مكتمل · '+Number(x.attendance_days)+' يوم حضور</p><p class="muted">الحالة: '+esc(x.status)+' · '+date(x.created_at)+'</p>'+(x.status==='pending_review'?'<button type="button" data-reward-approve="'+esc(x.award_id)+'">اعتماد وإضافة للمحفظة</button>':'')+'</article>').join(''):'<div class="empty">لا يوجد مندوبون مستحقون وفق الشروط المحددة.</div>');
+ $('adminCourierRewardAwards').innerHTML='<h4>مكافآت الفترة المحددة</h4>'+(rows.length?rows.map(x=>'<article class="item" style="display:block"><strong>'+esc(x.courier_name)+'</strong><p>'+Number(x.reward_egp).toFixed(2)+' جنيه · '+({first:'الفئة الأولى',second:'الفئة الثانية',third:'الفئة الثالثة',fourth:'الفئة الرابعة'}[x.tier]||'غير مصنف')+' · تقييم '+Number(x.score||0).toFixed(1)+' / 100 · استجابة '+Number(x.average_response_seconds||0).toFixed(0)+' ث · توصيل '+Number(x.average_delivery_seconds||0).toFixed(0)+' ث · '+Number(x.completed_deliveries)+' طلب مكتمل · '+Number(x.attendance_days)+' يوم حضور</p><p class="muted">الحالة: '+esc(x.status)+' · '+date(x.created_at)+'</p>'+(x.status==='pending_review'?'<button type="button" data-reward-approve="'+esc(x.award_id)+'">اعتماد وإضافة للمحفظة</button>':'')+'</article>').join(''):'<div class="empty">لا يوجد مندوبون مستحقون وفق الشروط المحددة.</div>');
  $('adminCourierRewardAwards').dataset.campaignId=campaignId;
 }
 async function load(){await Promise.all([loadGroups(),loadCampaigns()]);}
@@ -35,10 +35,23 @@ $('adminCourierRewardCampaignForm').addEventListener('submit',async e=>{
   p_starts_at:new Date(start).toISOString(),p_ends_at:new Date(end).toISOString(),
   p_minimum_completed_deliveries:Number($('adminCourierRewardDeliveries').value),
   p_minimum_attendance_days:Number($('adminCourierRewardAttendance').value),
-  p_reward_egp:Number($('adminCourierRewardAmount').value)
+  p_reward_egp:null
  });
  if(error){say('تعذر إنشاء فترة المكافأة: '+error.message,true);return;}
- say('تم إنشاء فترة المكافأة. لن تُصرف قبل انتهاء الفترة ومراجعة الإدارة.');
+ const campaignId=data;
+ const weights={response:Number($('adminCourierRewardResponseWeight').value),delivery:Number($('adminCourierRewardDeliveryWeight').value),volume:Number($('adminCourierRewardVolumeWeight').value)};
+ if(weights.response+weights.delivery+weights.volume!==100){say('مجموع أوزان الاستجابة والتوصيل والطلبات يجب أن يساوي 100%.',true);return;}
+ const scores=[1,2,3,4].map(n=>Number($('adminCourierRewardTier'+n+'Score').value));
+ if(!(scores[0]>=scores[1]&&scores[1]>=scores[2]&&scores[2]>=scores[3])){say('درجات الفئات يجب أن تكون تنازلية من الأولى إلى الرابعة.',true);return;}
+ const tierRules={
+  weights,
+  thresholds:[1,2,3,4].map((n)=>({tier:['first','second','third','fourth'][n-1],min_score:scores[n-1],reward_egp:Number($('adminCourierRewardTier'+n).value)})),
+  max_response_seconds:Number($('adminCourierRewardMaxResponse').value),
+  max_delivery_seconds:Number($('adminCourierRewardMaxDelivery').value)
+ };
+ const configured=await db.rpc('admin_set_courier_reward_tier_rules',{p_campaign_id:campaignId,p_tier_rules:tierRules});
+ if(configured.error){say('تم إنشاء الفترة لكن تعذر حفظ شرائح المكافأة: '+configured.error.message+'. عدّل الفترة قبل بدايتها أو ألغها.',true);await load();return;}
+ say('تم إنشاء فترة المكافأة وحفظ الفئات الأربع وأوزان التقييم. لن تُصرف أي مكافأة قبل انتهاء الفترة واعتماد الإدارة.');
  e.currentTarget.reset();$('adminCourierRewardDeliveries').value='0';$('adminCourierRewardAttendance').value='0';await load();
 });
 $('adminCourierRewardsRefresh').addEventListener('click',load);
