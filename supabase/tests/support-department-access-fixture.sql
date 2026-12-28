@@ -3,6 +3,7 @@ create role anon;
 create role authenticated;
 create schema auth;
 create schema private;
+grant usage on schema private to authenticated;
 
 create table auth.users(id uuid primary key, email text);
 create or replace function auth.uid() returns uuid language sql stable as $$
