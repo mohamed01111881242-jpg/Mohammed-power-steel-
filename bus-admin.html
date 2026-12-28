@@ -72,20 +72,25 @@ function initMap(){if(map)return;map=L.map('adminBusMap').setView([30.206,31.481
 async function loadGeoFareAreas(){
  const select=$('fareArea');if(!select)return;
  const legacy=Array.from(select.options).map(option=>({value:option.value,label:option.textContent}));
- const selected=select.value;
+ const selected=select.value;window.busGeoFareAreasLoaded=false;
  try{
   const {data,error}=await db.rpc('geo_list_active_admin_places',{p_country_iso3:'EGY',p_parent_id:null,p_admin_level:null,p_limit:500});
   if(error||!Array.isArray(data)||!data.length)return;
-  const seen=new Set();select.replaceChildren();
+  const seenIds=new Set();select.replaceChildren();
   for(const place of data){
-   const name=String(place.display_name_ar||place.display_name||'').trim();if(!name||seen.has(name))continue;
-   seen.add(name);const option=new Option(name,name);option.dataset.geoPlaceId=place.place_id||'';option.dataset.geoAdminLevel=place.admin_level||'';select.add(option);
+   const id=String(place.place_id||'').trim(),name=String(place.display_name_ar||place.display_name||'').trim();
+   if(!id||!name||seenIds.has(id))continue;
+   seenIds.add(id);const option=new Option(name+' · '+(place.admin_level==='ADM1'?'محافظة':'مركز/قسم'),id);
+   option.dataset.geoPlaceId=id;option.dataset.geoPlaceName=name;option.dataset.geoAdminLevel=place.admin_level||'';select.add(option);
   }
   for(const item of legacy){
-   if(!item.value||seen.has(item.value))continue;
-   seen.add(item.value);select.add(new Option(item.label,item.value));
+   if(!item.value||Array.from(select.options).some(option=>option.value===item.value))continue;
+   const option=new Option(item.label,item.value);option.dataset.geoLegacy='true';select.add(option);
   }
-  if(seen.has(selected))select.value=selected;
+  window.busGeoFareAreasLoaded=true;
+  const byId=Array.from(select.options).find(option=>option.value===selected);
+  const byName=Array.from(select.options).find(option=>option.dataset.geoPlaceName===selected);
+  if(byId)select.value=byId.value;else if(byName)select.value=byName.value;
  }catch(_){/* Keep the legacy options if the catalog is unavailable. */}
 }
 $('login').onsubmit=async e=>{e.preventDefault();try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;await boot(data.user);}catch(e){say(e.message,true);}};
