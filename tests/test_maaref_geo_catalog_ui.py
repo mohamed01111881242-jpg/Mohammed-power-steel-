@@ -14,7 +14,7 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
         for selector in ['input[name="city"]', 'courierApplicantCity', 'requestCity',
                          'deliveryDropoffCity', 'courierApplicantAreas', 'freeCourierAreas',
-                         'areaSearch', 'pickupLabel', 'dropoffLabel']:
+                         ]:
             self.assertIn(selector, source)
         self.assertIn("كتالوج المواقع في قاعدة البيانات", source)
         self.assertIn("لم يتم تغيير البيانات المدخلة", source)
@@ -25,6 +25,15 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
                       "ArrowDown", "ArrowUp", "Escape", "textContent"]:
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
+
+    def test_bus_coordinate_search_is_not_replaced_by_text_autocomplete(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        for selector in ['input[id="areaSearch"]', 'input[id="pickupLabel"]', 'input[id="dropoffLabel"]']:
+            self.assertNotIn(selector, source)
+        bus = (ROOT / "bus.html").read_text(encoding="utf-8")
+        for field in ["areaSearch", "pickupLabel", "dropoffLabel"]:
+            self.assertIn('id="' + field + '"', bus)
+        self.assertIn("searchCustomerArea", bus)
 
     def test_bus_customer_page_loads_shared_catalog(self):
         source = (ROOT / "bus.html").read_text(encoding="utf-8")
