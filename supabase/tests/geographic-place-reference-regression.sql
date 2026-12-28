@@ -23,6 +23,20 @@ begin
   values('EGY','ADM2','Inactive city','Inactive city','مدينة غير معتمدة','مدينة غير معتمدة','fixture','fixture','geo-link-inactive','test','fixture',false)
   returning id into v_inactive;
 
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  perform public.bus_register_driver(
+    'سائق اختبار','01000000000','ميكروباص','ABC123','أبيض',14,'مدينة الربط',v_active
+  );
+  if not exists(select 1 from public.bus_driver_profiles where user_id=v_user and geo_city_place_id=v_active and service_area='مدينة الربط') then
+    raise exception 'Bus driver profile did not persist its canonical operating area';
+  end if;
+  perform public.bus_register_driver(
+    'سائق اختبار','01000000000','ميكروباص','ABC123','أبيض',14,'منطقة قديمة'
+  );
+  if not exists(select 1 from public.bus_driver_profiles where user_id=v_user and geo_city_place_id is null and service_area='منطقة قديمة') then
+    raise exception 'Legacy bus driver registration left a stale geographic place reference';
+  end if;
+
   insert into public.geo_boundaries(place_id,geometry_geojson,geometry_sha256,quality_status,source_snapshot)
   values(v_active,'{"type":"Polygon","coordinates":[[[31,30],[32,30],[32,31],[31,31],[31,30]]]}',repeat('b',64),'valid','fixture-v1');
   select public.bus_admin_upsert_fare_rule(
