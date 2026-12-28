@@ -5,6 +5,7 @@ returns table(
   group_id uuid,
   group_name text,
   rank_position bigint,
+  group_total_count bigint,
   courier_name text,
   completed_deliveries integer,
   attendance_days integer,
@@ -67,6 +68,7 @@ begin
   with ranked as (
     select
       a.campaign_id,a.group_id,
+      count(*) over() as total_count,
       row_number() over(
         order by a.score desc nulls last,
           a.completed_deliveries desc,
@@ -88,7 +90,7 @@ begin
     where a.campaign_id=c.id and a.group_id=c.group_id
   )
   select
-    r.campaign_id,r.group_id,(select g.name from public.courier_zone_groups g where g.id=c.group_id),r.position,
+    r.campaign_id,r.group_id,(select g.name from public.courier_zone_groups g where g.id=c.group_id),r.position,r.total_count,
     case when v_admin or v_supervisor or r.courier_user_id=auth.uid()
       then r.display_name else 'مندوب ضمن مجموعتك' end,
     r.completed_deliveries,r.attendance_days,r.tier,r.score,
