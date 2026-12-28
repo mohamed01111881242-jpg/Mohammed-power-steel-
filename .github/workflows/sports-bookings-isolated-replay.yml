@@ -651,6 +651,17 @@ jobs:
         run: |
           cp supabase/tests/fixtures/main-replay-bootstrap/20261217034300_ambassador_referral_tables.sql supabase/migrations/20261217034300_ci_bootstrap_ambassador_referral_tables.sql
 
+      - name: Guard against duplicate restored feature-control migration in disposable replay
+        run: |
+          # The original migration is restored once under its canonical version.
+          # A legacy generated bootstrap copy with the same version caused a
+          # schema_migrations primary-key collision. Remove only that disposable
+          # duplicate and fail if more than one migration file retains this version.
+          rm -f supabase/migrations/20261206021918_ci_bootstrap_platform_feature_controls.sql
+          count="$(find supabase/migrations -maxdepth 1 -type f -name '20261206021918_*.sql' | wc -l)"
+          test "$count" -eq 1
+          test -f supabase/migrations/20261206021918_add_owner_operational_feature_controls.sql
+
       - name: Start disposable local Supabase stack including Auth and PostgREST
         run: supabase start --debug
 
