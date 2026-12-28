@@ -2516,21 +2516,31 @@ async function loadCourierAttendanceAlertOversight(){
  });
  if(error){host.innerHTML=empty('تعذر تحميل سجل التنبيهات: '+escHtml(error.message));if(metrics)metrics.innerHTML='';status.textContent='فشل تحميل السجل؛ تحقق من صلاحية إدارة المنصة واعتماد تحديث قاعدة البيانات.';return;}
  const rows=data||[],pending=rows.filter(x=>!x.acknowledged_at).length,acked=rows.length-pending,late=rows.filter(x=>x.alert_type==='late_checkin').length,missing=rows.length-late;
- if(metrics)metrics.innerHTML=[['إجمالي التنبيهات المعروضة',rows.length],['بانتظار تأكيد المشرف',pending],['تم تأكيد الاطلاع',acked],['حضور متأخر',late],['غياب بعد مهلة السماح',missing]].map(([k,v])=>'<div class="metric"><div class="metric-note">'+k+'</div><div class="metric-value">'+Number(v).toLocaleString('ar-EG')+'</div></div>').join('');
+ const escalated=rows.filter(x=>x.admin_escalated_at),adminPending=escalated.filter(x=>!x.admin_acknowledged_at).length,adminHandled=escalated.length-adminPending;\n if(metrics)metrics.innerHTML=[['إجمالي التنبيهات المعروضة',rows.length],['بانتظار تأكيد المشرف',pending],['تم تأكيد المشرف',acked],['تصعيدات إدارية معلقة',adminPending],['تصعيدات عالجتها الإدارة',adminHandled],['حضور متأخر',late],['غياب بعد مهلة السماح',missing]].map(([k,v])=>'<div class="metric"><div class="metric-note">'+k+'</div><div class="metric-value">'+Number(v).toLocaleString('ar-EG')+'</div></div>').join('');
  host.innerHTML=rows.map(x=>{
   const kind=x.alert_type==='late_checkin'?'تسجيل حضور متأخر':'لم يسجل الحضور بعد مهلة 10 دقائق';
   const ack=x.acknowledged_at?'<span class="pill">أكد المشرف الاطلاع</span>':'<span class="pill tag-red">بانتظار المشرف</span>';
   const ageMs=Math.max(0,Date.now()-new Date(x.created_at||Date.now()).getTime());
   const ageMinutes=Math.floor(ageMs/60000);
   const escalation=!x.acknowledged_at&&ageMinutes>=15;
-  const escalationBadge=escalation?'<span class="pill tag-red">تصعيد للإدارة — تجاوز 15 دقيقة</span>':(!x.acknowledged_at?'<span class="pill">ضمن مهلة المشرف</span>':'');
-  return '<article class="item"><div><strong>'+escHtml(x.courier_display_name||'مندوب')+' — '+escHtml(kind)+'</strong><p>'+escHtml(x.group_name||'مجموعة غير معروفة')+' · المشرف: '+escHtml(x.supervisor_display_name||'غير محدد')+'</p><p class="muted">تاريخ الوردية: '+escHtml(x.work_date||'—')+' · وقت التنبيه: '+escHtml(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'—')+'</p><p class="muted">'+(x.acknowledged_at?'تأكيد الاطلاع: '+escHtml(new Date(x.acknowledged_at).toLocaleString('ar-EG')):'لم يؤكد المشرف الاطلاع حتى الآن · مدة الانتظار: '+ageMinutes+' دقيقة')+'</p></div><div>'+ack+' '+escalationBadge+'</div></article>';
+  const escalationBadge=x.admin_escalated_at?'<span class="pill tag-red">تم التصعيد للإدارة</span>':(!x.acknowledged_at&&ageMinutes>=15?'<span class="pill tag-red">بانتظار تنفيذ التصعيد الدوري</span>':(!x.acknowledged_at?'<span class="pill">ضمن مهلة المشرف</span>':''));
+  const adminAck=x.admin_acknowledged_at?'<p class="muted">عالجت الإدارة التصعيد: '+escHtml(new Date(x.admin_acknowledged_at).toLocaleString('ar-EG'))+'</p>':(x.admin_escalated_at?'<button type="button" class="btn-light" data-admin-attendance-escalation-ack="'+escHtml(x.alert_id)+'">تأكيد معالجة الإدارة</button>':'');
+  return '<article class="item"><div><strong>'+escHtml(x.courier_display_name||'مندوب')+' — '+escHtml(kind)+'</strong><p>'+escHtml(x.group_name||'مجموعة غير معروفة')+' · المشرف: '+escHtml(x.supervisor_display_name||'غير محدد')+'</p><p class="muted">تاريخ الوردية: '+escHtml(x.work_date||'—')+' · وقت التنبيه: '+escHtml(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'—')+'</p><p class="muted">'+(x.acknowledged_at?'تأكيد اطلاع المشرف: '+escHtml(new Date(x.acknowledged_at).toLocaleString('ar-EG')):'لم يؤكد المشرف الاطلاع حتى الآن · مدة الانتظار: '+ageMinutes+' دقيقة')+'</p>'+(x.admin_escalated_at?'<p class="muted">وقت التصعيد الإداري: '+escHtml(new Date(x.admin_escalated_at).toLocaleString('ar-EG'))+'</p>':'')+adminAck+'</div><div>'+ack+' '+escalationBadge+'</div></article>';
  }).join('')||empty('لا توجد تنبيهات مطابقة للتصفية الحالية.');
  status.textContent='تم تحميل '+rows.length+' تنبيهًا. الحد الأقصى للعرض 300 سجل في الطلب الواحد.';
 }
 byId('adminCourierAttendanceAlertsRefresh')?.addEventListener('click',loadCourierAttendanceAlertOversight);
 byId('adminCourierAttendanceAlertDate')?.addEventListener('change',loadCourierAttendanceAlertOversight);
 byId('adminCourierAttendanceAlertAckFilter')?.addEventListener('change',loadCourierAttendanceAlertOversight);
+byId('adminCourierAttendanceAlertRows')?.addEventListener('click',async event=>{
+ const button=event.target.closest('[data-admin-attendance-escalation-ack]');
+ if(!button||!adminDb)return;
+ const alertId=button.getAttribute('data-admin-attendance-escalation-ack');
+ button.disabled=true;button.textContent='جارٍ تسجيل المعالجة...';
+ const {data,error}=await adminDb.rpc('admin_ack_courier_attendance_escalation',{p_alert_id:alertId});
+ if(error||data!==true){button.disabled=false;button.textContent='تعذر التسجيل — أعد المحاولة';byId('adminCourierAttendanceAlertStatus').textContent='فشل تأكيد معالجة التصعيد: '+(error?.message||'لم يتم تأكيد العملية');return;}
+ await loadCourierAttendanceAlertOversight();
+});
 setInterval(()=>{const box=byId('adminCourierAttendanceAlertOversight');if(box&&!box.closest('.hidden'))loadCourierAttendanceAlertOversight();},60000);
  async function loadAdminCourierStartTools(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
