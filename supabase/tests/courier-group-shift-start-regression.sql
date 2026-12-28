@@ -18,6 +18,7 @@ begin
 
   insert into public.courier_zone_groups(id,name,courier_source,organization_id,created_by)
   values(v_group,'مجموعة اختبار الوردية','platform',null,v_user);
+  insert into public.courier_zone_group_members(group_id,user_id) values(v_group,v_supervisor);
   perform set_config('request.jwt.claim.sub',v_user::text,true);
   if not public.admin_set_courier_zone_group_supervisor(v_group,v_supervisor) then
     raise exception 'Group supervisor assignment did not confirm';
@@ -25,6 +26,15 @@ begin
   if (select supervisor_user_id from public.courier_zone_groups where id=v_group) is distinct from v_supervisor then
     raise exception 'Assigned group supervisor was not preserved';
   end if;
+  begin
+    perform public.admin_set_courier_zone_group_supervisor(v_group,v_user);
+    raise exception 'Non-member supervisor unexpectedly accepted';
+  exception when check_violation then null;
+  end;
+  if (select supervisor_user_id from public.courier_zone_groups where id=v_group) is distinct from v_supervisor then
+    raise exception 'Rejected non-member supervisor changed the saved supervisor';
+  end if;
+
 
   insert into public.courier_start_assignments(
     user_id,courier_source,organization_id,place_label,latitude,longitude,radius_m,start_time,
