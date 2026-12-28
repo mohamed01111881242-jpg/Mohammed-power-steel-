@@ -40,6 +40,7 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("maaref-geo-catalog.js", source)
         self.assertIn("set_company_courier_service_area_places", source)
         self.assertIn("dataset.geoPlaceIds", source)
+        self.assertIn("dataset.geoPlaceChanged==='true'", source)
 
     def test_admin_organization_service_areas_save_canonical_place_ids(self):
         source = (ROOT / "admin.html").read_text(encoding="utf-8")
@@ -70,6 +71,7 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         courier = (ROOT / "courier.html").read_text(encoding="utf-8")
         self.assertIn("set_my_delivery_company_application_service_area_places", courier)
         self.assertIn("set_my_platform_courier_service_area_places", courier)
+        self.assertIn("dataset.geoPlaceChanged==='true'", courier)
 
     def test_customer_food_and_delivery_handoffs_attach_selected_dropoff_place(self):
         source = (ROOT / "customer.html").read_text(encoding="utf-8")
