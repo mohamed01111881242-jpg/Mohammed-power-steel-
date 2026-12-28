@@ -12,7 +12,12 @@ The canonical migration `supabase/migrations/20261203020000_platform_staff_permi
 
 The later migration `20261213150113_make_admin_permission_probe_invoker.sql` changes the public permission probe to SECURITY INVOKER and delegates to that private helper. The helper source is therefore no longer an unresolved source gap. The earlier report's statement that its complete source was missing is superseded by this finding.
 
-The remaining hard source gap is the exact canonical definition and effective catalog state of `public.platform_admins`: the owner-claim fixture and staff-management migration reference it, but the tracked initial schema fixture and reviewed canonical migrations do not define it. Do not infer its constraints, RLS, indexes, grants, or owner uniqueness from its use sites.
+The earlier source-gap statement is superseded. The exact `public.platform_admins` definition was recovered from `supabase/tests/fixtures/main-replay-bootstrap/20261127172534_subscription_foundation.sql`:
+- `user_id uuid primary key references auth.users(id) on delete cascade`;
+- `granted_at timestamptz not null default now()`;
+- nullable `note text`;
+- RLS enabled with no client-facing policies.
+A read-only production catalog comparison confirmed the live columns, key and FK shape, absence of policies, and absence of direct anon/authenticated table privileges. This closes the owner-table source gap for the reviewed catalog dimensions; it does not prove immutability against database owners or service-role access.
 
 ## Role and permission matrix
 
@@ -72,13 +77,24 @@ The baseline schema fixture defines RLS policies for organizations and membershi
 
 ## Gate before first Marsool migration
 
-- [ ] Recover exact canonical `public.platform_admins` definition and provenance.
-- [ ] Compare owner table constraints, indexes, RLS, policies, grants and function dependencies against the disposable replay catalog.
-- [ ] Complete final catalog inventory for organizations and memberships after all migrations.
-- [ ] Turn this matrix into executable SQL regression tests for each role and each denied cross-scope access.
-- [ ] Add transaction-level contract-suspension/acceptance and membership-revocation race tests.
+- [x] Recover exact canonical `public.platform_admins` definition and provenance from the original replay fixture.
+- [x] Compare the owner table's reviewed columns, primary key, auth FK, RLS, policies and API-role grants against the read-only production catalog.
+- [ ] Complete final catalog inventory for organizations and memberships after all migrations, including the current branch guard migration and the exact effective grants/policies.
+- [ ] Turn this matrix into executable SQL regression tests for every Marsool role and denied cross-scope access. The platform membership baseline now has executable checks for anonymous reads, direct deletes, identity/role escalation, scoped role changes and guessed cross-organization membership UUIDs; these checks are committed but the latest-head CI run is still pending.
+- [ ] Add transaction-level contract-suspension/acceptance and membership-revocation race tests on disposable PostgreSQL.
 - [ ] Only then author the first Marsool migration on this feature branch and run the full disposable replay.
 
 ## Execution boundary
 
 This is a design and test-plan artifact only. It creates no database objects, performs no production writes, does not merge to main, and does not deploy anything.
+
+
+## Progress update — 2026-12-29
+
+The platform authorization baseline has moved beyond documentation-only coverage. The disposable SQL diagnostic now checks:
+- anonymous membership enumeration returns zero rows;
+- authenticated owner direct DELETE attempts do not remove memberships or organizations;
+- a guessed membership UUID from another organization cannot be read or managed through the scoped role RPC;
+- existing role-guard, identity-change, scoped role assignment and platform-owner behavior remains covered.
+
+The test changes are committed on the feature branch. They are not marked passed until the latest-head disposable workflow completes. No Marsool DDL has been authored or applied.
