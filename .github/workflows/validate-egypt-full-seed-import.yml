@@ -1,6 +1,13 @@
 name: Validate full Egypt geographic seed import
 
 on:
+  push:
+    branches:
+      - feat/automatic-egypt-city-boundaries-2026-12-28
+    paths:
+      - '.github/workflows/validate-egypt-full-seed-import.yml'
+      - 'scripts/import_egypt_geo_catalog.py'
+      - 'supabase/migrations/20261228120000_create_automatic_geographic_catalog.sql'
   workflow_dispatch:
     inputs:
       artifact_run_id:
@@ -37,8 +44,8 @@ jobs:
       - name: Download successful staging artifact
         uses: actions/download-artifact@v4
         with:
-          name: egypt-osm-arabic-place-names-${{ inputs.artifact_run_id }}
-          run-id: ${{ inputs.artifact_run_id }}
+          name: egypt-osm-arabic-place-names-${{ inputs.artifact_run_id || '52293093473' }}
+          run-id: ${{ inputs.artifact_run_id || '52293093473' }}
           repository: ${{ github.repository }}
           github-token: ${{ github.token }}
           path: build/egypt-staging
