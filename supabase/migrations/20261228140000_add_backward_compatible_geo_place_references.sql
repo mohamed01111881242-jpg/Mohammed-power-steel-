@@ -151,6 +151,31 @@ begin
 end;
 $presence_triggers$;
 
+alter table if exists public.bus_route_stops
+  add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+
+create or replace function private.sync_bus_stop_place_from_gps()
+returns trigger language plpgsql security definer set search_path=''
+as $bus_stop_gps$
+declare v_place uuid;
+begin
+  select place_id into v_place
+  from public.geo_resolve_place_by_point('EGY',new.lat,new.lng);
+  new.geo_city_place_id := v_place;
+  return new;
+end;
+$bus_stop_gps$;
+revoke all on function private.sync_bus_stop_place_from_gps() from public,anon,authenticated;
+
+do $bus_stop_triggers$
+begin
+  if to_regclass('public.bus_route_stops') is not null then
+    execute 'drop trigger if exists sync_bus_stop_place_from_gps on public.bus_route_stops';
+    execute 'create trigger sync_bus_stop_place_from_gps before insert or update of lat,lng on public.bus_route_stops for each row execute function private.sync_bus_stop_place_from_gps()';
+  end if;
+end;
+$bus_stop_triggers$;
+
 -- Pending company applications keep their selected coverage as normalized place IDs.
 do $application$ 
 begin
