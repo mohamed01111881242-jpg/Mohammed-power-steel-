@@ -160,8 +160,13 @@ Deno.serve(async (req: Request) => {
     if (nextStatus === "completed" && body.confirm_completion !== true) {
       return respond({ error: "Owner confirmation is required to complete this task" }, 403);
     }
+    const taskUpdate: Record<string, unknown> = {
+      status: nextStatus,
+      updated_at: new Date().toISOString(),
+    };
+    if (nextStatus === "completed") taskUpdate.approved_by = user.id;
     const { data, error } = await supabase.from("maaref_ai_tasks")
-      .update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .update(taskUpdate)
       .eq("id", taskId).eq("status", expectedStatus)
       .select("id,assigned_agent_key,title,status,priority,updated_at").maybeSingle();
     if (error || !data) return respond({ error: "Task not found or its status changed; refresh and try again" }, 409);
