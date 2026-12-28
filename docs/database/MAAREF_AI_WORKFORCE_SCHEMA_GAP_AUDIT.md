@@ -65,3 +65,38 @@ A later migration `20261129040000_lock_used_platform_owner_bootstrap.sql` revoke
 ### Remaining lineage limitation
 
 This verifies the canonical helper's definition and ACL from the repository's default-branch migration. It does **not** prove the production database currently has the same migration applied, nor does it independently recover the complete DDL/immutability protections for `public.platform_admins` and the original bootstrap function. Production ledger/runtime state must be reconciled separately before any deployment. The current workforce draft's call to `private.is_platform_admin()` is aligned with this canonical definition, but the draft remains unapproved and unapplied.
+
+
+## Verified platform owner table and bootstrap lineage — 2026-12-28
+
+The repository's ordered replay fixture
+`supabase/tests/fixtures/main-replay-bootstrap/20261127172534_subscription_foundation.sql`
+(blob `<verified fixture content fetched from main>`) defines:
+
+```sql
+create table if not exists public.platform_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  granted_at timestamptz not null default now(),
+  note text
+);
+```
+
+The fixture enables RLS on `public.platform_admins` and explicitly documents that there are no client-side policies; initial owner assignment was intended to be performed manually in the SQL editor after verifying the `auth.users` UUID. The table has a primary key on `user_id`, not a singleton constraint: by itself it permits more than one distinct platform-admin user. The foreign key cascades on auth-user deletion. The fixture does not define an immutability trigger or a database-level guard preventing owner-row updates/deletes by privileged roles. RLS without client policies blocks ordinary client access but is not an immutable-owner guarantee against service-role/SQL-editor operators.
+
+A later ordered replay fixture,
+`supabase/tests/fixtures/main-replay-bootstrap/20261128012926_secure_first_owner_claim.sql`,
+defines a one-time `public.claim_platform_admin(text)` bootstrap path. It requires an authenticated user, checks that the owner table is empty, locks the private bootstrap row, validates a one-time hashed code and expiry, inserts the owner, and marks the code used in the same transaction. The subsequent migration
+`supabase/migrations/20261129040000_lock_used_platform_owner_bootstrap.sql`
+revokes execution from `PUBLIC`, `anon`, and `authenticated`, with a comment that the code was consumed and the initial owner exists. Do not copy or re-enable the bootstrap code or RPC.
+
+### Consequences for workforce authorization and tests
+
+- Use the verified `private.is_platform_admin()` helper for owner-only workforce controls.
+- Treat `platform_admins` as the owner identity source, not `memberships.member_role='owner'` and not delegated staff permissions.
+- Include negative tests for anon, ordinary authenticated users, organization owners, and delegated platform staff without owner membership.
+- Include owner-positive tests and verify the fixture has exactly the intended owner test identity.
+- Do not infer single-owner immutability from the current table DDL. If workforce requires immutable singleton ownership, that needs an explicitly approved, separately reviewed design; no such new protection is added here.
+
+### Source / deployment boundary
+
+The table DDL and one-time claim implementation above were recovered from the repository's ordered `main-replay-bootstrap` test fixtures, not from a standalone production migration that independently proves current live state. The fixture itself labels manual SQL-editor bootstrap as the original setup. The repository migration that disables the claim RPC confirms the later intended lock-down, but neither the fixture nor migration alone proves the production ledger and live ACLs at this moment. Production remains read-only and no bootstrap or owner data was changed.
