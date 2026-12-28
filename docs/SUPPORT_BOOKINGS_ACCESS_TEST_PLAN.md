@@ -114,3 +114,14 @@ CI iteration record:
 - Initial run found a fixture stub delimiter issue after the migration itself applied successfully.
 - The fixture delimiter was corrected in commit `389cebbcc991da8ad463db86c0124537c8780ad3`.
 - The latest run is `52411734353` and was queued at the time of this update. Do not mark the regression suite passed until this run completes successfully.
+
+
+## Playwright + Chromium browser checks
+
+Added `playwright.config.cjs` and `supabase/tests/support-ui.spec.cjs`.
+The Chromium smoke tests:
+- Mock Supabase auth as signed-out and verify the support workspace, team controls, and quality panel remain hidden.
+- Verify the Arabic RTL support console renders and has no horizontal overflow at a 360px Android-sized viewport.
+- Run against a local static HTTP server; they do not use production credentials or mutate backend data.
+
+The disposable PostgreSQL run confirmed the synthetic fixture and candidate migration both apply successfully. The regression step then exposed a test-harness assertion attempting direct table access as the restricted authenticated role. That assertion has been replaced with a narrowly scoped SECURITY DEFINER helper inside the disposable fixture only; schema usage is granted only within that isolated test database. The corrected SQL and browser checks are queued for another CI run. Passing status is not yet established.
