@@ -12,6 +12,9 @@ ui = ui_path.read_text(encoding="utf-8")
 checks = {
     "edge function authenticates the session": "supabase.auth.getUser()" in edge,
     "edge function enforces platform-owner access": 'supabase.rpc("is_platform_owner")' in edge,
+    "task and meeting writes fail closed until transactional RPCs are reviewed": 'const transactionalWritesReady = false;' in edge and 'mutatingActions.has(action) && !transactionalWritesReady' in edge and 'code: "transactional_writes_not_ready"' in edge,
+    "AI provider is disabled unless explicitly opted in server-side": 'Deno.env.get("MAAREF_AI_ENABLED") !== "true"' in edge and edge.index('Deno.env.get("MAAREF_AI_ENABLED") !== "true"') < edge.index('fetch("https://api.openai.com/v1/responses"'),
+    "disabled AI path explains spend protection": 'code: "ai_disabled"' in edge and "حد إنفاق يومي" in edge,
     "task assignment verifies enabled employee": 'eq("is_enabled", true).maybeSingle()' in edge,
     "meeting creation verifies enabled participants": '.in("agent_key", agentKeys).eq("is_enabled", true)' in edge,
     "failed audit writes are surfaced": "audit_saved: false" in edge,
@@ -22,6 +25,7 @@ checks = {
     "task status updates are allowlisted": '"update_task_status"' in edge,
     "task status changes use an expected-state guard": '.eq("id", taskId).eq("status", expectedStatus)' in edge,
     "task completion requires explicit owner confirmation": 'nextStatus === "completed" && body.confirm_completion !== true' in edge,
+    "completed tasks record the approving platform owner": 'taskUpdate.approved_by = user.id' in edge,
     "task status transitions are restricted": 'queued: ["in_progress", "blocked", "cancelled"]' in edge and 'needs_approval: ["completed", "in_progress", "blocked"]' in edge,
     "task updates are granted to authenticated owner-scoped RLS": "grant select, insert, update on public.maaref_ai_tasks to authenticated;" in sql,
     "SQL exposes platform-owner check": "create or replace function public.is_platform_owner()" in sql,

@@ -1,0 +1,53 @@
+name: Maaref assistants — Playwright Chromium
+
+on:
+  push:
+    branches:
+      - qa/maaref-assistants-playwright-chromium-20261228
+  pull_request:
+    branches:
+      - feature/maaref-ai-workforce-free
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-assistants-playwright-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  browser-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out isolated test branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Run AI workforce safety contract
+        run: python3 scripts/check-ai-workforce-safety.py
+
+      - name: Run assistant browser acceptance tests
+        run: npm run test:browser
+
+      - name: Upload Playwright report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-assistants-playwright-chromium
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

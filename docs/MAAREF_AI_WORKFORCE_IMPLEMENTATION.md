@@ -28,6 +28,9 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Authentication uses the caller's Supabase session and the database-backed `public.is_platform_owner()` RPC, which delegates to the existing `private.is_platform_admin()` authority; organization membership roles and editable user metadata are not trusted.
 - Conversations and messages use the caller-scoped Supabase client so RLS remains in force. AI inference uses the server-side `OPENAI_API_KEY`; the model can be set with `OPENAI_MODEL` (default: `gpt-5-mini`).
 - The function is committed to this review branch only. It has NOT been deployed. The SQL schema has NOT been applied. No provider key was added.
+- Provider inference now fails closed unless the server-side `MAAREF_AI_ENABLED=true` flag is explicitly set. Do not set it until a persistent, tested daily spend ceiling and a separate owner approval are in place.
+- All task/meeting mutation actions now fail closed in the Edge Function until reviewed transactional RPCs exist. This is intentionally a hard-coded false readiness gate, not an environment toggle, so configuration alone cannot enable partial writes.
+- Production blocker identified in review: task/meeting state writes and their audit inserts are currently separate Data API calls, not one database transaction. Before live activation, move these transitions into reviewed transactional RPCs so a failed audit cannot leave an untracked state change.
 - Until the schema and secrets are configured, the endpoint intentionally returns a setup error instead of pretending the employees are live.
 
 ## Production architecture before activation
@@ -61,7 +64,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Add an immutable-platform-owner integration test (including a normal organization owner and delegated staff denial) and validate every schema column against the Edge Function queries.
 
 ## Honest current status
-The free-work branch contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and end-to-end/browser tests remain outstanding.
+The free-work branch contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and backend end-to-end tests remain outstanding. The isolated Chromium suite has passed 10/10 browser tests, and the safety contract has passed 29/29 checks; these do not prove live database or AI-provider operation.
 
 
 ## تحقق إضافي من قاعدة البيانات الحية — 7 ديسمبر 2026
@@ -79,3 +82,12 @@ The free-work branch contains the frontend foundation, a reviewed-draft persiste
 - لا تعرض الصفحة بيانات عملاء أو بيانات تشغيل، ولا تستدعي Edge Function، ولا تنفذ أي كتابة على Supabase. المحادثات والمهام والاجتماعات محلية على الجهاز فقط، وردود الموظفين محاكاة وليست ذكاء اصطناعي فعليًا.
 - قبل ربط بيانات حقيقية، يجب إيقاف وضع المعاينة العام وتفعيل تسجيل الدخول وفحص `public.is_platform_owner()` بنجاح، ثم التحقق من رفض حساب مقدم الخدمة/العميل/المشرف غير المالك.
 - واجهة backend في Edge Function مصممة لمالك المنصة فقط، لكنها غير منشورة، وRPC المالك والجداول غير موجودة في قاعدة البيانات الحية حتى الآن.
+
+
+## متابعة تحقق الاختبارات ومراجعة الترحيلات — 28 ديسمبر 2026
+- نجح GitHub Actions run [52238048194](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52238048194) على commit `774f4cbda350644027108fbeda81cbf4d49d7e48`: **31/31 فحص أمان** و**10/10 اختبارات Chromium**، مع رفع تقرير Playwright بنجاح. هذه اختبارات واجهة/عقود ثابتة وليست اختبار قاعدة بيانات أو إثباتًا لتشغيل AI حي.
+- تم العثور على ملف الترحيل الأصلي `supabase/migrations/20261207120000_expose_platform_owner_check_for_ai_workforce.sql` في فرع العمل. تقرير المطابقة `docs/database/MAAREF_MIGRATION_RECONCILIATION_2026-12-07.md` يصنفه ضمن الملفات المحلية غير المسجلة في سجل Supabase الحي؛ لذلك لا يُعد مطبقًا ولا يجوز تطبيقه تلقائيًا.
+- لا توجد في شجرة فرع العمل الحالية ترحيلات أصلية تنشئ جداول workforce السبعة. ملف `docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql` يظل مسودة تصميم فقط.
+- سير Playwright الحالي لا يحتوي على PostgreSQL service ولا ينفذ اختبارات RPC أو RLS فعلية.
+- أضيفت مواصفات غير تنفيذية للمعاملات الذرّية في `docs/database/MAAREF_AI_WORKFORCE_TRANSACTIONAL_RPC_CONTRACT.md`. لا يحتوي الملف على SQL ولا ينشئ موارد أو يغير قاعدة البيانات.
+- بوابة الكتابة ما زالت مغلقة، ومفتاح مزود الذكاء الاصطناعي غير مفعّل. لا نشر ولا دمج ولا كتابة على الإنتاج.

@@ -63,6 +63,18 @@ Deno.serve(async (req: Request) => {
   if (ownerCheckError) return respond({ error: "Could not verify platform owner access" }, 500);
   if (isPlatformOwner !== true) return respond({ error: "Platform owner access required" }, 403);
 
+  // Fail closed until every mutating path is backed by reviewed transactional RPCs.
+  // Keep this hard-disabled in code; an environment flag alone must not bypass the review.
+  const transactionalWritesReady = false;
+  const mutatingActions = new Set(["create_task", "update_task_status", "create_meeting", "start_meeting", "complete_meeting"]);
+  if (mutatingActions.has(action) && !transactionalWritesReady) {
+    return respond({
+      success: false,
+      code: "transactional_writes_not_ready",
+      error: "عمليات إنشاء وتعديل المهام والاجتماعات متوقفة مؤقتًا حتى اكتمال المعاملات الذرّية واختبارها.",
+    }, 503);
+  }
+
   if (action === "agents") {
     const { data, error } = await supabase
       .from("maaref_ai_agents")
@@ -160,8 +172,13 @@ Deno.serve(async (req: Request) => {
     if (nextStatus === "completed" && body.confirm_completion !== true) {
       return respond({ error: "Owner confirmation is required to complete this task" }, 403);
     }
+    const taskUpdate: Record<string, unknown> = {
+      status: nextStatus,
+      updated_at: new Date().toISOString(),
+    };
+    if (nextStatus === "completed") taskUpdate.approved_by = user.id;
     const { data, error } = await supabase.from("maaref_ai_tasks")
-      .update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .update(taskUpdate)
       .eq("id", taskId).eq("status", expectedStatus)
       .select("id,assigned_agent_key,title,status,priority,updated_at").maybeSingle();
     if (error || !data) return respond({ error: "Task not found or its status changed; refresh and try again" }, 409);
@@ -241,6 +258,18 @@ Deno.serve(async (req: Request) => {
     .select("sender_type,content,created_at").eq("conversation_id", conversation.id)
     .order("created_at", { ascending: true }).limit(20);
   if (historyError) return respond({ error: "Could not load conversation history" }, 500);
+
+  // Fail closed: never spend on provider inference unless an explicit server-side opt-in is configured.
+  // This is not permission to enable paid usage; a separately reviewed spend ceiling is still required.
+  if (Deno.env.get("MAAREF_AI_ENABLED") !== "true") {
+    return respond({
+      success: false,
+      code: "ai_disabled",
+      conversation_id: conversation.id,
+      saved: true,
+      error: "تم حفظ رسالتك. رد الموظف الذكي متوقف حاليًا لحماية التكلفة؛ يلزم اعتماد حد إنفاق يومي واختباره قبل التفعيل.",
+    }, 503);
+  }
 
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
   const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
