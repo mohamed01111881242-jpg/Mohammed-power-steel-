@@ -54,3 +54,19 @@ Restaurant purchase principal must not be treated as courier earnings or as a pa
 - Build a disposable PostgreSQL regression fixture for: 1,000 -> 700 after confirmed 300 payment; delivery completion restores the 300 principal to the correct creditor; 400 collection is split into product principal and verified charges; concurrent retries post once; rollback leaves no partial wallet entries; cancellation reverses with compensating entries.
 - Replace the current split pending-review completion path only after the full integrated test passes.
 - Keep all checkout/release flags off; no production DDL, writes, deploy, or main merge.
+
+## Read-only production schema verification (2026-12-28)
+
+The following was inspected read-only in the Maaref Platform project; no SQL writes were issued:
+
+- Food-order parent total is currently stored in `service_requests.budget_max`; the item-level source is `restaurant_order_items.line_total_egp`, with `quantity` available for per-unit product-fee calculation. The accepted atomic checkout proposal also snapshots authoritative menu item prices/add-ons into those rows.
+- Restaurant delivery is represented by a child `service_requests` row with `request_type='delivery'` and `parent_request_id` pointing to the food-order parent.
+- The company courier delivery path is `delivery_courier_assignments`; delivered transition currently fires `private.snapshot_delivery_fee_settlement()`. That trigger creates `delivery_fee_settlements`, inserts the courier earning as pending, and the separate finance trigger creates company/platform entries pending review.
+- The live `get_delivery_handoff(uuid)` RPC only releases exact customer contact and destination details to an assigned company courier after pickup. It does not support the requested explicit pre-pickup “Pay restaurant account” action. A dedicated audited gate is required; do not weaken the existing handoff RPC for all callers.
+- No restaurant-payment, customer-collection, or courier restaurant-purchase payment table/RPC was found in the inspected public/private schema objects. The only payment-related tables found were unrelated subscription and temporary-courier settlement tables.
+- The production schema still has the `create_delivery_request_after_food_order` AFTER INSERT trigger. The deferred-child migration on the working branch is not applied to production and must remain that way until the branch is reviewed and approved.
+- Existing operational structures include `courier_zone_groups`, `courier_zone_group_members`, and `courier_start_assignments` (with start location, radius, start time, effective dates). No changes to these structures are part of this finance work.
+
+## Updated implementation boundary
+
+The parent food amount and unit count have authoritative schema sources, but payment execution and collection confirmation do not. Do not fabricate a paid state from a courier button click alone. The UI should first open a gated order/payment detail view after the explicit action; the separate “payment completed / received from restaurant” confirmation must create a durable, order-linked payment record and only then move the custody balance from 1,000 to 700 in the example. The exact receipt acknowledgement mechanism still needs to be selected (restaurant-side confirmation, cash receipt reference, or bank-transfer reference).
