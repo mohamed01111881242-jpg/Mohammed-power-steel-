@@ -92,3 +92,16 @@ The isolated test harness must use schema fixtures derived from approved source 
 - Run the isolated PostgreSQL test matrix and the browser/safety suites.
 - Review the Edge Function diff and keep the hard gate closed until all checks pass.
 - Obtain separate explicit approval before any production migration, Edge Function deployment, enabling `MAAREF_AI_ENABLED`, provider key setup, paid usage, or merge/deployment to the production branch.
+
+
+## Findings from the QA schema source audit
+
+See `docs/database/MAAREF_AI_WORKFORCE_SCHEMA_GAP_AUDIT.md` for the branch-by-branch source comparison and confirmed gaps. In particular:
+- The older `feature/maaref-ai-workforce` draft uses `memberships.member_role = 'owner'`; do not use it. The QA draft uses `private.is_platform_admin()`, but it remains a draft.
+- The QA draft has no idempotency ledger/key.
+- Authenticated direct UPDATE/DELETE grants on tasks/meetings permit writes that bypass audit-coupled RPCs; remove those mutation grants before activation.
+- Make audit immutability explicit with revoked UPDATE/DELETE/TRUNCATE privileges and tests.
+- Recover and verify the canonical `private.is_platform_admin()` definition and wrapper migration lineage before writing a disposable fixture.
+- Persistent chat/message writes also need partial-failure and idempotency design; the task/meeting RPCs alone do not make chat atomic.
+
+A disposable PostgreSQL service is feasible in CI, but no workforce DB test should be presented as authoritative until its fixture is based on the recovered canonical helper/schema and the gaps above are addressed.
