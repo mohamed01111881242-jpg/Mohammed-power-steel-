@@ -345,4 +345,80 @@ begin
 end;
 $marsool_auth_baseline$;
 
+
+-- Anonymous callers must not enumerate organization memberships even though
+-- the historical ACL grants SELECT; RLS must return no rows.
+reset role;
+set local role anon;
+select set_config('request.jwt.claim.role', 'anon', true);
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+do $anon_membership_read$
+declare
+  v_visible bigint;
+begin
+  select count(*) into v_visible
+  from public.memberships
+  where id in (
+    'a3000000-0000-4000-8000-000000000001',
+    'a3000000-0000-4000-8000-000000000002',
+    'a3000000-0000-4000-8000-000000000003'
+  );
+  if v_visible <> 0 then
+    raise exception 'TEST_FAILURE: anon can read % organization memberships', v_visible;
+  end if;
+  raise notice 'PASS: anon cannot read organization memberships';
+end;
+$anon_membership_read$;
+
+-- Authenticated owner/admin clients cannot delete membership or organization
+-- rows directly; the absence of DELETE policies must remain effective.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"a1000000-0000-4000-8000-000000000001","role":"authenticated","email":"membership-owner-diagnostic@maaref.invalid"}',
+  true
+);
+
+do $direct_delete_denied$
+declare
+  v_deleted bigint;
+  v_exists boolean;
+begin
+  delete from public.memberships
+  where id = 'a3000000-0000-4000-8000-000000000003';
+  get diagnostics v_deleted = row_count;
+  if v_deleted <> 0 then
+    raise exception 'TEST_FAILURE: authenticated owner directly deleted % membership rows', v_deleted;
+  end if;
+
+  delete from public.organizations
+  where id = 'a2000000-0000-4000-8000-000000000001';
+  get diagnostics v_deleted = row_count;
+  if v_deleted <> 0 then
+    raise exception 'TEST_FAILURE: authenticated owner directly deleted % organization rows', v_deleted;
+  end if;
+
+  select exists (
+    select 1 from public.memberships
+    where id = 'a3000000-0000-4000-8000-000000000003'
+  ) into v_exists;
+  if not v_exists then
+    raise exception 'TEST_FAILURE: membership disappeared after denied direct DELETE';
+  end if;
+
+  select exists (
+    select 1 from public.organizations
+    where id = 'a2000000-0000-4000-8000-000000000001'
+  ) into v_exists;
+  if not v_exists then
+    raise exception 'TEST_FAILURE: organization disappeared after denied direct DELETE';
+  end if;
+  raise notice 'PASS: authenticated owner cannot directly DELETE memberships or organizations';
+end;
+$direct_delete_denied$;
+
 rollback;
