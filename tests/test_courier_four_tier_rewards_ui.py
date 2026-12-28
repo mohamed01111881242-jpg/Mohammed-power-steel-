@@ -28,6 +28,11 @@ assert 'id="adminCourierRewardLeaderboard"' in admin
 assert "data-reward-rank" in admin_js
 assert "get_courier_reward_group_leaderboard" in admin_js
 assert "متوسط الاستجابة" in admin_js and "متوسط التوصيل" in admin_js
+assert 'id="adminCourierRewardTrendLoad"' in admin
+assert 'id="adminCourierRewardTrendRows"' in admin
+assert "admin_get_courier_reward_trends" in admin_js
+assert "adminCourierRewardTrendFrom" in admin_js and "adminCourierRewardTrendTo" in admin_js
+assert "admin_get_courier_reward_trends" in Path("supabase/migrations/20261228270000_courier_reward_historical_trends.sql").read_text(encoding="utf-8")
 assert "الفئة الأولى" in courier_js and "الفئة الرابعة" in courier_js
 assert "average_response_seconds" in courier_js
 assert "average_delivery_seconds" in courier_js
