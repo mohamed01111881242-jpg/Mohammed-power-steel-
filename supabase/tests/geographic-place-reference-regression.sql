@@ -1,6 +1,8 @@
 -- Run after the geographic catalog migration and geo-place reference migration.
 begin;
-do $$
+create schema if not exists auth;
+create or replace function auth.uid() returns uuid language sql stable as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
+do $
 declare
   v_active uuid;
   v_inactive uuid;
@@ -27,7 +29,15 @@ begin
 
   insert into public.service_requests(organization_id,created_by,request_type,title,details,city)
   values(v_org,v_user,'other','Legacy request','Fixture details','القاهرة') returning id into v_request;
-  update public.service_requests set geo_city_place_id=v_active where id=v_request;
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  if not public.set_my_service_request_geo_place(v_request,v_active) then raise exception 'Secure request place RPC did not confirm success'; end if;
+  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+  begin
+    perform public.set_my_service_request_geo_place(v_request,v_active);
+    raise exception 'Another user unexpectedly linked a request place';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
   if (select city from public.service_requests where id=v_request)<>'القاهرة' then
     raise exception 'Service request legacy city text was not preserved';
   end if;
