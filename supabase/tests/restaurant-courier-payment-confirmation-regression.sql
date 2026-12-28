@@ -38,7 +38,7 @@ select public.request_restaurant_courier_payment(
  '50000000-0000-0000-0000-000000000001','payment-key-A-0001','cash'
 ) as result;
 
-do $
+do $$
 declare v jsonb;
 begin
  v:=public.get_restaurant_courier_payment_preview('50000000-0000-0000-0000-000000000001');
@@ -48,9 +48,9 @@ begin
  if v ? 'contact_name' or v ? 'contact_phone' or v ? 'dropoff_address' then
   raise exception 'FAIL: pending payment preview leaked customer details';
  end if;
-end $;
+end $$;
 
-do $
+do $$
 declare v jsonb; v_balance numeric(12,2); v_id uuid;
 begin
  select result into v from test_payment_a;
