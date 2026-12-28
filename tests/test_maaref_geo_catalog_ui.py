@@ -35,6 +35,12 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
 
+    def test_admin_company_city_saves_canonical_place_id_only_after_city_change(self):
+        source = (ROOT / "admin.html").read_text(encoding="utf-8")
+        self.assertIn("admin_set_organization_geo_place", source)
+        self.assertIn("cityField?.dataset.geoPlaceChanged==='true'", source)
+        self.assertIn("p_geo_place_id:placeId", source)
+
     def test_multi_area_fields_keep_multiple_canonical_place_ids(self):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
         for field in ["courierApplicantAreas", "freeCourierAreas"]:
