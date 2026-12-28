@@ -33,7 +33,7 @@ begin
   foreach v_table in array array[
     'profiles','organizations','service_requests','city_service_requests',
     'delivery_service_areas','platform_courier_presence','delivery_courier_presence',
-    'bus_routes','courier_operating_zones'
+    'bus_routes','bus_route_stops','courier_operating_zones'
   ] loop
     if to_regclass('public.'||v_table) is not null then
       execute format('drop trigger if exists validate_egypt_geo_place_reference on public.%I',v_table);
