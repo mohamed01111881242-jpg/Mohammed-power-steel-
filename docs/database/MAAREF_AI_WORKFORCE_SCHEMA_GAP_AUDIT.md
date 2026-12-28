@@ -100,3 +100,22 @@ revokes execution from `PUBLIC`, `anon`, and `authenticated`, with a comment tha
 ### Source / deployment boundary
 
 The table DDL and one-time claim implementation above were recovered from the repository's ordered `main-replay-bootstrap` test fixtures, not from a standalone production migration that independently proves current live state. The fixture itself labels manual SQL-editor bootstrap as the original setup. The repository migration that disables the claim RPC confirms the later intended lock-down, but neither the fixture nor migration alone proves the production ledger and live ACLs at this moment. Production remains read-only and no bootstrap or owner data was changed.
+
+
+## Production read-only reconciliation — 2026-12-28
+
+Read-only inspection of the configured Maaref production project confirmed:
+
+- Migration ledger contains `20261127172534_subscription_foundation`, `20261127173046_subscription_policy_and_private_rls_helpers`, `20261128012926_secure_first_owner_claim`, `20261129035352_lock_used_platform_owner_bootstrap`, and `20261212152517_revoke_direct_access_to_platform_admins`.
+- No migration name matching AI workforce/assistant is present in the 417-entry live migration ledger.
+- Live `public.platform_admins` exists with the same three columns and primary key recovered from the fixture; it currently contains two rows. No row identities were retrieved or included in this audit.
+- RLS is enabled. No table policies and no user-defined triggers were found on `public.platform_admins`.
+- The live table grants returned only `postgres` and `service_role`; no direct table privileges were returned for `anon` or `authenticated`.
+- Live `private.is_platform_admin()` is `STABLE SECURITY DEFINER`, has an empty `search_path`, denies EXECUTE to `anon`, allows EXECUTE to `authenticated`, and denies EXECUTE to `service_role`.
+- Important drift: the live helper contains an additional JWT identity allowlist predicate before checking membership in `public.platform_admins`. The repository's canonical migration definition only checks the table membership. The extra live predicate's migration source was not found in the current `main` tree; the live ledger records `20261212152517_revoke_direct_access_to_platform_admins`, but that SQL file is absent from the inspected repository tree. Do not remove or simplify the live predicate based only on the older migration source.
+
+### Decision for workforce implementation
+
+The production live helper is the authorization oracle for production, but the disposable test fixture must reproduce the live helper semantics only after its missing migration source is recovered from an approved repository/history source. Until then, a test that copies the older main-branch helper would not faithfully test production authorization. The live table's two rows and lack of client policies/privileges were observed without exposing identities or modifying data.
+
+No production data, schema, privileges, functions, or migrations were changed. All queries in this reconciliation were read-only.
