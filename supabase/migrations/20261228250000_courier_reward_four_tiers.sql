@@ -372,3 +372,28 @@ $$;
 revoke all on function public.get_my_courier_reward_campaigns(uuid) from public,anon;
 grant execute on function public.get_my_courier_reward_campaigns(uuid) to authenticated;
 notify pgrst,'reload schema';
+
+create or replace function public.admin_create_courier_reward_campaign_with_tiers(
+  p_group_id uuid,p_name text,p_description text,p_period_type text,
+  p_starts_at timestamptz,p_ends_at timestamptz,
+  p_minimum_completed_deliveries integer,p_minimum_attendance_days integer,
+  p_tier_rules jsonb
+)
+returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_campaign_id uuid;
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+  end if;
+  v_campaign_id:=public.admin_create_courier_reward_campaign(
+    p_group_id,p_name,p_description,p_period_type,p_starts_at,p_ends_at,
+    p_minimum_completed_deliveries,p_minimum_attendance_days,null
+  );
+  perform public.admin_set_courier_reward_tier_rules(v_campaign_id,p_tier_rules);
+  return v_campaign_id;
+end;
+$$;
+revoke all on function public.admin_create_courier_reward_campaign_with_tiers(uuid,text,text,text,timestamptz,timestamptz,integer,integer,jsonb) from public,anon;
+grant execute on function public.admin_create_courier_reward_campaign_with_tiers(uuid,text,text,text,timestamptz,timestamptz,integer,integer,jsonb) to authenticated;
+notify pgrst,'reload schema';
