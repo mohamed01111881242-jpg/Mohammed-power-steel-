@@ -15,6 +15,7 @@ on:
       - 'supabase/tests/automatic-geographic-catalog-regression.sql'
       - 'maaref-geo-catalog.js'
       - 'tests/test_maaref_geo_catalog_ui.py'
+      - 'tests/test_admin_courier_group_controls.py'
       - 'customer.html'
       - 'courier.html'
       - 'admin.html'
@@ -47,6 +48,8 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
+      - name: Run courier group supervisor and shift-start UI regression tests
+        run: python tests/test_admin_courier_group_controls.py
       - name: Run city autocomplete UI regression tests
         run: python tests/test_maaref_geo_catalog_ui.py
       - name: Install PostgreSQL client and psycopg
