@@ -283,6 +283,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228260000_courier_reward_group_leaderboard.sql
+      - name: Apply courier reward historical trends migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228270000_courier_reward_historical_trends.sql
       - name: Test admin courier reward periods, four tiers, scoring, and wallet idempotency
         env:
           PGPASSWORD: postgres
