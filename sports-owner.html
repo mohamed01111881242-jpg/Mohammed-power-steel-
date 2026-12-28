@@ -164,4 +164,46 @@ async function boot(){
 boot();
 </script>
 <script src="./maaref-notifications.js"></script>
+
+<script>
+(function(){
+  const host=document.getElementById('workspace');
+  if(!host||document.getElementById('sportsOpsCrud'))return;
+  const panel=document.createElement('section');
+  panel.className='card';
+  panel.id='sportsOpsCrud';
+  panel.innerHTML='<div class="sectionhead"><h2>إدارة إعدادات الحجز</h2><button id="sportsOpsReload" class="light">تحديث القوائم</button></div><div class="grid"><div><h3>الملاعب الفرعية</h3><div id="sportsOpsCourts"></div></div><div><h3>ساعات العمل</h3><div id="sportsOpsHours"></div></div><div><h3>الأسعار</h3><div id="sportsOpsPrices"></div></div><div><h3>فترات الإغلاق</h3><div id="sportsOpsBlackouts"></div></div></div>';
+  host.insertBefore(panel,host.querySelector('#bookingList')?.parentElement||null);
+  const escOps=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const empty='<div class="empty">لا توجد بيانات.</div>';
+  async function load(){
+    if(!user||!db)return;
+    const courtIds=(courts||[]).map(x=>x.id);
+    const [c,h,p,b]=await Promise.all([
+      db.from('sports_courts').select('id,name,sport_type,surface_type,capacity,is_active,facility_id').in('facility_id',(facilities||[]).map(x=>x.id)).order('name'),
+      courtIds.length?db.from('sports_court_hours').select('id,court_id,weekday,opens_at,closes_at,is_closed').in('court_id',courtIds).order('weekday'):Promise.resolve({data:[],error:null}),
+      courtIds.length?db.from('sports_court_pricing').select('id,court_id,weekday,starts_at,ends_at,duration_minutes,price,is_active').in('court_id',courtIds).order('weekday'):Promise.resolve({data:[],error:null}),
+      courtIds.length?db.from('sports_court_blackouts').select('id,court_id,starts_at,ends_at,reason').in('court_id',courtIds).order('starts_at'):Promise.resolve({data:[],error:null})
+    ]);
+    for(const x of [c,h,p,b])if(x.error){say(x.error.message,'error');return;}
+    const courtRows=c.data||[];
+    $('sportsOpsCourts').innerHTML=courtRows.length?courtRows.map(x=>'<article class="item"><strong>'+escOps(x.name)+' · '+(x.is_active?'نشط':'متوقف')+'</strong><div class="muted">'+escOps(sports[x.sport_type]||x.sport_type)+' · '+x.capacity+' أفراد · '+escOps(x.surface_type)+'</div><div class="actions"><button class="light" data-court-edit="'+x.id+'">تعديل</button><button class="danger" data-court-off="'+x.id+'" data-active="'+x.is_active+'">'+(x.is_active?'إيقاف':'إعادة تفعيل')+'</button></div></article>').join(''):empty;
+    $('sportsOpsHours').innerHTML=(h.data||[]).length?h.data.map(x=>'<article class="item"><strong>'+escOps(courtRows.find(z=>z.id===x.court_id)?.name||'ملعب')+' · '+['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][x.weekday]+'</strong><div class="muted">'+(x.is_closed?'إجازة':x.opens_at.slice(0,5)+' – '+x.closes_at.slice(0,5))+'</div><div class="actions"><button class="light" data-hours-edit="'+x.id+'">تحميل للتعديل</button><button class="danger" data-hours-delete="'+x.id+'">حذف</button></div></article>').join(''):empty;
+    $('sportsOpsPrices').innerHTML=(p.data||[]).length?p.data.map(x=>'<article class="item"><strong>'+escOps(courtRows.find(z=>z.id===x.court_id)?.name||'ملعب')+' · '+x.duration_minutes+' دقيقة</strong><div class="muted">'+x.price+' جنيه · '+(x.is_active?'ساري':'متوقف')+'</div><div class="actions"><button class="light" data-price-edit="'+x.id+'">تعديل السعر</button><button class="danger" data-price-toggle="'+x.id+'" data-active="'+x.is_active+'">'+(x.is_active?'إيقاف':'تفعيل')+'</button></div></article>').join(''):empty;
+    $('sportsOpsBlackouts').innerHTML=(b.data||[]).length?b.data.map(x=>'<article class="item"><strong>'+escOps(courtRows.find(z=>z.id===x.court_id)?.name||'ملعب')+'</strong><div class="muted">'+new Date(x.starts_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+' – '+new Date(x.ends_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})+'</div><div>'+escOps(x.reason)+'</div><div class="actions"><button class="danger" data-blackout-delete="'+x.id+'">إلغاء الإغلاق</button></div></article>').join(''):empty;
+    $('sportsOpsCourts').querySelectorAll('[data-court-edit]').forEach(btn=>btn.onclick=async()=>{const x=courtRows.find(z=>z.id===btn.dataset.courtEdit);const name=prompt('اسم الملعب',x.name);if(name===null)return;const surface=prompt('نوع الأرضية',x.surface_type||'');if(surface===null)return;const capacity=Number(prompt('السعة من 1 إلى 100',String(x.capacity)));if(!Number.isInteger(capacity)||capacity<1||capacity>100){say('السعة غير صحيحة.','error');return;}const r=await db.from('sports_courts').update({name:name.trim(),surface_type:surface.trim(),capacity}).eq('id',x.id);if(r.error){say(r.error.message,'error');return;}say('تم تحديث الملعب.','ok');await loadCourts();await load();});
+    $('sportsOpsCourts').querySelectorAll('[data-court-off]').forEach(btn=>btn.onclick=async()=>{const active=btn.dataset.active!=='true';const r=await db.from('sports_courts').update({is_active:active}).eq('id',btn.dataset.courtOff);if(r.error){say(r.error.message,'error');return;}say(active?'تم تفعيل الملعب.':'تم إيقاف استقبال حجوزات جديدة لهذا الملعب.','ok');await loadCourts();await load();});
+    $('sportsOpsHours').querySelectorAll('[data-hours-edit]').forEach(btn=>btn.onclick=()=>{const x=h.data.find(z=>z.id===btn.dataset.hoursEdit);$('hoursCourt').value=x.court_id;$('weekday').value=String(x.weekday);$('closedDay').checked=x.is_closed;$('opensAt').value=x.opens_at.slice(0,5);$('closesAt').value=x.closes_at.slice(0,5);$('hoursForm').scrollIntoView({behavior:'smooth',block:'center'});});
+    $('sportsOpsHours').querySelectorAll('[data-hours-delete]').forEach(btn=>btn.onclick=async()=>{if(!confirm('حذف ساعات العمل لهذا اليوم؟'))return;const r=await db.from('sports_court_hours').delete().eq('id',btn.dataset.hoursDelete);if(r.error){say(r.error.message,'error');return;}say('تم حذف ساعات اليوم.','ok');await load();});
+    $('sportsOpsPrices').querySelectorAll('[data-price-edit]').forEach(btn=>btn.onclick=async()=>{const x=p.data.find(z=>z.id===btn.dataset.priceEdit);const price=Number(prompt('السعر الجديد بالجنيه',String(x.price)));if(!Number.isFinite(price)||price<=0){say('السعر غير صحيح.','error');return;}const r=await db.from('sports_court_pricing').update({price}).eq('id',x.id);if(r.error){say(r.error.message,'error');return;}say('تم تعديل السعر. الحجوزات السابقة لا تتغير.','ok');await load();});
+    $('sportsOpsPrices').querySelectorAll('[data-price-toggle]').forEach(btn=>btn.onclick=async()=>{const active=btn.dataset.active!=='true';const r=await db.from('sports_court_pricing').update({is_active:active}).eq('id',btn.dataset.priceToggle);if(r.error){say(r.error.message,'error');return;}say(active?'تم تفعيل السعر.':'تم إيقاف السعر.','ok');await load();});
+    $('sportsOpsBlackouts').querySelectorAll('[data-blackout-delete]').forEach(btn=>btn.onclick=async()=>{if(!confirm('إلغاء فترة الإغلاق؟'))return;const r=await db.from('sports_court_blackouts').delete().eq('id',btn.dataset.blackoutDelete);if(r.error){say(r.error.message,'error');return;}say('تم إلغاء فترة الإغلاق.','ok');await load();});
+  }
+  document.getElementById('sportsOpsReload').addEventListener('click',load);
+  const oldStartWorkspace=startWorkspace;
+  startWorkspace=async function(){await oldStartWorkspace();await load();};
+  document.getElementById('blackoutCourt')?.addEventListener('change',load);
+  window.addEventListener('focus',()=>{if(user)void load();});
+})();
+</script>
 </body></html>
