@@ -23,6 +23,7 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
         self.assertIn("maaref:geo-place-selected", source)
         self.assertIn("maaref:geo-place-cleared", source)
+        self.assertIn("input.dataset.geoPlaceName", source)
         self.assertIn("placeId:input.dataset.geoPlaceId", source)
         self.assertIn("adminLevel:input.dataset.geoAdminLevel", source)
         self.assertIn("delete input.dataset.geoPlaceId", source)
