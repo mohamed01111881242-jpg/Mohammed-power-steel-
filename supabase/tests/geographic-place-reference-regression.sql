@@ -13,6 +13,7 @@ declare
   v_area_count integer;
   v_application uuid;
   v_route uuid;
+  v_fare uuid;
 begin
   insert into public.geo_places(country_iso3,admin_level,source_name,display_name,display_name_ar,normalized_name,source_provider,source_collection,source_id,source_license,source_snapshot,is_active)
   values('EGY','ADM2','Fixture city','Fixture city','مدينة الربط','مدينة الربط','fixture','fixture','geo-link-active','test','fixture',true)
@@ -23,7 +24,24 @@ begin
 
   insert into public.geo_boundaries(place_id,geometry_geojson,geometry_sha256,quality_status,source_snapshot)
   values(v_active,'{"type":"Polygon","coordinates":[[[31,30],[32,30],[32,31],[31,31],[31,30]]]}',repeat('b',64),'valid','fixture-v1');
-  insert into public.bus_routes(service_area,route_name) values('مدينة الربط','خط اختبار') returning id into v_route;
+  insert into public.bus_fare_rules(service_area,route_label,vehicle_type)
+  values('منطقة قديمة','خط اختبار','ميكروباص') returning id into v_fare;
+  if not public.bus_admin_set_fare_rule_geo_place(v_fare,v_active) then
+    raise exception 'Bus fare rule geographic reference did not persist';
+  end if;
+  if not exists(select 1 from public.bus_fare_rules where id=v_fare and geo_city_place_id=v_active and service_area='مدينة الربط') then
+    raise exception 'Bus fare rule did not retain the canonical place ID and display name';
+  end if;
+  begin
+    perform public.bus_admin_set_fare_rule_geo_place(v_fare,v_inactive);
+    raise exception 'Bus fare rule accepted an inactive city';
+  exception when check_violation then null;
+  end;
+  insert into public.bus_routes(fare_rule_id,service_area,route_name)
+  values(v_fare,'مدينة الربط','خط اختبار') returning id into v_route;
+  if not exists(select 1 from public.bus_routes where id=v_route and geo_city_place_id=v_active) then
+    raise exception 'Bus route did not inherit the canonical city from its fare rule';
+  end if;
   insert into public.bus_route_stops(route_id,stop_order,stop_name,district_name,lat,lng)
   values(v_route,1,'محطة اختبار','منطقة الربط',30.5,31.5);
   if not exists(select 1 from public.bus_route_stops where route_id=v_route and geo_city_place_id=v_active) then
