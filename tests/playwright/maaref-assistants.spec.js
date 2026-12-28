@@ -92,3 +92,51 @@ test.describe("الموظفون الافتراضيون — وضع المعاين
     expect(await page.evaluate(() => localStorage.getItem("maaref_ai_tasks_local"))).toContain("مراجعة اختبار المتصفح");
   });
 });
+
+test.describe("الموظفون الافتراضيون — اختبارات قبول إضافية", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.goto("/ai-workforce.html");
+    await expect(page.locator("#app")).toBeVisible();
+  });
+
+  test("تعمل فلاتر التخصص والبحث معًا دون إظهار موظفين من تصنيف آخر", async ({ page }) => {
+    await page.locator('[data-filter="operations"]').click();
+    await expect(page.locator("#teamGrid .employee")).toHaveCount(3);
+    await page.locator("#staffSearch").fill("التوصيل");
+    await expect(page.locator("#teamGrid .employee")).toHaveCount(1);
+    await expect(page.locator("#teamGrid")).toContainText("مدير التشغيل والنقل");
+  });
+
+  test("يرفض بدء اجتماع تجريبي دون اختيار مشارك", async ({ page }) => {
+    await page.locator("#newMeeting").click();
+    await page.locator("#meetingPeople input[type=checkbox]").uncheck();
+    await page.locator("#startMeeting").click();
+    await expect(page.locator("#meetingStatus")).toContainText("اختر موظفًا واحدًا على الأقل");
+    await expect(page.locator("#meetingCount")).toHaveText("0");
+  });
+
+  test("يحفظ المهمة المحلية بعد إعادة تحميل الصفحة ويعرض العنوان كنص آمن", async ({ page }) => {
+    const title = '<img src=x onerror=alert(1)> مراجعة قائمة الموظفين';
+    await page.locator('[data-view="tasks"]').click();
+    await page.locator("#taskTitle").fill(title);
+    await page.locator("#taskForm button").click();
+    await expect(page.locator("#taskList")).toContainText(title);
+    await expect(page.locator("#taskList img")).toHaveCount(0);
+    await page.reload();
+    await page.locator('[data-view="tasks"]').click();
+    await expect(page.locator("#taskList")).toContainText(title);
+    await expect(page.locator("#taskList img")).toHaveCount(0);
+  });
+
+  test("يتيح إعادة فتح المهمة المحلية بعد إنهائها", async ({ page }) => {
+    await page.locator('[data-view="tasks"]').click();
+    await page.locator("#taskTitle").fill("اختبار دورة حياة المهمة");
+    await page.locator("#taskForm button").click();
+    const task = page.locator("#taskList .task").filter({ hasText: "اختبار دورة حياة المهمة" });
+    await task.getByRole("button", { name: "إنهاء" }).click();
+    await expect(task).toContainText("مكتملة");
+    await task.getByRole("button", { name: "إعادة فتح" }).click();
+    await expect(task).toContainText("جديدة");
+  });
+});
