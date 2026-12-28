@@ -20,14 +20,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Run boundary importer unit tests
+        run: python -m unittest discover -s tests -p 'test_import_egypt_boundaries.py' -v
+      - name: Fetch validated ADM1 and ADM2 boundary layers
+        run: python scripts/import_egypt_boundaries.py --output build/egypt-boundaries
       - name: Run OSM Arabic name unit tests
         run: python -m unittest discover -s tests -p 'test_import_egypt_osm_arabic_place_names.py' -v
       - name: Fetch Arabic OSM place names
         run: python scripts/import_egypt_osm_arabic_place_names.py --output build/egypt-osm-arabic
+      - name: Install spatial join dependency
+        run: python -m pip install --disable-pip-version-check shapely==2.0.6
+      - name: Run spatial join tests
+        run: python -m unittest discover -s tests -p 'test_join_egypt_osm_names_to_admin.py' -v
+      - name: Attach Arabic localities to ADM2 parents
+        run: |
+          python scripts/join_egypt_osm_names_to_admin.py \
+            --boundaries build/egypt-boundaries/egypt-adm2.geojson \
+            --osm build/egypt-osm-arabic/egypt-osm-arabic-place-names.geojson \
+            --output build/egypt-joined/egypt-osm-localities-with-admin2.json
       - name: Upload Arabic place-name staging artifact
         uses: actions/upload-artifact@v4
         with:
           name: egypt-osm-arabic-place-names-${{ github.run_id }}
-          path: build/egypt-osm-arabic/
+          path: |
+            build/egypt-boundaries/
+            build/egypt-osm-arabic/
+            build/egypt-joined/
           if-no-files-found: error
           retention-days: 14
