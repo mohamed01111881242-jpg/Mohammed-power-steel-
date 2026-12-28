@@ -52,11 +52,21 @@ Never reuse a real customer's account or production personal data.
 ## Current known blockers
 
 - No test staff or support-case rows were found in the production aggregate check; production is not a test fixture.
-- The repository migration source files corresponding to the live support migration history were not found at the assumed `supabase/migrations` paths, so a safe, reproducible source migration cannot yet be prepared from repository history.
+- The original support foundation and reply-notification migrations have been recovered under `supabase/recovered-migrations`; later canonical support migrations are present under `supabase/migrations`. Source recovery is no longer the blocker, but the isolated regression suite is still pending.
 - Owner decisions are still required for agent self-claim, agent transfer/release, internal notes, and resolve/close rights.
-- Department membership is validated for transfer targets, but not consistently enforced for every existing assignment and read path.
+- Department membership is validated during automatic routing and for transfer targets, but the live queue/message/context/history functions do not re-check the assignee's current department membership. Add a regression case: remove an agent's department after assignment and assert all ticket read paths deny access until reassignment or approved exception.
 - No browser acceptance tests or isolated database tests have been run in this step.
 
 ## Release rule
 
 Do not change production functions, permissions, or RLS until the source migration history is recovered, the owner decisions are recorded, and the negative tests pass in an isolated environment.
+
+
+## Source recovery update (2026-12-29)
+
+The support source history is now located:
+- `supabase/recovered-migrations/20261213164259_unified_support_ticketing_and_assignment.sql`
+- `supabase/recovered-migrations/20261213170030_notify_requesters_and_agents_of_support_replies.sql`
+- Later support hardening migrations are in `supabase/migrations`.
+
+Core live RPC definitions were compared with the recovered/canonical source. The live queue is manager-wide and assignee-only for ordinary agents; claiming requires `support.manage`; transfers validate the target department. A remaining regression target is stale assignment access after an agent loses department membership.
