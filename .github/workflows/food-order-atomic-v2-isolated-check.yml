@@ -5,6 +5,7 @@ on:
       - main
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
       - fix/atomic-checkout-pr-validation-2026-12-26
+      - feat/automatic-egypt-city-boundaries-2026-12-28
     paths:
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/tests/food-order-atomic-v2-fixture.sql"
