@@ -24,6 +24,26 @@ create table public.memberships(
  primary key(organization_id,user_id)
 );
 
+create table public.courier_wallet_ledger(
+ id uuid primary key default gen_random_uuid(),
+ organization_id uuid not null references public.organizations(id),
+ courier_user_id uuid not null references auth.users(id),
+ entry_type text not null,
+ amount_egp numeric(12,2) not null,
+ status text not null,
+ description text not null default '',
+ created_at timestamptz not null default now()
+);
+
+create table public.courier_payout_requests(
+ id uuid primary key default gen_random_uuid(),
+ organization_id uuid not null references public.organizations(id),
+ courier_user_id uuid not null references auth.users(id),
+ amount_egp numeric(12,2) not null,
+ status text not null
+);
+
+
 create table public.service_requests(
   id uuid primary key,
   organization_id uuid not null references public.organizations(id),
