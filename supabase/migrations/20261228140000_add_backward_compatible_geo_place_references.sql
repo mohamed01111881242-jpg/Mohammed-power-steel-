@@ -119,11 +119,13 @@ declare v_lat double precision; v_lng double precision; v_place uuid; v_name tex
 begin
   v_lat := nullif(to_jsonb(new)->>'current_latitude','')::double precision;
   v_lng := nullif(to_jsonb(new)->>'current_longitude','')::double precision;
-  if v_lat is null or v_lng is null then
-    new := jsonb_populate_record(new,jsonb_build_object('geo_city_place_id',null));
-    return new;
-  end if;
-  if v_lat not between -90 and 90 or v_lng not between -180 and 180 then
+  if v_lat is null or v_lng is null
+     or v_lat not between -90 and 90
+     or v_lng not between -180 and 180 then
+    new := jsonb_populate_record(new,jsonb_build_object(
+      'geo_city_place_id',null,
+      'current_city',null
+    ));
     return new;
   end if;
   select place_id,display_name_ar into v_place,v_name
