@@ -110,7 +110,11 @@ test.describe("الموظفون الافتراضيون — اختبارات قب
 
   test("يرفض بدء اجتماع تجريبي دون اختيار مشارك", async ({ page }) => {
     await page.locator("#newMeeting").click();
-    await page.locator("#meetingPeople input[type=checkbox]").uncheck();
+    const participants = page.locator("#meetingPeople input[type=checkbox]");
+    for (let i = 0; i < await participants.count(); i++) {
+      const participant = participants.nth(i);
+      if (await participant.isChecked()) await participant.uncheck();
+    }
     await page.locator("#startMeeting").click();
     await expect(page.locator("#meetingStatus")).toContainText("اختر موظفًا واحدًا على الأقل");
     await expect(page.locator("#meetingCount")).toHaveText("0");
