@@ -85,6 +85,110 @@ create index if not exists restaurant_courier_payment_events_payment
 -- This proposal intentionally does not guess/import an opening debt from the
 -- mixed courier_wallet_ledger.
 
+create or replace function public.can_request_restaurant_courier_payment(
+  p_delivery_request_id uuid
+) returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select auth.uid() is not null and exists(
+    select 1
+    from public.service_requests d
+    join public.service_requests f
+      on f.id=d.parent_request_id and f.request_type='food_order'
+    join public.delivery_courier_assignments a
+      on a.delivery_request_id=d.id and a.courier_user_id=auth.uid()
+    where d.id=p_delivery_request_id
+      and d.request_type='delivery'
+      and d.status not in ('completed','cancelled')
+      and f.status not in ('completed','cancelled')
+      and a.status in ('accepted','heading_to_pickup')
+  );
+$function$;
+
+-- This preview is intentionally called only after the courier taps
+-- "دفع حساب المطعم". It returns restaurant/order details, never customer details.
+create or replace function public.get_restaurant_courier_payment_preview(
+  p_delivery_request_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_delivery public.service_requests%rowtype;
+  v_food public.service_requests%rowtype;
+  v_assignment public.delivery_courier_assignments%rowtype;
+  v_amount numeric(12,2);
+  v_items jsonb;
+  v_payment public.restaurant_courier_payments%rowtype;
+begin
+  if v_user is null then raise exception 'Sign in is required' using errcode='42501'; end if;
+
+  select * into v_delivery from public.service_requests
+  where id=p_delivery_request_id and request_type='delivery';
+  if v_delivery.id is null or v_delivery.parent_request_id is null
+     or v_delivery.status in ('completed','cancelled') then
+    raise exception 'Restaurant delivery is not available for payment preview';
+  end if;
+
+  select * into v_food from public.service_requests
+  where id=v_delivery.parent_request_id and request_type='food_order';
+  if v_food.id is null or v_food.status in ('completed','cancelled')
+     or v_food.targeted_provider_organization_id is null then
+    raise exception 'Restaurant food order is not payable';
+  end if;
+
+  select * into v_assignment from public.delivery_courier_assignments
+  where delivery_request_id=p_delivery_request_id
+    and courier_user_id=v_user
+    and status in ('accepted','heading_to_pickup')
+  for update;
+  if v_assignment.id is null then
+    raise exception 'Only the assigned courier before pickup can view restaurant payment details'
+      using errcode='42501';
+  end if;
+
+  select * into v_payment from public.restaurant_courier_payments
+  where delivery_request_id=p_delivery_request_id
+    and courier_user_id=v_user
+    and status in ('pending_restaurant_confirmation','confirmed')
+  order by attempt_no desc limit 1;
+  if v_payment.id is not null then
+    return jsonb_build_object(
+      'payment_id',v_payment.id,'status',v_payment.status,
+      'amount_egp',v_payment.amount_egp,
+      'message',case when v_payment.status='confirmed'
+        then 'المطعم أكد استلام المبلغ بالفعل'
+        else 'طلب التأكيد مرسل بالفعل وينتظر رد المطعم' end
+    );
+  end if;
+
+  select coalesce(sum(i.line_total_egp),0),
+         coalesce(jsonb_agg(jsonb_build_object(
+           'item_name',i.item_name,'variant_name',i.variant_name,
+           'quantity',i.quantity,'line_total_egp',i.line_total_egp
+         ) order by i.created_at,i.id),'[]'::jsonb)
+    into v_amount,v_items
+  from public.restaurant_order_items i
+  where i.request_id=v_food.id
+    and i.restaurant_organization_id=v_food.targeted_provider_organization_id;
+  if v_amount<=0 then raise exception 'Authoritative restaurant item total is unavailable'; end if;
+
+  return jsonb_build_object(
+    'status','preview','delivery_request_id',p_delivery_request_id,
+    'restaurant_organization_id',v_food.targeted_provider_organization_id,
+    'restaurant_name',(select o.name from public.organizations o where o.id=v_food.targeted_provider_organization_id),
+    'amount_egp',v_amount,'items',v_items,
+    'payment_methods',jsonb_build_array('cash','bank_transfer','other'),
+    'customer_details_released',false
+  );
+end;
+$function$;
+
 create or replace function public.request_restaurant_courier_payment(
   p_delivery_request_id uuid,
   p_idempotency_key text,
@@ -527,6 +631,10 @@ $function$;
 revoke all on public.courier_obligation_ledger from public, anon, authenticated;
 revoke all on public.restaurant_courier_payments from public, anon, authenticated;
 revoke all on public.restaurant_courier_payment_events from public, anon, authenticated;
+revoke all on function public.can_request_restaurant_courier_payment(uuid) from public, anon;
+revoke all on function public.get_restaurant_courier_payment_preview(uuid) from public, anon;
+grant execute on function public.can_request_restaurant_courier_payment(uuid) to authenticated;
+grant execute on function public.get_restaurant_courier_payment_preview(uuid) to authenticated;
 revoke all on function public.request_restaurant_courier_payment(uuid,text,text) from public, anon;
 revoke all on function public.get_restaurant_pending_courier_payments(uuid) from public, anon;
 revoke all on function public.review_restaurant_courier_payment(uuid,text,text) from public, anon;
