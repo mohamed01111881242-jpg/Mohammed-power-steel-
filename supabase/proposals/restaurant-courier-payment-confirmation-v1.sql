@@ -175,8 +175,13 @@ begin
     and status in ('pending_restaurant_confirmation','confirmed')
   order by attempt_no desc limit 1;
   if v_payment.id is not null then
+    if v_payment.courier_user_id<>v_user then
+      raise exception 'Payment is already assigned to another courier';
+    end if;
     return jsonb_build_object('payment_id',v_payment.id,'status',v_payment.status,
-      'amount_egp',v_payment.amount_egp,'restaurant_organization_id',v_payment.restaurant_organization_id);
+      'amount_egp',v_payment.amount_egp,'restaurant_organization_id',v_payment.restaurant_organization_id,
+      'restaurant_name',(select o.name from public.organizations o where o.id=v_payment.restaurant_organization_id),
+      'items',v_items);
   end if;
 
   select coalesce(max(attempt_no),0)+1 into v_attempt
