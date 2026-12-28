@@ -201,3 +201,17 @@ New proposal-only control:
 - Regression tests cover owner-authorized opening entries, platform-admin opening remittance, idempotency, duplicate opening prevention, unauthorized access, and update/delete rejection.
 
 The opening balance remains a manually verified source entry. No real courier balances are seeded by this proposal.
+
+## Opening-balance control regression result
+
+Run `52338467621` completed with **success** on commit `6cf7afa5db2e10aa3250dfc2369d2122c66ff949`. The isolated suite passed:
+- Owner-authorized opening custody balances for three courier test accounts.
+- Platform-admin-only opening remittance balance.
+- Idempotent retry returns the original opening row.
+- Second opening balance for the same courier/obligation/creditor is rejected.
+- Unrelated user cannot create company opening balances.
+- Company owner cannot create a platform-creditor opening balance.
+- Update and delete of obligation ledger rows are blocked by the append-only trigger.
+- All previous restaurant/courier payment, privacy, checkout and lifecycle tests continue to pass.
+
+No real courier opening balances were inserted into production. The opening-balance RPC remains in the proposal until separately approved and migrated through the safe release process.
