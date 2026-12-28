@@ -40,20 +40,20 @@ declare v_notifications integer; v_jobs integer;
 begin
  select count(*) into v_notifications from public.maaref_notifications
  where user_id='b1000000-0000-4000-8000-000000000001'
-   and event_key='sports-booking-created:'||:'booking_id';
+   and event_key='sports-booking-created:'||current_setting('test.booking_id');
  if v_notifications <> 1 then
    raise exception 'TEST_FAILURE: booking request must create exactly one owner notification';
  end if;
  select count(*) into v_jobs from public.maaref_notification_jobs j
  join public.maaref_notifications n on n.id=j.notification_id
  where n.user_id='b1000000-0000-4000-8000-000000000001'
-   and n.event_key='sports-booking-created:'||:'booking_id';
+   and n.event_key='sports-booking-created:'||current_setting('test.booking_id');
  if v_jobs <> 2 then
    raise exception 'TEST_FAILURE: expected push and WhatsApp queue rows, got %',v_jobs;
  end if;
  if exists(select 1 from public.maaref_notifications
    where user_id='b1000000-0000-4000-8000-000000000002'
-     and event_key='sports-booking-created:'||:'booking_id') then
+     and event_key='sports-booking-created:'||current_setting('test.booking_id')) then
    raise exception 'TEST_FAILURE: initial request notification must target the owner, not the customer';
  end if;
 end;
@@ -63,24 +63,24 @@ $created_notification$;
 -- not send a duplicate status notification back to the acting owner.
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
 update public.sports_bookings set status='confirmed'
-where id=:'booking_id';
+where id=current_setting('test.booking_id');
 
 do $status_notification$
 declare v_customer_count integer; v_owner_count integer; v_job_count integer;
 begin
  select count(*) into v_customer_count from public.maaref_notifications
  where user_id='b1000000-0000-4000-8000-000000000002'
-   and event_key='sports-booking-status:'||:'booking_id'||':confirmed';
+   and event_key='sports-booking-status:'||current_setting('test.booking_id')||':confirmed';
  select count(*) into v_owner_count from public.maaref_notifications
  where user_id='b1000000-0000-4000-8000-000000000001'
-   and event_key='sports-booking-status-owner:'||:'booking_id'||':confirmed';
+   and event_key='sports-booking-status-owner:'||current_setting('test.booking_id')||':confirmed';
  if v_customer_count <> 1 or v_owner_count <> 0 then
    raise exception 'TEST_FAILURE: owner status action must notify customer only (customer %, owner %)',v_customer_count,v_owner_count;
  end if;
  select count(*) into v_job_count from public.maaref_notification_jobs j
  join public.maaref_notifications n on n.id=j.notification_id
  where n.user_id='b1000000-0000-4000-8000-000000000002'
-   and n.event_key='sports-booking-status:'||:'booking_id'||':confirmed';
+   and n.event_key='sports-booking-status:'||current_setting('test.booking_id')||':confirmed';
  if v_job_count <> 2 then
    raise exception 'TEST_FAILURE: expected two customer delivery queue rows, got %',v_job_count;
  end if;
@@ -90,7 +90,7 @@ $status_notification$;
 -- Replaying the same event key must not create duplicate notification or jobs.
 select private.queue_maaref_notification(
  'b1000000-0000-4000-8000-000000000001',
- 'sports-booking-created:'||:'booking_id',
+ 'sports-booking-created:'||current_setting('test.booking_id'),
  'system','duplicate attempt','duplicate attempt','sports-owner.html','{}'::jsonb
 );
 do $dedup$
@@ -98,11 +98,11 @@ declare v_notifications integer; v_jobs integer;
 begin
  select count(*) into v_notifications from public.maaref_notifications
  where user_id='b1000000-0000-4000-8000-000000000001'
-   and event_key='sports-booking-created:'||:'booking_id';
+   and event_key='sports-booking-created:'||current_setting('test.booking_id');
  select count(*) into v_jobs from public.maaref_notification_jobs j
  join public.maaref_notifications n on n.id=j.notification_id
  where n.user_id='b1000000-0000-4000-8000-000000000001'
-   and n.event_key='sports-booking-created:'||:'booking_id';
+   and n.event_key='sports-booking-created:'||current_setting('test.booking_id');
  if v_notifications <> 1 or v_jobs <> 2 then
    raise exception 'TEST_FAILURE: notification deduplication failed (notifications %, jobs %)',v_notifications,v_jobs;
  end if;
