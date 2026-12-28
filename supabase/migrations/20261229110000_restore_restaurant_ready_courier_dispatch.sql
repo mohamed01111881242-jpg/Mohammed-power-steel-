@@ -274,3 +274,106 @@ begin
  );
 end
 $schedule$;
+
+
+-- A declined restaurant courier offer must advance immediately, not call the
+-- generic dispatcher which intentionally rejects restaurant-lane requests.
+create or replace function public.respond_to_platform_delivery_offer(
+ p_assignment_id uuid,p_decision text
+) returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+ v_user uuid := (select auth.uid());
+ v_assignment public.platform_delivery_assignments%rowtype;
+ v_attempt public.platform_delivery_dispatch_attempts%rowtype;
+ v_next jsonb;
+begin
+ if v_user is null then
+  raise exception 'Authentication required' using errcode='42501';
+ end if;
+ if p_decision not in ('accepted','declined') then
+  raise exception 'Invalid decision';
+ end if;
+
+ select * into v_assignment
+ from public.platform_delivery_assignments
+ where id=p_assignment_id
+ for update;
+
+ if v_assignment.id is null or v_assignment.courier_user_id<>v_user then
+  raise exception 'هذه المهمة ليست مسندة إليك' using errcode='42501';
+ end if;
+ if v_assignment.status<>'offered' then
+  return jsonb_build_object('state',v_assignment.status);
+ end if;
+
+ select * into v_attempt
+ from public.platform_delivery_dispatch_attempts
+ where assignment_id=v_assignment.id
+  and courier_user_id=v_user
+  and outcome='offered'
+ order by attempt_number desc
+ limit 1
+ for update;
+
+ if v_attempt.id is null or v_attempt.expires_at<=now() then
+  if v_attempt.id is not null then
+   update public.platform_delivery_dispatch_attempts
+   set outcome='no_response',responded_at=now()
+   where id=v_attempt.id;
+  end if;
+  update public.platform_delivery_assignments
+  set status='declined',responded_at=now(),updated_at=now()
+  where id=v_assignment.id;
+  insert into public.platform_delivery_events(assignment_id,actor_user_id,event_type,details)
+  values(v_assignment.id,v_user,'offer_expired','{"response_seconds":45}');
+  if exists(select 1 from public.delivery_request_pickup_locations pl
+    where pl.delivery_request_id=v_assignment.delivery_request_id) then
+   v_next:=private.dispatch_ready_restaurant_food_order(v_assignment.delivery_request_id);
+  else
+   v_next:=public.dispatch_next_platform_courier(v_assignment.delivery_request_id);
+  end if;
+  return jsonb_build_object('state','expired','dispatch',v_next);
+ end if;
+
+ update public.platform_delivery_dispatch_attempts
+ set outcome=case when p_decision='accepted' then 'accepted' else 'rejected' end,
+     responded_at=now()
+ where id=v_attempt.id;
+
+ update public.platform_delivery_assignments
+ set status=p_decision,responded_at=now(),updated_at=now()
+ where id=v_assignment.id;
+
+ insert into public.platform_delivery_events(assignment_id,actor_user_id,event_type,details)
+ values(v_assignment.id,v_user,p_decision,jsonb_build_object('attempt_number',v_attempt.attempt_number));
+
+ if p_decision='accepted' then
+  perform private.queue_maaref_notification(
+   (select created_by from public.service_requests where id=v_assignment.delivery_request_id),
+   'platform-delivery-accepted:'||v_assignment.delivery_request_id::text,
+   'delivery','تم تأكيد مندوب طلبك',
+   'قبل مندوب معارف تنفيذ طلب التوصيل وسيبدأ متابعة الاستلام.',
+   'customer.html',
+   jsonb_build_object('request_id',v_assignment.delivery_request_id,'assignment_id',v_assignment.id)
+  );
+ else
+  if exists(select 1 from public.delivery_request_pickup_locations pl
+    where pl.delivery_request_id=v_assignment.delivery_request_id) then
+   v_next:=private.dispatch_ready_restaurant_food_order(v_assignment.delivery_request_id);
+  else
+   v_next:=public.dispatch_next_platform_courier(v_assignment.delivery_request_id);
+  end if;
+ end if;
+
+ return jsonb_build_object('state',p_decision,'dispatch',v_next);
+end;
+$function$;
+
+revoke all on function public.respond_to_platform_delivery_offer(uuid,text)
+ from public,anon;
+grant execute on function public.respond_to_platform_delivery_offer(uuid,text)
+ to authenticated;
