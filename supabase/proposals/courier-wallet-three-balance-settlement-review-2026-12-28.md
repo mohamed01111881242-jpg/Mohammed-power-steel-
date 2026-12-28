@@ -215,3 +215,16 @@ Run `52338467621` completed with **success** on commit `6cf7afa5db2e10aa3250dfc2
 - All previous restaurant/courier payment, privacy, checkout and lifecycle tests continue to pass.
 
 No real courier opening balances were inserted into production. The opening-balance RPC remains in the proposal until separately approved and migrated through the safe release process.
+
+## Three-balance courier wallet read model
+
+Added `get_my_courier_three_balance_summary(uuid)` to the proposal and a separate display in the courier's existing wallet section:
+1. Custody debt, grouped by creditor (Maaref or delivery company).
+2. Remittance debt, grouped by creditor.
+3. Earnings balance, pending earnings, reserved payout requests, and amount currently available to request for withdrawal.
+
+The read model uses the obligation ledger for the first two balances and the existing earnings/payout ledgers for the third. It does not merge custody or remittance principal into the earnings wallet. The existing payout request behavior remains unchanged.
+
+Regression fixture includes posted earnings, pending bonus, and pending payout; it verifies the balances independently before and after restaurant confirmation. The test also ensures the courier is not treated as a member of the customer's request organization merely because they belong to the delivery company.
+
+Run `52339184669` completed with **success** on commit `97f77b23735bd2dfc917934d8425be85a1192fab`. All payment, three-balance, courier/restaurant UI, lifecycle, checkout, RLS, and concurrency steps passed on disposable PostgreSQL.
