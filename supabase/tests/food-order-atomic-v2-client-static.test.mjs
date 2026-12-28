@@ -54,4 +54,22 @@ assert.match(readyRpcMigration, /INSERT INTO public\.delivery_route_details/i,
 assert.match(readyRpcMigration, /parent_request_id=v_order\.id/i,
   'ready RPC must link the delivery leg to the food-order parent');
 
-console.log('atomic checkout and deferred restaurant delivery lifecycle static checks passed');
+
+const readyRepair = readFileSync(
+  'supabase/migrations/20261228310000_repair_restaurant_ready_delivery_handoff.sql', 'utf8');
+assert.match(readyRepair, /select r\.id into v_delivery_request_id[\s\S]*?for update/i,
+  'repair must lock and reuse a legacy child instead of creating a duplicate');
+assert.doesNotMatch(readyRepair, /if v_delivery_request_id is not null then return v_delivery_request_id/i,
+  'existing child must not bypass completion of dispatch-critical data');
+assert.match(readyRepair, /on conflict\(delivery_request_id\) do update set[\s\S]*?pickup_gps_accuracy_m=excluded\.pickup_gps_accuracy_m/i,
+  'pickup address, GPS accuracy and ready time must be repaired idempotently');
+assert.match(readyRepair, /on conflict\(request_id\) do update set[\s\S]*?dropoff_city=excluded\.dropoff_city/i,
+  'customer handoff details must be copied onto the delivery child');
+assert.match(readyRepair, /on conflict\(delivery_request_id\) do update set[\s\S]*?dropoff_city=excluded\.dropoff_city/i,
+  'route details must be upserted on retries');
+assert.match(readyRepair, /insert into public\.restaurant_external_delivery_dispatch[\s\S]*?on conflict\(delivery_request_id,delivery_organization_id\) do nothing/i,
+  'legacy child requests must be enqueued for active listed delivery partners exactly once');
+assert.match(readyRepair, /p_pickup_accuracy_m is null or p_pickup_accuracy_m<0 or p_pickup_accuracy_m>100/i,
+  'restaurant pickup GPS accuracy must remain at 100m or better');
+
+console.log('atomic checkout and repaired restaurant-ready delivery lifecycle checks passed');
