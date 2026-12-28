@@ -268,7 +268,7 @@ jobs:
             responded_at timestamptz, picked_up_at timestamptz, delivered_at timestamptz,
             updated_at timestamptz default now());
           create or replace function private.queue_maaref_notification(
-            uuid,text,text,text,text,text,jsonb) returns void language sql as $ select; $;
+            uuid,text,text,text,text,text,jsonb) returns void language plpgsql as 'begin return; end;';
           SQL
       - name: Apply admin-managed courier reward campaign migration
         env:
