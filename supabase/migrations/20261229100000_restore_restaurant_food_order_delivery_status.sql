@@ -77,11 +77,11 @@ begin
   select coalesce(
     jsonb_agg(
       jsonb_build_object(
-        'company_name', p.company_name,
-        'partner_priority', p.partner_priority,
-        'status', p.status
+        'company_name', company.name,
+        'partner_priority', d.partner_priority,
+        'status', d.status
       )
-      order by p.partner_priority
+      order by d.partner_priority
     ),
     '[]'::jsonb
   )
