@@ -35,6 +35,18 @@ begin
  end if;
 end $$;
 
+-- Exact customer destination must remain hidden while payment is pending.
+do $
+begin
+ begin
+  perform public.get_delivery_handoff('50000000-0000-0000-0000-000000000001');
+  raise exception 'FAIL: courier received customer details before restaurant confirmation';
+ exception when others then
+  if sqlerrm='FAIL: courier received customer details before restaurant confirmation' then raise; end if;
+  if position('customer details' in lower(sqlerrm))=0 then raise; end if;
+ end;
+end $;
+
 -- Retrying same key and a second key while a request is active return the same payment.
 do $$
 declare a jsonb; b jsonb;
@@ -81,6 +93,18 @@ begin
   raise exception 'FAIL: payment status not confirmed';
  end if;
 end $$;
+
+-- Once restaurant confirmation commits, the assigned courier can fetch the handoff details.
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+do $
+declare v jsonb;
+begin
+ v:=public.get_delivery_handoff('50000000-0000-0000-0000-000000000001');
+ if v->>'contact_name'<>'Customer A' or v->>'dropoff_address'<>'Private address A' then
+  raise exception 'FAIL: confirmed payment did not release handoff details to assigned courier';
+ end if;
+end $;
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 
 -- Duplicate restaurant confirmation returns the original result and adds no ledger movement.
 do $$
