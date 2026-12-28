@@ -9,7 +9,9 @@ on:
       - 'supabase/migrations/20261228140000_add_backward_compatible_geo_place_references.sql'
       - 'supabase/migrations/20261228150000_preserve_courier_group_shift_start_and_supervisor.sql'
       - 'supabase/migrations/20261228160000_explicit_courier_group_shift_start.sql'
+      - 'supabase/migrations/20261228170000_supervisor_scoped_courier_group_attendance.sql'
       - 'supabase/tests/courier-group-explicit-shift-start-regression.sql'
+      - 'supabase/tests/courier-supervisor-scoped-attendance-regression.sql'
       - 'supabase/tests/courier-group-shift-start-regression.sql'
       - 'supabase/tests/geographic-place-reference-regression.sql'
       - 'supabase/tests/automatic-geographic-catalog-regression.sql'
@@ -146,6 +148,16 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-group-explicit-shift-start-regression.sql
+
+      - name: Apply supervisor-scoped attendance read RPC
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228170000_supervisor_scoped_courier_group_attendance.sql
+
+      - name: Test supervisor attendance isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-supervisor-scoped-attendance-regression.sql
 
       - name: Test backward-compatible place references and courier coverage mappings
         env:
