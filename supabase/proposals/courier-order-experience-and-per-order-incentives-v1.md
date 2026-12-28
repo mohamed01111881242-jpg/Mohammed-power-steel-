@@ -1,0 +1,57 @@
+# Courier order experience and per-order incentive policy — v1
+Date: 2026-12-28
+Status: owner-approved product specification; proposal only; no production changes.
+
+## Owner-approved visual reference
+The owner approved the supplied three-screen Maaref courier image as the visual reference:
+1. New offer: map/route, offer countdown, accept and decline.
+2. Order journey: order number, stage progress, restaurant details, navigation.
+3. Customer handoff: customer delivery code and a separate collection-record action when required.
+
+The three screens must be integrated with the existing courier app and its existing company-courier and independent-courier workflows. Do not replace or bypass the existing assignment, payment, handoff, proof, or privacy checks.
+
+## Courier-facing order summary — strict display allowlist
+The order summary visible to the courier may show only:
+- Total order amount.
+- Courier net earnings for this order.
+- Delivery distance in kilometers.
+
+Do not show per-unit product fees, platform fees, administration share, company shares, creditor balances, or internal accounting breakdowns in the courier order summary. Product fees remain calculated and recorded by the platform backend; hiding them is a presentation rule, not an accounting exemption.
+
+Net earnings must be calculated from the correct courier source and applicable approved policy. Direct Maaref couriers and independent/platform couriers must not be calculated using the delivery-company 85/10/5 contract split. Do not display a guessed or client-authored amount. If the authoritative net amount is not available for an offered/in-progress order, show a clear pending-calculation state rather than a fabricated value.
+
+## Per-completed-order incentive — separate from tier campaigns
+The owner requests an administration-controlled incentive initially discussed as 4 EGP per completed eligible order. This is distinct from the existing four-tier campaign/reward system based on response speed, delivery performance, attendance, and completed volume.
+
+Administration must be able to:
+- Create a per-order incentive at any time.
+- Set its amount (4 EGP is the current proposed/default amount, not a hard-coded immutable value).
+- Target all eligible Maaref couriers, one or more existing courier groups, or a defined geographic area.
+- Set start/end timestamps and activate, pause, or end the incentive.
+- See the targeting scope and eligibility before activation.
+- Apply policy changes prospectively; each eligible delivery must snapshot the incentive policy/version that applied to it.
+- Prevent duplicate awards on retries and award only after server-confirmed successful delivery.
+- Keep direct Maaref couriers and independent couriers in scope; do not target delivery-company couriers unless the owner explicitly requests that later.
+
+An incentive award is a separate earnings ledger entry linked to the delivery and incentive policy. It must not be mixed with restaurant principal, custody debt, remittance debt, or product-unit fees. Existing tier-campaign approval and award flows remain separate.
+
+## Existing backend facts verified read-only
+- `list_my_delivery_tasks()` currently returns assignment id, delivery request id, title/details/city, assignment status, offered time, provider organization id, and provider name. It does not return authoritative order total, route distance, or per-order net earnings.
+- `list_my_platform_delivery_tasks()` returns assignment id, delivery request id, title/details/city, priority, assignment status, offered time, offer expiry, and attempt number. It does not return authoritative order total, route distance, or per-order net earnings.
+- `get_my_courier_earnings_by_order()` reports ledger-backed earnings for completed orders; it is not a source for a guaranteed offer-time estimate.
+- Existing courier map routing returns authorized route endpoints, not a server-priced kilometer amount.
+- Existing admin group management is represented by `admin_list_courier_zone_groups()` and the `courier_zone_groups` / `courier_zone_group_members` structures. Group membership, assigned supervisors, and admin-defined shift start assignments must remain unchanged.
+- Existing company incentive campaigns are a different workflow and are not the per-order incentive requested here.
+
+## Required implementation gates
+1. Inspect the original checkout/order-total snapshot source and the current direct/free courier fee calculation before adding any order total or net amount to courier task RPCs.
+2. Inspect authoritative distance/pricing data and confirm the 7 EGP/km rule for direct Maaref and independent couriers is applied from trusted server-side route data, not a browser-only OSRM estimate.
+3. Inspect existing owner/admin authorization patterns and the exact group/area targeting representation before creating admin policy RPCs.
+4. Add a versioned incentive policy and immutable per-delivery snapshot; no retroactive changes.
+5. Award the incentive once, only on server-accepted delivery completion, with idempotency and compensating reversal handling.
+6. Add isolated PostgreSQL regression tests for all/group/area targeting, policy changes, expiry/pause, duplicate completion, cancelled/failed delivery, and direct/independent courier separation.
+7. Add courier UI tests asserting the strict three-field display allowlist and no unit-fee leakage.
+8. Keep all schema work proposal-only until original migrations and isolated PostgreSQL tests are complete.
+
+## Safety boundary
+No production DDL/data writes, no production migrations, no change to the existing delivery-company 85/10/5 contract, no changes to courier group membership/supervisor/shift start assignments, no merge to main, and no deployment without explicit owner approval.
