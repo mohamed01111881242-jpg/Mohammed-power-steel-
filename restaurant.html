@@ -137,7 +137,7 @@ function renderStats(){$('#statAll').textContent=orders.length;$('#statConfirmed
 async function loadCourierPayments(){
  if(!current)return;
  const box=$('#courierPaymentsList');
- if(!['owner','admin','manager'].includes(current.member_role)){
+ if(!['owner','admin','manager','cashier'].includes(current.member_role)){
   box.innerHTML='<div class="notice">تأكيد استلام المدفوعات متاح لصاحب المطعم والمدير أو المسؤول المخوّل فقط.</div>';
   return;
  }
@@ -154,7 +154,7 @@ async function loadCourierPayments(){
  }).join('');
 }
 async function reviewCourierPayment(paymentId,decision,reason){
- if(!current||!['owner','admin','manager'].includes(current.member_role))return;
+ if(!current||!['owner','admin','manager','cashier'].includes(current.member_role))return;
  const list=$('#courierPaymentsList');
  list.querySelectorAll('button').forEach(b=>b.disabled=true);
  const {data,error}=await db.rpc('review_restaurant_courier_payment',{
