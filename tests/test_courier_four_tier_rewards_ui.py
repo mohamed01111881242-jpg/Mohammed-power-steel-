@@ -19,9 +19,9 @@ for field in (
 ):
     assert f'id="{field}"' in admin
 
-assert "admin_set_courier_reward_tier_rules" in admin_js
-assert "admin_create_courier_reward_campaign" in admin_js
-assert "p_reward_egp:null" in admin_js
+assert "admin_create_courier_reward_campaign_with_tiers" in admin_js
+assert "admin_set_courier_reward_tier_rules" not in admin_js  # tier rules are saved atomically by the wrapper RPC
+assert "p_tier_rules" in admin_js
 assert "admin_generate_courier_reward_awards" in admin_js
 assert "admin_review_courier_reward_award" in admin_js
 assert "الفئة الأولى" in courier_js and "الفئة الرابعة" in courier_js
@@ -32,6 +32,8 @@ assert 'id="courierAdminRewardCampaigns"' in courier_html
 assert "get_my_courier_reward_campaigns" in courier_js
 assert "get_my_courier_admin_rewards" in courier_js
 assert "admin_create_courier_reward_campaign_with_tiers" in admin_js
+assert "admin_create_courier_reward_campaign_with_tiers" in migration
+assert "admin_set_courier_reward_tier_rules" in migration
 assert "response_score" in migration
 assert "delivery_score" in migration
 assert "volume_score" in migration
