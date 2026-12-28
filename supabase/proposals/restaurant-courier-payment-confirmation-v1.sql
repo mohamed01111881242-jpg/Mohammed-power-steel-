@@ -140,7 +140,7 @@ begin
   else
     if p_creditor_organization_id is distinct from p_organization_id
        or not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
-      raise exception 'The delivery company manager may record only their own company obligation'
+      raise exception 'Company manager access required for this creditor organization'
         using errcode='42501';
     end if;
   end if;
