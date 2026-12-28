@@ -5,7 +5,7 @@ HTML = Path("admin.html").read_text(encoding="utf-8")
 
 assert 'id="adminCourierGroupPerformance"' in HTML
 match = re.search(
-    r"async function loadCourierAttendanceAlertOversight\(\)\s*\{(.*?)\n\}\nbyId\('adminCourierAttendanceAlertsRefresh'\)",
+    r"async function loadCourierAttendanceAlertOversight\(\)\s*\{(.*?)\n\}\s*\nasync function loadCourierAttendanceTrendReport\(\)",
     HTML,
     re.S,
 )
