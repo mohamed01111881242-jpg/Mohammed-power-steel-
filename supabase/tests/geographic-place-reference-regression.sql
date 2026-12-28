@@ -89,7 +89,10 @@ begin
     raise exception 'Company courier GPS did not resolve the canonical city';
   end if;
   update public.service_requests set request_type='delivery' where id=v_request;
-  insert into public.delivery_handoff_details(request_id) values(v_request);
+  insert into public.delivery_handoff_details(request_id,dropoff_latitude,dropoff_longitude) values(v_request,30.5,31.5);
+  if (select dropoff_geo_place_id from public.delivery_handoff_details where request_id=v_request) is distinct from v_active then
+    raise exception 'Delivery GPS did not resolve the canonical destination city';
+  end if;
   if not public.set_my_delivery_dropoff_geo_place(v_request,v_active) then
     raise exception 'Delivery destination place reference did not persist';
   end if;
