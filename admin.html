@@ -2488,7 +2488,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
   city.value=row.shift_start_geo_place_id||'';
   byId('adminCourierGroupShiftStatus').textContent=places.error?'تم تحميل إعدادات المجموعة؛ قائمة المدن ستظهر بعد تفعيل كتالوج المدن.':'تم تحميل إعدادات المجموعة ونقطة البداية المحفوظة.';
 }
-async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('admin_list_courier_zone_groups');if(error)throw error;zoneGroups=data||[];renderZoneGroupList();if(byId('adminCourierZoneGroupSelect')?.value){await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}}
+async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('admin_list_courier_zone_groups');if(error)throw error;zoneGroups=data||[];renderZoneGroupList();if(byId('adminCourierZoneGroupSelect')?.value){await ensureCourierZoneMap();renderSelectedCourierZoneGroup();await loadCourierGroupShiftSettings();}}
  function fillCourierZoneMembers(){
   const source=byId('adminCourierZoneSource').value,org=byId('adminCourierZoneCompany').value;
   const eligible=couriers.filter(x=>source==='platform'?x.courier_type==='free':x.courier_type==='company'&&x.organization_id===org);
@@ -2564,7 +2564,7 @@ async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('adm
   if(source==='company'&&!org){alert('اختر شركة التوصيل أولًا.');return;}if(!members.length){alert('اختر مندوبًا واحدًا على الأقل.');return;}
   const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
   try{const {data,error}=await adminDb.rpc('admin_save_courier_zone_group',{p_name:byId('adminCourierZoneGroupName').value.trim(),p_source:source,p_organization_id:org,p_description:'',p_member_ids:members});if(error)throw error;
-   byId('adminCourierZoneGroupName').value='';byId('adminCourierZoneMembers').querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);await loadCourierZoneGroups();byId('adminCourierZoneGroupSelect').value=data;await ensureCourierZoneMap();renderSelectedCourierZoneGroup();alert('تم إنشاء المجموعة وربط '+members.length+' مندوب. ارسم الآن أول نطاق لها.');
+   byId('adminCourierZoneGroupName').value='';byId('adminCourierZoneMembers').querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);await loadCourierZoneGroups();byId('adminCourierZoneGroupSelect').value=data;await ensureCourierZoneMap();renderSelectedCourierZoneGroup();await loadCourierGroupShiftSettings();alert('تم إنشاء المجموعة وربط '+members.length+' مندوب. عيّن المشرف ونقطة بداية الوردية ثم ارسم نطاق التشغيل.');
   }catch(err){alert('تعذر إنشاء المجموعة: '+(err?.message||String(err)));}finally{b.disabled=false;}
  });
  byId('adminCourierZoneGroupSelect')?.addEventListener('change',async()=>{try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();await loadCourierGroupShiftSettings();}catch(err){alert(err.message);}});
@@ -2633,6 +2633,7 @@ byId('adminCourierGroupShiftStartForm')?.addEventListener('submit',async e=>{
   const group=zoneGroups.find(g=>g.group_id===groupId);
   if(!groupId||!group){alert('اختر مجموعة مناديب أولًا.');return;}
   if(!(group.zones||[]).some(z=>z.is_active)){alert('ارسم نطاقًا نشطًا واحدًا على الأقل للمجموعة قبل التكليف.');return;}
+  if(!byId('adminCourierGroupShiftLabel').value.trim()||!byId('adminCourierGroupShiftLat').value||!byId('adminCourierGroupShiftLng').value){alert('احفظ نقطة بداية الوردية المعتمدة للمجموعة أولًا.');return;}
   const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
   try{
    const {data,error}=await adminDb.rpc('admin_assign_courier_zone_group_weekly',{p_group_id:groupId,p_start_time:null});
