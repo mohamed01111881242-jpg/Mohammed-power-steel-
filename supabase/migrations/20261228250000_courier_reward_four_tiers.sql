@@ -257,7 +257,7 @@ begin
   if nullif(trim(p_name),'') is null or length(trim(p_name))>140
      or p_period_type not in ('weekly','monthly','custom')
      or p_starts_at is null or p_ends_at is null or p_ends_at<=p_starts_at
-     or p_minimum_completed_deliveries is null or p_minimum_completed_deliveries<0
+     or p_minimum_completed_deliveries is null or p_minimum_completed_deliveries<1
      or p_minimum_attendance_days is null or p_minimum_attendance_days<0
      or p_minimum_attendance_days>greatest(1,(p_ends_at::date-p_starts_at::date)+1)
      or (p_reward_egp is not null and p_reward_egp<=0) then
