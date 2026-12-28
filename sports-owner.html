@@ -64,8 +64,9 @@
 <footer class="wrap muted" style="text-align:center;padding:20px">معارف · إدارة الملاعب · لا يتم تحصيل مدفوعات إلكترونية في هذه النسخة.</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL="https://llkxjglbxxsrhagjfhqx.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+const MAAREF_SUPABASE_CONFIG=window.MAAREF_SUPABASE_CONFIG||{};
+const SUPABASE_URL=MAAREF_SUPABASE_CONFIG.url||"https://llkxjglbxxsrhagjfhqx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY=MAAREF_SUPABASE_CONFIG.anonKey||"sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
