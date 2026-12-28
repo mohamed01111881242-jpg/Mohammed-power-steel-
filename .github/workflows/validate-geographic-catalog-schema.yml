@@ -103,6 +103,7 @@ jobs:
           create table public.courier_operating_zones(id uuid primary key default gen_random_uuid(), name text not null);
           create table public.platform_courier_profiles(user_id uuid primary key);
           create table public.delivery_courier_profiles(organization_id uuid not null, courier_user_id uuid not null, primary key(organization_id,courier_user_id));
+          create table public.memberships(organization_id uuid not null, user_id uuid not null, member_role text not null, primary key(organization_id,user_id));
           SQL
 
       - name: Apply backward-compatible place reference migration
