@@ -67,7 +67,7 @@ const freeTaskEnd = courierUi.indexOf('async function ', freeTaskStart + 30);
 assert.ok(freeTaskStart >= 0 && freeTaskEnd > freeTaskStart,
   'free courier task renderer must be present and bounded');
 const freeTaskRenderer = courierUi.slice(freeTaskStart, freeTaskEnd);
-assert.doesNotMatch(freeTaskRenderer, /(?:t|task)\\.(?:net|earned|deductions|amount_egp|delivery_fee|courier_earning)/i,
+assert.doesNotMatch(freeTaskRenderer, /(?:t|task)\.(?:net|earned|deductions|amount_egp|delivery_fee|courier_earning)/i,
   'offer and active-task cards must not show a numeric courier earning before an authoritative quote exists');
 
 const earningsUiStart = courierUi.indexOf('async function loadCourierOrderEarnings()');
