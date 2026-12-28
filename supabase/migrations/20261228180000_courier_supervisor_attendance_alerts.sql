@@ -7,7 +7,7 @@ create table if not exists public.courier_supervisor_attendance_alert_log (
   work_date date not null,
   alert_type text not null check (alert_type in ('late_checkin','missing_after_grace')),
   created_at timestamptz not null default now(),
-  unique(group_id,courier_user_id,work_date,alert_type)
+  unique(group_id,courier_user_id,supervisor_user_id,work_date,alert_type)
 );
 alter table public.courier_supervisor_attendance_alert_log enable row level security;
 revoke all on public.courier_supervisor_attendance_alert_log from public,anon,authenticated;
@@ -60,14 +60,14 @@ begin
       ) values (
         r.group_id,r.courier_user_id,r.supervisor_user_id,v_local::date,v_alert_type
       )
-      on conflict(group_id,courier_user_id,work_date,alert_type) do nothing
+      on conflict(group_id,courier_user_id,supervisor_user_id,work_date,alert_type) do nothing
       returning id into v_log_id;
 
       if v_log_id is not null then
         if v_alert_type='late_checkin' then
           perform private.queue_maaref_notification(
             r.supervisor_user_id,
-            'courier_supervisor_late:'||r.group_id::text||':'||r.courier_user_id::text||':'||v_local::date::text,
+            'courier_supervisor_late:'||r.group_id::text||':'||r.supervisor_user_id::text||':'||r.courier_user_id::text||':'||v_local::date::text,
             'courier_shift',
             'تأخر مندوب عن بداية الوردية',
             r.courier_name||' سجل الحضور متأخرًا في مجموعة '||r.group_name||'. نقطة البداية المعتمدة: '||r.place_label||'.',
@@ -77,7 +77,7 @@ begin
         else
           perform private.queue_maaref_notification(
             r.supervisor_user_id,
-            'courier_supervisor_missing:'||r.group_id::text||':'||r.courier_user_id::text||':'||v_local::date::text,
+            'courier_supervisor_missing:'||r.group_id::text||':'||r.supervisor_user_id::text||':'||r.courier_user_id::text||':'||v_local::date::text,
             'courier_shift',
             'مندوب لم يسجل الحضور',
             r.courier_name||' لم يسجل الحضور بعد مرور 10 دقائق على بداية وردية مجموعة '||r.group_name||'. نقطة البداية المعتمدة: '||r.place_label||'.',
