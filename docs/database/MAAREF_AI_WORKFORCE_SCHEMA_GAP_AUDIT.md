@@ -141,3 +141,23 @@ $function$
 ```
 
 The literal email value is intentionally redacted in this documentation copy. The live function's EXECUTE ACL was separately checked: `anon=false`, `authenticated=true`, `service_role=false`. This snapshot may be used to understand production behavior, but do not treat it as a substitute for recovering the applied migration artifact or its rationale. The workforce test fixture must not silently omit the email predicate.
+
+
+
+## Production migration-source recovery follow-up — 2026-12-28
+
+A read-only query of the live `supabase_migrations.schema_migrations` ledger recovered the exact recorded statement for version `20261212152517` / `revoke_direct_access_to_platform_admins`:
+
+```sql
+revoke all privileges on table public.platform_admins from anon, authenticated;
+```
+
+This migration **does not alter** `private.is_platform_admin()` and therefore does not explain the additional JWT email allowlist predicate in the live function body. A targeted read-only search across the live migration ledger for statements that create, replace, or alter `private.is_platform_admin()` returned only the canonical `20261127173046_subscription_policy_and_private_rls_helpers` definition, which checks `platform_admins.user_id = auth.uid()` without that extra predicate.
+
+Repository history/branch review also did not locate a source file for the `20261212152517` migration in the inspected branches; its exact statement was recovered from the live ledger only. The extra predicate's origin and approval rationale remain unresolved. Do not copy the live function body into a new migration, remove the predicate, or claim a canonical source has been recovered.
+
+The production ledger and live catalog were queried read-only. No production schema, data, privileges, functions, or migration records were changed.
+
+## PostgreSQL CI harness discovery
+
+The repository already contains a disposable PostgreSQL 17 GitHub Actions service in `.github/workflows/food-order-atomic-v2-isolated-check.yml`. It starts an ephemeral Postgres service, loads a test-only fixture, applies a proposal to that disposable database, and runs SQL, RLS, anonymous-denial, and concurrency tests. This provides a free CI pattern to reuse for workforce integration tests once the authoritative workforce schema and owner authorization source are resolved. Do not reuse the food-order fixture as a workforce schema substitute.
