@@ -111,7 +111,7 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("option.dataset.geoPlaceId=id", source)
 
         self.assertIn("option.dataset.geoPlaceId=id", source)
-        self.assertIn("r.geo_city_place_id||r.service_area", source)
+        self.assertIn("geoOption?geoOption.value:r.service_area", source)
         self.assertIn("p_service_area:areaName", source)
         self.assertIn("p_geo_city_place_id:selectedGeoId", source)
         self.assertNotIn("bus_admin_set_fare_rule_geo_place", source)
