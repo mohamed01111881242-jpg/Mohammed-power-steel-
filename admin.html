@@ -1398,6 +1398,12 @@ $('#ownerOrgDetail')?.addEventListener('submit',async e=>{
  try{
   if(form.dataset.ownerOrgForm){
    await ownerOrgAction('update_org',{organization_id:orgId,name:fd.get('name'),account_type:fd.get('account_type'),city:fd.get('city'),phone:fd.get('phone'),whatsapp_phone:fd.get('whatsapp_phone'),website_url:fd.get('website_url'),description:fd.get('description'),specialties:ownerSplitList(fd.get('specialties')),service_areas:ownerSplitList(fd.get('service_areas')),is_listed:fd.has('is_listed'),is_verified:fd.has('is_verified')});
+   const cityField=form.querySelector('input[name="city"]');
+   if(cityField?.dataset.geoPlaceChanged==='true'){
+    const placeId=cityField.dataset.geoPlaceName===cityField.value.trim()?(cityField.dataset.geoPlaceId||null):null;
+    const {error:geoError}=await db.rpc('admin_set_organization_geo_place',{p_organization_id:orgId,p_geo_place_id:placeId});
+    if(geoError)console.warn('Organization city text was saved; canonical place ID is pending catalog migration or approval.',geoError);
+   }
    alert('تم حفظ بيانات النشاط ومناطقه وحالة ظهوره وتوثيقه.');
   }else if(form.dataset.ownerPlanForm){
    await ownerOrgAction('set_plan',{organization_id:orgId,plan_id:fd.get('plan_id'),period_days:Number(fd.get('period_days')||30)});
