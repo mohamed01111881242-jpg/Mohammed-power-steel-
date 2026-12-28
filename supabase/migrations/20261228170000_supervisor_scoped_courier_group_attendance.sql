@@ -7,6 +7,7 @@ returns table(
   group_id uuid,
   group_name text,
   member_user_id uuid,
+  member_display_name text,
   shift_start_place_label text,
   shift_start_latitude double precision,
   shift_start_longitude double precision,
@@ -35,6 +36,7 @@ begin
     g.id,
     g.name,
     m.user_id,
+    coalesce(nullif(trim(u.raw_user_meta_data->>'display_name'),''),nullif(trim(u.raw_user_meta_data->>'full_name'),''),nullif(trim(u.raw_user_meta_data->>'name'),''),'مندوب '||right(m.user_id::text,6)),
     g.shift_start_place_label,
     g.shift_start_latitude,
     g.shift_start_longitude,
@@ -47,6 +49,7 @@ begin
     atn.distance_m
   from public.courier_zone_groups g
   join public.courier_zone_group_members m on m.group_id=g.id
+  left join auth.users u on u.id=m.user_id
   left join public.courier_start_assignments a
     on a.user_id=m.user_id
    and a.courier_source=g.courier_source
