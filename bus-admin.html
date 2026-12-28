@@ -228,7 +228,23 @@ $('busWalletPaymentForm').onsubmit=async e=>{
 };
 window.editFareRule=id=>{const r=(window.busFareRules||[]).find(x=>x.id===id);if(!r)return;$('fareId').value=r.id;$('fareArea').value=r.geo_city_place_id||r.service_area;$('fareVehicle').value=r.vehicle_type;$('fareRoute').value=r.route_label;$('farePrice').value=r.fare_per_seat;$('fareFee').value=r.booking_fee;$('fareStatus').textContent='تعديل التعريفة المحددة. حفظ التغييرات سيطبقها على الرحلات الجديدة فقط.';};
 $('fareReset').onclick=()=>{$('fareId').value='';$('fareRoute').value='';$('farePrice').value='';$('fareFee').value='0';$('fareStatus').textContent='إضافة تعريفة جديدة.';};
-$('fareForm').onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {data,error}=await db.rpc('bus_admin_upsert_fare_rule',{p_id:$('fareId').value||null,p_service_area:$('fareArea').value,p_route_label:$('fareRoute').value.trim(),p_vehicle_type:$('fareVehicle').value,p_fare_per_seat:Number($('farePrice').value),p_booking_fee:Number($('fareFee').value),p_is_active:true});if(error)throw error;$('fareStatus').textContent='تم حفظ التعريفة بنجاح. الأسعار الجديدة ستطبق على الرحلات الجديدة فقط.';$('fareId').value='';$('fareForm').reset();$('fareFee').value='0';await refresh();}catch(err){$('fareStatus').textContent=err.message;}finally{b.disabled=false;}};
+$('fareForm').onsubmit=async e=>{
+ e.preventDefault();const b=e.submitter;b.disabled=true;
+ try{
+  const option=$('fareArea').selectedOptions[0];const areaName=option?.dataset.geoPlaceName||option?.value||'';
+  const {data,error}=await db.rpc('bus_admin_upsert_fare_rule',{p_id:$('fareId').value||null,p_service_area:areaName,p_route_label:$('fareRoute').value.trim(),p_vehicle_type:$('fareVehicle').value,p_fare_per_seat:Number($('farePrice').value),p_booking_fee:Number($('fareFee').value),p_is_active:true});
+  if(error)throw error;
+  if(option?.dataset.geoPlaceId){
+   const {error:geoError}=await db.rpc('bus_admin_set_fare_rule_geo_place',{p_fare_rule_id:data,p_geo_place_id:option.dataset.geoPlaceId});
+   if(geoError)throw new Error('تم حفظ التعريفة، لكن تعذر ربط المدينة المعتمدة: '+geoError.message);
+  }else if(option?.dataset.geoLegacy==='true'&&window.busGeoFareAreasLoaded){
+   const {error:geoError}=await db.rpc('bus_admin_set_fare_rule_geo_place',{p_fare_rule_id:data,p_geo_place_id:null});
+   if(geoError)throw new Error('تم حفظ التعريفة، لكن تعذر تحديث ربط المدينة: '+geoError.message);
+  }
+  $('fareStatus').textContent='تم حفظ التعريفة وربط المدينة عند اختيار منطقة معتمدة. الأسعار الجديدة ستطبق على الرحلات الجديدة فقط.';
+  $('fareId').value='';$('fareForm').reset();$('fareFee').value='0';await refresh();
+ }catch(err){$('fareStatus').textContent=err.message;}finally{b.disabled=false;}
+};
 window.updateBusCase=async(id,status)=>{const note=prompt('ملاحظة للعميل (اختياري):')||null;const {error}=await db.rpc('bus_admin_update_case',{p_case_id:id,p_status:status,p_note:note});if(error)alert(error.message);await refresh();};
 window.setDriver=async(id,status)=>{if(!confirm('تأكيد تغيير حالة السائق إلى '+status+'؟'))return;const {error}=await db.rpc('bus_admin_set_driver_status',{p_user_id:id,p_status:status});if(error)alert(error.message);await refresh();};
 $('refresh').onclick=refresh;db.auth.onAuthStateChange((_,s)=>{if(s?.user)boot();});boot();
