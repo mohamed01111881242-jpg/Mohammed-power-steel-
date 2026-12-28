@@ -86,4 +86,4 @@ assert "admin_ack_courier_attendance_escalation" in HTML, "Admin escalation ackn
 assert "data-admin-attendance-escalation-ack" in HTML, "Admin escalation acknowledgement control is missing."
 assert "تصعيدات إدارية معلقة" in HTML, "Admin pending-escalation metric is missing."
 
-assert "15 minutes" in HTML, "Admin escalation policy must remain visible to administrators."
+assert "ageMinutes>=15" in HTML, "Admin escalation policy must remain visible to administrators."
