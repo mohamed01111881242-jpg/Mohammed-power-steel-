@@ -29,6 +29,22 @@ create table if not exists public.courier_obligation_ledger (
   constraint courier_obligation_ledger_idempotency unique (organization_id,idempotency_key)
 );
 
+create or replace function private.reject_courier_obligation_ledger_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  raise exception 'Courier obligation ledger is append-only; add a reversal or adjustment instead';
+end;
+$function$;
+
+drop trigger if exists courier_obligation_ledger_append_only on public.courier_obligation_ledger;
+create trigger courier_obligation_ledger_append_only
+before update or delete on public.courier_obligation_ledger
+for each row execute function private.reject_courier_obligation_ledger_mutation();
+
 create index if not exists courier_obligation_balance_lookup
   on public.courier_obligation_ledger
   (organization_id,courier_user_id,obligation_type,created_at);
@@ -116,7 +132,8 @@ begin
   if v_user is null then
     raise exception 'Sign in is required' using errcode='42501';
   end if;
-  if p_obligation_type not in ('custody_debt','remittance_debt')
+  if p_obligation_type is null or p_creditor_type is null
+     or p_obligation_type not in ('custody_debt','remittance_debt')
      or p_creditor_type not in ('platform','delivery_company')
      or p_amount_egp is null or p_amount_egp<=0
      or coalesce(length(trim(p_source_reference)),0)<3
