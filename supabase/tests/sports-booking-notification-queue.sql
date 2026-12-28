@@ -64,7 +64,7 @@ $created_notification$;
 -- not send a duplicate status notification back to the acting owner.
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
 update public.sports_bookings set status='confirmed'
-where id=current_setting('test.booking_id');
+where id=current_setting('test.booking_id')::uuid;
 
 do $status_notification$
 declare v_customer_count integer; v_owner_count integer; v_job_count integer;
