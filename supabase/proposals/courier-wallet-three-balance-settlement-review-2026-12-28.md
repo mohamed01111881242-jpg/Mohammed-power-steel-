@@ -130,3 +130,6 @@ Important remaining blockers:
 4. The 2 EGP per-unit platform fee and 4 EGP per-order incentive still need their existing authoritative calculation sources wired into the atomic delivered transaction.
 
 No production migration was applied. No production writes, release flag change, main merge, or deployment occurred.
+
+- Run `52334565620` reached the fixture and exposed a dollar-quote typo in the test helper functions (`as $` instead of a complete dollar-quoted body). Fixed in commit `1f7698e017d31df4cb0ee32d18644edb653c7a25`.
+- Subsequent rapid commits caused intermediate runs `52334816809` and `52334847890` to be cancelled by the workflow concurrency group. The consolidated latest code revision is commit `e758ba81236ddd96f3fb3df6e910727fd77075ad`; run `52334864200` is queued for that revision and is the one to use for the next pass/fail decision.
