@@ -27,6 +27,7 @@ on:
       - "supabase/tests/food-order-atomic-v2-concurrency.sh"
       - "supabase/tests/food-order-atomic-v2-rls-boundary.sql"
       - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
+      - "supabase/tests/platform-courier-delivery-wallet-safety-audit.test.mjs"
       - "restaurant-checkout.html"
       - ".github/workflows/food-order-atomic-v2-isolated-check.yml"
   pull_request:
@@ -79,6 +80,8 @@ jobs:
       PAYMENT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_payment_test
     steps:
       - uses: actions/checkout@v4
+      - name: Audit free-courier completion and wallet idempotency blockers
+        run: node supabase/tests/platform-courier-delivery-wallet-safety-audit.test.mjs
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Create separate disposable restaurant lifecycle database
