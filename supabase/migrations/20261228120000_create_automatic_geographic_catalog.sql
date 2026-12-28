@@ -188,6 +188,33 @@ as $geo_search$
   limit greatest(1,least(coalesce(p_limit,20),50));
 $geo_search$;
 
+create or replace function public.geo_list_active_admin_places(
+  p_country_iso3 text default 'EGY',
+  p_parent_id uuid default null,
+  p_admin_level text default null,
+  p_limit integer default 500
+)
+returns table(
+  place_id uuid,
+  display_name text,
+  display_name_ar text,
+  admin_level text,
+  parent_id uuid
+)
+language sql stable security definer set search_path=''
+as $geo_list$
+  select p.id,p.display_name,p.display_name_ar,p.admin_level,p.parent_id
+  from public.geo_places p
+  where p.country_iso3=upper(coalesce(p_country_iso3,'EGY'))
+    and p.is_active
+    and p.admin_level in ('ADM1','ADM2')
+    and (p_parent_id is null or p.parent_id=p_parent_id)
+    and (p_admin_level is null or p.admin_level=upper(p_admin_level))
+  order by case p.admin_level when 'ADM1' then 0 else 1 end,
+    p.normalized_name,p.display_name
+  limit greatest(1,least(coalesce(p_limit,500),500));
+$geo_list$;
+
 create or replace function public.geo_resolve_place_by_point(
   p_country_iso3 text,
   p_lat double precision,
@@ -238,7 +265,7 @@ revoke insert, update, delete on public.geo_places, public.geo_boundaries, publi
 grant select on public.geo_places, public.geo_boundaries, public.geo_place_aliases to anon, authenticated;
 revoke all on function public.geo_search_places(text,text,integer) from public;
 grant execute on function public.geo_search_places(text,text,integer) to anon, authenticated;
-revoke all on function public.geo_resolve_place_by_point(text,double precision,double precision) from public;
+revoke all on function public.geo_list_active_admin_places(text,uuid,text,integer) from public;\ngrant execute on function public.geo_list_active_admin_places(text,uuid,text,integer) to anon, authenticated;\nrevoke all on function public.geo_resolve_place_by_point(text,double precision,double precision) from public;
 grant execute on function public.geo_resolve_place_by_point(text,double precision,double precision) to anon, authenticated;
 
 comment on table public.geo_places is 'Canonical, source-attributed administrative places. Catalog promotion is staged and explicit.';
