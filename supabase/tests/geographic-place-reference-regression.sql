@@ -14,6 +14,7 @@ declare
   v_application uuid;
   v_route uuid;
   v_fare uuid;
+  v_fare_upsert uuid;
 begin
   insert into public.geo_places(country_iso3,admin_level,source_name,display_name,display_name_ar,normalized_name,source_provider,source_collection,source_id,source_license,source_snapshot,is_active)
   values('EGY','ADM2','Fixture city','Fixture city','مدينة الربط','مدينة الربط','fixture','fixture','geo-link-active','test','fixture',true)
@@ -24,6 +25,38 @@ begin
 
   insert into public.geo_boundaries(place_id,geometry_geojson,geometry_sha256,quality_status,source_snapshot)
   values(v_active,'{"type":"Polygon","coordinates":[[[31,30],[32,30],[32,31],[31,31],[31,30]]]}',repeat('b',64),'valid','fixture-v1');
+  select public.bus_admin_upsert_fare_rule(
+    null,'مدينة الربط','خط تعريفة جغرافي','ميكروباص',25,2,true,v_active
+  ) into v_fare_upsert;
+  if not exists(
+    select 1 from public.bus_fare_rules
+    where id=v_fare_upsert and geo_city_place_id=v_active
+      and service_area='مدينة الربط' and fare_per_seat=25 and booking_fee=2
+  ) then
+    raise exception 'Atomic bus fare upsert did not persist canonical city and fare data together';
+  end if;
+  select public.bus_admin_upsert_fare_rule(
+    v_fare_upsert,'مدينة الربط','خط تعريفة جغرافي','ميكروباص',27,2,true,v_active
+  ) into v_fare;
+  if v_fare<>v_fare_upsert or not exists(
+    select 1 from public.bus_fare_rules where id=v_fare_upsert and fare_per_seat=27
+  ) then
+    raise exception 'Atomic bus fare edit did not update the existing fare rule';
+  end if;
+  begin
+    perform public.bus_admin_upsert_fare_rule(
+      null,'مدينة غير معتمدة','خط غير معتمد','ميكروباص',20,0,true,v_inactive
+    );
+    raise exception 'Atomic bus fare upsert accepted an inactive geographic place';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.bus_admin_upsert_fare_rule(
+      null,'اسم مختلف','خط غير مطابق','ميكروباص',20,0,true,v_active
+    );
+    raise exception 'Atomic bus fare upsert accepted a mismatched city label';
+  exception when check_violation then null;
+  end;
   insert into public.bus_fare_rules(service_area,route_label,vehicle_type)
   values('منطقة قديمة','خط اختبار','ميكروباص') returning id into v_fare;
   if not public.bus_admin_set_fare_rule_geo_place(v_fare,v_active) then
