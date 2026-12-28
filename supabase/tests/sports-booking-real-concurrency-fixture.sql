@@ -19,6 +19,7 @@ insert into public.sports_facilities(
  id,owner_user_id,name,address,city,is_active,is_approved
 ) values (
  'c2000000-0000-4000-8000-000000000001',
+ 'c1000000-0000-4000-8000-000000000001',
  'Concurrent Booking Test Center','123 Test Street','Cairo',true,false
 )
 on conflict (id) do update set is_active=true,is_approved=false;
