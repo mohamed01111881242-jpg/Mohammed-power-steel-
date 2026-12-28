@@ -29,6 +29,11 @@ begin
   if not exists(select 1 from public.bus_route_stops where route_id=v_route and geo_city_place_id=v_active) then
     raise exception 'Bus stop GPS did not resolve the canonical city';
   end if;
+  begin
+    update public.bus_route_stops set geo_city_place_id=v_inactive where route_id=v_route;
+    raise exception 'Bus stop accepted an inactive city reference';
+  exception when check_violation then null;
+  end;
 
   insert into public.platform_courier_presence(user_id,current_latitude,current_longitude)
   values(v_user,30.5,31.5);
