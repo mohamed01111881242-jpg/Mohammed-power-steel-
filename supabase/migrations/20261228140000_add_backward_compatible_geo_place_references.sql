@@ -198,41 +198,6 @@ $$;
 revoke all on function public.set_my_service_request_geo_place(uuid,uuid) from public,anon;
 grant execute on function public.set_my_service_request_geo_place(uuid,uuid) to authenticated;
 
--- Bus fare areas retain the legacy service_area text while carrying an approved place ID.
-create or replace function public.bus_admin_set_fare_rule_geo_place(p_fare_rule_id uuid,p_geo_place_id uuid)
-returns boolean language plpgsql security definer set search_path=''
-as $fare_geo$
-declare v_level text; v_name text;
-begin
-  if not (select private.is_platform_admin()) then
-    raise exception 'غير مصرح للإدارة' using errcode='42501';
-  end if;
-  if p_geo_place_id is not null then
-    select admin_level,coalesce(nullif(display_name_ar,''),display_name)
-      into v_level,v_name
-    from public.geo_places
-    where id=p_geo_place_id and country_iso3='EGY' and is_active;
-    if not found or v_level not in ('ADM1','ADM2') then
-      raise exception 'اختر محافظة أو مركزًا معتمدًا من الكتالوج' using errcode='23514';
-    end if;
-  end if;
-  update public.bus_fare_rules
-  set geo_city_place_id=p_geo_place_id,
-      service_area=case when p_geo_place_id is null then service_area else v_name end,
-      updated_at=now(),updated_by=auth.uid()
-  where id=p_fare_rule_id;
-  if not found then raise exception 'تعريفة السعر غير موجودة'; end if;
-  update public.bus_routes
-  set geo_city_place_id=p_geo_place_id,
-      service_area=case when p_geo_place_id is null then service_area else v_name end,
-      updated_at=now()
-  where fare_rule_id=p_fare_rule_id;
-  return true;
-end;
-$fare_geo$;
-revoke all on function public.bus_admin_set_fare_rule_geo_place(uuid,uuid) from public,anon;
-grant execute on function public.bus_admin_set_fare_rule_geo_place(uuid,uuid) to authenticated;
-
 create or replace function private.sync_bus_route_geo_place_from_fare_rule()
 returns trigger language plpgsql security definer set search_path=''
 as $route_geo$
