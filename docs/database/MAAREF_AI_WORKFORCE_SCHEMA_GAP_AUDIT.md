@@ -1,0 +1,39 @@
+# Maaref AI Workforce — Schema Source and Safety Gap Audit
+
+Date: 2026-12-28
+Scope: repository review only. No database connection, migration, deployment, or production write was performed.
+
+## Source comparison
+
+Two versions of `docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql` were found:
+- The QA branch version (blob `bace9b616dab7ab4c9f9d5cd78cad0b78f065eb8`) contains a wrapper `public.is_platform_owner()` calling `private.is_platform_admin()`, grants that wrapper only to `authenticated`, and uses `private.is_platform_admin()` in the RLS policies.
+- The older `feature/maaref-ai-workforce` branch version (blob `e1cf54017c6345bfc39d34620788cbfb59c12934`) instead uses `memberships.member_role = 'owner'` as its policy condition. That is an organization-owner check, not an immutable platform-owner check, and must not be reused.
+
+The QA version is the safer design candidate, but both files explicitly label themselves as a draft. Neither is an approved migration or evidence of production deployment.
+
+## Confirmed schema gaps in the QA draft
+
+1. **No idempotency model.** The seven workforce tables have no request idempotency key/ledger or unique constraint that can make retries safe. The four mutation RPCs therefore cannot yet implement durable replay protection using the present draft alone.
+2. **Direct table writes can bypass audit coupling.** The draft grants authenticated users `insert, update` on tasks and `insert, update, delete` on meetings. Those permissions allow direct Data API mutation outside the required transaction-plus-audit RPC. Before activation, mutation privileges must be revoked from API roles for task/meeting state changes; only read access should remain where needed, with all mutations routed through the reviewed RPCs.
+3. **Audit immutability is not explicit enough.** The draft grants audit insert only, but its policy is `FOR ALL`. The final migration should explicitly revoke UPDATE/DELETE/TRUNCATE from `PUBLIC`, `anon`, and `authenticated`, and add a regression check that audit rows cannot be changed or removed by API roles.
+4. **Owner-check wrapper has no independently verified migration.** The wrapper appears inside the draft, but a separate canonical migration file for it was not found in the checked branches. The private helper's actual definition, grants, and deployed status must be recovered from canonical migration history and reconciled with the live migration ledger before any wrapper is promoted.
+5. **Meeting lifecycle coverage is incomplete.** The table has timestamps and status constraints, but the draft does not provide transactional lifecycle RPCs. The Edge Function's start/complete actions must remain closed until the RPCs enforce valid transitions, compare-and-set, timestamp ordering, and atomic audit.
+6. **No complete migration lineage for these seven tables was found.** The draft is the only located workforce table definition in the checked branches. It does not establish that these objects exist in production.
+7. **Conversation/message writes need their own integrity review.** The current direct chat flow writes the owner message, calls the provider, writes the assistant reply, then writes audit separately. This is not one atomic transaction. It needs explicit partial-failure handling and idempotent request semantics before persistent cross-device chat is considered production-ready.
+
+## Required changes before a database test can be authoritative
+
+- Recover the exact canonical definitions of `private.is_platform_admin()`, relevant role grants, and the existing `auth.uid()` / RLS conventions from the approved migration chain.
+- Produce a reviewed schema fixture from the QA draft only after resolving its differences from the older branch and documenting the source of truth.
+- Add a dedicated idempotency table or equivalent unique request key design, with ownership and retention semantics.
+- Remove direct task/meeting mutation grants and route state changes through SECURITY DEFINER RPCs with empty `search_path`, fully qualified names, explicit ACLs, and in-function authorization.
+- Make audit append-only at both privilege and test levels.
+- Add transaction rollback, concurrent compare-and-set, retry replay, owner/non-owner/anon, and RLS tests on disposable PostgreSQL.
+
+## Safe next step
+
+A PostgreSQL service in GitHub Actions is technically feasible and already used by other repository workflows, but running the current workforce draft as though it were authoritative would only test the draft against itself. First recover the exact helper/migration lineage and close the privilege/idempotency gaps. Then build the disposable fixture and tests. No Supabase paid branch/project is needed for this path.
+
+## Release boundary
+
+Keep `transactionalWritesReady = false`. Do not apply SQL, change production, deploy the Edge Function, enable provider inference, add API keys, or merge the draft PR until all source, security, and isolated database gates pass and separate approval is obtained.
