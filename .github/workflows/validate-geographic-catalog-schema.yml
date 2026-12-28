@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run city autocomplete UI regression tests
-        run: python -m unittest tests/test_maaref_geo_catalog_ui.py
+        run: python tests/test_maaref_geo_catalog_ui.py
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Prepare disposable roles and existing polygon helper
