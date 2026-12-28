@@ -60,6 +60,20 @@ begin
     raise exception 'Arabic prefix autocomplete did not find the canonical place';
   end if;
 
+  select count(*) into v_search_count
+  from public.geo_list_active_admin_places('EGY',null,'ADM2',500)
+  where place_id=v_place_id;
+  if v_search_count <> 1 then
+    raise exception 'Active administrative place listing did not return the approved district';
+  end if;
+
+  select count(*) into v_search_count
+  from public.geo_list_active_admin_places('EGY',null,'ADM1',500)
+  where place_id=v_place_id;
+  if v_search_count <> 0 then
+    raise exception 'Administrative place level filter returned the wrong level';
+  end if;
+
   select place_id into v_found
   from public.geo_resolve_place_by_point('EGY',30.5,33.0);
   if v_found is not null then
