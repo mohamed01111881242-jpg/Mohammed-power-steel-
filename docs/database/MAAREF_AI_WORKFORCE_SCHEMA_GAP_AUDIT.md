@@ -37,3 +37,31 @@ A PostgreSQL service in GitHub Actions is technically feasible and already used 
 ## Release boundary
 
 Keep `transactionalWritesReady = false`. Do not apply SQL, change production, deploy the Edge Function, enable provider inference, add API keys, or merge the draft PR until all source, security, and isolated database gates pass and separate approval is obtained.
+
+
+## Verified canonical platform-owner helper — 2026-12-28
+
+The default branch `main` contains the authoritative migration:
+`supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql`
+(blob `616af99a7ddc382aba3594c333000999cf36798d`; migration commit `7e0f112a70669e8506ca4645b6d058c53d8850e5`).
+
+Its canonical definition is:
+
+```sql
+create or replace function private.is_platform_admin()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.platform_admins a
+    where a.user_id = (select auth.uid()));
+$$;
+```
+
+The same migration:
+- revokes all execution from `PUBLIC` on the private helper;
+- grants execution to `authenticated` only (not `anon`);
+- sets the helper as `SECURITY DEFINER` with an empty `search_path`.
+
+A later migration `20261129040000_lock_used_platform_owner_bootstrap.sql` revokes execution of `public.claim_platform_admin(text)` from `PUBLIC`, `anon`, and `authenticated` after the one-time bootstrap was consumed. A separate migration `20261203020000_platform_staff_permissions.sql` creates delegated staff permissions; `private.has_platform_permission(text)` includes either the immutable platform owner or a delegated staff permission, whereas `private.is_platform_admin()` checks only the `public.platform_admins` owner table. Therefore the workforce owner check must use `private.is_platform_admin()`, never the broader staff permission helper and never organization membership.
+
+### Remaining lineage limitation
+
+This verifies the canonical helper's definition and ACL from the repository's default-branch migration. It does **not** prove the production database currently has the same migration applied, nor does it independently recover the complete DDL/immutability protections for `public.platform_admins` and the original bootstrap function. Production ledger/runtime state must be reconciled separately before any deployment. The current workforce draft's call to `private.is_platform_admin()` is aligned with this canonical definition, but the draft remains unapproved and unapplied.
