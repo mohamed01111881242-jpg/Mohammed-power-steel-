@@ -448,6 +448,104 @@ end;
 $function$;
 
 
+create or replace function public.get_my_courier_three_balance_summary(
+  p_organization_id uuid
+) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_custody jsonb;
+  v_remittance jsonb;
+  v_custody_total numeric(12,2);
+  v_remittance_total numeric(12,2);
+  v_earnings numeric(12,2);
+  v_pending numeric(12,2);
+  v_reserved numeric(12,2);
+begin
+  if v_user is null or not private.is_org_member(p_organization_id)
+     or not exists(select 1 from public.organizations
+       where id=p_organization_id and account_type='delivery_company') then
+    raise exception 'Courier company membership required' using errcode='42501';
+  end if;
+
+  select coalesce(sum(amount_egp),0) into v_custody_total
+  from public.courier_obligation_ledger
+  where organization_id=p_organization_id and courier_user_id=v_user
+    and obligation_type='custody_debt';
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'creditor_type',q.creditor_type,
+    'creditor_organization_id',q.creditor_organization_id,
+    'creditor_name',q.creditor_name,
+    'balance_egp',q.balance_egp
+  ) order by q.creditor_type,q.creditor_name),'[]'::jsonb)
+  into v_custody
+  from (
+    select l.creditor_type,l.creditor_organization_id,
+      case when l.creditor_type='platform' then 'معارف' else coalesce(o.name,'شركة التوصيل') end creditor_name,
+      sum(l.amount_egp)::numeric(12,2) balance_egp
+    from public.courier_obligation_ledger l
+    left join public.organizations o on o.id=l.creditor_organization_id
+    where l.organization_id=p_organization_id and l.courier_user_id=v_user
+      and l.obligation_type='custody_debt'
+    group by l.creditor_type,l.creditor_organization_id,o.name
+  ) q;
+
+  select coalesce(sum(amount_egp),0) into v_remittance_total
+  from public.courier_obligation_ledger
+  where organization_id=p_organization_id and courier_user_id=v_user
+    and obligation_type='remittance_debt';
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'creditor_type',q.creditor_type,
+    'creditor_organization_id',q.creditor_organization_id,
+    'creditor_name',q.creditor_name,
+    'balance_egp',q.balance_egp
+  ) order by q.creditor_type,q.creditor_name),'[]'::jsonb)
+  into v_remittance
+  from (
+    select l.creditor_type,l.creditor_organization_id,
+      case when l.creditor_type='platform' then 'معارف' else coalesce(o.name,'شركة التوصيل') end creditor_name,
+      sum(l.amount_egp)::numeric(12,2) balance_egp
+    from public.courier_obligation_ledger l
+    left join public.organizations o on o.id=l.creditor_organization_id
+    where l.organization_id=p_organization_id and l.courier_user_id=v_user
+      and l.obligation_type='remittance_debt'
+    group by l.creditor_type,l.creditor_organization_id,o.name
+  ) q;
+
+  select coalesce(sum(amount_egp) filter(where status='posted'),0),
+         coalesce(sum(amount_egp) filter(where status='pending_review'),0)
+    into v_earnings,v_pending
+  from public.courier_wallet_ledger
+  where organization_id=p_organization_id and courier_user_id=v_user;
+
+  select coalesce(sum(amount_egp),0) into v_reserved
+  from public.courier_payout_requests
+  where organization_id=p_organization_id and courier_user_id=v_user
+    and status in ('pending','approved');
+
+  return jsonb_build_object(
+    'custody_debt_egp',v_custody_total,
+    'custody_by_creditor',v_custody,
+    'remittance_debt_egp',v_remittance_total,
+    'remittance_by_creditor',v_remittance,
+    'earnings_balance_egp',v_earnings,
+    'pending_earnings_egp',v_pending,
+    'payout_reserved_egp',v_reserved,
+    'available_for_payout_egp',greatest(0,v_earnings-v_reserved),
+    'currency','EGP'
+  );
+end;
+$function$;
+
+revoke all on function public.get_my_courier_three_balance_summary(uuid) from public,anon;
+grant execute on function public.get_my_courier_three_balance_summary(uuid) to authenticated;
+
 create or replace function public.get_restaurant_pending_courier_payments(
   p_restaurant_organization_id uuid
 ) returns jsonb
