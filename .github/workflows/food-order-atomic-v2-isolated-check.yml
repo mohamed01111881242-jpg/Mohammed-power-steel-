@@ -1,4 +1,5 @@
 name: Atomic restaurant checkout and courier payment proposals — isolated PostgreSQL
+# Re-run after courier-side and restaurant-side payment confirmation UI changes.
 on:
   push:
     branches:
