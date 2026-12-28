@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: maaref-assistants-playwright-${{ github.ref }}
+  group: maaref-assistants-playwright-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
