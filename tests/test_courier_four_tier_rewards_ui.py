@@ -41,6 +41,10 @@ assert "lag(r.rank_no)" in trend_comparison and "lag(r.score)" in trend_comparis
 assert "p_from-366" in trend_comparison
 assert "x.rank_change" in admin_js and "x.score_change" in admin_js
 assert "x.deliveries_change" in admin_js and "x.attendance_change" in admin_js
+reward_supervisor_notice = Path("supabase/migrations/20261228290000_courier_reward_supervisor_result_notifications.sql").read_text(encoding="utf-8")
+assert "courier_reward_results_ready:" in reward_supervisor_notice
+assert "private.queue_maaref_notification" in reward_supervisor_notice
+assert "courier_reward_results_ready:" in Path("supabase/tests/courier-admin-periodic-rewards-regression.sql").read_text(encoding="utf-8")
 assert "الفئة الأولى" in courier_js and "الفئة الرابعة" in courier_js
 assert "average_response_seconds" in courier_js
 assert "average_delivery_seconds" in courier_js
