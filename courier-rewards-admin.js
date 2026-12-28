@@ -15,7 +15,7 @@ async function loadCampaigns(){
  const {data,error}=await db.rpc('admin_list_courier_reward_campaigns');
  if(error){$('adminCourierRewardCampaigns').innerHTML='<div class="empty">تعذر تحميل الفترات: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
- $('adminCourierRewardCampaigns').innerHTML=rows.length?rows.map(c=>'<article class="item" style="display:block"><strong>'+esc(c.name)+'</strong><p class="muted">'+esc(c.group_name)+' · '+({weekly:'أسبوعية',monthly:'شهرية',custom:'مخصصة'}[c.period_type]||c.period_type)+' · '+date(c.starts_at)+' — '+date(c.ends_at)+'</p><p>الفئات: أولى/ثانية/ثالثة/رابعة · الطلبات: '+Number(c.minimum_completed_deliveries)+' · الحضور: '+Number(c.minimum_attendance_days)+' يوم</p><p class="muted">المستحقون: '+Number(c.award_count)+' · قيد المراجعة: '+Number(c.pending_count)+' · معتمد: '+Number(c.approved_count)+' · الحالة: '+esc(c.status)+'</p><div class="actions"><button type="button" class="btn-light" data-reward-evaluate="'+esc(c.campaign_id)+'">تقييم المستحقين وعرض المكافآت</button></div></article>').join(''):'<div class="empty">لم تُنشأ فترات مكافآت بعد.</div>';
+ $('adminCourierRewardCampaigns').innerHTML=rows.length?rows.map(c=>'<article class="item" style="display:block"><strong>'+esc(c.name)+'</strong><p class="muted">'+esc(c.group_name)+' · '+({weekly:'أسبوعية',monthly:'شهرية',custom:'مخصصة'}[c.period_type]||c.period_type)+' · '+date(c.starts_at)+' — '+date(c.ends_at)+'</p><p>الفئات: أولى/ثانية/ثالثة/رابعة · الطلبات: '+Number(c.minimum_completed_deliveries)+' · الحضور: '+Number(c.minimum_attendance_days)+' يوم</p><p class="muted">المستحقون: '+Number(c.award_count)+' · قيد المراجعة: '+Number(c.pending_count)+' · معتمد: '+Number(c.approved_count)+' · الحالة: '+esc(c.status)+'</p><div class="actions"><button type="button" class="btn-light" data-reward-evaluate="'+esc(c.campaign_id)+'">تقييم المستحقين وعرض المكافآت</button> <button type="button" class="btn-light" data-reward-rank="'+esc(c.campaign_id)+'">عرض ترتيب المجموعة</button></div></article>').join(''):'<div class="empty">لم تُنشأ فترات مكافآت بعد.</div>';
 }
 async function loadAwards(campaignId){
  const {data,error}=await db.rpc('admin_list_courier_reward_awards',{p_campaign_id:campaignId});
@@ -54,6 +54,18 @@ $('adminCourierRewardCampaignForm').addEventListener('submit',async e=>{
 });
 $('adminCourierRewardsRefresh').addEventListener('click',load);
 $('adminCourierRewardCampaigns').addEventListener('click',async e=>{
+ const rankButton=e.target.closest('[data-reward-rank]');
+ if(rankButton){
+  rankButton.disabled=true;
+  const host=$('adminCourierRewardLeaderboard');
+  host.innerHTML='<div class="empty">جارٍ تحميل ترتيب المجموعة...</div>';
+  const {data,error}=await db.rpc('get_courier_reward_group_leaderboard',{p_campaign_id:rankButton.dataset.rewardRank});
+  if(error){host.innerHTML='<div class="empty">تعذر تحميل الترتيب: '+esc(error.message)+'</div>';rankButton.disabled=false;return;}
+  const rows=data||[];
+  host.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>الترتيب</th><th>المندوب</th><th>الفئة</th><th>النقاط</th><th>الطلبات</th><th>الحضور</th><th>متوسط الاستجابة</th><th>متوسط التوصيل</th><th>المكافأة</th><th>الحالة</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+Number(x.rank_position)+' / '+Number(x.group_total_count)+'</td><td>'+esc(x.courier_name)+'</td><td>'+esc(({first:'الأولى',second:'الثانية',third:'الثالثة',fourth:'الرابعة'}[x.tier]||'غير مصنف'))+'</td><td>'+Number(x.score||0).toFixed(1)+'</td><td>'+Number(x.completed_deliveries||0)+'</td><td>'+Number(x.attendance_days||0)+'</td><td>'+Number(x.average_response_seconds||0).toFixed(0)+' ث</td><td>'+Number(x.average_delivery_seconds||0).toFixed(0)+' ث</td><td>'+(x.reward_egp==null?'—':Number(x.reward_egp).toFixed(2)+' ج')+'</td><td>'+esc(x.award_status)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد نتائج ترتيب لهذه الفترة حتى الآن. قيّم المستحقين بعد انتهاء الفترة أولًا.</div>';
+  rankButton.disabled=false;
+  return;
+ }
  const b=e.target.closest('[data-reward-evaluate]');if(!b)return;
  b.disabled=true;const id=b.dataset.rewardEvaluate;
  const {data,error}=await db.rpc('admin_generate_courier_reward_awards',{p_campaign_id:id});
