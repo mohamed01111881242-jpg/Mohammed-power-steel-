@@ -26,6 +26,11 @@ create table if not exists public.geo_places (
 
 create index if not exists geo_places_parent_idx on public.geo_places(parent_id);
 create index if not exists geo_places_lookup_idx on public.geo_places(country_iso3, admin_level, normalized_name);
+-- Prefix-search indexes avoid an unindexed leading-wildcard scan on the national catalog.
+create index if not exists geo_places_active_prefix_idx
+  on public.geo_places(country_iso3, normalized_name text_pattern_ops)
+  where is_active;
+
 create index if not exists geo_places_source_idx on public.geo_places(source_provider, source_collection, source_snapshot);
 
 create table if not exists public.geo_boundaries (
@@ -59,7 +64,7 @@ create table if not exists public.geo_place_aliases (
   unique(place_id, normalized_alias, source_provider)
 );
 
-create index if not exists geo_place_aliases_lookup_idx on public.geo_place_aliases(normalized_alias);
+create index if not exists geo_place_aliases_lookup_idx on public.geo_place_aliases(normalized_alias text_pattern_ops);
 
 create table if not exists public.geo_import_runs (
   id uuid primary key default gen_random_uuid(),
@@ -171,10 +176,10 @@ as $geo_search$
     and p.is_active
     and q.normalized <> ''
     and (
-      p.normalized_name like '%' || q.normalized || '%'
+      p.normalized_name like q.normalized || '%'
       or exists (
         select 1 from public.geo_place_aliases a
-        where a.place_id=p.id and a.normalized_alias like '%' || q.normalized || '%'
+        where a.place_id=p.id and a.normalized_alias like q.normalized || '%'
       )
     )
   order by case when p.normalized_name=q.normalized then 0 else 1 end,
