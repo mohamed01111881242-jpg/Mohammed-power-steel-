@@ -85,6 +85,119 @@ create index if not exists restaurant_courier_payment_events_payment
 -- This proposal intentionally does not guess/import an opening debt from the
 -- mixed courier_wallet_ledger.
 
+-- One verified opening balance per courier, obligation and creditor.
+-- Corrections must be appended as adjustments, never by rewriting the opening row.
+create unique index if not exists courier_obligation_one_opening_balance
+  on public.courier_obligation_ledger(
+    organization_id,courier_user_id,obligation_type,creditor_type,
+    coalesce(creditor_organization_id,'00000000-0000-0000-0000-000000000000'::uuid)
+  )
+  where movement_type='opening_balance';
+
+create or replace function public.record_courier_obligation_opening_balance(
+  p_organization_id uuid,
+  p_courier_user_id uuid,
+  p_obligation_type text,
+  p_creditor_type text,
+  p_creditor_organization_id uuid,
+  p_amount_egp numeric,
+  p_source_reference text,
+  p_idempotency_key text
+) returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_existing public.courier_obligation_ledger%rowtype;
+  v_id uuid;
+begin
+  if v_user is null then
+    raise exception 'Sign in is required' using errcode='42501';
+  end if;
+  if p_obligation_type not in ('custody_debt','remittance_debt')
+     or p_creditor_type not in ('platform','delivery_company')
+     or p_amount_egp is null or p_amount_egp<=0
+     or coalesce(length(trim(p_source_reference)),0)<3
+     or coalesce(length(trim(p_idempotency_key)),0)<12 then
+    raise exception 'Invalid opening balance details';
+  end if;
+  if not exists(
+    select 1 from public.organizations o
+    where o.id=p_organization_id and o.account_type='delivery_company'
+  ) or not exists(
+    select 1 from public.memberships m
+    where m.organization_id=p_organization_id and m.user_id=p_courier_user_id
+  ) then
+    raise exception 'A valid courier membership in a delivery company is required';
+  end if;
+
+  if p_creditor_type='platform' then
+    if p_creditor_organization_id is not null or not private.is_platform_admin() then
+      raise exception 'Platform finance administrator access required' using errcode='42501';
+    end if;
+  else
+    if p_creditor_organization_id is distinct from p_organization_id
+       or not private.has_org_role(p_organization_id,array['owner','admin','manager']) then
+      raise exception 'The delivery company manager may record only their own company obligation'
+        using errcode='42501';
+    end if;
+  end if;
+
+  select * into v_existing
+  from public.courier_obligation_ledger
+  where organization_id=p_organization_id
+    and idempotency_key=trim(p_idempotency_key);
+  if v_existing.id is not null then
+    if v_existing.courier_user_id<>p_courier_user_id
+       or v_existing.obligation_type<>p_obligation_type
+       or v_existing.creditor_type<>p_creditor_type
+       or v_existing.creditor_organization_id is distinct from p_creditor_organization_id
+       or v_existing.movement_type<>'opening_balance'
+       or v_existing.amount_egp<>p_amount_egp
+       or v_existing.calculation_snapshot->>'source_reference'<>trim(p_source_reference) then
+      raise exception 'Opening balance idempotency key was reused with different details';
+    end if;
+    return v_existing.id;
+  end if;
+
+  if exists(
+    select 1 from public.courier_obligation_ledger l
+    where l.organization_id=p_organization_id
+      and l.courier_user_id=p_courier_user_id
+      and l.obligation_type=p_obligation_type
+      and l.creditor_type=p_creditor_type
+      and l.creditor_organization_id is not distinct from p_creditor_organization_id
+      and l.movement_type='opening_balance'
+  ) then
+    raise exception 'Courier opening balance already exists; use an audited adjustment for corrections';
+  end if;
+
+  insert into public.courier_obligation_ledger(
+    organization_id,courier_user_id,obligation_type,creditor_type,
+    creditor_organization_id,movement_type,amount_egp,idempotency_key,
+    calculation_snapshot,created_by
+  ) values (
+    p_organization_id,p_courier_user_id,p_obligation_type,p_creditor_type,
+    p_creditor_organization_id,'opening_balance',p_amount_egp,
+    trim(p_idempotency_key),
+    jsonb_build_object(
+      'source_reference',trim(p_source_reference),
+      'recorded_by',v_user,
+      'recorded_at',now(),
+      'entry_purpose','verified_opening_balance'
+    ),
+    v_user
+  ) returning id into v_id;
+
+  return v_id;
+end;
+$function$;
+
+revoke all on function public.record_courier_obligation_opening_balance(uuid,uuid,text,text,uuid,numeric,text,text) from public,anon;
+grant execute on function public.record_courier_obligation_opening_balance(uuid,uuid,text,text,uuid,numeric,text,text) to authenticated;
+
 create or replace function public.can_request_restaurant_courier_payment(
   p_delivery_request_id uuid
 ) returns boolean
