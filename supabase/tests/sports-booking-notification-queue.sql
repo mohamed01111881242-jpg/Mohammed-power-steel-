@@ -16,7 +16,7 @@ set enabled=true where feature_key='sports_bookings';
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
 insert into public.sports_facilities(owner_user_id,name,address,city)
 values ('b1000000-0000-4000-8000-000000000001','Notification Test Center','123 Test Street','Cairo')
-returning id as facility_id \gset;
+returning id as facility_id \gset
 
 -- The owner cannot self-approve; approve through the platform-admin RPC.
 reset role;
@@ -25,7 +25,7 @@ select public.sports_admin_set_facility_approval(:'facility_id',true);
 
 insert into public.sports_courts(facility_id,name,sport_type)
 values (:'facility_id','Notification Test Court','football')
-returning id as court_id \gset;
+returning id as court_id \gset
 
 -- Simulate the authenticated booking actor while the privileged test session
 -- inserts the booking row; the trigger must notify only the facility owner.
@@ -33,7 +33,7 @@ select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000002'
 insert into public.sports_bookings(court_id,customer_user_id,starts_at,ends_at,amount,status)
 values (:'court_id','b1000000-0000-4000-8000-000000000002',
         now()+interval '3 days',now()+interval '3 days 1 hour',100,'requested')
-returning id as booking_id \gset;
+returning id as booking_id \gset
 select set_config('test.booking_id', :'booking_id', true);
 
 do $created_notification$
