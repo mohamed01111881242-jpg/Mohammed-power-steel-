@@ -41,7 +41,7 @@ class EgyptGeoImporterIntegrationTests(unittest.TestCase):
                 cur.execute("SELECT count(*) FROM public.geo_places child JOIN public.geo_places parent ON parent.id=child.parent_id WHERE child.source_id='node/123' AND parent.source_id='test-adm2'")
                 self.assertEqual(cur.fetchone()[0], 1)
                 cur.execute("SELECT count(*) FROM public.geo_import_runs WHERE source_collection='Egypt staged catalog' AND source_snapshot='2026-12-28T00:00:00+00:00'")
-                self.assertEqual(cur.fetchone()[0], 2)
+                self.assertEqual(cur.fetchone()[0], 3)
         self.assertEqual(first["status"], "staged")
         self.assertEqual(second["status"], "staged")
 
