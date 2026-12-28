@@ -2516,7 +2516,8 @@ async function loadCourierAttendanceAlertOversight(){
  });
  if(error){host.innerHTML=empty('تعذر تحميل سجل التنبيهات: '+escHtml(error.message));if(metrics)metrics.innerHTML='';status.textContent='فشل تحميل السجل؛ تحقق من صلاحية إدارة المنصة واعتماد تحديث قاعدة البيانات.';return;}
  const rows=data||[],pending=rows.filter(x=>!x.acknowledged_at).length,acked=rows.length-pending,late=rows.filter(x=>x.alert_type==='late_checkin').length,missing=rows.length-late;
- const escalated=rows.filter(x=>x.admin_escalated_at),adminPending=escalated.filter(x=>!x.admin_acknowledged_at).length,adminHandled=escalated.length-adminPending;\n if(metrics)metrics.innerHTML=[['إجمالي التنبيهات المعروضة',rows.length],['بانتظار تأكيد المشرف',pending],['تم تأكيد المشرف',acked],['تصعيدات إدارية معلقة',adminPending],['تصعيدات عالجتها الإدارة',adminHandled],['حضور متأخر',late],['غياب بعد مهلة السماح',missing]].map(([k,v])=>'<div class="metric"><div class="metric-note">'+k+'</div><div class="metric-value">'+Number(v).toLocaleString('ar-EG')+'</div></div>').join('');
+ const escalated=rows.filter(x=>x.admin_escalated_at),adminPending=escalated.filter(x=>!x.admin_acknowledged_at).length,adminHandled=escalated.length-adminPending;
+ if(metrics)metrics.innerHTML=[['إجمالي التنبيهات المعروضة',rows.length],['بانتظار تأكيد المشرف',pending],['تم تأكيد المشرف',acked],['تصعيدات إدارية معلقة',adminPending],['تصعيدات عالجتها الإدارة',adminHandled],['حضور متأخر',late],['غياب بعد مهلة السماح',missing]].map(([k,v])=>'<div class="metric"><div class="metric-note">'+k+'</div><div class="metric-value">'+Number(v).toLocaleString('ar-EG')+'</div></div>').join('');
  host.innerHTML=rows.map(x=>{
   const kind=x.alert_type==='late_checkin'?'تسجيل حضور متأخر':'لم يسجل الحضور بعد مهلة 10 دقائق';
   const ack=x.acknowledged_at?'<span class="pill">أكد المشرف الاطلاع</span>':'<span class="pill tag-red">بانتظار المشرف</span>';
