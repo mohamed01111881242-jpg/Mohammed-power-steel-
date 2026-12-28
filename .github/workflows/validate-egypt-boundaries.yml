@@ -1,6 +1,9 @@
 name: Validate Egypt administrative boundaries
 
 on:
+  push:
+    branches:
+      - feat/automatic-egypt-city-boundaries-2026-12-28
   workflow_dispatch:
   schedule:
     - cron: "23 3 * * 1"
