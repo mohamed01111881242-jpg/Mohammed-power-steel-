@@ -9,6 +9,8 @@ declare
   v_org uuid;
   v_request uuid;
   v_user uuid := gen_random_uuid();
+  v_courier uuid := gen_random_uuid();
+  v_area_count integer;
 begin
   insert into public.geo_places(country_iso3,admin_level,source_name,display_name,normalized_name,source_provider,source_collection,source_id,source_license,source_snapshot,is_active)
   values('EGY','ADM2','Fixture city','مدينة الربط','مدينة الربط','fixture','fixture','geo-link-active','test','fixture',true)
@@ -53,6 +55,20 @@ begin
     raise exception 'Unknown place reference unexpectedly accepted';
   exception when check_violation or foreign_key_violation then null;
   end;
+
+  insert into public.platform_courier_profiles(user_id) values(v_user);
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  select public.set_my_platform_courier_service_area_places(array[v_active]) into v_area_count;
+  if v_area_count<>1 or not exists(select 1 from public.platform_courier_service_area_places where user_id=v_user and geo_place_id=v_active) then
+    raise exception 'Platform courier geographic coverage did not persist';
+  end if;
+
+  insert into public.memberships(organization_id,user_id,member_role) values(v_org,v_user,'owner'),(v_org,v_courier,'staff');
+  insert into public.delivery_courier_profiles(organization_id,courier_user_id) values(v_org,v_courier);
+  select public.set_company_courier_service_area_places(v_org,v_courier,array[v_active]) into v_area_count;
+  if v_area_count<>1 or not exists(select 1 from public.company_courier_service_area_places where organization_id=v_org and courier_user_id=v_courier and geo_place_id=v_active) then
+    raise exception 'Company courier geographic coverage did not persist';
+  end if;
 
   if not exists(select 1 from pg_class where oid='public.platform_courier_service_area_places'::regclass and relrowsecurity) then
     raise exception 'Platform courier place mapping table must have RLS enabled';
