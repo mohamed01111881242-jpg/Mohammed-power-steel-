@@ -337,3 +337,5 @@ grant execute on function public.get_my_courier_admin_rewards(uuid) to authentic
 notify pgrst,'reload schema';
 
 -- Re-run isolated CI with the shell-safe reward notification fixture.
+
+-- CI fixture now avoids shell expansion of PostgreSQL function bodies.
