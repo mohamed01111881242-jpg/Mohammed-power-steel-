@@ -35,6 +35,12 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
 
+    def test_admin_delivery_area_saves_selected_city_place_id(self):
+        source = (ROOT / "admin.html").read_text(encoding="utf-8")
+        self.assertIn("admin_set_delivery_service_area_geo_place", source)
+        self.assertIn("p_area_id:area.id", source)
+        self.assertIn("select('id').single()", source)
+
     def test_admin_company_city_saves_canonical_place_id_only_after_city_change(self):
         source = (ROOT / "admin.html").read_text(encoding="utf-8")
         self.assertIn("admin_set_organization_geo_place", source)
