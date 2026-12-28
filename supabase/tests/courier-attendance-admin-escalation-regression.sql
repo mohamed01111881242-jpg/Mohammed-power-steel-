@@ -51,6 +51,15 @@ begin
   if not v_result then raise exception 'Platform admin acknowledgement should succeed'; end if;
   select public.admin_ack_courier_attendance_escalation(v_old) into v_result;
   if not v_result then raise exception 'Admin acknowledgement should be idempotent'; end if;
+  if (select acknowledged_at is not null from public.courier_supervisor_attendance_alert_log where id=v_old) then
+    raise exception 'Admin acknowledgement must not impersonate supervisor acknowledgement';
+  end if;
+  if has_function_privilege('authenticated','public.process_courier_supervisor_attendance_escalations(timestamptz)','EXECUTE') then
+    raise exception 'Authenticated users must not execute the privileged escalation processor';
+  end if;
+  if not has_function_privilege('authenticated','public.admin_ack_courier_attendance_escalation(uuid)','EXECUTE') then
+    raise exception 'Authenticated role must reach admin acknowledgement RPC for in-function admin authorization';
+  end if;
 
   perform set_config('request.jwt.claim.sub',v_supervisor::text,true);
   begin
