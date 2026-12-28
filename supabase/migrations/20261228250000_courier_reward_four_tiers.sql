@@ -305,7 +305,8 @@ revoke all on function public.admin_create_courier_reward_campaign(uuid,text,tex
 grant execute on function public.admin_create_courier_reward_campaign(uuid,text,text,text,timestamptz,timestamptz,integer,integer,numeric) to authenticated;
 notify pgrst,'reload schema';
 
-create or replace function public.get_my_courier_admin_rewards(p_organization_id uuid default null)
+drop function if exists public.get_my_courier_admin_rewards(uuid);
+create function public.get_my_courier_admin_rewards(p_organization_id uuid default null)
 returns table(
   award_id uuid,campaign_name text,group_name text,period_type text,
   starts_at timestamptz,ends_at timestamptz,reward_egp numeric,status text,
