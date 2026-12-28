@@ -51,7 +51,20 @@
     input.addEventListener('focus',()=>{if(input.value.trim().length>=2&&!list.hidden)input.setAttribute('aria-expanded','true');});
   }
   function scan(root){(root||document).querySelectorAll(SELECTORS).forEach(attach);}
-  function start(){scan(document);new MutationObserver(mutations=>mutations.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.(SELECTORS))attach(n);scan(n);}}))).observe(document.documentElement,{childList:true,subtree:true});}
+  function start(){
+    document.addEventListener('reset',event=>{
+      const form=event.target;
+      if(!(form instanceof HTMLFormElement))return;
+      form.querySelectorAll('input').forEach(input=>{
+        delete input.dataset.geoPlaceId;
+        delete input.dataset.geoPlaceName;
+        delete input.dataset.geoPlaceIds;
+        delete input.dataset.geoPlaceNames;
+        delete input.dataset.geoAdminLevel;
+        delete input.dataset.geoPlaceChanged;
+      });
+    });
+    scan(document);new MutationObserver(mutations=>mutations.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.(SELECTORS))attach(n);scan(n);}}))).observe(document.documentElement,{childList:true,subtree:true});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
   window.MaarefGeoCatalog={refresh:()=>scan(document),version:'2026-12-28.1'};
 })();
