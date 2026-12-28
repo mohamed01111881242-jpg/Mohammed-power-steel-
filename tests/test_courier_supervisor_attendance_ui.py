@@ -21,23 +21,31 @@ class IdParser(HTMLParser):
 
 parser = IdParser()
 parser.feed(HTML)
-assert parser.ids.count("courier-supervisor-attendance") == 1
-assert parser.ids.count("courierSupervisorWorkDate") == 1
-assert parser.ids.count("courierSupervisorAttendanceRefresh") == 1
-assert parser.ids.count("courierSupervisorAttendanceStatus") == 1
-assert parser.ids.count("courierSupervisorAttendanceRows") == 1
+required = {
+    "courierSupervisorNav",
+    "courier-supervisor-attendance",
+    "courierSupervisorWorkDate",
+    "courierSupervisorAttendanceRefresh",
+    "courierSupervisorAttendanceStatus",
+    "courierSupervisorAttendanceRows",
+}
+missing = required - set(parser.ids)
+assert not missing, f"Missing supervisor UI elements: {sorted(missing)}"
+assert all(parser.ids.count(item) == 1 for item in required), "Supervisor UI IDs must be unique."
+assert re.search(r'id="courierSupervisorNav"[^>]*hidden', HTML), "Supervisor navigation must remain hidden until access is confirmed."
 assert "#courier-supervisor-attendance" in parser.links
 assert "supervisor_list_my_courier_group_attendance" in HTML
 assert "window.MAAREF_AI_DB" in HTML
-match = re.search(
-    r'<script id="maaref-courier-supervisor-attendance">(.*?)</script>',
-    HTML,
-    flags=re.DOTALL,
-)
+assert "nav.hidden=!hasSupervisorAccess" in HTML
+assert "onAuthStateChange" in HTML and "getSession" in HTML
+assert "rpc('admin_" not in HTML and ".insert(" not in HTML and ".update(" not in HTML and ".delete(" not in HTML
+
+match = re.search(r'<script id="maaref-courier-supervisor-attendance">(.*?)</script>', HTML, re.S)
 assert match, "Supervisor attendance UI script is missing."
 script = match.group(1)
 assert "courier_zone_groups" not in script, "Supervisor UI must not query group tables directly."
 assert "admin_set_courier_zone_group" not in script, "Supervisor UI must not expose admin mutations."
+
 node = shutil.which("node")
 assert node, "Node.js is required for JavaScript syntax validation."
 with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as handle:
@@ -49,4 +57,4 @@ try:
 finally:
     Path(path).unlink(missing_ok=True)
 
-print("Supervisor attendance UI, scoped RPC wiring, and JavaScript syntax checks passed.")
+print("Supervisor attendance UI, access gating, and JavaScript syntax checks passed.")
