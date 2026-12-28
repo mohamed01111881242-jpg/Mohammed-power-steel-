@@ -128,10 +128,10 @@ begin
   join public.courier_zone_groups g on g.id=c.group_id
   join public.courier_zone_group_members gm on gm.group_id=c.group_id and gm.user_id=auth.uid()
   where ((c.courier_source='platform' and p_organization_id is null
-          and exists(select 1 from public.platform_courier_profiles p
-            where p.user_id=auth.uid() and p.approval_status='approved'))
+          and (exists(select 1 from public.platform_courier_profiles p
+            where p.user_id=auth.uid() and p.approval_status='approved') or g.supervisor_user_id=auth.uid()))
       or (c.courier_source='company' and p_organization_id=c.organization_id
-          and private.is_org_member(c.organization_id)))
+          and (private.is_org_member(c.organization_id) or g.supervisor_user_id=auth.uid())))
     and (c.status='active' or exists(
       select 1 from public.courier_admin_reward_awards a where a.campaign_id=c.id
     ))
