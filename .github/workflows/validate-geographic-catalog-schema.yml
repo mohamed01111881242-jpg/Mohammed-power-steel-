@@ -16,6 +16,7 @@ on:
       - 'supabase/migrations/20261228210000_courier_attendance_admin_escalation_inbox.sql'
       - 'supabase/migrations/20261228220000_notify_admins_on_courier_attendance_escalation.sql'
       - 'tests/test_courier_supervisor_attendance_ui.py'
+      - 'tests/test_admin_courier_attendance_performance_ui.py'
       - 'courier.html'
       - 'supabase/tests/courier-group-explicit-shift-start-regression.sql'
       - 'supabase/tests/courier-supervisor-scoped-attendance-regression.sql'
