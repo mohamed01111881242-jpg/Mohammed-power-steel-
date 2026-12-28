@@ -7,6 +7,12 @@ on:
       - fix/atomic-checkout-pr-validation-2026-12-26
       - feat/automatic-egypt-city-boundaries-2026-12-28
     paths:
+      - "supabase/proposals/restaurant-courier-payment-confirmation-v1.sql"
+      - "supabase/tests/restaurant-courier-payment-confirmation-fixture.sql"
+      - "supabase/tests/restaurant-courier-payment-confirmation-regression.sql"
+      - "supabase/proposals/restaurant-courier-payment-confirmation-v1.sql"
+      - "supabase/tests/restaurant-courier-payment-confirmation-fixture.sql"
+      - "supabase/tests/restaurant-courier-payment-confirmation-regression.sql"
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/migrations/20261228300000_defer_restaurant_delivery_until_ready.sql"
       - "supabase/migrations/20261228310000_repair_restaurant_ready_delivery_handoff.sql"
@@ -65,12 +71,21 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_test
       LIFECYCLE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_lifecycle_test
+      PAYMENT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_payment_test
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Create separate disposable restaurant lifecycle database
         run: PGPASSWORD=postgres createdb -h localhost -U postgres maaref_lifecycle_test
+      - name: Create separate disposable courier payment database
+        run: PGPASSWORD=postgres createdb -h localhost -U postgres maaref_payment_test
+      - name: Build courier payment fixture
+        run: psql "$PAYMENT_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/restaurant-courier-payment-confirmation-fixture.sql
+      - name: Apply restaurant payment proposal to disposable PostgreSQL only
+        run: psql "$PAYMENT_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/proposals/restaurant-courier-payment-confirmation-v1.sql
+      - name: Verify restaurant confirmation, custody balance, rejection, privacy and idempotency
+        run: psql "$PAYMENT_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/restaurant-courier-payment-confirmation-regression.sql
       - name: Build restaurant lifecycle schema and legacy early-child fixture
         run: psql "$LIFECYCLE_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/restaurant-ready-delivery-lifecycle-fixture.sql
       - name: Apply deferred and repaired restaurant-ready migrations to lifecycle fixture
