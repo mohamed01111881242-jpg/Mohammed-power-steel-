@@ -81,3 +81,7 @@ print("Courier group supervisor and fixed shift-start UI checks passed.")
 assert "تصعيد للإدارة — تجاوز 15 دقيقة" in HTML, "15-minute admin escalation indicator is missing."
 assert "ageMinutes>=15" in HTML, "Escalation threshold must be 15 minutes."
 assert "setInterval" in HTML and "loadCourierAttendanceAlertOversight" in HTML, "Escalation status must refresh automatically."
+
+assert "admin_ack_courier_attendance_escalation" in HTML, "Admin escalation acknowledgement RPC is not wired."
+assert "data-admin-attendance-escalation-ack" in HTML, "Admin escalation acknowledgement control is missing."
+assert "تصعيدات إدارية معلقة" in HTML, "Admin pending-escalation metric is missing."
