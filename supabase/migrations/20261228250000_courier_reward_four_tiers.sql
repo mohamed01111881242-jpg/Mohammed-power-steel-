@@ -217,7 +217,7 @@ begin
                 when 'third' then 'الثالثة' else 'الرابعة' end||
               ' بمكافأة مقترحة '||to_char(v_reward,'FM999999990.00')||
               ' جنيه. النتيجة قيد اعتماد الإدارة.',
-            'courier.html#rewards',
+            'courier.html#courier-campaigns',
             jsonb_build_object('campaign_id',c.id,'tier',v_tier,'score',v_score,
               'reward_egp',v_reward,'status','pending_review')
           );
@@ -397,7 +397,7 @@ begin
       v_member.user_id,'courier_reward_campaign:'||v_campaign_id::text||':'||v_member.user_id::text,
       'delivery','إدارة معارف أعلنت مسابقة مكافآت جديدة',
       'تم فتح فترة مكافآت "'||v_campaign.name||'" لمجموعتك. راجع الفئات الأربع وشروط الأداء ومواعيد الفترة من قسم الأهداف والحوافز في تطبيق المندوب.',
-      'courier.html#rewards',
+      'courier.html#courier-campaigns',
       jsonb_build_object('campaign_id',v_campaign_id,'group_id',p_group_id,
         'starts_at',v_campaign.starts_at,'ends_at',v_campaign.ends_at)
     );
