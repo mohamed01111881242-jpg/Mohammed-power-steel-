@@ -205,4 +205,144 @@ begin
 end;
 $platform_admin$;
 
+
+
+-- Baseline authorization catalog assertions required before Marsool can depend
+-- on the platform owner, staff, organization, or membership authorization layer.
+do $marsool_auth_baseline$
+declare
+  v_oid oid;
+  v_def text;
+begin
+  if to_regclass('public.platform_admins') is null then
+    raise exception 'TEST_FAILURE: canonical platform_admins table is missing';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.platform_admins'::regclass) then
+    raise exception 'TEST_FAILURE: platform_admins RLS is not enabled';
+  end if;
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='platform_admins'
+  ) then
+    raise exception 'TEST_FAILURE: platform_admins unexpectedly has a client-facing policy';
+  end if;
+  if has_table_privilege('anon','public.platform_admins','SELECT')
+     or has_table_privilege('authenticated','public.platform_admins','SELECT')
+     or has_table_privilege('authenticated','public.platform_admins','INSERT')
+     or has_table_privilege('authenticated','public.platform_admins','UPDATE')
+     or has_table_privilege('authenticated','public.platform_admins','DELETE') then
+    raise exception 'TEST_FAILURE: platform_admins has direct API-role privileges';
+  end if;
+  if not exists (
+    select 1 from pg_attribute
+    where attrelid='public.platform_admins'::regclass
+      and attname='user_id' and atttypid='uuid'::regtype and attnotnull and not attisdropped
+  ) or not exists (
+    select 1 from pg_attribute
+    where attrelid='public.platform_admins'::regclass
+      and attname='granted_at' and atttypid='timestamptz'::regtype
+      and attnotnull and not attisdropped
+  ) or not exists (
+    select 1 from pg_attribute
+    where attrelid='public.platform_admins'::regclass
+      and attname='note' and atttypid='text'::regtype
+      and not attnotnull and not attisdropped
+  ) then
+    raise exception 'TEST_FAILURE: platform_admins canonical column shape drifted';
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid='public.platform_admins'::regclass and contype='p'
+      and pg_get_constraintdef(oid)='PRIMARY KEY (user_id)'
+  ) or not exists (
+    select 1 from pg_constraint
+    where conrelid='public.platform_admins'::regclass and contype='f'
+      and pg_get_constraintdef(oid) like 'FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE%'
+  ) then
+    raise exception 'TEST_FAILURE: platform_admins key or auth-user cascade differs from canonical source';
+  end if;
+
+  if to_regprocedure('private.is_platform_admin()') is null
+     or to_regprocedure('private.has_platform_permission(text)') is null then
+    raise exception 'TEST_FAILURE: private owner/staff authorization helper is missing';
+  end if;
+  select p.oid into v_oid
+  from pg_proc p where p.oid='private.is_platform_admin()'::regprocedure;
+  if not (select prosecdef from pg_proc where oid=v_oid)
+     or not coalesce((select proconfig @> array['search_path=""'] from pg_proc where oid=v_oid),false) then
+    raise exception 'TEST_FAILURE: private.is_platform_admin must be SECURITY DEFINER with empty search_path';
+  end if;
+  select p.oid into v_oid
+  from pg_proc p where p.oid='private.has_platform_permission(text)'::regprocedure;
+  if not (select prosecdef from pg_proc where oid=v_oid)
+     or not coalesce((select proconfig @> array['search_path=""'] from pg_proc where oid=v_oid),false) then
+    raise exception 'TEST_FAILURE: private.has_platform_permission must be SECURITY DEFINER with empty search_path';
+  end if;
+  if to_regprocedure('public.admin_check_platform_permission(text)') is not null then
+    select pg_get_functiondef('public.admin_check_platform_permission(text)'::regprocedure) into v_def;
+    if (select prosecdef from pg_proc where oid='public.admin_check_platform_permission(text)'::regprocedure) then
+      raise exception 'TEST_FAILURE: public permission probe must remain SECURITY INVOKER';
+    end if;
+    if position('private.has_platform_permission' in v_def)=0 then
+      raise exception 'TEST_FAILURE: public permission probe does not delegate to the private helper';
+    end if;
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid='public.organizations'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.memberships'::regclass) then
+    raise exception 'TEST_FAILURE: organization or membership RLS is disabled';
+  end if;
+  if not exists (
+    select 1 from pg_policies where schemaname='public'
+      and tablename='organizations' and policyname='organization_select_members'
+      and cmd='SELECT'
+  ) or not exists (
+    select 1 from pg_policies where schemaname='public'
+      and tablename='organizations' and policyname='organization_insert_creator'
+      and cmd='INSERT'
+  ) or not exists (
+    select 1 from pg_policies where schemaname='public'
+      and tablename='organizations' and policyname='organization_update_admins'
+      and cmd='UPDATE'
+  ) then
+    raise exception 'TEST_FAILURE: expected organization member/creator/admin policies are missing';
+  end if;
+  if not exists (
+    select 1 from pg_policies where schemaname='public'
+      and tablename='memberships' and policyname='membership_select_team'
+      and cmd='SELECT'
+  ) or not exists (
+    select 1 from pg_policies where schemaname='public'
+      and tablename='memberships' and policyname='membership_insert_owner'
+      and cmd='INSERT'
+  ) or not exists (
+    select 1 from pg_policies where schemaname='public'
+      and tablename='memberships' and policyname='membership_update_admins'
+      and cmd='UPDATE'
+  ) then
+    raise exception 'TEST_FAILURE: expected membership self/team/owner policies are missing';
+  end if;
+  if exists (
+    select 1 from pg_policies where schemaname='public'
+      and tablename in ('organizations','memberships') and cmd='DELETE'
+  ) then
+    raise exception 'TEST_FAILURE: unexpected direct DELETE policy on organizations or memberships';
+  end if;
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid='public.memberships'::regclass
+      and tgname='guard_membership_role_identity_updates'
+      and not tgisinternal
+  ) then
+    raise exception 'TEST_FAILURE: membership role/identity update guard trigger is missing from branch replay';
+  end if;
+  if has_table_privilege('authenticated','public.platform_admin_audit_log','INSERT')
+     or has_table_privilege('authenticated','public.platform_admin_audit_log','UPDATE')
+     or has_table_privilege('authenticated','public.platform_admin_audit_log','DELETE') then
+    raise exception 'TEST_FAILURE: authenticated client can directly mutate platform audit log';
+  end if;
+  raise notice 'PASS: canonical owner/staff helpers and organization/membership RLS catalog baseline verified';
+end;
+$marsool_auth_baseline$;
+
 rollback;
