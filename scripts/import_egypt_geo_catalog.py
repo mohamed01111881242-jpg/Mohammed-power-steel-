@@ -171,7 +171,13 @@ def import_seed(conn, seed: dict) -> dict:
                       AND p.source_provider=s.payload->>'source_provider'
                       AND p.source_collection=s.payload->>'source_collection'
                       AND p.source_id=s.payload->>'source_id'
-                      AND p.parent_id IS NOT NULL
+                      AND EXISTS (
+                        SELECT 1 FROM public.geo_places parent
+                        WHERE parent.id=p.parent_id
+                          AND parent.source_id=s.payload->>'parent_source_id'
+                          AND parent.admin_level=CASE s.payload->>'admin_level'
+                            WHEN 'ADM2' THEN 'ADM1' ELSE 'ADM2' END
+                      )
                   )
             """)
             unresolved = cur.fetchone()[0]
