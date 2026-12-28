@@ -1,4 +1,4 @@
-name: Atomic restaurant checkout proposal — isolated PostgreSQL
+name: Atomic restaurant checkout and courier payment proposals — isolated PostgreSQL
 on:
   push:
     branches:
