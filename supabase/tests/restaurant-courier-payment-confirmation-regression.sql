@@ -164,7 +164,7 @@ create temp table test_payment_c as
 select public.request_restaurant_courier_payment(
  '50000000-0000-0000-0000-000000000003','payment-key-C-0001','cash'
 ) as result;
-select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000003',false);
 do $$
 declare v_id uuid; v_balance numeric(12,2); v_status text;
 begin
