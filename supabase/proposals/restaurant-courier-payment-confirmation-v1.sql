@@ -232,8 +232,17 @@ begin
   if not private.has_org_role(v_payment.restaurant_organization_id,array['owner','admin','manager']) then
     raise exception 'Authorized restaurant manager access required' using errcode='42501';
   end if;
-  if v_payment.status<>'pending_restaurant_confirmation' then
-    raise exception 'Payment is no longer awaiting restaurant confirmation';
+  if v_payment.status='confirmed' then
+    select coalesce(sum(amount_egp),0) into v_new_balance
+    from public.courier_obligation_ledger
+    where organization_id=v_payment.courier_organization_id
+      and courier_user_id=v_payment.courier_user_id
+      and obligation_type='custody_debt';
+    return jsonb_build_object('payment_id',p_payment_id,'status','confirmed',
+      'amount_egp',v_payment.amount_egp,'custody_debt_balance_egp',v_new_balance,
+      'already_confirmed',true,'customer_details_gate','payment_confirmed');
+  elsif v_payment.status='rejected' then
+    return jsonb_build_object('payment_id',p_payment_id,'status','rejected','wallet_changed',false);
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended(
