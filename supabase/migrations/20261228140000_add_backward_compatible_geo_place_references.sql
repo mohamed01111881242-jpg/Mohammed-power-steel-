@@ -48,6 +48,88 @@ begin
 end;
 $trigger_loop$;
 
+-- Bus fare rules keep their legacy service_area label while storing a canonical place ID.
+create or replace function public.bus_admin_upsert_fare_rule(
+  p_id uuid,
+  p_service_area text,
+  p_route_label text,
+  p_vehicle_type text,
+  p_fare_per_seat numeric,
+  p_booking_fee numeric,
+  p_is_active boolean,
+  p_geo_city_place_id uuid
+)
+returns uuid
+language plpgsql security definer set search_path=''
+as $bus_geo_fare$
+declare
+  v_id uuid;
+  v_place_name text;
+begin
+  if not private.is_platform_admin() then
+    raise exception 'غير مصرح للإدارة' using errcode='42501';
+  end if;
+  if length(trim(coalesce(p_service_area,'')))<2
+     or length(trim(coalesce(p_route_label,'')))<2
+     or length(trim(coalesce(p_vehicle_type,'')))<2 then
+    raise exception 'أكمل المنطقة وخط السير ونوع العربية';
+  end if;
+  if p_fare_per_seat is null or p_fare_per_seat<1
+     or p_booking_fee is null or p_booking_fee<0 then
+    raise exception 'السعر أو الرسوم غير صحيحة';
+  end if;
+  if p_geo_city_place_id is not null then
+    select coalesce(nullif(trim(display_name_ar),''),display_name)
+      into v_place_name
+    from public.geo_places
+    where id=p_geo_city_place_id
+      and country_iso3='EGY'
+      and admin_level in ('ADM1','ADM2')
+      and is_active;
+    if not found then
+      raise exception 'منطقة التشغيل الجغرافية غير معتمدة' using errcode='23514';
+    end if;
+    if trim(p_service_area)<>v_place_name then
+      raise exception 'اسم منطقة التشغيل لا يطابق المكان الجغرافي المختار' using errcode='23514';
+    end if;
+  end if;
+  if p_id is null then
+    insert into public.bus_fare_rules(
+      service_area,route_label,vehicle_type,fare_per_seat,booking_fee,
+      is_active,updated_by,geo_city_place_id
+    ) values (
+      trim(p_service_area),trim(p_route_label),trim(p_vehicle_type),
+      p_fare_per_seat,p_booking_fee,coalesce(p_is_active,true),auth.uid(),
+      p_geo_city_place_id
+    )
+    on conflict(service_area,route_label,vehicle_type) do update
+      set fare_per_seat=excluded.fare_per_seat,
+          booking_fee=excluded.booking_fee,
+          is_active=excluded.is_active,
+          updated_by=auth.uid(),
+          updated_at=now(),
+          geo_city_place_id=excluded.geo_city_place_id
+    returning id into v_id;
+  else
+    update public.bus_fare_rules
+    set service_area=trim(p_service_area),
+        route_label=trim(p_route_label),
+        vehicle_type=trim(p_vehicle_type),
+        fare_per_seat=p_fare_per_seat,
+        booking_fee=p_booking_fee,
+        is_active=coalesce(p_is_active,true),
+        updated_by=auth.uid(),
+        updated_at=now(),
+        geo_city_place_id=p_geo_city_place_id
+    where id=p_id returning id into v_id;
+    if v_id is null then raise exception 'تعريفة السعر غير موجودة'; end if;
+  end if;
+  return v_id;
+end;
+$bus_geo_fare$;
+revoke all on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean,uuid) from public,anon;
+grant execute on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean,uuid) to authenticated;
+
 -- Normalized many-to-many coverage tables. Legacy text[] values remain untouched.
 do $$
 begin
