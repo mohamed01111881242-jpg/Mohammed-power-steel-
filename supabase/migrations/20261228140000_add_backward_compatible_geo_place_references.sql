@@ -9,6 +9,7 @@ alter table if exists public.platform_courier_presence add column if not exists 
 alter table if exists public.delivery_courier_presence add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.bus_routes add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.bus_fare_rules add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.bus_driver_profiles add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.bus_route_stops add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.courier_operating_zones add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 
@@ -35,7 +36,7 @@ begin
   foreach v_table in array array[
     'profiles','organizations','service_requests','city_service_requests',
     'delivery_service_areas','platform_courier_presence','delivery_courier_presence',
-    'bus_routes','bus_route_stops','bus_fare_rules','courier_operating_zones'
+    'bus_routes','bus_route_stops','bus_fare_rules','bus_driver_profiles','courier_operating_zones'
   ] loop
     if to_regclass('public.'||v_table) is not null then
       execute format('drop trigger if exists validate_egypt_geo_place_reference on public.%I',v_table);
@@ -47,6 +48,74 @@ begin
   end loop;
 end;
 $trigger_loop$;
+
+-- Bus driver operating areas keep their legacy label beside a canonical city/place ID.
+create or replace function public.bus_register_driver(
+  p_full_name text,p_phone text,p_vehicle_type text,p_plate_number text,
+  p_vehicle_color text,p_vehicle_seats integer,p_service_area text,
+  p_geo_city_place_id uuid
+)
+returns jsonb language plpgsql security definer set search_path=''
+as $bus_driver_geo$
+declare v_uid uuid:=(select auth.uid()); v_row public.bus_driver_profiles; v_place_name text;
+begin
+  if v_uid is null then raise exception 'سجل الدخول أولاً'; end if;
+  if length(trim(coalesce(p_full_name,'')))<3 or length(trim(coalesce(p_phone,'')))<8
+     or length(trim(coalesce(p_plate_number,'')))<3
+     or coalesce(p_vehicle_seats,0)<1 or p_vehicle_seats>50 then
+    raise exception 'راجع الاسم ورقم الهاتف وبيانات السيارة وعدد المقاعد';
+  end if;
+  if p_geo_city_place_id is not null then
+    select coalesce(nullif(trim(display_name_ar),''),display_name)
+      into v_place_name
+    from public.geo_places
+    where id=p_geo_city_place_id and country_iso3='EGY'
+      and admin_level in ('ADM1','ADM2') and is_active;
+    if not found then raise exception 'منطقة تشغيل السائق غير معتمدة' using errcode='23514'; end if;
+    if trim(coalesce(p_service_area,''))<>v_place_name then
+      raise exception 'اسم منطقة التشغيل لا يطابق المكان الجغرافي المختار' using errcode='23514';
+    end if;
+  end if;
+  insert into public.bus_driver_profiles(
+    user_id,full_name,phone,vehicle_type,plate_number,vehicle_color,
+    vehicle_seats,service_area,geo_city_place_id
+  ) values(
+    v_uid,trim(p_full_name),trim(p_phone),
+    coalesce(nullif(trim(p_vehicle_type),''),'ميكروباص'),
+    trim(p_plate_number),nullif(trim(p_vehicle_color),''),
+    p_vehicle_seats,coalesce(nullif(trim(p_service_area),''),'العبور الجديدة'),
+    p_geo_city_place_id
+  )
+  on conflict(user_id) do update set
+    full_name=excluded.full_name,phone=excluded.phone,
+    vehicle_type=excluded.vehicle_type,plate_number=excluded.plate_number,
+    vehicle_color=excluded.vehicle_color,vehicle_seats=excluded.vehicle_seats,
+    service_area=excluded.service_area,geo_city_place_id=excluded.geo_city_place_id,
+    updated_at=now();
+  select * into v_row from public.bus_driver_profiles where user_id=v_uid;
+  return jsonb_build_object('ok',true,'approval_status',v_row.approval_status,
+    'message',case when v_row.approval_status='approved'
+      then 'بياناتك محدثة ويمكنك فتح الرحلات'
+      else 'تم استلام تسجيلك، وسيظهر لك فتح الرحلات بعد مراجعة الإدارة' end);
+end;
+$bus_driver_geo$;
+revoke all on function public.bus_register_driver(text,text,text,text,text,integer,text,uuid) from public,anon;
+grant execute on function public.bus_register_driver(text,text,text,text,text,integer,text,uuid) to authenticated;
+
+-- Preserve old seven-argument callers, clearing a place ID if they replace the free-text area.
+create or replace function public.bus_register_driver(
+  p_full_name text,p_phone text,p_vehicle_type text,p_plate_number text,
+  p_vehicle_color text,p_vehicle_seats integer,p_service_area text default 'العبور الجديدة'
+)
+returns jsonb language sql security definer set search_path=''
+as $bus_driver_legacy$
+  select public.bus_register_driver(
+    p_full_name,p_phone,p_vehicle_type,p_plate_number,p_vehicle_color,
+    p_vehicle_seats,p_service_area,null::uuid
+  );
+$bus_driver_legacy$;
+revoke all on function public.bus_register_driver(text,text,text,text,text,integer,text) from public,anon;
+grant execute on function public.bus_register_driver(text,text,text,text,text,integer,text) to authenticated;
 
 -- Bus fare rules keep their legacy service_area label while storing a canonical place ID.
 create or replace function public.bus_admin_upsert_fare_rule(
