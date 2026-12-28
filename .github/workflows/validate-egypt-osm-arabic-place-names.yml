@@ -1,0 +1,33 @@
+name: Validate Egypt Arabic place-name coverage
+
+on:
+  push:
+    branches:
+      - feat/automatic-egypt-city-boundaries-2026-12-28
+  workflow_dispatch:
+  schedule:
+    - cron: "43 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  osm-arabic-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run OSM Arabic name unit tests
+        run: python -m unittest discover -s tests -p 'test_import_egypt_osm_arabic_place_names.py' -v
+      - name: Fetch Arabic OSM place names
+        run: python scripts/import_egypt_osm_arabic_place_names.py --output build/egypt-osm-arabic
+      - name: Upload Arabic place-name staging artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-osm-arabic-place-names-${{ github.run_id }}
+          path: build/egypt-osm-arabic/
+          if-no-files-found: error
+          retention-days: 14
