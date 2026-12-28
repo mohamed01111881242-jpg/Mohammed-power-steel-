@@ -20,6 +20,10 @@ on:
       - "supabase/migrations/20261228310000_repair_restaurant_ready_delivery_handoff.sql"
       - "supabase/migrations/20261229100000_restore_restaurant_food_order_delivery_status.sql"
       - "supabase/migrations/20261229110000_restore_restaurant_ready_courier_dispatch.sql"
+      - "supabase/migrations/20261229120000_require_platform_handoff_proof_before_delivery.sql"
+      - "supabase/tests/platform-courier-handoff-proof-gate.test.mjs"
+      - "supabase/tests/platform-courier-handoff-proof-fixture.sql"
+      - "supabase/tests/platform-courier-handoff-proof-regression.sql"
       - "supabase/tests/restaurant-ready-dispatch-static.test.mjs"
       - "supabase/tests/restaurant-delivery-status-rpc-static.test.mjs"
       - "supabase/tests/food-order-atomic-v2-fixture.sql"
@@ -35,6 +39,9 @@ on:
       - "supabase/tests/platform-courier-delivery-wallet-safety-audit.test.mjs"
       - "supabase/tests/courier-ledger-separation-and-earnings-source-audit.test.mjs"
       - "supabase/tests/restaurant-direct-courier-lane-boundary.test.mjs"
+      - "supabase/tests/platform-courier-handoff-proof-gate.test.mjs"
+      - "supabase/tests/platform-courier-handoff-proof-fixture.sql"
+      - "supabase/tests/platform-courier-handoff-proof-regression.sql"
       - "restaurant-checkout.html"
       - ".github/workflows/food-order-atomic-v2-isolated-check.yml"
   pull_request:
@@ -62,6 +69,10 @@ on:
       - "supabase/tests/food-order-atomic-v2-rls-boundary.sql"
       - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
       - "supabase/tests/restaurant-direct-courier-lane-boundary.test.mjs"
+      - "supabase/migrations/20261229120000_require_platform_handoff_proof_before_delivery.sql"
+      - "supabase/tests/platform-courier-handoff-proof-gate.test.mjs"
+      - "supabase/tests/platform-courier-handoff-proof-fixture.sql"
+      - "supabase/tests/platform-courier-handoff-proof-regression.sql"
       - "restaurant-checkout.html"
       - ".github/workflows/food-order-atomic-v2-isolated-check.yml"
   workflow_dispatch:
@@ -91,10 +102,21 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_test
       LIFECYCLE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_lifecycle_test
       PAYMENT_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_payment_test
+      HANDOFF_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_handoff_test
     steps:
       - uses: actions/checkout@v4
       - name: Audit free-courier completion and wallet idempotency blockers
         run: node supabase/tests/platform-courier-delivery-wallet-safety-audit.test.mjs
+      - name: Verify platform courier handoff completion gate
+        run: node supabase/tests/platform-courier-handoff-proof-gate.test.mjs
+      - name: Create isolated platform courier handoff database
+        run: PGPASSWORD=postgres createdb -h localhost -U postgres maaref_handoff_test
+      - name: Build isolated platform courier handoff fixture
+        run: psql "$HANDOFF_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/platform-courier-handoff-proof-fixture.sql
+      - name: Apply platform courier handoff guard to disposable PostgreSQL only
+        run: psql "$HANDOFF_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261229120000_require_platform_handoff_proof_before_delivery.sql
+      - name: Verify direct completion requires matching proof and consumed customer code
+        run: psql "$HANDOFF_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/platform-courier-handoff-proof-regression.sql
       - name: Audit courier ledger separation and earnings source
         run: node supabase/tests/courier-ledger-separation-and-earnings-source-audit.test.mjs
       - name: Protect Maaref restaurant-direct courier lane from Marsoul conflation
