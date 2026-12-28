@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251f"><title>إدارة الحجوزات | معارف</title>
+<style>
+:root{--bg:#f4f7f5;--panel:#fff;--ink:#17251f;--muted:#687a70;--line:#dfe8e2;--green:#176b4a;--dark:#10251f;--blue:#eaf2ff;--amber:#fff4df;--red:#fff0ed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}
+header{background:linear-gradient(130deg,#10251f,#1d5b43);color:#fff;padding:24px max(18px,calc((100% - 1120px)/2))}
+header h1{margin:5px 0;font-size:clamp(23px,4vw,32px)}header p{margin:0;color:#d7e9df}
+main{max-width:1120px;margin:auto;padding:22px 16px}
+.toolbar{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--green);color:#fff;font-weight:700;font:inherit;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.btn.light,button.light{background:#eaf2ed;color:#22523c}.btn.disabled{background:#eef1ef;color:#78857d;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}
+.metric{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px}.metric small{display:block;color:var(--muted)}.metric strong{font-size:1.7rem;display:block;margin-top:3px}
+h2{font-size:1.15rem;margin:0 0 5px}h3{font-size:1rem;margin:0 0 7px}.muted{color:var(--muted);font-size:.9rem;margin:0}
+.tag{display:inline-flex;padding:3px 9px;border-radius:99px;font-size:.78rem;font-weight:700;background:#e7f5ee;color:#14623f}.tag.warn{background:var(--amber);color:#86530c}.tag.gray{background:#eef1f3;color:#5d6c65}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.notice{background:#edf5fa;border:1px solid #d7e5ee;color:#36546a;padding:13px 15px;border-radius:12px;margin:14px 0}
+#auth{max-width:460px;margin:40px auto;background:#fff;padding:22px;border:1px solid var(--line);border-radius:16px}
+label{display:block;font-weight:700;margin:10px 0 4px}input{width:100%;padding:11px;border:1px solid #ccd9d1;border-radius:9px;font:inherit}
+#dashboard[hidden],#auth[hidden]{display:none}
+.err{color:#9d2c20}.foot{color:var(--muted);text-align:center;font-size:.82rem;padding:25px}
+@media(max-width:560px){main{padding:15px 11px}.panel{padding:14px}.toolbar>*{width:100%}}
+</style></head>
+<body>
+<header><div style="max-width:1120px;margin:auto"><div style="font-size:.82rem;color:#c5dfd1">MAAREF · OPERATIONS</div><h1>مركز إدارة الحجوزات</h1><p>مؤشرات قراءة فقط وروابط مباشرة إلى أدوات الإدارة المتخصصة.</p></div></header>
+<main>
+<section id="auth">
+<h2>دخول الإدارة</h2><p class="muted">استخدم حسابك الحالي في معارف. يتم التحقق من الصلاحية من قاعدة البيانات قبل عرض كل مصدر.</p>
+<form id="login"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required><p style="margin-top:14px"><button type="submit">تسجيل الدخول</button></p></form>
+<p id="authMsg" class="muted" role="status"></p>
+</section>
+<section id="dashboard" hidden>
+<div class="toolbar"><div><span class="tag">لوحة متابعة</span><p class="muted" id="lastUpdated">لم يتم تحميل البيانات بعد.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="refresh" class="light" type="button">تحديث المؤشرات</button><button id="logout" class="light" type="button">تسجيل الخروج</button></div></div>
+<div class="grid">
+<div class="metric"><small>حجوزات المندوب المؤقت</small><strong id="tempTotal">—</strong><small id="tempNote">بانتظار فحص الصلاحية</small></div>
+<div class="metric"><small>حجوزات الأتوبيسات</small><strong id="busTotal">—</strong><small id="busNote">بانتظار فحص الصلاحية</small></div>
+<div class="metric"><small>بلاغات/حالات الأتوبيسات</small><strong id="busCases">—</strong><small id="busCasesNote">بانتظار فحص الصلاحية</small></div>
+<div class="metric"><small>حجوزات الملاعب</small><strong>قيد الاختبار</strong><small>لا تعرض كحجوزات إنتاجية في هذه المرحلة</small></div>
+</div>
+<div class="panel"><h2>المصادر الحالية</h2><p class="muted">كل رقم أدناه يُحمّل بعد التحقق من صلاحية القراءة الخاصة به. فشل مصدر لا يمنع عرض بقية المصادر.</p>
+<div class="row"><div><h3>الأتوبيسات والرحلات</h3><p class="muted" id="busAccess">لم يتم الفحص.</p></div><a class="btn" href="./bus-admin.html">فتح إدارة الأتوبيسات</a></div>
+<div class="row"><div><h3>حجز المندوب المؤقت</h3><p class="muted" id="tempAccess">لم يتم الفحص.</p></div><a class="btn" href="./admin.html#couriers">فتح إدارة المندوب والحجوزات</a></div>
+<div class="row"><div><h3>الملاعب</h3><p class="muted">الوحدة موجودة في فرع تطوير منفصل؛ لم تُعتمد في main ولم يتم تفعيلها للإنتاج.</p></div><span class="tag warn">غير مفعّلة</span></div>
+</div>
+<div class="panel"><h2>إجراءات المتابعة</h2><div class="grid">
+<a class="btn light" href="./support.html">مركز الدعم المتقدم</a>
+<a class="btn light" href="./admin.html#couriers">اعتراضات المندوب والتسويات</a>
+<a class="btn light" href="./bus-admin.html">بلاغات الأتوبيسات والسائقين</a>
+<a class="btn light" href="./bookings.html">واجهة العميل للحجوزات</a>
+</div></div>
+<div class="notice"><strong>حدود الصلاحيات:</strong> هذه الصفحة لا تعدّل الحجز ولا الأسعار ولا التسويات ولا حالة السائق. التحكم يتم داخل صفحات كل قطاع، وتظل صلاحيات RPC وقواعد البيانات هي المرجع النهائي. موظف الدعم لا يحصل تلقائيًا على صلاحيات مالك المنصة.</div>
+</section>
+</main><div class="foot">معارف · لوحة الحجوزات الموحدة — نسخة متابعة أولية</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+const $=id=>document.getElementById(id);
+const auth=$('auth'),dashboard=$('dashboard');
+function showAuth(message){auth.hidden=false;dashboard.hidden=true;if(message)$('authMsg').textContent=message;}
+function showDashboard(){auth.hidden=true;dashboard.hidden=false;}
+function setText(id,value){$(id).textContent=value;}
+function number(value){return Number(value||0).toLocaleString('ar-EG');}
+async function load(){
+ setText('tempTotal','—');setText('busTotal','—');setText('busCases','—');
+ setText('tempAccess','جارٍ التحقق من صلاحية قراءة حجوزات المندوب...');
+ setText('busAccess','جارٍ التحقق من صلاحية إدارة النقل...');
+ const jobs=await Promise.allSettled([
+  (async()=>{const {data,error}=await db.rpc('admin_list_temp_courier_bookings');if(error)throw error;return data||[]})(),
+  (async()=>{const {data,error}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.read'});if(error)throw error;if(!data)throw new Error('لا توجد صلاحية transport.read');const {count,error:countError}=await db.from('bus_bookings').select('*',{count:'exact',head:true});if(countError)throw countError;return count||0})(),
+  (async()=>{const {data,error}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.read'});if(error)throw error;if(!data)throw new Error('لا توجد صلاحية transport.read');const {data:cases,error:caseError}=await db.rpc('bus_admin_list_cases');if(caseError)throw caseError;return cases||[]})()
+ ]);
+ if(jobs[0].status==='fulfilled'){
+  const rows=jobs[0].value;setText('tempTotal',number(rows.length));
+  const counts={};rows.forEach(x=>{const s=String(x.status||'غير محدد');counts[s]=(counts[s]||0)+1});
+  setText('tempNote',Object.keys(counts).length?Object.entries(counts).map(([s,n])=>s+': '+number(n)).join(' · '):'لا توجد حجوزات ظاهرة.');
+  setText('tempAccess','تم السماح بالقراءة عبر دالة الإدارة.');
+ }else{setText('tempNote','غير متاح لهذا الحساب');setText('tempAccess','تعذر الوصول: '+jobs[0].reason.message);}
+ if(jobs[1].status==='fulfilled'){setText('busTotal',number(jobs[1].value));setText('busNote','عدد السجلات وفق صلاحية النقل');setText('busAccess','صلاحية transport.read متاحة.');}
+ else{setText('busNote','غير متاح لهذا الحساب');setText('busAccess','تعذر الوصول: '+jobs[1].reason.message);}
+ if(jobs[2].status==='fulfilled'){setText('busCases',number(jobs[2].value.length));setText('busCasesNote','الحالات التي أعادتها أداة إدارة الأتوبيسات');}
+ else{setText('busCases','—');setText('busCasesNote','غير متاح لهذا الحساب');}
+ setText('lastUpdated','آخر تحديث: '+new Date().toLocaleString('ar-EG'));
+}
+$('login').addEventListener('submit',async e=>{e.preventDefault();setText('authMsg','جارٍ تسجيل الدخول...');try{const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;showDashboard();await load();}catch(err){setText('authMsg',err.message||'تعذر تسجيل الدخول.');}});
+$('refresh').addEventListener('click',load);
+$('logout').addEventListener('click',async()=>{await db.auth.signOut();showAuth('تم تسجيل الخروج.');});
+db.auth.getSession().then(async({data,error})=>{if(error||!data.session){showAuth();return;}showDashboard();await load();});
+db.auth.onAuthStateChange((_event,session)=>{if(!session)showAuth('انتهت الجلسة أو تم تسجيل الخروج.');});
+})();
+</script>
+</body></html>
