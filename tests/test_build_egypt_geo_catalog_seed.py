@@ -11,6 +11,9 @@ spec.loader.exec_module(module)
 
 
 class GeoCatalogSeedTests(unittest.TestCase):
+    def test_arabic_name_normalization(self):
+        self.assertEqual(module.normalize_name("  أإآٱىـ  القاهرة  "), "ااااي القاهرة")
+
     def test_builds_inactive_source_attributed_hierarchy(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
