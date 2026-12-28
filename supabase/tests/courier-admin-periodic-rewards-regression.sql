@@ -40,6 +40,7 @@ begin
     (v_platform_group,'مجموعة معارف للمكافآت','platform',null,v_admin,true);
   insert into public.courier_zone_group_members(group_id,user_id)
   values(v_company_group,v_company_courier),(v_platform_group,v_platform_courier);
+  update public.courier_zone_groups set supervisor_user_id=v_supervisor where id=v_company_group;
 
   insert into public.courier_start_assignments(
     id,user_id,courier_source,organization_id,place_label,latitude,longitude,
@@ -91,6 +92,11 @@ begin
   if v_count<>1 then raise exception 'Expected one eligible company award, got %',v_count; end if;
   select public.admin_generate_courier_reward_awards(v_platform_campaign) into v_count;
   if v_count<>1 then raise exception 'Expected one eligible platform award, got %',v_count; end if;
+  if (select count(*) from public.maaref_notifications
+      where user_id=v_supervisor
+        and event_key='courier_reward_results_ready:'||v_company_campaign::text||':'||v_supervisor::text)<>1 then
+    raise exception 'Assigned supervisor must receive one deduplicated reward-results notification';
+  end if;
   select public.admin_generate_courier_reward_awards(v_company_campaign) into v_count;
   if v_count<>0 then raise exception 'Award generation must be idempotent'; end if;
 
