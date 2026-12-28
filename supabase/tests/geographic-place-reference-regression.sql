@@ -41,8 +41,20 @@ begin
     raise exception 'Platform courier GPS did not resolve the canonical city';
   end if;
   update public.platform_courier_presence set current_longitude=34 where user_id=v_user;
-  if exists(select 1 from public.platform_courier_presence where user_id=v_user and geo_city_place_id is not null) then
+  if exists(select 1 from public.platform_courier_presence where user_id=v_user and (geo_city_place_id is not null or current_city is not null)) then
     raise exception 'Platform courier retained a stale city after leaving validated boundary';
+  end if;
+  update public.platform_courier_presence set current_latitude=120,current_longitude=31.5 where user_id=v_user;
+  if exists(select 1 from public.platform_courier_presence where user_id=v_user and (geo_city_place_id is not null or current_city is not null)) then
+    raise exception 'Platform courier retained a stale city after invalid GPS coordinates';
+  end if;
+  update public.platform_courier_presence set current_latitude=30.5,current_longitude=31.5 where user_id=v_user;
+  if not exists(select 1 from public.platform_courier_presence where user_id=v_user and geo_city_place_id=v_active and current_city='مدينة الربط') then
+    raise exception 'Platform courier city did not recover after valid GPS coordinates';
+  end if;
+  update public.platform_courier_presence set current_longitude=null where user_id=v_user;
+  if exists(select 1 from public.platform_courier_presence where user_id=v_user and (geo_city_place_id is not null or current_city is not null)) then
+    raise exception 'Platform courier retained a stale city after GPS coordinates were cleared';
   end if;
 
   insert into public.organizations(name,account_type,city,created_by)
