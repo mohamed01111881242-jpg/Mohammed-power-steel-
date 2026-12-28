@@ -124,6 +124,11 @@ begin
     where id=p_id returning id into v_id;
     if v_id is null then raise exception 'تعريفة السعر غير موجودة'; end if;
   end if;
+  update public.bus_routes
+  set geo_city_place_id=p_geo_city_place_id,
+      service_area=case when p_geo_city_place_id is null then service_area else v_place_name end,
+      updated_at=now()
+  where fare_rule_id=v_id;
   return v_id;
 end;
 $bus_geo_fare$;
