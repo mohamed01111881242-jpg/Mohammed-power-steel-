@@ -1829,6 +1829,49 @@ async function updateCourierPrimaryMapInternal(force){
 // Menu toggle is registered once in the navigation controller below.
 document.getElementById('courierSidebar')?.addEventListener('click',e=>{if(e.target.closest('a'))e.currentTarget.classList.remove('open');});
 document.getElementById('courierLocateMe')?.addEventListener('click',()=>updateCourierPrimaryMap(true));
+async function showRestaurantPaymentPreview(deliveryRequestId,button){
+ const area=document.getElementById('restaurant-payment-'+deliveryRequestId);
+ if(!area)return;
+ button.disabled=true;
+ area.innerHTML='<div class="notice">جارٍ تحميل تفاصيل حساب المطعم...</div>';
+ try{
+  const {data,error}=await db.rpc('get_restaurant_courier_payment_preview',{p_delivery_request_id:deliveryRequestId});
+  if(error)throw error;
+  if(data.status!=='preview'){
+   area.innerHTML='<div class="notice">'+esc(data.message||'يوجد طلب دفع قائم.')+' · '+esc(data.status||'')+'</div>';
+   return;
+  }
+  const items=Array.isArray(data.items)?data.items:[];
+  const lines=items.map(i=>'<div class="line"><span>'+esc(i.item_name||'صنف')+(i.variant_name?' · '+esc(i.variant_name):'')+' × '+Number(i.quantity||0)+'</span><strong>'+Number(i.line_total_egp||0).toFixed(2)+' ج</strong></div>').join('');
+  area.innerHTML='<article class="task" style="margin-top:10px"><strong>حساب المطعم: '+esc(data.restaurant_name||'المطعم')+'</strong><div class="order-lines">'+(lines||'<div class="muted">لا توجد أصناف محفوظة.</div>')+'<div class="line"><strong>المبلغ المطلوب دفعه للمطعم</strong><strong>'+Number(data.amount_egp||0).toFixed(2)+' جنيه</strong></div></div><p class="muted">راجع الأصناف والمبلغ قبل الدفع. لا تظهر بيانات العميل في هذه المرحلة.</p><label class="field">طريقة الدفع<select id="restaurant-payment-method-'+esc(deliveryRequestId)+'"><option value="cash">نقدًا</option><option value="bank_transfer">تحويل بنكي</option><option value="other">طريقة أخرى</option></select></label><p class="notice">بعد دفع المبلغ فعليًا للمطعم، اضغط الزر التالي لإرسال طلب تأكيد الاستلام. لن تتغير مديونية العهدة قبل موافقة المطعم.</p><button type="button" data-submit-restaurant-payment="'+esc(deliveryRequestId)+'">تم الدفع — أرسل طلب تأكيد للمطعم</button></article>';
+ }catch(error){
+  area.innerHTML='<div class="notice">تعذر عرض حساب المطعم: '+esc(error.message||'حدث خطأ')+'</div>';
+ }finally{button.disabled=false;}
+}
+async function submitRestaurantPaymentRequest(deliveryRequestId,button){
+ const area=document.getElementById('restaurant-payment-'+deliveryRequestId);
+ const method=document.getElementById('restaurant-payment-method-'+deliveryRequestId)?.value;
+ if(!area||!method)return;
+ if(!confirm('هل دفعت المبلغ المعروض للمطعم بالفعل؟ سيصل طلب تأكيد إلى لوحة المطعم، ولن تخصم العهدة إلا بعد موافقته.'))return;
+ button.disabled=true;
+ try{
+  const idempotencyKey=crypto.randomUUID();
+  const {data,error}=await db.rpc('request_restaurant_courier_payment',{
+   p_delivery_request_id:deliveryRequestId,p_idempotency_key:idempotencyKey,p_payment_method:method
+  });
+  if(error)throw error;
+  area.innerHTML='<div class="notice">تم إرسال طلب تأكيد استلام مبلغ '+Number(data.amount_egp||0).toFixed(2)+' جنيه إلى '+esc(data.restaurant_name||'المطعم')+'. الحالة: بانتظار تأكيد المطعم. لم تُخصم مديونية العهدة بعد.</div>';
+ }catch(error){
+  area.insertAdjacentHTML('beforeend','<div class="notice">لم يتم إرسال طلب التأكيد: '+esc(error.message||'حدث خطأ')+'</div>');
+  button.disabled=false;
+ }
+}
+document.addEventListener('click',async e=>{
+ const open=e.target.closest('[data-open-restaurant-payment]');
+ const submit=e.target.closest('[data-submit-restaurant-payment]');
+ if(open){await showRestaurantPaymentPreview(open.dataset.openRestaurantPayment,open);return;}
+ if(submit){await submitRestaurantPaymentRequest(submit.dataset.submitRestaurantPayment,submit);}
+});
 async function loadTasks(){
  const {data,error}=await db.rpc('list_my_delivery_tasks');
  if(error){$('#tasks').innerHTML='<p class="notice">تعذر تحميل المهام: '+esc(error.message)+'</p>';return;}
@@ -1838,6 +1881,13 @@ async function loadTasks(){
  await updateCourierPrimaryMap();
  const active=tasks.filter(t=>['accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
  $('#activeCount').textContent=active+' / 2 نشطة';
+ const paymentEligible=new Set();
+ await Promise.all(tasks.filter(t=>['accepted','heading_to_pickup'].includes(t.assignment_status)).map(async t=>{
+  try{
+   const {data,error}=await db.rpc('can_request_restaurant_courier_payment',{p_delivery_request_id:t.delivery_request_id});
+   if(!error&&data===true)paymentEligible.add(t.delivery_request_id);
+  }catch(_){}
+ }));
  $('#tasks').innerHTML=tasks.length?tasks.map(t=>{
   const s=t.assignment_status,action=statusAction(s),privateData=['picked_up','heading_to_customer','delivered'].includes(s),remaining=Math.max(0,45-Math.floor((Date.now()-new Date(t.offered_at).getTime())/1000));
   const taskStage=s==='offered'?0:s==='accepted'?1:s==='heading_to_pickup'?2:s==='picked_up'?3:s==='heading_to_customer'?4:s==='delivered'?5:-1;
@@ -1849,6 +1899,7 @@ async function loadTasks(){
   '<div class="courier-task-description"><b>تفاصيل الطلب</b><p>'+esc(t.request_details||'لا توجد تفاصيل إضافية مسجلة.')+'</p></div>'+
   (s==='offered'?'<div class="courier-offer-alert"><strong>⏳ أمامك '+remaining+' ثانية للرد</strong><p>راجع منطقة المهمة وتفاصيلها والخريطة قبل اتخاذ القرار. عند انتهاء المهلة ينتقل العرض للمندوب التالي.</p><div class="actions"><button data-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار عن المهمة</button></div></div>':'')+
   '<div class="courier-task-map-title"><strong>📍 خريطة المهمة</strong><small>موقعك الحالي ونقطة الاستلام والتسليم حسب صلاحية المرحلة</small></div><div id="courier-map-'+esc(t.delivery_request_id)+'" style="height:250px;width:100%;border-radius:14px;overflow:hidden;margin:8px 0"></div><p class="muted courier-task-route-info" id="courier-route-info-'+esc(t.delivery_request_id)+'">جارٍ تجهيز الخريطة والمسار...</p>'+
+  (paymentEligible.has(t.delivery_request_id)?'<div class="courier-next-action"><button type="button" class="light" data-open-restaurant-payment="'+esc(t.delivery_request_id)+'">دفع حساب المطعم</button><div id="restaurant-payment-'+esc(t.delivery_request_id)+'"></div></div>':'')+
   (privateData?'<div class="notice courier-handoff-card" data-handoff="'+esc(t.delivery_request_id)+'">جارٍ تحميل بيانات العميل بعد استلام الطرد...</div>':'')+
   (action?'<div class="courier-next-action"><small>الخطوة التالية المطلوبة</small><div class="actions"><button data-next="'+action[0]+'" data-id="'+esc(t.assignment_id)+'">'+(s==='heading_to_customer'?'تأكيد التسليم برمز العميل':action[1])+'</button>'+(s==='heading_to_customer'?'<button class="light" data-request-code="company" data-id="'+esc(t.assignment_id)+'">إرسال رمز للعميل</button>':'')+(s==='accepted'||s==='heading_to_pickup'||s==='picked_up'||s==='heading_to_customer'?'<button class="light" data-next="failed" data-id="'+esc(t.assignment_id)+'">تعذر إكمال المهمة</button>':'')+'</div></div>':'')+
   (s==='delivered'?'<button type="button" class="light" data-rate-customer="company" data-id="'+esc(t.assignment_id)+'">تقييم العميل</button>':'')+
