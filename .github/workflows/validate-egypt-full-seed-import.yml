@@ -150,7 +150,7 @@ jobs:
             from public.geo_place_aliases
             where normalized_alias like 'القاه%'
             limit 20;
-          do $
+          do $geo_perf$
           declare v_count integer;
           begin
             select count(*) into v_count
@@ -159,6 +159,6 @@ jobs:
               raise exception 'Full-seed Arabic prefix search returned no Cairo matches';
             end if;
             raise notice 'Arabic prefix autocomplete returned % matches (limit 20)', v_count;
-          end $;
+          end $geo_perf$;
           rollback;
           SQL
