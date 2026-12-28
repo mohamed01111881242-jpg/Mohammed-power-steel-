@@ -203,6 +203,31 @@ grant execute on function public.set_my_platform_courier_service_area_places(uui
 grant execute on function public.set_company_courier_service_area_places(uuid,uuid,uuid[]) to authenticated;
 
 -- Additional scoped setters for the remaining single-city records.
+alter table if exists public.delivery_handoff_details
+  add column if not exists dropoff_geo_place_id uuid references public.geo_places(id) on delete restrict;
+
+create or replace function public.set_my_delivery_dropoff_geo_place(p_request_id uuid,p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $dropoff_fn$
+declare v_org uuid;
+begin
+  if auth.uid() is null then raise exception 'Sign in is required' using errcode='42501'; end if;
+  select organization_id into v_org from public.service_requests
+  where id=p_request_id and request_type in ('food_order','delivery');
+  if not found or not private.is_org_member(v_org) then
+    raise exception 'صلاحية ربط مكان التسليم غير متاحة' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active) then
+    raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  update public.delivery_handoff_details set dropoff_geo_place_id=p_geo_place_id,updated_at=now()
+  where request_id=p_request_id;
+  return found;
+end;
+$dropoff_fn$;
+revoke all on function public.set_my_delivery_dropoff_geo_place(uuid,uuid) from public,anon;
+grant execute on function public.set_my_delivery_dropoff_geo_place(uuid,uuid) to authenticated;
+
 create or replace function public.set_my_organization_geo_place(p_organization_id uuid,p_geo_place_id uuid)
 returns boolean language plpgsql security definer set search_path=''
 as $$
