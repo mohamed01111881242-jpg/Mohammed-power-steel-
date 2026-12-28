@@ -57,16 +57,12 @@ begin
     raise exception 'Atomic bus fare upsert accepted a mismatched city label';
   exception when check_violation then null;
   end;
-  insert into public.bus_fare_rules(service_area,route_label,vehicle_type)
-  values('منطقة قديمة','خط اختبار','ميكروباص') returning id into v_fare;
-  if not public.bus_admin_set_fare_rule_geo_place(v_fare,v_active) then
-    raise exception 'Bus fare rule geographic reference did not persist';
-  end if;
+  select public.bus_admin_upsert_fare_rule(null,'مدينة الربط','خط اختبار','ميكروباص',10,0,true,v_active) into v_fare;
   if not exists(select 1 from public.bus_fare_rules where id=v_fare and geo_city_place_id=v_active and service_area='مدينة الربط') then
-    raise exception 'Bus fare rule did not retain the canonical place ID and display name';
+    raise exception 'Bus fare rule did not atomically retain the canonical place ID and display name';
   end if;
   begin
-    perform public.bus_admin_set_fare_rule_geo_place(v_fare,v_inactive);
+    perform public.bus_admin_upsert_fare_rule(v_fare,'مدينة الربط','خط اختبار','ميكروباص',10,0,true,v_inactive);
     raise exception 'Bus fare rule accepted an inactive city';
   exception when check_violation then null;
   end;
