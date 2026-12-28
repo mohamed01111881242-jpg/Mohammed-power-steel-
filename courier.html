@@ -3458,7 +3458,7 @@ if(!workspace.classList.contains('hidden'))show('map');
      const state=m.checked_in_at?(m.attendance_status==='late'?'متأخر':'حاضر'):(m.assignment_active?'لم يسجل الحضور':'لا يوجد تكليف نشط');
      const stamp=m.checked_in_at?new Date(m.checked_in_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'—';
      const distance=m.distance_m==null?'—':Math.round(Number(m.distance_m))+' م';
-     return '<article class="task"><div class="top"><strong>مندوب · '+esc(m.member_user_id)+'</strong><span class="pill">'+esc(state)+'</span></div><p class="muted">وقت الحضور: '+esc(stamp)+' · البعد عن نقطة البداية: '+esc(distance)+'</p></article>';
+     return '<article class="task"><div class="top"><strong>'+esc(m.member_display_name||('مندوب '+String(m.member_user_id||'').slice(-6)))+'</strong><span class="pill">'+esc(state)+'</span></div><p class="muted">وقت الحضور: '+esc(stamp)+' · البعد عن نقطة البداية: '+esc(distance)+'</p></article>';
     }).join('');
     const coords=Number.isFinite(Number(group.lat))&&Number.isFinite(Number(group.lng))?' · '+Number(group.lat).toFixed(5)+', '+Number(group.lng).toFixed(5):'';
     return '<article class="card"><h4>'+esc(group.name||'مجموعة')+'</h4><p><b>نقطة التجمع:</b> '+esc(group.place||'غير محددة')+esc(coords)+'</p><p><b>موعد بداية الوردية:</b> '+esc(String(group.time||'غير محدد').slice(0,5))+' · <b>نطاق الحضور:</b> '+esc(group.radius??'—')+' متر</p><div class="grid">'+members+'</div></article>';
