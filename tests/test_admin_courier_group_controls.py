@@ -19,6 +19,13 @@ REQUIRED_IDS = {
     "adminCourierGroupShiftLng",
     "adminCourierGroupShiftPickMap",
     "adminCourierGroupShiftStatus",
+    "adminCourierAttendanceAlertOversight",
+    "adminCourierAttendanceAlertsRefresh",
+    "adminCourierAttendanceAlertDate",
+    "adminCourierAttendanceAlertAckFilter",
+    "adminCourierAttendanceAlertMetrics",
+    "adminCourierAttendanceAlertStatus",
+    "adminCourierAttendanceAlertRows",
 }
 
 class IdParser(HTMLParser):
@@ -43,11 +50,14 @@ for rpc in (
     "admin_get_courier_zone_group_shift_settings",
     "geo_list_active_admin_places",
     "admin_assign_courier_zone_group_weekly",
+    "admin_list_courier_supervisor_attendance_alerts",
 ):
     assert rpc in HTML, f"Missing admin RPC integration: {rpc}"
 
 assert "p_start_time:null" in HTML, "Weekly assignment must use the saved group shift time."
 assert "shiftStartPickPoint" in HTML, "Map point-picking mode is missing."
+assert "p_acknowledged:ackValue" in HTML, "Admin alert acknowledgement filter is not wired."
+assert "await loadCourierAttendanceAlertOversight();" in HTML, "Admin alert oversight must load with courier administration."
 
 match = re.search(
     r"<script>\s*/\* Admin courier onboarding codes and weekly start-point control \*/(.*?)</script>",
