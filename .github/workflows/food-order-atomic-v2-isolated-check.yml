@@ -29,6 +29,7 @@ on:
       - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
       - "supabase/tests/platform-courier-delivery-wallet-safety-audit.test.mjs"
       - "supabase/tests/courier-ledger-separation-and-earnings-source-audit.test.mjs"
+      - "supabase/tests/restaurant-direct-courier-lane-boundary.test.mjs"
       - "restaurant-checkout.html"
       - ".github/workflows/food-order-atomic-v2-isolated-check.yml"
   pull_request:
@@ -50,6 +51,7 @@ on:
       - "supabase/tests/food-order-atomic-v2-concurrency.sh"
       - "supabase/tests/food-order-atomic-v2-rls-boundary.sql"
       - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
+      - "supabase/tests/restaurant-direct-courier-lane-boundary.test.mjs"
       - "restaurant-checkout.html"
       - ".github/workflows/food-order-atomic-v2-isolated-check.yml"
   workflow_dispatch:
@@ -85,6 +87,8 @@ jobs:
         run: node supabase/tests/platform-courier-delivery-wallet-safety-audit.test.mjs
       - name: Audit courier ledger separation and earnings source
         run: node supabase/tests/courier-ledger-separation-and-earnings-source-audit.test.mjs
+      - name: Protect Maaref restaurant-direct courier lane from Marsoul conflation
+        run: node supabase/tests/restaurant-direct-courier-lane-boundary.test.mjs
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Create separate disposable restaurant lifecycle database
