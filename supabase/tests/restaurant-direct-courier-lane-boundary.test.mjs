@@ -22,6 +22,10 @@ const platformDispatch = readFileSync(
 assert.match(courierUi, /register_platform_courier/);
 assert.match(courierUi, /dispatch_waiting_restaurant_food_orders/);
 assert.match(courierUi, /get_my_platform_courier_profile/);
+assert.match(courierUi, /التسجيل كمندوب معارف مباشر/);
+assert.match(courierUi, /مندوب معارف مباشر/);
+assert.doesNotMatch(courierUi, /التسجيل كمندوب حر|مندوب حر من معارف/,
+  'the restaurant-direct Maaref courier must not be presented under the new Marsoul free-courier label');
 assert.match(restaurantUi, /create_restaurant_food_order_delivery_request/);
 assert.match(restaurantUi, /get_restaurant_food_order_delivery_status/);
 
