@@ -332,7 +332,10 @@ begin
  values(p_court_id,auth.uid(),p_starts_at,p_ends_at,v_price,left(trim(coalesce(p_customer_note,'')),500),'requested')
  returning id into v_booking_id;
  return v_booking_id;
-exception when exclusion_violation then
+exception when exclusion_violation or deadlock_detected then
+ -- Concurrent inserts against the exclusion constraint can surface as either
+ -- a direct overlap violation or a PostgreSQL deadlock. Both mean another
+ -- transaction won the same slot; expose one stable conflict to the caller.
  raise exception 'This court time was just booked by someone else; choose another time' using errcode='23P01';
 end $$;
 
