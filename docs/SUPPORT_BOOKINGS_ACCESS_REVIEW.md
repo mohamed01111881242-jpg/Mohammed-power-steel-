@@ -52,3 +52,29 @@ All reviewed support RPCs have execute grants for `authenticated`; authorization
 - No staff permissions were granted or changed.
 - No support UI behavior was represented as a security boundary.
 - No live browser acceptance test was run.
+
+
+## Source migration recovery and live comparison (2026-12-29)
+
+The repository history has now been located. The original hosted support foundation is archived at `supabase/recovered-migrations/20261213164259_unified_support_ticketing_and_assignment.sql`; it is deliberately outside `supabase/migrations` so it cannot be replayed under a new version. The notification patch is also archived at `supabase/recovered-migrations/20261213170030_notify_requesters_and_agents_of_support_replies.sql`. Later support migrations are present in `supabase/migrations`, including the live-history versions for hiding unassigned cases, department/SLA routing, agent directory, permission semantics, quality metrics, and related-order access.
+
+The current hosted definitions were read with `pg_get_functiondef` and compared with the repository source. The live database contains the later hardened behavior rather than simply the initial recovered baseline:
+
+- `support_list_queue`: live function returns all queue rows only to `support.manage`; a non-manager sees only rows assigned to their own user ID. This matches the later hide-unassigned hardening, not the original recovered foundation's broader unassigned-ticket predicate.
+- `support_claim_case`: live function requires `support.manage`, matching the later supervisor-only claim policy.
+- `support_transfer_case`: live function checks the target's active support permission and department membership; current assignee or manager can initiate transfer/release.
+- `create_support_case`: live function validates the related entity and requester/organization/courier ownership before linking a service request or bus booking; it also routes by department and least-loaded eligible support staff.
+- `support_reply_case`: live function includes first-response/SLA updates and notification dispatch; the notification patch is present.
+- `support_get_case_context`: live function returns limited related-order label/status only to requester, assignee, or manager.
+- `support_get_quality_metrics`: live function counts both resolved and closed cases in the resolution metric.
+
+### Confirmed remaining least-privilege gap
+
+Department membership is checked when selecting a transfer target, and automatic routing selects agents whose `support_departments` include the ticket department (or `all` / `general`). However, `support_list_queue` itself filters a non-manager only by `assigned_to = auth.uid()`; it does not re-check that the current agent still belongs to the ticket's department. If an agent's department membership is removed after assignment, the queue can still return that already-assigned ticket. The message/context/history RPCs authorize by requester, current assignee, or manager and likewise do not independently re-check current department membership. This is a backend authorization gap to resolve before treating department membership as a hard access boundary.
+
+### Verification boundary
+
+- Repository source recovery: completed for the original support foundation and reply-notification patch; later migration files were also located in the canonical migration folder.
+- Live function definition comparison: completed for the core support RPCs listed above.
+- No production writes, migrations, staff permission changes, or test fixtures were performed.
+- No isolated database regression suite or browser acceptance test has run.
