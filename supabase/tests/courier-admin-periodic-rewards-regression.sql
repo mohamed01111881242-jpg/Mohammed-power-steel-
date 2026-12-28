@@ -96,21 +96,22 @@ begin
   select id into v_platform_award from public.courier_admin_reward_awards where campaign_id=v_platform_campaign;
   if v_company_award is null or v_platform_award is null then raise exception 'Expected both award rows'; end if;
   if not exists(select 1 from public.courier_admin_reward_awards
-    where id=v_company_award and tier='third' and score>=70 and score<80
-      and average_response_seconds=20 and average_delivery_seconds=540) then
-    raise exception 'Four-tier score must reflect response speed, delivery speed and completed volume';
+    where id=v_company_award and tier='fourth' and score>=57 and score<58
+      and average_response_seconds=20 and average_delivery_seconds=540
+      and scoring_snapshot->>'volume_score'='50.00') then
+    raise exception 'Volume score must use the admin target (1 of 2 deliveries = 50 points), alongside response and delivery speed';
   end if;
 
   perform public.admin_review_courier_reward_award(v_company_award,'approve');
   perform public.admin_review_courier_reward_award(v_platform_award,'approve');
   if not exists(select 1 from public.courier_wallet_ledger
     where organization_id=v_org and courier_user_id=v_company_courier
-      and idempotency_key='admin-reward:'||v_company_award::text and amount_egp=40 and status='posted') then
+      and idempotency_key='admin-reward:'||v_company_award::text and amount_egp=20 and status='posted') then
     raise exception 'Company reward was not credited to the company courier wallet';
   end if;
   if not exists(select 1 from public.platform_courier_wallet_ledger
     where courier_user_id=v_platform_courier and reward_award_id=v_platform_award
-      and amount_egp=40 and status='approved') then
+      and amount_egp=20 and status='approved') then
     raise exception 'Platform reward was not credited to the platform courier wallet';
   end if;
 
