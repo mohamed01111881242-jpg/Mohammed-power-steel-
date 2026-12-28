@@ -77,3 +77,7 @@ finally:
     Path(path).unlink(missing_ok=True)
 
 print("Courier group supervisor and fixed shift-start UI checks passed.")
+
+assert "تصعيد للإدارة — تجاوز 15 دقيقة" in HTML, "15-minute admin escalation indicator is missing."
+assert "ageMinutes>=15" in HTML, "Escalation threshold must be 15 minutes."
+assert "setInterval" in HTML and "loadCourierAttendanceAlertOversight" in HTML, "Escalation status must refresh automatically."
