@@ -75,3 +75,20 @@ The existing `delivery_route_details` table contains:
 This is a better source for the courier's displayed distance and quoted delivery amount than recalculating price from a browser map. The next implementation must verify when this row is created/refreshed, whether it is guaranteed to exist before an offer, and whether its quote is the accepted immutable quote for both direct and independent courier paths. If missing or expired, fail closed and do not invent a net amount.
 
 The new courier task summary should be sourced by a permission-checked server RPC that joins the assigned task to the immutable order total snapshot, the accepted route quote/distance, the applicable direct/platform compensation policy, and the applicable per-order incentive snapshot. The existing task-list RPCs should not be overloaded with client-calculated amounts.
+
+
+## Owner-approved clarification — incentive controls and four-tier progress UI
+The owner clarified and approved the following:
+1. The per-order restaurant/courier incentive is NOT a fixed 4 EGP. The amount is fully configurable by platform administration; 4 EGP was only an example/previous discussion value. Admin can create, edit for future eligibility, activate, pause, or end it, and target all eligible Maaref direct/independent couriers, selected platform courier groups, or selected geographic operating zones. Effective dates and policy version are required. Do not include delivery-company couriers unless separately authorized.
+2. The four-tier performance reward program is a separate system from the per-order incentive. A progress strip must be visible on every new order offer/card and in the courier's current shift/rewards view. It shows:
+   - current campaign and current tier;
+   - achieved progress toward each tier;
+   - next tier target and remaining qualifying deliveries / other unmet conditions;
+   - the reward amount configured for each tier, if the campaign permits showing it;
+   - campaign time remaining and eligibility status.
+3. Progress is computed from server-confirmed campaign metrics, not client estimates. The strip updates after each qualifying completed order and any validated attendance/response/delivery-speed metric.
+4. On reaching a tier, the system sends an immediate in-app/push notification with a motivational message, e.g. "وصلت للفئة الثانية" and "باقي لك طلبان للفئة الثالثة". Notifications must be idempotent per courier + campaign + tier and must not claim an award before all tier conditions are met.
+5. Tier reward credit is created only after the server validates all campaign conditions and the existing approval/funding rules. The per-order incentive and tier reward remain separate earning entries and separate policy records; neither may be duplicated or silently netted against the other.
+6. Administration controls each tier's target thresholds, qualifying criteria (completed order count, response speed, delivery speed, attendance/shift conditions), reward amount, audience/group/area, campaign dates, budget, activation/pause, and audit history. Existing four-tier campaign mechanics remain distinct; do not repurpose company-scoped campaigns.
+7. Existing admin-defined group membership, assigned supervisors, shift start points/radius/time, and effective dates must remain unchanged. Group/area targeting references existing entities only.
+8. The courier order summary still displays exactly three values: total order amount, courier net earnings, and road distance. The tier-progress strip is a separate motivation component and must not expose unit fees, company/platform shares, or internal accounting breakdowns.
