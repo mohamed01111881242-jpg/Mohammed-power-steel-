@@ -10,6 +10,8 @@ on:
       - "supabase/proposals/restaurant-courier-payment-confirmation-v1.sql"
       - "supabase/tests/restaurant-courier-payment-confirmation-fixture.sql"
       - "supabase/tests/restaurant-courier-payment-confirmation-regression.sql"
+      - "supabase/tests/restaurant-courier-payment-confirmation-ui-static.test.mjs"
+      - "restaurant.html"
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/migrations/20261228300000_defer_restaurant_delivery_until_ready.sql"
       - "supabase/migrations/20261228310000_repair_restaurant_ready_delivery_handoff.sql"
@@ -96,6 +98,8 @@ jobs:
         run: psql "$LIFECYCLE_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/restaurant-ready-delivery-lifecycle-regression.sql
       - name: Verify fail-closed atomic checkout client and idempotency
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
+      - name: Verify restaurant courier payment confirmation UI wiring
+        run: node supabase/tests/restaurant-courier-payment-confirmation-ui-static.test.mjs
       - name: Create disposable schema fixture
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-fixture.sql
       - name: Install inspected request-trigger dependencies
