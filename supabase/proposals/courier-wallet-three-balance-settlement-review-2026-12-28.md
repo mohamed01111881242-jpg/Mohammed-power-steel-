@@ -290,3 +290,38 @@ A safe replacement for the split pending-review triggers must, in the same trans
 Until those sources exist, the delivered-settlement SQL must remain unimplemented. The restaurant-payment confirmation proposal and its passing isolated tests do not by themselves authorize delivery completion postings.
 
 No production migration, production data write, release-flag change, main merge, or deployment occurred.
+
+
+## Customer collection verification policy — owner decision (2026-12-28)
+
+The owner selected **both collection-verification methods**, with availability and default controlled by Maaref administration. The platform must not hard-code one method globally.
+
+### Supported methods
+
+1. **Customer delivery-code confirmation**
+   - Customer gives/enters the delivery confirmation code through the approved customer flow.
+   - Server validates the code against the assigned delivery and records a collection-confirmation event.
+   - The courier cannot self-approve this method by entering a customer code on the customer's behalf.
+2. **Courier declaration + company supervisor approval**
+   - Courier records the amount actually collected, collection method, delivery/order reference, and an idempotency key.
+   - This creates a pending collection record only; it does not change remittance debt, earnings, or any financial balance.
+   - An authorized supervisor of the courier's delivery company reviews and approves or rejects it. Approval records the approver, organization, timestamp, amount, and any adjustment/reason. Rejection leaves all balances unchanged.
+
+### Administration controls
+
+- Maaref administration configures the allowed method per company (and may apply a narrower scope such as a service/order class where explicitly supported).
+- Supported policy values: `customer_code_only`, `courier_then_supervisor_only`, and `both`.
+- Administration may select a default method when both are allowed. The default is a user-flow preference, not a bypass of the required evidence.
+- A delivery/order snapshots the applicable policy and chosen method when collection verification begins. Later policy edits do not silently rewrite an in-flight order.
+- Company supervisors can approve only collections belonging to their own company and only when assigned the relevant approval permission. Platform administrators can configure policy; they do not impersonate customer confirmation.
+- Any method not enabled by the order's policy must be rejected server-side, even if a client UI attempts to submit it.
+
+### Atomic settlement gate
+
+The delivered settlement may post customer-collected cash and the corresponding remittance obligation only after the selected method reaches its final verified state:
+- `customer_code`: valid customer confirmation recorded; or
+- `courier_supervisor`: courier declaration approved by an authorized company supervisor.
+
+Pending, rejected, expired, mismatched-amount, or unverified collection records must block the corresponding collection/remittance posting. Delivery status proof and cash-collection verification remain distinct facts. The transaction must preserve both audit trails and use unique order/delivery idempotency keys.
+
+No production schema or data was changed for this policy; it is a design requirement for the isolated implementation and regression suite.
