@@ -159,7 +159,9 @@ begin
     and idempotency_key=p_idempotency_key;
   if v_payment.id is not null then
     return jsonb_build_object('payment_id',v_payment.id,'status',v_payment.status,
-      'amount_egp',v_payment.amount_egp,'restaurant_organization_id',v_payment.restaurant_organization_id);
+      'amount_egp',v_payment.amount_egp,'restaurant_organization_id',v_payment.restaurant_organization_id,
+      'restaurant_name',(select o.name from public.organizations o where o.id=v_payment.restaurant_organization_id),
+      'items',v_items);
   end if;
 
   select * into v_payment
