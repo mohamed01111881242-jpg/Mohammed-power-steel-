@@ -101,3 +101,16 @@ Support managers retain the existing `support.manage` oversight path, and reques
 10. Transfer to a target outside the ticket department remains denied.
 
 This migration is a candidate only. It has **not** been applied to production or validated against a disposable PostgreSQL/Supabase database yet. Do not deploy until the migration chain and all positive/negative cases pass.
+
+
+## Disposable PostgreSQL test harness added (2026-12-29)
+
+A focused CI harness now exists:
+- `supabase/tests/support-department-access-fixture.sql`: synthetic auth users, support staff, ticket, messages, linked service request, and assignment history.
+- `supabase/tests/support-department-access-regression.sql`: positive checks for a matching agent; negative checks after department removal; checks that denied replies/transfers do not mutate data; supervisor and requester access checks.
+- `.github/workflows/support-department-access-isolated.yml`: starts a disposable PostgreSQL 17 service, loads the synthetic fixture, applies only the candidate migration, and runs the regression script. It does not connect to Supabase production.
+
+CI iteration record:
+- Initial run found a fixture stub delimiter issue after the migration itself applied successfully.
+- The fixture delimiter was corrected in commit `389cebbcc991da8ad463db86c0124537c8780ad3`.
+- The latest run is `52411734353` and was queued at the time of this update. Do not mark the regression suite passed until this run completes successfully.
