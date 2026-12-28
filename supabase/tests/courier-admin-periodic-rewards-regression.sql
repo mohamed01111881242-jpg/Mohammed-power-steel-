@@ -10,6 +10,8 @@ declare
   v_platform_group uuid:=gen_random_uuid();
   v_company_start uuid:=gen_random_uuid();
   v_platform_start uuid:=gen_random_uuid();
+  v_company_request uuid:=gen_random_uuid();
+  v_platform_request uuid:=gen_random_uuid();
   v_company_campaign uuid;
   v_platform_campaign uuid;
   v_company_award uuid;
@@ -49,12 +51,16 @@ begin
     (v_company_start,v_company_courier,current_date-2,now(),30,31,5,'present'),
     (v_platform_start,v_platform_courier,current_date-2,now(),30,31,5,'present');
 
+  insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city)
+  values
+    (v_company_request,v_org,v_admin,'delivery','طلب شركة للاختبار','اختبار مكافأة الشركة','القاهرة'),
+    (v_platform_request,v_org,v_admin,'delivery','طلب معارف للاختبار','اختبار مكافأة معارف','القاهرة');
   insert into public.delivery_courier_assignments(
     delivery_request_id,provider_organization_id,courier_user_id,assigned_by,status,delivered_at
-  ) values(gen_random_uuid(),v_org,v_company_courier,v_admin,'delivered',now()-interval '2 days');
+  ) values(v_company_request,v_org,v_company_courier,v_admin,'delivered',now()-interval '2 days');
   insert into public.platform_delivery_assignments(
     delivery_request_id,courier_user_id,status,delivered_at
-  ) values(gen_random_uuid(),v_platform_courier,'delivered',now()-interval '2 days');
+  ) values(v_platform_request,v_platform_courier,'delivered',now()-interval '2 days');
 
   v_company_campaign:=public.admin_create_courier_reward_campaign(
     v_company_group,'مكافأة أسبوعية للشركة','اختبار','weekly',
