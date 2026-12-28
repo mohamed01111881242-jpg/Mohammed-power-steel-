@@ -13,6 +13,7 @@ const regression = readFileSync(
 
 assert.match(migration, /create or replace function public\.dispatch_next_platform_courier\(p_delivery_request_id uuid,p_allow_restaurant_lane boolean\)/i);
 assert.match(migration, /ready_at<=now\(\)/i, 'restaurant courier offers must not be dispatched before the ready time');
+assert.match(migration, /food_order_not_accepted/i, 'only the restaurant that accepted the food order may dispatch its delivery leg');
 assert.match(migration, /expires_at>now\(\)/i, 'the existing offer must remain active until its 45-second deadline');
 assert.match(migration, /response_seconds',45/i, 'courier offer deadline must remain 45 seconds');
 assert.match(migration, /for update of p skip locked/i, 'courier selection must not lock or offer the same courier concurrently');
