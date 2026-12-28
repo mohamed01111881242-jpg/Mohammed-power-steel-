@@ -1584,9 +1584,15 @@ async function handleCustomerRequestSubmit(e){
   if(kind==='food_order'){
    const {error:handoffError}=await db.rpc('save_food_order_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value),p_dropoff_city:$('#deliveryDropoffCity').value.trim()});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
+   const dropoffCityField=$('#deliveryDropoffCity'),dropoffGeoName=dropoffCityField.dataset.geoPlaceName||'';
+   const dropoffGeoId=dropoffGeoName===dropoffCityField.value.trim()?(dropoffCityField.dataset.geoPlaceId||''):'';
+   if(dropoffGeoId){const {error:geoError}=await db.rpc('set_my_delivery_dropoff_geo_place',{p_request_id:created.id,p_geo_place_id:dropoffGeoId});if(geoError)console.warn('Food order destination city text saved; canonical place ID is pending catalog activation.',geoError);}
   }else if(kind==='delivery'){
    const {error:handoffError}=await db.rpc('save_delivery_handoff',{p_request_id:created.id,p_contact_name:$('#deliveryContactName').value.trim(),p_contact_phone:$('#deliveryContactPhone').value.trim(),p_dropoff_address:$('#deliveryDropoffAddress').value.trim(),p_dropoff_latitude:Number($('#deliveryLatitude').value),p_dropoff_longitude:Number($('#deliveryLongitude').value)});
    if(handoffError){status.textContent='تم نشر الطلب، لكن تعذر حفظ بيانات التوصيل: '+handoffError.message+' — لا تنشره مرة أخرى؛ احتفظ برقم الطلب '+created.id;return;}
+   const dropoffCityField=$('#deliveryDropoffCity'),dropoffGeoName=dropoffCityField.dataset.geoPlaceName||'';
+   const dropoffGeoId=dropoffGeoName===dropoffCityField.value.trim()?(dropoffCityField.dataset.geoPlaceId||''):'';
+   if(dropoffGeoId){const {error:geoError}=await db.rpc('set_my_delivery_dropoff_geo_place',{p_request_id:created.id,p_geo_place_id:dropoffGeoId});if(geoError)console.warn('Delivery destination city text saved; canonical place ID is pending catalog activation.',geoError);}
    {
     const {error:routeError}=await db.rpc('save_customer_parcel_route',{
      p_delivery_request_id:created.id,p_trip_type:$('#deliveryTripType').value,
