@@ -108,6 +108,48 @@ $$;
 revoke all on function public.set_my_service_request_geo_place(uuid,uuid) from public,anon;
 grant execute on function public.set_my_service_request_geo_place(uuid,uuid) to authenticated;
 
+-- Pending company applications keep their selected coverage as normalized place IDs.
+do $
+begin
+  if to_regclass('public.delivery_company_applications') is not null then
+    execute $ddl$
+      create table if not exists public.delivery_company_application_service_area_places(
+        application_id uuid not null references public.delivery_company_applications(id) on delete cascade,
+        geo_place_id uuid not null references public.geo_places(id) on delete restrict,
+        created_at timestamptz not null default now(),
+        primary key(application_id,geo_place_id)
+      )
+    $ddl$;
+    execute 'create index if not exists delivery_company_application_service_area_places_place_idx on public.delivery_company_application_service_area_places(geo_place_id,application_id)';
+    execute 'alter table public.delivery_company_application_service_area_places enable row level security';
+    execute 'revoke all on public.delivery_company_application_service_area_places from public,anon,authenticated';
+  end if;
+end;
+$;
+
+create or replace function public.set_my_delivery_company_application_service_area_places(p_application_id uuid,p_geo_place_ids uuid[])
+returns integer language plpgsql security definer set search_path=''
+as $
+declare v_uid uuid := (select auth.uid()); v_count integer;
+begin
+  if v_uid is null or not exists(
+    select 1 from public.delivery_company_applications
+    where id=p_application_id and courier_user_id=v_uid and status in ('pending','waitlisted')
+  ) then raise exception 'لا يمكن تعديل مناطق طلب الانضمام' using errcode='42501'; end if;
+  if coalesce(cardinality(p_geo_place_ids),0)>50 then raise exception 'عدد مناطق العمل أكبر من الحد المسموح'; end if;
+  select count(distinct x) into v_count from unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x
+  where not exists(select 1 from public.geo_places p where p.id=x and p.country_iso3='EGY' and p.is_active);
+  if v_count>0 then raise exception 'تحتوي مناطق العمل على مكان غير معتمد' using errcode='23514'; end if;
+  delete from public.delivery_company_application_service_area_places where application_id=p_application_id;
+  insert into public.delivery_company_application_service_area_places(application_id,geo_place_id)
+  select p_application_id,x from (select distinct unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x) s;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$;
+revoke all on function public.set_my_delivery_company_application_service_area_places(uuid,uuid[]) from public,anon;
+grant execute on function public.set_my_delivery_company_application_service_area_places(uuid,uuid[]) to authenticated;
+
 -- Atomic, permission-checked writes for multi-city courier coverage.
 create or replace function public.set_my_platform_courier_service_area_places(p_geo_place_ids uuid[])
 returns integer language plpgsql security definer set search_path=''
