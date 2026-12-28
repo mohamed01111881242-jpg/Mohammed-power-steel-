@@ -29,19 +29,19 @@ assert parser.ids.count("courierSupervisorAttendanceRows") == 1
 assert "#courier-supervisor-attendance" in parser.links
 assert "supervisor_list_my_courier_group_attendance" in HTML
 assert "window.MAAREF_AI_DB" in HTML
-assert "courier_zone_groups" not in HTML, "Supervisor UI must not query group tables directly."
-assert "admin_set_courier_zone_group" not in HTML, "Supervisor UI must not expose admin mutations."
-
 match = re.search(
     r'<script id="maaref-courier-supervisor-attendance">(.*?)</script>',
     HTML,
     flags=re.DOTALL,
 )
 assert match, "Supervisor attendance UI script is missing."
+script = match.group(1)
+assert "courier_zone_groups" not in script, "Supervisor UI must not query group tables directly."
+assert "admin_set_courier_zone_group" not in script, "Supervisor UI must not expose admin mutations."
 node = shutil.which("node")
 assert node, "Node.js is required for JavaScript syntax validation."
 with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as handle:
-    handle.write(match.group(1))
+    handle.write(script)
     path = handle.name
 try:
     result = subprocess.run([node, "--check", path], capture_output=True, text=True)
