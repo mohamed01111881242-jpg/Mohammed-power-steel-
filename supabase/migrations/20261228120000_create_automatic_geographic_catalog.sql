@@ -265,7 +265,8 @@ revoke insert, update, delete on public.geo_places, public.geo_boundaries, publi
 grant select on public.geo_places, public.geo_boundaries, public.geo_place_aliases to anon, authenticated;
 revoke all on function public.geo_search_places(text,text,integer) from public;
 grant execute on function public.geo_search_places(text,text,integer) to anon, authenticated;
-revoke all on function public.geo_list_active_admin_places(text,uuid,text,integer) from public;\ngrant execute on function public.geo_list_active_admin_places(text,uuid,text,integer) to anon, authenticated;\nrevoke all on function public.geo_resolve_place_by_point(text,double precision,double precision) from public;
+revoke all on function public.geo_list_active_admin_places(text,uuid,text,integer) from public;
+grant execute on function public.geo_list_active_admin_places(text,uuid,text,integer) to anon, authenticated;\nrevoke all on function public.geo_resolve_place_by_point(text,double precision,double precision) from public;
 grant execute on function public.geo_resolve_place_by_point(text,double precision,double precision) to anon, authenticated;
 
 comment on table public.geo_places is 'Canonical, source-attributed administrative places. Catalog promotion is staged and explicit.';
