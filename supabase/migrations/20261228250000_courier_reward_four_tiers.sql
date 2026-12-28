@@ -335,3 +335,5 @@ $$;
 revoke all on function public.get_my_courier_admin_rewards(uuid) from public,anon;
 grant execute on function public.get_my_courier_admin_rewards(uuid) to authenticated;
 notify pgrst,'reload schema';
+
+-- Re-run isolated CI with the shell-safe reward notification fixture.
