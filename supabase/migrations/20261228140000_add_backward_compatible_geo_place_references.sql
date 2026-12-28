@@ -279,7 +279,7 @@ $dropoff_triggers$;
 create or replace function public.set_my_delivery_dropoff_geo_place(p_request_id uuid,p_geo_place_id uuid)
 returns boolean language plpgsql security definer set search_path=''
 as $dropoff_fn$
-declare v_org uuid;
+declare v_org uuid; v_gps_place uuid;
 begin
   if auth.uid() is null then raise exception 'Sign in is required' using errcode='42501'; end if;
   select organization_id into v_org from public.service_requests
@@ -289,6 +289,10 @@ begin
   end if;
   if not exists(select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active) then
     raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  select dropoff_geo_place_id into v_gps_place from public.delivery_handoff_details where request_id=p_request_id for update;
+  if v_gps_place is not null and v_gps_place<>p_geo_place_id then
+    raise exception 'المدينة المختارة لا تطابق الموقع المحدد على الخريطة' using errcode='23514';
   end if;
   update public.delivery_handoff_details set dropoff_geo_place_id=p_geo_place_id,updated_at=now()
   where request_id=p_request_id;
