@@ -24,6 +24,10 @@ assert "admin_set_courier_reward_tier_rules" not in admin_js  # tier rules are s
 assert "p_tier_rules" in admin_js
 assert "admin_generate_courier_reward_awards" in admin_js
 assert "admin_review_courier_reward_award" in admin_js
+assert 'id="adminCourierRewardLeaderboard"' in admin
+assert "data-reward-rank" in admin_js
+assert "get_courier_reward_group_leaderboard" in admin_js
+assert "متوسط الاستجابة" in admin_js and "متوسط التوصيل" in admin_js
 assert "الفئة الأولى" in courier_js and "الفئة الرابعة" in courier_js
 assert "average_response_seconds" in courier_js
 assert "average_delivery_seconds" in courier_js
