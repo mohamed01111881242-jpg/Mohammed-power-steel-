@@ -35,6 +35,21 @@ if { [[ "$status_a" -eq 0 && "$status_b" -eq 0 ]] || [[ "$status_a" -ne 0 && "$s
  exit 1
 fi
 
+# A losing session is valid only when PostgreSQL reports the expected
+# exclusion-conflict message. Auth, fixture, timeout, or unrelated SQL errors
+# must never be mistaken for a successful concurrency rejection.
+if [[ "$status_a" -ne 0 ]]; then
+ loser_err=/tmp/maaref-sports-booking-race-a.err
+else
+ loser_err=/tmp/maaref-sports-booking-race-b.err
+fi
+if ! grep -Fq 'This court time was just booked by someone else; choose another time' "$loser_err"; then
+ echo "The losing booking session did not fail with the expected slot-conflict message." >&2
+ cat /tmp/maaref-sports-booking-race-a.out /tmp/maaref-sports-booking-race-a.err >&2
+ cat /tmp/maaref-sports-booking-race-b.out /tmp/maaref-sports-booking-race-b.err >&2
+ exit 1
+fi
+
 "${PSQL[@]}" -c "
 DO \$assert\$
 DECLARE v_count integer; v_distinct_customers integer;
