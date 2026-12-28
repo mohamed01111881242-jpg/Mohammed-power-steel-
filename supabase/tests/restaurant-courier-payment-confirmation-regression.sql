@@ -1,13 +1,70 @@
 -- Disposable PostgreSQL regression only. Run after fixture and proposal SQL.
 \set ON_ERROR_STOP on
 
-insert into public.courier_obligation_ledger(
- organization_id,courier_user_id,obligation_type,creditor_type,
- creditor_organization_id,movement_type,amount_egp,idempotency_key,calculation_snapshot
-) values
- ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',1000,'opening:A','{"source":"isolated-fixture"}'),
- ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',1000,'opening:B','{"source":"isolated-fixture"}'),
- ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',100,'opening:C','{"source":"isolated-fixture"}');
+-- Opening custody balances are entered by the delivery-company owner with a source reference.
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
+select public.record_courier_obligation_opening_balance(
+ '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',
+ 'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
+ 1000,'opening statement A','opening:A:2026-12-28'
+);
+select public.record_courier_obligation_opening_balance(
+ '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',
+ 'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
+ 1000,'opening statement B','opening:B:2026-12-28'
+);
+select public.record_courier_obligation_opening_balance(
+ '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003',
+ 'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
+ 100,'opening statement C','opening:C:2026-12-28'
+);
+
+-- The same idempotency key returns the original row; a second opening row is prohibited.
+do $$
+declare a uuid; b uuid;
+begin
+ a:=public.record_courier_obligation_opening_balance(
+  '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',
+  'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
+  1000,'opening statement A','opening:A:2026-12-28'
+ );
+ b:=public.record_courier_obligation_opening_balance(
+  '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',
+  'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
+  1000,'opening statement A','opening:A:2026-12-28'
+ );
+ if a<>b then raise exception 'FAIL: opening balance idempotency created another row'; end if;
+ begin
+  perform public.record_courier_obligation_opening_balance(
+   '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',
+   'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
+   1000,'duplicate opening statement','opening:A:duplicate-2026'
+  );
+  raise exception 'FAIL: second opening balance was accepted';
+ exception when others then
+  if sqlerrm='FAIL: second opening balance was accepted' then raise; end if;
+  if position('opening balance already exists' in lower(sqlerrm))=0 then raise; end if;
+ end;
+end $$;
+
+-- An unrelated user cannot create an opening balance for a delivery company.
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
+do $$
+begin
+ begin
+  perform public.record_courier_obligation_opening_balance(
+   '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002',
+   'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
+   50,'unauthorized attempt','unauthorized:opening:2026'
+  );
+  raise exception 'FAIL: unrelated user created a courier opening balance';
+ exception when others then
+  if sqlerrm='FAIL: unrelated user created a courier opening balance' then raise; end if;
+  if position('company manager access' in lower(sqlerrm))=0 then raise; end if;
+ end;
+end $$;
+
+
 
 -- The first courier action is only a preview: it returns the restaurant amount but creates no payment request.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
