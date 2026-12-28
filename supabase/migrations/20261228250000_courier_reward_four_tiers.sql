@@ -53,11 +53,11 @@ begin
     raise exception 'تحقق من درجات الاستحقاق وقيم المكافآت لكل فئة' using errcode='22023';
   end if;
   if (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='first')
-     < (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='second')
+     <= (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='second')
      or (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='second')
-     < (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='third')
+     <= (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='third')
      or (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='third')
-     < (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='fourth') then
+     <= (select (x->>'min_score')::numeric from jsonb_array_elements(p_tier_rules->'thresholds') x where x->>'tier'='fourth') then
     raise exception 'درجات الفئات يجب أن تكون تنازلية من الأولى إلى الرابعة' using errcode='22023';
   end if;
   update public.courier_admin_reward_campaigns set tier_rules=p_tier_rules,
@@ -74,6 +74,7 @@ declare
   c public.courier_admin_reward_campaigns%rowtype;
   m record;
   v_deliveries integer;
+  v_max_group_deliveries integer;
   v_attendance integer;
   v_avg_response numeric;
   v_avg_delivery numeric;
@@ -106,6 +107,29 @@ begin
   v_wr:=(c.tier_rules->'weights'->>'response')::numeric;
   v_wd:=(c.tier_rules->'weights'->>'delivery')::numeric;
   v_wv:=(c.tier_rules->'weights'->>'volume')::numeric;
+
+  -- Volume is ranked against the highest completed-order count in this same group and period.
+  if c.courier_source='company' then
+    select coalesce(max(q.total),0)::integer into v_max_group_deliveries
+    from (
+      select count(*)::integer as total
+      from public.courier_zone_group_members gm
+      join public.delivery_courier_assignments a on a.courier_user_id=gm.user_id
+      where gm.group_id=c.group_id and a.provider_organization_id=c.organization_id
+        and a.status='delivered' and a.delivered_at>=c.starts_at and a.delivered_at<=c.ends_at
+      group by gm.user_id
+    ) q;
+  else
+    select coalesce(max(q.total),0)::integer into v_max_group_deliveries
+    from (
+      select count(*)::integer as total
+      from public.courier_zone_group_members gm
+      join public.platform_delivery_assignments a on a.courier_user_id=gm.user_id
+      where gm.group_id=c.group_id
+        and a.status='delivered' and a.delivered_at>=c.starts_at and a.delivered_at<=c.ends_at
+      group by gm.user_id
+    ) q;
+  end if;
 
   for m in
     select gm.user_id
@@ -159,12 +183,12 @@ begin
        and v_avg_response is not null and v_avg_delivery is not null then
       v_response_score:=greatest(0,least(100,100*(1-v_avg_response/v_max_response)));
       v_delivery_score:=greatest(0,least(100,100*(1-v_avg_delivery/v_max_delivery)));
-      v_volume_score:=greatest(0,least(100,100*v_deliveries/greatest(1,c.minimum_completed_deliveries)));
+      v_volume_score:=greatest(0,least(100,100*v_deliveries/greatest(1,v_max_group_deliveries)));
       v_score:=round((v_response_score*v_wr+v_delivery_score*v_wd+v_volume_score*v_wv)/100,2);
 
       select x->>'tier',(x->>'reward_egp')::numeric into v_tier,v_reward
       from jsonb_array_elements(c.tier_rules->'thresholds') x
-      where v_score >= (x->>'min_score')::numeric
+      where v_score >= (x->>'min_score')::numeric and (x->>'reward_egp')::numeric>0
       order by (x->>'min_score')::numeric desc limit 1;
 
       if v_tier is not null then
