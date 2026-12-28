@@ -577,6 +577,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div id="adminCourierRewardCampaigns" class="list"><div class="empty">جارٍ تحميل فترات المكافآت...</div></div>
  <div id="adminCourierRewardAwards" class="list"></div>
  <div class="exec-panel" style="margin-top:12px"><h4>ترتيب أداء المجموعة في فترة المكافأة</h4><p class="muted">يعرض الترتيب داخل المجموعة المحددة فقط، مع النقاط والطلبات والحضور وسرعة الاستجابة والتوصيل.</p><div id="adminCourierRewardLeaderboard" class="list"><div class="empty">اختر عرض الترتيب من إحدى الفترات.</div></div></div>
+ <div class="exec-panel" style="margin-top:12px">
+  <div class="section-head"><div><h4>تقرير تطور الأداء الأسبوعي والشهري</h4><p class="muted">قارن نتائج المندوبين بين فترات المكافآت السابقة للمجموعة المختارة. يعرض الفترات التي تم تقييم نتائجها فقط.</p></div></div>
+  <div class="formgrid">
+   <div class="field"><label for="adminCourierRewardTrendFrom">من تاريخ</label><input id="adminCourierRewardTrendFrom" type="date"></div>
+   <div class="field"><label for="adminCourierRewardTrendTo">إلى تاريخ</label><input id="adminCourierRewardTrendTo" type="date"></div>
+   <div class="field full"><button type="button" id="adminCourierRewardTrendLoad">تحميل تقرير تطور الأداء</button></div>
+  </div>
+  <div id="adminCourierRewardTrendStatus" class="muted" role="status" aria-live="polite"></div>
+  <div id="adminCourierRewardTrendRows" class="list"><div class="empty">حدد الفترة ثم حمّل التقرير.</div></div>
+ </div>
 </div>
 <div class="exec-panel" id="adminCourierAttendanceAlertOversight" style="margin-top:14px">
  <div class="section-head"><div><h3>متابعة تنبيهات حضور مجموعات المندوبين</h3><p class="muted">تصعيد رقابي تلقائي داخل لوحة الإدارة: التنبيه غير المؤكد بعد 15 دقيقة يظهر كحالة تحتاج تدخلًا. الإدارة تراقب فقط ولا تنتحل تأكيد المشرف.</p></div><button type="button" class="btn-light" id="adminCourierAttendanceAlertsRefresh">تحديث السجل</button></div>
