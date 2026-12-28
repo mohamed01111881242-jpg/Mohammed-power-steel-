@@ -34,6 +34,7 @@ insert into public.sports_bookings(court_id,customer_user_id,starts_at,ends_at,a
 values (:'court_id','b1000000-0000-4000-8000-000000000002',
         now()+interval '3 days',now()+interval '3 days 1 hour',100,'requested')
 returning id as booking_id \gset;
+select set_config('test.booking_id', :'booking_id', true);
 
 do $created_notification$
 declare v_notifications integer; v_jobs integer;
