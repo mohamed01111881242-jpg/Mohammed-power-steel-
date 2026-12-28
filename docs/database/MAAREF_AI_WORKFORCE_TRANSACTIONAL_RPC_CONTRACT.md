@@ -110,3 +110,8 @@ A disposable PostgreSQL service is feasible in CI, but no workforce DB test shou
 ## Canonical owner authorization verified
 
 The authoritative default-branch migration `20261127173046_subscription_policy_and_private_rls_helpers.sql` defines `private.is_platform_admin()` as a SECURITY DEFINER SQL helper with an empty `search_path`, checking `public.platform_admins.user_id = auth.uid()`. It revokes PUBLIC execution and grants the helper to authenticated users only. Delegated staff are handled separately by `private.has_platform_permission(text)`; do not use that broader helper for owner-only workforce actions. See `docs/database/MAAREF_AI_WORKFORCE_SCHEMA_GAP_AUDIT.md` for source and ACL evidence and the remaining production-ledger limitation.
+
+
+## Owner table constraints for authorization tests
+
+The ordered main replay fixture defines `public.platform_admins(user_id uuid primary key references auth.users(id) on delete cascade, granted_at timestamptz not null default now(), note text)`, enables RLS, and documents no client-side policies plus manual SQL-editor bootstrap. The primary key is per user, not a singleton-owner constraint; the FK cascades on auth-user deletion; no immutable-owner trigger is defined in this fixture. A one-time claim RPC appears in a later replay fixture and is subsequently disabled by migration `20261129040000_lock_used_platform_owner_bootstrap.sql`. Do not re-enable it. Workforce authorization tests must distinguish the platform owner from organization owners and delegated staff. Any stronger singleton/immutability guarantee requires an approved design and separate review; do not silently add it as part of this workforce change.
