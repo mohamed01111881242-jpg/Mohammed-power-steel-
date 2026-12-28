@@ -14,6 +14,8 @@ on:
       - 'admin.html'
       - 'restaurant.html'
       - 'bus-admin.html'
+      - 'scripts/import_egypt_geo_catalog.py'
+      - 'tests/test_egypt_geo_catalog_import.py'
   workflow_dispatch:
 
 permissions:
@@ -40,8 +42,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run city autocomplete UI regression tests
         run: python tests/test_maaref_geo_catalog_ui.py
-      - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Install PostgreSQL client and psycopg
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          python -m pip install 'psycopg[binary]>=3.2,<4'
       - name: Prepare disposable roles and existing polygon helper
         env:
           PGPASSWORD: postgres
@@ -79,3 +83,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/automatic-geographic-catalog-regression.sql
+      - name: Test idempotent staging importer on disposable PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_test
+        run: python tests/test_egypt_geo_catalog_import.py
