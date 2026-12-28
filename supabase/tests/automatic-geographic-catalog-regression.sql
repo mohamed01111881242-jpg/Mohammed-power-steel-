@@ -5,6 +5,7 @@ begin;
 do $$
 declare
   v_place_id uuid;
+  v_inactive_place_id uuid;
   v_found uuid;
   v_search_count integer;
   v_polygon jsonb := '{"type":"Polygon","coordinates":[[[31,30],[32,30],[32,31],[31,31],[31,30]]]}';
@@ -36,6 +37,14 @@ begin
     'EGY','ADM2','Test city','مدينة اختبار','مدينة اختبار',
     'fixture','fixture','test-city-001','test-only','fixture-v1',true,'{"type":"Point","coordinates":[31.5,30.5]}'::jsonb
   ) returning id into v_place_id;
+
+  insert into public.geo_places(
+    country_iso3,admin_level,source_name,display_name,normalized_name,
+    source_provider,source_collection,source_id,source_license,source_snapshot,is_active
+  ) values (
+    'EGY','ADM2','Inactive test city','مدينة غير نشطة','مدينة غير نشطة',
+    'fixture','fixture','test-city-inactive','test-only','fixture-v1',false
+  ) returning id into v_inactive_place_id;
 
   insert into public.geo_boundaries(place_id,geometry_geojson,geometry_sha256,quality_status,source_snapshot)
   values(v_place_id,v_polygon,repeat('a',64),'valid','fixture-v1');
@@ -72,6 +81,13 @@ begin
   where place_id=v_place_id;
   if v_search_count <> 0 then
     raise exception 'Administrative place level filter returned the wrong level';
+  end if;
+
+  select count(*) into v_search_count
+  from public.geo_list_active_admin_places('EGY',null,null,500)
+  where place_id=v_inactive_place_id;
+  if v_search_count <> 0 then
+    raise exception 'Inactive place leaked into the public administrative place list';
   end if;
 
   select place_id into v_found
