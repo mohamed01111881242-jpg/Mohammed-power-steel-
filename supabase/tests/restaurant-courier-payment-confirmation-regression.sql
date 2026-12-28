@@ -44,7 +44,7 @@ begin
  select result into v from test_payment_a;
  v_id := (v->>'payment_id')::uuid;
  if v->>'status'<>'pending_restaurant_confirmation' or (v->>'amount_egp')::numeric<>300 then
-  raise exception 'FAIL: courier payment request did not create expected pending 300 EGP request';
+  raise exception 'FAIL: courier payment request expected pending/300, got status=% amount=% result=%',v->>'status',v->>'amount_egp',v;
  end if;
  if v ? 'contact_name' or v ? 'contact_phone' or v ? 'dropoff_address' or v ? 'dropoff_latitude' or v ? 'dropoff_longitude' then
   raise exception 'FAIL: payment request leaked customer handoff details';
