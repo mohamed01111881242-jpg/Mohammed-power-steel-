@@ -1566,7 +1566,8 @@ async function handleCustomerRequestSubmit(e){
   const {data:created,error}=await db.from('service_requests').insert({organization_id:orgId,created_by:activeUser.id,request_type:kind,targeted_provider_organization_id:kind==='food_order'&&restaurantCart.length?restaurantCartRestaurantId:null,title:({execution:'تنفيذ شغل',manufacturing:'تصنيع',contracting:'مقاولة',materials:'توريد خامات',worker:'طلب صنايعي',food_order:'طلب وجبة',delivery:'طلب توصيل',product:'شراء منتج'})[kind],details:($('#requestDistrict').value.trim()?'الحي / المنطقة الفرعية: '+$('#requestDistrict').value.trim()+'\n':'')+$('#requestDetails').value.trim(),city:$('#requestCity').value.trim(),budget_min:null,budget_max:null,delivery_priority:kind==='delivery'?$('#deliveryPriority').value:'standard',status:'open',is_public:true}).select('id').single();
   if(error){console.error('[Maaref customer request] insert failed',error);throw error;}
   console.info('[Maaref customer request] request saved',created?.id);
-  const selectedGeoPlaceId=$('#requestCity').dataset.geoPlaceId||'';
+  const selectedGeoPlaceName=$('#requestCity').dataset.geoPlaceName||'';
+  const selectedGeoPlaceId=selectedGeoPlaceName===$('#requestCity').value.trim()?($('#requestCity').dataset.geoPlaceId||''):'';
   if(selectedGeoPlaceId){
    const {error:geoLinkError}=await db.rpc('set_my_service_request_geo_place',{p_request_id:created.id,p_geo_place_id:selectedGeoPlaceId});
    if(geoLinkError)console.warn('[Maaref customer request] geographic ID was not attached; legacy city text remains valid',geoLinkError);
