@@ -11,6 +11,8 @@ on:
       - "supabase/tests/restaurant-courier-payment-confirmation-fixture.sql"
       - "supabase/tests/restaurant-courier-payment-confirmation-regression.sql"
       - "supabase/tests/restaurant-courier-payment-confirmation-ui-static.test.mjs"
+      - "supabase/tests/restaurant-courier-payment-confirmation-courier-ui-static.test.mjs"
+      - "courier.html"
       - "restaurant.html"
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/migrations/20261228300000_defer_restaurant_delivery_until_ready.sql"
@@ -100,6 +102,8 @@ jobs:
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
       - name: Verify restaurant courier payment confirmation UI wiring
         run: node supabase/tests/restaurant-courier-payment-confirmation-ui-static.test.mjs
+      - name: Verify courier restaurant payment preview and request UI wiring
+        run: node supabase/tests/restaurant-courier-payment-confirmation-courier-ui-static.test.mjs
       - name: Create disposable schema fixture
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/food-order-atomic-v2-fixture.sql
       - name: Install inspected request-trigger dependencies
