@@ -33,6 +33,14 @@ assert 'id="adminCourierRewardTrendRows"' in admin
 assert "admin_get_courier_reward_trends" in admin_js
 assert "adminCourierRewardTrendFrom" in admin_js and "adminCourierRewardTrendTo" in admin_js
 assert "admin_get_courier_reward_trends" in Path("supabase/migrations/20261228270000_courier_reward_historical_trends.sql").read_text(encoding="utf-8")
+trend_comparison = Path("supabase/migrations/20261228280000_courier_reward_trend_comparison.sql").read_text(encoding="utf-8")
+assert "previous_campaign_name" in trend_comparison
+assert "rank_change" in trend_comparison and "score_change" in trend_comparison
+assert "deliveries_change" in trend_comparison and "attendance_change" in trend_comparison
+assert "lag(r.rank_no)" in trend_comparison and "lag(r.score)" in trend_comparison
+assert "p_from-366" in trend_comparison
+assert "x.rank_change" in admin_js and "x.score_change" in admin_js
+assert "x.deliveries_change" in admin_js and "x.attendance_change" in admin_js
 assert "الفئة الأولى" in courier_js and "الفئة الرابعة" in courier_js
 assert "average_response_seconds" in courier_js
 assert "average_delivery_seconds" in courier_js
