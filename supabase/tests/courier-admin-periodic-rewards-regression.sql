@@ -5,6 +5,7 @@ declare
   v_admin uuid:=gen_random_uuid();
   v_company_courier uuid:=gen_random_uuid();
   v_platform_courier uuid:=gen_random_uuid();
+  v_supervisor uuid:=gen_random_uuid();
   v_org uuid:=gen_random_uuid();
   v_company_group uuid:=gen_random_uuid();
   v_platform_group uuid:=gen_random_uuid();
@@ -21,7 +22,8 @@ begin
   insert into auth.users(id,raw_user_meta_data) values
     (v_admin,'{"display_name":"مدير المكافآت"}'),
     (v_company_courier,'{"display_name":"مندوب شركة"}'),
-    (v_platform_courier,'{"display_name":"مندوب معارف"}');
+    (v_platform_courier,'{"display_name":"مندوب معارف"}'),
+    (v_supervisor,'{"display_name":"مشرف المجموعة"}');
   perform set_config('test.platform_admin_id',v_admin::text,true);
   perform set_config('request.jwt.claim.sub',v_admin::text,true);
 
@@ -115,10 +117,34 @@ begin
     raise exception 'Platform reward was not credited to the platform courier wallet';
   end if;
 
+  update public.courier_zone_groups set supervisor_user_id=v_supervisor where id=v_company_group;
+
   perform set_config('request.jwt.claim.sub',v_company_courier::text,true);
   if (select count(*) from public.get_my_courier_admin_rewards(v_org))<>1 then
     raise exception 'Company courier must see their own approved reward';
   end if;
+  if not exists(
+    select 1 from public.get_courier_reward_group_leaderboard(v_company_campaign)
+    where is_current_user and rank_position=1 and group_total_count=1
+      and courier_name='مندوب شركة'
+  ) then
+    raise exception 'Courier must see own rank and group total without other courier identities';
+  end if;
+  begin
+    perform * from public.get_courier_reward_group_leaderboard(v_platform_campaign);
+    raise exception 'Courier must not read another group leaderboard';
+  exception when insufficient_privilege then null;
+  end;
+
+  perform set_config('request.jwt.claim.sub',v_supervisor::text,true);
+  if (select count(*) from public.get_courier_reward_group_leaderboard(v_company_campaign))<>1 then
+    raise exception 'Assigned supervisor must read the full leaderboard for their assigned group';
+  end if;
+  begin
+    perform * from public.get_courier_reward_group_leaderboard(v_platform_campaign);
+    raise exception 'Supervisor must not read a group outside their assignment';
+  exception when insufficient_privilege then null;
+  end;
   begin
     perform * from public.admin_list_courier_reward_campaigns();
     raise exception 'Non-admin must not list platform reward campaigns';
