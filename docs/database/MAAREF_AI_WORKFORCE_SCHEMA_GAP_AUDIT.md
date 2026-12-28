@@ -119,3 +119,25 @@ Read-only inspection of the configured Maaref production project confirmed:
 The production live helper is the authorization oracle for production, but the disposable test fixture must reproduce the live helper semantics only after its missing migration source is recovered from an approved repository/history source. Until then, a test that copies the older main-branch helper would not faithfully test production authorization. The live table's two rows and lack of client policies/privileges were observed without exposing identities or modifying data.
 
 No production data, schema, privileges, functions, or migrations were changed. All queries in this reconciliation were read-only.
+
+
+## Exact live helper snapshot (read-only catalog extraction)
+
+The following body was returned by `pg_get_functiondef('private.is_platform_admin()'::regprocedure)` from the configured production database on 2026-12-28. This is a verified live catalog snapshot, **not** a recovered original migration file:
+
+```sql
+CREATE OR REPLACE FUNCTION private.is_platform_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select lower(coalesce((select auth.jwt() ->> 'email'), '')) = '<platform-owner-email>'
+     and exists (
+       select 1 from public.platform_admins a
+       where a.user_id = (select auth.uid())
+     );
+$function$
+```
+
+The literal email value is intentionally redacted in this documentation copy. The live function's EXECUTE ACL was separately checked: `anon=false`, `authenticated=true`, `service_role=false`. This snapshot may be used to understand production behavior, but do not treat it as a substitute for recovering the applied migration artifact or its rationale. The workforce test fixture must not silently omit the email predicate.
