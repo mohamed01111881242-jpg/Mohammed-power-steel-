@@ -280,3 +280,34 @@ $$;
 revoke all on function public.admin_create_courier_reward_campaign(uuid,text,text,text,timestamptz,timestamptz,integer,integer,numeric) from public,anon;
 grant execute on function public.admin_create_courier_reward_campaign(uuid,text,text,text,timestamptz,timestamptz,integer,integer,numeric) to authenticated;
 notify pgrst,'reload schema';
+
+create or replace function public.get_my_courier_admin_rewards(p_organization_id uuid default null)
+returns table(
+  award_id uuid,campaign_name text,group_name text,period_type text,
+  starts_at timestamptz,ends_at timestamptz,reward_egp numeric,status text,
+  completed_deliveries integer,attendance_days integer,created_at timestamptz,
+  tier text,score numeric,average_response_seconds numeric,average_delivery_seconds numeric
+)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول' using errcode='42501'; end if;
+  return query
+  select a.id,c.name,g.name,c.period_type,c.starts_at,c.ends_at,a.reward_egp,a.status,
+    a.completed_deliveries,a.attendance_days,a.created_at,a.tier,a.score,
+    a.average_response_seconds,a.average_delivery_seconds
+  from public.courier_admin_reward_awards a
+  join public.courier_admin_reward_campaigns c on c.id=a.campaign_id
+  join public.courier_zone_groups g on g.id=a.group_id
+  where a.courier_user_id=auth.uid()
+    and ((a.courier_source='platform' and p_organization_id is null
+          and exists(select 1 from public.platform_courier_profiles p where p.user_id=auth.uid()))
+      or (a.courier_source='company' and p_organization_id=a.organization_id
+          and private.is_org_member(a.organization_id)))
+  order by a.created_at desc
+  limit 100;
+end;
+$$;
+revoke all on function public.get_my_courier_admin_rewards(uuid) from public,anon;
+grant execute on function public.get_my_courier_admin_rewards(uuid) to authenticated;
+notify pgrst,'reload schema';
