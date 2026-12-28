@@ -28,6 +28,13 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("adminLevel:input.dataset.geoAdminLevel", source)
         self.assertIn("delete input.dataset.geoPlaceId", source)
 
+    def test_form_reset_clears_stale_geographic_selection_metadata(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        self.assertIn("document.addEventListener('reset'", source)
+        for field in ["geoPlaceId", "geoPlaceName", "geoPlaceIds", "geoPlaceNames",
+                      "geoAdminLevel", "geoPlaceChanged"]:
+            self.assertIn("delete input.dataset." + field, source)
+
     def test_accessibility_and_safe_dom_rendering(self):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
         for token in ["aria-autocomplete", "aria-expanded", "setAttribute('role','listbox')",
