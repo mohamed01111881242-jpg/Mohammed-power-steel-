@@ -55,3 +55,12 @@ An incentive award is a separate earnings ledger entry linked to the delivery an
 
 ## Safety boundary
 No production DDL/data writes, no production migrations, no change to the existing delivery-company 85/10/5 contract, no changes to courier group membership/supervisor/shift start assignments, no merge to main, and no deployment without explicit owner approval.
+
+
+## Additional authorization and targeting audit (read-only)
+- Platform courier-group administration uses `admin_check_platform_permission('couriers.read')` for listing and `admin_check_platform_permission('couriers.manage')` for group creation.
+- Existing groups distinguish `courier_source='platform'` from `courier_source='company'`; a platform group has no organization id, while a company group is tied to a delivery-company organization.
+- Geographic group areas are stored in `courier_operating_zones` and include `group_id`, polygon coordinates, active state, and display metadata. The existing group/zone membership model can therefore support scoped targeting without editing group membership or shift assignments.
+- Existing group management function `admin_save_courier_zone_group` validates platform couriers against `platform_courier_profiles` and company couriers against company staff membership. A new Maaref-only per-order incentive must explicitly restrict its eligible courier source to the platform/direct Maaref cohort and must not include company groups.
+- Existing company incentive campaign RPC `create_courier_incentive_campaign` is owner/admin/manager scoped to one company and is a target-completed-deliveries reward campaign. It is not reusable as the platform-wide per-order incentive without changing its meaning and scope.
+- Existing four-tier platform reward campaigns are a separate administrative process and must remain untouched by the new per-order incentive feature.
