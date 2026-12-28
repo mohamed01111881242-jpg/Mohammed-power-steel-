@@ -86,3 +86,16 @@ Use PostGIS only after verifying extension availability and the chosen geometry 
 - No paid geocoding, map, or routing subscription activation.
 - No fabricated boundary coordinates or hard-coded national city list.
 - No automatic provider coverage activation merely because a city polygon was imported.
+
+## First source verification (2026-12-28)
+
+The geoBoundaries API currently exposes:
+- EGY ADM1: 27 governorate-level features; source year represented 2017; source attribution lists OpenStreetMap and Wambacher.
+- EGY ADM2: 365 features; canonical level description is "marakiz and aqsam"; source year represented 2020; source attribution lists OCHA ROMENA/HDX and CAPMAS.
+- Both metadata records show a standardized build date of 2 November 2026. This build date is not the same as the age of the underlying boundary data.
+- The ADM2 layer reports CC BY 3.0 IGO and the ADM1 layer reports ODbL 1.0. Attribution and share-alike requirements must be retained separately by layer.
+- The importer uses full-resolution GeoJSON, not the simplified display copy, and preserves all original feature properties and source metadata.
+
+Important limitation: these are useful administrative units, but they are not a guarantee of every named city, village, neighborhood, or current municipal boundary in Egypt. The source's current Arabic-name field coverage has not yet been independently measured. The importer preserves Arabic source-name attributes when present and does not fabricate Arabic translations. A separate OSM place-name/Arabic-alias supplement and a coverage-quality report are still required before claiming a complete Arabic city directory.
+
+A successful staging run on 2026-12-28 validated 27 ADM1 and 365 ADM2 features and uploaded a temporary CI artifact. This was a data-fetch/structure validation only; it did not insert rows into any database or activate any boundary in Maaref.
