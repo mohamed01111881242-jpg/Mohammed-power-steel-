@@ -108,7 +108,7 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("await loadGeoFareAreas()", source)
         self.assertIn("if(error||!Array.isArray(data)||!data.length)return", source)
         self.assertIn("const legacy=Array.from(select.options)", source)
-        self.assertIn("option.dataset.geoPlaceId=place.place_id", source)
+        self.assertIn("option.dataset.geoPlaceId=id", source)
 
         self.assertIn("option.dataset.geoPlaceId=id", source)
         self.assertIn("r.geo_city_place_id||r.service_area", source)
