@@ -63,7 +63,7 @@ try{
  const ownerResponse=await ownerPage.goto(base+'/sports-owner.html',{waitUntil:'domcontentloaded',timeout:30000});
  assert.equal(ownerResponse?.status(),200,'sports owner page must load');
  await signIn(ownerPage,owner);
- await ownerPage.getByText(tag+' Test Sports Center',{exact:false}).waitFor({timeout:15000});
+ await ownerPage.locator('strong').filter({hasText:tag+' Test Sports Center'}).first().waitFor({timeout:15000});
  // Exercise the owner-facing facility creation form and confirm its saved status.
  await ownerPage.locator('#facilityName').fill(tag+' UI Created Center');
  await ownerPage.locator('#facilityAddress').fill('456 Owner UI Test Street');
