@@ -163,7 +163,7 @@ returns table(
   location_geojson jsonb
 )
 language sql stable security definer set search_path=''
-as $
+as $geo_search$
   with q as (select private.normalize_geo_name(p_query) as normalized)
   select p.id,p.display_name,p.display_name_ar,p.admin_level,p.parent_id,p.location_geojson
   from public.geo_places p, q
@@ -181,7 +181,7 @@ as $
     case p.admin_level when 'OSM' then 0 when 'ADM2' then 1 when 'ADM1' then 2 else 3 end,
     p.display_name
   limit greatest(1,least(coalesce(p_limit,20),50));
-$;
+$geo_search$;
 
 create or replace function public.geo_resolve_place_by_point(
   p_country_iso3 text,
