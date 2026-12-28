@@ -31,7 +31,17 @@ begin
   then raise exception 'retry returned a different child request'; end if;
  select count(*) into v_count from public.restaurant_external_delivery_dispatch where delivery_request_id=v_child;
  if v_count<>1 then raise exception 'retry duplicated partner dispatch'; end if;
-end $$;
+end $;
+-- The legacy-repair sample is complete for its own assertions; keep it outside
+-- the later dispatch runtime so only the new ready order competes for test couriers.
+update public.delivery_request_pickup_locations
+set ready_at=now()+interval '1 day'
+where delivery_request_id=(
+ select id from public.service_requests
+ where parent_request_id='40000000-0000-4000-8000-000000000001'
+  and request_type='delivery'
+ limit 1
+);
 -- After the old trigger is removed, new food orders must not create a child until ready.
 insert into public.service_requests(id,organization_id,created_by,request_type,status,title,details,city,is_public)
 values('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001',
