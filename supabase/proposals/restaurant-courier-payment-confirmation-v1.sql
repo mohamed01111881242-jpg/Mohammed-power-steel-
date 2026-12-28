@@ -226,7 +226,7 @@ declare
   v_result jsonb;
 begin
   if auth.uid() is null or not private.has_org_role(
-    p_restaurant_organization_id,array['owner','admin','manager']
+    p_restaurant_organization_id,array['owner','admin','manager','cashier']
   ) then
     raise exception 'Authorized restaurant manager access required' using errcode='42501';
   end if;
@@ -293,7 +293,7 @@ begin
   if v_user=v_payment.courier_user_id then
     raise exception 'Courier cannot confirm their own restaurant payment' using errcode='42501';
   end if;
-  if not private.has_org_role(v_payment.restaurant_organization_id,array['owner','admin','manager']) then
+  if not private.has_org_role(v_payment.restaurant_organization_id,array['owner','admin','manager','cashier']) then
     raise exception 'Authorized restaurant manager access required' using errcode='42501';
   end if;
   if v_payment.status='confirmed' then
