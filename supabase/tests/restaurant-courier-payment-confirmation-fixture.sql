@@ -146,7 +146,8 @@ insert into public.profiles(id,full_name) values
 
 insert into public.organizations(id,name,account_type) values
  ('30000000-0000-0000-0000-000000000001','Test Restaurant','restaurant'),
- ('30000000-0000-0000-0000-000000000002','Test Delivery Company','delivery_company');
+ ('30000000-0000-0000-0000-000000000002','Test Delivery Company','delivery_company'),
+ ('30000000-0000-0000-0000-000000000003','Test Customer Organization','customer');
 
 insert into public.memberships(organization_id,user_id) values
  ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001'),
@@ -162,9 +163,9 @@ insert into private.test_org_roles values
 insert into public.service_requests(
  id,organization_id,created_by,request_type,title,details,status,targeted_provider_organization_id,budget_max
 ) values
- ('40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000002','90000000-0000-0000-0000-000000000001','food_order','Order A','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
- ('40000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000002','90000000-0000-0000-0000-000000000002','food_order','Order B','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
- ('40000000-0000-0000-0000-000000000003','30000000-0000-0000-0000-000000000002','90000000-0000-0000-0000-000000000003','food_order','Order C','fixture','in_progress','30000000-0000-0000-0000-000000000001',300);
+ ('40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000003','90000000-0000-0000-0000-000000000001','food_order','Order A','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
+ ('40000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000003','90000000-0000-0000-0000-000000000002','food_order','Order B','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
+ ('40000000-0000-0000-0000-000000000003','30000000-0000-0000-0000-000000000003','90000000-0000-0000-0000-000000000003','food_order','Order C','fixture','in_progress','30000000-0000-0000-0000-000000000001',300);
 
 insert into public.service_requests(
  id,organization_id,created_by,request_type,title,details,status,parent_request_id
