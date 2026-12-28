@@ -33,16 +33,6 @@ $('adminCourierRewardCampaignForm').addEventListener('submit',async e=>{
  if(weights.response+weights.delivery+weights.volume!==100){say('مجموع أوزان الاستجابة والتوصيل والطلبات يجب أن يساوي 100%.',true);return;}
  const scores=[1,2,3,4].map(n=>Number($('adminCourierRewardTier'+n+'Score').value));
  if(!(scores[0]>scores[1]&&scores[1]>scores[2]&&scores[2]>scores[3])){say('درجات الفئات يجب أن تكون تنازلية وبلا تساوٍ من الأولى إلى الرابعة.',true);return;}
- const {data,error}=await db.rpc('admin_create_courier_reward_campaign',{
-  p_group_id:$('adminCourierRewardGroup').value,p_name:$('adminCourierRewardName').value.trim(),
-  p_description:$('adminCourierRewardDescription').value.trim(),p_period_type:$('adminCourierRewardPeriod').value,
-  p_starts_at:new Date(start).toISOString(),p_ends_at:new Date(end).toISOString(),
-  p_minimum_completed_deliveries:Number($('adminCourierRewardDeliveries').value),
-  p_minimum_attendance_days:Number($('adminCourierRewardAttendance').value),
-  p_reward_egp:null
- });
- if(error){say('تعذر إنشاء فترة المكافأة: '+error.message,true);return;}
- const campaignId=data;
  const tierRules={
   weights,
   thresholds:[1,2,3,4].map((n)=>({tier:['first','second','third','fourth'][n-1],min_score:scores[n-1],reward_egp:Number($('adminCourierRewardTier'+n).value)})),
@@ -50,8 +40,15 @@ $('adminCourierRewardCampaignForm').addEventListener('submit',async e=>{
   max_delivery_seconds:Number($('adminCourierRewardMaxDelivery').value),
   volume_target_deliveries:Number($('adminCourierRewardVolumeTarget').value)
  };
- const configured=await db.rpc('admin_set_courier_reward_tier_rules',{p_campaign_id:campaignId,p_tier_rules:tierRules});
- if(configured.error){say('تم إنشاء الفترة لكن تعذر حفظ شرائح المكافأة: '+configured.error.message+'. عدّل الفترة قبل بدايتها أو ألغها.',true);await load();return;}
+ const {error}=await db.rpc('admin_create_courier_reward_campaign_with_tiers',{
+  p_group_id:$('adminCourierRewardGroup').value,p_name:$('adminCourierRewardName').value.trim(),
+  p_description:$('adminCourierRewardDescription').value.trim(),p_period_type:$('adminCourierRewardPeriod').value,
+  p_starts_at:new Date(start).toISOString(),p_ends_at:new Date(end).toISOString(),
+  p_minimum_completed_deliveries:Number($('adminCourierRewardDeliveries').value),
+  p_minimum_attendance_days:Number($('adminCourierRewardAttendance').value),
+  p_tier_rules:tierRules
+ });
+ if(error){say('تعذر إنشاء فترة المكافأة وشرائحها: '+error.message,true);return;}
  say('تم إنشاء فترة المكافأة وحفظ الفئات الأربع وأوزان التقييم. لن تُصرف أي مكافأة قبل انتهاء الفترة واعتماد الإدارة.');
  e.currentTarget.reset();$('adminCourierRewardDeliveries').value='1';$('adminCourierRewardAttendance').value='0';await load();
 });
