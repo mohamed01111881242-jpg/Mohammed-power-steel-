@@ -11,7 +11,7 @@ insert into public.courier_obligation_ledger(
 
 -- The first courier action is only a preview: it returns the restaurant amount but creates no payment request.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
-do $
+do $$
 declare v jsonb; n integer;
 begin
  if not public.can_request_restaurant_courier_payment('50000000-0000-0000-0000-000000000001') then
@@ -29,7 +29,7 @@ begin
  select count(*) into n from public.restaurant_courier_payments
  where delivery_request_id='50000000-0000-0000-0000-000000000001';
  if n<>0 then raise exception 'FAIL: preview created a payment request before courier paid'; end if;
-end $;
+end $$;
 
 -- Courier A requests payment. The request is pending and must not debit the wallet.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
