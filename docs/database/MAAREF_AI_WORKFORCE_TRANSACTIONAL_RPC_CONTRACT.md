@@ -105,3 +105,8 @@ See `docs/database/MAAREF_AI_WORKFORCE_SCHEMA_GAP_AUDIT.md` for the branch-by-br
 - Persistent chat/message writes also need partial-failure and idempotency design; the task/meeting RPCs alone do not make chat atomic.
 
 A disposable PostgreSQL service is feasible in CI, but no workforce DB test should be presented as authoritative until its fixture is based on the recovered canonical helper/schema and the gaps above are addressed.
+
+
+## Canonical owner authorization verified
+
+The authoritative default-branch migration `20261127173046_subscription_policy_and_private_rls_helpers.sql` defines `private.is_platform_admin()` as a SECURITY DEFINER SQL helper with an empty `search_path`, checking `public.platform_admins.user_id = auth.uid()`. It revokes PUBLIC execution and grants the helper to authenticated users only. Delegated staff are handled separately by `private.has_platform_permission(text)`; do not use that broader helper for owner-only workforce actions. See `docs/database/MAAREF_AI_WORKFORCE_SCHEMA_GAP_AUDIT.md` for source and ACL evidence and the remaining production-ledger limitation.
