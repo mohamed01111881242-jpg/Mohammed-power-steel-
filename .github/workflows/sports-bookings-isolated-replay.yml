@@ -39,7 +39,7 @@ permissions:
 
 concurrency:
   # Serialize push and PR replays into one disposable PostgreSQL runner.
-  group: maaref-main-delivery-promotion
+  group: maaref-sports-bookings-isolated-replay
   cancel-in-progress: false
 
 jobs:
