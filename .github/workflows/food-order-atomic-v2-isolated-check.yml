@@ -9,6 +9,7 @@ on:
     paths:
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/migrations/20261228300000_defer_restaurant_delivery_until_ready.sql"
+      - "supabase/migrations/20261228310000_repair_restaurant_ready_delivery_handoff.sql"
       - "supabase/tests/food-order-atomic-v2-fixture.sql"
       - "supabase/tests/food-order-atomic-v2-production-trigger-closure.sql"
       - "supabase/tests/food-order-atomic-v2-core-regression.sql"
