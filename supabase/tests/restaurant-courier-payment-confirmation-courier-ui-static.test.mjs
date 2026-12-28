@@ -15,6 +15,13 @@ const loader = html.slice(loadTasksStart, html.indexOf('async function loadFreeC
 
 assert.match(loader, /db\.rpc\('can_request_restaurant_courier_payment'/,
   'only eligible assigned food deliveries should show the restaurant payment action');
+assert.match(html, /id="courierThreeBalances"/,
+  'courier wallet must display the three separate balances');
+assert.match(loader, /db\.rpc\('get_my_courier_three_balance_summary'/,
+  'courier wallet must read the server-calculated three-balance summary');
+assert.match(loader, /مديونية العهدة/);
+assert.match(loader, /مديونية التوريد/);
+assert.match(loader, /المستحقات والأرباح/);
 assert.match(loader, /data-open-restaurant-payment/,
   'eligible restaurant delivery must show the pay restaurant action');
 assert.match(preview, /db\.rpc\('get_restaurant_courier_payment_preview'/,
