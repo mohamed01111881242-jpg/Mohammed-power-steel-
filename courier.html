@@ -703,7 +703,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   <label class="field">رقم الهاتف<input id="freeCourierPhone" required type="tel" maxlength="30" placeholder="رقم للتواصل"></label>
   <label class="field">نوع المركبة<select id="freeCourierVehicle"><option value="">اختر وسيلة التوصيل</option><option>دراجة</option><option>دراجة نارية</option><option>سيارة</option><option>فان</option><option>بدون مركبة</option></select></label>
   <label class="field">مناطق العمل<input id="freeCourierAreas" maxlength="500" required placeholder="العبور، القاهرة، مدينة نصر"><small class="muted">حدد منطقة واحدة على الأقل حتى نرشح لك الطلبات القريبة.</small></label>
-  <div class="actions" style="grid-column:1/-1"><button type="submit" id="freeCourierSubmit">التسجيل كمندوب حر</button></div>
+  <div class="actions" style="grid-column:1/-1"><button type="submit" id="freeCourierSubmit">التسجيل كمندوب معارف مباشر</button></div>
  </form>
  <div id="freeCourierControls" class="hidden">
   <div class="grid">
@@ -1398,7 +1398,7 @@ async function loadOrgs(){
  await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);await flushCourierOfflineQueue();
  if(!hasCompany){
   await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
-  authMsg('حسابك جاهز. يمكنك التسجيل كمندوب حر أو استقبال حجز توصيل مؤقت من خلال معارف.');
+  authMsg('حسابك جاهز. يمكنك التسجيل كمندوب معارف مباشر أو استقبال حجز توصيل مؤقت من خلال معارف.');
   return;
  }
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
@@ -1457,7 +1457,7 @@ function requestNativeBackgroundLocation(){
  alert('افتح إعدادات التطبيق، واختر الموقع ثم السماح طوال الوقت، وفعّل الإشعارات. بعد الرجوع اضغط تفعيل التوفر مرة أخرى.');
 }
 
-// MAAREF FREE COURIER — independent platform fleet workflow
+// MAAREF DIRECT RESTAURANT COURIER — preserve this lane independently from Marsoul.
 let freeCourierProfile=null,freeCourierTasks=[],freeCourierAudioTimer=null,freeCourierAudioContext=null,freeCourierAudioUnlocked=false,freeCourierDispatchAdvanceBusy=false,freeCourierOffersBaselineLoaded=false,freeCourierKnownOffers=new Set();
 function stopFreeCourierAlert(){if(freeCourierAudioTimer){clearInterval(freeCourierAudioTimer);freeCourierAudioTimer=null;}}
 async function enableFreeCourierSound(){
@@ -1589,7 +1589,7 @@ async function loadFreeCourierWorkspace(){
  $('#freeCourierRegisterForm').classList.toggle('hidden',!!freeCourierProfile||orgs.length>0);
  $('#freeCourierControls').classList.toggle('hidden',!freeCourierProfile||freeCourierProfile.approval_status!=='approved');
  if(!freeCourierProfile){
-  host.textContent=orgs.length?'هذا الحساب مرتبط بشركة توصيل؛ لا يمكن تشغيله كمندوب حر في الوقت نفسه. استخدم حسابًا مستقلًا إذا أردت التسجيل ضمن فريق معارف الحر.':'سجّل بياناتك للانضمام إلى فريق المندوبين الأحرار. ستراجع إدارة معارف الطلب قبل تفعيل استقبال المهام.';
+  host.textContent=orgs.length?'هذا الحساب مرتبط بشركة توصيل؛ لا يمكن تشغيله كمندوب معارف مباشر في الوقت نفسه. استخدم حسابًا مستقلًا للتسجيل في مسار مندوبي معارف المباشرين.':'سجّل بياناتك للانضمام إلى فريق مندوبي معارف المباشرين. ستراجع إدارة معارف الطلب قبل تفعيل استقبال المهام.';
   return;
  }
  const labels={pending:'طلبك قيد مراجعة إدارة معارف. لن تستقبل مهام قبل الاعتماد.',approved:'تم اعتمادك ضمن فريق معارف. فعّل التوفر بعد السماح للموقع.',suspended:'حسابك موقوف مؤقتًا. تواصل مع إدارة معارف.',rejected:'لم تتم الموافقة على الطلب. راجع إدارة معارف.'};
@@ -1606,7 +1606,7 @@ $('#freeCourierRegisterForm')?.addEventListener('submit',async e=>{
  const areas=$('#freeCourierAreas').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
  const {data,error}=await db.rpc('register_platform_courier',{p_display_name:$('#freeCourierName').value.trim(),p_phone:$('#freeCourierPhone').value.trim(),p_vehicle_type:$('#freeCourierVehicle').value,p_service_areas:areas});
  if(error)alert('تعذر التسجيل: '+error.message);else{const placeIds=JSON.parse($('#freeCourierAreas').dataset.geoPlaceIds||'[]');if($('#freeCourierAreas').dataset.geoPlaceChanged==='true'){const {error:placeError}=await db.rpc('set_my_platform_courier_service_area_places',{p_geo_place_ids:placeIds});if(placeError)console.warn('Free courier geographic place IDs were not attached; legacy area names remain saved.',placeError);}alert(data?.message||'تم إرسال طلبك للمراجعة.');$('#freeCourierRegisterForm').reset();await loadFreeCourierWorkspace();}
- b.disabled=false;b.textContent='التسجيل كمندوب حر';
+ b.disabled=false;b.textContent='التسجيل كمندوب معارف مباشر';
 });
 async function setFreeCourierAvailability(on){
  let pos={lat:null,lng:null};if(on){try{pos=await getLocation();}catch(e){alert('لا يمكن تفعيل التوفر دون السماح للموقع: '+e.message);return;}}
@@ -1775,7 +1775,7 @@ async function updateCourierPrimaryMapInternal(force){
   const activeCompany=tasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const activeFree=freeCourierTasks.find(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status));
   const active=activeCompany||activeFree;
-  const activeSource=activeCompany?'مندوب شركة':'مندوب حر';
+  const activeSource=activeCompany?'مندوب شركة':'مندوب معارف مباشر';
   if(!active){
    await MaarefRouting.mountMap('courierPrimaryMap',{current:here,center:here,zoom:18,height:'60vh'});
    host.innerHTML='<span>📍 موقعك الحالي محدد</span><span>بانتظار مهمة جديدة</span>';
@@ -1895,7 +1895,7 @@ async function loadTasks(){
   const stageTrack=taskStage>=0?'<div class="courier-task-progress">'+stageLabels.map((label,i)=>'<span class="'+(i<taskStage?'done':i===taskStage?'current':'')+'"><b>'+(i+1)+'</b><small>'+label+'</small></span>').join('')+'</div>':'';
   return '<article class="task courier-task-card"><div class="courier-task-heading"><div><small>مهمة توصيل · '+(s==='offered'?'عرض جديد':'رقم المهمة '+esc(String(t.assignment_id||'').slice(0,8)))+'</small><strong>'+esc(t.request_title||'مهمة توصيل')+'</strong></div><span class="pill">'+esc(({offered:'بانتظار قبولك',accepted:'مقبول',declined:'مرفوض',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',failed:'تعذر التسليم'}[s]||s))+'</span></div>'+
   stageTrack+
-  '<div class="courier-task-facts"><div><small>الشركة / جهة الإسناد</small><strong>'+esc(t.provider_name||'مندوب حر')+'</strong></div><div><small>منطقة الطلب</small><strong>'+esc(t.request_city||'غير محددة')+'</strong></div></div>'+
+  '<div class="courier-task-facts"><div><small>الشركة / جهة الإسناد</small><strong>'+esc(t.provider_name||'مندوب معارف مباشر')+'</strong></div><div><small>منطقة الطلب</small><strong>'+esc(t.request_city||'غير محددة')+'</strong></div></div>'+
   '<div class="courier-task-description"><b>تفاصيل الطلب</b><p>'+esc(t.request_details||'لا توجد تفاصيل إضافية مسجلة.')+'</p></div>'+
   (s==='offered'?'<div class="courier-offer-alert"><strong>⏳ أمامك '+remaining+' ثانية للرد</strong><p>راجع منطقة المهمة وتفاصيلها والخريطة قبل اتخاذ القرار. عند انتهاء المهلة ينتقل العرض للمندوب التالي.</p><div class="actions"><button data-decision="accepted" data-id="'+esc(t.assignment_id)+'">قبول المهمة</button><button class="light" data-decision="declined" data-id="'+esc(t.assignment_id)+'">اعتذار عن المهمة</button></div></div>':'')+
   '<div class="courier-task-map-title"><strong>📍 خريطة المهمة</strong><small>موقعك الحالي ونقطة الاستلام والتسليم حسب صلاحية المرحلة</small></div><div id="courier-map-'+esc(t.delivery_request_id)+'" style="height:250px;width:100%;border-radius:14px;overflow:hidden;margin:8px 0"></div><p class="muted courier-task-route-info" id="courier-route-info-'+esc(t.delivery_request_id)+'">جارٍ تجهيز الخريطة والمسار...</p>'+
@@ -2530,7 +2530,7 @@ async function refresh(){
 function renderAdminRows(rows,caseRows){adminRows=rows||[];incidents=caseRows||[];renderAdmin();}
 function bind(){
  host.querySelectorAll('[data-apply]').forEach(function(btn){btn.onclick=async function(){var id=btn.dataset.apply;try{await rpc('apply_for_temp_courier_booking',{p_booking_id:id,p_proposed_amount_egp:Number($('#thOffer_'+id).value||0),p_message:$('#thMsg_'+id).value||''});await refresh();alert('تم إرسال عرضك لصاحب الحجز.');}catch(e){alert(e.message||'تعذر التقديم');}};});
- host.querySelectorAll('[data-apps]').forEach(function(btn){btn.onclick=async function(){var id=btn.dataset.apps,box=$('#thExtra_'+id);try{var apps=await rpc('list_temp_courier_booking_applications',{p_booking_id:id});box.innerHTML=apps.length?apps.map(function(a){return '<div class="th-row"><strong>'+esc(a.courier_name)+'</strong><p class="th-muted">'+(a.courier_source==='platform'?'مندوب حر من معارف':'مندوب شركة توصيل')+' · '+money(a.proposed_amount_egp)+'</p><p>'+esc(a.message)+'</p><div class="th-actions"><button class="th-btn" data-accept="'+a.application_id+'" data-amount="'+a.proposed_amount_egp+'">قبول واختيار</button><button class="th-btn alt" data-decline="'+a.application_id+'">رفض</button></div></div>';}).join(''):'<p class="th-muted">لا يوجد متقدمون بعد.</p>';bind();}catch(e){box.textContent=e.message;}};});
+ host.querySelectorAll('[data-apps]').forEach(function(btn){btn.onclick=async function(){var id=btn.dataset.apps,box=$('#thExtra_'+id);try{var apps=await rpc('list_temp_courier_booking_applications',{p_booking_id:id});box.innerHTML=apps.length?apps.map(function(a){return '<div class="th-row"><strong>'+esc(a.courier_name)+'</strong><p class="th-muted">'+(a.courier_source==='platform'?'مندوب معارف مباشر':'مندوب شركة توصيل')+' · '+money(a.proposed_amount_egp)+'</p><p>'+esc(a.message)+'</p><div class="th-actions"><button class="th-btn" data-accept="'+a.application_id+'" data-amount="'+a.proposed_amount_egp+'">قبول واختيار</button><button class="th-btn alt" data-decline="'+a.application_id+'">رفض</button></div></div>';}).join(''):'<p class="th-muted">لا يوجد متقدمون بعد.</p>';bind();}catch(e){box.textContent=e.message;}};});
  host.querySelectorAll('[data-accept]').forEach(function(btn){btn.onclick=async function(){var amount=Number(prompt('أكد الأجر النهائي بالجنيه:',btn.dataset.amount)||0);if(!(amount>0))return;try{await rpc('respond_temp_courier_application',{p_application_id:btn.dataset.accept,p_decision:'accept',p_agreed_amount_egp:amount,p_terms:{confirmed_by_requester:true,terms_version:1}});await refresh();alert('تم تثبيت الحجز واختيار المندوب.');}catch(e){alert(e.message||'تعذر القبول');}};});
  host.querySelectorAll('[data-decline]').forEach(function(btn){btn.onclick=async function(){try{await rpc('respond_temp_courier_application',{p_application_id:btn.dataset.decline,p_decision:'decline'});await refresh();}catch(e){alert(e.message);}};});
  host.querySelectorAll('[data-att]').forEach(function(btn){btn.onclick=function(){if(!navigator.geolocation){alert('جهازك لا يدعم تحديد الموقع.');return;}btn.disabled=true;navigator.geolocation.getCurrentPosition(async function(pos){try{await rpc('record_temp_courier_attendance',{p_booking_id:btn.dataset.id,p_action:btn.dataset.att,p_latitude:pos.coords.latitude,p_longitude:pos.coords.longitude,p_note:'تسجيل من تطبيق معارف'});await refresh();alert('تم تسجيل الحركة بالموقع الحالي.');}catch(e){alert(e.message||'تعذر تسجيل الحركة');btn.disabled=false;}},function(){alert('اسمح بالوصول للموقع لتسجيل الحضور والانصراف.');btn.disabled=false;},{enableHighAccuracy:true,timeout:12000,maximumAge:0});};});
