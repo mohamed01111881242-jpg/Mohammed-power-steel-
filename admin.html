@@ -553,7 +553,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div class="field"><label for="adminCourierRewardPeriod">نوع الفترة</label><select id="adminCourierRewardPeriod"><option value="weekly">أسبوعية</option><option value="monthly">شهرية</option><option value="custom">فترة مخصصة</option></select></div>
   <div class="field"><label for="adminCourierRewardStart">بداية الفترة</label><input id="adminCourierRewardStart" type="datetime-local" required></div>
   <div class="field"><label for="adminCourierRewardEnd">نهاية الفترة</label><input id="adminCourierRewardEnd" type="datetime-local" required></div>
-  <div class="field"><label for="adminCourierRewardAmount">قيمة المكافأة لكل مندوب (جنيه)</label><input id="adminCourierRewardAmount" type="number" min="0.01" step="0.01" required></div>
+  <div class="field full"><strong>مكافآت الفئات الأربع (تحددها الإدارة)</strong><p class="muted">لن تُستخدم أي قيمة افتراضية أو تُصرف مكافأة قبل إدخال المبالغ واعتمادها.</p></div>
+  <div class="field"><label for="adminCourierRewardTier1">الفئة الأولى — جنيه</label><input id="adminCourierRewardTier1" type="number" min="0.01" step="0.01" required></div>
+  <div class="field"><label for="adminCourierRewardTier2">الفئة الثانية — جنيه</label><input id="adminCourierRewardTier2" type="number" min="0.01" step="0.01" required></div>
+  <div class="field"><label for="adminCourierRewardTier3">الفئة الثالثة — جنيه</label><input id="adminCourierRewardTier3" type="number" min="0.01" step="0.01" required></div>
+  <div class="field"><label for="adminCourierRewardTier4">الفئة الرابعة — جنيه</label><input id="adminCourierRewardTier4" type="number" min="0.01" step="0.01" required></div>
+  <div class="field"><label for="adminCourierRewardTier1Score">حد نقاط الفئة الأولى</label><input id="adminCourierRewardTier1Score" type="number" min="0" max="100" value="90" required></div>
+  <div class="field"><label for="adminCourierRewardTier2Score">حد نقاط الفئة الثانية</label><input id="adminCourierRewardTier2Score" type="number" min="0" max="100" value="80" required></div>
+  <div class="field"><label for="adminCourierRewardTier3Score">حد نقاط الفئة الثالثة</label><input id="adminCourierRewardTier3Score" type="number" min="0" max="100" value="70" required></div>
+  <div class="field"><label for="adminCourierRewardTier4Score">حد نقاط الفئة الرابعة</label><input id="adminCourierRewardTier4Score" type="number" min="0" max="100" value="60" required></div>
+  <div class="field"><label for="adminCourierRewardResponseWeight">وزن سرعة الاستجابة %</label><input id="adminCourierRewardResponseWeight" type="number" min="0" max="100" value="35" required></div>
+  <div class="field"><label for="adminCourierRewardDeliveryWeight">وزن سرعة التوصيل %</label><input id="adminCourierRewardDeliveryWeight" type="number" min="0" max="100" value="35" required></div>
+  <div class="field"><label for="adminCourierRewardVolumeWeight">وزن عدد الطلبات %</label><input id="adminCourierRewardVolumeWeight" type="number" min="0" max="100" value="30" required></div>
+  <div class="field"><label for="adminCourierRewardMaxResponse">زمن الاستجابة المرجعي (ثانية)</label><input id="adminCourierRewardMaxResponse" type="number" min="1" value="120" required></div>
+  <div class="field"><label for="adminCourierRewardMaxDelivery">زمن التوصيل المرجعي (ثانية)</label><input id="adminCourierRewardMaxDelivery" type="number" min="1" value="1800" required></div>
   <div class="field"><label for="adminCourierRewardDeliveries">الحد الأدنى للطلبات المكتملة</label><input id="adminCourierRewardDeliveries" type="number" min="0" step="1" value="0" required></div>
   <div class="field"><label for="adminCourierRewardAttendance">الحد الأدنى لأيام الحضور</label><input id="adminCourierRewardAttendance" type="number" min="0" step="1" value="0" required></div>
   <div class="field full"><label for="adminCourierRewardDescription">تفاصيل وشروط إضافية</label><textarea id="adminCourierRewardDescription" rows="2" maxlength="1000" placeholder="تظهر للمندوب ضمن تفاصيل المكافأة"></textarea></div>
