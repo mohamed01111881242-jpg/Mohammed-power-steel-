@@ -310,3 +310,59 @@ end;
 $$;
 revoke all on function public.admin_set_delivery_service_area_geo_place(uuid,uuid) from public,anon;
 grant execute on function public.admin_set_delivery_service_area_geo_place(uuid,uuid) to authenticated;
+
+-- Normalized geographic service coverage for organizations (legacy text[] remains intact).
+create table if not exists public.organization_service_area_places(
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  geo_place_id uuid not null references public.geo_places(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  primary key(organization_id,geo_place_id)
+);
+create index if not exists organization_service_area_places_place_idx
+  on public.organization_service_area_places(geo_place_id,organization_id);
+alter table public.organization_service_area_places enable row level security;
+revoke all on public.organization_service_area_places from public,anon,authenticated;
+
+create or replace function public.set_my_organization_service_area_places(p_organization_id uuid,p_geo_place_ids uuid[])
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_uid uuid := auth.uid(); v_count integer;
+begin
+  if v_uid is null or not exists(select 1 from public.memberships where organization_id=p_organization_id and user_id=v_uid and member_role in ('owner','admin','manager')) then
+    raise exception 'صلاحية إدارة النشاط مطلوبة' using errcode='42501';
+  end if;
+  if coalesce(cardinality(p_geo_place_ids),0)>100 then raise exception 'عدد مناطق الخدمة أكبر من الحد المسموح'; end if;
+  select count(distinct x) into v_count from unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x
+  where not exists(select 1 from public.geo_places p where p.id=x and p.country_iso3='EGY' and p.is_active);
+  if v_count>0 then raise exception 'تحتوي مناطق الخدمة على مكان غير معتمد' using errcode='23514'; end if;
+  delete from public.organization_service_area_places where organization_id=p_organization_id;
+  insert into public.organization_service_area_places(organization_id,geo_place_id)
+  select p_organization_id,x from (select distinct unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x) s;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+revoke all on function public.set_my_organization_service_area_places(uuid,uuid[]) from public,anon;
+grant execute on function public.set_my_organization_service_area_places(uuid,uuid[]) to authenticated;
+
+create or replace function public.admin_set_organization_service_area_places(p_organization_id uuid,p_geo_place_ids uuid[])
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_count integer;
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+  end if;
+  if coalesce(cardinality(p_geo_place_ids),0)>100 then raise exception 'عدد مناطق الخدمة أكبر من الحد المسموح'; end if;
+  select count(distinct x) into v_count from unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x
+  where not exists(select 1 from public.geo_places p where p.id=x and p.country_iso3='EGY' and p.is_active);
+  if v_count>0 then raise exception 'تحتوي مناطق الخدمة على مكان غير معتمد' using errcode='23514'; end if;
+  delete from public.organization_service_area_places where organization_id=p_organization_id;
+  insert into public.organization_service_area_places(organization_id,geo_place_id)
+  select p_organization_id,x from (select distinct unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x) s;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+revoke all on function public.admin_set_organization_service_area_places(uuid,uuid[]) from public,anon;
+grant execute on function public.admin_set_organization_service_area_places(uuid,uuid[]) to authenticated;
