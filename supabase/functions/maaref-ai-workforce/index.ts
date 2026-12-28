@@ -242,6 +242,18 @@ Deno.serve(async (req: Request) => {
     .order("created_at", { ascending: true }).limit(20);
   if (historyError) return respond({ error: "Could not load conversation history" }, 500);
 
+  // Fail closed: never spend on provider inference unless an explicit server-side opt-in is configured.
+  // This is not permission to enable paid usage; a separately reviewed spend ceiling is still required.
+  if (Deno.env.get("MAAREF_AI_ENABLED") !== "true") {
+    return respond({
+      success: false,
+      code: "ai_disabled",
+      conversation_id: conversation.id,
+      saved: true,
+      error: "تم حفظ رسالتك. رد الموظف الذكي متوقف حاليًا لحماية التكلفة؛ يلزم اعتماد حد إنفاق يومي واختباره قبل التفعيل.",
+    }, 503);
+  }
+
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
   const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
   if (!openAiKey?.trim()) {
