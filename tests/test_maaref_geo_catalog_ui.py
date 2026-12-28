@@ -20,7 +20,7 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
 
     def test_accessibility_and_safe_dom_rendering(self):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
-        for token in ["aria-autocomplete", "aria-expanded", "role='listbox'",
+        for token in ["aria-autocomplete", "aria-expanded", "setAttribute('role','listbox')",
                       "ArrowDown", "ArrowUp", "Escape", "textContent"]:
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
