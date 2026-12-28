@@ -31,7 +31,7 @@ begin
   then raise exception 'retry returned a different child request'; end if;
  select count(*) into v_count from public.restaurant_external_delivery_dispatch where delivery_request_id=v_child;
  if v_count<>1 then raise exception 'retry duplicated partner dispatch'; end if;
-end $;
+end $$;
 -- The legacy-repair sample is complete for its own assertions; keep it outside
 -- the later dispatch runtime so only the new ready order competes for test couriers.
 update public.delivery_request_pickup_locations
