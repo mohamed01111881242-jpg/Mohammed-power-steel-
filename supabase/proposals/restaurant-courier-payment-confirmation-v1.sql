@@ -55,7 +55,7 @@ create table if not exists public.restaurant_courier_payments (
   rejection_reason text,
   created_at timestamptz not null default now(),
   constraint restaurant_courier_payments_idempotency
-    unique (courier_organization_id,idempotency_key),
+    unique (courier_organization_id,courier_user_id,idempotency_key),
   constraint restaurant_courier_payments_state_shape check (
     (status='pending_restaurant_confirmation' and confirmed_at is null and rejected_at is null)
     or (status='confirmed' and confirmed_at is not null and confirmed_by is not null and rejected_at is null)
@@ -158,6 +158,10 @@ begin
   where courier_organization_id=v_assignment.provider_organization_id
     and idempotency_key=p_idempotency_key;
   if v_payment.id is not null then
+    if v_payment.delivery_request_id<>p_delivery_request_id
+       or v_payment.courier_user_id<>v_user then
+      raise exception 'Idempotency key was already used for a different courier payment';
+    end if;
     return jsonb_build_object('payment_id',v_payment.id,'status',v_payment.status,
       'amount_egp',v_payment.amount_egp,'restaurant_organization_id',v_payment.restaurant_organization_id,
       'restaurant_name',(select o.name from public.organizations o where o.id=v_payment.restaurant_organization_id),
