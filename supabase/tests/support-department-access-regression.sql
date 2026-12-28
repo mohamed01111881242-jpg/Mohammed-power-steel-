@@ -71,7 +71,110 @@ begin
 end $$;
 RESET ROLE;
 
--- Phase 3: manager retains oversight; requester retains public-only access.
+-- Phase 3: inactive, revoked-permission, wrong-department and broad-department cases.
+UPDATE public.support_cases
+SET assigned_to='10000000-0000-4000-8000-000000000002', status='assigned', department='transport'
+WHERE id='30000000-0000-4000-8000-000000000001';
+
+-- Inactive staff must not retain access even if still assigned.
+UPDATE public.platform_admin_staff
+SET is_active=false, permissions=array['support.read'], support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+SET ROLE authenticated;
+DO $
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_count integer; v_denied boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select count(*) into v_count from public.support_list_queue(null,null);
+  if v_count<>0 then raise exception 'inactive agent unexpectedly sees queue'; end if;
+  v_denied:=false;
+  begin perform * from public.support_get_case_messages(v_case); exception when insufficient_privilege then v_denied:=true; end;
+  if not v_denied then raise exception 'inactive agent unexpectedly reads messages'; end if;
+end $;
+RESET ROLE;
+
+-- Removing support.read must revoke access independently of department membership.
+UPDATE public.platform_admin_staff
+SET is_active=true, permissions=array[]::text[], support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+SET ROLE authenticated;
+DO $
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_count integer; v_denied boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select count(*) into v_count from public.support_list_queue(null,null);
+  if v_count<>0 then raise exception 'agent without support.read unexpectedly sees queue'; end if;
+  v_denied:=false;
+  begin perform * from public.support_get_case_context(v_case); exception when insufficient_privilege then v_denied:=true; end;
+  if not v_denied then raise exception 'agent without support.read unexpectedly reads context'; end if;
+end $;
+RESET ROLE;
+
+-- Wrong department is denied; all/general department membership follows routing rules.
+UPDATE public.platform_admin_staff
+SET permissions=array['support.read'], support_departments=array['restaurants']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+SET ROLE authenticated;
+DO $
+declare v_count integer; v_denied boolean; v_case uuid := '30000000-0000-4000-8000-000000000001';
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select count(*) into v_count from public.support_list_queue(null,null);
+  if v_count<>0 then raise exception 'wrong-department agent unexpectedly sees queue'; end if;
+  v_denied:=false;
+  begin perform * from public.support_get_case_context(v_case); exception when insufficient_privilege then v_denied:=true; end;
+  if not v_denied then raise exception 'wrong-department agent unexpectedly reads context'; end if;
+end $;
+RESET ROLE;
+
+UPDATE public.platform_admin_staff
+SET support_departments=array['all']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+SET ROLE authenticated;
+DO $
+declare v_count integer;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select count(*) into v_count from public.support_list_queue(null,null);
+  if v_count<>1 then raise exception 'all-departments agent should see assigned case'; end if;
+end $;
+RESET ROLE;
+
+UPDATE public.support_cases SET department='general' WHERE id='30000000-0000-4000-8000-000000000001';
+UPDATE public.platform_admin_staff
+SET support_departments=array['general']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+SET ROLE authenticated;
+DO $
+declare v_count integer;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select count(*) into v_count from public.support_list_queue(null,null);
+  if v_count<>1 then raise exception 'general agent should see general-department case'; end if;
+end $;
+RESET ROLE;
+
+-- A target agent from a different department must never receive the case.
+UPDATE public.support_cases SET department='transport' WHERE id='30000000-0000-4000-8000-000000000001';
+UPDATE public.platform_admin_staff SET support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+UPDATE public.platform_admin_staff SET support_departments=array['restaurants']
+WHERE user_id='10000000-0000-4000-8000-000000000004';
+SET ROLE authenticated;
+DO $
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  v_denied:=false;
+  begin
+    perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','Wrong department target');
+  exception when insufficient_privilege then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'transfer to wrong-department target unexpectedly succeeded'; end if;
+end $;
+RESET ROLE;
+
+-- Phase 4: manager retains oversight; requester retains public-only access.
 SET ROLE authenticated;
 DO $$
 declare
