@@ -201,3 +201,78 @@ revoke all on function public.set_my_platform_courier_service_area_places(uuid[]
 revoke all on function public.set_company_courier_service_area_places(uuid,uuid,uuid[]) from public,anon;
 grant execute on function public.set_my_platform_courier_service_area_places(uuid[]) to authenticated;
 grant execute on function public.set_company_courier_service_area_places(uuid,uuid,uuid[]) to authenticated;
+
+-- Additional scoped setters for the remaining single-city records.
+create or replace function public.set_my_organization_geo_place(p_organization_id uuid,p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $$
+begin
+  if auth.uid() is null or not exists(
+    select 1 from public.memberships
+    where organization_id=p_organization_id and user_id=auth.uid() and member_role in ('owner','admin','manager')
+  ) then raise exception 'صلاحية إدارة النشاط مطلوبة' using errcode='42501'; end if;
+  if not exists(select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active) then
+    raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  update public.organizations set geo_city_place_id=p_geo_place_id where id=p_organization_id;
+  return found;
+end;
+$$;
+
+create or replace function public.set_my_profile_geo_place(p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in is required' using errcode='42501'; end if;
+  if not exists(select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active) then
+    raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  update public.profiles set geo_city_place_id=p_geo_place_id where id=auth.uid();
+  return found;
+end;
+$$;
+
+create or replace function public.set_my_delivery_service_area_geo_place(p_area_id uuid,p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $$
+declare v_org uuid;
+begin
+  if auth.uid() is null then raise exception 'Sign in is required' using errcode='42501'; end if;
+  select organization_id into v_org from public.delivery_service_areas where id=p_area_id for update;
+  if not found or not exists(select 1 from public.memberships where organization_id=v_org and user_id=auth.uid() and member_role in ('owner','admin','manager')) then
+    raise exception 'صلاحية إدارة منطقة التوصيل مطلوبة' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active) then
+    raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  update public.delivery_service_areas set geo_city_place_id=p_geo_place_id where id=p_area_id;
+  return true;
+end;
+$$;
+
+create or replace function public.set_my_city_service_request_geo_place(p_request_id uuid,p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $$
+declare v_uid uuid := auth.uid(); v_customer uuid; v_status text;
+begin
+  if v_uid is null then raise exception 'Sign in is required' using errcode='42501'; end if;
+  select customer_id,status into v_customer,v_status from public.city_service_requests where id=p_request_id for update;
+  if not found or v_customer<>v_uid or v_status not in ('new','reviewing') then
+    raise exception 'لا يمكن ربط المكان بهذا الطلب' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active) then
+    raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  update public.city_service_requests set geo_city_place_id=p_geo_place_id where id=p_request_id;
+  return true;
+end;
+$$;
+
+revoke all on function public.set_my_organization_geo_place(uuid,uuid) from public,anon;
+revoke all on function public.set_my_profile_geo_place(uuid) from public,anon;
+revoke all on function public.set_my_delivery_service_area_geo_place(uuid,uuid) from public,anon;
+revoke all on function public.set_my_city_service_request_geo_place(uuid,uuid) from public,anon;
+grant execute on function public.set_my_organization_geo_place(uuid,uuid) to authenticated;
+grant execute on function public.set_my_profile_geo_place(uuid) to authenticated;
+grant execute on function public.set_my_delivery_service_area_geo_place(uuid,uuid) to authenticated;
+grant execute on function public.set_my_city_service_request_geo_place(uuid,uuid) to authenticated;
