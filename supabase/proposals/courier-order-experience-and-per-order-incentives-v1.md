@@ -92,3 +92,36 @@ The owner clarified and approved the following:
 6. Administration controls each tier's target thresholds, qualifying criteria (completed order count, response speed, delivery speed, attendance/shift conditions), reward amount, audience/group/area, campaign dates, budget, activation/pause, and audit history. Existing four-tier campaign mechanics remain distinct; do not repurpose company-scoped campaigns.
 7. Existing admin-defined group membership, assigned supervisors, shift start points/radius/time, and effective dates must remain unchanged. Group/area targeting references existing entities only.
 8. The courier order summary still displays exactly three values: total order amount, courier net earnings, and road distance. The tier-progress strip is a separate motivation component and must not expose unit fees, company/platform shares, or internal accounting breakdowns.
+
+
+## Owner-approved scheduled incentives, advance notifications, and temporary peak shifts
+The owner adds a distinct campaign scheduling and temporary-shift capability:
+
+### Scheduled campaign preparation and advance notice
+- Platform administration can prepare an incentive/reward campaign targeting one group, two groups, or any number of selected existing Maaref courier groups. The campaign may also use the existing eligible geographic targeting where applicable.
+- Admin sets the campaign start and end date/time, reward/incentive rules, audience, and activation state before it begins.
+- As soon as the campaign is scheduled/activated, the system sends an immediate advance notification to every targeted courier, including couriers who have not started their shift yet and couriers whose shift has already ended. The notification tells them what incentive/reward is coming and when it starts.
+- Delivery must not depend on the courier currently being on shift or having the app open. Use the existing push/in-app notification infrastructure, persist notification records for later viewing, and retry transient delivery failures safely.
+- Schedule a second start-time notification when the campaign actually begins if configured. Notifications are idempotent per courier + campaign + notification type/version and must not be duplicated by retries or edits.
+- Editing a campaign after notification dispatch must create an auditable new version and send a clear update/cancellation notice to affected couriers when material details change. Past earned rewards remain unchanged.
+
+### Optional temporary shift for non-peak scheduled couriers
+- Administration may enable a temporary-shift offer for selected groups/couriers whose normal assigned shift is outside the peak window, when additional coverage is needed.
+- The courier receives the offer in advance and can voluntarily start/accept a temporary shift during the admin-defined temporary window. Do not silently change their normal shift or force them online.
+- The temporary shift has its own explicit start/end window and status, and must be linked to the courier's existing group and assigned supervisor/operating scope.
+- Preserve the existing regular shift start point, radius, start time, effective dates, group membership, and assigned supervisor. A temporary shift is an additional, auditable exception; it must not overwrite or mutate the normal assignment.
+- When the temporary shift is actually started and validated, the system activates a separate temporary-shift incentive of **5 EGP per successfully completed eligible order** during that temporary shift, if administration enabled that incentive for the campaign.
+- The 5 EGP is not earned merely by receiving the notification, accepting an invitation, or starting the temporary shift; it is earned only for server-confirmed completed eligible orders within the temporary-shift interval. No award for orders outside the interval or duplicate completion retries.
+- Admin controls whether the temporary shift is offered, eligible groups/couriers, offer/start/end windows, capacity if needed, and whether the 5 EGP per-order incentive is enabled. The currently specified incentive amount is 5 EGP; changes must be versioned and apply prospectively.
+- Temporary-shift incentive is a separate earning entry and campaign type, distinct from (a) configurable per-order incentive, (b) four-tier performance rewards, and (c) any existing company compensation contract.
+- Prevent overlapping temporary-shift sessions or duplicate incentive awards. Validate that the courier is eligible and within the assigned operational scope; use the existing supervisor assignment for any required approval.
+- Show the courier a clear pre-start notice, countdown/start window, active temporary-shift status, eligible-order count, and accrued temporary-shift incentive. Do not expose unit fees or internal platform/company accounting shares.
+
+### Tests and safety requirements
+- Advance notification reaches targeted couriers whether off-shift, not yet started, or shift-ended; notification is persisted and safely retried.
+- Multiple selected groups receive one notification per eligible courier, even if a courier appears through overlapping targeting.
+- Campaign edits, pauses, cancellations, and start-time transitions generate the correct versioned notices without retroactive earnings changes.
+- Temporary shift is voluntary, time-bounded, scoped to the existing group/supervisor, and does not alter regular shift assignments.
+- The 5 EGP temporary-shift incentive is awarded only for successfully completed eligible orders within the active temporary session, exactly once.
+- No overlap/duplicate session or reward; cancellation, failed delivery, and out-of-window completion produce no award.
+- All implementation and tests remain isolated until verified. No production writes, no main merge, and no deployment without explicit owner approval.
