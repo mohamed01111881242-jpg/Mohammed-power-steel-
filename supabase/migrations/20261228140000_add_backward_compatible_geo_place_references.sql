@@ -108,6 +108,45 @@ $$;
 revoke all on function public.set_my_service_request_geo_place(uuid,uuid) from public,anon;
 grant execute on function public.set_my_service_request_geo_place(uuid,uuid) to authenticated;
 
+-- GPS-derived city resolution for courier presence. Text and place ID update together only
+-- when a validated active boundary actually contains the reported coordinates.
+create or replace function private.sync_presence_city_from_gps()
+returns trigger language plpgsql security definer set search_path=''
+as $gps_fn$
+declare v_lat double precision; v_lng double precision; v_place uuid; v_name text;
+begin
+  v_lat := nullif(to_jsonb(new)->>'current_latitude','')::double precision;
+  v_lng := nullif(to_jsonb(new)->>'current_longitude','')::double precision;
+  if v_lat is null or v_lng is null or v_lat not between -90 and 90 or v_lng not between -180 and 180 then
+    return new;
+  end if;
+  select place_id,display_name_ar into v_place,v_name
+  from public.geo_resolve_place_by_point('EGY',v_lat,v_lng);
+  if v_place is not null then
+    new := jsonb_populate_record(new,jsonb_build_object(
+      'geo_city_place_id',v_place,
+      'current_city',coalesce(nullif(v_name,''),to_jsonb(new)->>'current_city')
+    ));
+  end if;
+  return new;
+end;
+$gps_fn$;
+
+do $presence_triggers$
+declare v_table text;
+begin
+  foreach v_table in array array['platform_courier_presence','delivery_courier_presence'] loop
+    if to_regclass('public.'||v_table) is not null then
+      execute format('drop trigger if exists sync_presence_city_from_gps on public.%I',v_table);
+      execute format(
+        'create trigger sync_presence_city_from_gps before insert or update of current_latitude,current_longitude on public.%I for each row execute function private.sync_presence_city_from_gps()',
+        v_table
+      );
+    end if;
+  end loop;
+end;
+$presence_triggers$;
+
 -- Pending company applications keep their selected coverage as normalized place IDs.
 do $application$ 
 begin
