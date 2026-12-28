@@ -70,3 +70,34 @@ The support source history is now located:
 - Later support hardening migrations are in `supabase/migrations`.
 
 Core live RPC definitions were compared with the recovered/canonical source. The live queue is manager-wide and assignee-only for ordinary agents; claiming requires `support.manage`; transfers validate the target department. A remaining regression target is stale assignment access after an agent loses department membership.
+
+
+## Candidate backend fix added (not applied)
+
+A draft migration has been added on the support review branch:
+`supabase/migrations/20261229100000_enforce_current_support_department_access.sql`.
+
+It introduces a private helper that checks whether the currently authenticated assignee is still an active support agent with `support.read` and current membership in the ticket department (or `all` / `general`). It re-checks this condition in:
+- support queue listing;
+- message reads;
+- related booking context;
+- assignment history;
+- agent replies and status updates;
+- agent transfer/release.
+
+Support managers retain the existing `support.manage` oversight path, and requesters retain access to their own cases. The migration preserves the current function signatures, response shapes, notifications, SLA updates, and target-agent department validation.
+
+### Required isolated regression matrix for this migration
+
+1. Active agent assigned to matching department: queue, messages, context, history, reply, and transfer are allowed.
+2. Agent loses department while ticket remains assigned: all six paths above are denied.
+3. Agent becomes inactive or loses `support.read`: all six paths are denied.
+4. Agent assigned to another department: denied.
+5. Agent with `all` department: allowed while active and holding `support.read`.
+6. Agent with `general` department: allowed according to current routing convention.
+7. Support manager: existing queue-wide and oversight access remains allowed.
+8. Requester: own ticket and public messages remain accessible; internal notes remain hidden.
+9. Unauthorized attempts: no message, status, assignment, or audit-history mutation occurs.
+10. Transfer to a target outside the ticket department remains denied.
+
+This migration is a candidate only. It has **not** been applied to production or validated against a disposable PostgreSQL/Supabase database yet. Do not deploy until the migration chain and all positive/negative cases pass.
