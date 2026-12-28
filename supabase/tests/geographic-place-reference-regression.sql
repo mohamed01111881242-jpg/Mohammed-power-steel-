@@ -71,6 +71,15 @@ begin
   end if;
 
   insert into public.memberships(organization_id,user_id,member_role) values(v_org,v_user,'owner'),(v_org,v_courier,'staff');
+  update public.service_requests set request_type='delivery' where id=v_request;
+  insert into public.delivery_handoff_details(request_id) values(v_request);
+  if not public.set_my_delivery_dropoff_geo_place(v_request,v_active) then
+    raise exception 'Delivery destination place reference did not persist';
+  end if;
+  if (select dropoff_geo_place_id from public.delivery_handoff_details where request_id=v_request) is distinct from v_active then
+    raise exception 'Delivery handoff destination place ID mismatch';
+  end if;
+
   select public.set_my_organization_service_area_places(v_org,array[v_active]) into v_area_count;
   if v_area_count<>1 or not exists(select 1 from public.organization_service_area_places where organization_id=v_org and geo_place_id=v_active) then
     raise exception 'Organization geographic service coverage did not persist';
