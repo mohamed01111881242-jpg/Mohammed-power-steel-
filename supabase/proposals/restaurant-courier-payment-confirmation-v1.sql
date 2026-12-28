@@ -1,9 +1,8 @@
--- PROPOSAL ONLY — DO NOT APPLY TO PRODUCTION.
+-- PROPOSAL ONLY — DO NOT APPLY TO PRODUCTION. Apply only in disposable PostgreSQL CI.
 -- Restaurant-confirmed courier payment flow, reviewed against the read-only
 -- Maaref schema on 2026-12-28. Requires disposable PostgreSQL integration tests.
 -- This proposal deliberately does not change delivery completion settlement yet.
 
-begin;
 
 create table if not exists public.courier_obligation_ledger (
   id uuid primary key default gen_random_uuid(),
@@ -217,7 +216,6 @@ declare
   v_debt record;
   v_remaining numeric(12,2);
   v_piece numeric(12,2);
-  v_balance numeric(12,2);
   v_new_balance numeric(12,2);
 begin
   if v_user is null then raise exception 'Sign in is required' using errcode='42501'; end if;
@@ -311,7 +309,7 @@ begin
   return jsonb_build_object(
     'payment_id',p_payment_id,'status','confirmed',
     'amount_egp',v_payment.amount_egp,'custody_debt_balance_egp',v_new_balance,
-    'customer_details_released',true
+    'customer_details_gate','payment_confirmed'
   );
 end;
 $function$;
@@ -330,4 +328,3 @@ $function$;
 -- anon/authenticated and grant RPC execution only to authenticated.
 -- The event and obligation ledgers are append-only; no UPDATE/DELETE policy.
 
-rollback;
