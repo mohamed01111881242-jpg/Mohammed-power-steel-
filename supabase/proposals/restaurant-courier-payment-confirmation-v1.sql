@@ -213,13 +213,17 @@ as $function$
 declare
   v_user uuid := auth.uid();
   v_payment public.restaurant_courier_payments%rowtype;
+  v_delivery public.service_requests%rowtype;
+  v_food public.service_requests%rowtype;
+  v_assignment public.delivery_courier_assignments%rowtype;
+  v_authoritative_amount numeric(12,2);
   v_debt record;
   v_remaining numeric(12,2);
   v_piece numeric(12,2);
   v_new_balance numeric(12,2);
 begin
   if v_user is null then raise exception 'Sign in is required' using errcode='42501'; end if;
-  if p_decision not in ('confirmed','rejected') then raise exception 'Invalid payment decision'; end if;
+  if p_decision is null or p_decision not in ('confirmed','rejected') then raise exception 'Invalid payment decision'; end if;
 
   select * into v_payment
   from public.restaurant_courier_payments
@@ -232,6 +236,43 @@ begin
   if not private.has_org_role(v_payment.restaurant_organization_id,array['owner','admin','manager']) then
     raise exception 'Authorized restaurant manager access required' using errcode='42501';
   end if;
+  select * into v_delivery
+  from public.service_requests
+  where id=v_payment.delivery_request_id and request_type='delivery'
+  for update;
+  if v_delivery.id is null or v_delivery.parent_request_id is distinct from v_payment.food_order_request_id
+     or v_delivery.status in ('completed','cancelled') then
+    raise exception 'Delivery is no longer eligible for restaurant payment confirmation';
+  end if;
+
+  select * into v_food
+  from public.service_requests
+  where id=v_payment.food_order_request_id and request_type='food_order'
+  for update;
+  if v_food.id is null or v_food.status in ('completed','cancelled')
+     or v_food.targeted_provider_organization_id is distinct from v_payment.restaurant_organization_id then
+    raise exception 'Food order or restaurant no longer matches this payment';
+  end if;
+
+  select * into v_assignment
+  from public.delivery_courier_assignments
+  where delivery_request_id=v_payment.delivery_request_id
+    and courier_user_id=v_payment.courier_user_id
+    and provider_organization_id=v_payment.courier_organization_id
+    and status in ('accepted','heading_to_pickup')
+  for update;
+  if v_assignment.id is null then
+    raise exception 'Courier assignment is no longer eligible for payment confirmation';
+  end if;
+
+  select coalesce(sum(i.line_total_egp),0) into v_authoritative_amount
+  from public.restaurant_order_items i
+  where i.request_id=v_payment.food_order_request_id
+    and i.restaurant_organization_id=v_payment.restaurant_organization_id;
+  if v_authoritative_amount<=0 or v_authoritative_amount<>v_payment.amount_egp then
+    raise exception 'Restaurant payable amount changed; create a new payment request';
+  end if;
+
   if v_payment.status='confirmed' then
     select coalesce(sum(amount_egp),0) into v_new_balance
     from public.courier_obligation_ledger
