@@ -83,3 +83,5 @@ $$;
 comment on column public.organizations.geo_city_place_id is 'Optional approved Egypt geo_places reference; legacy city text remains available.';
 comment on column public.service_requests.geo_city_place_id is 'Optional approved Egypt geo_places reference; legacy city text remains available.';
 comment on column public.delivery_service_areas.geo_city_place_id is 'Optional approved Egypt geo_places reference; legacy city/district text remains available.';
+
+-- CI validates this additive migration on disposable PostgreSQL only.
