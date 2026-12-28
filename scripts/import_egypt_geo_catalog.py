@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import an inactive Egypt catalog seed into a disposable local PostgreSQL database only."""
+"""Import an inactive Egypt catalog seed into a disposable local PostgreSQL database only. Never targets production."""
 from __future__ import annotations
 
 import argparse
