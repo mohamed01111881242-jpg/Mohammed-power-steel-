@@ -1,0 +1,149 @@
+-- Disposable PostgreSQL regression only. Run after fixture and proposal SQL.
+\set ON_ERROR_STOP on
+
+insert into public.courier_obligation_ledger(
+ organization_id,courier_user_id,obligation_type,creditor_type,
+ creditor_organization_id,movement_type,amount_egp,idempotency_key,calculation_snapshot
+) values
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',1000,'opening:A','{"source":"isolated-fixture"}'),
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',1000,'opening:B','{"source":"isolated-fixture"}'),
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',100,'opening:C','{"source":"isolated-fixture"}');
+
+-- Courier A requests payment. The request is pending and must not debit the wallet.
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
+create temp table test_payment_a as
+select public.request_restaurant_courier_payment(
+ '50000000-0000-0000-0000-000000000001','payment-key-A-0001','cash'
+) as result;
+
+do $$
+declare v jsonb; v_balance numeric(12,2); v_id uuid;
+begin
+ select result into v from test_payment_a;
+ v_id := (v->>'payment_id')::uuid;
+ if v->>'status'<>'pending_restaurant_confirmation' or (v->>'amount_egp')::numeric<>300 then
+  raise exception 'FAIL: courier payment request did not create expected pending 300 EGP request';
+ end if;
+ if v ? 'contact_name' or v ? 'contact_phone' or v ? 'dropoff_address' or v ? 'dropoff_latitude' or v ? 'dropoff_longitude' then
+  raise exception 'FAIL: payment request leaked customer handoff details';
+ end if;
+ select sum(amount_egp) into v_balance from public.courier_obligation_ledger
+ where courier_user_id='10000000-0000-0000-0000-000000000001' and obligation_type='custody_debt';
+ if v_balance<>1000 then raise exception 'FAIL: pending request changed custody balance'; end if;
+ if (select count(*) from public.restaurant_courier_payment_events where payment_id=v_id and event_type='requested')<>1 then
+  raise exception 'FAIL: request audit event missing or duplicated';
+ end if;
+end $$;
+
+-- Retrying same key and a second key while a request is active return the same payment.
+do $$
+declare a jsonb; b jsonb;
+begin
+ a:=public.request_restaurant_courier_payment('50000000-0000-0000-0000-000000000001','payment-key-A-0001','cash');
+ b:=public.request_restaurant_courier_payment('50000000-0000-0000-0000-000000000001','payment-key-A-0002','cash');
+ if a->>'payment_id'<>b->>'payment_id' then raise exception 'FAIL: active payment retry created a duplicate'; end if;
+end $$;
+
+-- Restaurant manager confirms. Only now the custody debt drops from 1,000 to 700.
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+create temp table test_confirm_a as
+select public.review_restaurant_courier_payment(
+ (select (result->>'payment_id')::uuid from test_payment_a),'confirmed',null
+) as result;
+
+do $$
+declare v jsonb; v_balance numeric(12,2); v_id uuid;
+begin
+ select result into v from test_confirm_a;
+ v_id := (v->>'payment_id')::uuid;
+ if v->>'status'<>'confirmed' or (v->>'amount_egp')::numeric<>300 then
+  raise exception 'FAIL: restaurant confirmation did not post';
+ end if;
+ select sum(amount_egp) into v_balance from public.courier_obligation_ledger
+ where courier_user_id='10000000-0000-0000-0000-000000000001' and obligation_type='custody_debt';
+ if v_balance<>700 then raise exception 'FAIL: expected custody debt 700, got %',v_balance; end if;
+ if (select status from public.restaurant_courier_payments where id=v_id)<>'confirmed' then
+  raise exception 'FAIL: payment status not confirmed';
+ end if;
+end $$;
+
+-- Duplicate restaurant confirmation returns the original result and adds no ledger movement.
+do $$
+declare v jsonb; n integer;
+begin
+ v:=public.review_restaurant_courier_payment(
+  (select (result->>'payment_id')::uuid from test_payment_a),'confirmed',null
+ );
+ if v->>'status'<>'confirmed' or v->>'already_confirmed'<>'true' then
+  raise exception 'FAIL: duplicate confirmation is not idempotent';
+ end if;
+ select count(*) into n from public.courier_obligation_ledger
+ where source_payment_id=(select (result->>'payment_id')::uuid from test_payment_a)
+   and movement_type='restaurant_payment_offset';
+ if n<>1 then raise exception 'FAIL: duplicate confirmation created % offset rows',n; end if;
+end $$;
+
+-- Courier B: restaurant rejection leaves custody debt unchanged and records the reason.
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
+create temp table test_payment_b as
+select public.request_restaurant_courier_payment(
+ '50000000-0000-0000-0000-000000000002','payment-key-B-0001','cash'
+) as result;
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+select public.review_restaurant_courier_payment(
+ (select (result->>'payment_id')::uuid from test_payment_b),'rejected','لم يستلم المطعم المبلغ'
+);
+do $$
+declare v numeric(12,2);
+begin
+ select sum(amount_egp) into v from public.courier_obligation_ledger
+ where courier_user_id='10000000-0000-0000-0000-000000000002' and obligation_type='custody_debt';
+ if v<>1000 then raise exception 'FAIL: rejected payment changed courier debt'; end if;
+ if (select status from public.restaurant_courier_payments
+     where id=(select (result->>'payment_id')::uuid from test_payment_b))<>'rejected' then
+  raise exception 'FAIL: rejected state missing';
+ end if;
+end $$;
+
+-- Courier C has only 100 EGP custody debt; a 300 EGP confirmation must fail atomically.
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+create temp table test_payment_c as
+select public.request_restaurant_courier_payment(
+ '50000000-0000-0000-0000-000000000003','payment-key-C-0001','cash'
+) as result;
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+do $$
+declare v_id uuid; v_balance numeric(12,2); v_status text;
+begin
+ v_id := (select (result->>'payment_id')::uuid from test_payment_c);
+ begin
+  perform public.review_restaurant_courier_payment(v_id,'confirmed',null);
+  raise exception 'FAIL: insufficient custody debt was accepted';
+ exception when others then
+  if sqlerrm='FAIL: insufficient custody debt was accepted' then raise; end if;
+  if position('insufficient' in lower(sqlerrm))=0 then raise; end if;
+ end;
+ select sum(amount_egp) into v_balance from public.courier_obligation_ledger
+ where courier_user_id='10000000-0000-0000-0000-000000000003' and obligation_type='custody_debt';
+ select status into v_status from public.restaurant_courier_payments where id=v_id;
+ if v_balance<>100 or v_status<>'pending_restaurant_confirmation' then
+  raise exception 'FAIL: insufficient-balance failure left partial state';
+ end if;
+end $$;
+
+-- Unrelated user cannot confirm for the restaurant.
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',true);
+do $$
+begin
+ begin
+  perform public.review_restaurant_courier_payment(
+   (select (result->>'payment_id')::uuid from test_payment_c),'confirmed',null
+  );
+  raise exception 'FAIL: unrelated user was allowed to confirm';
+ exception when others then
+  if sqlerrm='FAIL: unrelated user was allowed to confirm' then raise; end if;
+  if position('access' in lower(sqlerrm))=0 then raise; end if;
+ end;
+end $$;
+
+select 'PASS: restaurant payment confirmation, wallet offset, rejection, privacy, idempotency and rollback' as result;
