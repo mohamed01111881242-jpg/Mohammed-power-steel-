@@ -41,9 +41,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize push and PR replays into one disposable PostgreSQL runner.
+  # Keep only the newest commit's disposable replay; stale PR runs must not
+  # exercise outdated test harnesses or delay current safety verification.
   group: maaref-sports-bookings-isolated-replay
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   replay-all-production-migrations:
