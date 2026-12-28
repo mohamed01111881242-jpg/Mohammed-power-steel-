@@ -20,6 +20,8 @@ const review = html.slice(reviewStart, metricsStart);
 
 assert.match(loader, /db\.rpc\('get_restaurant_pending_courier_payments'/,
   'payment inbox must use the organization-scoped server RPC');
+assert.match(loader, /current\.member_role/);
+assert.match(loader, /'cashier'/, 'authorized restaurant cashiers must be able to review payment requests');
 assert.match(loader, /current\.member_role/,
   'payment inbox must check the current restaurant membership role');
 assert.match(loader, /data-payment-confirm/);
