@@ -50,7 +50,7 @@ assert "p_start_time:null" in HTML, "Weekly assignment must use the saved group 
 assert "shiftStartPickPoint" in HTML, "Map point-picking mode is missing."
 
 match = re.search(
-    r"<script>\\s*/\\* Admin courier onboarding codes and weekly start-point control \\*/(.*?)</script>",
+    r"<script>\s*/\* Admin courier onboarding codes and weekly start-point control \*/(.*?)</script>",
     HTML,
     flags=re.DOTALL,
 )
