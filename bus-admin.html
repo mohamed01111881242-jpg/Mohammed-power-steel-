@@ -233,7 +233,7 @@ $('fareForm').onsubmit=async e=>{
  try{
   const option=$('fareArea').selectedOptions[0];const areaName=option?.dataset.geoPlaceName||option?.value||'';
   const currentRule=(window.busFareRules||[]).find(x=>x.id===$('fareId').value);
-  const selectedGeoId=option?.dataset.geoPlaceId||(window.busGeoFareAreasLoaded?null:(currentRule?.geo_city_place_id||null));
+  const selectedGeoId=option?.dataset.geoPlaceId||(option?.dataset.geoLegacy==='true'&&window.busGeoFareAreasLoaded?null:(currentRule?.geo_city_place_id||null));
   const {data,error}=await db.rpc('bus_admin_upsert_fare_rule',{p_id:$('fareId').value||null,p_service_area:areaName,p_route_label:$('fareRoute').value.trim(),p_vehicle_type:$('fareVehicle').value,p_fare_per_seat:Number($('farePrice').value),p_booking_fee:Number($('fareFee').value),p_is_active:true,p_geo_city_place_id:selectedGeoId});
   if(error)throw error;
   $('fareStatus').textContent='تم حفظ التعريفة وربط المدينة عند اختيار منطقة معتمدة. الأسعار الجديدة ستطبق على الرحلات الجديدة فقط.';
