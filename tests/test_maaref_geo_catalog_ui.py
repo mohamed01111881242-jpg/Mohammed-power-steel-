@@ -41,6 +41,12 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("set_company_courier_service_area_places", source)
         self.assertIn("dataset.geoPlaceIds", source)
 
+    def test_admin_organization_service_areas_save_canonical_place_ids(self):
+        source = (ROOT / "admin.html").read_text(encoding="utf-8")
+        self.assertIn("admin_set_organization_service_area_places", source)
+        self.assertIn("areasField?.dataset.geoPlaceChanged==='true'", source)
+        self.assertIn("p_geo_place_ids:placeIds", source)
+
     def test_admin_delivery_area_saves_selected_city_place_id(self):
         source = (ROOT / "admin.html").read_text(encoding="utf-8")
         self.assertIn("admin_set_delivery_service_area_geo_place", source)
