@@ -56,21 +56,35 @@ begin
     (v_company_request,v_org,v_admin,'delivery','طلب شركة للاختبار','اختبار مكافأة الشركة','القاهرة'),
     (v_platform_request,v_org,v_admin,'delivery','طلب معارف للاختبار','اختبار مكافأة معارف','القاهرة');
   insert into public.delivery_courier_assignments(
-    delivery_request_id,provider_organization_id,courier_user_id,assigned_by,status,delivered_at
-  ) values(v_company_request,v_org,v_company_courier,v_admin,'delivered',now()-interval '2 days');
+    delivery_request_id,provider_organization_id,courier_user_id,assigned_by,status,offered_at,responded_at,picked_up_at,delivered_at
+  ) values(v_company_request,v_org,v_company_courier,v_admin,'delivered',
+    now()-interval '3 days',now()-interval '3 days'+interval '20 seconds',
+    now()-interval '3 days'+interval '60 seconds',now()-interval '3 days'+interval '600 seconds');
   insert into public.platform_delivery_assignments(
-    delivery_request_id,courier_user_id,status,delivered_at
-  ) values(v_platform_request,v_platform_courier,'delivered',now()-interval '2 days');
+    delivery_request_id,courier_user_id,status,offered_at,responded_at,picked_up_at,delivered_at
+  ) values(v_platform_request,v_platform_courier,'delivered',
+    now()-interval '3 days',now()-interval '3 days'+interval '20 seconds',
+    now()-interval '3 days'+interval '60 seconds',now()-interval '3 days'+interval '600 seconds');
 
   v_company_campaign:=public.admin_create_courier_reward_campaign(
     v_company_group,'مكافأة أسبوعية للشركة','اختبار','weekly',
-    now()-interval '7 days',now()-interval '1 day',1,1,40
+    now()-interval '7 days',now()-interval '1 day',1,1,null
   );
   v_platform_campaign:=public.admin_create_courier_reward_campaign(
     v_platform_group,'مكافأة شهرية لمعـارف','اختبار','monthly',
-    now()-interval '30 days',now()-interval '1 day',1,1,50
+    now()-interval '30 days',now()-interval '1 day',1,1,null
   );
 
+  -- Test fixture injects admin-configured rules after creation; live RPC requires future campaigns.
+  update public.courier_admin_reward_campaigns set tier_rules=jsonb_build_object(
+    'weights',jsonb_build_object('response',35,'delivery',35,'volume',30),
+    'thresholds',jsonb_build_array(
+      jsonb_build_object('tier','first','min_score',90,'reward_egp',100),
+      jsonb_build_object('tier','second','min_score',80,'reward_egp',70),
+      jsonb_build_object('tier','third','min_score',70,'reward_egp',40),
+      jsonb_build_object('tier','fourth','min_score',0,'reward_egp',20)),
+    'max_response_seconds',60,'max_delivery_seconds',1200
+  ) where id in (v_company_campaign,v_platform_campaign);
   select public.admin_generate_courier_reward_awards(v_company_campaign) into v_count;
   if v_count<>1 then raise exception 'Expected one eligible company award, got %',v_count; end if;
   select public.admin_generate_courier_reward_awards(v_platform_campaign) into v_count;
@@ -81,6 +95,11 @@ begin
   select id into v_company_award from public.courier_admin_reward_awards where campaign_id=v_company_campaign;
   select id into v_platform_award from public.courier_admin_reward_awards where campaign_id=v_platform_campaign;
   if v_company_award is null or v_platform_award is null then raise exception 'Expected both award rows'; end if;
+  if not exists(select 1 from public.courier_admin_reward_awards
+    where id=v_company_award and tier='third' and score>=70 and score<80
+      and average_response_seconds=20 and average_delivery_seconds=540) then
+    raise exception 'Four-tier score must reflect response speed, delivery speed and completed volume';
+  end if;
 
   perform public.admin_review_courier_reward_award(v_company_award,'approve');
   perform public.admin_review_courier_reward_award(v_platform_award,'approve');
@@ -91,7 +110,7 @@ begin
   end if;
   if not exists(select 1 from public.platform_courier_wallet_ledger
     where courier_user_id=v_platform_courier and reward_award_id=v_platform_award
-      and amount_egp=50 and status='approved') then
+      and amount_egp=40 and status='approved') then
     raise exception 'Platform reward was not credited to the platform courier wallet';
   end if;
 
