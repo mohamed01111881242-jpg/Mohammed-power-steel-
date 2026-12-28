@@ -286,14 +286,14 @@ jobs:
           create or replace function private.queue_maaref_notification(
             p_user_id uuid,p_event_key text,p_category text,p_title text,
             p_body text,p_target_path text,p_payload jsonb default '{}'::jsonb)
-          returns uuid language plpgsql as $
+          returns uuid language plpgsql as $notify$
           declare v_id uuid;
           begin
             insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
             values(p_user_id,p_event_key,p_category,p_title,p_body,p_target_path,coalesce(p_payload,'{}'::jsonb))
             on conflict(user_id,event_key) do nothing returning id into v_id;
             return v_id;
-          end; $;
+          end; $notify$;
           SQL
       - name: Apply admin-managed courier reward campaign migration
         env:
