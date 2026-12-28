@@ -109,7 +109,7 @@ revoke all on function public.set_my_service_request_geo_place(uuid,uuid) from p
 grant execute on function public.set_my_service_request_geo_place(uuid,uuid) to authenticated;
 
 -- Pending company applications keep their selected coverage as normalized place IDs.
-do $
+do $application$ 
 begin
   if to_regclass('public.delivery_company_applications') is not null then
     execute $ddl$
@@ -125,11 +125,11 @@ begin
     execute 'revoke all on public.delivery_company_application_service_area_places from public,anon,authenticated';
   end if;
 end;
-$;
+$application$;
 
 create or replace function public.set_my_delivery_company_application_service_area_places(p_application_id uuid,p_geo_place_ids uuid[])
 returns integer language plpgsql security definer set search_path=''
-as $
+as $application_fn$
 declare v_uid uuid := (select auth.uid()); v_count integer;
 begin
   if v_uid is null or not exists(
@@ -146,7 +146,7 @@ begin
   get diagnostics v_count = row_count;
   return v_count;
 end;
-$;
+$application_fn$;
 revoke all on function public.set_my_delivery_company_application_service_area_places(uuid,uuid[]) from public,anon;
 grant execute on function public.set_my_delivery_company_application_service_area_places(uuid,uuid[]) to authenticated;
 
