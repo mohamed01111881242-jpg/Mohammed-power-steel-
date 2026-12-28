@@ -36,6 +36,7 @@ class GeoCatalogSeedTests(unittest.TestCase):
             seed = module.build_seed(bd, od, joined_path)
             self.assertEqual(seed["manifest"]["place_count"], 3)
             self.assertEqual(seed["manifest"]["boundary_count"], 2)
+            self.assertEqual(seed["places"][1]["parent_source_id"], "gov-1")
             locality = seed["places"][2]
             self.assertEqual(locality["parent_source_id"], "markaz-1")
             self.assertFalse(locality["active"])
@@ -52,8 +53,10 @@ class GeoCatalogSeedTests(unittest.TestCase):
             (od / "manifest.json").write_text(json.dumps({}), encoding="utf-8")
             joined_path = root / "joined.json"
             joined_path.write_text(json.dumps({"places":[{"source_id":"node/1","parent_source_id":"missing","display_name_ar":"مكان"}]}), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "unknown parent"):
-                module.build_seed(bd, od, joined_path)
+            seed = module.build_seed(bd, od, joined_path)
+            self.assertEqual(seed["places"], [])
+            self.assertEqual(len(seed["unresolved_osm"]), 1)
+            self.assertEqual(seed["unresolved_osm"][0]["reason"], "parent_adm2_not_linked_to_adm1")
 
 
 if __name__ == "__main__":
