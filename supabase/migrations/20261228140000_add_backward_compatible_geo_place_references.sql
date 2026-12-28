@@ -126,7 +126,7 @@ begin
   end if;
   update public.bus_routes
   set geo_city_place_id=p_geo_city_place_id,
-      service_area=case when p_geo_city_place_id is null then service_area else v_place_name end,
+      service_area=trim(p_service_area),
       updated_at=now()
   where fare_rule_id=v_id;
   return v_id;
@@ -223,7 +223,7 @@ create or replace function private.sync_bus_route_geo_place_from_fare_rule()
 returns trigger language plpgsql security definer set search_path=''
 as $route_geo$
 begin
-  select f.geo_city_place_id into new.geo_city_place_id
+  select f.geo_city_place_id,f.service_area into new.geo_city_place_id,new.service_area
   from public.bus_fare_rules f where f.id=new.fare_rule_id;
   return new;
 end;
