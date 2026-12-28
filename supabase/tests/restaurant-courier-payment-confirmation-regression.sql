@@ -18,6 +18,13 @@ select public.record_courier_obligation_opening_balance(
  'custody_debt','delivery_company','30000000-0000-0000-0000-000000000002',
  100,'opening statement C','opening:C:2026-12-28'
 );
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000004',false);
+select public.record_courier_obligation_opening_balance(
+ '30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',
+ 'remittance_debt','platform',null,
+ 50,'platform remittance opening A','platform-remittance:A:2026-12-28'
+);
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 
 -- The same idempotency key returns the original row; a second opening row is prohibited.
 do $$
