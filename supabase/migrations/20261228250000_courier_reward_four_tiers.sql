@@ -230,7 +230,8 @@ begin
 end;
 $$;
 
-create or replace function public.admin_list_courier_reward_awards(p_campaign_id uuid)
+drop function if exists public.admin_list_courier_reward_awards(uuid);
+create function public.admin_list_courier_reward_awards(p_campaign_id uuid)
 returns table(
   award_id uuid,courier_user_id uuid,courier_name text,courier_source text,
   completed_deliveries integer,attendance_days integer,tier text,score numeric,
