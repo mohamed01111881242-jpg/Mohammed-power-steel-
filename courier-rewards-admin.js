@@ -82,5 +82,24 @@ $('adminCourierRewardAwards').addEventListener('click',async e=>{
  say('تم اعتماد المكافأة وإضافتها إلى محفظة المندوب.');
  await loadAwards($('adminCourierRewardAwards').dataset.campaignId);await loadCampaigns();
 });
+$('adminCourierRewardTrendLoad').addEventListener('click',async()=>{
+ const groupId=$('adminCourierRewardGroup').value;
+ const from=$('adminCourierRewardTrendFrom').value;
+ const to=$('adminCourierRewardTrendTo').value;
+ const status=$('adminCourierRewardTrendStatus');
+ const host=$('adminCourierRewardTrendRows');
+ if(!groupId||!from||!to||to<from){status.textContent='اختر مجموعة وحدد تاريخ البداية والنهاية بصورة صحيحة.';return;}
+ if((new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/86400000>366){status.textContent='الفترة القصوى للتقرير 366 يومًا.';return;}
+ status.textContent='جارٍ إعداد التقرير...';
+ host.innerHTML='<div class="empty">جارٍ تحميل نتائج الفترات...</div>';
+ const {data,error}=await db.rpc('admin_get_courier_reward_trends',{
+  p_group_id:groupId,p_from:from,p_to:to
+ });
+ if(error){status.textContent='تعذر تحميل التقرير: '+error.message;return;}
+ const rows=data||[];
+ if(!rows.length){status.textContent='لا توجد نتائج مكافآت مقيمة في هذه المجموعة خلال الفترة المحددة.';host.innerHTML='';return;}
+ status.textContent='عدد النتائج المعروضة: '+rows.length+' — الترتيب محسوب داخل كل فترة على حدة.';
+ host.innerHTML='<div class="table-wrap"><table><thead><tr><th>الفترة</th><th>المندوب</th><th>الترتيب</th><th>الفئة</th><th>النقاط</th><th>الطلبات</th><th>الحضور</th><th>الاستجابة</th><th>التوصيل</th><th>المكافأة</th><th>الحالة</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.campaign_name)+'<br><small>'+({weekly:'أسبوعية',monthly:'شهرية',custom:'مخصصة'}[x.period_type]||esc(x.period_type))+' · '+date(x.period_start)+' — '+date(x.period_end)+'</small></td><td>'+esc(x.courier_name)+'</td><td>'+Number(x.rank_position)+' / '+Number(x.group_result_count)+'</td><td>'+esc(({first:'الأولى',second:'الثانية',third:'الثالثة',fourth:'الرابعة'}[x.tier]||'—'))+'</td><td>'+Number(x.score||0).toFixed(1)+'</td><td>'+Number(x.completed_deliveries||0)+'</td><td>'+Number(x.attendance_days||0)+'</td><td>'+Number(x.average_response_seconds||0).toFixed(0)+' ث</td><td>'+Number(x.average_delivery_seconds||0).toFixed(0)+' ث</td><td>'+Number(x.reward_egp||0).toFixed(2)+' ج</td><td>'+esc(x.award_status)+'</td></tr>').join('')+'</tbody></table></div>';
+});
 load();
 })();
