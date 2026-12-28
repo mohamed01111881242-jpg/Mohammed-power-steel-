@@ -510,7 +510,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  </form>
  <div class="divider"></div>
  <div class="formgrid">
-  <div class="field full"><label for="adminCourierZoneGroupSelect">اختر المجموعة لرسم مناطقها</label><select id="adminCourierZoneGroupSelect"><option value="">اختر مجموعة</option></select></div>
+  <div class="field full"><label for="adminCourierZoneGroupSelect">اختر المجموعة لإدارة المشرف ونقطة بداية الوردية والنطاقات</label><select id="adminCourierZoneGroupSelect"><option value="">اختر مجموعة</option></select></div>
+ <div class="field full" style="padding:12px;border:1px solid var(--line);border-radius:12px">
+  <h4 style="margin:0 0 10px">مشرف المجموعة</h4>
+  <div class="formgrid"><div class="field"><label for="adminCourierGroupSupervisor">المشرف المسؤول من أعضاء المجموعة</label><select id="adminCourierGroupSupervisor"><option value="">بدون مشرف معيّن</option></select></div><div class="field"><button type="button" id="adminCourierGroupSupervisorSave">حفظ المشرف</button></div></div>
+ </div>
+ <div class="field full" style="padding:12px;border:1px solid var(--line);border-radius:12px">
+  <h4 style="margin:0 0 10px">نقطة بداية الوردية المعتمدة للمجموعة</h4>
+  <form id="adminCourierGroupShiftStartForm" class="formgrid">
+   <div class="field"><label for="adminCourierGroupShiftLabel">اسم نقطة التجمع</label><input id="adminCourierGroupShiftLabel" maxlength="180" required placeholder="مثال: مقر المجموعة - بوابة التجمع"></div>
+   <div class="field"><label for="adminCourierGroupShiftTime">موعد بداية الوردية</label><input id="adminCourierGroupShiftTime" type="time" value="09:00" required></div>
+   <div class="field"><label for="adminCourierGroupShiftRadius">نطاق تسجيل الحضور بالمتر</label><input id="adminCourierGroupShiftRadius" type="number" min="25" max="500" value="100" required></div>
+   <div class="field"><label for="adminCourierGroupShiftCity">المدينة / المركز</label><select id="adminCourierGroupShiftCity"><option value="">بدون ربط جغرافي (اختياري)</option></select></div>
+   <div class="field"><label for="adminCourierGroupShiftLat">خط العرض</label><input id="adminCourierGroupShiftLat" type="number" step="any" min="-90" max="90" required></div>
+   <div class="field"><label for="adminCourierGroupShiftLng">خط الطول</label><input id="adminCourierGroupShiftLng" type="number" step="any" min="-180" max="180" required></div>
+   <div class="field full" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-light" id="adminCourierGroupShiftPickMap">اختيار نقطة التجمع من الخريطة</button><button type="submit">حفظ نقطة بداية الوردية للمجموعة</button></div>
+   <p class="muted" id="adminCourierGroupShiftStatus" style="grid-column:1/-1;margin:0" aria-live="polite">اختر مجموعة، ثم حدد نقطة التجمع واحفظها قبل التكليف الأسبوعي.</p>
+  </form>
+ </div>
   <div class="field"><label for="adminCourierZoneName">اسم النطاق الجديد</label><input id="adminCourierZoneName" maxlength="100" placeholder="مثال: مدينة نصر — المنطقة الأولى"></div>
   <div class="field full"><label>طريقة تحديد النطاق</label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-light" id="adminCourierZonePickCenter">اختيار مركز النطاق من الخريطة</button><button type="button" class="btn-light" id="adminCourierZoneDrawStart">رسم حدود يدوي</button><button type="button" class="btn-light" id="adminCourierZoneUndo" disabled>مسح التحديد</button><button type="button" id="adminCourierZoneSave" disabled>حفظ النطاق</button></div></div>
   <div class="field"><label for="adminCourierZoneRadius">نصف قطر النطاق بالمتر</label><input id="adminCourierZoneRadius" type="number" min="100" max="50000" step="50" value="1500"></div>
@@ -519,10 +536,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  </div>
  <p class="muted">الطريقة الأسهل: اضغط «اختيار مركز النطاق من الخريطة»، ثم اضغط مرة واحدة في منتصف منطقة العمل. سيُنشأ نطاق دائري تلقائيًا بنصف القطر المحدد. ويمكنك أيضًا رسم الحدود يدويًا.</p>
 <form id="adminCourierZoneWeeklyForm" class="formgrid" style="margin:14px 0;padding:14px;background:#f6faf7;border:1px solid var(--line);border-radius:12px">
- <div class="field"><label for="adminCourierZoneWeeklyTime">بداية الوردية للمجموعة</label><input id="adminCourierZoneWeeklyTime" type="time" value="09:00" required></div>
- <div class="field"><label for="adminCourierZoneWeeklyLabel">اسم منطقة بداية العمل</label><input id="adminCourierZoneWeeklyLabel" maxlength="120" placeholder="مثال: نطاق تشغيل شرق القاهرة" required></div>
+ <div class="field full"><strong>التكليف الأسبوعي يعتمد تلقائيًا على نقطة التجمع وموعد الوردية المحفوظين للمجموعة أعلاه.</strong></div>
  <div class="field full"><button type="submit">تكليف كل أفراد المجموعة وتجديد الأسبوع</button></div>
- <p class="muted" style="grid-column:1/-1;margin:0">يتم تطبيق جدول السبعة أيام وإشعار كل مندوب. الحضور يُقبل من أي نطاق نشط مرسوم للمجموعة.</p>
+ <p class="muted" style="grid-column:1/-1;margin:0">لن يتم تغيير نقطة البداية عند التجديد، ولن يستخدم النظام مركز نطاق التشغيل بدلًا منها.</p>
 </form>
  <div id="adminCourierZoneMap" style="height:430px;min-height:300px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#edf3ef;direction:ltr"><div class="empty">اختر مجموعة لفتح الخريطة.</div></div>
  <div id="adminCourierZoneList" class="list" style="margin-top:12px"><div class="empty">لا توجد مجموعات محملة.</div></div>
@@ -2266,7 +2282,7 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
  const byId=id=>document.getElementById(id);
  const panel=byId('adminCourierWorkspace');
  const adminDb=window.MAAREF_ADMIN_DB||(window.supabase&&window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'));
- let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],zoneGroups=[],monitoringEvents=[],liveMap=null,liveMapLayer=null,leafletPromise=null,zoneMap=null,zoneMapLayer=null,zoneDraftPoints=[],zoneDrawing=false,courierMapFilter='all',courierMapQuery='',courierMapSort='priority';
+ let initialized=false,couriers=[],companies=[],assignments=[],livePoints=[],zoneGroups=[],monitoringEvents=[],groupGeoPlaces=[],liveMap=null,liveMapLayer=null,leafletPromise=null,zoneMap=null,zoneMapLayer=null,zoneDraftPoints=[],zoneDrawing=false,shiftStartPickPoint=false,courierMapFilter='all',courierMapQuery='',courierMapSort='priority';
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  function parseCourier(v){const [user_id,courier_type,organization_id]=String(v||'').split('|');return {user_id,courier_type,source:courier_type==='free'?'platform':courier_type,organization_id:organization_id||null};}
 
@@ -2424,6 +2440,10 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(zoneMap);
    zoneMapLayer=L.layerGroup().addTo(zoneMap);
    zoneMap.on('click',e=>{
+    if(shiftStartPickPoint){
+     byId('adminCourierGroupShiftLat').value=e.latlng.lat.toFixed(6);byId('adminCourierGroupShiftLng').value=e.latlng.lng.toFixed(6);
+     shiftStartPickPoint=false;updateZoneDrawStatus('تم تحديد نقطة بداية الوردية. احفظ إعدادات المجموعة لتثبيتها.');return;
+    }
     if(zonePickCenter){
      zoneCircleCenter=[e.latlng.lat,e.latlng.lng];zoneDraftPoints=buildZoneCircle(zoneCircleCenter,Number(byId('adminCourierZoneRadius')?.value)||1500);
      zonePickCenter=false;zoneDrawing=false;
@@ -2446,7 +2466,29 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
   (g?.zones||[]).filter(z=>z.is_active).forEach(z=>(z.coordinates||[]).forEach(p=>bounds.push([Number(p[1]),Number(p[0])])));
   if(bounds.length)zoneMap.fitBounds(bounds,{padding:[30,30],maxZoom:14});
  }
- async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('admin_list_courier_zone_groups');if(error)throw error;zoneGroups=data||[];renderZoneGroupList();if(byId('adminCourierZoneGroupSelect')?.value){await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}}
+ async function loadCourierGroupShiftSettings(){
+  const groupId=byId('adminCourierZoneGroupSelect')?.value;if(!groupId)return;
+  const group=zoneGroups.find(g=>g.group_id===groupId),supervisor=byId('adminCourierGroupSupervisor');
+  if(supervisor)supervisor.innerHTML='<option value="">بدون مشرف معيّن</option>'+((group?.members||[]).map(m=>'<option value="'+escHtml(m.user_id)+'">'+escHtml(m.display_name||m.email||m.user_id)+'</option>').join(''));
+  const [settings,places]=await Promise.all([
+   adminDb.rpc('admin_get_courier_zone_group_shift_settings',{p_group_id:groupId}),
+   adminDb.rpc('geo_list_active_admin_places',{p_country_iso3:'EGY',p_parent_id:null,p_admin_level:null,p_limit:500})
+  ]);
+  if(settings.error)throw settings.error;
+  const row=(settings.data||[])[0]||{};
+  if(supervisor)supervisor.value=row.supervisor_user_id||'';
+  byId('adminCourierGroupShiftLabel').value=row.shift_start_place_label||'';
+  byId('adminCourierGroupShiftLat').value=row.shift_start_latitude??'';
+  byId('adminCourierGroupShiftLng').value=row.shift_start_longitude??'';
+  byId('adminCourierGroupShiftRadius').value=row.shift_start_radius_m||100;
+  byId('adminCourierGroupShiftTime').value=String(row.shift_start_time||'09:00').slice(0,5);
+  groupGeoPlaces=places.error?[]:(places.data||[]);
+  const city=byId('adminCourierGroupShiftCity');
+  city.innerHTML='<option value="">بدون ربط جغرافي (اختياري)</option>'+groupGeoPlaces.map(p=>'<option value="'+escHtml(p.place_id)+'">'+escHtml(p.display_name_ar||p.display_name)+' · '+(p.admin_level==='ADM1'?'محافظة':'مركز/قسم')+'</option>').join('');
+  city.value=row.shift_start_geo_place_id||'';
+  byId('adminCourierGroupShiftStatus').textContent=places.error?'تم تحميل إعدادات المجموعة؛ قائمة المدن ستظهر بعد تفعيل كتالوج المدن.':'تم تحميل إعدادات المجموعة ونقطة البداية المحفوظة.';
+}
+async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('admin_list_courier_zone_groups');if(error)throw error;zoneGroups=data||[];renderZoneGroupList();if(byId('adminCourierZoneGroupSelect')?.value){await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}}
  function fillCourierZoneMembers(){
   const source=byId('adminCourierZoneSource').value,org=byId('adminCourierZoneCompany').value;
   const eligible=couriers.filter(x=>source==='platform'?x.courier_type==='free':x.courier_type==='company'&&x.organization_id===org);
@@ -2525,7 +2567,27 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
    byId('adminCourierZoneGroupName').value='';byId('adminCourierZoneMembers').querySelectorAll('input[type=checkbox]').forEach(x=>x.checked=false);await loadCourierZoneGroups();byId('adminCourierZoneGroupSelect').value=data;await ensureCourierZoneMap();renderSelectedCourierZoneGroup();alert('تم إنشاء المجموعة وربط '+members.length+' مندوب. ارسم الآن أول نطاق لها.');
   }catch(err){alert('تعذر إنشاء المجموعة: '+(err?.message||String(err)));}finally{b.disabled=false;}
  });
- byId('adminCourierZoneGroupSelect')?.addEventListener('change',async()=>{try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();}catch(err){alert(err.message);}});
+ byId('adminCourierZoneGroupSelect')?.addEventListener('change',async()=>{try{await ensureCourierZoneMap();renderSelectedCourierZoneGroup();await loadCourierGroupShiftSettings();}catch(err){alert(err.message);}});
+ byId('adminCourierGroupSupervisorSave')?.addEventListener('click',async()=>{
+  const groupId=byId('adminCourierZoneGroupSelect').value;if(!groupId){alert('اختر المجموعة أولًا.');return;}
+  const b=byId('adminCourierGroupSupervisorSave');b.disabled=true;
+  try{const {error}=await adminDb.rpc('admin_set_courier_zone_group_supervisor',{p_group_id:groupId,p_supervisor_user_id:byId('adminCourierGroupSupervisor').value||null});if(error)throw error;byId('adminCourierGroupShiftStatus').textContent='تم حفظ مشرف المجموعة.';await loadCourierZoneGroups();await loadCourierGroupShiftSettings();}
+  catch(err){alert('تعذر حفظ المشرف: '+(err?.message||String(err)));}finally{b.disabled=false;}
+});
+byId('adminCourierGroupShiftPickMap')?.addEventListener('click',async()=>{
+  if(!byId('adminCourierZoneGroupSelect').value){alert('اختر مجموعة أولًا.');return;}
+  try{await ensureCourierZoneMap();shiftStartPickPoint=true;zonePickCenter=false;zoneDrawing=false;updateZoneDrawStatus('اضغط على الخريطة لتحديد نقطة بداية الوردية بدقة.');byId('adminCourierZoneMap').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>zoneMap&&zoneMap.invalidateSize(),350);}
+  catch(err){alert('تعذر فتح الخريطة: '+err.message);}
+});
+byId('adminCourierGroupShiftStartForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const groupId=byId('adminCourierZoneGroupSelect').value;if(!groupId){alert('اختر المجموعة أولًا.');return;}
+  const args={p_group_id:groupId,p_place_label:byId('adminCourierGroupShiftLabel').value.trim(),p_latitude:Number(byId('adminCourierGroupShiftLat').value),p_longitude:Number(byId('adminCourierGroupShiftLng').value),p_radius_m:Number(byId('adminCourierGroupShiftRadius').value),p_start_time:byId('adminCourierGroupShiftTime').value,p_geo_place_id:byId('adminCourierGroupShiftCity').value||null};
+  const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
+  try{const {error}=await adminDb.rpc('admin_set_courier_zone_group_shift_start',args);if(error)throw error;byId('adminCourierGroupShiftStatus').textContent='تم حفظ نقطة بداية الوردية المعتمدة للمجموعة. ستظل ثابتة عند التجديد الأسبوعي.';await loadCourierZoneGroups();await loadCourierGroupShiftSettings();}
+  catch(err){alert('تعذر حفظ نقطة البداية: '+(err?.message||String(err)));}
+  finally{b.disabled=false;}
+});
+
  byId('adminCourierZoneList')?.addEventListener('click',async e=>{
   const toggle=e.target.closest('[data-zone-toggle]');
   if(toggle){try{const {error}=await adminDb.rpc('admin_toggle_courier_zone',{p_zone_id:toggle.dataset.zoneToggle,p_is_active:toggle.dataset.active!=='true'});if(error)throw error;await loadCourierZoneGroups();}catch(err){alert('تعذر تحديث حالة النطاق: '+err.message);}return;}
@@ -2567,15 +2629,15 @@ let supportInboxPollTimer=setInterval(()=>{if(cloudUser&&document.visibilityStat
 
  byId('adminCourierZoneWeeklyForm')?.addEventListener('submit',async e=>{
   e.preventDefault();
-  const groupId=byId('adminCourierZoneGroupSelect').value,startTime=byId('adminCourierZoneWeeklyTime').value;
+  const groupId=byId('adminCourierZoneGroupSelect').value;
   const group=zoneGroups.find(g=>g.group_id===groupId);
   if(!groupId||!group){alert('اختر مجموعة مناديب أولًا.');return;}
   if(!(group.zones||[]).some(z=>z.is_active)){alert('ارسم نطاقًا نشطًا واحدًا على الأقل للمجموعة قبل التكليف.');return;}
   const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
   try{
-   const {data,error}=await adminDb.rpc('admin_assign_courier_zone_group_weekly',{p_group_id:groupId,p_start_time:startTime});
+   const {data,error}=await adminDb.rpc('admin_assign_courier_zone_group_weekly',{p_group_id:groupId,p_start_time:null});
    if(error)throw error;
-   alert('تم تكليف '+Number(data||0)+' مندوب من مجموعة '+group.group_name+' لمدة 7 أيام، وإرسال تنبيه لكل مندوب.');
+   alert('تم تكليف '+Number(data||0)+' مندوب من مجموعة '+group.group_name+' لمدة 7 أيام باستخدام نقطة البداية المحفوظة للمجموعة.');
    await loadAdminCourierStartTools();
   }catch(err){alert('تعذر تكليف المجموعة: '+(err?.message||String(err)));}
   finally{b.disabled=false;}
