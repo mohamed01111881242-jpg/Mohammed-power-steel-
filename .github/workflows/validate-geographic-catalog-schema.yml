@@ -94,7 +94,7 @@ jobs:
           psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 <<'SQL'
           create table public.profiles(id uuid primary key, city text);
           create table public.organizations(id uuid primary key default gen_random_uuid(), name text not null, account_type text not null, city text, created_by uuid not null);
-          create table public.service_requests(id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id), created_by uuid not null, request_type text not null, title text not null, details text not null, city text);
+          create table public.service_requests(id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id), created_by uuid not null, request_type text not null, title text not null, details text not null, city text, status text not null default 'open');
           create table public.city_service_requests(id uuid primary key default gen_random_uuid(), city text not null);
           create table public.delivery_service_areas(id uuid primary key default gen_random_uuid(), city text not null, district text);
           create table public.platform_courier_presence(user_id uuid primary key, current_city text);
