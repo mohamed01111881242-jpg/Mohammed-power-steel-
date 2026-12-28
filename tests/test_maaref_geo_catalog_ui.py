@@ -111,10 +111,10 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("option.dataset.geoPlaceId=place.place_id", source)
 
         self.assertIn("option.dataset.geoPlaceId=id", source)
-        self.assertIn("bus_admin_set_fare_rule_geo_place", source)
         self.assertIn("r.geo_city_place_id||r.service_area", source)
         self.assertIn("p_service_area:areaName", source)
-        self.assertIn("option?.dataset.geoLegacy==='true'", source)
+        self.assertIn("p_geo_city_place_id:option?.dataset.geoPlaceId||null", source)
+        self.assertNotIn("bus_admin_set_fare_rule_geo_place", source)
 
     def test_bus_customer_page_loads_shared_catalog(self):
         source = (ROOT / "bus.html").read_text(encoding="utf-8")
