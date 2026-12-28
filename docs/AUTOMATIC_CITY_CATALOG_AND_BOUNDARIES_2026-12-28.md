@@ -99,3 +99,19 @@ The geoBoundaries API currently exposes:
 Important limitation: these are useful administrative units, but they are not a guarantee of every named city, village, neighborhood, or current municipal boundary in Egypt. The source's current Arabic-name field coverage has not yet been independently measured. The importer preserves Arabic source-name attributes when present and does not fabricate Arabic translations. A separate OSM place-name/Arabic-alias supplement and a coverage-quality report are still required before claiming a complete Arabic city directory.
 
 A successful staging run on 2026-12-28 validated 27 ADM1 and 365 ADM2 features and uploaded a temporary CI artifact. This was a data-fetch/structure validation only; it did not insert rows into any database or activate any boundary in Maaref.
+
+## Arabic locality supplement (2026-12-28)
+
+The first geoBoundaries ADM1/ADM2 layers contain zero Arabic source-name fields, so they cannot be treated as an Arabic city directory by themselves. A separate OpenStreetMap Overpass import was therefore added for place objects tagged as city, town, village, hamlet, suburb, or neighbourhood.
+
+The first successful combined staging run:
+- Queried 10,253 OSM place elements.
+- Extracted 10,028 records with an Arabic `name:ar` or Arabic-script `name`.
+- Spatially attached 9,957 localities to a containing ADM2 administrative unit using full-resolution boundary polygons.
+- Kept 71 unresolved records separate; no district was guessed for them.
+- Used an STRtree spatial index and Shapely 2 in CI only; this does not add a database extension or production runtime dependency.
+- Retained each OSM object type/ID, coordinates, source URL, and ODbL attribution.
+
+These are named locality points, not individual municipal boundary polygons. The city/settlement label and its containing markaz/qism are now available as distinct catalog concepts. A locality does not receive a fabricated polygon. For GPS resolution, the authoritative polygon remains the best validated administrative boundary available.
+
+The combined workflow uploads only temporary CI artifacts (14-day retention). It does not import or activate any data in production.
