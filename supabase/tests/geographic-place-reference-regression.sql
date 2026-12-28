@@ -27,6 +27,10 @@ begin
   if not exists(select 1 from public.platform_courier_presence where user_id=v_user and geo_city_place_id=v_active and current_city='مدينة الربط') then
     raise exception 'Platform courier GPS did not resolve the canonical city';
   end if;
+  update public.platform_courier_presence set current_longitude=34 where user_id=v_user;
+  if exists(select 1 from public.platform_courier_presence where user_id=v_user and geo_city_place_id is not null) then
+    raise exception 'Platform courier retained a stale city after leaving validated boundary';
+  end if;
 
   insert into public.organizations(name,account_type,city,created_by)
   values('Legacy organization','company','العبور',v_user) returning id into v_org;
