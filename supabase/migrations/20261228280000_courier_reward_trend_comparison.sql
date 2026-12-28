@@ -62,7 +62,7 @@ begin
     join public.courier_admin_reward_awards a on a.campaign_id=c.id
     join auth.users u on u.id=a.courier_user_id
     where c.group_id=p_group_id
-      and c.starts_at::date>=p_from
+      and c.starts_at::date>=p_from-366
       and c.ends_at::date<=p_to
   ), ranked as (
     select s.*,
@@ -91,6 +91,7 @@ begin
     case when r.prev_deliveries is null then null else r.completed_deliveries-r.prev_deliveries end,
     case when r.prev_attendance is null then null else r.attendance_days-r.prev_attendance end
   from with_previous r
+  where r.starts_at::date>=p_from and r.ends_at::date<=p_to
   order by r.starts_at desc,r.cname,r.rank_no;
 end;
 $$;
