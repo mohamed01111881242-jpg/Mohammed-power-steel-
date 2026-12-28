@@ -115,3 +115,16 @@ The first successful combined staging run:
 These are named locality points, not individual municipal boundary polygons. The city/settlement label and its containing markaz/qism are now available as distinct catalog concepts. A locality does not receive a fabricated polygon. For GPS resolution, the authoritative polygon remains the best validated administrative boundary available.
 
 The combined workflow uploads only temporary CI artifacts (14-day retention). It does not import or activate any data in production.
+
+## Combined catalog seed verification
+
+The latest end-to-end staging workflow completed successfully:
+- 27 ADM1 governorate records + 365 ADM2 records.
+- 9,957 Arabic OSM localities attached to an ADM2 parent.
+- 71 OSM localities retained as unresolved rather than assigned by guess.
+- 10,349 total place records and 392 administrative boundary records in the generated seed.
+- All generated records are inactive pending source-quality review and explicit rollout; the seed is an artifact, not an applied database change.
+
+The schema migration and regression SQL also passed on a clean disposable PostgreSQL 16 instance, including Arabic normalization, Polygon/MultiPolygon containment, polygon holes, GPS-to-place resolution, Arabic search, and fail-closed behavior. The test transaction rolled back.
+
+A final read-only production check confirmed that `geo_places`, `geo_boundaries`, `geo_place_aliases`, and `geo_import_runs` do not exist in the live project and migration `20261228120000` is not applied. No production schema or data was changed.
