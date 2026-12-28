@@ -60,4 +60,22 @@ assert.match(companyCampaign, /public\.delivery_courier_assignments/i);
 assert.doesNotMatch(companyCampaign, /public\.platform_delivery_assignments/i,
   'company courier campaign trigger must not be reused for Maaref independent couriers');
 
+
+const courierUi = readFileSync('courier.html', 'utf8');
+const freeTaskStart = courierUi.indexOf('async function loadFreeCourierTasks()');
+const freeTaskEnd = courierUi.indexOf('async function ', freeTaskStart + 30);
+assert.ok(freeTaskStart >= 0 && freeTaskEnd > freeTaskStart,
+  'free courier task renderer must be present and bounded');
+const freeTaskRenderer = courierUi.slice(freeTaskStart, freeTaskEnd);
+assert.doesNotMatch(freeTaskRenderer, /(?:t|task)\\.(?:net|earned|deductions|amount_egp|delivery_fee|courier_earning)/i,
+  'offer and active-task cards must not show a numeric courier earning before an authoritative quote exists');
+
+const earningsUiStart = courierUi.indexOf('async function loadCourierOrderEarnings()');
+const earningsUiEnd = courierUi.indexOf('async function ', earningsUiStart + 30);
+assert.ok(earningsUiStart >= 0 && earningsUiEnd > earningsUiStart,
+  'posted earnings history renderer must be present and bounded');
+const earningsUi = courierUi.slice(earningsUiStart, earningsUiEnd);
+assert.match(earningsUi, /get_my_courier_earnings_by_order/);
+assert.match(earningsUi, /الصافي محسوب من الحركات المسجلة فقط/);
+
 console.log('Courier ledger separation audit passed. Company ledger idempotency is not transferable to the free-courier ledger; earnings remain ledger-derived.');
