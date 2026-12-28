@@ -1,8 +1,8 @@
 -- Run after the geographic catalog migration and geo-place reference migration.
 begin;
 create schema if not exists auth;
-create or replace function auth.uid() returns uuid language sql stable as $ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $;
-do $
+create or replace function auth.uid() returns uuid language sql stable as $auth$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $auth$;
+do $test$
 declare
   v_active uuid;
   v_inactive uuid;
