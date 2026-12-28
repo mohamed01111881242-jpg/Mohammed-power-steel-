@@ -230,3 +230,63 @@ Regression fixture includes posted earnings, pending bonus, and pending payout; 
 Run `52339184669` completed with **success** on commit `97f77b23735bd2dfc917934d8425be85a1192fab`. All payment, three-balance, courier/restaurant UI, lifecycle, checkout, RLS, and concurrency steps passed on disposable PostgreSQL.
 
 - Final three-balance wallet UI rerun `52339247091` completed with **success** on commit `60b68b1b8b0553e1c94d78987d42e4aacfaeeae5`. All 22 isolated validation steps passed, including the courier three-balance wallet static assertions and the restaurant/courier payment flow.
+
+
+## Delivered settlement source audit — 2026-12-28 (read-only)
+
+The live production objects were rechecked after the owner clarified the delivery-fee split. No DDL or data writes were issued.
+
+### Exact delivered transition and current triggers
+
+- Canonical company-courier status RPC: `public.update_delivery_assignment_status(uuid,text)`.
+- It locks the assignment, verifies the authenticated actor is the assigned courier, requires a delivery handoff proof before `delivered`, updates the assignment status and appends a delivery assignment event.
+- The `AFTER UPDATE` trigger `delivery_fee_settlement_after_delivered` invokes `private.snapshot_delivery_fee_settlement()`.
+- That trigger reads `service_requests.delivery_fee_egp` (falling back to an accepted offer price), selects the active courier compensation contract, snapshots its percentages, inserts `delivery_fee_settlements`, and creates the courier earning as `pending_review`.
+- A second trigger on `delivery_fee_settlements`, `delivery_finance_ledger_after_settlement`, inserts company and platform shares into `delivery_finance_ledger`, also as `pending_review`.
+- The separate campaign trigger `award_completed_courier_campaigns_trigger` creates eligible campaign awards and a pending bonus. It is not a fixed per-order incentive and must remain a separate award workflow unless an approved campaign award is explicitly included in a settlement transaction.
+
+### Owner-approved delivery-fee calculation
+
+The owner's 2026-12-28 clarification is authoritative for the delivery-fee component and supersedes the earlier ambiguity about an extra administration deduction:
+
+| Component | Share of delivery fee | On a 100 EGP delivery fee |
+|---|---:|---:|
+| Courier | 85% | 85 EGP |
+| Delivery company | 10% | 10 EGP |
+| Maaref platform | 5% | 5 EGP |
+
+No additional 15% administration deduction is taken from the courier's 85 EGP. The active contract inspected in production currently has the same 85/10/5 split. Future contract snapshots must still be validated against the approved owner policy before posting.
+
+### Collection and principal source findings
+
+- The food-order parent remains `service_requests.request_type='food_order'`; its delivery child is `request_type='delivery'` with `parent_request_id` referencing the parent.
+- The restaurant principal currently has item snapshots in `restaurant_order_items` (`quantity`, `unit_price_egp`, `line_total_egp`), and the payment-confirmation proposal calculates restaurant payable from those rows.
+- Production tables named for payment/settlement currently include delivery-fee settlements, temporary courier settlements, bus-driver wallet payments, and subscription payments. The inspected public schema did not expose an authoritative customer cash-collection/payment record for food delivery.
+- The handoff proof confirms delivery completion; it does not establish the amount collected from the customer, the payment channel, or the party entitled to the collected principal.
+- The creditor for the restaurant principal returned to remittance at delivery must be an immutable per-order snapshot (Maaref platform or the specific delivery company). It cannot be inferred from the courier's current employer.
+
+### Required atomic delivered transaction — not yet implemented
+
+A safe replacement for the split pending-review triggers must, in the same transaction as the server-accepted delivered transition:
+
+1. Lock and validate the delivery assignment, food-order parent, confirmed restaurant payment, and the relevant courier obligation scope.
+2. Confirm the restaurant principal amount against the immutable order/payment snapshot.
+3. Append a `remittance_debt` movement for the restaurant principal (e.g. +300 EGP) against the exact creditor captured for that order; do not create a second restaurant payable and do not merge this amount into earnings.
+4. Require a verified customer-collection record before appending the customer's collected amount. Do not infer 400 EGP from an example or from the delivery proof.
+5. Calculate the delivery fee from the existing server-side fee source and snapshot the approved 85/10/5 split; post the courier's 85% to earnings and the company's 10% / platform's 5% to their respective finance ledgers in the same transaction, with no pending-review gap and no second administration deduction.
+6. Keep per-unit product charges (2 EGP per unit with the under-1,000 EGP cap of 12 EGP) and the 4 EGP fixed per-order incentive separate from the delivery-fee split. Their authoritative production calculation sources have not yet been identified; do not post either until those sources are verified.
+7. Keep four-tier campaign awards in their existing separate admin-approved campaign flow; do not auto-post an unapproved award.
+8. Use delivery/order-level idempotency keys and unique constraints so concurrent retries create one settlement only. Any failure must roll back the status transition and every ledger entry together.
+9. Preserve the existing delivery proof checks, customer privacy gate, courier group membership, supervisor assignment, and administration-defined shift start area/time.
+10. Define compensating reversal entries for post-delivery cancellation/refund or collection correction; never mutate or delete posted ledger rows.
+
+### Blocking items before SQL implementation
+
+- An authoritative customer collection record and its trusted writer/confirmation flow.
+- An immutable per-order creditor designation for restaurant principal and collected customer cash.
+- Verified sources for the 2 EGP per-unit fee and 4 EGP fixed per-order incentive.
+- A complete isolated regression fixture that runs the real delivered transition and proves atomic rollback, idempotent concurrent retries, creditor allocation, and 85/10/5 reconciliation.
+
+Until those sources exist, the delivered-settlement SQL must remain unimplemented. The restaurant-payment confirmation proposal and its passing isolated tests do not by themselves authorize delivery completion postings.
+
+No production migration, production data write, release-flag change, main merge, or deployment occurred.
