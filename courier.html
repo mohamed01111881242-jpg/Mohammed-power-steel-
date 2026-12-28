@@ -818,7 +818,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </section>
 </details><details class="courier-fold"><summary>🪪 كود العضوية<span aria-hidden="true">＋</span></summary><section class="card" id="courier-membership-code"><h3>كود عضويتي في الشركة</h3><div id="courierMembershipCode" class="notice">جارٍ تحميل كود العضوية...</div></section>
 </details><details class="courier-fold"><summary>💰 المحفظة والمستحقات<span aria-hidden="true">＋</span></summary><section class="card" id="courier-wallet"><h3>محفظتي ومستحقاتي</h3><div id="walletSummary" class="notice">جارٍ تحميل المحفظة...</div><div id="courierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div><form id="payoutForm" class="grid"><label class="field">كود الموظف الخاص بك<input id="payoutMemberCode" required maxlength="20" autocomplete="off" placeholder="مثال: MRF-XXXXXXXXXX"></label><label class="field">مبلغ طلب السحب بالجنيه<input id="payoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="payoutNote" maxlength="300"></label><p class="muted">استخدم كود العضوية الذي ظهر لك بعد قبول الشركة لطلبك.</p><div class="actions"><button type="submit">إرسال طلب سحب</button></div></form><p class="muted">طلب السحب يذهب للشركة للمراجعة؛ لا يتم تحويل الأموال تلقائيًا.</p></section>
-</details><details class="courier-fold"><summary>🎯 الأهداف والحوافز<span aria-hidden="true">＋</span></summary><section class="card" id="courier-campaigns"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section>
+</details><details class="courier-fold"><summary>🎯 الأهداف والحوافز<span aria-hidden="true">＋</span></summary><section class="card" id="courier-campaigns"><h3>أهداف وحوافز الشركة</h3><div id="courierCampaigns" class="notice">جارٍ تحميل الحملات...</div></section><section class="card" id="courier-admin-rewards"><h3>مكافآت معارف الإدارية</h3><p class="muted">اعرض المكافآت المرتبطة بمجموعتك وفترتها وشروطها. لا تظهر كمبلغ معتمد في محفظتك إلا بعد اعتماد الإدارة.</p><div class="actions"><button type="button" class="light" id="courierAdminRewardsRefresh">تحديث المكافآت</button></div><div id="courierAdminRewards" class="grid"><p class="muted">جارٍ تحميل المكافآت...</p></div></section>
 </details><details class="courier-fold"><summary>📅 الإجازات والإيقاف<span aria-hidden="true">＋</span></summary><section class="card" id="courier-leave"><h3>طلب إجازة أو إيقاف مؤقت</h3><form id="leaveForm" class="grid">
 <label class="field">نوع الطلب<select id="leaveType"><option value="planned_leave">إجازة مخططة</option><option value="emergency_leave">إجازة طارئة</option><option value="temporary_pause">إيقاف مؤقت</option></select></label>
 <label class="field">سبب مختصر (اختياري)<input id="leaveReason" maxlength="300" placeholder="ظرف شخصي أو عطل وسيلة النقل"></label>
@@ -1084,6 +1084,7 @@ $('#orgSelect').addEventListener('change',async()=>{
  selectedOrgId=$('#orgSelect').value||null;
  try{if(selectedOrgId)localStorage.setItem('maaref_courier_selected_org_'+user.id,selectedOrgId);}catch(_){}
  updateCourierCommandHub();
+ if(window.loadAdminCourierRewards) await window.loadAdminCourierRewards();
  await Promise.all([syncCourierPresenceState(),loadCourierHours(),loadTasks(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);
  });
 document.getElementById('courierSOS')?.addEventListener('click',async()=>{
@@ -2684,7 +2685,7 @@ button,a,input,select,textarea{outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#courierOperations .task,#courierOperations button{transition:none!important}}
 </style>
 <script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
-</body></html>
+<script src="./courier-rewards-courier.js"></script></body></html>
 
 <style id="maaref-courier-map-only-v4">
 /* V4: full-screen map home, secondary workflows live in the drawer */
