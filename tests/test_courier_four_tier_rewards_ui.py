@@ -31,6 +31,11 @@ assert "completed_deliveries" in courier_js
 assert 'id="courierAdminRewardCampaigns"' in courier_html
 assert "get_my_courier_reward_campaigns" in courier_js
 assert "get_my_courier_admin_rewards" in courier_js
+assert "get_courier_reward_group_leaderboard" in courier_js
+assert "courierRewardLeaderboard" in courier_html
+assert "group_total_count" in Path("supabase/migrations/20261228260000_courier_reward_group_leaderboard.sql").read_text(encoding="utf-8")
+assert "supervisor_user_id=auth.uid()" in Path("supabase/migrations/20261228260000_courier_reward_group_leaderboard.sql").read_text(encoding="utf-8")
+assert "is_current_user" in Path("supabase/migrations/20261228260000_courier_reward_group_leaderboard.sql").read_text(encoding="utf-8")
 assert "admin_create_courier_reward_campaign_with_tiers" in admin_js
 assert "admin_create_courier_reward_campaign_with_tiers" in migration
 assert "admin_set_courier_reward_tier_rules" in migration
