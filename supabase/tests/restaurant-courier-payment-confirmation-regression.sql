@@ -44,6 +44,21 @@ begin
  if a->>'payment_id'<>b->>'payment_id' then raise exception 'FAIL: active payment retry created a duplicate'; end if;
 end $$;
 
+-- The restaurant inbox lists only its own pending payment, with no customer handoff data.
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+do $
+declare v jsonb; v_payment_id uuid;
+begin
+ v:=public.get_restaurant_pending_courier_payments('30000000-0000-0000-0000-000000000001');
+ v_payment_id:=(select (result->>'payment_id')::uuid from test_payment_a);
+ if jsonb_array_length(v)<>1 or v->0->>'payment_id'<>v_payment_id::text then
+  raise exception 'FAIL: restaurant inbox did not return exactly its pending payment';
+ end if;
+ if (v->0) ? 'contact_phone' or (v->0) ? 'dropoff_address' or (v->0) ? 'dropoff_latitude' then
+  raise exception 'FAIL: restaurant payment inbox returned customer handoff details';
+ end if;
+end $;
+
 -- Restaurant manager confirms. Only now the custody debt drops from 1,000 to 700.
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
 create temp table test_confirm_a as
