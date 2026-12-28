@@ -18,6 +18,12 @@ create table public.organizations(
   account_type text not null
 );
 
+create table public.memberships(
+ organization_id uuid not null references public.organizations(id),
+ user_id uuid not null references auth.users(id),
+ primary key(organization_id,user_id)
+);
+
 create table public.service_requests(
   id uuid primary key,
   organization_id uuid not null references public.organizations(id),
@@ -118,6 +124,11 @@ insert into public.profiles(id,full_name) values
 insert into public.organizations(id,name,account_type) values
  ('30000000-0000-0000-0000-000000000001','Test Restaurant','restaurant'),
  ('30000000-0000-0000-0000-000000000002','Test Delivery Company','delivery_company');
+
+insert into public.memberships(organization_id,user_id) values
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001'),
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002'),
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003');
 
 insert into private.test_org_roles values
  ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','owner'),
