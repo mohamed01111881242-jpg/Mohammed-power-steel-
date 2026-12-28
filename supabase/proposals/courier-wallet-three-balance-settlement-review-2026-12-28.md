@@ -165,3 +165,19 @@ CI updates:
 - The earlier run `52336171403` exposed an incomplete fixture for order C; fixture was then given a 300 EGP item line, and the latest regression now reports actual status/amount if the request assertion fails.
 
 No production migrations or writes, no main merge, no deployment. The proposal is not production-ready until the latest isolated PostgreSQL run passes and the remaining finance-source blockers below are resolved.
+
+## Final isolated CI result for restaurant/courier payment UI batch
+
+<2026-12-28> Latest full run `52337323386` completed successfully on commit `1e665199da8a1a8a6120cb5bf3a690debde52813` (the workflow-only follow-up commit `0714ae53c3e6431d2cb26fb88eec2b9327cfaffb` was queued separately).
+All steps passed:
+- Disposable payment fixture build and proposal application.
+- Restaurant-confirmed payment regression: 1,000 -> 700 only after restaurant confirmation; rejection leaves the balance unchanged; insufficient balance rolls back; idempotency and customer privacy.
+- Restaurant-ready delivery lifecycle regression.
+- Atomic checkout client and idempotency regression.
+- Restaurant dashboard payment inbox static regression.
+- Courier payment preview/request UI static regression.
+- Atomic checkout PostgreSQL, pricing, rollback, tenant/RLS, anonymous denial, and concurrency regressions.
+
+The fixture issue discovered during testing was corrected: the third order's 300 EGP line item is now linked to order C, not order A. The regression suite now confirms the preview for order A is 300 EGP and the insufficient-balance scenario for order C is 300 EGP against only 100 EGP custody debt.
+
+The SQL remains proposal-only. This successful run used disposable PostgreSQL; it does not authorize or imply production migration, deployment, or main merge.
