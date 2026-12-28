@@ -102,6 +102,14 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
             self.assertIn('id="' + field + '"', bus)
         self.assertIn("searchCustomerArea", bus)
 
+    def test_bus_admin_fare_area_uses_approved_catalog_with_legacy_fallback(self):
+        source = (ROOT / "bus-admin.html").read_text(encoding="utf-8")
+        self.assertIn("geo_list_active_admin_places", source)
+        self.assertIn("await loadGeoFareAreas()", source)
+        self.assertIn("if(error||!Array.isArray(data)||!data.length)return", source)
+        self.assertIn("const legacy=Array.from(select.options)", source)
+        self.assertIn("option.dataset.geoPlaceId=place.place_id", source)
+
     def test_bus_customer_page_loads_shared_catalog(self):
         source = (ROOT / "bus.html").read_text(encoding="utf-8")
         self.assertIn("maaref-geo-catalog.js", source)
