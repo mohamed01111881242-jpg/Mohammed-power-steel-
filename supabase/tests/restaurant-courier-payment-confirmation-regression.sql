@@ -35,6 +35,20 @@ begin
  end if;
 end $$;
 
+-- The courier who requested payment cannot confirm their own payment.
+do $
+begin
+ begin
+  perform public.review_restaurant_courier_payment(
+   (select (result->>'payment_id')::uuid from test_payment_a),'confirmed',null
+  );
+  raise exception 'FAIL: courier confirmed their own restaurant payment';
+ exception when others then
+  if sqlerrm='FAIL: courier confirmed their own restaurant payment' then raise; end if;
+  if position('courier cannot confirm' in lower(sqlerrm))=0 then raise; end if;
+ end;
+end $;
+
 -- Exact customer destination must remain hidden while payment is pending.
 do $
 begin
