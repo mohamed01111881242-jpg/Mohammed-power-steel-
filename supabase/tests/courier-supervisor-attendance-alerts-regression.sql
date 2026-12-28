@@ -43,7 +43,7 @@ begin
     shift_start_place_label,shift_start_latitude,shift_start_longitude,shift_start_radius_m,shift_start_time)
   values
     (v_group_a,'مجموعة المشرف أ','platform',null,v_admin,v_supervisor_a,'نقطة أ',30.0444,31.2357,100,'09:00'),
-    (v_group_b,'مجموعة المشرف ب','platform',null,v_admin,v_supervisor_b,'نقطة ب',30.1,31.3,100,'09:00');
+    (v_group_b,'مجموعة المشرف ب','platform',null,v_admin,v_supervisor_b,'نقطة ب',30.1,31.3,100,'10:00');
   insert into public.courier_zone_group_members(group_id,user_id)
   values(v_group_a,v_courier_late),(v_group_a,v_courier_missing),(v_group_b,v_courier_other);
 
@@ -52,7 +52,7 @@ begin
   values
     (v_assignment_late,v_courier_late,'platform',null,'نقطة أ',30.0444,31.2357,100,'09:00',date '2026-12-28',date '2026-12-28',true,v_admin),
     (v_assignment_missing,v_courier_missing,'platform',null,'نقطة أ',30.0444,31.2357,100,'09:00',date '2026-12-28',date '2026-12-28',true,v_admin),
-    (v_assignment_other,v_courier_other,'platform',null,'نقطة ب',30.1,31.3,100,'09:00',date '2026-12-28',date '2026-12-28',true,v_admin);
+    (v_assignment_other,v_courier_other,'platform',null,'نقطة ب',30.1,31.3,100,'10:00',date '2026-12-28',date '2026-12-28',true,v_admin);
 
   insert into public.courier_start_attendance(assignment_id,user_id,work_date,latitude,longitude,distance_m,status)
   values(v_assignment_late,v_courier_late,date '2026-12-28',30.0444,31.2357,15,'late');
