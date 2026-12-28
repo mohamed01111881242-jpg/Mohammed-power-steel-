@@ -1,0 +1,85 @@
+-- Additive, backward-compatible place IDs beside legacy city/area text.
+-- Existing text is preserved; no catalog rows are activated or rewritten.
+alter table if exists public.profiles add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.organizations add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.service_requests add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.city_service_requests add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.delivery_service_areas add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.platform_courier_presence add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.delivery_courier_presence add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.bus_routes add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.courier_operating_zones add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+
+create or replace function private.validate_egypt_geo_place_reference()
+returns trigger language plpgsql set search_path=''
+as $$
+declare v_place_id uuid; v_country text; v_active boolean;
+begin
+  v_place_id := nullif(to_jsonb(new)->>tg_argv[0],'')::uuid;
+  if v_place_id is null then return new; end if;
+  select country_iso3,is_active into v_country,v_active
+  from public.geo_places where id=v_place_id;
+  if not found or v_country<>'EGY' or not v_active then
+    raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  return new;
+end;
+$$;
+
+do $$
+declare v_table text;
+begin
+  foreach v_table in array array[
+    'profiles','organizations','service_requests','city_service_requests',
+    'delivery_service_areas','platform_courier_presence','delivery_courier_presence',
+    'bus_routes','courier_operating_zones'
+  ] loop
+    if to_regclass('public.'||v_table) is not null then
+      execute format('drop trigger if exists validate_egypt_geo_place_reference on public.%I',v_table);
+      execute format(
+        'create trigger validate_egypt_geo_place_reference before insert or update of geo_city_place_id on public.%I for each row execute function private.validate_egypt_geo_place_reference(%L)',
+        v_table,'geo_city_place_id'
+      );
+    end if;
+  end loop;
+end;
+$$;
+
+-- Normalized many-to-many coverage tables. Legacy text[] values remain untouched.
+do $$
+begin
+  if to_regclass('public.platform_courier_profiles') is not null then
+    execute $ddl$
+      create table if not exists public.platform_courier_service_area_places(
+        user_id uuid not null references public.platform_courier_profiles(user_id) on delete cascade,
+        geo_place_id uuid not null references public.geo_places(id) on delete restrict,
+        created_at timestamptz not null default now(),
+        primary key(user_id,geo_place_id)
+      )
+    $ddl$;
+    execute 'create index if not exists platform_courier_service_area_places_place_idx on public.platform_courier_service_area_places(geo_place_id,user_id)';
+    execute 'alter table public.platform_courier_service_area_places enable row level security';
+    execute 'revoke all on public.platform_courier_service_area_places from public,anon,authenticated';
+  end if;
+  if to_regclass('public.delivery_courier_profiles') is not null then
+    execute $ddl$
+      create table if not exists public.company_courier_service_area_places(
+        organization_id uuid not null,
+        courier_user_id uuid not null,
+        geo_place_id uuid not null references public.geo_places(id) on delete restrict,
+        created_at timestamptz not null default now(),
+        primary key(organization_id,courier_user_id,geo_place_id),
+        foreign key(organization_id,courier_user_id)
+          references public.delivery_courier_profiles(organization_id,courier_user_id) on delete cascade
+      )
+    $ddl$;
+    execute 'create index if not exists company_courier_service_area_places_place_idx on public.company_courier_service_area_places(geo_place_id,organization_id,courier_user_id)';
+    execute 'alter table public.company_courier_service_area_places enable row level security';
+    execute 'revoke all on public.company_courier_service_area_places from public,anon,authenticated';
+  end if;
+end;
+$$;
+
+comment on column public.organizations.geo_city_place_id is 'Optional approved Egypt geo_places reference; legacy city text remains available.';
+comment on column public.service_requests.geo_city_place_id is 'Optional approved Egypt geo_places reference; legacy city text remains available.';
+comment on column public.delivery_service_areas.geo_city_place_id is 'Optional approved Egypt geo_places reference; legacy city/district text remains available.';
