@@ -90,3 +90,43 @@ Authorization and abuse controls:
 - Amount and order reference are compared server-side against the authoritative order total and any permitted adjustment; client-supplied totals are never trusted.
 - Confirmation must be rejected if the order is already cancelled/completed, the payment amount mismatches, or the payment has already been confirmed/rejected.
 - Customer handoff details stay hidden until the confirmation is committed successfully.
+
+## Implementation batch — restaurant payment confirmation (2026-12-28)
+
+Created proposal-only SQL:
+- `supabase/proposals/restaurant-courier-payment-confirmation-v1.sql`
+- `supabase/tests/restaurant-courier-payment-confirmation-fixture.sql`
+- `supabase/tests/restaurant-courier-payment-confirmation-regression.sql`
+
+The proposal adds:
+- An order-linked restaurant payment request with pending / confirmed / rejected states and immutable event history.
+- A restaurant inbox RPC scoped to the exact restaurant organization.
+- A restaurant confirmation RPC. Courier cannot confirm their own payment.
+- Server-side amount calculation from restaurant order item snapshots; the client cannot submit the payable amount.
+- A dedicated custody/remittance obligation subledger; positive means courier owes the named creditor, negative offsets it. Restaurant payment confirmation allocates the offset FIFO by creditor and fails closed if the verified custody balance is insufficient.
+- Repeated confirmation returns the original confirmed state without creating another offset.
+- A food-order handoff gate: the assigned courier can fetch customer details only after the exact delivery's restaurant payment is confirmed. Non-food delivery access rules and requester/organization-member access remain unchanged.
+- RPC-only access to the new payment and obligation tables; direct client table writes are revoked.
+
+Isolated test cases cover:
+- 1,000 EGP custody balance -> pending payment leaves it at 1,000.
+- Restaurant confirmation of 300 EGP -> balance becomes 700.
+- Customer handoff remains hidden before confirmation and is available to the assigned courier after confirmation.
+- Restaurant inbox scoping and no customer handoff fields.
+- Duplicate request and confirmation idempotency.
+- Restaurant rejection leaves the balance unchanged.
+- Insufficient custody balance rolls back all partial ledger movements.
+- Unrelated user cannot confirm.
+
+CI history:
+- Run `52334388746` failed at the regression step because the fixture set JWT identity transaction-locally; the test now uses session-level identity.
+- Run `52334515953` failed while compiling the handoff function because its earlier fixture lacked `delivery_handoff_details`; the fixture now includes the table and org-member stub.
+- Latest run for the completed fixture/proposal revision: `52334565620` was queued at the time of this update. Do not treat the proposal as passed until that run completes successfully.
+
+Important remaining blockers:
+1. Read-only schema inspection did not identify an authoritative current source for the opening custody balance. The new ledger must be initialized from a verified admin/company balance source; do not import or infer it from the earnings wallet.
+2. The server-side customer-collection confirmation/source is not yet identified. The 400 EGP example must not be posted until the actual collection record is authoritative.
+3. Reconcile the separately approved 15% administration share with the current compensation-contract split before changing delivery completion posting.
+4. The 2 EGP per-unit platform fee and 4 EGP per-order incentive still need their existing authoritative calculation sources wired into the atomic delivered transaction.
+
+No production migration was applied. No production writes, release flag change, main merge, or deployment occurred.
