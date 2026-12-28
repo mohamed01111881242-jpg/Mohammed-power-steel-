@@ -82,3 +82,12 @@ The free-work branch contains the frontend foundation, a reviewed-draft persiste
 - لا تعرض الصفحة بيانات عملاء أو بيانات تشغيل، ولا تستدعي Edge Function، ولا تنفذ أي كتابة على Supabase. المحادثات والمهام والاجتماعات محلية على الجهاز فقط، وردود الموظفين محاكاة وليست ذكاء اصطناعي فعليًا.
 - قبل ربط بيانات حقيقية، يجب إيقاف وضع المعاينة العام وتفعيل تسجيل الدخول وفحص `public.is_platform_owner()` بنجاح، ثم التحقق من رفض حساب مقدم الخدمة/العميل/المشرف غير المالك.
 - واجهة backend في Edge Function مصممة لمالك المنصة فقط، لكنها غير منشورة، وRPC المالك والجداول غير موجودة في قاعدة البيانات الحية حتى الآن.
+
+
+## متابعة تحقق الاختبارات ومراجعة الترحيلات — 28 ديسمبر 2026
+- نجح GitHub Actions run [52238048194](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52238048194) على commit `774f4cbda350644027108fbeda81cbf4d49d7e48`: **31/31 فحص أمان** و**10/10 اختبارات Chromium**، مع رفع تقرير Playwright بنجاح. هذه اختبارات واجهة/عقود ثابتة وليست اختبار قاعدة بيانات أو إثباتًا لتشغيل AI حي.
+- تم العثور على ملف الترحيل الأصلي `supabase/migrations/20261207120000_expose_platform_owner_check_for_ai_workforce.sql` في فرع العمل. تقرير المطابقة `docs/database/MAAREF_MIGRATION_RECONCILIATION_2026-12-07.md` يصنفه ضمن الملفات المحلية غير المسجلة في سجل Supabase الحي؛ لذلك لا يُعد مطبقًا ولا يجوز تطبيقه تلقائيًا.
+- لا توجد في شجرة فرع العمل الحالية ترحيلات أصلية تنشئ جداول workforce السبعة. ملف `docs/database/MAAREF_AI_WORKFORCE_SCHEMA_DRAFT.sql` يظل مسودة تصميم فقط.
+- سير Playwright الحالي لا يحتوي على PostgreSQL service ولا ينفذ اختبارات RPC أو RLS فعلية.
+- أضيفت مواصفات غير تنفيذية للمعاملات الذرّية في `docs/database/MAAREF_AI_WORKFORCE_TRANSACTIONAL_RPC_CONTRACT.md`. لا يحتوي الملف على SQL ولا ينشئ موارد أو يغير قاعدة البيانات.
+- بوابة الكتابة ما زالت مغلقة، ومفتاح مزود الذكاء الاصطناعي غير مفعّل. لا نشر ولا دمج ولا كتابة على الإنتاج.
