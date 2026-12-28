@@ -15,7 +15,7 @@
   let client=null;
   function getClient(){
     if(client)return client;
-    client=window.MAAREF_GEO_DB||window.MAAREF_TEMP_DB||window.supabaseClient||window.db||null;
+    client=window.MAAREF_GEO_DB||window.MAAREF_TEMP_DB||window.MAAREF_AI_DB||window.MAAREF_ADMIN_DB||window.supabaseClient||window.db||null;
     if(!client){try{if(typeof db!=='undefined'&&db&&typeof db.rpc==='function')client=db;}catch(_){}}
     return client&&typeof client.rpc==='function'?client:null;
   }
