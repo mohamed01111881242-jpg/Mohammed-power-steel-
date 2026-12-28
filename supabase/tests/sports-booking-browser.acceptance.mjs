@@ -57,6 +57,7 @@ await request('/rest/v1/sports_court_pricing',{method:'POST',token:owner.token,b
 const browser=await chromium.launch({headless:true});
 try{
  const ownerContext=await browser.newContext({viewport:{width:390,height:844}});
+ await ownerContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
  const ownerPage=await ownerContext.newPage();
  ownerPage.on('pageerror',e=>errors.push('owner: '+e.message));
  const ownerResponse=await ownerPage.goto(base+'/sports-owner.html',{waitUntil:'domcontentloaded',timeout:30000});
@@ -72,6 +73,7 @@ try{
  await ownerPage.locator('#reloadBookings').click();
 
  const customerContext=await browser.newContext({viewport:{width:390,height:844}});
+ await customerContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
  const customerPage=await customerContext.newPage();
  customerPage.on('pageerror',e=>errors.push('customer: '+e.message));
  const customerResponse=await customerPage.goto(base+'/sports.html',{waitUntil:'domcontentloaded',timeout:30000});
