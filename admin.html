@@ -1404,6 +1404,12 @@ $('#ownerOrgDetail')?.addEventListener('submit',async e=>{
     const {error:geoError}=await db.rpc('admin_set_organization_geo_place',{p_organization_id:orgId,p_geo_place_id:placeId});
     if(geoError)console.warn('Organization city text was saved; canonical place ID is pending catalog migration or approval.',geoError);
    }
+   const areasField=form.querySelector('input[name="service_areas"]');
+   if(areasField?.dataset.geoPlaceChanged==='true'){
+    const placeIds=JSON.parse(areasField.dataset.geoPlaceIds||'[]');
+    const {error:areasError}=await db.rpc('admin_set_organization_service_area_places',{p_organization_id:orgId,p_geo_place_ids:placeIds});
+    if(areasError)console.warn('Organization service area text saved; canonical place IDs are pending catalog migration or approval.',areasError);
+   }
    alert('تم حفظ بيانات النشاط ومناطقه وحالة ظهوره وتوثيقه.');
   }else if(form.dataset.ownerPlanForm){
    await ownerOrgAction('set_plan',{organization_id:orgId,plan_id:fd.get('plan_id'),period_days:Number(fd.get('period_days')||30)});
