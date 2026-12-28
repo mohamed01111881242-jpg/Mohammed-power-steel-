@@ -128,3 +128,14 @@ The latest end-to-end staging workflow completed successfully:
 The schema migration and regression SQL also passed on a clean disposable PostgreSQL 16 instance, including Arabic normalization, Polygon/MultiPolygon containment, polygon holes, GPS-to-place resolution, Arabic search, and fail-closed behavior. The test transaction rolled back.
 
 A final read-only production check confirmed that `geo_places`, `geo_boundaries`, `geo_place_aliases`, and `geo_import_runs` do not exist in the live project and migration `20261228120000` is not applied. No production schema or data was changed.
+
+## واجهات اقتراح المدن — دفعة 2
+
+- أضيف `maaref-geo-catalog.js` كمكوّن تدريجي مشترك، وربط بصفحات العميل والمندوب والإدارة والمطعم وإدارة الباص.
+- يستخدم المكوّن RPC `geo_search_places('EGY', query, 15)`، ويعرض الاسم العربي ومستوى المكان، مع تنقل لوحة المفاتيح وخصائص ARIA.
+- يعتمد على عميل Supabase الموجود بالفعل في الصفحة، ولا يضيف مزود خرائط أو مفتاح API أو خدمة مدفوعة.
+- عند غياب RPC أو عدم تفعيل المخطط، لا يغيّر الحقول ولا يمنع النماذج؛ يعرض فقط تنبيهًا بأن كتالوج الأماكن لم يُفعّل بعد.
+- يحفظ المعرّف المختار في `data-geo-place-id` بجانب نص المدينة الحالي، لذلك لم يتم تغيير عقود النماذج الحالية أو إرسال UUID إلى واجهات خلفية غير مهيأة.
+- أضيفت اختبارات انحدار ثابتة للربط وإمكانية الوصول وعدم الاعتماد على مزود مدفوع، إلى Workflow اختبار PostgreSQL المنفصل.
+
+**حدود التفعيل:** هذه الدفعة على فرع التطوير فقط. جداول `geo_places` وRPC لم تُنشر في الإنتاج، لذلك لن تظهر اقتراحات حية قبل موافقة صريحة على ترحيل المخطط واستيراد السجلات المراجعة. لم تُنفذ أي كتابة على قاعدة الإنتاج ولم يتم الدمج إلى main.
