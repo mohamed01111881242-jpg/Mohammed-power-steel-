@@ -117,17 +117,19 @@ declare v_lat double precision; v_lng double precision; v_place uuid; v_name tex
 begin
   v_lat := nullif(to_jsonb(new)->>'current_latitude','')::double precision;
   v_lng := nullif(to_jsonb(new)->>'current_longitude','')::double precision;
-  if v_lat is null or v_lng is null or v_lat not between -90 and 90 or v_lng not between -180 and 180 then
+  if v_lat is null or v_lng is null then
+    new := jsonb_populate_record(new,jsonb_build_object('geo_city_place_id',null));
+    return new;
+  end if;
+  if v_lat not between -90 and 90 or v_lng not between -180 and 180 then
     return new;
   end if;
   select place_id,display_name_ar into v_place,v_name
   from public.geo_resolve_place_by_point('EGY',v_lat,v_lng);
-  if v_place is not null then
-    new := jsonb_populate_record(new,jsonb_build_object(
-      'geo_city_place_id',v_place,
-      'current_city',coalesce(nullif(v_name,''),to_jsonb(new)->>'current_city')
-    ));
-  end if;
+  new := jsonb_populate_record(new,jsonb_build_object(
+    'geo_city_place_id',v_place,
+    'current_city',case when v_place is null then null else coalesce(nullif(v_name,''),to_jsonb(new)->>'current_city') end
+  ));
   return new;
 end;
 $gps_fn$;
