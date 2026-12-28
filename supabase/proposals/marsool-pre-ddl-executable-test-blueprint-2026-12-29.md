@@ -109,6 +109,51 @@ Never use `platform_courier_profiles`, `platform_delivery_assignments`, `platfor
 - Real concurrent tests demonstrate single-winner assignment and atomic, idempotent settlement.
 - No production write, main merge, or deployment without explicit approval.
 
-## 9. Current execution status
+
+## 10. High-value request partner courier (mandatory workflow)
+
+This is a second, assisting courier on the same request, not a reassignment and not a second delivery request.
+
+- The primary courier remains the accountable owner of the original request and its delivery lifecycle.
+- For an eligible high-value request, the primary courier may request a partner courier through Support and must provide a reason.
+- Support selects an eligible partner and sends a separate assistance offer. The partner may accept or decline.
+- Before acceptance, the partner sees only the minimum offer information; pickup and drop-off addresses and protected customer details are withheld.
+- After explicit acceptance, the partner receives only the address/task details needed for the approved assistance.
+- The partner can end their assistance. That action closes only the partner participation; it must never mark the original request delivered, cancelled, or otherwise closed.
+- The primary courier remains responsible for the original request even while the partner is assisting.
+- Partner compensation must be explicitly agreed and displayed before the partner accepts. The primary courier's earnings must not be automatically reduced to fund it.
+- Maintain separate payable/earning entries for primary and partner, both linked to the same original request and assistance record. No duplicate delivery fare, no double completion posting, and no mixing partner compensation with goods/custody amounts.
+- Support selection, reason, offer, acceptance/decline, address reveal, assistance start/end, compensation agreement, and any settlement approval must be auditable and permission-scoped.
+- The workflow must be available only through the support-controlled process; no client may attach an arbitrary partner or set compensation directly.
+
+### Partner-courier acceptance tests
+
+| ID | Scenario | Required invariant |
+|---|---|---|
+| PART-01 | Primary requests partner for an eligible high-value request with reason | Request is recorded against the original request; no second delivery request is created |
+| PART-02 | Ineligible/low-value request attempts partner flow | Rejected unless an authorized policy explicitly permits it |
+| PART-03 | Support selects an eligible partner | Only authorized Support can select; selection and reason are audited |
+| PART-04 | Partner views offer before accepting | No pickup/drop-off address or protected customer details disclosed |
+| PART-05 | Partner accepts | Address disclosure occurs only after acceptance and is scoped to the assistance |
+| PART-06 | Partner declines or offer expires | Primary request remains active and assigned to primary courier |
+| PART-07 | Partner ends assistance | Only partner participation closes; original request remains under primary courier |
+| PART-08 | Partner attempts to mark original request delivered/cancelled | Denied unless separately authorized as primary under an explicit handover policy; no implicit handover exists |
+| PART-09 | Compensation is changed after offer | Requires a new explicit agreement before acceptance; no silent change after acceptance |
+| PART-10 | Partner payout and primary payout are posted | Separate payable entries; no automatic deduction from primary; idempotent and request-linked |
+| PART-11 | Support user without partner-management permission selects partner | Denied and audited |
+| PART-12 | Two partner offers are accepted concurrently for one assistance slot | At most the configured number of active partners; default one until policy says otherwise |
+| PART-13 | Primary request is cancelled/completed while partner is active | Defined server-side closure/settlement of assistance; no orphan active partner and no duplicate completion |
+| PART-14 | Partner attempts to read another request's assistance or addresses by guessed UUID | Denied without cross-request data leakage |
+
+### Partner concurrency and finance gates
+
+- Serialize partner acceptance against offer expiry, primary request terminal transitions, and support cancellation.
+- Store the agreed compensation snapshot and the accepting partner identity; later policy changes do not rewrite it.
+- Partner assistance is not a second delivery assignment and must not create a second customer delivery charge by default.
+- Any partner fee charged to the customer, if ever introduced, requires a separate explicit product/pricing decision and customer disclosure; it is not inferred here.
+- If partner payout posting fails, the transaction must not leave a partial payable or alter the primary courier's payable.
+- Retries must not duplicate either courier's earning entry or the assistance event history.
+
+## 11. Current execution status
 
 The workflow run previously associated with the owner-registry expansion (run 577, head `7e718bd0972901fc38679fdc018cbea5755ecd87`) was observed as `cancelled` with no jobs returned. It is not a pass. This file is a specification only and does not substitute for CI evidence.
