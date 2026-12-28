@@ -96,3 +96,33 @@ begin
       null;
   end;
 end $$;
+
+
+-- Restaurant-ready dispatch entry points must exist with restricted execution.
+do $$
+begin
+  if to_regprocedure('public.dispatch_waiting_restaurant_food_orders()') is null then
+    raise exception 'restaurant-ready dispatch worker RPC is missing';
+  end if;
+  if to_regprocedure('private.dispatch_ready_restaurant_food_order(uuid)') is null then
+    raise exception 'private restaurant-ready dispatch helper is missing';
+  end if;
+  if to_regprocedure('public.dispatch_next_platform_courier(uuid,boolean)') is null then
+    raise exception 'restaurant-aware platform courier dispatcher overload is missing';
+  end if;
+  if has_function_privilege('anon','public.dispatch_waiting_restaurant_food_orders()','EXECUTE') then
+    raise exception 'anonymous users must not run restaurant dispatch';
+  end if;
+  if not has_function_privilege('authenticated','public.dispatch_waiting_restaurant_food_orders()','EXECUTE') then
+    raise exception 'authenticated courier clients must be able to request dispatch advancement';
+  end if;
+  if has_function_privilege('authenticated','private.dispatch_ready_restaurant_food_order(uuid)','EXECUTE') then
+    raise exception 'private dispatch helper must not be callable directly by authenticated users';
+  end if;
+  if not has_function_privilege('service_role','private.dispatch_ready_restaurant_food_order(uuid)','EXECUTE') then
+    raise exception 'service role must be able to run the private dispatch helper';
+  end if;
+  if has_function_privilege('authenticated','public.dispatch_next_platform_courier(uuid,boolean)','EXECUTE') then
+    raise exception 'internal restaurant-aware dispatcher overload must not be public';
+  end if;
+end $$;
