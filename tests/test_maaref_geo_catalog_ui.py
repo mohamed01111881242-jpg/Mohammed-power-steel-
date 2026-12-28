@@ -71,6 +71,12 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("set_my_delivery_company_application_service_area_places", courier)
         self.assertIn("set_my_platform_courier_service_area_places", courier)
 
+    def test_customer_food_and_delivery_handoffs_attach_selected_dropoff_place(self):
+        source = (ROOT / "customer.html").read_text(encoding="utf-8")
+        self.assertIn("set_my_delivery_dropoff_geo_place", source)
+        self.assertIn("p_request_id:created.id,p_geo_place_id:dropoffGeoId", source)
+        self.assertIn("dropoffGeoName===dropoffCityField.value.trim()", source)
+
     def test_customer_request_attaches_selected_place_through_secure_rpc(self):
         source = (ROOT / "customer.html").read_text(encoding="utf-8")
         self.assertIn("set_my_service_request_geo_place", source)
