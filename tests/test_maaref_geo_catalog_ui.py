@@ -35,6 +35,16 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
 
+    def test_multi_area_fields_keep_multiple_canonical_place_ids(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        for field in ["courierApplicantAreas", "freeCourierAreas"]:
+            self.assertIn("input.id==='" + field + "'", source)
+        self.assertIn("input.dataset.geoPlaceIds=JSON.stringify(ids)", source)
+        self.assertIn("placeIds:JSON.parse(input.dataset.geoPlaceIds||'[]')", source)
+        courier = (ROOT / "courier.html").read_text(encoding="utf-8")
+        self.assertIn("set_my_delivery_company_application_service_area_places", courier)
+        self.assertIn("set_my_platform_courier_service_area_places", courier)
+
     def test_customer_request_attaches_selected_place_through_secure_rpc(self):
         source = (ROOT / "customer.html").read_text(encoding="utf-8")
         self.assertIn("set_my_service_request_geo_place", source)
