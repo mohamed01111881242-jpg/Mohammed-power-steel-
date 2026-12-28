@@ -77,5 +77,5 @@ begin
     raise exception 'Company courier place mapping table must have RLS enabled';
   end if;
 end;
-$$;
+$test$;
 rollback;
