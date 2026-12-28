@@ -4,13 +4,10 @@ from pathlib import Path
 HTML = Path("admin.html").read_text(encoding="utf-8")
 
 assert 'id="adminCourierGroupPerformance"' in HTML
-match = re.search(
-    r"async function loadCourierAttendanceAlertOversight\(\)\s*\{(.*?)\n\}\s*\nasync function loadCourierAttendanceTrendReport\(\)",
-    HTML,
-    re.S,
-)
-assert match, "Admin attendance oversight loader is missing."
-script = match.group(1)
+start = HTML.find("async function loadCourierAttendanceAlertOversight()")
+end = HTML.find("async function loadCourierAttendanceTrendReport()", start + 1)
+assert start >= 0 and end > start, "Admin attendance oversight loader is missing."
+script = HTML[start:end]
 
 assert "admin_list_courier_supervisor_attendance_alerts" in script
 assert "const groupHost=byId('adminCourierGroupPerformance')" in script
