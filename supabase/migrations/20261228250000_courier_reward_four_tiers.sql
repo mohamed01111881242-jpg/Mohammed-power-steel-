@@ -40,7 +40,8 @@ begin
   wv:=(p_tier_rules->'weights'->>'volume')::numeric;
   if wr<0 or wd<0 or wv<0 or wr+wd+wv<>100
      or coalesce((p_tier_rules->>'max_response_seconds')::integer,0)<=0
-     or coalesce((p_tier_rules->>'max_delivery_seconds')::integer,0)<=0 then
+     or coalesce((p_tier_rules->>'max_delivery_seconds')::integer,0)<=0
+     or coalesce((p_tier_rules->>'volume_target_deliveries')::integer,0)<1 then
     raise exception 'الأوزان يجب أن تساوي 100، وحدود السرعة أكبر من صفر' using errcode='22023';
   end if;
   if (select count(distinct x->>'tier') from jsonb_array_elements(p_tier_rules->'thresholds') x
@@ -203,7 +204,8 @@ begin
           jsonb_build_object('response_score',round(v_response_score,2),
             'delivery_score',round(v_delivery_score,2),'volume_score',round(v_volume_score,2),
             'weights',c.tier_rules->'weights','thresholds',c.tier_rules->'thresholds',
-            'max_response_seconds',v_max_response,'max_delivery_seconds',v_max_delivery)
+            'max_response_seconds',v_max_response,'max_delivery_seconds',v_max_delivery,
+            'volume_target_deliveries',c.tier_rules->'volume_target_deliveries')
         ) on conflict(campaign_id,courier_user_id) do nothing;
         if found then
           v_added:=v_added+1;
