@@ -545,6 +545,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div id="adminCourierZoneMessage" class="notice hidden" aria-live="polite"></div>
 </div>
 <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
+<div class="exec-panel" id="adminCourierAttendanceAlertOversight" style="margin-top:14px">
+ <div class="section-head"><div><h3>متابعة تنبيهات حضور مجموعات المندوبين</h3><p class="muted">عرض مركزي لجميع التنبيهات المرسلة للمشرفين، مع حالة تأكيد الاطلاع. الإدارة تراقب فقط ولا تنتحل تأكيد المشرف.</p></div><button type="button" class="btn-light" id="adminCourierAttendanceAlertsRefresh">تحديث السجل</button></div>
+ <div class="formgrid">
+  <div class="field"><label for="adminCourierAttendanceAlertDate">تاريخ الوردية (اتركه فارغًا لعرض الأحدث)</label><input id="adminCourierAttendanceAlertDate" type="date"></div>
+  <div class="field"><label for="adminCourierAttendanceAlertAckFilter">حالة تأكيد المشرف</label><select id="adminCourierAttendanceAlertAckFilter"><option value="">كل الحالات</option><option value="false">بانتظار تأكيد المشرف</option><option value="true">تم تأكيد الاطلاع</option></select></div>
+ </div>
+ <div class="exec-metrics" id="adminCourierAttendanceAlertMetrics"></div>
+ <p id="adminCourierAttendanceAlertStatus" class="muted" role="status" aria-live="polite">جارٍ تحميل سجل التنبيهات...</p>
+ <div id="adminCourierAttendanceAlertRows" class="list"><div class="empty">جارٍ تحميل سجل التنبيهات...</div></div>
+</div>
 </div>\n<div class="exec-metrics" id="adminCourierMetrics"></div>
 <div class="exec-panel" id="adminCourierLiveMapPanel" style="margin:14px 0">
  <div class="section-head"><div><h3>الخريطة الحية للمندوبين</h3><p class="muted">آخر موقع أرسله كل مندوب، مع حالة التوفر والمهام النشطة.</p></div><button type="button" class="btn-light" id="adminCourierLiveMapRefresh">تحديث الخريطة</button></div>
@@ -2495,6 +2505,28 @@ async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('adm
   byId('adminCourierZoneMembers').innerHTML=eligible.map(x=>'<label style="display:flex;align-items:center;gap:9px;padding:7px;border-bottom:1px solid var(--line);font-weight:500"><input type="checkbox" value="'+escHtml(x.user_id)+'" style="width:18px;height:18px"> <span>'+escHtml(x.display_name||x.email)+'</span></label>').join('')||'<div class="empty">لا يوجد مندوبون مسجلون ضمن الاختيار الحالي.</div>';
  }
 
+async function loadCourierAttendanceAlertOversight(){
+ const host=byId('adminCourierAttendanceAlertRows'),status=byId('adminCourierAttendanceAlertStatus'),metrics=byId('adminCourierAttendanceAlertMetrics');
+ if(!host||!status||!adminDb)return;
+ status.textContent='جارٍ تحميل سجل تنبيهات الحضور...';host.innerHTML='<div class="empty">جارٍ التحميل...</div>';
+ const dateValue=byId('adminCourierAttendanceAlertDate')?.value||null;
+ const ackValue=byId('adminCourierAttendanceAlertAckFilter')?.value??'';
+ const {data,error}=await adminDb.rpc('admin_list_courier_supervisor_attendance_alerts',{
+  p_work_date:dateValue,p_acknowledged:ackValue===''?null:ackValue==='true',p_limit:300
+ });
+ if(error){host.innerHTML=empty('تعذر تحميل سجل التنبيهات: '+escHtml(error.message));if(metrics)metrics.innerHTML='';status.textContent='فشل تحميل السجل؛ تحقق من صلاحية إدارة المنصة واعتماد تحديث قاعدة البيانات.';return;}
+ const rows=data||[],pending=rows.filter(x=>!x.acknowledged_at).length,acked=rows.length-pending,late=rows.filter(x=>x.alert_type==='late_checkin').length,missing=rows.length-late;
+ if(metrics)metrics.innerHTML=[['إجمالي التنبيهات المعروضة',rows.length],['بانتظار تأكيد المشرف',pending],['تم تأكيد الاطلاع',acked],['حضور متأخر',late],['غياب بعد مهلة السماح',missing]].map(([k,v])=>'<div class="metric"><div class="metric-note">'+k+'</div><div class="metric-value">'+Number(v).toLocaleString('ar-EG')+'</div></div>').join('');
+ host.innerHTML=rows.map(x=>{
+  const kind=x.alert_type==='late_checkin'?'تسجيل حضور متأخر':'لم يسجل الحضور بعد مهلة 10 دقائق';
+  const ack=x.acknowledged_at?'<span class="pill">أكد المشرف الاطلاع</span>':'<span class="pill tag-red">بانتظار المشرف</span>';
+  return '<article class="item"><div><strong>'+escHtml(x.courier_display_name||'مندوب')+' — '+escHtml(kind)+'</strong><p>'+escHtml(x.group_name||'مجموعة غير معروفة')+' · المشرف: '+escHtml(x.supervisor_display_name||'غير محدد')+'</p><p class="muted">تاريخ الوردية: '+escHtml(x.work_date||'—')+' · وقت التنبيه: '+escHtml(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'—')+'</p><p class="muted">'+(x.acknowledged_at?'تأكيد الاطلاع: '+escHtml(new Date(x.acknowledged_at).toLocaleString('ar-EG')):'لم يؤكد المشرف الاطلاع حتى الآن')+'</p></div>'+ack+'</article>';
+ }).join('')||empty('لا توجد تنبيهات مطابقة للتصفية الحالية.');
+ status.textContent='تم تحميل '+rows.length+' تنبيهًا. الحد الأقصى للعرض 300 سجل في الطلب الواحد.';
+}
+byId('adminCourierAttendanceAlertsRefresh')?.addEventListener('click',loadCourierAttendanceAlertOversight);
+byId('adminCourierAttendanceAlertDate')?.addEventListener('change',loadCourierAttendanceAlertOversight);
+byId('adminCourierAttendanceAlertAckFilter')?.addEventListener('change',loadCourierAttendanceAlertOversight);
  async function loadAdminCourierStartTools(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
   const [cr,co,as,mp,ra,zg,me]=await Promise.all([
@@ -2508,6 +2540,7 @@ async function loadCourierZoneGroups(){const {data,error}=await adminDb.rpc('adm
   ]);
   if(cr.error){const errHtml='<div class="notice">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';byId('adminCourierStartAssignments').innerHTML=errHtml;if(byId('adminCourierRoster'))byId('adminCourierRoster').innerHTML=errHtml;if(byId('adminCompanyCourierRoster'))byId('adminCompanyCourierRoster').innerHTML=errHtml;return;}
   couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];zoneGroups=zg?.data||[];monitoringEvents=me?.data||[];
+  await loadCourierAttendanceAlertOversight();
   const courierIsLive=c=>!!(c.is_available&&c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<=180000);
   const rosterHtml=c=>{const live=courierIsLive(c);const presence=live?'متصل ومتاح الآن':(c.is_available?'غير متصل — آخر إشارة قديمة':'غير متاح');return '<article class="item"><div><strong>'+escHtml(c.display_name||c.email||'مندوب')+'</strong><p class="muted">'+escHtml(c.email||'')+' · '+escHtml(c.phone||'بدون هاتف')+'</p><p class="muted">'+escHtml(c.organization_name||(c.courier_type==='free'?'مندوب معارف مستقل':'شركة توصيل'))+' · '+escHtml(c.current_city||'مدينة غير محددة')+'</p><p class="muted">الحالة الإدارية: '+(c.courier_type==='free'?escHtml(c.approval_status||'غير محدد'):escHtml(c.company_status||'عضو فريق'))+' · <strong>'+presence+'</strong> · مهام نشطة: '+Number(c.active_tasks||0)+' · آخر ظهور: '+(c.last_seen_at?new Date(c.last_seen_at).toLocaleString('ar-EG'):'لا يوجد تحديث')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+(c.courier_type==='free'?'free':'company')+'" data-user="'+escHtml(c.user_id)+'" data-org="'+escHtml(c.organization_id||'')+'">فتح ملف المندوب</button></article>';};
   if(byId('adminCompanyCourierRoster'))byId('adminCompanyCourierRoster').innerHTML=couriers.filter(c=>c.courier_type==='company').map(rosterHtml).join('')||'<div class="empty">لا يوجد مندوبو شركات مسجلون حتى الآن.</div>';
