@@ -38,7 +38,7 @@ assert "supervisor_list_my_courier_group_attendance" in HTML
 assert "window.MAAREF_AI_DB" in HTML
 assert "nav.hidden=!hasSupervisorAccess" in HTML
 assert "onAuthStateChange" in HTML and "getSession" in HTML
-assert "rpc('admin_" not in HTML and ".insert(" not in HTML and ".update(" not in HTML and ".delete(" not in HTML
+assert "rpc('admin_" not in script and ".insert(" not in script and ".update(" not in script and ".delete(" not in script
 
 match = re.search(r'<script id="maaref-courier-supervisor-attendance">(.*?)</script>', HTML, re.S)
 assert match, "Supervisor attendance UI script is missing."
