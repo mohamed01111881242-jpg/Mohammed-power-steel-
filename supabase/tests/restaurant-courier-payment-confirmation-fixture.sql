@@ -112,6 +112,9 @@ create or replace function private.is_org_member(p_organization_id uuid)
 returns boolean language sql stable security definer set search_path=''
 as $fn$
   select exists(
+    select 1 from public.memberships m
+    where m.organization_id=p_organization_id and m.user_id=auth.uid()
+  ) or exists(
     select 1 from private.test_org_roles r
     where r.organization_id=p_organization_id and r.user_id=auth.uid()
   )
