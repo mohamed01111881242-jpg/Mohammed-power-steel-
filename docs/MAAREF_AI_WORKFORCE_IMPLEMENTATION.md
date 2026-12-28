@@ -29,6 +29,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Conversations and messages use the caller-scoped Supabase client so RLS remains in force. AI inference uses the server-side `OPENAI_API_KEY`; the model can be set with `OPENAI_MODEL` (default: `gpt-5-mini`).
 - The function is committed to this review branch only. It has NOT been deployed. The SQL schema has NOT been applied. No provider key was added.
 - Provider inference now fails closed unless the server-side `MAAREF_AI_ENABLED=true` flag is explicitly set. Do not set it until a persistent, tested daily spend ceiling and a separate owner approval are in place.
+- All task/meeting mutation actions now fail closed in the Edge Function until reviewed transactional RPCs exist. This is intentionally a hard-coded false readiness gate, not an environment toggle, so configuration alone cannot enable partial writes.
 - Production blocker identified in review: task/meeting state writes and their audit inserts are currently separate Data API calls, not one database transaction. Before live activation, move these transitions into reviewed transactional RPCs so a failed audit cannot leave an untracked state change.
 - Until the schema and secrets are configured, the endpoint intentionally returns a setup error instead of pretending the employees are live.
 
