@@ -1736,9 +1736,16 @@ $('#platformDeliveryPricingForm')?.addEventListener('submit',savePlatformDeliver
 async function saveDeliveryArea(e){
  e.preventDefault();if(!cloudUser){alert('سجّل الدخول أولًا.');return;}
  const d=formData(e.target);if(!d.organizationId)return;
- const {error}=await cloud.from('delivery_service_areas').insert({organization_id:d.organizationId,city:d.city.trim(),district:d.district||null,service_type:d.serviceType,base_fee_egp:Number(d.fee),estimated_minutes:d.minutes?Number(d.minutes):null,is_active:true});
+ const cityField=e.target.querySelector('input[name="city"]');
+ const {data:area,error}=await cloud.from('delivery_service_areas').insert({organization_id:d.organizationId,city:d.city.trim(),district:d.district||null,service_type:d.serviceType,base_fee_egp:Number(d.fee),estimated_minutes:d.minutes?Number(d.minutes):null,is_active:true}).select('id').single();
  if(error){alert('لم يتم حفظ منطقة التغطية: '+error.message);return;}
- e.target.reset();await loadSectorTools();alert('تم حفظ منطقة التغطية. الرسوم المعروضة تقديرية ويُسدد التوصيل مباشرة عند التسليم أو بالاتفاق مع المطعم.');
+ let geoNote='';
+ if(cityField?.dataset.geoPlaceChanged==='true'){
+  const placeId=cityField.dataset.geoPlaceName===cityField.value.trim()?(cityField.dataset.geoPlaceId||null):null;
+  const {error:geoError}=await cloud.rpc('admin_set_delivery_service_area_geo_place',{p_area_id:area.id,p_geo_place_id:placeId});
+  if(geoError){console.warn('Delivery coverage city text saved; canonical place ID pending migration or approval.',geoError);geoNote=' تم حفظ الاسم النصي، وربط المعرّف الجغرافي ينتظر تفعيل التكامل.';}
+ }
+ e.target.reset();await loadSectorTools();alert('تم حفظ منطقة التغطية.'+geoNote+' الرسوم المعروضة تقديرية ويُسدد التوصيل مباشرة عند التسليم أو بالاتفاق مع المطعم.');
 }
 async function handleSectorToggle(e){
  const b=e.target.closest('[data-sector-table]');if(!b)return;
