@@ -281,6 +281,21 @@ begin
 end $$;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 
+-- Restaurant confirmation reduces custody only; remittance and earnings remain separate.
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+do $$
+declare v jsonb;
+begin
+ v:=public.get_my_courier_three_balance_summary('30000000-0000-0000-0000-000000000002');
+ if (v->>'custody_debt_egp')::numeric<>700
+    or (v->>'remittance_debt_egp')::numeric<>50
+    or (v->>'earnings_balance_egp')::numeric<>150
+    or (v->>'available_for_payout_egp')::numeric<>120 then
+  raise exception 'FAIL: restaurant payment confirmation contaminated the other courier balances: %',v;
+ end if;
+end $$;
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
+
 -- Duplicate restaurant confirmation returns the original result and adds no ledger movement.
 do $$
 declare v jsonb; n integer;
