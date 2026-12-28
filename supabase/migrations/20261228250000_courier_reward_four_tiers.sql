@@ -381,7 +381,7 @@ create or replace function public.admin_create_courier_reward_campaign_with_tier
 )
 returns uuid language plpgsql security definer set search_path=''
 as $$
-declare v_campaign_id uuid;
+declare v_campaign_id uuid; v_campaign public.courier_admin_reward_campaigns%rowtype; v_member record;
 begin
   if auth.uid() is null or not private.is_platform_admin() then
     raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
@@ -391,6 +391,17 @@ begin
     p_minimum_completed_deliveries,p_minimum_attendance_days,null
   );
   perform public.admin_set_courier_reward_tier_rules(v_campaign_id,p_tier_rules);
+  select * into v_campaign from public.courier_admin_reward_campaigns where id=v_campaign_id;
+  for v_member in select user_id from public.courier_zone_group_members where group_id=p_group_id loop
+    perform private.queue_maaref_notification(
+      v_member.user_id,'courier_reward_campaign:'||v_campaign_id::text||':'||v_member.user_id::text,
+      'delivery','إدارة معارف أعلنت مسابقة مكافآت جديدة',
+      'تم فتح فترة مكافآت "'||v_campaign.name||'" لمجموعتك. راجع الفئات الأربع وشروط الأداء ومواعيد الفترة من قسم الأهداف والحوافز في تطبيق المندوب.',
+      'courier.html#rewards',
+      jsonb_build_object('campaign_id',v_campaign_id,'group_id',p_group_id,
+        'starts_at',v_campaign.starts_at,'ends_at',v_campaign.ends_at)
+    );
+  end loop;
   return v_campaign_id;
 end;
 $$;
