@@ -13,8 +13,11 @@ declare
   v_assignment_b uuid:=gen_random_uuid();
   v_rows integer;
   v_label text;
+  v_display text;
 begin
   insert into auth.users(id) values(v_supervisor),(v_other_supervisor),(v_courier_a),(v_courier_b),(v_admin);
+  update auth.users set raw_user_meta_data='{"display_name":"مندوب الاختبار أ"}'::jsonb where id=v_courier_a;
+  update auth.users set raw_user_meta_data='{"full_name":"مندوب الاختبار ب"}'::jsonb where id=v_courier_b;
   insert into public.courier_zone_groups(id,name,courier_source,organization_id,created_by,supervisor_user_id,
     shift_start_place_label,shift_start_latitude,shift_start_longitude,shift_start_radius_m,shift_start_time)
   values
@@ -38,9 +41,10 @@ begin
     where group_id<>v_group_a or member_user_id<>v_courier_a) then
     raise exception 'Supervisor received another group or courier';
   end if;
-  select shift_start_place_label into v_label
+  select shift_start_place_label,member_display_name into v_label,v_display
     from public.supervisor_list_my_courier_group_attendance(current_date);
   if v_label<>'نقطة أ' then raise exception 'Admin-defined group start point was not visible to its supervisor'; end if;
+  if v_display<>'مندوب الاختبار أ' then raise exception 'Supervisor roster must show a safe courier display name'; end if;
 
   perform set_config('request.jwt.claim.sub',v_other_supervisor::text,true);
   select count(*) into v_rows from public.supervisor_list_my_courier_group_attendance(current_date);
