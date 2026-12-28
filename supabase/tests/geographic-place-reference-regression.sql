@@ -11,6 +11,7 @@ declare
   v_user uuid := gen_random_uuid();
   v_courier uuid := gen_random_uuid();
   v_area_count integer;
+  v_application uuid;
 begin
   insert into public.geo_places(country_iso3,admin_level,source_name,display_name,normalized_name,source_provider,source_collection,source_id,source_license,source_snapshot,is_active)
   values('EGY','ADM2','Fixture city','مدينة الربط','مدينة الربط','fixture','fixture','geo-link-active','test','fixture',true)
@@ -61,6 +62,12 @@ begin
   select public.set_my_platform_courier_service_area_places(array[v_active]) into v_area_count;
   if v_area_count<>1 or not exists(select 1 from public.platform_courier_service_area_places where user_id=v_user and geo_place_id=v_active) then
     raise exception 'Platform courier geographic coverage did not persist';
+  end if;
+
+  insert into public.delivery_company_applications(organization_id,courier_user_id,status) values(v_org,v_user,'pending') returning id into v_application;
+  select public.set_my_delivery_company_application_service_area_places(v_application,array[v_active]) into v_area_count;
+  if v_area_count<>1 or not exists(select 1 from public.delivery_company_application_service_area_places where application_id=v_application and geo_place_id=v_active) then
+    raise exception 'Company application geographic coverage did not persist';
   end if;
 
   insert into public.memberships(organization_id,user_id,member_role) values(v_org,v_user,'owner'),(v_org,v_courier,'staff');
