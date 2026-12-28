@@ -11,6 +11,8 @@ on:
       - 'tests/test_import_egypt_boundaries.py'
       - 'tests/test_import_egypt_osm_arabic_place_names.py'
       - 'tests/test_join_egypt_osm_names_to_admin.py'
+      - 'scripts/build_egypt_geo_catalog_seed.py'
+      - 'tests/test_build_egypt_geo_catalog_seed.py'
   workflow_dispatch:
   schedule:
     - cron: "43 4 * * 1"
@@ -45,6 +47,15 @@ jobs:
             --boundaries build/egypt-boundaries/egypt-adm2.geojson \
             --osm build/egypt-osm-arabic/egypt-osm-arabic-place-names.geojson \
             --output build/egypt-joined/egypt-osm-localities-with-admin2.json
+      - name: Run catalog seed tests
+        run: python -m unittest discover -s tests -p 'test_build_egypt_geo_catalog_seed.py' -v
+      - name: Build inactive geographic catalog seed
+        run: |
+          python scripts/build_egypt_geo_catalog_seed.py \
+            --boundaries build/egypt-boundaries \
+            --osm build/egypt-osm-arabic \
+            --joined build/egypt-joined/egypt-osm-localities-with-admin2.json \
+            --output build/egypt-geo-catalog-seed/egypt-geo-catalog-seed.json
       - name: Upload Arabic place-name staging artifact
         uses: actions/upload-artifact@v4
         with:
@@ -53,5 +64,6 @@ jobs:
             build/egypt-boundaries/
             build/egypt-osm-arabic/
             build/egypt-joined/
+            build/egypt-geo-catalog-seed/
           if-no-files-found: error
           retention-days: 14
