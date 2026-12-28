@@ -128,3 +128,37 @@ jobs:
           explain (analyze, buffers, format text)
             select count(*) from public.geo_places where country_iso3='EGY' and admin_level='OSM' and not is_active;
           SQL
+
+      - name: Benchmark Arabic prefix autocomplete on full seed (rollback only)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d maaref_geo_full_seed_test -v ON_ERROR_STOP=1 <<'SQL'
+          begin;
+          update public.geo_places set is_active=true where country_iso3='EGY';
+          analyze public.geo_places;
+          analyze public.geo_place_aliases;
+          explain (analyze, buffers, format text)
+            select id, display_name_ar, admin_level
+            from public.geo_places
+            where country_iso3='EGY' and is_active
+              and normalized_name like 'القاه%'
+            order by display_name
+            limit 20;
+          explain (analyze, buffers, format text)
+            select place_id
+            from public.geo_place_aliases
+            where normalized_alias like 'القاه%'
+            limit 20;
+          do $
+          declare v_count integer;
+          begin
+            select count(*) into v_count
+            from public.geo_search_places('EGY','القاه',20);
+            if v_count < 1 then
+              raise exception 'Full-seed Arabic prefix search returned no Cairo matches';
+            end if;
+            raise notice 'Arabic prefix autocomplete returned % matches (limit 20)', v_count;
+          end $;
+          rollback;
+          SQL
