@@ -10,7 +10,6 @@
     'input[id="requestCity"]','input[id="deliveryDropoffCity"]',
     'input[id="fareArea"]','input[id="serviceArea"]',
     'input[id="courierApplicantAreas"]','input[id="freeCourierAreas"]',
-    'input[id="areaSearch"]','input[id="pickupLabel"]','input[id="dropoffLabel"]',
     'input[name="area"]','input[id="restaurantCity"]','input[data-geo-city]'
   ].join(',');
   const attached=new WeakSet();
