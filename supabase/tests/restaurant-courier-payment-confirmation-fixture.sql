@@ -73,23 +73,23 @@ create table private.test_org_roles(
 
 create or replace function private.has_org_role(p_organization_id uuid,p_roles text[])
 returns boolean language sql stable security definer set search_path=''
-as $
+as $fn$
   select exists(
     select 1 from private.test_org_roles r
     where r.organization_id=p_organization_id
       and r.user_id=auth.uid()
       and r.role_name=any(p_roles)
   )
-$;
+$fn$;
 
 create or replace function private.is_org_member(p_organization_id uuid)
 returns boolean language sql stable security definer set search_path=''
-as $
+as $fn$
   select exists(
     select 1 from private.test_org_roles r
     where r.organization_id=p_organization_id and r.user_id=auth.uid()
   )
-$;
+$fn$;
 
 insert into auth.users(id) values
  ('10000000-0000-0000-0000-000000000001'), -- courier A
