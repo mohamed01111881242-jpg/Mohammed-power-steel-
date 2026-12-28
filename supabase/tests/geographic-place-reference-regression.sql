@@ -16,7 +16,7 @@ begin
   insert into public.geo_places(country_iso3,admin_level,source_name,display_name,display_name_ar,normalized_name,source_provider,source_collection,source_id,source_license,source_snapshot,is_active)
   values('EGY','ADM2','Fixture city','Fixture city','مدينة الربط','مدينة الربط','fixture','fixture','geo-link-active','test','fixture',true)
   returning id into v_active;
-  insert into public.geo_places(country_iso3,admin_level,source_name,display_name,normalized_name,source_provider,source_collection,source_id,source_license,source_snapshot,is_active)
+  insert into public.geo_places(country_iso3,admin_level,source_name,display_name,display_name_ar,normalized_name,source_provider,source_collection,source_id,source_license,source_snapshot,is_active)
   values('EGY','ADM2','Inactive city','Inactive city','مدينة غير معتمدة','مدينة غير معتمدة','fixture','fixture','geo-link-inactive','test','fixture',false)
   returning id into v_inactive;
 
