@@ -29,6 +29,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Conversations and messages use the caller-scoped Supabase client so RLS remains in force. AI inference uses the server-side `OPENAI_API_KEY`; the model can be set with `OPENAI_MODEL` (default: `gpt-5-mini`).
 - The function is committed to this review branch only. It has NOT been deployed. The SQL schema has NOT been applied. No provider key was added.
 - Provider inference now fails closed unless the server-side `MAAREF_AI_ENABLED=true` flag is explicitly set. Do not set it until a persistent, tested daily spend ceiling and a separate owner approval are in place.
+- Production blocker identified in review: task/meeting state writes and their audit inserts are currently separate Data API calls, not one database transaction. Before live activation, move these transitions into reviewed transactional RPCs so a failed audit cannot leave an untracked state change.
 - Until the schema and secrets are configured, the endpoint intentionally returns a setup error instead of pretending the employees are live.
 
 ## Production architecture before activation
@@ -62,7 +63,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Add an immutable-platform-owner integration test (including a normal organization owner and delegated staff denial) and validate every schema column against the Edge Function queries.
 
 ## Honest current status
-The free-work branch contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and end-to-end/browser tests remain outstanding.
+The free-work branch contains the frontend foundation, a reviewed-draft persistence schema, and an owner-authenticated Edge Function implementation. It is still not a production AI workforce: the schema has not been applied, the function has not been deployed, OPENAI_API_KEY has not been configured, Realtime is not connected, and backend end-to-end tests remain outstanding. The isolated Chromium suite has passed 10/10 browser tests, and the safety contract has passed 29/29 checks; these do not prove live database or AI-provider operation.
 
 
 ## تحقق إضافي من قاعدة البيانات الحية — 7 ديسمبر 2026
