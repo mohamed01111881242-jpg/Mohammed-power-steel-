@@ -70,3 +70,23 @@ The following was inspected read-only in the Maaref Platform project; no SQL wri
 ## Updated implementation boundary
 
 The parent food amount and unit count have authoritative schema sources, but payment execution and collection confirmation do not. Do not fabricate a paid state from a courier button click alone. The UI should first open a gated order/payment detail view after the explicit action; the separate “payment completed / received from restaurant” confirmation must create a durable, order-linked payment record and only then move the custody balance from 1,000 to 700 in the example. The exact receipt acknowledgement mechanism still needs to be selected (restaurant-side confirmation, cash receipt reference, or bank-transfer reference).
+
+## Owner decision — restaurant must confirm receipt (2026-12-28)
+
+Approved workflow:
+1. Courier taps **Pay restaurant account**. This is an intent/action only; it does not debit the courier wallet and does not reveal customer identity or exact destination yet.
+2. The app shows the restaurant, order summary, amount payable, and payment method/instructions needed to complete payment at pickup.
+3. Courier submits a payment-completed request with the order ID, amount, method, and a unique idempotency key. This creates a pending restaurant-payment confirmation, not a posted wallet debit.
+4. The restaurant sees the pending payment in its single restaurant dashboard and explicitly confirms that it received the stated amount. A rejection leaves the courier balance unchanged and records the reason.
+5. Only the restaurant's authorized confirmation posts the payment and applies the temporary custody-debt reduction (example: 1,000 EGP -> 700 EGP for a confirmed 300 EGP payment). The event is immutable and linked to the restaurant, courier, food-order parent, delivery child, and confirmation actor/time.
+6. Only after the payment is confirmed does the assigned courier receive the customer handoff details, subject to the existing assignment and pickup security checks. Do not expose customer data merely because the courier opened the payment screen or submitted a pending request.
+7. At server-accepted delivery completion, one database transaction restores the 300 EGP principal to the appropriate custody/remittance obligation, records the customer's 400 EGP collection, and posts the verified delivery-fee, company/platform, per-unit product-fee, and courier-earning components using immutable snapshots. It must not assume that the full 100 EGP difference is courier earnings.
+8. Repeated confirmation, delivery completion, or network retries must return the original result without duplicate ledger entries. A restaurant rejection or cancelled/failed delivery must use explicit state transitions and compensating entries; no deleting posted movements.
+
+Authorization and abuse controls:
+- Only an authenticated owner/admin/manager or specifically authorized restaurant cashier for the exact restaurant organization may confirm or reject.
+- The confirming restaurant organization must match the targeted restaurant on the food-order parent.
+- Courier cannot confirm their own payment; the restaurant confirmation is a separate actor and auditable event.
+- Amount and order reference are compared server-side against the authoritative order total and any permitted adjustment; client-supplied totals are never trusted.
+- Confirmation must be rejected if the order is already cancelled/completed, the payment amount mismatches, or the payment has already been confirmed/rejected.
+- Customer handoff details stay hidden until the confirmation is committed successfully.
