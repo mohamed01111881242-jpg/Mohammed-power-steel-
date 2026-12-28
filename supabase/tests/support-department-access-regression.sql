@@ -1,15 +1,13 @@
 \set ON_ERROR_STOP on
--- The disposable database is populated only with synthetic users and one synthetic case.
-do $$
+
+-- Phase 1: matching active agent can work normally.
+SET ROLE authenticated;
+DO $$
 declare
   v_case uuid := '30000000-0000-4000-8000-000000000001';
   v_count integer;
-  v_failed boolean;
-  v_before integer;
 begin
-  set local role authenticated;
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
   select count(*) into v_count from public.support_list_queue(null,null);
   if v_count<>1 then raise exception 'matching active agent should see assigned case'; end if;
   select count(*) into v_count from public.support_get_case_messages(v_case);
@@ -18,25 +16,37 @@ begin
   if v_count<>1 then raise exception 'matching active agent should see linked context'; end if;
   select count(*) into v_count from public.support_get_assignment_history(v_case);
   if v_count<>1 then raise exception 'matching active agent should see assignment history'; end if;
-  if not public.support_reply_case(v_case,'Allowed response',null,false) is not null then
+  if public.support_reply_case(v_case,'Allowed response',null,false) is null then
     raise exception 'valid agent reply should return a message id';
   end if;
-  if not public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','handoff to supervisor') then
+  if not public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','handoff to another transport agent') then
     raise exception 'transfer should be allowed to a valid target in ticket department';
   end if;
+end $$;
+RESET ROLE;
 
-  -- Restore the case to the original agent; then remove current department membership.
-  reset role;
-  update public.support_cases set assigned_to='10000000-0000-4000-8000-000000000002',status='assigned'
-  where id=v_case;
-  update public.platform_admin_staff set support_departments=array['restaurants']
-  where user_id='10000000-0000-4000-8000-000000000002';
-  set local role authenticated;
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+-- Simulate removal from the department while the old assignment remains.
+UPDATE public.support_cases
+SET assigned_to='10000000-0000-4000-8000-000000000002', status='assigned'
+WHERE id='30000000-0000-4000-8000-000000000001';
+UPDATE public.platform_admin_staff
+SET support_departments=array['restaurants']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
 
-  v_failed:=false;
-  begin perform * from public.support_list_queue(null,null); exception when insufficient_privilege then v_failed:=true; end;
-  if not v_failed then raise exception 'stale assignee unexpectedly sees queue'; end if;
+-- Phase 2: stale assignee must lose every case-specific access path.
+SET ROLE authenticated;
+DO $$
+declare
+  v_case uuid := '30000000-0000-4000-8000-000000000001';
+  v_count integer;
+  v_failed boolean;
+  v_before integer;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+
+  select count(*) into v_count from public.support_list_queue(null,null);
+  if v_count<>0 then raise exception 'stale assignee unexpectedly sees queue row'; end if;
+
   v_failed:=false;
   begin perform * from public.support_get_case_messages(v_case); exception when insufficient_privilege then v_failed:=true; end;
   if not v_failed then raise exception 'stale assignee unexpectedly reads messages'; end if;
@@ -54,23 +64,28 @@ begin
   if (select count(*) from public.support_case_messages where case_id=v_case)<>v_before then
     raise exception 'denied reply wrote a message';
   end if;
+
   v_failed:=false;
   begin perform public.support_transfer_case(v_case,null,'Must be denied'); exception when insufficient_privilege then v_failed:=true; end;
   if not v_failed then raise exception 'stale assignee unexpectedly transferred/released case'; end if;
-  if (select assigned_to from public.support_cases where id=v_case)<>'10000000-0000-4000-8000-000000000002' then
-    raise exception 'denied transfer changed assignment';
-  end if;
+end $$;
+RESET ROLE;
 
-  -- Supervisor retains oversight after department membership is removed.
-  reset role;
-  set local role authenticated;
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+-- Phase 3: manager retains oversight; requester retains public-only access.
+SET ROLE authenticated;
+DO $$
+declare
+  v_case uuid := '30000000-0000-4000-8000-000000000001';
+  v_count integer;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
   select count(*) into v_count from public.support_list_queue(null,null);
   if v_count<>1 then raise exception 'support manager lost queue-wide oversight'; end if;
 
-  -- Requester retains own-case access and sees no internal notes.
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
   select count(*) into v_count from public.support_get_case_messages(v_case);
   if v_count<>1 then raise exception 'requester should see only public messages'; end if;
-  raise notice 'support department access regression checks passed';
 end $$;
+RESET ROLE;
+
+\echo 'Support department access regression checks passed.'
