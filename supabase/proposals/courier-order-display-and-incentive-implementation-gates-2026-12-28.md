@@ -84,3 +84,19 @@ This is separate from the existing four-tier reward/campaign program:
 
 ## Safety boundary
 This work is proposal-only until the original migration/source chain for checkout totals, delivery pricing, and courier ledgers is recovered and the complete implementation passes disposable PostgreSQL tests. No production DDL/data writes, no production migrations, no main merge, no deployment, and no change to group/shift/supervisor assignments.
+
+
+## Original migration-source references recovered
+- `supabase/migrations/20261202010000_delivery_routes_and_km_pricing.sql` creates `delivery_route_details` and `delivery_pricing_rules`, and defines the route/pricing foundation. It also restricts route changes after courier assignment.
+- `supabase/migrations/20261202030000_delivery_pricing_management.sql` exposes the active pricing rules to platform admins/company managers. Company rules may override global rules; global rules are also considered.
+- The read-only active-rule audit returned:
+  - in-city: base 25 EGP, 8 EGP/km, minimum 25 EGP;
+  - intercity: base 20 EGP, 12 EGP/km, minimum 100 EGP;
+  - older active global rows also exist at 8 EGP/km in-city and 10 EGP/km intercity.
+  The 7 EGP/km owner rule therefore needs an explicit effective pricing decision for direct Maaref and independent couriers. Do not assume it replaces company-specific pricing.
+- `supabase/migrations/20261206033000_courier_per_order_earnings.sql` calculates historical net earnings from posted/approved ledger entries. It does not provide a prospective offer-time net quote.
+- `supabase/migrations/20261213143635_restaurant_order_items_snapshots.sql` stores immutable item-level snapshots, but not the final checkout total snapshot needed for the courier display.
+- `supabase/migrations/20261228250000_courier_reward_four_tiers.sql` implements the four-tier performance reward scoring. Keep it separate from the proposed per-order incentive.
+
+## Explicit non-implementation decision
+No changes were made to `delivery_pricing_rules`, no 7 EGP/km pricing rule was inserted, and no courier earnings calculation was changed. The live rule table is not modified by this proposal. First recover the authoritative direct/independent quote path and settle the 7-vs-8/12 pricing scope; then implement the offer summary using the accepted quote and the correct 15% administration calculation for the eligible courier sources.
