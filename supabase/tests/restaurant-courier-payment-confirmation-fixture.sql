@@ -33,6 +33,17 @@ create table public.service_requests(
   check (status in ('draft','open','in_progress','completed','cancelled'))
 );
 
+create table public.delivery_handoff_details(
+ request_id uuid primary key references public.service_requests(id),
+ contact_name text not null,
+ contact_phone text not null,
+ dropoff_address text not null,
+ dropoff_latitude double precision not null,
+ dropoff_longitude double precision not null,
+ dropoff_city text,
+ updated_at timestamptz not null default now()
+);
+
 create table public.restaurant_order_items(
   id uuid primary key,
   request_id uuid not null references public.service_requests(id),
@@ -62,21 +73,33 @@ create table private.test_org_roles(
 
 create or replace function private.has_org_role(p_organization_id uuid,p_roles text[])
 returns boolean language sql stable security definer set search_path=''
-as $$
+as $
   select exists(
     select 1 from private.test_org_roles r
     where r.organization_id=p_organization_id
       and r.user_id=auth.uid()
       and r.role_name=any(p_roles)
   )
-$$;
+$;
+
+create or replace function private.is_org_member(p_organization_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $
+  select exists(
+    select 1 from private.test_org_roles r
+    where r.organization_id=p_organization_id and r.user_id=auth.uid()
+  )
+$;
 
 insert into auth.users(id) values
  ('10000000-0000-0000-0000-000000000001'), -- courier A
  ('10000000-0000-0000-0000-000000000002'), -- courier B
  ('10000000-0000-0000-0000-000000000003'), -- courier C
  ('20000000-0000-0000-0000-000000000001'), -- restaurant manager
- ('20000000-0000-0000-0000-000000000002'); -- unrelated user
+ ('20000000-0000-0000-0000-000000000002'), -- unrelated user
+ ('90000000-0000-0000-0000-000000000001'), -- customer A
+ ('90000000-0000-0000-0000-000000000002'), -- customer B
+ ('90000000-0000-0000-0000-000000000003'); -- customer C
 
 insert into public.profiles(id,full_name) values
  ('10000000-0000-0000-0000-000000000001','Courier A'),
@@ -94,9 +117,9 @@ insert into private.test_org_roles values
 insert into public.service_requests(
  id,organization_id,created_by,request_type,title,details,status,targeted_provider_organization_id,budget_max
 ) values
- ('40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','food_order','Order A','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
- ('40000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','food_order','Order B','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
- ('40000000-0000-0000-0000-000000000003','30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','food_order','Order C','fixture','in_progress','30000000-0000-0000-0000-000000000001',300);
+ ('40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000002','90000000-0000-0000-0000-000000000001','food_order','Order A','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
+ ('40000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000002','90000000-0000-0000-0000-000000000002','food_order','Order B','fixture','in_progress','30000000-0000-0000-0000-000000000001',300),
+ ('40000000-0000-0000-0000-000000000003','30000000-0000-0000-0000-000000000002','90000000-0000-0000-0000-000000000003','food_order','Order C','fixture','in_progress','30000000-0000-0000-0000-000000000001',300);
 
 insert into public.service_requests(
  id,organization_id,created_by,request_type,title,details,status,parent_request_id
@@ -104,6 +127,13 @@ insert into public.service_requests(
  ('50000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','delivery','Delivery A','fixture','in_progress','40000000-0000-0000-0000-000000000001'),
  ('50000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','delivery','Delivery B','fixture','in_progress','40000000-0000-0000-0000-000000000002'),
  ('50000000-0000-0000-0000-000000000003','30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','delivery','Delivery C','fixture','in_progress','40000000-0000-0000-0000-000000000003');
+
+insert into public.delivery_handoff_details(
+ request_id,contact_name,contact_phone,dropoff_address,dropoff_latitude,dropoff_longitude,dropoff_city
+) values
+ ('40000000-0000-0000-0000-000000000001','Customer A','01000000001','Private address A',30.1,31.2,'Cairo'),
+ ('40000000-0000-0000-0000-000000000002','Customer B','01000000002','Private address B',30.2,31.3,'Cairo'),
+ ('40000000-0000-0000-0000-000000000003','Customer C','01000000003','Private address C',30.3,31.4,'Cairo');
 
 insert into public.restaurant_order_items(id,request_id,restaurant_organization_id,item_name,quantity,line_total_egp) values
  ('60000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001','Meal A',2,300),
