@@ -33,9 +33,9 @@ async function loadCampaigns(){
    if(!people.length){cards.push('<article class="task"><strong>'+esc(c.name)+'</strong><p class="muted">لم تُعلن نتائج الفترة بعد. سيظهر ترتيبك بعد إغلاق الفترة واحتساب النتائج.</p></article>');continue;}
    const own=people.find(x=>x.is_current_user);
    if(own && people.length===1){
-    cards.push('<article class="task"><strong>'+esc(c.name)+'</strong><p>ترتيبك داخل المجموعة: <b>'+Number(own.rank_position)+' من '+Number(own.group_total_count)+'</b></p><p>'+esc(tiers[own.tier]||'بانتظار التصنيف')+' · '+Number(own.score||0).toFixed(1)+' نقطة</p><p class="muted">الترتيب محسوب على نتائج المجموعة، ولا تظهر لك بيانات زملائك.</p></article>');
+    cards.push('<article class="task"><strong>'+esc(c.name)+'</strong><p>ترتيبك بين أصحاب النتائج: <b>'+Number(own.rank_position)+' من '+Number(own.group_total_count)+'</b></p><p>'+esc(tiers[own.tier]||'بانتظار التصنيف')+' · '+Number(own.score||0).toFixed(1)+' نقطة</p><p class="muted">الترتيب محسوب على نتائج المجموعة، ولا تظهر لك بيانات زملائك.</p></article>');
    }else{
-    cards.push('<article class="task"><strong>'+esc(c.name)+'</strong><p class="muted">عرض المشرف للمجموعة — '+Number(people[0].group_total_count)+' نتيجة</p><ol>'+people.map(x=>'<li>'+esc(x.courier_name)+' — '+esc(tiers[x.tier]||'غير مصنف')+' · '+Number(x.score||0).toFixed(1)+' نقطة · '+Number(x.completed_deliveries||0)+' طلب</li>').join('')+'</ol></article>');
+    cards.push('<article class="task"><strong>'+esc(c.name)+'</strong><p class="muted">عرض المشرف للمجموعة — '+Number(people[0].group_total_count)+' مندوبًا له نتيجة</p><ol>'+people.map(x=>'<li>'+esc(x.courier_name)+' — '+esc(tiers[x.tier]||'غير مصنف')+' · '+Number(x.score||0).toFixed(1)+' نقطة · '+Number(x.completed_deliveries||0)+' طلب</li>').join('')+'</ol></article>');
    }
   }
   leaderboardHost.innerHTML=cards.join('')||'<p class="muted">لا توجد نتائج ترتيب متاحة حتى الآن.</p>';
