@@ -17,6 +17,7 @@ begin
   returning id into v_place;
   insert into public.courier_zone_groups(id,name,courier_source,organization_id,created_by)
   values(v_group,'مجموعة وردية اختبار','platform',null,v_admin);
+  insert into public.courier_zone_group_members(group_id,user_id) values(v_group,v_supervisor);
   perform set_config('request.jwt.claim.sub',v_admin::text,true);
   perform public.admin_set_courier_zone_group_supervisor(v_group,v_supervisor);
   perform public.admin_set_courier_zone_group_shift_start(
