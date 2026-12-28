@@ -4,7 +4,7 @@
 
 - PR: #75 — `feat/sports-bookings-isolated-2026-12-28` → `main`.
 - Base SHA: `3d9091f9631e8c356e6dfb6f7091eef9ea02c45a`.
-- Latest branch head at review: `0ebb17bef8f0c215204a851b309284a51cfbf8b0` (CI revalidation in progress).
+- Latest application-code SHA reviewed: `0ebb17bef8f0c215204a851b309284a51cfbf8b0`; the current branch head adds only this review-document refresh.
 - The branch is isolated; it does not merge the unrelated 263-commit sports/bus branch.
 - No production database migration or write was performed.
 - `sports_bookings` is registered disabled by default. Do not enable it or merge this PR without a separate final review and approval.
