@@ -85,8 +85,9 @@ DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_count integer; v_denied boolean;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
-  select count(*) into v_count from public.support_list_queue(null,null);
-  if v_count<>0 then raise exception 'inactive agent unexpectedly sees queue'; end if;
+  v_denied:=false;
+  begin perform * from public.support_list_queue(null,null); exception when insufficient_privilege then v_denied:=true; end;
+  if not v_denied then raise exception 'inactive agent unexpectedly accesses support queue'; end if;
   v_denied:=false;
   begin perform * from public.support_get_case_messages(v_case); exception when insufficient_privilege then v_denied:=true; end;
   if not v_denied then raise exception 'inactive agent unexpectedly reads messages'; end if;
@@ -102,8 +103,9 @@ DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_count integer; v_denied boolean;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
-  select count(*) into v_count from public.support_list_queue(null,null);
-  if v_count<>0 then raise exception 'agent without support.read unexpectedly sees queue'; end if;
+  v_denied:=false;
+  begin perform * from public.support_list_queue(null,null); exception when insufficient_privilege then v_denied:=true; end;
+  if not v_denied then raise exception 'agent without support.read unexpectedly accesses support queue'; end if;
   v_denied:=false;
   begin perform * from public.support_get_case_context(v_case); exception when insufficient_privilege then v_denied:=true; end;
   if not v_denied then raise exception 'agent without support.read unexpectedly reads context'; end if;
