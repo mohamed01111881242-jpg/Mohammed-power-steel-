@@ -198,6 +198,11 @@ begin
       service_area=trim(p_service_area),
       updated_at=now()
   where fare_rule_id=v_id;
+  update public.bus_routes
+  set service_area=trim(p_service_area),
+      geo_city_place_id=p_geo_city_place_id,
+      updated_at=now()
+  where fare_rule_id=v_id;
   return v_id;
 end;
 $bus_geo_fare$;
@@ -245,6 +250,83 @@ begin
   );
 end;
 $bus_geo_fare_legacy$;
+revoke all on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean) from public,anon;
+grant execute on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean) to authenticated;
+
+-- Preserve the legacy seven-argument fare RPC for older clients while clearing stale IDs
+-- when a caller changes the free-text service area.
+create or replace function public.bus_admin_upsert_fare_rule(
+  p_id uuid,
+  p_service_area text,
+  p_route_label text,
+  p_vehicle_type text,
+  p_fare_per_seat numeric,
+  p_booking_fee numeric default 0,
+  p_is_active boolean default true
+)
+returns uuid
+language plpgsql security definer set search_path=''
+as $bus_legacy_fare$
+declare
+  v_id uuid;
+  v_old_service_area text;
+  v_geo_place_id uuid;
+begin
+  if not private.is_platform_admin() then
+    raise exception 'غير مصرح للإدارة' using errcode='42501';
+  end if;
+  if length(trim(coalesce(p_service_area,'')))<2
+     or length(trim(coalesce(p_route_label,'')))<2
+     or length(trim(coalesce(p_vehicle_type,'')))<2 then
+    raise exception 'أكمل المنطقة وخط السير ونوع العربية';
+  end if;
+  if p_fare_per_seat is null or p_fare_per_seat<1
+     or p_booking_fee is null or p_booking_fee<0 then
+    raise exception 'السعر أو الرسوم غير صحيحة';
+  end if;
+  if p_id is null then
+    insert into public.bus_fare_rules(
+      service_area,route_label,vehicle_type,fare_per_seat,booking_fee,
+      is_active,updated_by,geo_city_place_id
+    ) values (
+      trim(p_service_area),trim(p_route_label),trim(p_vehicle_type),
+      p_fare_per_seat,p_booking_fee,coalesce(p_is_active,true),auth.uid(),null
+    )
+    on conflict(service_area,route_label,vehicle_type) do update
+      set fare_per_seat=excluded.fare_per_seat,
+          booking_fee=excluded.booking_fee,
+          is_active=excluded.is_active,
+          updated_by=auth.uid(),
+          updated_at=now()
+    returning id,geo_city_place_id into v_id,v_geo_place_id;
+  else
+    select service_area into v_old_service_area
+    from public.bus_fare_rules where id=p_id for update;
+    if not found then raise exception 'تعريفة السعر غير موجودة'; end if;
+    update public.bus_fare_rules
+    set service_area=trim(p_service_area),
+        route_label=trim(p_route_label),
+        vehicle_type=trim(p_vehicle_type),
+        fare_per_seat=p_fare_per_seat,
+        booking_fee=p_booking_fee,
+        is_active=coalesce(p_is_active,true),
+        updated_by=auth.uid(),
+        updated_at=now(),
+        geo_city_place_id=case
+          when v_old_service_area=trim(p_service_area) then geo_city_place_id
+          else null
+        end
+    where id=p_id
+    returning id,geo_city_place_id into v_id,v_geo_place_id;
+  end if;
+  update public.bus_routes
+  set service_area=trim(p_service_area),
+      geo_city_place_id=v_geo_place_id,
+      updated_at=now()
+  where fare_rule_id=v_id;
+  return v_id;
+end;
+$bus_legacy_fare$;
 revoke all on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean) from public,anon;
 grant execute on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean) to authenticated;
 
