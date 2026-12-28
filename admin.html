@@ -554,6 +554,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div class="exec-metrics" id="adminCourierAttendanceAlertMetrics"></div>
  <div class="exec-panel" style="margin:10px 0"><h4>ملخص استجابة المشرفين</h4><p class="muted">المؤشرات محسوبة من التنبيهات الظاهرة وفق التاريخ والتصفية الحالية. النسب من إجمالي تنبيهات المشرف، ومتوسط الزمن من التنبيهات المؤكدة فقط؛ ولا تمثل حكمًا نهائيًا على الأداء.</p><div id="adminCourierSupervisorPerformance" class="list"><div class="empty">جارٍ حساب المؤشرات...</div></div></div>
  <div class="exec-panel" style="margin:10px 0"><h4>أداء مجموعات المناديب حسب المشرف</h4><p class="muted">كل صف يربط المجموعة بالمشرف المسؤول عنها في سجل التنبيه؛ ويظل التقرير تابعًا لنفس التاريخ والتصفية الحالية.</p><div id="adminCourierGroupPerformance" class="list"><div class="empty">جارٍ حساب مؤشرات المجموعات...</div></div></div>
+ <div class="exec-panel" style="margin:10px 0"><h4>اتجاه الأداء ومقارنة المجموعات</h4><p class="muted">ملخص يومي ومقارنة بين المجموعات خلال فترة محددة. البيانات للمتابعة التشغيلية وليست قرارًا آليًا بالحوافز.</p>
+  <div class="formgrid"><div class="field"><label for="adminCourierTrendFrom">من تاريخ</label><input id="adminCourierTrendFrom" type="date"></div><div class="field"><label for="adminCourierTrendTo">إلى تاريخ</label><input id="adminCourierTrendTo" type="date"></div><div class="field"><button type="button" class="btn-light" id="adminCourierTrendRefresh">تحديث الاتجاهات</button></div></div>
+  <p id="adminCourierTrendStatus" class="muted" role="status" aria-live="polite">جارٍ تحميل اتجاهات الأداء...</p><div id="adminCourierDailyTrend" class="list"><div class="empty">جارٍ تحميل الاتجاه اليومي...</div></div><div id="adminCourierGroupTrendComparison" class="list" style="margin-top:12px"><div class="empty">جارٍ مقارنة المجموعات...</div></div>
+ </div>
  <p id="adminCourierAttendanceAlertStatus" class="muted" role="status" aria-live="polite">جارٍ تحميل سجل التنبيهات...</p>
  <div id="adminCourierAttendanceAlertRows" class="list"><div class="empty">جارٍ تحميل سجل التنبيهات...</div></div>
 </div>
@@ -2578,9 +2582,44 @@ async function loadCourierAttendanceAlertOversight(){
  }).join('')||empty('لا توجد تنبيهات مطابقة للتصفية الحالية.');
  status.textContent='تم تحميل '+rows.length+' تنبيهًا. الحد الأقصى للعرض 300 سجل في الطلب الواحد.';
 }
+
+async function loadCourierAttendanceTrendReport(){
+ const dailyHost=byId('adminCourierDailyTrend'),groupHost=byId('adminCourierGroupTrendComparison'),status=byId('adminCourierTrendStatus');
+ if(!dailyHost||!groupHost||!status||!adminDb)return;
+ const from=byId('adminCourierTrendFrom')?.value||'',to=byId('adminCourierTrendTo')?.value||'';
+ if(!from||!to||from>to){status.textContent='حدد فترة صحيحة من تاريخ إلى تاريخ.';return;}
+ const days=(new Date(to+'T00:00:00')-new Date(from+'T00:00:00'))/86400000+1;
+ if(days>90){status.textContent='أقصى فترة للتقرير 90 يومًا.';return;}
+ status.textContent='جارٍ تحميل بيانات الاتجاهات...';
+ const ackValue=byId('adminCourierAttendanceAlertAckFilter')?.value??'';
+ const {data,error}=await adminDb.rpc('admin_list_courier_supervisor_attendance_trends',{
+  p_from_date:from,p_to_date:to,p_acknowledged:ackValue===''?null:ackValue==='true',p_limit:5000
+ });
+ if(error){dailyHost.innerHTML=empty('تعذر تحميل الاتجاهات: '+escHtml(error.message));groupHost.innerHTML='';status.textContent='فشل تحميل اتجاهات الأداء.';return;}
+ const rows=data||[],daily=new Map(),groups=new Map();
+ rows.forEach(x=>{
+  const day=String(x.work_date||'');
+  if(!daily.has(day))daily.set(day,{total:0,acked:0,escalated:0});
+  const d=daily.get(day);d.total++;if(x.acknowledged_at)d.acked++;if(x.admin_escalated_at)d.escalated++;
+  const key=(x.group_id||'unassigned')+'::'+(x.supervisor_user_id||'unassigned');
+  if(!groups.has(key))groups.set(key,{name:x.group_name||'مجموعة غير معروفة',supervisor:x.supervisor_display_name||'مشرف غير محدد',total:0,acked:0,escalated:0,minutes:[]});
+  const g=groups.get(key);g.total++;if(x.acknowledged_at){g.acked++;const m=(new Date(x.acknowledged_at)-new Date(x.created_at))/60000;if(Number.isFinite(m)&&m>=0)g.minutes.push(m);}if(x.admin_escalated_at)g.escalated++;
+ });
+ const daysSorted=[...daily.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+ const maxTotal=Math.max(1,...daysSorted.map(x=>x[1].total));
+ dailyHost.innerHTML=daysSorted.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:520px"><thead><tr><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">اليوم</th><th style="padding:8px;border-bottom:1px solid var(--line)">حجم التنبيهات</th><th style="padding:8px;border-bottom:1px solid var(--line)">التأكيد</th><th style="padding:8px;border-bottom:1px solid var(--line)">التصعيد</th></tr></thead><tbody>'+daysSorted.map(([day,d])=>'<tr><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(day)+'</td><td style="padding:8px;border-bottom:1px solid var(--line)"><div style="background:var(--line);height:10px;border-radius:8px;overflow:hidden"><div style="height:10px;width:'+Math.round(d.total/maxTotal*100)+'%;background:var(--primary,#23845b);border-radius:8px"></div></div><small>'+d.total+'</small></td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+d.acked+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+d.escalated+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد تنبيهات خلال الفترة المختارة.</div>';
+ const summaries=[...groups.values()].sort((a,b)=>b.total-a.total);
+ groupHost.innerHTML=summaries.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:720px"><thead><tr><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">المجموعة</th><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">المشرف</th><th style="padding:8px;border-bottom:1px solid var(--line)">التنبيهات</th><th style="padding:8px;border-bottom:1px solid var(--line)">نسبة التأكيد</th><th style="padding:8px;border-bottom:1px solid var(--line)">متوسط زمن التأكيد</th><th style="padding:8px;border-bottom:1px solid var(--line)">نسبة التصعيد</th></tr></thead><tbody>'+summaries.map(g=>'<tr><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(g.name)+'</td><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(g.supervisor)+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+g.total+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+Math.round(g.acked/g.total*100)+'%</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+(g.minutes.length?Math.round(g.minutes.reduce((a,b)=>a+b,0)/g.minutes.length)+' دقيقة':'—')+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+Math.round(g.escalated/g.total*100)+'%</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد مجموعات لها تنبيهات في الفترة المختارة.</div>';
+ status.textContent='تم تحليل '+rows.length+' تنبيهًا خلال '+days+' يومًا. حد التقرير 5000 سجل.';
+}
+
+
 byId('adminCourierAttendanceAlertsRefresh')?.addEventListener('click',loadCourierAttendanceAlertOversight);
 byId('adminCourierAttendanceAlertDate')?.addEventListener('change',loadCourierAttendanceAlertOversight);
-byId('adminCourierAttendanceAlertAckFilter')?.addEventListener('change',loadCourierAttendanceAlertOversight);
+byId('adminCourierAttendanceAlertAckFilter')?.addEventListener('change',()=>{loadCourierAttendanceAlertOversight();loadCourierAttendanceTrendReport();});
+byId('adminCourierTrendRefresh')?.addEventListener('click',loadCourierAttendanceTrendReport);
+byId('adminCourierTrendFrom')?.addEventListener('change',loadCourierAttendanceTrendReport);
+byId('adminCourierTrendTo')?.addEventListener('change',loadCourierAttendanceTrendReport);
 byId('adminCourierAttendanceAlertRows')?.addEventListener('click',async event=>{
  const button=event.target.closest('[data-admin-attendance-escalation-ack]');
  if(!button||!adminDb)return;
