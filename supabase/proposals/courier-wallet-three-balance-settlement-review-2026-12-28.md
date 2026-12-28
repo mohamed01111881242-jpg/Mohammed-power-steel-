@@ -133,3 +133,35 @@ No production migration was applied. No production writes, release flag change, 
 
 - Run `52334565620` reached the fixture and exposed a dollar-quote typo in the test helper functions (`as $` instead of a complete dollar-quoted body). Fixed in commit `1f7698e017d31df4cb0ee32d18644edb653c7a25`.
 - Subsequent rapid commits caused intermediate runs `52334816809` and `52334847890` to be cancelled by the workflow concurrency group. The consolidated latest code revision is commit `e758ba81236ddd96f3fb3df6e910727fd77075ad`; run `52334864200` is queued for that revision and is the one to use for the next pass/fail decision.
+
+## UI integration batch — restaurant and courier (2026-12-28)
+
+Updated the existing single restaurant dashboard `restaurant.html`:
+- Added an inbox panel for pending courier payment confirmations inside the existing orders page.
+- Shows courier, item lines, payment method, amount, and request time only; it does not display customer phone/address/coordinates.
+- Restaurant owner/admin/manager/cashier can confirm actual receipt or reject with a required reason.
+- Inbox refreshes with the restaurant order refresh cycle.
+
+Updated `courier.html`:
+- Active assigned restaurant deliveries can expose a "دفع حساب المطعم" action only when a read-only eligibility RPC says the delivery is a food-order child.
+- First tap calls a preview RPC and displays restaurant, item summary, amount, and payment method choice. It does not create a payment request.
+- A separate second action is shown only after the courier confirms they actually paid; it then creates the pending confirmation request.
+- The courier sees a pending state and an explicit message that custody debt is not reduced until the restaurant confirms.
+
+Additional SQL proposal RPCs:
+- `can_request_restaurant_courier_payment(uuid)`: eligibility only, no price/customer data.
+- `get_restaurant_courier_payment_preview(uuid)`: restaurant/order amount preview after courier tap, no customer data, no payment write.
+- `request_restaurant_courier_payment(uuid,text,text)`: separate post-payment request creation.
+- Authorized cashier role added alongside owner/admin/manager for restaurant inbox and review.
+
+Added static UI tests:
+- `supabase/tests/restaurant-courier-payment-confirmation-ui-static.test.mjs`
+- `supabase/tests/restaurant-courier-payment-confirmation-courier-ui-static.test.mjs`
+
+CI updates:
+- Run `52336443705` passed the courier-side static UI test.
+- Run `52336528667` failed before SQL execution because the newly added preview regression block had a malformed dollar quote; corrected in commit `dfa8cbd3da7a62a5532c706806469cc5acc8c056`.
+- Run `52336752883` is the current isolated PostgreSQL rerun for the repaired preview regression and latest SQL proposal; do not treat as passed until it completes.
+- The earlier run `52336171403` exposed an incomplete fixture for order C; fixture was then given a 300 EGP item line, and the latest regression now reports actual status/amount if the request assertion fails.
+
+No production migrations or writes, no main merge, no deployment. The proposal is not production-ready until the latest isolated PostgreSQL run passes and the remaining finance-source blockers below are resolved.
