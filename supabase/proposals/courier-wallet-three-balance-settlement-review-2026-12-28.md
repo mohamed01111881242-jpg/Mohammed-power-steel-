@@ -181,3 +181,5 @@ All steps passed:
 The fixture issue discovered during testing was corrected: the third order's 300 EGP line item is now linked to order C, not order A. The regression suite now confirms the preview for order A is 300 EGP and the insufficient-balance scenario for order C is 300 EGP against only 100 EGP custody debt.
 
 The SQL remains proposal-only. This successful run used disposable PostgreSQL; it does not authorize or imply production migration, deployment, or main merge.
+
+- Final rerun `52337435594` completed with **success** on commit `0714ae53c3e6431d2cb26fb88eec2b9327cfaffb`. This is the authoritative passing run for the complete restaurant/courier payment and UI batch. All 22 validation steps passed, including both UI static tests and the existing atomic checkout/lifecycle regressions.
