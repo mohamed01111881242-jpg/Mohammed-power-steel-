@@ -31,6 +31,12 @@ insert into auth.users (
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated', 'membership-platform-admin-diagnostic@maaref.invalid',
   '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()
+),
+(
+  'a1000000-0000-4000-8000-000000000005',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'membership-other-org-owner-diagnostic@maaref.invalid',
+  '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()
 )
 on conflict (id) do nothing;
 
@@ -40,6 +46,14 @@ values (
   'Disposable membership policy diagnostic',
   'company',
   'a1000000-0000-4000-8000-000000000001'
+);
+
+insert into public.organizations (id, name, account_type, created_by)
+values (
+  'a2000000-0000-4000-8000-000000000002',
+  'Second disposable organization',
+  'company',
+  'a1000000-0000-4000-8000-000000000005'
 );
 
 insert into public.memberships (id, organization_id, user_id, member_role)
@@ -61,6 +75,12 @@ values
   'a2000000-0000-4000-8000-000000000001',
   'a1000000-0000-4000-8000-000000000003',
   'staff'
+),
+(
+  'a3000000-0000-4000-8000-000000000004',
+  'a2000000-0000-4000-8000-000000000002',
+  'a1000000-0000-4000-8000-000000000005',
+  'owner'
 );
 
 insert into public.platform_admins (user_id, note)
@@ -420,5 +440,31 @@ begin
   raise notice 'PASS: authenticated owner cannot directly DELETE memberships or organizations';
 end;
 $direct_delete_denied$;
+
+
+-- A guessed membership UUID from another organization must not reveal data
+-- and cannot be modified through the scoped role-management RPC.
+do $cross_org_boundary$
+declare
+  v_visible bigint;
+begin
+  select count(*) into v_visible
+  from public.memberships
+  where id = 'a3000000-0000-4000-8000-000000000004';
+  if v_visible <> 0 then
+    raise exception 'TEST_FAILURE: organization A owner read a guessed membership from organization B';
+  end if;
+
+  begin
+    perform public.set_organization_member_role(
+      'a3000000-0000-4000-8000-000000000004',
+      'staff'
+    );
+    raise exception 'TEST_FAILURE: organization A owner changed a role in organization B';
+  exception when insufficient_privilege then
+    raise notice 'PASS: guessed cross-organization membership UUID cannot be managed';
+  end;
+end;
+$cross_org_boundary$;
 
 rollback;
