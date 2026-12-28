@@ -12,6 +12,7 @@ ui = ui_path.read_text(encoding="utf-8")
 checks = {
     "edge function authenticates the session": "supabase.auth.getUser()" in edge,
     "edge function enforces platform-owner access": 'supabase.rpc("is_platform_owner")' in edge,
+    "task and meeting writes fail closed until transactional RPCs are reviewed": 'const transactionalWritesReady = false;' in edge and 'mutatingActions.has(action) && !transactionalWritesReady' in edge and 'code: "transactional_writes_not_ready"' in edge,
     "AI provider is disabled unless explicitly opted in server-side": 'Deno.env.get("MAAREF_AI_ENABLED") !== "true"' in edge and edge.index('Deno.env.get("MAAREF_AI_ENABLED") !== "true"') < edge.index('fetch("https://api.openai.com/v1/responses"'),
     "disabled AI path explains spend protection": 'code: "ai_disabled"' in edge and "حد إنفاق يومي" in edge,
     "task assignment verifies enabled employee": 'eq("is_enabled", true).maybeSingle()' in edge,
