@@ -63,6 +63,18 @@ Deno.serve(async (req: Request) => {
   if (ownerCheckError) return respond({ error: "Could not verify platform owner access" }, 500);
   if (isPlatformOwner !== true) return respond({ error: "Platform owner access required" }, 403);
 
+  // Fail closed until every mutating path is backed by reviewed transactional RPCs.
+  // Keep this hard-disabled in code; an environment flag alone must not bypass the review.
+  const transactionalWritesReady = false;
+  const mutatingActions = new Set(["create_task", "update_task_status", "create_meeting", "start_meeting", "complete_meeting"]);
+  if (mutatingActions.has(action) && !transactionalWritesReady) {
+    return respond({
+      success: false,
+      code: "transactional_writes_not_ready",
+      error: "عمليات إنشاء وتعديل المهام والاجتماعات متوقفة مؤقتًا حتى اكتمال المعاملات الذرّية واختبارها.",
+    }, 503);
+  }
+
   if (action === "agents") {
     const { data, error } = await supabase
       .from("maaref_ai_agents")
