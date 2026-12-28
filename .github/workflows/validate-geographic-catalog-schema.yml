@@ -105,6 +105,10 @@ jobs:
           create table public.delivery_courier_profiles(organization_id uuid not null, courier_user_id uuid not null, primary key(organization_id,courier_user_id));
           create table public.memberships(organization_id uuid not null, user_id uuid not null, member_role text not null, primary key(organization_id,user_id));
           create table public.delivery_company_applications(id uuid primary key default gen_random_uuid(), organization_id uuid not null, courier_user_id uuid not null, status text not null default 'pending');
+          create table public.delivery_handoff_details(request_id uuid primary key references public.service_requests(id), updated_at timestamptz not null default now());
+          create schema if not exists auth;
+          create or replace function auth.uid() returns uuid language sql stable as $uid$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $uid$;
+          create or replace function private.is_org_member(p_org_id uuid) returns boolean language sql stable as $member$ select exists(select 1 from public.memberships where organization_id=p_org_id and user_id=auth.uid()) $member$;
           SQL
 
       - name: Apply backward-compatible place reference migration
