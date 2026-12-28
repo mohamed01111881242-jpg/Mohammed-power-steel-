@@ -135,6 +135,27 @@ $bus_geo_fare$;
 revoke all on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean,uuid) from public,anon;
 grant execute on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean,uuid) to authenticated;
 
+-- Keep older seven-argument callers compatible without leaving a stale canonical place reference.
+create or replace function public.bus_admin_upsert_fare_rule(
+  p_id uuid,
+  p_service_area text,
+  p_route_label text,
+  p_vehicle_type text,
+  p_fare_per_seat numeric,
+  p_booking_fee numeric default 0,
+  p_is_active boolean default true
+)
+returns uuid
+language sql security definer set search_path=''
+as $bus_geo_legacy$
+  select public.bus_admin_upsert_fare_rule(
+    p_id,p_service_area,p_route_label,p_vehicle_type,
+    p_fare_per_seat,p_booking_fee,p_is_active,null::uuid
+  );
+$bus_geo_legacy$;
+revoke all on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean) from public,anon;
+grant execute on function public.bus_admin_upsert_fare_rule(uuid,text,text,text,numeric,numeric,boolean) to authenticated;
+
 -- Normalized many-to-many coverage tables. Legacy text[] values remain untouched.
 do $$
 begin
