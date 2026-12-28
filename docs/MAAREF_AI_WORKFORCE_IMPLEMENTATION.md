@@ -28,6 +28,7 @@ Internal Maaref operations only. Initial team: executive lead, customer care, sa
 - Authentication uses the caller's Supabase session and the database-backed `public.is_platform_owner()` RPC, which delegates to the existing `private.is_platform_admin()` authority; organization membership roles and editable user metadata are not trusted.
 - Conversations and messages use the caller-scoped Supabase client so RLS remains in force. AI inference uses the server-side `OPENAI_API_KEY`; the model can be set with `OPENAI_MODEL` (default: `gpt-5-mini`).
 - The function is committed to this review branch only. It has NOT been deployed. The SQL schema has NOT been applied. No provider key was added.
+- Provider inference now fails closed unless the server-side `MAAREF_AI_ENABLED=true` flag is explicitly set. Do not set it until a persistent, tested daily spend ceiling and a separate owner approval are in place.
 - Until the schema and secrets are configured, the endpoint intentionally returns a setup error instead of pretending the employees are live.
 
 ## Production architecture before activation
