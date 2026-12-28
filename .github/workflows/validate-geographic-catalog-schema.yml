@@ -19,6 +19,9 @@ on:
       - 'supabase/migrations/20261228240000_admin_courier_periodic_rewards.sql'
       - 'supabase/migrations/20261228250000_courier_reward_four_tiers.sql'
       - 'supabase/tests/courier-admin-periodic-rewards-regression.sql'
+      - 'tests/test_courier_four_tier_rewards_ui.py'
+      - 'courier-rewards-admin.js'
+      - 'courier-rewards-courier.js'
       - 'tests/test_courier_supervisor_attendance_ui.py'
       - 'tests/test_admin_courier_attendance_performance_ui.py'
       - 'tests/test_admin_courier_attendance_group_performance_ui.py'
@@ -69,6 +72,8 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
+      - name: Run four-tier courier rewards UI regression tests
+        run: python tests/test_courier_four_tier_rewards_ui.py
       - name: Run courier group supervisor and shift-start UI regression tests
         run: python tests/test_admin_courier_group_controls.py
       - name: Run supervisor attendance UI and JavaScript syntax regression tests
