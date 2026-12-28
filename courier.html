@@ -776,6 +776,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  </div>
  <p id="courierSupervisorAttendanceStatus" class="notice" role="status" aria-live="polite">افتح الشاشة لتحميل مجموعاتك.</p>
  <div id="courierSupervisorAttendanceRows" class="grid"></div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+ <h3>🔔 سجل تنبيهات الحضور</h3>
+ <p class="muted">التنبيهات المرسلة للمشرف المسند إليه الإشراف فقط. يمكنك تأكيد الاطلاع؛ لا يؤدي ذلك إلى تعديل حضور المندوب أو إعدادات المجموعة.</p>
+ <p id="courierSupervisorAlertsStatus" class="notice" role="status" aria-live="polite">جارٍ تحميل التنبيهات...</p>
+ <div id="courierSupervisorAlertsRows" class="grid"></div>
 </section>
 <section class="card" id="courier-status"><h3>حالة العمل والموقع</h3><div id="courierStartAssignmentCard" class="notice" style="margin:12px 0;background:#f4faf6;border-color:#cfe3d6"><strong>📍 نقطة بداية العمل الأسبوعية</strong><p id="courierStartAssignmentInfo" class="muted">جارٍ تحميل تكليف نقطة البداية...</p><p id="courierStartReminder" class="muted" aria-live="polite"></p><button type="button" id="courierStartCheckin" disabled>تسجيل الحضور من نقطة البداية</button><span id="courierStartCheckinStatus" class="muted" style="display:block;margin-top:7px" aria-live="polite"></span></div><div class="field"><label>الشركة الحالية — اختر الشركة التي تعمل معها</label><select id="orgSelect" aria-label="اختيار شركة التوصيل"></select><p class="muted">يمكنك التبديل بين الشركات التي قبلت عضويتك؛ المهام والموقع والورديات والمستحقات ستتغير حسب الشركة المحددة.</p></div><div class="grid"><div><span class="muted">حالة المندوب</span><h3 id="availabilityText">غير متاح</h3></div><div><span class="muted">الحد الأقصى</span><h3>طلبان نشطان</h3></div></div><div class="actions"><button id="availableBtn" type="button">تفعيل التوفر ومشاركة موقعي</button><button id="unavailableBtn" class="light" type="button">إيقاف استقبال المهام</button><button id="refreshTasks" class="light" type="button">تحديث المهام</button></div><button type="button" class="light" id="companyBackgroundPermission">ضبط صلاحية الموقع بالخلفية</button><p class="muted">يُستخدم موقعك لترشيحك للمهام القريبة. لن يظهر موقعك للعميل.</p></section>
 <details class="courier-fold"><summary>📊 تقرير الأداء<span aria-hidden="true">＋</span></summary><section class="card" id="courier-report"><h3>📊 تقرير أدائي كمندوب</h3><div id="courierAiReport" class="grid"><div class="empty">جارٍ تحميل تقريرك بعد تسجيل الدخول.</div></div><button id="refreshCourierReport" class="light" type="button">تحديث التقرير</button></section>
@@ -3431,13 +3436,33 @@ if(!workspace.classList.contains('hidden'))show('map');
  const status=document.getElementById('courierSupervisorAttendanceStatus');
  const dateInput=document.getElementById('courierSupervisorWorkDate');
  const refresh=document.getElementById('courierSupervisorAttendanceRefresh');
+ const alertsHost=document.getElementById('courierSupervisorAlertsRows');
+ const alertsStatus=document.getElementById('courierSupervisorAlertsStatus');
  const nav=document.getElementById('courierSupervisorNav');
  const panel=document.getElementById('courier-supervisor-attendance');
- if(!host||!status||!dateInput||!refresh||!nav||!panel)return;
+ if(!host||!status||!dateInput||!refresh||!alertsHost||!alertsStatus||!nav||!panel)return;
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const cairoToday=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
  dateInput.value=cairoToday();
- let busy=false,hasSupervisorAccess=false;
+ let busy=false,hasSupervisorAccess=false,alertsBusy=false;
+ async function loadAlerts(){
+  if(alertsBusy||!db)return;alertsBusy=true;alertsStatus.textContent='جارٍ تحميل سجل التنبيهات...';
+  try{
+   const {data,error}=await db.rpc('supervisor_list_my_courier_attendance_alerts',{p_work_date:dateInput.value||cairoToday()});
+   if(error)throw error;
+   const rows=Array.isArray(data)?data:[];
+   alertsStatus.textContent=rows.length?'عدد التنبيهات: '+rows.length+' · المعروض بحد أقصى 100 تنبيه.':'لا توجد تنبيهات لهذا التاريخ.';
+   alertsHost.innerHTML=rows.map(row=>{
+    const late=row.alert_type==='late_checkin';
+    const kind=late?'تسجيل حضور متأخر':'لم يسجل الحضور خلال مهلة السماح';
+    const stamp=row.created_at?new Date(row.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'—';
+    const acknowledged=!!row.acknowledged_at;
+    const ackStamp=acknowledged?new Date(row.acknowledged_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'';
+    return '<article class="task"><div class="top"><strong>'+esc(row.courier_display_name||('مندوب '+String(row.courier_user_id||'').slice(-6)))+'</strong><span class="pill">'+esc(kind)+'</span></div><p><b>المجموعة:</b> '+esc(row.group_name||'—')+'</p><p class="muted">تاريخ الوردية: '+esc(row.work_date||'—')+' · وقت التنبيه: '+esc(stamp)+'</p>'+(acknowledged?'<p class="muted">تم تأكيد الاطلاع: '+esc(ackStamp)+'</p>':'<button type="button" class="light" data-supervisor-alert-ack="'+esc(row.alert_id)+'">تأكيد الاطلاع</button>')+'</article>';
+   }).join('');
+  }catch(error){alertsHost.innerHTML='';alertsStatus.textContent='تعذر تحميل التنبيهات: '+(error?.message||String(error));}
+  finally{alertsBusy=false;}
+ }
  async function load(){
   if(busy)return;busy=true;refresh.disabled=true;host.innerHTML='';
   status.textContent='جارٍ تحميل بيانات مجموعاتك...';
@@ -3448,7 +3473,7 @@ if(!workspace.classList.contains('hidden'))show('map');
    const rows=Array.isArray(data)?data:[];
    hasSupervisorAccess=rows.length>0;
    nav.hidden=!hasSupervisorAccess;
-   if(!rows.length){status.textContent='لا توجد مجموعة مسندة للإشراف على هذا التاريخ، أو أن صلاحية المشرف لم تُفعّل بعد من الإدارة.';return;}
+   if(!rows.length){status.textContent='لا توجد مجموعة مسندة للإشراف على هذا التاريخ، أو أن صلاحية المشرف لم تُفعّل بعد من الإدارة.';host.innerHTML='';await loadAlerts();return;}
    const groups=new Map();
    rows.forEach(row=>{if(!groups.has(row.group_id))groups.set(row.group_id,{name:row.group_name,place:row.shift_start_place_label,lat:row.shift_start_latitude,lng:row.shift_start_longitude,radius:row.shift_start_radius_m,time:row.shift_start_time,members:[]});groups.get(row.group_id).members.push(row);});
    const present=rows.filter(x=>x.checked_in_at).length;
@@ -3463,13 +3488,25 @@ if(!workspace.classList.contains('hidden'))show('map');
     const coords=Number.isFinite(Number(group.lat))&&Number.isFinite(Number(group.lng))?' · '+Number(group.lat).toFixed(5)+', '+Number(group.lng).toFixed(5):'';
     return '<article class="card"><h4>'+esc(group.name||'مجموعة')+'</h4><p><b>نقطة التجمع:</b> '+esc(group.place||'غير محددة')+esc(coords)+'</p><p><b>موعد بداية الوردية:</b> '+esc(String(group.time||'غير محدد').slice(0,5))+' · <b>نطاق الحضور:</b> '+esc(group.radius??'—')+' متر</p><div class="grid">'+members+'</div></article>';
    }).join('');
-  }catch(error){nav.hidden=true;status.textContent='تعذر تحميل الحضور: '+(error?.message||String(error))+' — تأكد أن تحديث صلاحيات المشرف تم اعتماده على قاعدة البيانات.';}
+   await loadAlerts();
+  }catch(error){nav.hidden=true;status.textContent='تعذر تحميل الحضور: '+(error?.message||String(error))+' — تأكد أن تحديث صلاحيات المشرف تم اعتماده على قاعدة البيانات.';await loadAlerts();}
   finally{busy=false;refresh.disabled=false;}
  }
+ alertsHost.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-supervisor-alert-ack]');if(!button||button.disabled)return;
+  button.disabled=true;alertsStatus.textContent='جارٍ تسجيل تأكيد الاطلاع...';
+  try{
+   const {data,error}=await db.rpc('supervisor_ack_courier_attendance_alert',{p_alert_id:button.dataset.supervisorAlertAck});
+   if(error)throw error;
+   if(data!==true)throw new Error('هذا التنبيه غير تابع لحسابك كمشرف.');
+   alertsStatus.textContent='تم تسجيل تأكيد الاطلاع.';
+   await loadAlerts();
+  }catch(error){button.disabled=false;alertsStatus.textContent='لم يتم تأكيد الاطلاع: '+(error?.message||String(error));}
+ });
  refresh.addEventListener('click',load);
  dateInput.addEventListener('change',load);
  nav.querySelector('a[href="#courier-supervisor-attendance"]')?.addEventListener('click',()=>setTimeout(load,100));
- db?.auth?.onAuthStateChange((_event,session)=>{if(session?.user){load();}else{nav.hidden=true;host.innerHTML='';status.textContent='سجّل الدخول لعرض إشراف المجموعة.';}});
+ db?.auth?.onAuthStateChange((_event,session)=>{if(session?.user){load();}else{nav.hidden=true;host.innerHTML='';alertsHost.innerHTML='';status.textContent='سجّل الدخول لعرض إشراف المجموعة.';alertsStatus.textContent='سجّل الدخول لعرض التنبيهات.';}});
  if(db?.auth?.getSession)db.auth.getSession().then(({data,error})=>{if(error)throw error;if(data?.session?.user)load();}).catch(error=>{nav.hidden=true;status.textContent='تعذر التحقق من الجلسة: '+(error?.message||String(error));});
 })();
 </script>
