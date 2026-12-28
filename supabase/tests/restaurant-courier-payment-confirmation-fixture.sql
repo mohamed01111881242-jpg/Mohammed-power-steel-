@@ -91,6 +91,13 @@ as $fn$
   )
 $fn$;
 
+create or replace function private.is_platform_admin()
+returns boolean language sql stable security definer set search_path=''
+as $fn$
+  select auth.uid()='20000000-0000-0000-0000-000000000004'::uuid
+$fn$;
+
+
 insert into auth.users(id) values
  ('10000000-0000-0000-0000-000000000001'), -- courier A
  ('10000000-0000-0000-0000-000000000002'), -- courier B
@@ -113,7 +120,8 @@ insert into public.organizations(id,name,account_type) values
 
 insert into private.test_org_roles values
  ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','owner'),
- ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000003','cashier');
+ ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000003','cashier'),
+ ('30000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000001','owner');
 
 -- Three separate orders isolate success, restaurant rejection, and insufficient custody.
 insert into public.service_requests(
