@@ -247,6 +247,32 @@ grant execute on function public.set_company_courier_service_area_places(uuid,uu
 alter table if exists public.delivery_handoff_details
   add column if not exists dropoff_geo_place_id uuid references public.geo_places(id) on delete restrict;
 
+create or replace function private.sync_delivery_dropoff_place_from_gps()
+returns trigger language plpgsql security definer set search_path=''
+as $dropoff_gps$
+declare v_lat double precision; v_lng double precision; v_place uuid;
+begin
+  v_lat := nullif(to_jsonb(new)->>'dropoff_latitude','')::double precision;
+  v_lng := nullif(to_jsonb(new)->>'dropoff_longitude','')::double precision;
+  if v_lat is null or v_lng is null then
+    new := jsonb_populate_record(new,jsonb_build_object('dropoff_geo_place_id',null));
+    return new;
+  end if;
+  select place_id into v_place from public.geo_resolve_place_by_point('EGY',v_lat,v_lng);
+  new := jsonb_populate_record(new,jsonb_build_object('dropoff_geo_place_id',v_place));
+  return new;
+end;
+$dropoff_gps$;
+
+do $dropoff_triggers$
+begin
+  if to_regclass('public.delivery_handoff_details') is not null then
+    execute 'drop trigger if exists sync_delivery_dropoff_place_from_gps on public.delivery_handoff_details';
+    execute 'create trigger sync_delivery_dropoff_place_from_gps before insert or update of dropoff_latitude,dropoff_longitude on public.delivery_handoff_details for each row execute function private.sync_delivery_dropoff_place_from_gps()';
+  end if;
+end;
+$dropoff_triggers$;
+
 create or replace function public.set_my_delivery_dropoff_geo_place(p_request_id uuid,p_geo_place_id uuid)
 returns boolean language plpgsql security definer set search_path=''
 as $dropoff_fn$
