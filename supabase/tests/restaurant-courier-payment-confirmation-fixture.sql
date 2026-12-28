@@ -97,6 +97,7 @@ insert into auth.users(id) values
  ('10000000-0000-0000-0000-000000000003'), -- courier C
  ('20000000-0000-0000-0000-000000000001'), -- restaurant manager
  ('20000000-0000-0000-0000-000000000002'), -- unrelated user
+ ('20000000-0000-0000-0000-000000000003'), -- restaurant cashier
  ('90000000-0000-0000-0000-000000000001'), -- customer A
  ('90000000-0000-0000-0000-000000000002'), -- customer B
  ('90000000-0000-0000-0000-000000000003'); -- customer C
@@ -111,7 +112,8 @@ insert into public.organizations(id,name,account_type) values
  ('30000000-0000-0000-0000-000000000002','Test Delivery Company','delivery_company');
 
 insert into private.test_org_roles values
- ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','owner');
+ ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','owner'),
+ ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000003','cashier');
 
 -- Three separate orders isolate success, restaurant rejection, and insufficient custody.
 insert into public.service_requests(
