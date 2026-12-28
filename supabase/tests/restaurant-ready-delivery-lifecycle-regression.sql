@@ -209,6 +209,18 @@ begin
    where delivery_request_id=v_delivery and status='offered') then
   raise exception 'declined courier left an active offer';
  end if;
+ if (select count(*) from public.platform_delivery_assignments where delivery_request_id=v_delivery)<>1 then
+  raise exception 'one delivery request must keep one serialized platform assignment row';
+ end if;
+ if exists(select 1 from public.delivery_courier_assignments
+   where delivery_request_id=v_delivery
+    and status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer')) then
+  raise exception 'company and Maaref-direct couriers received the same request concurrently';
+ end if;
+ if exists(select 1 from public.restaurant_external_delivery_dispatch
+   where delivery_request_id=v_delivery and status='accepted') then
+  raise exception 'company partner accepted while courier fallback was still active';
+ end if;
  if not exists(select 1 from public.restaurant_ready_dispatch_sla_calls where delivery_request_id=v_delivery) then
   raise exception 'final courier exhaustion did not re-activate company partner SLA';
  end if;
