@@ -85,7 +85,9 @@ try{
  await customerPage.locator('[data-court]').first().waitFor({timeout:15000});
  await customerPage.locator('[data-court]').first().click();
  const tomorrow=new Date(Date.now()+36*60*60*1000);
- const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(tomorrow);
+ const dateParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(tomorrow);
+ const dateValues=Object.fromEntries(dateParts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ const date=`${dateValues.year}-${dateValues.month}-${dateValues.day}`;
  await customerPage.locator('#bookingDate').fill(date);
  await customerPage.locator('[data-slot]').first().waitFor({timeout:15000});
  await customerPage.locator('[data-slot]').first().click();
@@ -109,4 +111,7 @@ try{
  await customerPage.screenshot({path:'artifacts/sports-customer-browser.png',fullPage:true});
  console.log(JSON.stringify({result:'PASS',mode:'disposable-local-supabase-only',ownerWorkspace:'PASS',ownerFacilityCreate:'PASS',customerBooking:'PASS',ownerApproval:'PASS',customerCancellation:'PASS',runtimeErrors:errors.length},null,2));
  await customerContext.close();await ownerContext.close();
-}finally{await browser.close();}
+}finally{
+ await browser.close();
+ await request('/rest/v1/platform_feature_controls?feature_key=eq.sports_bookings',{method:'PATCH',key:serviceKey,token:serviceKey,body:{enabled:false},prefer:'return=minimal'});
+}
