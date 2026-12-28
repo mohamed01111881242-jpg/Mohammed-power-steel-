@@ -1,0 +1,58 @@
+name: Restaurant delivery status isolated contract check
+
+on:
+  push:
+    branches:
+      - feat/automatic-egypt-city-boundaries-2026-12-28
+    paths:
+      - "restaurant.html"
+      - "supabase/migrations/20261229100000_restore_restaurant_food_order_delivery_status.sql"
+      - "supabase/tests/restaurant-delivery-status-rpc-static.test.mjs"
+      - "supabase/tests/restaurant-ready-delivery-lifecycle-regression.sql"
+      - ".github/workflows/restaurant-delivery-status-isolated-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "restaurant.html"
+      - "supabase/migrations/20261229100000_restore_restaurant_food_order_delivery_status.sql"
+      - "supabase/tests/restaurant-delivery-status-rpc-static.test.mjs"
+      - "supabase/tests/restaurant-ready-delivery-lifecycle-regression.sql"
+      - ".github/workflows/restaurant-delivery-status-isolated-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate restaurant page JavaScript syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+          import tempfile
+
+          source = Path("restaurant.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
+          with tempfile.TemporaryDirectory() as temp:
+              checked = 0
+              for index, script in enumerate(scripts):
+                  if not script.strip():
+                      continue
+                  target = Path(temp) / f"restaurant-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  subprocess.run(["node", "--check", str(target)], check=True)
+                  checked += 1
+          print(f"Restaurant JavaScript syntax OK: {checked} inline scripts checked.")
+          PY
+      - name: Verify restaurant delivery status authorization and privacy contract
+        run: node supabase/tests/restaurant-delivery-status-rpc-static.test.mjs
