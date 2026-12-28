@@ -35,6 +35,12 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
 
+    def test_provider_courier_profile_saves_multiple_place_ids(self):
+        source = (ROOT / "provider.html").read_text(encoding="utf-8")
+        self.assertIn("maaref-geo-catalog.js", source)
+        self.assertIn("set_company_courier_service_area_places", source)
+        self.assertIn("dataset.geoPlaceIds", source)
+
     def test_admin_delivery_area_saves_selected_city_place_id(self):
         source = (ROOT / "admin.html").read_text(encoding="utf-8")
         self.assertIn("admin_set_delivery_service_area_geo_place", source)
