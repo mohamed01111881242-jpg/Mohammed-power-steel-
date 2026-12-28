@@ -79,3 +79,44 @@ assert.match(earningsUi, /get_my_courier_earnings_by_order/);
 assert.match(earningsUi, /الصافي محسوب من الحركات المسجلة فقط/);
 
 console.log('Courier ledger separation audit passed. Company ledger idempotency is not transferable to the free-courier ledger; earnings remain ledger-derived.');
+
+
+// Generic delivery pricing is scoped to platform fallback / delivery companies.
+// It must not silently become the independent Maaref-courier pricing policy.
+const genericPricing = readFileSync(
+  'supabase/migrations/20261202010000_delivery_routes_and_km_pricing.sql', 'utf8'
+);
+const pricingManagement = readFileSync(
+  'supabase/migrations/20261202030000_delivery_pricing_management.sql', 'utf8'
+);
+const adminUi = readFileSync('admin.html', 'utf8');
+const providerUi = readFileSync('provider.html', 'utf8');
+
+const saveRuleStart = genericPricing.indexOf('create or replace function public.save_delivery_pricing_rule(');
+const saveRuleEnd = genericPricing.indexOf('create or replace function public.calculate_delivery_price(', saveRuleStart);
+assert.ok(saveRuleStart >= 0 && saveRuleEnd > saveRuleStart);
+const saveRule = genericPricing.slice(saveRuleStart, saveRuleEnd);
+assert.match(saveRule, /private\.is_platform_admin\(\)/i,
+  'global fallback pricing is platform-admin controlled');
+assert.match(saveRule, /private\.has_org_role\(p_organization_id,array\['owner','admin','manager'\]\)/i,
+  'company pricing is scoped to company owner/admin/manager');
+assert.match(saveRule, /account_type='delivery_company'/i,
+  'company pricing must remain limited to delivery-company organizations');
+
+const readRuleStart = pricingManagement.indexOf('create or replace function public.get_delivery_pricing_rules(');
+assert.ok(readRuleStart >= 0);
+const readRule = pricingManagement.slice(readRuleStart);
+assert.match(readRule, /private\.is_platform_admin\(\)/i);
+assert.match(readRule, /private\.has_org_role\(p_organization_id,array\['owner','admin','manager'\]\)/i);
+assert.match(readRule, /account_type='delivery_company'/i);
+
+assert.match(adminUi, /cloud\.rpc\('get_delivery_pricing_rules'/i);
+assert.match(adminUi, /cloud\.rpc\('save_delivery_pricing_rule'/i);
+assert.match(adminUi, /إعدادات المنصة — التعريفة الاحتياطية/);
+assert.match(providerUi, /db\.rpc\('save_delivery_pricing_rule'/i);
+assert.match(providerUi, /deliveryPricingForm/);
+
+assert.doesNotMatch(freeDispatch, /calculate_delivery_price|save_delivery_pricing_rule|get_delivery_pricing_rules/i,
+  'free-courier dispatch must not consume the company/platform fallback pricing API as its own fare policy');
+
+console.log('Generic delivery pricing scope verified; independent free-courier pricing remains a separate implementation gate.');
