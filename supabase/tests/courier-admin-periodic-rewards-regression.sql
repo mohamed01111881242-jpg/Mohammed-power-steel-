@@ -119,6 +119,24 @@ begin
 
   update public.courier_zone_groups set supervisor_user_id=v_supervisor where id=v_company_group;
 
+  -- Admin historical report returns the campaign/courier result within the requested dates.
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+  if (select count(*) from public.admin_get_courier_reward_trends(
+      v_company_group,current_date-10,current_date))<>1 then
+    raise exception 'Admin historical reward trend report must include the evaluated courier result';
+  end if;
+  if not exists(select 1 from public.admin_get_courier_reward_trends(
+      v_company_group,current_date-10,current_date)
+      where courier_user_id=v_company_courier and rank_position=1
+        and completed_deliveries=1 and attendance_days=1 and tier='fourth') then
+    raise exception 'Historical reward report must preserve courier score and operational metrics';
+  end if;
+  begin
+    perform * from public.admin_get_courier_reward_trends(v_company_group,current_date,current_date-1);
+    raise exception 'Historical report must reject an inverted date range';
+  exception when invalid_parameter_value then null;
+  end;
+
   perform set_config('request.jwt.claim.sub',v_company_courier::text,true);
   if (select count(*) from public.get_my_courier_admin_rewards(v_org))<>1 then
     raise exception 'Company courier must see their own approved reward';
