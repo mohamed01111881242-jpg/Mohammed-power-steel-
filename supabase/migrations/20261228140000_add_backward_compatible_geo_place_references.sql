@@ -12,7 +12,7 @@ alter table if exists public.courier_operating_zones add column if not exists ge
 
 create or replace function private.validate_egypt_geo_place_reference()
 returns trigger language plpgsql set search_path=''
-as $$
+as $validate$ 
 declare v_place_id uuid; v_country text; v_active boolean;
 begin
   v_place_id := nullif(to_jsonb(new)->>tg_argv[0],'')::uuid;
@@ -24,10 +24,10 @@ begin
   end if;
   return new;
 end;
-$;
+$validate$;
 revoke all on function private.validate_egypt_geo_place_reference() from public,anon,authenticated;
 
-do $
+do $trigger_loop$
 declare v_table text;
 begin
   foreach v_table in array array[
@@ -44,7 +44,7 @@ begin
     end if;
   end loop;
 end;
-$$;
+$trigger_loop$;
 
 -- Normalized many-to-many coverage tables. Legacy text[] values remain untouched.
 do $$
