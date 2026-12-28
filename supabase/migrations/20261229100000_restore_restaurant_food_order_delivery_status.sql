@@ -86,7 +86,10 @@ begin
     '[]'::jsonb
   )
   into v_company_partners
-  from public.list_restaurant_external_delivery_status(v_delivery_request_id) p;
+  from public.restaurant_external_delivery_dispatch d
+  join public.organizations company
+    on company.id = d.delivery_organization_id
+  where d.delivery_request_id = v_delivery_request_id;
 
   select a.status,
          coalesce(nullif(cp.display_name, ''), nullif(profile.full_name, ''))
