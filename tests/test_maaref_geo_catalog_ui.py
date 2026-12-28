@@ -34,6 +34,13 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
 
+    def test_customer_request_attaches_selected_place_through_secure_rpc(self):
+        source = (ROOT / "customer.html").read_text(encoding="utf-8")
+        self.assertIn("set_my_service_request_geo_place", source)
+        self.assertIn("p_request_id:created.id", source)
+        self.assertIn("p_geo_place_id:selectedGeoPlaceId", source)
+        self.assertIn("legacy city text remains valid", source)
+
     def test_bus_coordinate_search_is_not_replaced_by_text_autocomplete(self):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
         for selector in ['input[id="areaSearch"]', 'input[id="pickupLabel"]', 'input[id="dropoffLabel"]']:
