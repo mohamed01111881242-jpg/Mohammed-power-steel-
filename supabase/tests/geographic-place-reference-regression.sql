@@ -73,9 +73,15 @@ begin
   exception when check_violation then null;
   end;
   insert into public.bus_routes(fare_rule_id,service_area,route_name)
-  values(v_fare,'مدينة الربط','خط اختبار') returning id into v_route;
-  if not exists(select 1 from public.bus_routes where id=v_route and geo_city_place_id=v_active) then
-    raise exception 'Bus route did not inherit the canonical city from its fare rule';
+  values(v_fare,'اسم قديم','خط اختبار') returning id into v_route;
+  if not exists(select 1 from public.bus_routes where id=v_route and geo_city_place_id=v_active and service_area='مدينة الربط') then
+    raise exception 'Bus route did not inherit the canonical city and area label from its fare rule';
+  end if;
+  perform public.bus_admin_upsert_fare_rule(
+    v_fare,'اسم منطقة محدث','خط اختبار','ميكروباص',10,0,true
+  );
+  if not exists(select 1 from public.bus_routes where id=v_route and geo_city_place_id is null and service_area='اسم منطقة محدث') then
+    raise exception 'Legacy fare edits did not synchronize the route label and clear the stale place reference';
   end if;
   insert into public.bus_route_stops(route_id,stop_order,stop_name,district_name,lat,lng)
   values(v_route,1,'محطة اختبار','منطقة الربط',30.5,31.5);
