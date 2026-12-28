@@ -35,4 +35,23 @@ assert.doesNotMatch(html, /db\.from\('restaurant_order_items'\)\.insert/,
   'legacy non-atomic item insert must be removed');
 assert.doesNotMatch(html, /db\.rpc\('save_food_order_handoff'/,
   'legacy separate handoff RPC must be removed');
-console.log('restaurant checkout atomic client fail-closed and idempotency checks passed');
+
+const lifecycleMigration = readFileSync(
+  'supabase/migrations/20261228300000_defer_restaurant_delivery_until_ready.sql', 'utf8');
+const readyRpcMigration = readFileSync(
+  'supabase/migrations/20261213151000_secure_restaurant_food_delivery_request.sql', 'utf8');
+assert.match(lifecycleMigration,
+  /DROP TRIGGER IF EXISTS create_delivery_request_after_food_order ON public\.service_requests/i,
+  'legacy early child-creation trigger must be removed');
+assert.match(readyRpcMigration, /request_type='food_order'[\s\S]*?status='in_progress' FOR UPDATE/i,
+  'restaurant-ready RPC must lock an accepted in-progress parent order');
+assert.match(readyRpcMigration, /INSERT INTO public\.delivery_request_pickup_locations/i,
+  'ready RPC must persist the pickup location before commit');
+assert.match(readyRpcMigration, /INSERT INTO public\.delivery_handoff_details/i,
+  'ready RPC must copy customer handoff details onto the delivery leg');
+assert.match(readyRpcMigration, /INSERT INTO public\.delivery_route_details/i,
+  'ready RPC must persist the complete route on the delivery leg');
+assert.match(readyRpcMigration, /parent_request_id=v_order\.id/i,
+  'ready RPC must link the delivery leg to the food-order parent');
+
+console.log('atomic checkout and deferred restaurant delivery lifecycle static checks passed');
