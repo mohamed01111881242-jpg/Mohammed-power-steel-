@@ -10,7 +10,7 @@ insert into public.courier_obligation_ledger(
  ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',100,'opening:C','{"source":"isolated-fixture"}');
 
 -- Courier A requests payment. The request is pending and must not debit the wallet.
-select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 create temp table test_payment_a as
 select public.request_restaurant_courier_payment(
  '50000000-0000-0000-0000-000000000001','payment-key-A-0001','cash'
@@ -45,7 +45,7 @@ begin
 end $$;
 
 -- The restaurant inbox lists only its own pending payment, with no customer handoff data.
-select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 do $
 declare v jsonb; v_payment_id uuid;
 begin
@@ -60,7 +60,7 @@ begin
 end $;
 
 -- Restaurant manager confirms. Only now the custody debt drops from 1,000 to 700.
-select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 create temp table test_confirm_a as
 select public.review_restaurant_courier_payment(
  (select (result->>'payment_id')::uuid from test_payment_a),'confirmed',null
@@ -99,12 +99,12 @@ begin
 end $$;
 
 -- Courier B: restaurant rejection leaves custody debt unchanged and records the reason.
-select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
 create temp table test_payment_b as
 select public.request_restaurant_courier_payment(
  '50000000-0000-0000-0000-000000000002','payment-key-B-0001','cash'
 ) as result;
-select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 select public.review_restaurant_courier_payment(
  (select (result->>'payment_id')::uuid from test_payment_b),'rejected','لم يستلم المطعم المبلغ'
 );
@@ -121,12 +121,12 @@ begin
 end $$;
 
 -- Courier C has only 100 EGP custody debt; a 300 EGP confirmation must fail atomically.
-select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',false);
 create temp table test_payment_c as
 select public.request_restaurant_courier_payment(
  '50000000-0000-0000-0000-000000000003','payment-key-C-0001','cash'
 ) as result;
-select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 do $$
 declare v_id uuid; v_balance numeric(12,2); v_status text;
 begin
@@ -147,7 +147,7 @@ begin
 end $$;
 
 -- Unrelated user cannot confirm for the restaurant.
-select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',true);
+select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
 do $$
 begin
  begin
