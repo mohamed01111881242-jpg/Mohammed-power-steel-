@@ -8,6 +8,7 @@ alter table if exists public.delivery_service_areas add column if not exists geo
 alter table if exists public.platform_courier_presence add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.delivery_courier_presence add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.bus_routes add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
+alter table if exists public.bus_route_stops add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 alter table if exists public.courier_operating_zones add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 
 create or replace function private.validate_egypt_geo_place_reference()
@@ -150,9 +151,6 @@ begin
   end loop;
 end;
 $presence_triggers$;
-
-alter table if exists public.bus_route_stops
-  add column if not exists geo_city_place_id uuid references public.geo_places(id) on delete restrict;
 
 create or replace function private.sync_bus_stop_place_from_gps()
 returns trigger language plpgsql security definer set search_path=''
