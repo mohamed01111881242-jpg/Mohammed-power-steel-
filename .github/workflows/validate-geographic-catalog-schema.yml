@@ -8,6 +8,8 @@ on:
       - 'supabase/migrations/20261228120000_create_automatic_geographic_catalog.sql'
       - 'supabase/migrations/20261228140000_add_backward_compatible_geo_place_references.sql'
       - 'supabase/migrations/20261228150000_preserve_courier_group_shift_start_and_supervisor.sql'
+      - 'supabase/migrations/20261228160000_explicit_courier_group_shift_start.sql'
+      - 'supabase/tests/courier-group-explicit-shift-start-regression.sql'
       - 'supabase/tests/courier-group-shift-start-regression.sql'
       - 'supabase/tests/geographic-place-reference-regression.sql'
       - 'supabase/tests/automatic-geographic-catalog-regression.sql'
@@ -126,7 +128,22 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228140000_add_backward_compatible_geo_place_references.sql
 
-      - name: Apply courier group shift-start preservation migration\n        env:\n          PGPASSWORD: postgres\n        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150000_preserve_courier_group_shift_start_and_supervisor.sql\n\n      - name: Test courier group supervisor and shift start preservation\n        env:\n          PGPASSWORD: postgres\n        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-group-shift-start-regression.sql\n\n      - name: Test backward-compatible place references and courier coverage mappings
+      - name: Apply courier group shift-start preservation migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228150000_preserve_courier_group_shift_start_and_supervisor.sql
+
+      - name: Apply explicit courier group shift-start settings migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228160000_explicit_courier_group_shift_start.sql
+
+      - name: Test explicit courier group shift-start settings
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-group-explicit-shift-start-regression.sql
+
+      - name: Test backward-compatible place references and courier coverage mappings
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/geographic-place-reference-regression.sql
