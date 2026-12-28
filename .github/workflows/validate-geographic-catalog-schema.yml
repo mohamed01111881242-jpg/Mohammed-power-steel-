@@ -7,6 +7,13 @@ on:
     paths:
       - 'supabase/migrations/20261228120000_create_automatic_geographic_catalog.sql'
       - 'supabase/tests/automatic-geographic-catalog-regression.sql'
+      - 'maaref-geo-catalog.js'
+      - 'tests/test_maaref_geo_catalog_ui.py'
+      - 'customer.html'
+      - 'courier.html'
+      - 'admin.html'
+      - 'restaurant.html'
+      - 'bus-admin.html'
   workflow_dispatch:
 
 permissions:
@@ -31,6 +38,8 @@ jobs:
           --health-retries 12
     steps:
       - uses: actions/checkout@v4
+      - name: Run city autocomplete UI regression tests
+        run: python -m unittest tests/test_maaref_geo_catalog_ui.py
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Prepare disposable roles and existing polygon helper
