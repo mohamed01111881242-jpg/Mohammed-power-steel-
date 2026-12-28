@@ -189,11 +189,11 @@ begin
  update public.platform_delivery_dispatch_attempts
  set expires_at=now()-interval '1 second'
  where delivery_request_id=v_delivery and outcome='offered';
- perform public.dispatch_waiting_restaurant_food_orders();
+ v_result:=private.dispatch_ready_restaurant_food_order(v_delivery);
  select courier_user_id into v_second_courier
  from public.platform_delivery_assignments where id=v_assignment;
  if v_second_courier is null or v_second_courier=v_first_courier then
-  raise exception 'expired offer did not advance to the next courier';
+  raise exception 'expired offer did not advance to the next courier; first %, second %, dispatch %',v_first_courier,v_second_courier,v_result;
  end if;
  select count(*) into v_attempts from public.platform_delivery_dispatch_attempts
  where delivery_request_id=v_delivery;
