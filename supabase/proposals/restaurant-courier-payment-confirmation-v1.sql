@@ -201,6 +201,54 @@ begin
 end;
 $function$;
 
+
+create or replace function public.get_restaurant_pending_courier_payments(
+  p_restaurant_organization_id uuid
+) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_result jsonb;
+begin
+  if auth.uid() is null or not private.has_org_role(
+    p_restaurant_organization_id,array['owner','admin','manager']
+  ) then
+    raise exception 'Authorized restaurant manager access required' using errcode='42501';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'payment_id',pay.id,
+    'delivery_request_id',pay.delivery_request_id,
+    'food_order_request_id',pay.food_order_request_id,
+    'amount_egp',pay.amount_egp,
+    'payment_method',pay.payment_method,
+    'attempt_no',pay.attempt_no,
+    'requested_at',pay.requested_at,
+    'courier_user_id',pay.courier_user_id,
+    'courier_name',coalesce(prof.full_name,'مندوب'),
+    'items',(
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'item_name',i.item_name,'variant_name',i.variant_name,
+        'quantity',i.quantity,'line_total_egp',i.line_total_egp
+      ) order by i.created_at,i.id),'[]'::jsonb)
+      from public.restaurant_order_items i
+      where i.request_id=pay.food_order_request_id
+        and i.restaurant_organization_id=pay.restaurant_organization_id
+    )
+  ) order by pay.requested_at),'[]'::jsonb)
+  into v_result
+  from public.restaurant_courier_payments pay
+  left join public.profiles prof on prof.id=pay.courier_user_id
+  where pay.restaurant_organization_id=p_restaurant_organization_id
+    and pay.status='pending_restaurant_confirmation';
+
+  return v_result;
+end;
+$function$;
+
 create or replace function public.review_restaurant_courier_payment(
   p_payment_id uuid,
   p_decision text,
@@ -373,8 +421,17 @@ $function$;
 -- delivered courier status gate. Do not return details from the payment-request
 -- RPC above.
 
--- Access hardening must be applied in the executable migration after reviewing
--- existing grants/RLS conventions. At minimum revoke direct table writes from
--- anon/authenticated and grant RPC execution only to authenticated.
--- The event and obligation ledgers are append-only; no UPDATE/DELETE policy.
+
+-- Direct table access is intentionally disabled. All reads/writes go through
+-- the authenticated, organization-scoped RPCs above.
+revoke all on public.courier_obligation_ledger from public, anon, authenticated;
+revoke all on public.restaurant_courier_payments from public, anon, authenticated;
+revoke all on public.restaurant_courier_payment_events from public, anon, authenticated;
+revoke all on function public.request_restaurant_courier_payment(uuid,text,text) from public, anon;
+revoke all on function public.get_restaurant_pending_courier_payments(uuid) from public, anon;
+revoke all on function public.review_restaurant_courier_payment(uuid,text,text) from public, anon;
+grant execute on function public.request_restaurant_courier_payment(uuid,text,text) to authenticated;
+grant execute on function public.get_restaurant_pending_courier_payments(uuid) to authenticated;
+grant execute on function public.review_restaurant_courier_payment(uuid,text,text) to authenticated;
+
 
