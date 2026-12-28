@@ -20,7 +20,7 @@ begin
  v:=public.get_restaurant_courier_payment_preview('50000000-0000-0000-0000-000000000001');
  if v->>'status'<>'preview' or (v->>'amount_egp')::numeric<>300
     or v->>'restaurant_name'<>'Test Restaurant' then
-  raise exception 'FAIL: restaurant payment preview is missing its amount or restaurant';
+  raise exception 'FAIL: restaurant payment preview mismatch: %',v;
  end if;
  if coalesce((v->>'customer_details_released')::boolean,true)
     or v ? 'contact_name' or v ? 'contact_phone' or v ? 'dropoff_address' then
