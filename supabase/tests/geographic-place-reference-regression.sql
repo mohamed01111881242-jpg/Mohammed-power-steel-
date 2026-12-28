@@ -70,12 +70,13 @@ begin
     raise exception 'Company application geographic coverage did not persist';
   end if;
 
+  insert into public.memberships(organization_id,user_id,member_role) values(v_org,v_user,'owner'),(v_org,v_courier,'staff');
   select public.set_my_organization_service_area_places(v_org,array[v_active]) into v_area_count;
   if v_area_count<>1 or not exists(select 1 from public.organization_service_area_places where organization_id=v_org and geo_place_id=v_active) then
     raise exception 'Organization geographic service coverage did not persist';
   end if;
 
-  insert into public.memberships(organization_id,user_id,member_role) values(v_org,v_user,'owner'),(v_org,v_courier,'staff');
+
   insert into public.delivery_courier_profiles(organization_id,courier_user_id) values(v_org,v_courier);
   select public.set_company_courier_service_area_places(v_org,v_courier,array[v_active]) into v_area_count;
   if v_area_count<>1 or not exists(select 1 from public.company_courier_service_area_places where organization_id=v_org and courier_user_id=v_courier and geo_place_id=v_active) then
