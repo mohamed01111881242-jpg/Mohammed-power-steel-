@@ -1,7 +1,12 @@
 -- Four-tier courier reward scoring: response speed, delivery speed, completed volume.
 alter table public.courier_admin_reward_campaigns
   add column if not exists tier_rules jsonb not null default
-  '{"weights":{"response":35,"delivery":35,"volume":30},"thresholds":[{"tier":"first","min_score":90,"reward_egp":100},{"tier":"second","min_score":80,"reward_egp":70},{"tier":"third","min_score":70,"reward_egp":40},{"tier":"fourth","min_score":60,"reward_egp":20}],"max_response_seconds":120,"max_delivery_seconds":1800}'::jsonb;
+  '{"weights":{"response":35,"delivery":35,"volume":30},"thresholds":[],"max_response_seconds":120,"max_delivery_seconds":1800}'::jsonb;
+
+alter table public.courier_admin_reward_campaigns
+  alter column reward_egp drop not null;
+alter table public.courier_admin_reward_campaigns
+  drop constraint if exists courier_admin_reward_campaigns_reward_egp_check;
 
 alter table public.courier_admin_reward_awards
   add column if not exists tier text check (tier in ('first','second','third','fourth')),
@@ -92,6 +97,9 @@ begin
   end if;
   if c.ends_at>now() then
     raise exception 'لا يمكن تقييم المكافأة قبل انتهاء الفترة المحددة' using errcode='22023';
+  end if;
+  if jsonb_array_length(c.tier_rules->'thresholds')<>4 then
+    raise exception 'يجب على الإدارة تحديد مكافآت الفئات الأربع قبل احتساب النتائج' using errcode='22023';
   end if;
   v_max_response:=(c.tier_rules->>'max_response_seconds')::numeric;
   v_max_delivery:=(c.tier_rules->>'max_delivery_seconds')::numeric;
@@ -228,4 +236,47 @@ revoke all on function public.admin_list_courier_reward_awards(uuid) from public
 grant execute on function public.admin_list_courier_reward_awards(uuid) to authenticated;
 comment on column public.courier_admin_reward_campaigns.tier_rules is
   'Four admin-configured reward tiers scored by response speed, delivery speed and completed delivery volume; no fixed amounts are enabled until admin configuration.';
+notify pgrst,'reload schema';
+
+-- Base campaign amount is intentionally optional: actual amounts come only from the four admin-configured tiers.
+create or replace function public.admin_create_courier_reward_campaign(
+  p_group_id uuid,p_name text,p_description text,p_period_type text,
+  p_starts_at timestamptz,p_ends_at timestamptz,
+  p_minimum_completed_deliveries integer,p_minimum_attendance_days integer,
+  p_reward_egp numeric default null
+)
+returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_group public.courier_zone_groups%rowtype; v_id uuid;
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+  end if;
+  select * into v_group from public.courier_zone_groups where id=p_group_id and is_active for share;
+  if v_group.id is null then raise exception 'مجموعة المندوبين غير موجودة أو غير نشطة'; end if;
+  if nullif(trim(p_name),'') is null or length(trim(p_name))>140
+     or p_period_type not in ('weekly','monthly','custom')
+     or p_starts_at is null or p_ends_at is null or p_ends_at<=p_starts_at
+     or p_minimum_completed_deliveries is null or p_minimum_completed_deliveries<0
+     or p_minimum_attendance_days is null or p_minimum_attendance_days<0
+     or p_minimum_attendance_days>greatest(1,(p_ends_at::date-p_starts_at::date)+1)
+     or (p_reward_egp is not null and p_reward_egp<=0) then
+    raise exception 'بيانات فترة المكافأة أو شروطها غير صحيحة' using errcode='22023';
+  end if;
+  insert into public.courier_admin_reward_campaigns(
+    group_id,courier_source,organization_id,name,description,period_type,starts_at,ends_at,
+    minimum_completed_deliveries,minimum_attendance_days,reward_egp,terms_snapshot,created_by
+  ) values (
+    v_group.id,v_group.courier_source,v_group.organization_id,trim(p_name),coalesce(p_description,''),
+    p_period_type,p_starts_at,p_ends_at,p_minimum_completed_deliveries,p_minimum_attendance_days,
+    p_reward_egp,jsonb_build_object('period_type',p_period_type,'starts_at',p_starts_at,
+      'ends_at',p_ends_at,'minimum_completed_deliveries',p_minimum_completed_deliveries,
+      'minimum_attendance_days',p_minimum_attendance_days,'group_id',v_group.id,'group_name',v_group.name),
+    auth.uid()
+  ) returning id into v_id;
+  return v_id;
+end;
+$$;
+revoke all on function public.admin_create_courier_reward_campaign(uuid,text,text,text,timestamptz,timestamptz,integer,integer,numeric) from public,anon;
+grant execute on function public.admin_create_courier_reward_campaign(uuid,text,text,text,timestamptz,timestamptz,integer,integer,numeric) to authenticated;
 notify pgrst,'reload schema';
