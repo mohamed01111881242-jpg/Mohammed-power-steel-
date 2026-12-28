@@ -53,5 +53,13 @@ No sports UI files or notification migration have been copied. No PR has been op
 - Existing list/cancel/owner booking lifecycle and admin approval RPC grants are intentionally unchanged.
 - Added a disposable full-chain workflow at `.github/workflows/sports-bookings-isolated-replay.yml`, based on the reviewed main replay workflow. It removes the duplicate feature-control bootstrap copy, adjusts the expected migration/fixture count to `230|277`, and runs the sports regression SQL after the fail-closed control test.
 - Expanded the SQL regression to create rollback-only auth/facility/court fixtures; verify booking insert rejection while disabled; verify availability is empty while disabled and restored when enabled; verify existing customer cancellation and owner review still work while disabled; verify owner reads remain available while setup writes are blocked; and verify lifecycle/admin RPC grants and all 15 command-specific policies.
-- The workflow is scoped to this isolated branch and its migration/test files. A GitHub Actions run is not visible for the latest branch commits yet (`workflow_runs` returned empty), so the disposable replay and SQL regression remain **not executed / not passed**. Do not treat CI as green.
-- Branch compare: 17 commits ahead of `main`, 0 behind at the last check. No PR, merge, deployment, or production database change was performed.
+- The workflow is scoped to this isolated branch and its migration/test files. The latest verification for commit `c95349842812d62cd1ba90da4dcc314ceba0e4d6` completed successfully on disposable infrastructure:
+  - Full migration replay and all sports feature-gate/lifecycle SQL checks passed.
+  - Notification queue recipient and deduplication checks passed.
+  - Independent PostgreSQL-session sports booking concurrency test passed.
+  - Chromium acceptance for `sports.html` and `sports-owner.html` passed, including customer booking, owner review, and customer cancellation.
+  - Partner delivery regression and concurrency checks passed.
+  - Cloudflare static build and Maaref JavaScript validation passed.
+  - An additional `pull_request` replay is still running; it is not required to reinterpret the completed successful `push` run.
+- Cloudflare created a branch preview only; no production deployment or production database write occurred.
+- PR #75 remains open and draft. The sports feature remains disabled by default. No merge or production migration was performed.
