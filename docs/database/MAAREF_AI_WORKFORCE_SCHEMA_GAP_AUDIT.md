@@ -71,7 +71,7 @@ This verifies the canonical helper's definition and ACL from the repository's de
 
 The repository's ordered replay fixture
 `supabase/tests/fixtures/main-replay-bootstrap/20261127172534_subscription_foundation.sql`
-(blob `<verified fixture content fetched from main>`) defines:
+(blob `45c45e328d35e4ecb8d5b181df1845ad290c7803`) defines:
 
 ```sql
 create table if not exists public.platform_admins (
