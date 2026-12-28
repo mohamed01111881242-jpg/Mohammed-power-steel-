@@ -85,3 +85,25 @@ comment on column public.service_requests.geo_city_place_id is 'Optional approve
 comment on column public.delivery_service_areas.geo_city_place_id is 'Optional approved Egypt geo_places reference; legacy city/district text remains available.';
 
 -- CI validates this additive migration on disposable PostgreSQL only.
+
+-- Narrow authenticated RPC: a requester may attach a selected place only to their own open request.
+create or replace function public.set_my_service_request_geo_place(p_request_id uuid,p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $$
+declare v_uid uuid := (select auth.uid()); v_owner uuid; v_status text;
+begin
+  if v_uid is null then raise exception 'Sign in is required' using errcode='42501'; end if;
+  select created_by,status into v_owner,v_status
+  from public.service_requests where id=p_request_id for update;
+  if not found or v_owner<>v_uid or v_status not in ('draft','open') then
+    raise exception 'لا يمكن ربط المكان بهذا الطلب' using errcode='42501';
+  end if;
+  if not exists(select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active) then
+    raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514';
+  end if;
+  update public.service_requests set geo_city_place_id=p_geo_place_id where id=p_request_id;
+  return true;
+end;
+$$;
+revoke all on function public.set_my_service_request_geo_place(uuid,uuid) from public,anon;
+grant execute on function public.set_my_service_request_geo_place(uuid,uuid) to authenticated;
