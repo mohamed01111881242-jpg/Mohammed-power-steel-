@@ -763,7 +763,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   <a href="#courier-hours">ساعات العمل</a><a href="#courier-shifts">حجز وتبديل الورديات</a><a href="#courier-wallet">المحفظة والمستحقات</a><a href="#courier-campaigns">الأهداف والحوافز</a><a href="#courier-leave">الإجازات والإيقاف</a><a href="#temp-bookings">فرص العمل والحجوزات المؤقتة</a><a href="#courier-membership-code">كود العضوية</a>
  </details>
  <details class="courier-nav-group"><summary>💬 المساعدة</summary><a href="#courier-support">مركز الدعم</a></details>
- <details class="courier-nav-group"><summary>👥 إشراف المجموعة</summary><a href="#courier-supervisor-attendance">حضور مجموعتي</a></details>
+ <details class="courier-nav-group" id="courierSupervisorNav" hidden><summary>👥 إشراف المجموعة</summary><a href="#courier-supervisor-attendance">حضور مجموعتي</a></details>
  <button type="button" class="light" id="courierSidebarRefresh">↻ تحديث المهام</button>
 </aside>
 <div class="courier-sections">
@@ -3431,11 +3431,13 @@ if(!workspace.classList.contains('hidden'))show('map');
  const status=document.getElementById('courierSupervisorAttendanceStatus');
  const dateInput=document.getElementById('courierSupervisorWorkDate');
  const refresh=document.getElementById('courierSupervisorAttendanceRefresh');
- if(!host||!status||!dateInput||!refresh)return;
+ const nav=document.getElementById('courierSupervisorNav');
+ const panel=document.getElementById('courier-supervisor-attendance');
+ if(!host||!status||!dateInput||!refresh||!nav||!panel)return;
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const cairoToday=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
  dateInput.value=cairoToday();
- let busy=false;
+ let busy=false,hasSupervisorAccess=false;
  async function load(){
   if(busy)return;busy=true;refresh.disabled=true;host.innerHTML='';
   status.textContent='جارٍ تحميل بيانات مجموعاتك...';
@@ -3444,6 +3446,8 @@ if(!workspace.classList.contains('hidden'))show('map');
    const {data,error}=await db.rpc('supervisor_list_my_courier_group_attendance',{p_work_date:dateInput.value||cairoToday()});
    if(error)throw error;
    const rows=Array.isArray(data)?data:[];
+   hasSupervisorAccess=rows.length>0;
+   nav.hidden=!hasSupervisorAccess;
    if(!rows.length){status.textContent='لا توجد مجموعة مسندة للإشراف على هذا التاريخ، أو أن صلاحية المشرف لم تُفعّل بعد من الإدارة.';return;}
    const groups=new Map();
    rows.forEach(row=>{if(!groups.has(row.group_id))groups.set(row.group_id,{name:row.group_name,place:row.shift_start_place_label,lat:row.shift_start_latitude,lng:row.shift_start_longitude,radius:row.shift_start_radius_m,time:row.shift_start_time,members:[]});groups.get(row.group_id).members.push(row);});
@@ -3459,13 +3463,13 @@ if(!workspace.classList.contains('hidden'))show('map');
     const coords=Number.isFinite(Number(group.lat))&&Number.isFinite(Number(group.lng))?' · '+Number(group.lat).toFixed(5)+', '+Number(group.lng).toFixed(5):'';
     return '<article class="card"><h4>'+esc(group.name||'مجموعة')+'</h4><p><b>نقطة التجمع:</b> '+esc(group.place||'غير محددة')+esc(coords)+'</p><p><b>موعد بداية الوردية:</b> '+esc(String(group.time||'غير محدد').slice(0,5))+' · <b>نطاق الحضور:</b> '+esc(group.radius??'—')+' متر</p><div class="grid">'+members+'</div></article>';
    }).join('');
-  }catch(error){status.textContent='تعذر تحميل الحضور: '+(error?.message||String(error))+' — تأكد أن تحديث صلاحيات المشرف تم اعتماده على قاعدة البيانات.';}
+  }catch(error){nav.hidden=true;status.textContent='تعذر تحميل الحضور: '+(error?.message||String(error))+' — تأكد أن تحديث صلاحيات المشرف تم اعتماده على قاعدة البيانات.';}
   finally{busy=false;refresh.disabled=false;}
  }
  refresh.addEventListener('click',load);
  dateInput.addEventListener('change',load);
- document.querySelector('#courierSidebar a[href="#courier-supervisor-attendance"]')?.addEventListener('click',()=>setTimeout(load,0));
- const auth=db?.auth;
- auth?.onAuthStateChange(()=>{if(!document.getElementById('courier-supervisor-attendance')?.classList.contains('courier-section-active'))return;load();});
+ nav.querySelector('a[href="#courier-supervisor-attendance"]')?.addEventListener('click',()=>setTimeout(load,100));
+ db?.auth?.onAuthStateChange((_event,session)=>{if(session?.user){load();}else{nav.hidden=true;host.innerHTML='';status.textContent='سجّل الدخول لعرض إشراف المجموعة.';}});
+ if(db?.auth?.getSession)db.auth.getSession().then(({data,error})=>{if(error)throw error;if(data?.session?.user)load();}).catch(error=>{nav.hidden=true;status.textContent='تعذر التحقق من الجلسة: '+(error?.message||String(error));});
 })();
 </script>
