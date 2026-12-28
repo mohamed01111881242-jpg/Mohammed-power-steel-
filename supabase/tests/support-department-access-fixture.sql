@@ -49,6 +49,13 @@ returns boolean language sql stable as $$
     where s.user_id=auth.uid() and s.is_active and p_permission=any(s.permissions)
   ) or (p_permission='support.manage' and exists(select 1 from public.platform_admins a where a.user_id=auth.uid()));
 $$;
+create or replace function private.test_message_count(p_case_id uuid)
+returns integer language sql stable security definer set search_path=public,pg_temp as $test$
+  select count(*)::integer from public.support_case_messages where case_id=p_case_id
+$test$;
+revoke all on function private.test_message_count(uuid) from public;
+grant execute on function private.test_message_count(uuid) to authenticated;
+
 create or replace function private.queue_maaref_notification(
   uuid,text,text,text,text,text,jsonb
 ) returns void language plpgsql as $body$ begin return; end; $body$;
