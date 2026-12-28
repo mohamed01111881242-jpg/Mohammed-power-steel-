@@ -92,6 +92,10 @@ begin
   )
   returning id into v_delivery_request_id;
  else
+  if exists(select 1 from public.service_requests r
+    where r.id=v_delivery_request_id and r.status in ('cancelled','completed')) then
+   raise exception 'The linked delivery request is already closed and cannot be reactivated';
+  end if;
   update public.service_requests
   set title='طلب توصيل خارجي: '||left(trim(p_title),150),
    details=coalesce(nullif(trim(p_notes),''),details),
