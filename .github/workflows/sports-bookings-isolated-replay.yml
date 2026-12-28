@@ -43,7 +43,7 @@ permissions:
 concurrency:
   # Keep only the newest commit's disposable replay; stale PR runs must not
   # exercise outdated test harnesses or delay current safety verification.
-  group: maaref-sports-bookings-isolated-replay
+  group: maaref-sports-bookings-isolated-replay-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
