@@ -10,10 +10,12 @@ import pathlib
 import re
 import sys
 
+from shapely.geometry import shape
+
 
 def normalize_name(value: str) -> str:
     value = value.translate(str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ى":"ي","ـ":""}))
-    return re.sub(r"\s+", " ", value.strip().lower())
+    return re.sub(r"\\s+", " ", value.strip().lower())
 
 
 def read_json(path: pathlib.Path):
@@ -28,8 +30,23 @@ def build_seed(boundaries_dir: pathlib.Path, osm_dir: pathlib.Path, joined_path:
     joined = read_json(joined_path)
     places, boundary_rows = [], []
     known_ids = set()
+    adm1_shapes = []
+    adm1_ids = []
+    for feature in adm1:
+        props = feature.get("properties") or {}
+        geometry = feature.get("geometry")
+        if not props.get("shapeID") or not geometry:
+            raise ValueError("ADM1 feature missing shapeID or geometry")
+        polygon = shape(geometry)
+        if polygon.is_empty or not polygon.is_valid:
+            raise ValueError(f"Invalid ADM1 geometry: {props.get('shapeID')}")
+        adm1_shapes.append(polygon)
+        adm1_ids.append(str(props["shapeID"]))
 
-    def add_admin(feature, level):
+    unresolved_adm2 = []
+    included_adm2_ids = set()
+
+    def add_admin(feature, level, parent_source_id=None):
         props = feature.get("properties") or {}
         source_id = props.get("shapeID")
         source_name = props.get("shapeName")
@@ -38,20 +55,13 @@ def build_seed(boundaries_dir: pathlib.Path, osm_dir: pathlib.Path, joined_path:
         if source_id in known_ids:
             raise ValueError(f"duplicate administrative source ID: {source_id}")
         known_ids.add(source_id)
-        parent_source_id = props.get("ADM1_ID") if level == "ADM2" else None
-        if parent_source_id and parent_source_id not in {p["source_id"] for p in places}:
-            raise ValueError(f"ADM2 parent missing from ADM1 catalog: {parent_source_id}")
         name_ar = next((props.get(k) for k in ("name_ar","NAME_AR","shapeNameArabic","arabic_name","الاسم") if isinstance(props.get(k),str) and props.get(k).strip()), None)
         place = {
-            "country_iso3": "EGY",
-            "admin_level": level,
+            "country_iso3": "EGY", "admin_level": level,
             "parent_source_id": parent_source_id,
-            "source_provider": "geoBoundaries",
-            "source_collection": "gbOpen",
-            "source_id": str(source_id),
-            "source_name": source_name,
-            "display_name": name_ar or source_name,
-            "display_name_ar": name_ar,
+            "source_provider": "geoBoundaries", "source_collection": "gbOpen",
+            "source_id": str(source_id), "source_name": source_name,
+            "display_name": name_ar or source_name, "display_name_ar": name_ar,
             "normalized_name": normalize_name(name_ar or source_name),
             "source_year": boundary_manifest["levels"][level].get("boundary_year"),
             "source_snapshot": boundary_manifest["levels"][level].get("boundary_id"),
@@ -61,66 +71,76 @@ def build_seed(boundaries_dir: pathlib.Path, osm_dir: pathlib.Path, joined_path:
         }
         places.append(place)
         boundary_rows.append({
-            "place_source_id": str(source_id),
-            "geometry": feature.get("geometry"),
-            "quality_status": "unreviewed",
-            "source_snapshot": place["source_snapshot"],
+            "place_source_id": str(source_id), "geometry": feature.get("geometry"),
+            "quality_status": "unreviewed", "source_snapshot": place["source_snapshot"],
         })
 
     for feature in adm1:
         add_admin(feature, "ADM1")
-    for feature in adm2:
-        add_admin(feature, "ADM2")
 
+    for feature in adm2:
+        props = feature.get("properties") or {}
+        source_id = str(props.get("shapeID") or "")
+        geometry = feature.get("geometry")
+        if not source_id or not geometry:
+            raise ValueError("ADM2 feature missing shapeID or geometry")
+        polygon = shape(geometry)
+        if polygon.is_empty or not polygon.is_valid:
+            unresolved_adm2.append({"source_id": source_id, "source_name": props.get("shapeName"), "reason": "invalid_geometry"})
+            continue
+        point = polygon.representative_point()
+        matches = [i for i, parent in enumerate(adm1_shapes) if parent.covers(point)]
+        if len(matches) != 1:
+            unresolved_adm2.append({
+                "source_id": source_id, "source_name": props.get("shapeName"),
+                "reason": "no_unique_adm1_parent", "candidate_parent_source_ids": [adm1_ids[i] for i in matches],
+            })
+            continue
+        parent_id = adm1_ids[matches[0]]
+        add_admin(feature, "ADM2", parent_id)
+        included_adm2_ids.add(source_id)
+
+    unresolved_osm = list(joined.get("unresolved", []))
+    osm_added = 0
     for item in joined.get("places", []):
         parent_source_id = item.get("parent_source_id")
-        if parent_source_id not in known_ids:
-            raise ValueError(f"OSM locality has unknown parent ADM2: {parent_source_id}")
+        if parent_source_id not in included_adm2_ids:
+            unresolved_osm.append({
+                "osm_id": item.get("source_id"), "name_ar": item.get("display_name_ar"),
+                "reason": "parent_adm2_not_linked_to_adm1",
+            })
+            continue
         source_id = item.get("source_id")
         if not source_id or source_id in known_ids:
             raise ValueError(f"missing or duplicate OSM source ID: {source_id}")
         known_ids.add(source_id)
         places.append({
-            "country_iso3": "EGY",
-            "admin_level": "OSM",
-            "parent_source_id": parent_source_id,
-            "source_provider": "OpenStreetMap",
-            "source_collection": "place_points",
-            "source_id": source_id,
-            "source_name": item.get("source_name") or item["display_name_ar"],
-            "display_name": item["display_name"],
-            "display_name_ar": item["display_name_ar"],
+            "country_iso3": "EGY", "admin_level": "OSM", "parent_source_id": parent_source_id,
+            "source_provider": "OpenStreetMap", "source_collection": "place_points",
+            "source_id": source_id, "source_name": item.get("source_name") or item["display_name_ar"],
+            "display_name": item["display_name"], "display_name_ar": item["display_name_ar"],
             "normalized_name": normalize_name(item["display_name_ar"]),
-            "source_year": None,
-            "source_snapshot": osm_manifest.get("retrieved_at_utc"),
-            "source_license": "ODbL 1.0",
-            "source_url": item.get("source_url"),
-            "location_geojson": item.get("location_geojson"),
-            "active": False,
+            "source_year": None, "source_snapshot": osm_manifest.get("retrieved_at_utc"),
+            "source_license": "ODbL 1.0", "source_url": item.get("source_url"),
+            "location_geojson": item.get("location_geojson"), "active": False,
         })
+        osm_added += 1
 
     manifest = {
-        "country_iso3": "EGY",
-        "built_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "place_count": len(places),
-        "boundary_count": len(boundary_rows),
-        "adm1_count": len(adm1),
-        "adm2_count": len(adm2),
-        "osm_arabic_locality_count": len(joined.get("places", [])),
-        "osm_unresolved_count": len(joined.get("unresolved", [])),
-        "all_places_inactive_until_validated": True,
-        "production_write": False,
+        "country_iso3": "EGY", "built_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "place_count": len(places), "boundary_count": len(boundary_rows),
+        "adm1_count": len(adm1), "adm2_count": len(included_adm2_ids),
+        "adm2_source_feature_count": len(adm2), "adm2_unresolved_count": len(unresolved_adm2),
+        "osm_arabic_locality_count": osm_added, "osm_unresolved_count": len(unresolved_osm),
+        "all_places_inactive_until_validated": True, "production_write": False,
         "sources": {
             "administrative_boundaries": boundary_manifest["levels"],
-            "osm": {
-                "license": osm_manifest.get("license"),
-                "attribution": osm_manifest.get("attribution"),
-                "query_endpoint": osm_manifest.get("query_endpoint"),
-                "retrieved_at_utc": osm_manifest.get("retrieved_at_utc"),
-            },
+            "osm": {"license": osm_manifest.get("license"), "attribution": osm_manifest.get("attribution"),
+                    "query_endpoint": osm_manifest.get("query_endpoint"), "retrieved_at_utc": osm_manifest.get("retrieved_at_utc")},
         },
     }
-    return {"manifest": manifest, "places": places, "boundaries": boundary_rows, "unresolved_osm": joined.get("unresolved", [])}
+    return {"manifest": manifest, "places": places, "boundaries": boundary_rows,
+            "unresolved_osm": unresolved_osm, "unresolved_adm2": unresolved_adm2}
 
 
 def main():
@@ -137,6 +157,7 @@ def main():
         payload = json.dumps(seed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         output.write_bytes(payload)
         print(f"Catalog seed: {seed['manifest']['place_count']} places, {seed['manifest']['boundary_count']} boundaries; sha256={hashlib.sha256(payload).hexdigest()}")
+        print(f"Unresolved ADM2: {len(seed['unresolved_adm2'])}; unresolved OSM: {len(seed['unresolved_osm'])}")
         print("All records are inactive staging data. No database or production writes were performed.")
         return 0
     except Exception as exc:
