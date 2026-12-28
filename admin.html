@@ -545,6 +545,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  <div id="adminCourierZoneMessage" class="notice hidden" aria-live="polite"></div>
 </div>
 <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
+<div class="exec-panel" id="adminCourierRewardsPanel" style="margin:14px 0">
+ <div class="section-head"><div><h3>الحوافز والمكافآت الدورية للمناديب</h3><p class="muted">تحدد الإدارة المجموعة والفترة وقيمة المكافأة وشروط الاستحقاق. لا تُضاف أي مبالغ للمحفظة إلا بعد مراجعة واعتماد المكافآت المستحقة.</p></div><button type="button" class="btn-light" id="adminCourierRewardsRefresh">تحديث المكافآت</button></div>
+ <form id="adminCourierRewardCampaignForm" class="formgrid">
+  <div class="field full"><label for="adminCourierRewardGroup">مجموعة المناديب المستهدفة</label><select id="adminCourierRewardGroup" required><option value="">جارٍ تحميل المجموعات...</option></select></div>
+  <div class="field"><label for="adminCourierRewardName">اسم المكافأة</label><input id="adminCourierRewardName" maxlength="140" required placeholder="مثال: مكافأة الالتزام الأسبوعية"></div>
+  <div class="field"><label for="adminCourierRewardPeriod">نوع الفترة</label><select id="adminCourierRewardPeriod"><option value="weekly">أسبوعية</option><option value="monthly">شهرية</option><option value="custom">فترة مخصصة</option></select></div>
+  <div class="field"><label for="adminCourierRewardStart">بداية الفترة</label><input id="adminCourierRewardStart" type="datetime-local" required></div>
+  <div class="field"><label for="adminCourierRewardEnd">نهاية الفترة</label><input id="adminCourierRewardEnd" type="datetime-local" required></div>
+  <div class="field"><label for="adminCourierRewardAmount">قيمة المكافأة لكل مندوب (جنيه)</label><input id="adminCourierRewardAmount" type="number" min="0.01" step="0.01" required></div>
+  <div class="field"><label for="adminCourierRewardDeliveries">الحد الأدنى للطلبات المكتملة</label><input id="adminCourierRewardDeliveries" type="number" min="0" step="1" value="0" required></div>
+  <div class="field"><label for="adminCourierRewardAttendance">الحد الأدنى لأيام الحضور</label><input id="adminCourierRewardAttendance" type="number" min="0" step="1" value="0" required></div>
+  <div class="field full"><label for="adminCourierRewardDescription">تفاصيل وشروط إضافية</label><textarea id="adminCourierRewardDescription" rows="2" maxlength="1000" placeholder="تظهر للمندوب ضمن تفاصيل المكافأة"></textarea></div>
+  <div class="field full"><button type="submit">إنشاء فترة المكافأة</button></div>
+ </form>
+ <p id="adminCourierRewardStatus" class="muted" role="status" aria-live="polite">المكافآت لا تُصرف تلقائيًا؛ بعد انتهاء الفترة اضغط تقييم المستحقين ثم اعتمد كل مكافأة.</p>
+ <div id="adminCourierRewardCampaigns" class="list"><div class="empty">جارٍ تحميل فترات المكافآت...</div></div>
+ <div id="adminCourierRewardAwards" class="list"></div>
+</div>
 <div class="exec-panel" id="adminCourierAttendanceAlertOversight" style="margin-top:14px">
  <div class="section-head"><div><h3>متابعة تنبيهات حضور مجموعات المندوبين</h3><p class="muted">تصعيد رقابي تلقائي داخل لوحة الإدارة: التنبيه غير المؤكد بعد 15 دقيقة يظهر كحالة تحتاج تدخلًا. الإدارة تراقب فقط ولا تنتحل تأكيد المشرف.</p></div><button type="button" class="btn-light" id="adminCourierAttendanceAlertsRefresh">تحديث السجل</button></div>
  <div class="formgrid">
@@ -2576,7 +2594,7 @@ async function loadCourierAttendanceAlertOversight(){
   const ageMs=Math.max(0,Date.now()-new Date(x.created_at||Date.now()).getTime());
   const ageMinutes=Math.floor(ageMs/60000);
   const escalation=!x.acknowledged_at&&ageMinutes>=15;
-  const escalationBadge=x.admin_escalated_at?'<span class="pill tag-red">تم التصعيد للإدارة</span>':(!x.acknowledged_at&&ageMinutes>=15?'<span class="pill tag-red">بانتظار تنفيذ التصعيد الدوري</span>':(!x.acknowledged_at?'<span class="pill">ضمن مهلة المشرف</span>':''));
+  const escalationBadge=x.admin_escalated_at?'<span class="pill tag-red">تصعيد للإدارة — تجاوز 15 دقيقة</span>':(!x.acknowledged_at&&ageMinutes>=15?'<span class="pill tag-red">بانتظار تنفيذ التصعيد الدوري</span>':(!x.acknowledged_at?'<span class="pill">ضمن مهلة المشرف</span>':''));
   const adminAck=x.admin_acknowledged_at?'<p class="muted">عالجت الإدارة التصعيد: '+escHtml(new Date(x.admin_acknowledged_at).toLocaleString('ar-EG'))+'</p>':(x.admin_escalated_at?'<button type="button" class="btn-light" data-admin-attendance-escalation-ack="'+escHtml(x.alert_id)+'">تأكيد معالجة الإدارة</button>':'');
   return '<article class="item"><div><strong>'+escHtml(x.courier_display_name||'مندوب')+' — '+escHtml(kind)+'</strong><p>'+escHtml(x.group_name||'مجموعة غير معروفة')+' · المشرف: '+escHtml(x.supervisor_display_name||'غير محدد')+'</p><p class="muted">تاريخ الوردية: '+escHtml(x.work_date||'—')+' · وقت التنبيه: '+escHtml(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'—')+'</p><p class="muted">'+(x.acknowledged_at?'تأكيد اطلاع المشرف: '+escHtml(new Date(x.acknowledged_at).toLocaleString('ar-EG')):'لم يؤكد المشرف الاطلاع حتى الآن · مدة الانتظار: '+ageMinutes+' دقيقة')+'</p>'+(x.admin_escalated_at?'<p class="muted">وقت التصعيد الإداري: '+escHtml(new Date(x.admin_escalated_at).toLocaleString('ar-EG'))+'</p>':'')+adminAck+'</div><div>'+ack+' '+escalationBadge+'</div></article>';
  }).join('')||empty('لا توجد تنبيهات مطابقة للتصفية الحالية.');
@@ -3195,6 +3213,6 @@ if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||docume
 <script src="./maaref-dashboard-tools.js?v=20261217-dashboard-tools-1" defer></script>
 <script src="./maaref-sla-audible-alerts.js?v=20261217-sla-alerts-1" defer></script>
 <script src="./maaref-admin-control-guard.js?v=20261217-control-guard-1" defer></script>
-</body></html>
+<script src="./courier-rewards-admin.js"></script></body></html>
 <!-- Trigger GitHub Pages branch deployment -->
 <script src="./maaref-geo-catalog.js?v=20261228-1" defer></script>
