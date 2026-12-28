@@ -4,11 +4,11 @@
 
 - PR: #75 — `feat/sports-bookings-isolated-2026-12-28` → `main`.
 - Base SHA: `3d9091f9631e8c356e6dfb6f7091eef9ea02c45a`.
-- Verified head SHA: `a192b2a006999f6e08f1c7506694547a459eb4a8`.
+- Latest branch head at review: `0ebb17bef8f0c215204a851b309284a51cfbf8b0` (CI revalidation in progress).
 - The branch is isolated; it does not merge the unrelated 263-commit sports/bus branch.
 - No production database migration or write was performed.
 - `sports_bookings` is registered disabled by default. Do not enable it or merge this PR without a separate final review and approval.
-- Cloudflare created a branch Preview for this SHA only; this is not a production release.
+- Cloudflare created a branch Preview for `0ebb17bef8f0c215204a851b309284a51cfbf8b0` only; this is not a production release.
 
 ## Implementation
 
@@ -23,7 +23,7 @@
 - Existing booking reads, customer cancellation, owner review and admin approval RPC grants remain available while the sector is disabled.
 - Notification integration uses the verified private notification queue function and tests recipient selection plus queue deduplication. The tests prove enqueue behavior, not actual Push/WhatsApp delivery.
 
-## Latest CI evidence — SHA `a192b2a006999f6e08f1c7506694547a459eb4a8`
+## Last fully verified CI evidence — SHA `a192b2a006999f6e08f1c7506694547a459eb4a8`
 
 The isolated full-chain replay workflow completed successfully on disposable PostgreSQL/Supabase:
 
@@ -52,6 +52,13 @@ The deterministic SLA regression pauses the 15-second partner SLA cron job only 
 - Notification tests verify queueing only, not actual Push or WhatsApp delivery.
 - No Android APK installation, device login, background notifications, or field operation test has been performed.
 - No real payment collection is implemented or tested.
+
+## Current branch revalidation — SHA `0ebb17bef8f0c215204a851b309284a51cfbf8b0`
+
+- Cloudflare static build and Maaref JavaScript validation completed successfully.
+- The disposable full migration replay completed on the isolated sports workflow; authenticated provider-browser acceptance is still running.
+- The full promotion replay is still running at the full migration replay step; downstream checkout, auth/browser, tenant-isolation, sports and SLA checks remain pending there.
+- No production database was contacted for writes. The Cloudflare URL is a branch Preview, not a production release.
 
 ## Current release status
 
