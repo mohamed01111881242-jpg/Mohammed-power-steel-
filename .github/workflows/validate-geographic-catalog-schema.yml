@@ -17,6 +17,7 @@ on:
       - 'supabase/migrations/20261228220000_notify_admins_on_courier_attendance_escalation.sql'
       - 'tests/test_courier_supervisor_attendance_ui.py'
       - 'tests/test_admin_courier_attendance_performance_ui.py'
+      - 'tests/test_admin_courier_attendance_group_performance_ui.py'
       - 'courier.html'
       - 'supabase/tests/courier-group-explicit-shift-start-regression.sql'
       - 'supabase/tests/courier-supervisor-scoped-attendance-regression.sql'
@@ -67,6 +68,8 @@ jobs:
         run: python tests/test_admin_courier_group_controls.py
       - name: Run supervisor attendance UI and JavaScript syntax regression tests
         run: python tests/test_courier_supervisor_attendance_ui.py
+      - name: Run admin group attendance performance regression tests
+        run: python tests/test_admin_courier_attendance_group_performance_ui.py
       - name: Run city autocomplete UI regression tests
         run: python tests/test_maaref_geo_catalog_ui.py
       - name: Install PostgreSQL client and psycopg
