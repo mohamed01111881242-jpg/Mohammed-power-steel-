@@ -19,6 +19,14 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("كتالوج المواقع في قاعدة البيانات", source)
         self.assertIn("لم يتم تغيير البيانات المدخلة", source)
 
+    def test_selection_exposes_stable_place_id_event_and_clears_stale_id(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        self.assertIn("maaref:geo-place-selected", source)
+        self.assertIn("maaref:geo-place-cleared", source)
+        self.assertIn("placeId:input.dataset.geoPlaceId", source)
+        self.assertIn("adminLevel:input.dataset.geoAdminLevel", source)
+        self.assertIn("delete input.dataset.geoPlaceId", source)
+
     def test_accessibility_and_safe_dom_rendering(self):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
         for token in ["aria-autocomplete", "aria-expanded", "setAttribute('role','listbox')",
