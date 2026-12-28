@@ -16,6 +16,9 @@ on:
       - 'supabase/migrations/20261228210000_courier_attendance_admin_escalation_inbox.sql'
       - 'supabase/migrations/20261228220000_notify_admins_on_courier_attendance_escalation.sql'
       - 'supabase/migrations/20261228230000_admin_courier_attendance_trends.sql'
+      - 'supabase/migrations/20261228240000_admin_courier_periodic_rewards.sql'
+      - 'supabase/migrations/20261228250000_courier_reward_four_tiers.sql'
+      - 'supabase/tests/courier-admin-periodic-rewards-regression.sql'
       - 'tests/test_courier_supervisor_attendance_ui.py'
       - 'tests/test_admin_courier_attendance_performance_ui.py'
       - 'tests/test_admin_courier_attendance_group_performance_ui.py'
@@ -147,7 +150,7 @@ jobs:
           create schema if not exists auth;
           create or replace function auth.uid() returns uuid language sql stable as $uid$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $uid$;
           create or replace function private.is_org_member(p_org_id uuid) returns boolean language sql stable as $member$ select exists(select 1 from public.memberships where organization_id=p_org_id and user_id=auth.uid()) $member$;
-          create or replace function private.is_platform_admin() returns boolean language sql stable as $admin$ select true $admin$;
+          create or replace function private.is_platform_admin() returns boolean language sql stable as $admin$ select auth.uid()=nullif(current_setting('test.platform_admin_id',true),'')::uuid $admin$;
           SQL
 
       - name: Apply backward-compatible place reference migration
@@ -230,6 +233,50 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/admin-courier-attendance-trends-regression.sql
+
+
+      - name: Prepare disposable courier reward and wallet fixtures
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 <<'SQL'
+          alter table public.platform_courier_profiles add column if not exists display_name text;
+          alter table public.platform_courier_profiles add column if not exists approval_status text default 'approved';
+          create table if not exists public.courier_wallet_ledger(
+            id uuid primary key default gen_random_uuid(), organization_id uuid not null,
+            courier_user_id uuid not null, entry_type text not null, amount_egp numeric not null,
+            status text not null, description text, idempotency_key text, created_by uuid,
+            created_at timestamptz default now(), reviewed_by uuid, reviewed_at timestamptz,
+            unique(organization_id,idempotency_key));
+          create table if not exists public.platform_courier_wallet_ledger(
+            id uuid primary key default gen_random_uuid(), courier_user_id uuid not null,
+            delivery_request_id uuid, entry_type text not null, amount_egp numeric not null,
+            status text not null, description text, created_at timestamptz default now());
+          create table if not exists public.delivery_courier_assignments(
+            id uuid primary key default gen_random_uuid(), delivery_request_id uuid not null,
+            provider_organization_id uuid not null, courier_user_id uuid not null, assigned_by uuid,
+            status text not null, offered_at timestamptz, responded_at timestamptz,
+            picked_up_at timestamptz, delivered_at timestamptz, updated_at timestamptz default now());
+          create table if not exists public.platform_delivery_assignments(
+            id uuid primary key default gen_random_uuid(), delivery_request_id uuid not null,
+            courier_user_id uuid not null, status text not null, offered_at timestamptz,
+            responded_at timestamptz, picked_up_at timestamptz, delivered_at timestamptz,
+            updated_at timestamptz default now());
+          create or replace function private.queue_maaref_notification(
+            uuid,text,text,text,text,text,jsonb) returns void language sql as $ select; $;
+          SQL
+      - name: Apply admin-managed courier reward campaign migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228240000_admin_courier_periodic_rewards.sql
+      - name: Apply four-tier courier reward scoring migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228250000_courier_reward_four_tiers.sql
+      - name: Test admin courier reward periods, four tiers, scoring, and wallet idempotency
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-admin-periodic-rewards-regression.sql
 
       - name: Test backward-compatible place references and courier coverage mappings
         env:
