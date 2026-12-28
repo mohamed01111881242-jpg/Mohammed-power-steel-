@@ -5,6 +5,7 @@ on:
     branches:
       - feat/automatic-egypt-city-boundaries-2026-12-28
     paths:
+      - '.github/workflows/validate-geographic-catalog-schema.yml'
       - 'supabase/migrations/20261228120000_create_automatic_geographic_catalog.sql'
       - 'supabase/migrations/20261228140000_add_backward_compatible_geo_place_references.sql'
       - 'supabase/migrations/20261228150000_preserve_courier_group_shift_start_and_supervisor.sql'
