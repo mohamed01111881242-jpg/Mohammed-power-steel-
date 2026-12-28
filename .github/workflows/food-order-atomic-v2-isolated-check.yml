@@ -26,34 +26,8 @@ on:
       - main
     paths:
       - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
-name: Atomic restaurant checkout proposal — isolated PostgreSQL
-on:
-  push:
-    branches:
-      - main
-      - promotion/restaurant-delivery-priority-sla-main-2026-12-26
-      - fix/atomic-checkout-pr-validation-2026-12-26
-      - feat/automatic-egypt-city-boundaries-2026-12-28
-    paths:
-      - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/migrations/20261228300000_defer_restaurant_delivery_until_ready.sql"
       - "supabase/migrations/20261228310000_repair_restaurant_ready_delivery_handoff.sql"
-      - "supabase/tests/food-order-atomic-v2-fixture.sql"
-      - "supabase/tests/restaurant-ready-delivery-lifecycle-fixture.sql"
-      - "supabase/tests/restaurant-ready-delivery-lifecycle-regression.sql"
-      - "supabase/tests/food-order-atomic-v2-production-trigger-closure.sql"
-      - "supabase/tests/food-order-atomic-v2-core-regression.sql"
-      - "supabase/tests/food-order-atomic-v2-anon-deny.sh"
-      - "supabase/tests/food-order-atomic-v2-concurrency.sh"
-      - "supabase/tests/food-order-atomic-v2-rls-boundary.sql"
-      - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
-      - "restaurant-checkout.html"
-      - ".github/workflows/food-order-atomic-v2-isolated-check.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/tests/food-order-atomic-v2-fixture.sql"
       - "supabase/tests/restaurant-ready-delivery-lifecycle-fixture.sql"
       - "supabase/tests/restaurant-ready-delivery-lifecycle-regression.sql"
@@ -90,7 +64,7 @@ jobs:
           --health-retries 20
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_test
-    LIFECYCLE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_lifecycle_test
+      LIFECYCLE_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_lifecycle_test
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
