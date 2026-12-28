@@ -36,7 +36,7 @@ begin
 end $$;
 
 -- The courier who requested payment cannot confirm their own payment.
-do $
+do $$
 begin
  begin
   perform public.review_restaurant_courier_payment(
@@ -47,10 +47,10 @@ begin
   if sqlerrm='FAIL: courier confirmed their own restaurant payment' then raise; end if;
   if position('courier cannot confirm' in lower(sqlerrm))=0 then raise; end if;
  end;
-end $;
+end $$;
 
 -- Exact customer destination must remain hidden while payment is pending.
-do $
+do $$
 begin
  begin
   perform public.get_delivery_handoff('50000000-0000-0000-0000-000000000001');
@@ -59,7 +59,7 @@ begin
   if sqlerrm='FAIL: courier received customer details before restaurant confirmation' then raise; end if;
   if position('customer details' in lower(sqlerrm))=0 then raise; end if;
  end;
-end $;
+end $$;
 
 -- Retrying same key and a second key while a request is active return the same payment.
 do $$
@@ -72,7 +72,7 @@ end $$;
 
 -- The restaurant inbox lists only its own pending payment, with no customer handoff data.
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
-do $
+do $$
 declare v jsonb; v_payment_id uuid;
 begin
  v:=public.get_restaurant_pending_courier_payments('30000000-0000-0000-0000-000000000001');
@@ -83,7 +83,7 @@ begin
  if (v->0) ? 'contact_phone' or (v->0) ? 'dropoff_address' or (v->0) ? 'dropoff_latitude' then
   raise exception 'FAIL: restaurant payment inbox returned customer handoff details';
  end if;
-end $;
+end $$;
 
 -- Restaurant manager confirms. Only now the custody debt drops from 1,000 to 700.
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
@@ -110,14 +110,14 @@ end $$;
 
 -- Once restaurant confirmation commits, the assigned courier can fetch the handoff details.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
-do $
+do $$
 declare v jsonb;
 begin
  v:=public.get_delivery_handoff('50000000-0000-0000-0000-000000000001');
  if v->>'contact_name'<>'Customer A' or v->>'dropoff_address'<>'Private address A' then
   raise exception 'FAIL: confirmed payment did not release handoff details to assigned courier';
  end if;
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
 
 -- Duplicate restaurant confirmation returns the original result and adds no ledger movement.
