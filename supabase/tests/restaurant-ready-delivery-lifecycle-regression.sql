@@ -143,6 +143,7 @@ declare
  v_second_courier uuid;
  v_attempts integer;
  v_result jsonb;
+ v_debug jsonb;
 begin
  select id into v_delivery from public.service_requests
  where parent_request_id='40000000-0000-4000-8000-000000000002'
@@ -189,11 +190,32 @@ begin
  update public.platform_delivery_dispatch_attempts
  set expires_at=now()-interval '1 second'
  where delivery_request_id=v_delivery and outcome='offered';
+ select coalesce(jsonb_agg(jsonb_build_object(
+   'user_id',p.user_id,
+   'approved',p.approval_status='approved',
+   'available',pr.is_available,
+   'permission',pr.location_permission,
+   'recent',pr.last_seen_at>now()-interval '3 minutes',
+   'coords',pr.current_latitude is not null and pr.current_longitude is not null,
+   'scheduled',public.is_platform_courier_scheduled_now(p.user_id),
+   'area_match',exists(select 1 from unnest(p.service_areas) area
+     where private.normalize_maaref_city(area)=private.normalize_maaref_city('القاهرة')),
+   'already_attempted',exists(select 1 from public.platform_delivery_dispatch_attempts x
+     where x.delivery_request_id=v_delivery and x.courier_user_id=p.user_id),
+   'pending_offer',exists(select 1 from public.platform_delivery_assignments a
+     where a.courier_user_id=p.user_id and a.status='offered'),
+   'active_tasks',(select count(*) from public.platform_delivery_assignments a
+     where a.courier_user_id=p.user_id and a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer'))
+  )), '[]'::jsonb)
+ into v_debug
+ from public.platform_courier_profiles p
+ left join public.platform_courier_presence pr on pr.user_id=p.user_id;
+ raise notice 'restaurant dispatch courier candidate audit: %',v_debug;
  v_result:=private.dispatch_ready_restaurant_food_order(v_delivery);
  select courier_user_id into v_second_courier
  from public.platform_delivery_assignments where id=v_assignment;
  if v_second_courier is null or v_second_courier=v_first_courier then
-  raise exception 'expired offer did not advance to the next courier; first %, second %, dispatch %',v_first_courier,v_second_courier,v_result;
+  raise exception 'expired offer did not advance; first %, second %, dispatch %, candidates %',v_first_courier,v_second_courier,v_result,v_debug;
  end if;
  select count(*) into v_attempts from public.platform_delivery_dispatch_attempts
  where delivery_request_id=v_delivery;
