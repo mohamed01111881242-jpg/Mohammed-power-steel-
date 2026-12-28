@@ -1852,7 +1852,7 @@ async function submitRestaurantPaymentRequest(deliveryRequestId,button){
  const area=document.getElementById('restaurant-payment-'+deliveryRequestId);
  const method=document.getElementById('restaurant-payment-method-'+deliveryRequestId)?.value;
  if(!area||!method)return;
- if(!confirm('هل دفعت المبلغ المعروض للمطعم بالفعل؟ سيصل طلب تأكيد إلى لوحة المطعم، ولن تخصم العهدة إلا بعد موافقته.'))return;
+ if(!confirm('هل دفعت المبلغ المعروض للمطعم بالفعل؟ سيصل طلب تأكيد إلى لوحة المطعم، ولن تخصم مديونية العهدة إلا بعد تأكيد المطعم لاستلام المبلغ.'))return;
  button.disabled=true;
  try{
   const idempotencyKey=crypto.randomUUID();
