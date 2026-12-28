@@ -110,6 +110,32 @@ begin
  end;
 end $$;
 
+-- Earnings/payout entries remain in the earnings wallet; custody/remittance balances stay separate.
+insert into public.courier_wallet_ledger(
+ organization_id,courier_user_id,entry_type,amount_egp,status,description
+) values
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','earning',150,'posted','test posted earning'),
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001','bonus',20,'pending_review','test pending bonus');
+insert into public.courier_payout_requests(
+ organization_id,courier_user_id,amount_egp,status
+) values
+ ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',30,'pending');
+
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+do $$
+declare v jsonb;
+begin
+ v:=public.get_my_courier_three_balance_summary('30000000-0000-0000-0000-000000000002');
+ if (v->>'custody_debt_egp')::numeric<>1000
+    or (v->>'remittance_debt_egp')::numeric<>50
+    or (v->>'earnings_balance_egp')::numeric<>150
+    or (v->>'pending_earnings_egp')::numeric<>20
+    or (v->>'payout_reserved_egp')::numeric<>30
+    or (v->>'available_for_payout_egp')::numeric<>120 then
+  raise exception 'FAIL: three-balance summary did not keep custody, remittance and earnings separate: %',v;
+ end if;
+end $$;
+
 -- The first courier action is only a preview: it returns the restaurant amount but creates no payment request.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 do $$
