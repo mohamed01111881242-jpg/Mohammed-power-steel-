@@ -24,9 +24,10 @@ begin
   end if;
   return new;
 end;
-$$;
+$;
+revoke all on function private.validate_egypt_geo_place_reference() from public,anon,authenticated;
 
-do $$
+do $
 declare v_table text;
 begin
   foreach v_table in array array[
@@ -133,6 +134,7 @@ begin
   return new;
 end;
 $gps_fn$;
+revoke all on function private.sync_presence_city_from_gps() from public,anon,authenticated;
 
 do $presence_triggers$
 declare v_table text;
@@ -263,6 +265,7 @@ begin
   return new;
 end;
 $dropoff_gps$;
+revoke all on function private.sync_delivery_dropoff_place_from_gps() from public,anon,authenticated;
 
 do $dropoff_triggers$
 begin
