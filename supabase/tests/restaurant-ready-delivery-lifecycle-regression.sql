@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+-- Exercise the deployed function signatures on a disposable PostgreSQL database only.
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',false);
 do $$
 declare v_child uuid;v_count integer;
