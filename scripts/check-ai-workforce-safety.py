@@ -24,6 +24,7 @@ checks = {
     "task status updates are allowlisted": '"update_task_status"' in edge,
     "task status changes use an expected-state guard": '.eq("id", taskId).eq("status", expectedStatus)' in edge,
     "task completion requires explicit owner confirmation": 'nextStatus === "completed" && body.confirm_completion !== true' in edge,
+    "completed tasks record the approving platform owner": 'taskUpdate.approved_by = user.id' in edge,
     "task status transitions are restricted": 'queued: ["in_progress", "blocked", "cancelled"]' in edge and 'needs_approval: ["completed", "in_progress", "blocked"]' in edge,
     "task updates are granted to authenticated owner-scoped RLS": "grant select, insert, update on public.maaref_ai_tasks to authenticated;" in sql,
     "SQL exposes platform-owner check": "create or replace function public.is_platform_owner()" in sql,
