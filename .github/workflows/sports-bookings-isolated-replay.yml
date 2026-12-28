@@ -20,6 +20,7 @@ on:
       - "supabase/tests/sports-bookings-feature-control.sql"
       - "supabase/tests/sports-bookings-feature-enforcement.sql"
       - "supabase/tests/sports-booking-feature-off-lifecycle.sql"
+      - "supabase/tests/sports-booking-notification-queue.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
@@ -734,6 +735,9 @@ jobs:
 
       - name: Verify feature-off booking and existing lifecycle behavior
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-booking-feature-off-lifecycle.sql
+
+      - name: Verify sports booking notification recipients, queue, and deduplication
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/sports-booking-notification-queue.sql
 
       - name: Verify membership role and identity escalation guards on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/membership-role-escalation-diagnostic.sql
