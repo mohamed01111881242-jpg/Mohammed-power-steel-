@@ -64,3 +64,14 @@ No production DDL/data writes, no production migrations, no change to the existi
 - Existing group management function `admin_save_courier_zone_group` validates platform couriers against `platform_courier_profiles` and company couriers against company staff membership. A new Maaref-only per-order incentive must explicitly restrict its eligible courier source to the platform/direct Maaref cohort and must not include company groups.
 - Existing company incentive campaign RPC `create_courier_incentive_campaign` is owner/admin/manager scoped to one company and is a target-completed-deliveries reward campaign. It is not reusable as the platform-wide per-order incentive without changing its meaning and scope.
 - Existing four-tier platform reward campaigns are a separate administrative process and must remain untouched by the new per-order incentive feature.
+
+
+## Route and price snapshot audit (read-only)
+The existing `delivery_route_details` table contains:
+- `road_distance_meters` and `road_duration_seconds`
+- `quoted_delivery_fee_egp`, `pricing_rule_id`, `quote_created_at`, and `quote_expires_at`
+- pickup/drop-off route coordinates and provider metadata
+
+This is a better source for the courier's displayed distance and quoted delivery amount than recalculating price from a browser map. The next implementation must verify when this row is created/refreshed, whether it is guaranteed to exist before an offer, and whether its quote is the accepted immutable quote for both direct and independent courier paths. If missing or expired, fail closed and do not invent a net amount.
+
+The new courier task summary should be sourced by a permission-checked server RPC that joins the assigned task to the immutable order total snapshot, the accepted route quote/distance, the applicable direct/platform compensation policy, and the applicable per-order incentive snapshot. The existing task-list RPCs should not be overloaded with client-calculated amounts.
