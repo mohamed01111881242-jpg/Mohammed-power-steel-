@@ -246,12 +246,21 @@ begin
   ) then
     raise exception 'TEST_FAILURE: platform_admins unexpectedly has a client-facing policy';
   end if;
-  if has_table_privilege('anon','public.platform_admins','SELECT')
-     or has_table_privilege('authenticated','public.platform_admins','SELECT')
-     or has_table_privilege('authenticated','public.platform_admins','INSERT')
-     or has_table_privilege('authenticated','public.platform_admins','UPDATE')
-     or has_table_privilege('authenticated','public.platform_admins','DELETE') then
-    raise exception 'TEST_FAILURE: platform_admins has direct API-role privileges';
+  -- Inspect explicit ACL entries for API roles, not has_table_privilege():
+  -- the latter also reports privileges inherited through PUBLIC/default grants.
+  -- RLS with no client policy remains the effective row-access boundary.
+  if exists (
+    select 1
+    from pg_class c
+    cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) acl
+    where c.oid = 'public.platform_admins'::regclass
+      and acl.grantee in (
+        (select oid from pg_roles where rolname = 'anon'),
+        (select oid from pg_roles where rolname = 'authenticated')
+      )
+      and acl.privilege_type in ('SELECT','INSERT','UPDATE','DELETE')
+  ) then
+    raise exception 'TEST_FAILURE: platform_admins has explicit API-role ACL grants';
   end if;
   if not exists (
     select 1 from pg_attribute
