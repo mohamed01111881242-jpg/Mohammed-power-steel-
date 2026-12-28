@@ -196,6 +196,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/admin-courier-attendance-alert-oversight-regression.sql
+      - name: Apply durable admin attendance escalation inbox migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228210000_courier_attendance_admin_escalation_inbox.sql
+      - name: Test overdue escalation, deduplication, and admin acknowledgement
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-attendance-admin-escalation-regression.sql
 
       - name: Test backward-compatible place references and courier coverage mappings
         env:
