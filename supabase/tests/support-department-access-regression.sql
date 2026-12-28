@@ -81,7 +81,7 @@ UPDATE public.platform_admin_staff
 SET is_active=false, permissions=array['support.read'], support_departments=array['transport']
 WHERE user_id='10000000-0000-4000-8000-000000000002';
 SET ROLE authenticated;
-DO $
+DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_count integer; v_denied boolean;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
@@ -90,7 +90,7 @@ begin
   v_denied:=false;
   begin perform * from public.support_get_case_messages(v_case); exception when insufficient_privilege then v_denied:=true; end;
   if not v_denied then raise exception 'inactive agent unexpectedly reads messages'; end if;
-end $;
+end $rbac$;
 RESET ROLE;
 
 -- Removing support.read must revoke access independently of department membership.
@@ -98,7 +98,7 @@ UPDATE public.platform_admin_staff
 SET is_active=true, permissions=array[]::text[], support_departments=array['transport']
 WHERE user_id='10000000-0000-4000-8000-000000000002';
 SET ROLE authenticated;
-DO $
+DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_count integer; v_denied boolean;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
@@ -107,7 +107,7 @@ begin
   v_denied:=false;
   begin perform * from public.support_get_case_context(v_case); exception when insufficient_privilege then v_denied:=true; end;
   if not v_denied then raise exception 'agent without support.read unexpectedly reads context'; end if;
-end $;
+end $rbac$;
 RESET ROLE;
 
 -- Wrong department is denied; all/general department membership follows routing rules.
@@ -115,7 +115,7 @@ UPDATE public.platform_admin_staff
 SET permissions=array['support.read'], support_departments=array['restaurants']
 WHERE user_id='10000000-0000-4000-8000-000000000002';
 SET ROLE authenticated;
-DO $
+DO $rbac$
 declare v_count integer; v_denied boolean; v_case uuid := '30000000-0000-4000-8000-000000000001';
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
@@ -124,20 +124,20 @@ begin
   v_denied:=false;
   begin perform * from public.support_get_case_context(v_case); exception when insufficient_privilege then v_denied:=true; end;
   if not v_denied then raise exception 'wrong-department agent unexpectedly reads context'; end if;
-end $;
+end $rbac$;
 RESET ROLE;
 
 UPDATE public.platform_admin_staff
 SET support_departments=array['all']
 WHERE user_id='10000000-0000-4000-8000-000000000002';
 SET ROLE authenticated;
-DO $
+DO $rbac$
 declare v_count integer;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
   select count(*) into v_count from public.support_list_queue(null,null);
   if v_count<>1 then raise exception 'all-departments agent should see assigned case'; end if;
-end $;
+end $rbac$;
 RESET ROLE;
 
 UPDATE public.support_cases SET department='general' WHERE id='30000000-0000-4000-8000-000000000001';
@@ -145,13 +145,13 @@ UPDATE public.platform_admin_staff
 SET support_departments=array['general']
 WHERE user_id='10000000-0000-4000-8000-000000000002';
 SET ROLE authenticated;
-DO $
+DO $rbac$
 declare v_count integer;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
   select count(*) into v_count from public.support_list_queue(null,null);
   if v_count<>1 then raise exception 'general agent should see general-department case'; end if;
-end $;
+end $rbac$;
 RESET ROLE;
 
 -- A target agent from a different department must never receive the case.
@@ -161,7 +161,7 @@ WHERE user_id='10000000-0000-4000-8000-000000000002';
 UPDATE public.platform_admin_staff SET support_departments=array['restaurants']
 WHERE user_id='10000000-0000-4000-8000-000000000004';
 SET ROLE authenticated;
-DO $
+DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
@@ -171,12 +171,12 @@ begin
   exception when insufficient_privilege then v_denied:=true;
   end;
   if not v_denied then raise exception 'transfer to wrong-department target unexpectedly succeeded'; end if;
-end $;
+end $rbac$;
 RESET ROLE;
 
 -- Phase 4: manager retains oversight; requester retains public-only access.
 SET ROLE authenticated;
-DO $$
+DO $rbac$$
 declare
   v_case uuid := '30000000-0000-4000-8000-000000000001';
   v_count integer;
@@ -191,7 +191,7 @@ begin
   if exists (
     select 1 from public.support_get_case_messages(v_case) where is_internal
   ) then raise exception 'requester unexpectedly saw an internal note'; end if;
-end $$;
+end $rbac$$;
 RESET ROLE;
 
 \echo 'Support department access regression checks passed.'
