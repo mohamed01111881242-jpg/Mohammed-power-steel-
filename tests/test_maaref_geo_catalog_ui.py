@@ -118,6 +118,15 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         self.assertIn("option?.dataset.geoLegacy===\'true\'&&window.busGeoFareAreasLoaded?null:(currentRule?.geo_city_place_id||null)", source)
         self.assertNotIn("bus_admin_set_fare_rule_geo_place", source)
 
+    def test_bus_driver_operating_area_uses_canonical_catalog_with_legacy_fallback(self):
+        source = (ROOT / "bus.html").read_text(encoding="utf-8")
+        self.assertIn("async function loadGeoServiceAreas()", source)
+        self.assertIn("await loadGeoServiceAreas()", source)
+        self.assertIn("p_geo_city_place_id:", source)
+        self.assertIn("option?.dataset.geoPlaceId", source)
+        self.assertIn("driverProfile?.geo_city_place_id||null", source)
+        self.assertIn("geo_city_place_id", source)
+
     def test_bus_customer_page_loads_shared_catalog(self):
         source = (ROOT / "bus.html").read_text(encoding="utf-8")
         self.assertIn("maaref-geo-catalog.js", source)
