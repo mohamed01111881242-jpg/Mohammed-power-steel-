@@ -276,3 +276,20 @@ grant execute on function public.set_my_organization_geo_place(uuid,uuid) to aut
 grant execute on function public.set_my_profile_geo_place(uuid) to authenticated;
 grant execute on function public.set_my_delivery_service_area_geo_place(uuid,uuid) to authenticated;
 grant execute on function public.set_my_city_service_request_geo_place(uuid,uuid) to authenticated;
+
+create or replace function public.admin_set_organization_geo_place(p_organization_id uuid,p_geo_place_id uuid)
+returns boolean language plpgsql security definer set search_path=''
+as $$
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'صلاحية إدارة المنصة مطلوبة' using errcode='42501';
+  end if;
+  if p_geo_place_id is not null and not exists(
+    select 1 from public.geo_places where id=p_geo_place_id and country_iso3='EGY' and is_active
+  ) then raise exception 'المكان الجغرافي غير موجود أو لم يعتمد بعد' using errcode='23514'; end if;
+  update public.organizations set geo_city_place_id=p_geo_place_id where id=p_organization_id;
+  return found;
+end;
+$$;
+revoke all on function public.admin_set_organization_geo_place(uuid,uuid) from public,anon;
+grant execute on function public.admin_set_organization_geo_place(uuid,uuid) to authenticated;
