@@ -14,6 +14,7 @@ for field in (
     "adminCourierRewardVolumeWeight",
     "adminCourierRewardMaxResponse",
     "adminCourierRewardMaxDelivery",
+    "adminCourierRewardVolumeTarget",
 ):
     assert f'id="{field}"' in admin
 
