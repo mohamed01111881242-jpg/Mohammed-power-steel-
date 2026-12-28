@@ -73,6 +73,29 @@ end $$;
 
 
 
+-- Financial obligation ledger rows cannot be edited or deleted; corrections require append-only movements.
+do $$
+declare v_id uuid;
+begin
+ select id into v_id from public.courier_obligation_ledger
+ where courier_user_id='10000000-0000-0000-0000-000000000001'
+   and obligation_type='custody_debt' and movement_type='opening_balance';
+ begin
+  update public.courier_obligation_ledger set amount_egp=999 where id=v_id;
+  raise exception 'FAIL: courier obligation ledger row was mutable';
+ exception when others then
+  if sqlerrm='FAIL: courier obligation ledger row was mutable' then raise; end if;
+  if position('append-only' in lower(sqlerrm))=0 then raise; end if;
+ end;
+ begin
+  delete from public.courier_obligation_ledger where id=v_id;
+  raise exception 'FAIL: courier obligation ledger row was deletable';
+ exception when others then
+  if sqlerrm='FAIL: courier obligation ledger row was deletable' then raise; end if;
+  if position('append-only' in lower(sqlerrm))=0 then raise; end if;
+ end;
+end $$;
+
 -- The first courier action is only a preview: it returns the restaurant amount but creates no payment request.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 do $$
