@@ -15,7 +15,7 @@ from shapely.geometry import shape
 
 def normalize_name(value: str) -> str:
     value = value.translate(str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ٱ":"ا","ى":"ي","ـ":""}))
-    return re.sub(r"\\s+", " ", value.strip().lower())
+    return re.sub(r"\s+", " ", value.strip().lower())
 
 
 def read_json(path: pathlib.Path):
