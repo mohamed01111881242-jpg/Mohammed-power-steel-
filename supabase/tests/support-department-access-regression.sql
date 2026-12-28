@@ -57,11 +57,11 @@ begin
   begin perform * from public.support_get_assignment_history(v_case); exception when insufficient_privilege then v_failed:=true; end;
   if not v_failed then raise exception 'stale assignee unexpectedly reads assignment history'; end if;
 
-  select count(*) into v_before from public.support_case_messages where case_id=v_case;
+  select private.test_message_count(v_case) into v_before;
   v_failed:=false;
   begin perform public.support_reply_case(v_case,'Must be denied',null,false); exception when insufficient_privilege then v_failed:=true; end;
   if not v_failed then raise exception 'stale assignee unexpectedly replied'; end if;
-  if (select count(*) from public.support_case_messages where case_id=v_case)<>v_before then
+  if private.test_message_count(v_case)<>v_before then
     raise exception 'denied reply wrote a message';
   end if;
 
