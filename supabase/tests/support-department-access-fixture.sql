@@ -51,7 +51,7 @@ returns boolean language sql stable as $$
 $$;
 create or replace function private.queue_maaref_notification(
   uuid,text,text,text,text,text,jsonb
-) returns void language plpgsql as $ begin return; end; $;
+) returns void language plpgsql as $body$ begin return; end; $body$;
 
 insert into auth.users(id,email) values
 ('10000000-0000-4000-8000-000000000001','requester@test.invalid'),
