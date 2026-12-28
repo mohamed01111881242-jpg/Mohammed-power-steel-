@@ -10,6 +10,8 @@ on:
       - 'supabase/migrations/20261228150000_preserve_courier_group_shift_start_and_supervisor.sql'
       - 'supabase/migrations/20261228160000_explicit_courier_group_shift_start.sql'
       - 'supabase/migrations/20261228170000_supervisor_scoped_courier_group_attendance.sql'
+      - 'tests/test_courier_supervisor_attendance_ui.py'
+      - 'courier.html'
       - 'supabase/tests/courier-group-explicit-shift-start-regression.sql'
       - 'supabase/tests/courier-supervisor-scoped-attendance-regression.sql'
       - 'supabase/tests/courier-group-shift-start-regression.sql'
@@ -52,6 +54,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run courier group supervisor and shift-start UI regression tests
         run: python tests/test_admin_courier_group_controls.py
+      - name: Run supervisor attendance UI and JavaScript syntax regression tests
+        run: python tests/test_courier_supervisor_attendance_ui.py
       - name: Run city autocomplete UI regression tests
         run: python tests/test_maaref_geo_catalog_ui.py
       - name: Install PostgreSQL client and psycopg
