@@ -21,6 +21,7 @@ on:
       - 'supabase/migrations/20261228260000_courier_reward_group_leaderboard.sql'
       - 'supabase/migrations/20261228270000_courier_reward_historical_trends.sql'
       - 'supabase/migrations/20261228280000_courier_reward_trend_comparison.sql'
+      - 'supabase/migrations/20261228290000_courier_reward_supervisor_result_notifications.sql'
       - 'supabase/tests/courier-admin-periodic-rewards-regression.sql'
       - 'tests/test_courier_four_tier_rewards_ui.py'
       - 'courier-rewards-admin.js'
@@ -293,6 +294,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228280000_courier_reward_trend_comparison.sql
+      - name: Apply courier reward supervisor result notifications migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228290000_courier_reward_supervisor_result_notifications.sql
       - name: Test admin courier reward periods, four tiers, scoring, and wallet idempotency
         env:
           PGPASSWORD: postgres
