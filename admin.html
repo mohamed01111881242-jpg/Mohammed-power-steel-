@@ -553,6 +553,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  </div>
  <div class="exec-metrics" id="adminCourierAttendanceAlertMetrics"></div>
  <div class="exec-panel" style="margin:10px 0"><h4>ملخص استجابة المشرفين</h4><p class="muted">المؤشرات محسوبة من التنبيهات الظاهرة وفق التاريخ والتصفية الحالية. النسب من إجمالي تنبيهات المشرف، ومتوسط الزمن من التنبيهات المؤكدة فقط؛ ولا تمثل حكمًا نهائيًا على الأداء.</p><div id="adminCourierSupervisorPerformance" class="list"><div class="empty">جارٍ حساب المؤشرات...</div></div></div>
+ <div class="exec-panel" style="margin:10px 0"><h4>أداء مجموعات المناديب حسب المشرف</h4><p class="muted">كل صف يربط المجموعة بالمشرف المسؤول عنها في سجل التنبيه؛ ويظل التقرير تابعًا لنفس التاريخ والتصفية الحالية.</p><div id="adminCourierGroupPerformance" class="list"><div class="empty">جارٍ حساب مؤشرات المجموعات...</div></div></div>
  <p id="adminCourierAttendanceAlertStatus" class="muted" role="status" aria-live="polite">جارٍ تحميل سجل التنبيهات...</p>
  <div id="adminCourierAttendanceAlertRows" class="list"><div class="empty">جارٍ تحميل سجل التنبيهات...</div></div>
 </div>
@@ -2540,6 +2541,31 @@ async function loadCourierAttendanceAlertOversight(){
    return '<tr><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(x.name)+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.total+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.acked+' ('+ackRate+'%)</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+avg+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.escalated+' ('+escalationRate+'%)</td></tr>';
   }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد بيانات كافية لعرض ملخص المشرفين ضمن التصفية الحالية.</div>';
  }
+
+ const groupHost=byId('adminCourierGroupPerformance');
+ if(groupHost){
+  const byGroup=new Map();
+  rows.forEach(x=>{
+   const groupId=x.group_id||'unassigned',supervisorId=x.supervisor_user_id||'unassigned';
+   const key=groupId+'::'+supervisorId;
+   if(!byGroup.has(key))byGroup.set(key,{groupId,name:x.group_name||'مجموعة غير معروفة',supervisor:x.supervisor_display_name||'مشرف غير محدد',total:0,acked:0,escalated:0,ackMinutes:[]});
+   const item=byGroup.get(key);item.total++;
+   if(x.acknowledged_at){
+    item.acked++;
+    const minutes=(new Date(x.acknowledged_at).getTime()-new Date(x.created_at).getTime())/60000;
+    if(Number.isFinite(minutes)&&minutes>=0)item.ackMinutes.push(minutes);
+   }
+   if(x.admin_escalated_at)item.escalated++;
+  });
+  const groupSummaries=[...byGroup.values()].sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'ar'));
+  groupHost.innerHTML=groupSummaries.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">المجموعة</th><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">المشرف المسؤول</th><th style="padding:8px;border-bottom:1px solid var(--line)">التنبيهات</th><th style="padding:8px;border-bottom:1px solid var(--line)">التأكيد ونسبته</th><th style="padding:8px;border-bottom:1px solid var(--line)">متوسط زمن التأكيد</th><th style="padding:8px;border-bottom:1px solid var(--line)">التصعيد ونسبته</th></tr></thead><tbody>'+groupSummaries.map(x=>{
+   const avg=x.ackMinutes.length?Math.round(x.ackMinutes.reduce((a,b)=>a+b,0)/x.ackMinutes.length)+' دقيقة':'—';
+   const ackRate=x.total?Math.round(x.acked/x.total*100):0,escalationRate=x.total?Math.round(x.escalated/x.total*100):0;
+   const groupLabel=x.groupId==='unassigned'?'مجموعة غير محددة':x.name;
+   return '<tr><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(groupLabel)+'</td><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(x.supervisor)+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.total+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.acked+' ('+ackRate+'%)</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+avg+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.escalated+' ('+escalationRate+'%)</td></tr>';
+  }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد بيانات مجموعات مطابقة للتصفية الحالية.</div>';
+ }
+
  host.innerHTML=rows.map(x=>{
   const kind=x.alert_type==='late_checkin'?'تسجيل حضور متأخر':'لم يسجل الحضور بعد مهلة 10 دقائق';
   const ack=x.acknowledged_at?'<span class="pill">أكد المشرف الاطلاع</span>':'<span class="pill tag-red">بانتظار المشرف</span>';
