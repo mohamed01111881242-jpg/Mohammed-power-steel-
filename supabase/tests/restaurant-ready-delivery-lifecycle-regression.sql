@@ -1,0 +1,55 @@
+\set ON_ERROR_STOP on
+do $$
+declare v_child uuid;v_count integer;
+begin
+ select id into v_child from public.service_requests
+ where parent_request_id='40000000-0000-4000-8000-000000000001' and request_type='delivery';
+ if v_child is null then raise exception 'fixture did not create the legacy early child'; end if;
+ perform public.create_restaurant_food_order_delivery_request(
+  '20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',
+  'طلب قديم','عنوان استلام المطعم',30.04,31.21,12.5,now(),'القاهرة','اختبار إصلاح الطلب القديم');
+ if (select count(*) from public.service_requests where parent_request_id='40000000-0000-4000-8000-000000000001' and request_type='delivery')<>1
+  then raise exception 'legacy repair created duplicate delivery child'; end if;
+ if not exists(select 1 from public.delivery_request_pickup_locations
+  where delivery_request_id=v_child and pickup_gps_accuracy_m=12.5 and ready_at is not null)
+  then raise exception 'legacy pickup GPS/ready data was not repaired'; end if;
+ if not exists(select 1 from public.delivery_handoff_details
+  where request_id=v_child and dropoff_address='شارع الاختبار 1')
+  then raise exception 'legacy customer handoff was not copied'; end if;
+ if not exists(select 1 from public.delivery_route_details
+  where delivery_request_id=v_child and trip_type='in_city')
+  then raise exception 'legacy route was not repaired'; end if;
+ if not exists(select 1 from public.restaurant_external_delivery_dispatch
+  where delivery_request_id=v_child and delivery_organization_id='30000000-0000-4000-8000-000000000001')
+  then raise exception 'legacy child was not enqueued to delivery partner'; end if;
+ -- Retry must reuse the same child and not duplicate partner dispatch.
+ if public.create_restaurant_food_order_delivery_request(
+  '20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',
+  'طلب قديم','عنوان استلام المطعم',30.04,31.21,12.5,now(),'القاهرة','إعادة محاولة')<>v_child
+  then raise exception 'retry returned a different child request'; end if;
+ select count(*) into v_count from public.restaurant_external_delivery_dispatch where delivery_request_id=v_child;
+ if v_count<>1 then raise exception 'retry duplicated partner dispatch'; end if;
+end $$;
+-- After the old trigger is removed, new food orders must not create a child until ready.
+insert into public.service_requests(id,organization_id,created_by,request_type,status,title,details,city,is_public)
+values('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001',
+ '90000000-0000-4000-8000-000000000002','food_order','in_progress','New food order','Meal','القاهرة',false);
+insert into public.offers(request_id,provider_organization_id,status)
+values('40000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','accepted');
+insert into public.delivery_handoff_details(request_id,contact_name,contact_phone,dropoff_address,
+ dropoff_latitude,dropoff_longitude,dropoff_city)
+values('40000000-0000-4000-8000-000000000002','Customer','01000000000','شارع جديد 2',30.06,31.22,'القاهرة');
+do $$
+declare v_child uuid;
+begin
+ if exists(select 1 from public.service_requests where parent_request_id='40000000-0000-4000-8000-000000000002' and request_type='delivery')
+  then raise exception 'new food order created a delivery child before ready'; end if;
+ v_child:=public.create_restaurant_food_order_delivery_request(
+  '20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002',
+  'طلب جديد','عنوان مطعم جديد',30.04,31.21,10,now(),'القاهرة','إنشاء بعد الجاهزية');
+ if not exists(select 1 from public.delivery_request_pickup_locations where delivery_request_id=v_child)
+  or not exists(select 1 from public.delivery_handoff_details where request_id=v_child)
+  or not exists(select 1 from public.delivery_route_details where delivery_request_id=v_child)
+  or not exists(select 1 from public.restaurant_external_delivery_dispatch where delivery_request_id=v_child)
+  then raise exception 'new ready flow did not create all dispatch dependencies'; end if;
+end $$;
