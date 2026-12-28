@@ -552,7 +552,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <div class="field"><label for="adminCourierAttendanceAlertAckFilter">حالة تأكيد المشرف</label><select id="adminCourierAttendanceAlertAckFilter"><option value="">كل الحالات</option><option value="false">بانتظار تأكيد المشرف</option><option value="true">تم تأكيد الاطلاع</option></select></div>
  </div>
  <div class="exec-metrics" id="adminCourierAttendanceAlertMetrics"></div>
- <div class="exec-panel" style="margin:10px 0"><h4>ملخص استجابة المشرفين</h4><p class="muted">المؤشرات محسوبة من التنبيهات الظاهرة وفق التاريخ والتصفية الحالية، وليست تقييمًا نهائيًا للأداء.</p><div id="adminCourierSupervisorPerformance" class="list"><div class="empty">جارٍ حساب المؤشرات...</div></div></div>
+ <div class="exec-panel" style="margin:10px 0"><h4>ملخص استجابة المشرفين</h4><p class="muted">المؤشرات محسوبة من التنبيهات الظاهرة وفق التاريخ والتصفية الحالية. النسب من إجمالي تنبيهات المشرف، ومتوسط الزمن من التنبيهات المؤكدة فقط؛ ولا تمثل حكمًا نهائيًا على الأداء.</p><div id="adminCourierSupervisorPerformance" class="list"><div class="empty">جارٍ حساب المؤشرات...</div></div></div>
  <p id="adminCourierAttendanceAlertStatus" class="muted" role="status" aria-live="polite">جارٍ تحميل سجل التنبيهات...</p>
  <div id="adminCourierAttendanceAlertRows" class="list"><div class="empty">جارٍ تحميل سجل التنبيهات...</div></div>
 </div>
@@ -2534,9 +2534,10 @@ async function loadCourierAttendanceAlertOversight(){
    if(x.admin_escalated_at)item.escalated++;
   });
   const summaries=[...bySupervisor.values()].sort((a,b)=>b.total-a.total);
-  supervisorHost.innerHTML=summaries.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">المشرف</th><th style="padding:8px;border-bottom:1px solid var(--line)">التنبيهات</th><th style="padding:8px;border-bottom:1px solid var(--line)">تم التأكيد</th><th style="padding:8px;border-bottom:1px solid var(--line)">متوسط زمن التأكيد</th><th style="padding:8px;border-bottom:1px solid var(--line)">تصعيدات الإدارة</th></tr></thead><tbody>'+summaries.map(x=>{
+  supervisorHost.innerHTML=summaries.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:right;padding:8px;border-bottom:1px solid var(--line)">المشرف</th><th style="padding:8px;border-bottom:1px solid var(--line)">التنبيهات</th><th style="padding:8px;border-bottom:1px solid var(--line)">تم التأكيد ونسبته</th><th style="padding:8px;border-bottom:1px solid var(--line)">متوسط زمن التأكيد</th><th style="padding:8px;border-bottom:1px solid var(--line)">التصعيدات ونسبتها</th></tr></thead><tbody>'+summaries.map(x=>{
    const avg=x.ackMinutes.length?Math.round(x.ackMinutes.reduce((a,b)=>a+b,0)/x.ackMinutes.length)+' دقيقة':'—';
-   return '<tr><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(x.name)+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.total+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.acked+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+avg+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.escalated+'</td></tr>';
+   const ackRate=x.total?Math.round(x.acked/x.total*100):0,escalationRate=x.total?Math.round(x.escalated/x.total*100):0;
+   return '<tr><td style="padding:8px;border-bottom:1px solid var(--line)">'+escHtml(x.name)+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.total+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.acked+' ('+ackRate+'%)</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+avg+'</td><td style="text-align:center;padding:8px;border-bottom:1px solid var(--line)">'+x.escalated+' ('+escalationRate+'%)</td></tr>';
   }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد بيانات كافية لعرض ملخص المشرفين ضمن التصفية الحالية.</div>';
  }
  host.innerHTML=rows.map(x=>{
