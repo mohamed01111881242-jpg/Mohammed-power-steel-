@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feat/automatic-egypt-city-boundaries-2026-12-28
+    paths:
+      - 'supabase/migrations/20261228120000_create_automatic_geographic_catalog.sql'
+      - 'supabase/tests/automatic-geographic-catalog-regression.sql'
   workflow_dispatch:
 
 permissions:
