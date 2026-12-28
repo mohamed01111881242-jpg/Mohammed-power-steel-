@@ -546,7 +546,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 <div class="exec-panel"><div class="section-head"><h4>التكليفات الأسبوعية والحضور اليومي</h4><span class="muted">حالة الحضور تظهر هنا</span></div><div id="adminCourierStartAssignments" class="list"><div class="empty">جارٍ تحميل التكليفات...</div></div><div class="exec-panel" style="margin-top:12px"><h4>مركز مراقبة الحالات التي تحتاج تدخل</h4><div id="adminCourierWatchAlerts" class="list"><div class="empty">جارٍ تحميل التنبيهات...</div></div></div></div>
 <div class="exec-panel" id="adminCourierAttendanceAlertOversight" style="margin-top:14px">
- <div class="section-head"><div><h3>متابعة تنبيهات حضور مجموعات المندوبين</h3><p class="muted">عرض مركزي لجميع التنبيهات المرسلة للمشرفين، مع حالة تأكيد الاطلاع. الإدارة تراقب فقط ولا تنتحل تأكيد المشرف.</p></div><button type="button" class="btn-light" id="adminCourierAttendanceAlertsRefresh">تحديث السجل</button></div>
+ <div class="section-head"><div><h3>متابعة تنبيهات حضور مجموعات المندوبين</h3><p class="muted">تصعيد رقابي تلقائي داخل لوحة الإدارة: التنبيه غير المؤكد بعد 15 دقيقة يظهر كحالة تحتاج تدخلًا. الإدارة تراقب فقط ولا تنتحل تأكيد المشرف.</p></div><button type="button" class="btn-light" id="adminCourierAttendanceAlertsRefresh">تحديث السجل</button></div>
  <div class="formgrid">
   <div class="field"><label for="adminCourierAttendanceAlertDate">تاريخ الوردية (اتركه فارغًا لعرض الأحدث)</label><input id="adminCourierAttendanceAlertDate" type="date"></div>
   <div class="field"><label for="adminCourierAttendanceAlertAckFilter">حالة تأكيد المشرف</label><select id="adminCourierAttendanceAlertAckFilter"><option value="">كل الحالات</option><option value="false">بانتظار تأكيد المشرف</option><option value="true">تم تأكيد الاطلاع</option></select></div>
@@ -2520,13 +2520,18 @@ async function loadCourierAttendanceAlertOversight(){
  host.innerHTML=rows.map(x=>{
   const kind=x.alert_type==='late_checkin'?'تسجيل حضور متأخر':'لم يسجل الحضور بعد مهلة 10 دقائق';
   const ack=x.acknowledged_at?'<span class="pill">أكد المشرف الاطلاع</span>':'<span class="pill tag-red">بانتظار المشرف</span>';
-  return '<article class="item"><div><strong>'+escHtml(x.courier_display_name||'مندوب')+' — '+escHtml(kind)+'</strong><p>'+escHtml(x.group_name||'مجموعة غير معروفة')+' · المشرف: '+escHtml(x.supervisor_display_name||'غير محدد')+'</p><p class="muted">تاريخ الوردية: '+escHtml(x.work_date||'—')+' · وقت التنبيه: '+escHtml(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'—')+'</p><p class="muted">'+(x.acknowledged_at?'تأكيد الاطلاع: '+escHtml(new Date(x.acknowledged_at).toLocaleString('ar-EG')):'لم يؤكد المشرف الاطلاع حتى الآن')+'</p></div>'+ack+'</article>';
+  const ageMs=Math.max(0,Date.now()-new Date(x.created_at||Date.now()).getTime());
+  const ageMinutes=Math.floor(ageMs/60000);
+  const escalation=!x.acknowledged_at&&ageMinutes>=15;
+  const escalationBadge=escalation?'<span class="pill tag-red">تصعيد للإدارة — تجاوز 15 دقيقة</span>':(!x.acknowledged_at?'<span class="pill">ضمن مهلة المشرف</span>':'');
+  return '<article class="item"><div><strong>'+escHtml(x.courier_display_name||'مندوب')+' — '+escHtml(kind)+'</strong><p>'+escHtml(x.group_name||'مجموعة غير معروفة')+' · المشرف: '+escHtml(x.supervisor_display_name||'غير محدد')+'</p><p class="muted">تاريخ الوردية: '+escHtml(x.work_date||'—')+' · وقت التنبيه: '+escHtml(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'—')+'</p><p class="muted">'+(x.acknowledged_at?'تأكيد الاطلاع: '+escHtml(new Date(x.acknowledged_at).toLocaleString('ar-EG')):'لم يؤكد المشرف الاطلاع حتى الآن · مدة الانتظار: '+ageMinutes+' دقيقة')+'</p></div><div>'+ack+' '+escalationBadge+'</div></article>';
  }).join('')||empty('لا توجد تنبيهات مطابقة للتصفية الحالية.');
  status.textContent='تم تحميل '+rows.length+' تنبيهًا. الحد الأقصى للعرض 300 سجل في الطلب الواحد.';
 }
 byId('adminCourierAttendanceAlertsRefresh')?.addEventListener('click',loadCourierAttendanceAlertOversight);
 byId('adminCourierAttendanceAlertDate')?.addEventListener('change',loadCourierAttendanceAlertOversight);
 byId('adminCourierAttendanceAlertAckFilter')?.addEventListener('change',loadCourierAttendanceAlertOversight);
+setInterval(()=>{const box=byId('adminCourierAttendanceAlertOversight');if(box&&!box.closest('.hidden'))loadCourierAttendanceAlertOversight();},60000);
  async function loadAdminCourierStartTools(){
   if(!adminDb||!panel||panel.classList.contains('hidden'))return;
   const [cr,co,as,mp,ra,zg,me]=await Promise.all([
