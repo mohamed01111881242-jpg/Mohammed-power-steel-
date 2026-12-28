@@ -1,0 +1,35 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+class MaarefGeoCatalogUiTests(unittest.TestCase):
+    def test_autocomplete_uses_egypt_catalog_rpc(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        self.assertIn("geo_search_places", source)
+        self.assertIn("p_country_iso3:'EGY'", source)
+        self.assertIn("p_limit:15", source)
+
+    def test_existing_city_fields_are_progressively_enhanced(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        for selector in ['input[name="city"]', 'courierApplicantCity', 'requestCity',
+                         'deliveryDropoffCity', 'fareArea', 'serviceArea']:
+            self.assertIn(selector, source)
+        self.assertIn("كتالوج المواقع في قاعدة البيانات", source)
+        self.assertIn("لم يتم تغيير البيانات المدخلة", source)
+
+    def test_accessibility_and_safe_dom_rendering(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        for token in ["aria-autocomplete", "aria-expanded", "role='listbox'",
+                      "ArrowDown", "ArrowUp", "Escape", "textContent"]:
+            self.assertIn(token, source)
+        self.assertNotIn("innerHTML", source)
+
+    def test_no_paid_or_external_geocoder_dependency(self):
+        source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
+        self.assertNotIn("googleapis.com", source)
+        self.assertNotIn("mapbox.com", source)
+        self.assertNotIn("geoapify.com", source)
+
+if __name__ == "__main__":
+    unittest.main()
