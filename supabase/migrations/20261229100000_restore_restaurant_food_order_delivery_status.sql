@@ -11,6 +11,7 @@ set search_path = ''
 as $function$
 declare
   v_restaurant_organization_id uuid;
+  v_accepted_restaurant_count integer;
   v_delivery_request_id uuid;
   v_delivery_status text;
   v_assignment_status text;
@@ -23,11 +24,24 @@ begin
     raise exception 'Authentication required' using errcode = '42501';
   end if;
 
-  select r.targeted_provider_organization_id
-    into v_restaurant_organization_id
-  from public.service_requests r
+  select count(distinct o.provider_organization_id)::integer
+    into v_accepted_restaurant_count
+  from public.offers o
+  join public.service_requests r on r.id = o.request_id
   where r.id = p_food_order_request_id
-    and r.request_type = 'food_order';
+    and r.request_type = 'food_order'
+    and o.status = 'accepted';
+
+  if v_accepted_restaurant_count <> 1 then
+    raise exception 'Exactly one accepted restaurant is required for delivery status';
+  end if;
+
+  select o.provider_organization_id
+    into v_restaurant_organization_id
+  from public.offers o
+  where o.request_id = p_food_order_request_id
+    and o.status = 'accepted'
+  limit 1;
 
   if v_restaurant_organization_id is null
      or not private.has_org_role(
@@ -49,7 +63,6 @@ begin
   from public.service_requests r
   where r.parent_request_id = p_food_order_request_id
     and r.request_type = 'delivery'
-  order by r.created_at desc
   limit 1;
 
   if v_delivery_request_id is null then
