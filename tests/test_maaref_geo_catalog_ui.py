@@ -40,6 +40,8 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
         for field in ["courierApplicantAreas", "freeCourierAreas"]:
             self.assertIn("input.id==='" + field + "'", source)
         self.assertIn("input.dataset.geoPlaceIds=JSON.stringify(ids)", source)
+        self.assertIn("input.dataset.geoPlaceNames=JSON.stringify(selectedNames)", source)
+        self.assertIn("currentNames.includes(x.name)", source)
         self.assertIn("placeIds:JSON.parse(input.dataset.geoPlaceIds||'[]')", source)
         courier = (ROOT / "courier.html").read_text(encoding="utf-8")
         self.assertIn("set_my_delivery_company_application_service_area_places", courier)
