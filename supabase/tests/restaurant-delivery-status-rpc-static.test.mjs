@@ -21,7 +21,7 @@ assert.match(migration, /private\.has_org_role\([\s\S]*array\['owner','admin','m
   'restaurant delivery status must be restricted to restaurant managers');
 assert.match(migration, /o\.status = 'accepted'/i,
   'the food order must be accepted by the selected restaurant');
-assert.match(migration, /public\.list_restaurant_external_delivery_status/i,
+assert.match(migration, /public\.restaurant_external_delivery_dispatch/i,
   'the response must include the restaurant partner queue');
 assert.match(migration, /public\.platform_delivery_assignments/i,
   'the response must include the Maaref-direct courier assignment');
