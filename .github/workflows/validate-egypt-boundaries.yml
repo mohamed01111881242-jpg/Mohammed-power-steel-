@@ -1,0 +1,36 @@
+name: Validate Egypt administrative boundaries
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  stage-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run importer unit tests
+        run: python -m unittest discover -s tests -p 'test_import_egypt_boundaries.py' -v
+
+      - name: Fetch and validate Egypt ADM1 and ADM2
+        run: python scripts/import_egypt_boundaries.py --output build/egypt-boundaries
+
+      - name: Upload validated staging dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: egypt-administrative-boundaries-${{ github.run_id }}
+          path: build/egypt-boundaries/
+          if-no-files-found: error
+          retention-days: 14
