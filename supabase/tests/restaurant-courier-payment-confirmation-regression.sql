@@ -9,6 +9,28 @@ insert into public.courier_obligation_ledger(
  ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',1000,'opening:B','{"source":"isolated-fixture"}'),
  ('30000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003','custody_debt','delivery_company','30000000-0000-0000-0000-000000000002','opening_balance',100,'opening:C','{"source":"isolated-fixture"}');
 
+-- The first courier action is only a preview: it returns the restaurant amount but creates no payment request.
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+do $
+declare v jsonb; n integer;
+begin
+ if not public.can_request_restaurant_courier_payment('50000000-0000-0000-0000-000000000001') then
+  raise exception 'FAIL: assigned courier cannot access restaurant payment action';
+ end if;
+ v:=public.get_restaurant_courier_payment_preview('50000000-0000-0000-0000-000000000001');
+ if v->>'status'<>'preview' or (v->>'amount_egp')::numeric<>300
+    or v->>'restaurant_name'<>'Test Restaurant' then
+  raise exception 'FAIL: restaurant payment preview is missing its amount or restaurant';
+ end if;
+ if coalesce((v->>'customer_details_released')::boolean,true)
+    or v ? 'contact_name' or v ? 'contact_phone' or v ? 'dropoff_address' then
+  raise exception 'FAIL: payment preview leaked customer details';
+ end if;
+ select count(*) into n from public.restaurant_courier_payments
+ where delivery_request_id='50000000-0000-0000-0000-000000000001';
+ if n<>0 then raise exception 'FAIL: preview created a payment request before courier paid'; end if;
+end $;
+
 -- Courier A requests payment. The request is pending and must not debit the wallet.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 create temp table test_payment_a as
