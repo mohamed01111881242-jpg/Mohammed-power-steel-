@@ -19,6 +19,8 @@ assert.match(migration, /for update of p skip locked/i, 'courier selection must 
 assert.match(migration, /for update[\s\S]*private\.dispatch_ready_restaurant_food_order/i, 'the delivery request must be serialized before advancing its dispatch');
 assert.match(migration, /private\.refresh_restaurant_delivery_partner_sla/i, 'company partner SLA must begin after the free-courier lane has no available offer');
 assert.match(migration, /status='rejected'[\s\S]*company_partner_queue_advanced/i, 'a company rejection must advance the company queue rather than restart a competing free-courier offer');
+assert.match(migration, /response_deadline_at>now\(\)[\s\S]*No eligible company turn remains: re-check the free-courier pool/i, 'after the final eligible company turn, the dispatcher must be able to re-check the free-courier pool');
+assert.match(migration, /respond_to_platform_delivery_offer[\s\S]*private\.dispatch_ready_restaurant_food_order/i, 'declined and expired restaurant courier offers must advance the restaurant queue immediately');
 assert.match(migration, /create or replace function public\.dispatch_waiting_restaurant_food_orders\(\)/i);
 assert.match(migration, /grant execute on function public\.dispatch_waiting_restaurant_food_orders\(\)[\s\S]*to authenticated,service_role/i);
 assert.match(migration, /revoke all on function private\.dispatch_ready_restaurant_food_order\(uuid\)[\s\S]*from public,anon,authenticated/i);
