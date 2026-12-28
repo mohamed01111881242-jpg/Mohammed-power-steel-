@@ -35,15 +35,15 @@ assert all(parser.ids.count(item) == 1 for item in required), "Supervisor UI IDs
 assert re.search(r'id="courierSupervisorNav"[^>]*hidden', HTML), "Supervisor navigation must remain hidden until access is confirmed."
 assert "#courier-supervisor-attendance" in parser.links
 assert "supervisor_list_my_courier_group_attendance" in HTML
-assert "member_display_name" in HTML, "Supervisor roster should use a display label rather than a raw UUID."
 assert "window.MAAREF_AI_DB" in HTML
-assert "nav.hidden=!hasSupervisorAccess" in HTML
-assert "onAuthStateChange" in HTML and "getSession" in HTML
-assert "rpc('admin_" not in script and ".insert(" not in script and ".update(" not in script and ".delete(" not in script
 
 match = re.search(r'<script id="maaref-courier-supervisor-attendance">(.*?)</script>', HTML, re.S)
 assert match, "Supervisor attendance UI script is missing."
 script = match.group(1)
+assert "member_display_name" in script, "Supervisor roster should use a display label rather than a raw UUID."
+assert "nav.hidden=!hasSupervisorAccess" in script
+assert "onAuthStateChange" in script and "getSession" in script
+assert "rpc('admin_" not in script and ".insert(" not in script and ".update(" not in script and ".delete(" not in script
 assert "courier_zone_groups" not in script, "Supervisor UI must not query group tables directly."
 assert "admin_set_courier_zone_group" not in script, "Supervisor UI must not expose admin mutations."
 
