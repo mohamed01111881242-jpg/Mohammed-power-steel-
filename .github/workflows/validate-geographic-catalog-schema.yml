@@ -14,6 +14,7 @@ on:
       - 'supabase/migrations/20261228190000_supervisor_attendance_alert_inbox.sql'
       - 'supabase/migrations/20261228200000_admin_courier_attendance_alert_oversight.sql'
       - 'supabase/migrations/20261228210000_courier_attendance_admin_escalation_inbox.sql'
+      - 'supabase/migrations/20261228220000_notify_admins_on_courier_attendance_escalation.sql'
       - 'tests/test_courier_supervisor_attendance_ui.py'
       - 'courier.html'
       - 'supabase/tests/courier-group-explicit-shift-start-regression.sql'
@@ -22,6 +23,7 @@ on:
       - 'supabase/tests/courier-supervisor-attendance-alert-inbox-regression.sql'
       - 'supabase/tests/admin-courier-attendance-alert-oversight-regression.sql'
       - 'supabase/tests/courier-attendance-admin-escalation-regression.sql'
+      - 'supabase/tests/courier-attendance-admin-escalation-notifications-regression.sql'
       - 'supabase/tests/courier-group-shift-start-regression.sql'
       - 'supabase/tests/geographic-place-reference-regression.sql'
       - 'supabase/tests/automatic-geographic-catalog-regression.sql'
@@ -206,6 +208,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-attendance-admin-escalation-regression.sql
+      - name: Apply admin escalation notification migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261228220000_notify_admins_on_courier_attendance_escalation.sql
+      - name: Test admin escalation notification recipients and deduplication
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d maaref_test -v ON_ERROR_STOP=1 -f supabase/tests/courier-attendance-admin-escalation-notifications-regression.sql
 
       - name: Test backward-compatible place references and courier coverage mappings
         env:
