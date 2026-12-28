@@ -27,7 +27,7 @@ assert.match(submit, /db\.rpc\('request_restaurant_courier_payment'/,
   'courier must explicitly submit after actually paying the restaurant');
 assert.match(submit, /هل دفعت المبلغ المعروض للمطعم بالفعل/);
 assert.match(submit, /crypto\.randomUUID\(\)/);
-assert.match(submit, /لن تخصم مديونية العهدة إلا بعد موافقته/);
+assert.match(submit, /لن تخصم مديونية العهدة إلا بعد تأكيد المطعم لاستلام المبلغ/);
 assert.match(html, /data-submit-restaurant-payment/,
   'payment submission must be a separate second action');
 
