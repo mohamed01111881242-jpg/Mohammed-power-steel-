@@ -3,6 +3,7 @@ from pathlib import Path
 admin = Path("admin.html").read_text(encoding="utf-8")
 admin_js = Path("courier-rewards-admin.js").read_text(encoding="utf-8")
 courier_js = Path("courier-rewards-courier.js").read_text(encoding="utf-8")
+courier_html = Path("courier.html").read_text(encoding="utf-8")
 migration = Path("supabase/migrations/20261228250000_courier_reward_four_tiers.sql").read_text(encoding="utf-8")
 
 for tier in range(1, 5):
@@ -27,6 +28,10 @@ assert "الفئة الأولى" in courier_js and "الفئة الرابعة" i
 assert "average_response_seconds" in courier_js
 assert "average_delivery_seconds" in courier_js
 assert "completed_deliveries" in courier_js
+assert 'id="courierAdminRewardCampaigns"' in courier_html
+assert "get_my_courier_reward_campaigns" in courier_js
+assert "get_my_courier_admin_rewards" in courier_js
+assert "admin_create_courier_reward_campaign_with_tiers" in admin_js
 assert "response_score" in migration
 assert "delivery_score" in migration
 assert "volume_score" in migration
