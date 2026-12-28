@@ -118,14 +118,17 @@ The combined workflow uploads only temporary CI artifacts (14-day retention). It
 
 ## Combined catalog seed verification
 
-The latest end-to-end staging workflow completed successfully:
-- 27 ADM1 governorate records + 365 ADM2 records.
-- 9,957 Arabic OSM localities attached to an ADM2 parent.
-- 71 OSM localities retained as unresolved rather than assigned by guess.
-- 10,349 total place records and 392 administrative boundary records in the generated seed.
-- All generated records are inactive pending source-quality review and explicit rollout; the seed is an artifact, not an applied database change.
+The full-seed importer completed successfully on a disposable PostgreSQL 16 instance:
+- 27 ADM1 governorates.
+- 362 ADM2 centers/departments linked to exactly one ADM1 parent; 3 ADM2 source features were quarantined because they did not have a unique parent.
+- 9,955 Arabic OSM locality points linked to an imported ADM2 parent.
+- 73 OSM locality records remain unresolved and are not inserted as children.
+- 10,344 place records imported into staging (27 ADM1 + 362 ADM2 + 9,955 OSM) and 389 administrative boundary records.
+- Verified counts: active places = 0; invalid parent links = 0; unreviewed boundaries = 389.
 
-The schema migration and regression SQL also passed on a clean disposable PostgreSQL 16 instance, including Arabic normalization, Polygon/MultiPolygon containment, polygon holes, GPS-to-place resolution, Arabic search, and fail-closed behavior. The test transaction rolled back.
+The complete seed was imported only into the disposable test database. The records remain inactive and every imported boundary remains unreviewed. The database container was stopped after validation; no production database was modified.
+
+The schema migration and regression SQL passed on a clean disposable PostgreSQL 16 instance, including Arabic normalization, Polygon/MultiPolygon containment, polygon holes, GPS-to-place resolution, Arabic search, and fail-closed behavior. The test transaction rolled back.
 
 A final read-only production check confirmed that `geo_places`, `geo_boundaries`, `geo_place_aliases`, and `geo_import_runs` do not exist in the live project and migration `20261228120000` is not applied. No production schema or data was changed.
 
