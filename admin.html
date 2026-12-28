@@ -2614,7 +2614,13 @@ async function loadCourierAttendanceTrendReport(){
 }
 
 
-byId('adminCourierAttendanceAlertsRefresh')?.addEventListener('click',loadCourierAttendanceAlertOversight);
+const trendToday=new Date(),trendLocalToday=new Date(trendToday.getTime()-trendToday.getTimezoneOffset()*60000);
+const trendToValue=trendLocalToday.toISOString().slice(0,10);
+const trendFromDate=new Date(trendLocalToday);trendFromDate.setDate(trendFromDate.getDate()-13);
+const trendFromValue=trendFromDate.toISOString().slice(0,10);
+if(byId('adminCourierTrendTo')&&!byId('adminCourierTrendTo').value)byId('adminCourierTrendTo').value=trendToValue;
+if(byId('adminCourierTrendFrom')&&!byId('adminCourierTrendFrom').value)byId('adminCourierTrendFrom').value=trendFromValue;
+byId('adminCourierAttendanceAlertsRefresh')?.addEventListener('click',()=>{loadCourierAttendanceAlertOversight();loadCourierAttendanceTrendReport();});
 byId('adminCourierAttendanceAlertDate')?.addEventListener('change',loadCourierAttendanceAlertOversight);
 byId('adminCourierAttendanceAlertAckFilter')?.addEventListener('change',()=>{loadCourierAttendanceAlertOversight();loadCourierAttendanceTrendReport();});
 byId('adminCourierTrendRefresh')?.addEventListener('click',loadCourierAttendanceTrendReport);
@@ -2644,6 +2650,7 @@ setInterval(()=>{const box=byId('adminCourierAttendanceAlertOversight');if(box&&
   if(cr.error){const errHtml='<div class="notice">تعذر تحميل قائمة المندوبين: '+escHtml(cr.error.message)+'</div>';byId('adminCourierStartAssignments').innerHTML=errHtml;if(byId('adminCourierRoster'))byId('adminCourierRoster').innerHTML=errHtml;if(byId('adminCompanyCourierRoster'))byId('adminCompanyCourierRoster').innerHTML=errHtml;return;}
   couriers=cr.data||[];companies=co.data||[];assignments=as.data||[];livePoints=mp?.data||[];const reliabilityAlerts=ra?.data||[];zoneGroups=zg?.data||[];monitoringEvents=me?.data||[];
   await loadCourierAttendanceAlertOversight();
+  await loadCourierAttendanceTrendReport();
   const courierIsLive=c=>!!(c.is_available&&c.last_seen_at&&Date.now()-new Date(c.last_seen_at).getTime()<=180000);
   const rosterHtml=c=>{const live=courierIsLive(c);const presence=live?'متصل ومتاح الآن':(c.is_available?'غير متصل — آخر إشارة قديمة':'غير متاح');return '<article class="item"><div><strong>'+escHtml(c.display_name||c.email||'مندوب')+'</strong><p class="muted">'+escHtml(c.email||'')+' · '+escHtml(c.phone||'بدون هاتف')+'</p><p class="muted">'+escHtml(c.organization_name||(c.courier_type==='free'?'مندوب معارف مستقل':'شركة توصيل'))+' · '+escHtml(c.current_city||'مدينة غير محددة')+'</p><p class="muted">الحالة الإدارية: '+(c.courier_type==='free'?escHtml(c.approval_status||'غير محدد'):escHtml(c.company_status||'عضو فريق'))+' · <strong>'+presence+'</strong> · مهام نشطة: '+Number(c.active_tasks||0)+' · آخر ظهور: '+(c.last_seen_at?new Date(c.last_seen_at).toLocaleString('ar-EG'):'لا يوجد تحديث')+'</p></div><button type="button" class="btn-light" data-courier-detail="'+(c.courier_type==='free'?'free':'company')+'" data-user="'+escHtml(c.user_id)+'" data-org="'+escHtml(c.organization_id||'')+'">فتح ملف المندوب</button></article>';};
   if(byId('adminCompanyCourierRoster'))byId('adminCompanyCourierRoster').innerHTML=couriers.filter(c=>c.courier_type==='company').map(rosterHtml).join('')||'<div class="empty">لا يوجد مندوبو شركات مسجلون حتى الآن.</div>';
