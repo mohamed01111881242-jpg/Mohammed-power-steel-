@@ -152,3 +152,5 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_test
         run: python tests/test_egypt_geo_catalog_import.py
+
+# Workflow YAML and disposable courier-group fixture corrected for the current regression batch.
