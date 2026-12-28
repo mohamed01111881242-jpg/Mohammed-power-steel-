@@ -1,0 +1,34 @@
+from pathlib import Path
+
+admin = Path("admin.html").read_text(encoding="utf-8")
+admin_js = Path("courier-rewards-admin.js").read_text(encoding="utf-8")
+courier_js = Path("courier-rewards-courier.js").read_text(encoding="utf-8")
+migration = Path("supabase/migrations/20261228250000_courier_reward_four_tiers.sql").read_text(encoding="utf-8")
+
+for tier in range(1, 5):
+    assert f'id="adminCourierRewardTier{tier}"' in admin
+    assert f'id="adminCourierRewardTier{tier}Score"' in admin
+for field in (
+    "adminCourierRewardResponseWeight",
+    "adminCourierRewardDeliveryWeight",
+    "adminCourierRewardVolumeWeight",
+    "adminCourierRewardMaxResponse",
+    "adminCourierRewardMaxDelivery",
+):
+    assert f'id="{field}"' in admin
+
+assert "admin_set_courier_reward_tier_rules" in admin_js
+assert "admin_create_courier_reward_campaign" in admin_js
+assert "p_reward_egp:null" in admin_js
+assert "admin_generate_courier_reward_awards" in admin_js
+assert "admin_review_courier_reward_award" in admin_js
+assert "الفئة الأولى" in courier_js and "الفئة الرابعة" in courier_js
+assert "average_response_seconds" in courier_js
+assert "average_delivery_seconds" in courier_js
+assert "completed_deliveries" in courier_js
+assert "response_score" in migration
+assert "delivery_score" in migration
+assert "volume_score" in migration
+assert "unique(campaign_id,courier_user_id)" not in migration  # uniqueness is created in the base migration
+assert "unique(campaign_id,courier_user_id)" in Path("supabase/migrations/20261228240000_admin_courier_periodic_rewards.sql").read_text(encoding="utf-8")
+print("Courier four-tier reward UI regression checks passed.")
