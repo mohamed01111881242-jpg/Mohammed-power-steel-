@@ -35,6 +35,7 @@ assert all(parser.ids.count(item) == 1 for item in required), "Supervisor UI IDs
 assert re.search(r'id="courierSupervisorNav"[^>]*hidden', HTML), "Supervisor navigation must remain hidden until access is confirmed."
 assert "#courier-supervisor-attendance" in parser.links
 assert "supervisor_list_my_courier_group_attendance" in HTML
+assert "member_display_name" in HTML, "Supervisor roster should use a display label rather than a raw UUID."
 assert "window.MAAREF_AI_DB" in HTML
 assert "nav.hidden=!hasSupervisorAccess" in HTML
 assert "onAuthStateChange" in HTML and "getSession" in HTML
