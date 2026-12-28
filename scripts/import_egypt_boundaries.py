@@ -72,6 +72,7 @@ def validate_level(level: str, metadata: dict, collection: dict) -> dict:
                 "admin_level": level,
                 "source_id": str(stable_id),
                 "source_name": name,
+                "source_name_ar": next((properties.get(key) for key in ("name_ar", "NAME_AR", "shapeNameArabic", "arabic_name", "الاسم") if isinstance(properties.get(key), str) and properties.get(key).strip()), None),
                 "parent_id": properties.get("ADM1_ID") if level == "ADM2" else None,
                 "parent_name": properties.get("ADM1_NAME") if level == "ADM2" else None,
             },
@@ -96,7 +97,7 @@ def run(output: pathlib.Path) -> dict:
     }
     for level in LEVELS:
         metadata = fetch_json(API.format(level=level))
-        download_url = metadata.get("simplifiedGeometryGeoJSON") or metadata.get("gjDownloadURL")
+        download_url = metadata.get("gjDownloadURL") or metadata.get("simplifiedGeometryGeoJSON")
         if not download_url:
             raise ValueError(f"{level}: API did not provide a GeoJSON URL")
         collection = fetch_json(download_url)
@@ -109,6 +110,7 @@ def run(output: pathlib.Path) -> dict:
             "feature_count": len(normalized["features"]),
             "sha256": hashlib.sha256(payload).hexdigest(),
             "boundary_id": metadata.get("boundaryID"),
+            "boundary_year": metadata.get("boundaryYear"),
             "boundary_year_represented": metadata.get("boundaryYearRepresented"),
             "source_data_update_date": metadata.get("sourceDataUpdateDate"),
             "build_date": metadata.get("buildDate"),
