@@ -1,12 +1,16 @@
 -- Disposable PostgreSQL fixture only. Never run against production.
 create schema if not exists auth;
 create schema if not exists private;
+create role anon;
+create role authenticated;
 
 create table auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid
 language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
+
+create table public.profiles(id uuid primary key references auth.users(id),full_name text);
 
 create table public.organizations(
   id uuid primary key,
@@ -73,6 +77,11 @@ insert into auth.users(id) values
  ('10000000-0000-0000-0000-000000000003'), -- courier C
  ('20000000-0000-0000-0000-000000000001'), -- restaurant manager
  ('20000000-0000-0000-0000-000000000002'); -- unrelated user
+
+insert into public.profiles(id,full_name) values
+ ('10000000-0000-0000-0000-000000000001','Courier A'),
+ ('10000000-0000-0000-0000-000000000002','Courier B'),
+ ('10000000-0000-0000-0000-000000000003','Courier C');
 
 insert into public.organizations(id,name,account_type) values
  ('30000000-0000-0000-0000-000000000001','Test Restaurant','restaurant'),
