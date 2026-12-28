@@ -1,65 +1,58 @@
-# Isolated sports-bookings implementation review (2026-12-28)
+# Sports bookings isolated implementation review — 2026-12-28
 
-## Branch boundary
-This branch starts directly from current `main` at `3d9091f9631e8c356e6dfb6f7091eef9ea02c45a`.
-It intentionally does not inherit the 263-commit sports/bus feature branch or its unrelated recurring-commute migrations.
-No production database was changed.
+## Isolation and release boundary
 
-## Candidate source reviewed
-The candidate sports foundation is currently on PR #50:
-- `sports.html`
-- `sports-owner.html`
-- `supabase/migrations/20261226130000_sports_facility_booking_core.sql`
-- `supabase/migrations/20261226140000_sports_booking_notifications.sql`
-- sports PostgreSQL smoke, concurrency, notification, and static tests.
+- PR: #75 — `feat/sports-bookings-isolated-2026-12-28` → `main`.
+- Base SHA: `3d9091f9631e8c356e6dfb6f7091eef9ea02c45a`.
+- Verified head SHA: `a192b2a006999f6e08f1c7506694547a459eb4a8`.
+- The branch is isolated; it does not merge the unrelated 263-commit sports/bus branch.
+- No production database migration or write was performed.
+- `sports_bookings` is registered disabled by default. Do not enable it or merge this PR without a separate final review and approval.
+- Cloudflare created a branch Preview for this SHA only; this is not a production release.
 
-## Blocking integration findings
+## Implementation
 
-1. **The sports core has no central feature gate.** The booking RPC and availability RPC currently do not call `platform_feature_is_enabled`. Owner/admin facility and court management is also exposed through direct RLS policies, so simply adding a check to the customer booking RPC would not fully disable sector setup/management.
-2. **Main's migration tree is incomplete for the existing feature-control table.** Current `main` contains `20261228090000_fail_closed_platform_feature_controls.sql`, but the original table-creation migration `20261206021918_add_owner_operational_feature_controls.sql` is present only as a replay fixture, not as a normal migration. A clean replay therefore needs the exact original migration restored from an approved source before adding a sports key. Do not invent a replacement schema.
-3. **The sports notification migration depends on `private.queue_maaref_notification`.** That function was not found by the main-branch code search. Do not copy/apply the notification migration until its authoritative implementation and queue table are located and verified against main.
-4. **The existing sports CI is not a full main migration replay.** It bootstraps a small synthetic schema and applies the sports core migration in isolation. It does not prove the complete main migration chain plus sports integration.
-5. **The candidate sports UI and its static tests are coupled to the wider PR #50 branch.** Copy only after checking imports, links, and all referenced RPC names against the isolated SQL contract.
-
-## Required safe implementation sequence
-
-- Restore the exact feature-control table migration from the already verified source (same SHA previously checked: `5a2363bf706537d74196b26a3fa957c316485471`) as a normal migration on this branch, then apply the fail-closed migration in replay order.
-- Add `sports_bookings` with an explicit disabled initial state. Keep unknown keys fail-closed.
-- Gate new facility/court onboarding and customer availability/booking creation while disabled. Preserve owner/customer read access to their own existing bookings and preserve customer cancellation and owner handling of existing bookings; do not strand active commitments.
-- Verify all direct RLS write paths and every SECURITY DEFINER RPC, not just the obvious booking function.
-- Rework notification integration only after locating the production queue function and testing deduplication/tenant scoping.
-- Run a clean PostgreSQL 16 replay of the complete main migration chain plus the isolated additions, followed by sports smoke, two-session overlap race, tenant/owner isolation, off/on behavior, cancellation-while-disabled, and notification tests.
-
-## Work completed on this isolated branch
-
-- Restored the exact original feature-control migration from the verified main replay fixture to its normal migration path:
+- Restored the exact reviewed feature-control migration from the approved replay fixture:
   `supabase/migrations/20261206021918_add_owner_operational_feature_controls.sql`.
-  Source and restored content SHA: `5a2363bf706537d74196b26a3fa957c316485471`.
-- Added `20261228100000_add_sports_bookings_feature_control.sql`, registering `sports_bookings` as disabled by default.
-- Added `supabase/tests/sports-bookings-feature-control.sql` to verify the new key starts disabled, unknown keys remain disabled, and explicit enabling is recognized.
+  Its verified source/content SHA is `5a2363bf706537d74196b26a3fa957c316485471`.
+- Added `20261228100000_add_sports_bookings_feature_control.sql`; the key starts false and unknown feature keys remain fail-closed.
+- Added the sports facilities, courts, hours, pricing, blackout, booking and booking-event schema with server-authoritative booking RPCs.
+- Added a BEFORE INSERT trigger on `sports_bookings` that rejects new booking rows while the feature is off.
+- Gated public availability on `platform_feature_is_enabled('sports_bookings')`.
+- Added 15 command-specific restrictive policies for INSERT/UPDATE/DELETE on five owner-managed setup tables. Existing SELECT policies remain in place; platform admins can still perform management writes while the feature is off.
+- Existing booking reads, customer cancellation, owner review and admin approval RPC grants remain available while the sector is disabled.
+- Notification integration uses the verified private notification queue function and tests recipient selection plus queue deduplication. The tests prove enqueue behavior, not actual Push/WhatsApp delivery.
 
-## Current status
+## Latest CI evidence — SHA `a192b2a006999f6e08f1c7506694547a459eb4a8`
 
-The feature key is registered on this branch, but it is **not yet wired into sports RPCs or direct table write policies**. Do not treat the sports sector as safely switchable yet. The next implementation unit is a complete review and enforcement patch for every sports write path, while preserving reads/cancellations and handling existing bookings when disabled.
+The isolated full-chain replay workflow completed successfully on disposable PostgreSQL/Supabase:
 
-No sports UI files or notification migration have been copied. No PR has been opened, no merge has occurred, no workflow has been run, and no production database or deployment has been changed.
+- Replayed the main migration chain plus candidate migrations.
+- Verified 231 canonical migrations and 47 disposable bootstrap entries.
+- Verified fail-closed platform feature controls.
+- Verified real Auth signup/login, courier invitations and tenant isolation.
+- Verified two authenticated provider sessions in Chromium.
+- Verified sports feature-off behavior, availability suppression, and preservation of existing booking lifecycle actions.
+- Verified notification recipients, queue insertion and deduplication.
+- Verified independent PostgreSQL-session sports booking concurrency: one booking wins and the overlapping request is rejected.
+- Verified customer and owner browser flows in Chromium for `sports.html` and `sports-owner.html`.
+- Verified membership-role escalation guards and restaurant delivery-partner RPC permissions/tenant isolation.
+- Verified partner priority, SLA contract and lock order.
+- Verified the three-minute partner deadline and scheduler permissions.
+- Verified runtime SLA activation/expiry.
+- Passed 10 rounds of real concurrent partner responses and the exactly-one-winner acceptance race.
+- Stopped the disposable local Supabase stack successfully.
 
-## Enforcement implementation added (2026-12-28)
-- Restored the reviewed sports core migration from PR #50 as an isolated branch migration; no PR #50 history was merged.
-- Added `sports_bookings` feature key disabled by default.
-- Added a BEFORE INSERT trigger on `sports_bookings` that rejects new booking rows while the feature is disabled. This also protects the table if another privileged RPC path is added later.
-- Replaced `sports_get_court_availability(uuid,date)` using the exact source function body, changing only its public availability predicate to require `platform_feature_is_enabled('sports_bookings')`.
-- Added 15 command-specific restrictive policies (INSERT/UPDATE/DELETE on five owner-managed setup tables). SELECT policies remain unchanged. Platform admins are exempt from these management-write restrictions.
-- Existing list/cancel/owner booking lifecycle and admin approval RPC grants are intentionally unchanged.
-- Added a disposable full-chain workflow at `.github/workflows/sports-bookings-isolated-replay.yml`, based on the reviewed main replay workflow. It removes the duplicate feature-control bootstrap copy, adjusts the expected migration/fixture count to `230|277`, and runs the sports regression SQL after the fail-closed control test.
-- Expanded the SQL regression to create rollback-only auth/facility/court fixtures; verify booking insert rejection while disabled; verify availability is empty while disabled and restored when enabled; verify existing customer cancellation and owner review still work while disabled; verify owner reads remain available while setup writes are blocked; and verify lifecycle/admin RPC grants and all 15 command-specific policies.
-- The workflow is scoped to this isolated branch and its migration/test files. The latest verification for commit `c95349842812d62cd1ba90da4dcc314ceba0e4d6` completed successfully on disposable infrastructure:
-  - Full migration replay and all sports feature-gate/lifecycle SQL checks passed.
-  - Notification queue recipient and deduplication checks passed.
-  - Independent PostgreSQL-session sports booking concurrency test passed.
-  - Chromium acceptance for `sports.html` and `sports-owner.html` passed, including customer booking, owner review, and customer cancellation.
-  - Partner delivery regression and concurrency checks passed.
-  - Cloudflare static build and Maaref JavaScript validation passed.
-  - An additional `pull_request` replay is still running; it is not required to reinterpret the completed successful `push` run.
-- Cloudflare created a branch preview only; no production deployment or production database write occurred.
-- PR #75 remains open and draft. The sports feature remains disabled by default. No merge or production migration was performed.
+The deterministic SLA regression pauses the 15-second partner SLA cron job only inside its disposable test database before resetting the fixture. It does not modify the production scheduler.
+
+## Remaining acceptance gaps
+
+- The admin approval/review flow exists, but the full administration workflow and all management CRUD paths are not yet covered by browser acceptance.
+- The owner interface can create facilities/courts, configure hours/prices/blackouts, disable a price and process bookings; complete edit/delete/list workflows for every configuration object still need review and acceptance coverage.
+- Notification tests verify queueing only, not actual Push or WhatsApp delivery.
+- No Android APK installation, device login, background notifications, or field operation test has been performed.
+- No real payment collection is implemented or tested.
+
+## Current release status
+
+PR #75 remains open, Draft, and unmerged. CI passed for the verified SHA, but the remaining UI CRUD/admin acceptance and Android/field checks mean this is not a production-ready release. Keep the feature disabled and do not apply migrations to production.
