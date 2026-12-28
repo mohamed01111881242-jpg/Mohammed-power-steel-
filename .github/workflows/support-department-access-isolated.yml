@@ -51,10 +51,4 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run support console browser smoke tests in Chromium
-        run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-support-http.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-          npx playwright test supabase/tests/support-ui.spec.cjs --reporter=line --config=/dev/null --workers=1 --timeout=30000
-        env:
-          PLAYWRIGHT_TEST_BASE_URL: http://127.0.0.1:4173
+        run: npx playwright test --config=playwright.config.cjs --workers=1 --timeout=30000
