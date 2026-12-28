@@ -107,3 +107,55 @@ end;
 $$;
 revoke all on function public.set_my_service_request_geo_place(uuid,uuid) from public,anon;
 grant execute on function public.set_my_service_request_geo_place(uuid,uuid) to authenticated;
+
+-- Atomic, permission-checked writes for multi-city courier coverage.
+create or replace function public.set_my_platform_courier_service_area_places(p_geo_place_ids uuid[])
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_uid uuid := (select auth.uid()); v_count integer;
+begin
+  if v_uid is null or not exists(select 1 from public.platform_courier_profiles where user_id=v_uid) then
+    raise exception 'ملف المندوب الحر غير موجود' using errcode='42501';
+  end if;
+  if coalesce(cardinality(p_geo_place_ids),0)>50 then raise exception 'عدد مناطق العمل أكبر من الحد المسموح'; end if;
+  select count(distinct x) into v_count from unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x
+  where not exists(select 1 from public.geo_places p where p.id=x and p.country_iso3='EGY' and p.is_active);
+  if v_count>0 then raise exception 'تحتوي مناطق العمل على مكان غير معتمد' using errcode='23514'; end if;
+  delete from public.platform_courier_service_area_places where user_id=v_uid;
+  insert into public.platform_courier_service_area_places(user_id,geo_place_id)
+  select v_uid,x from (select distinct unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x) s;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+
+create or replace function public.set_company_courier_service_area_places(p_organization_id uuid,p_courier_user_id uuid,p_geo_place_ids uuid[])
+returns integer language plpgsql security definer set search_path=''
+as $$
+declare v_uid uuid := (select auth.uid()); v_count integer;
+begin
+  if v_uid is null or not exists(
+    select 1 from public.memberships
+    where organization_id=p_organization_id and user_id=v_uid and member_role in ('owner','admin','manager')
+  ) then raise exception 'صلاحية إدارة الشركة مطلوبة' using errcode='42501'; end if;
+  if not exists(
+    select 1 from public.memberships
+    where organization_id=p_organization_id and user_id=p_courier_user_id and member_role='staff'
+  ) then raise exception 'المندوب ليس عضوًا في الشركة' using errcode='42501'; end if;
+  if coalesce(cardinality(p_geo_place_ids),0)>50 then raise exception 'عدد مناطق العمل أكبر من الحد المسموح'; end if;
+  select count(distinct x) into v_count from unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x
+  where not exists(select 1 from public.geo_places p where p.id=x and p.country_iso3='EGY' and p.is_active);
+  if v_count>0 then raise exception 'تحتوي مناطق العمل على مكان غير معتمد' using errcode='23514'; end if;
+  delete from public.company_courier_service_area_places
+  where organization_id=p_organization_id and courier_user_id=p_courier_user_id;
+  insert into public.company_courier_service_area_places(organization_id,courier_user_id,geo_place_id)
+  select p_organization_id,p_courier_user_id,x
+  from (select distinct unnest(coalesce(p_geo_place_ids,'{}'::uuid[])) x) s;
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$$;
+revoke all on function public.set_my_platform_courier_service_area_places(uuid[]) from public,anon;
+revoke all on function public.set_company_courier_service_area_places(uuid,uuid,uuid[]) from public,anon;
+grant execute on function public.set_my_platform_courier_service_area_places(uuid[]) to authenticated;
+grant execute on function public.set_company_courier_service_area_places(uuid,uuid,uuid[]) to authenticated;
