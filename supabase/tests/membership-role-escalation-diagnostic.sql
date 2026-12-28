@@ -400,6 +400,64 @@ begin
 end;
 $anon_membership_read$;
 
+-- The platform owner registry must not be enumerable by anonymous clients.
+do $anon_platform_admin_read$
+declare
+  v_visible bigint;
+begin
+  begin
+    select count(*) into v_visible from public.platform_admins;
+    if v_visible <> 0 then
+      raise exception 'TEST_FAILURE: anon can enumerate % platform owner rows', v_visible;
+    end if;
+    raise notice 'PASS: anon cannot enumerate platform owner registry';
+  exception when insufficient_privilege then
+    raise notice 'PASS: anon has no effective read access to platform owner registry';
+  end;
+end;
+$anon_platform_admin_read$;
+
+-- Authenticated organization administrators are not platform owners.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.role', 'authenticated', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"a1000000-0000-4000-8000-000000000002","role":"authenticated","email":"membership-admin-diagnostic@maaref.invalid"}',
+  true
+);
+
+do $org_admin_platform_admin_isolation$
+declare
+  v_visible bigint;
+  v_changed bigint;
+begin
+  begin
+    select count(*) into v_visible from public.platform_admins;
+    if v_visible <> 0 then
+      raise exception 'TEST_FAILURE: organization admin can enumerate % platform owner rows', v_visible;
+    end if;
+    raise notice 'PASS: organization admin cannot enumerate platform owner registry';
+  exception when insufficient_privilege then
+    raise notice 'PASS: organization admin has no effective read access to platform owner registry';
+  end;
+
+  begin
+    update public.platform_admins
+    set note = 'unauthorized diagnostic mutation'
+    where user_id = 'a1000000-0000-4000-8000-000000000004';
+    get diagnostics v_changed = row_count;
+    if v_changed <> 0 then
+      raise exception 'TEST_FAILURE: organization admin changed % platform owner rows', v_changed;
+    end if;
+    raise notice 'PASS: organization admin cannot mutate platform owner registry';
+  exception when insufficient_privilege then
+    raise notice 'PASS: organization admin has no effective update access to platform owner registry';
+  end;
+end;
+$org_admin_platform_admin_isolation$;
+
 -- Authenticated owner/admin clients cannot delete membership or organization
 -- rows directly; the absence of DELETE policies must remain effective.
 reset role;
