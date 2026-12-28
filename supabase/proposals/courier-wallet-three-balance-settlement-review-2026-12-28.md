@@ -228,3 +228,5 @@ The read model uses the obligation ledger for the first two balances and the exi
 Regression fixture includes posted earnings, pending bonus, and pending payout; it verifies the balances independently before and after restaurant confirmation. The test also ensures the courier is not treated as a member of the customer's request organization merely because they belong to the delivery company.
 
 Run `52339184669` completed with **success** on commit `97f77b23735bd2dfc917934d8425be85a1192fab`. All payment, three-balance, courier/restaurant UI, lifecycle, checkout, RLS, and concurrency steps passed on disposable PostgreSQL.
+
+- Final three-balance wallet UI rerun `52339247091` completed with **success** on commit `60b68b1b8b0553e1c94d78987d42e4aacfaeeae5`. All 22 isolated validation steps passed, including the courier three-balance wallet static assertions and the restaurant/courier payment flow.
