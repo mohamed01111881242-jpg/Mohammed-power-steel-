@@ -1,0 +1,88 @@
+# Automatic city catalog and administrative boundaries
+
+Date: 2026-12-28
+Status: implementation design and live-schema discovery; no production changes.
+
+## Product decision
+
+Maaref must provide city names, aliases, and available administrative boundaries automatically. A platform operator, employee, restaurant, courier, or delivery company must not have to create the national city list or draw every city polygon manually.
+
+The same canonical geographic catalog must be reused by:
+- customer address selection and geocoding;
+- restaurant and provider city assignment;
+- courier operating areas;
+- delivery company coverage and inter-city eligibility;
+- bus route origin/destination and stops;
+- city demand and service availability;
+- delivery pricing and route classification.
+
+## Current verified gaps
+
+1. `city_service_requests.city` currently defaults to the literal `العبور الجديدة`; the city capture migration does not resolve the customer's coordinates to a canonical city.
+2. Delivery partner coverage currently compares free-text city names with case-insensitive trimmed text. This is fragile for spelling variants and aliases.
+3. Inter-city routing accepts a destination city string. The current route classification compares text values rather than canonical geographic IDs.
+4. Courier operating-zone polygons are stored as manually supplied JSON coordinates. The admin RPC validates a polygon but does not import administrative boundaries.
+5. The live production schema query found no installed `postgis`, `postgis_topology`, or `pg_trgm` extension rows. It found existing city/zone/coverage tables, but no canonical city-boundary catalog.
+6. The city admin UI is currently focused on requests in New Obour and displays a static geographic context; it is not a national city catalog.
+
+## Automatic data source and refresh
+
+Use OpenStreetMap administrative/place data as the initial no-license-fee source, with provenance retained for every imported feature. Prefer a maintained Egypt regional extract (for example, Geofabrik) for repeatable bulk synchronization. Use OSM administrative relations and place features only where their tags and geometry support the requested level.
+
+- Import country, governorate, city/markaz, and district/locality levels when present in the source; do not assume every Egyptian locality has a complete official municipal polygon.
+- Preserve OSM element type/ID, source timestamp, import timestamp, admin level, tags, and source/license attribution.
+- Keep Arabic display names, Latin/transliterated names when available, and normalized aliases. Normalize Arabic letter variants, whitespace, tatweel, and common spelling variants for search only; never collapse distinct cities based on fuzzy text alone.
+- Run a scheduled idempotent sync (weekly by default) and a manual retry control for failed imports. The schedule and import must not require a paid geocoding API.
+- A new source version is staged, validated, and then atomically promoted. Keep the previous valid catalog active if an import is incomplete or invalid.
+
+## Canonical data model
+
+Introduce a canonical geographic catalog, subject to migration review:
+- `geo_places`: stable UUID, parent UUID, country code, place type, source/admin level, canonical Arabic name, alternate names, normalized search key, source ID, active flag, source version and timestamps.
+- `geo_boundaries`: place UUID, geometry, geometry type, source ID, source version, validity/quality status and import timestamps.
+- `geo_place_aliases`: normalized alias, language, place UUID and provenance.
+- `geo_import_runs`: source/version, started/completed times, feature counts, rejected features and error summary.
+- Add nullable `city_id` / `dropoff_city_id` references to operational records only after compatibility and backfill rules are proven. Keep existing text fields temporarily for backward compatibility and display.
+
+Use PostGIS only after verifying extension availability and the chosen geometry representation on an isolated PostgreSQL/Supabase test instance. If PostGIS is not available on the free deployment target, keep geometry in a portable GeoJSON representation and perform authoritative point-in-polygon checks in a tested service/RPC path; do not silently depend on an extension that production does not have.
+
+## Resolution rules
+
+1. Prefer GPS coordinates supplied by the user's device with explicit permission. Resolve by point-in-polygon against the most specific valid imported boundary.
+2. If GPS is unavailable, geocode a complete address through a supported provider with its usage policy respected; store the provider and confidence.
+3. If only a typed name is available, match exact canonical names/aliases. If ambiguous, ask the user to choose from the matching canonical places; never guess.
+4. If no reliable boundary exists, keep the place name and mark boundary status as unavailable. Do not invent a polygon or claim city-level certainty.
+5. Determine inter-city status from canonical place IDs / hierarchy and resolved coordinates, not user-entered spelling.
+6. Keep user-selected service coverage separate from administrative city boundaries: a delivery company may serve only part of a city, several cities, or a corridor. Administrative boundaries must not automatically grant a provider coverage.
+7. Do not expose precise customer coordinates to providers before the existing handoff/dispatch privacy gate allows it.
+
+## Acceptance tests
+
+- Every imported place has source provenance and a stable source identifier.
+- Re-running the same source version creates no duplicates and does not change stable IDs.
+- Arabic aliases resolve to the same canonical place only when unambiguous.
+- GPS points inside/outside/on the edge of a polygon are tested, including boundary tolerance and invalid geometry.
+- Overlapping or nested administrative polygons resolve to the most specific valid place.
+- Missing/ambiguous boundaries fail closed and never invent a city.
+- Delivery coverage, bus routes, city requests, and restaurant handoff use the same canonical place IDs.
+- Inter-city requests require both endpoints to resolve; no text-only bypass.
+- Import failure leaves the previous active catalog untouched.
+- RLS and tenant isolation prevent providers from reading the full private address or unrelated coverage configuration.
+
+## Safe rollout sequence
+
+1. Recover and verify source schema/migration history; inspect existing free-tier capabilities.
+2. Build importer and catalog in a disposable database only.
+3. Import Egypt source data and produce a report of missing/invalid boundary features.
+4. Add read-only city search/resolution APIs and UI autocomplete.
+5. Backfill operational city IDs in a disposable copy; compare old text and new canonical resolution.
+6. Convert coverage and routing logic in small compatibility migrations with regression tests.
+7. Run complete migration replay, tenant-isolation, privacy, and dispatch-priority tests.
+8. Request explicit approval before any production write, migration deployment, or main merge.
+
+## Explicit exclusions
+
+- No production schema writes or migrations in this change.
+- No paid geocoding, map, or routing subscription activation.
+- No fabricated boundary coordinates or hard-coded national city list.
+- No automatic provider coverage activation merely because a city polygon was imported.
