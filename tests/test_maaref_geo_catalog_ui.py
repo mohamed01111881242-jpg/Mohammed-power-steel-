@@ -13,7 +13,8 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
     def test_existing_city_fields_are_progressively_enhanced(self):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
         for selector in ['input[name="city"]', 'courierApplicantCity', 'requestCity',
-                         'deliveryDropoffCity', 'fareArea', 'serviceArea']:
+                         'deliveryDropoffCity', 'courierApplicantAreas', 'freeCourierAreas',
+                         'areaSearch', 'pickupLabel', 'dropoffLabel']:
             self.assertIn(selector, source)
         self.assertIn("كتالوج المواقع في قاعدة البيانات", source)
         self.assertIn("لم يتم تغيير البيانات المدخلة", source)
@@ -24,6 +25,17 @@ class MaarefGeoCatalogUiTests(unittest.TestCase):
                       "ArrowDown", "ArrowUp", "Escape", "textContent"]:
             self.assertIn(token, source)
         self.assertNotIn("innerHTML", source)
+
+    def test_bus_customer_page_loads_shared_catalog(self):
+        source = (ROOT / "bus.html").read_text(encoding="utf-8")
+        self.assertIn("maaref-geo-catalog.js", source)
+        for field in ["areaSearch", "pickupLabel", "dropoffLabel"]:
+            self.assertIn('id="' + field + '"', source)
+
+    def test_core_pages_load_shared_catalog(self):
+        for page in ["customer.html", "courier.html", "admin.html", "restaurant.html", "bus-admin.html"]:
+            source = (ROOT / page).read_text(encoding="utf-8")
+            self.assertIn("maaref-geo-catalog.js", source)
 
     def test_no_paid_or_external_geocoder_dependency(self):
         source = (ROOT / "maaref-geo-catalog.js").read_text(encoding="utf-8")
