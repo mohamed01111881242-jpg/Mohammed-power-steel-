@@ -15,6 +15,9 @@ on conflict (user_id) do nothing;
 update public.platform_feature_controls
 set enabled=true where feature_key='sports_bookings';
 
+-- The facility trigger requires its owner identity in the request JWT context.
+select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000001',false);
+
 insert into public.sports_facilities(
  id,owner_user_id,name,address,city,is_active,is_approved
 ) values (
