@@ -153,8 +153,6 @@ def import_seed(conn, seed: dict) -> dict:
 
             for boundary in boundaries:
                 boundary["geometry_sha256"] = geometry_hash(boundary["geometry"])
-            with cur.copy("CREATE TEMP TABLE stage_geo_boundary_rows(payload jsonb) ON COMMIT DROP") as _:
-                pass
             cur.execute("CREATE TEMP TABLE stage_geo_boundary_rows(payload jsonb) ON COMMIT DROP")
             with cur.copy("COPY stage_geo_boundary_rows(payload) FROM STDIN") as copy:
                 for item in boundaries:
