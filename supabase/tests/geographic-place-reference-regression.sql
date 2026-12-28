@@ -44,6 +44,12 @@ begin
     raise exception 'Atomic bus fare edit did not update the existing fare rule';
   end if;
   perform public.bus_admin_upsert_fare_rule(
+    v_fare_upsert,'مدينة الربط','خط تعريفة جغرافي','ميكروباص',28,2,true
+  );
+  if not exists(select 1 from public.bus_fare_rules where id=v_fare_upsert and geo_city_place_id=v_active and fare_per_seat=28) then
+    raise exception 'Legacy seven-argument fare RPC did not preserve the existing geographic reference';
+  end if;
+  perform public.bus_admin_upsert_fare_rule(
     v_fare_upsert,'اسم منطقة قديم','خط تعريفة جغرافي','ميكروباص',28,2,true
   );
   if not exists(select 1 from public.bus_fare_rules where id=v_fare_upsert and geo_city_place_id is null and service_area='اسم منطقة قديم') then
