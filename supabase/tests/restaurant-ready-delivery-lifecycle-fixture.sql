@@ -100,6 +100,37 @@ end $$;
 create trigger enqueue_restaurant_external_delivery_partners
 after insert on public.service_requests for each row
 execute function public.enqueue_restaurant_external_delivery_partners();
+-- Minimal courier/status relations required by the restaurant delivery status RPC.
+create table public.profiles(
+ id uuid primary key,
+ full_name text
+);
+create table public.platform_courier_profiles(
+ user_id uuid primary key,
+ display_name text not null
+);
+create table public.platform_delivery_assignments(
+ id uuid primary key default gen_random_uuid(),
+ delivery_request_id uuid not null,
+ courier_user_id uuid not null,
+ status text not null,
+ updated_at timestamptz not null default now()
+);
+create table public.delivery_courier_assignments(
+ id uuid primary key default gen_random_uuid(),
+ delivery_request_id uuid not null,
+ courier_user_id uuid not null,
+ status text not null,
+ updated_at timestamptz not null default now()
+);
+create table public.platform_delivery_dispatch_attempts(
+ id uuid primary key default gen_random_uuid(),
+ delivery_request_id uuid not null
+);
+create table public.delivery_dispatch_attempts(
+ id uuid primary key default gen_random_uuid(),
+ delivery_request_id uuid not null
+);
 insert into auth.users(id) values
  ('90000000-0000-4000-8000-000000000001'),
  ('90000000-0000-4000-8000-000000000002'),
