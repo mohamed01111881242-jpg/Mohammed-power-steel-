@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feat/automatic-egypt-city-boundaries-2026-12-28
+    paths:
+      - 'scripts/import_egypt_boundaries.py'
+      - 'tests/test_import_egypt_boundaries.py'
   workflow_dispatch:
   schedule:
     - cron: "23 3 * * 1"
