@@ -20,6 +20,14 @@ begin
   values('EGY','ADM2','Inactive city','مدينة غير معتمدة','مدينة غير معتمدة','fixture','fixture','geo-link-inactive','test','fixture',false)
   returning id into v_inactive;
 
+  insert into public.geo_boundaries(place_id,geometry_geojson,geometry_sha256,quality_status,source_snapshot)
+  values(v_active,'{"type":"Polygon","coordinates":[[[31,30],[32,30],[32,31],[31,31],[31,30]]]}',repeat('b',64),'valid','fixture-v1');
+  insert into public.platform_courier_presence(user_id,current_latitude,current_longitude)
+  values(v_user,30.5,31.5);
+  if not exists(select 1 from public.platform_courier_presence where user_id=v_user and geo_city_place_id=v_active and current_city='مدينة الربط') then
+    raise exception 'Platform courier GPS did not resolve the canonical city';
+  end if;
+
   insert into public.organizations(name,account_type,city,created_by)
   values('Legacy organization','company','العبور',v_user) returning id into v_org;
   if (select city from public.organizations where id=v_org)<>'العبور' then
@@ -71,6 +79,11 @@ begin
   end if;
 
   insert into public.memberships(organization_id,user_id,member_role) values(v_org,v_user,'owner'),(v_org,v_courier,'staff');
+  insert into public.delivery_courier_presence(organization_id,user_id,current_latitude,current_longitude)
+  values(v_org,v_courier,30.5,31.5);
+  if not exists(select 1 from public.delivery_courier_presence where organization_id=v_org and user_id=v_courier and geo_city_place_id=v_active and current_city='مدينة الربط') then
+    raise exception 'Company courier GPS did not resolve the canonical city';
+  end if;
   update public.service_requests set request_type='delivery' where id=v_request;
   insert into public.delivery_handoff_details(request_id) values(v_request);
   if not public.set_my_delivery_dropoff_geo_place(v_request,v_active) then
