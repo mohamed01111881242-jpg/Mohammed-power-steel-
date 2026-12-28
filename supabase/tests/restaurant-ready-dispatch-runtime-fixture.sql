@@ -99,3 +99,15 @@ begin
  get diagnostics v_count = row_count;
  return v_count;
 end $$;
+
+
+-- Keep the legacy-repair sample out of the dispatch runtime so this test owns
+-- one eligible ready delivery and its two sequential courier offers.
+update public.delivery_request_pickup_locations
+set ready_at=now()+interval '1 day'
+where delivery_request_id=(
+ select id from public.service_requests
+ where parent_request_id='40000000-0000-4000-8000-000000000001'
+  and request_type='delivery'
+ limit 1
+);
