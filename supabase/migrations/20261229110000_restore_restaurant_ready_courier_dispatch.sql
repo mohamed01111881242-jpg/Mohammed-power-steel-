@@ -186,7 +186,14 @@ begin
  if exists(select 1 from public.restaurant_external_delivery_dispatch d
    where d.delivery_request_id=v_request.id and d.status='rejected') then
   perform private.refresh_restaurant_delivery_partner_sla(v_request.id);
-  return jsonb_build_object('state','company_partner_queue_advanced');
+  if exists(select 1 from public.restaurant_external_delivery_dispatch d
+    where d.delivery_request_id=v_request.id
+     and d.status='pending'
+     and d.turn_started_at is not null
+     and d.response_deadline_at>now()) then
+   return jsonb_build_object('state','company_partner_queue_advanced');
+  end if;
+  -- No eligible company turn remains: re-check the free-courier pool.
  end if;
 
  v_result:=public.dispatch_next_platform_courier(v_request.id,true);
