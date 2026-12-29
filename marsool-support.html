@@ -76,6 +76,15 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <div id="commissionPolicyResult" aria-live="polite"></div>
 <div id="commissionPolicyList"></div>
 </section>
+<section class="panel" id="freelanceSettlementPanel" style="display:none">
+<h2>تسوية طلبات المندوب الحر بعد رمز التسليم</h2>
+<p class="muted">لا يظهر الطلب مؤهلًا إلا بعد التسليم برمز العميل، ومطابقة لقطة العمولة. الاعتماد ينشئ مستحق المندوب وإيراد العمولة محاسبيًا فقط؛ لا يثبت تحصيل النقد ولا تنفيذ تحويل.</p>
+<label for="freelanceSettlementRequestId">رقم طلب مرسول (UUID)</label>
+<input id="freelanceSettlementRequestId" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+<button id="previewFreelanceSettlement" type="button" class="secondary">معاينة التسوية</button>
+<button id="approveFreelanceSettlement" type="button" disabled>اعتماد المستحق والعمولة</button>
+<div id="freelanceSettlementResult" aria-live="polite"></div>
+</section>
 <section class="panel">
 <strong>قاعدة مالية واضحة</strong>
 <ul>
@@ -93,16 +102,49 @@ const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co'
 const $=id=>document.getElementById(id);let allowed=false,lastPreview=null,busy=false,isOwner=false,savedPolicyId=null;
 const uuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 function show(message,kind='notice',data=null){const el=$('result');el.innerHTML='';const box=document.createElement('div');box.className=kind;box.textContent=message;el.appendChild(box);if(data){const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);el.appendChild(pre);}}
+let lastFreelanceSettlement=null;
+function renderFreelanceSettlement(message,data=null){
+ const el=$('freelanceSettlementResult');el.innerHTML='';
+ const box=document.createElement('div');box.className='notice';box.textContent=message;el.appendChild(box);
+ if(data){const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);el.appendChild(pre);}
+}
+async function previewFreelanceSettlement(){
+ if(!allowed||busy)return;
+ const id=$('freelanceSettlementRequestId').value.trim();
+ if(!uuid(id)){renderFreelanceSettlement('أدخل رقم طلب صحيحًا.');return;}
+ busy=true;$('previewFreelanceSettlement').disabled=true;$('approveFreelanceSettlement').disabled=true;lastFreelanceSettlement=null;
+ try{
+  const {data,error}=await db.rpc('marsool_support_preview_freelance_settlement',{p_request_id:id});if(error)throw error;
+  lastFreelanceSettlement=data;
+  renderFreelanceSettlement('معاينة التسوية — '+(data.eligible_for_approval?'مؤهل للاعتماد':'توجد قيود أو تسوية سابقة')+'. لا يوجد تحويل نقدي.',data);
+  $('approveFreelanceSettlement').disabled=!data.eligible_for_approval;
+ }catch(e){renderFreelanceSettlement('تعذر معاينة التسوية: '+e.message);}
+ finally{busy=false;$('previewFreelanceSettlement').disabled=false;}
+}
+async function approveFreelanceSettlement(){
+ if(!allowed||busy||!lastFreelanceSettlement?.eligible_for_approval)return;
+ const id=$('freelanceSettlementRequestId').value.trim();
+ if(!confirm('سيتم تسجيل مستحق المندوب وإيراد عمولة معارف بعد التحقق من رمز العميل. لن يتم دفع نقد أو تحصيله. هل تعتمد القيدين؟'))return;
+ busy=true;$('approveFreelanceSettlement').disabled=true;
+ try{
+  const {data,error}=await db.rpc('marsool_support_approve_freelance_payable',{p_request_id:id});if(error)throw error;
+  lastFreelanceSettlement=null;
+  renderFreelanceSettlement('تم اعتماد القيدين المحاسبيين. حالة مستحق المندوب: غير مدفوع. لم يتم تحصيل أو صرف نقد.',data);
+ }catch(e){renderFreelanceSettlement('تعذر اعتماد التسوية: '+e.message);}
+ finally{busy=false;await previewFreelanceSettlement();}
+}
 async function init(){
  const {data:{user}}=await db.auth.getUser();
  if(!user){$('auth').textContent='يجب تسجيل الدخول أولًا من تطبيق المشرف.';return;}
  const {data,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!data||!(data.status==='owner'||(data.permissions||[]).includes('support.manage'))){$('auth').className='notice error';$('auth').textContent='هذه الصفحة تتطلب صلاحية support.manage.';return;}
- allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';
+ allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';$('freelanceSettlementPanel').style.display='block';
  $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';$('commissionPanel').style.display='block';await loadPolicies();await loadCommissionPolicies();}await loadPending();await loadActivePolicies();
 }
 
 const escText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('previewFreelanceSettlement').addEventListener('click',previewFreelanceSettlement);
+$('approveFreelanceSettlement').addEventListener('click',approveFreelanceSettlement);
 async function loadPending(){
  if(!allowed)return;
  const {data,error}=await db.rpc('marsool_support_get_pending_customer_requests');
