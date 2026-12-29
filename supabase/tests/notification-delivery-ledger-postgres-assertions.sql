@@ -79,7 +79,53 @@ BEGIN
   IF v_cols && ARRAY['endpoint','phone','phone_number']::text[] THEN
     RAISE EXCEPTION 'raw destination identifier column found';
   END IF;
-  IF NOT (SELECT bool_and(length(destination_hash)=64 AND destination_hash ~ '^[0-9a-f]{64}$')
+
+  -- Simulate provider acceptance followed by a failed DB acknowledgement.
+  -- The failed sent update rolls back, then the caller can quarantine the row as unknown.
+  INSERT INTO private.notification_delivery_ledger(
+    id,notification_id,channel,destination_hash
+  ) VALUES (
+    '00000000-0000-4000-8000-000000000004',
+    '00000000-0000-4000-8000-000000000004',
+    'push',encode(digest('ack-failure-device','sha256'),'hex')
+  );
+  PERFORM private.claim_notification_delivery('00000000-0000-4000-8000-000000000004');
+  PERFORM set_config('maaref.test_fail_sent_ack','on',true);
+  BEGIN
+    PERFORM private.mark_notification_delivery_sent(
+      '00000000-0000-4000-8000-000000000004','fake-provider-accepted'
+    );
+  EXCEPTION WHEN raise_exception THEN
+    -- Expected synthetic DB write failure.
+    NULL;
+  END;
+  PERFORM set_config('maaref.test_fail_sent_ack','off',true);
+  IF (SELECT status FROM private.notification_delivery_ledger
+       WHERE id='00000000-0000-4000-8000-000000000004') <> 'sending' THEN
+    RAISE EXCEPTION 'failed acknowledgement unexpectedly changed durable state';
+  END IF;
+  IF NOT private.mark_notification_delivery_unknown(
+       '00000000-0000-4000-8000-000000000004',
+       'provider accepted; DB acknowledgement failed'
+     ) THEN
+    RAISE EXCEPTION 'could not quarantine accepted-but-unacknowledged delivery';
+  END IF;
+  IF (SELECT status FROM private.notification_delivery_ledger
+       WHERE id='00000000-0000-4000-8000-000000000004') <> 'unknown' THEN
+    RAISE EXCEPTION 'ambiguous accepted delivery was not quarantined';
+  END IF;
+
+  IF NOT (SELECT bool_and(length(destination_hash)=64 AND destination_hash ~ '^[0-9a-f]{64}            FROM private.notification_delivery_ledger) THEN
+    RAISE EXCEPTION 'destination digest is not a SHA-256 hex digest';
+  END IF;
+END $$;
+
+-- Claim RPC is an atomic conditional update. Concurrency is exercised by the shell
+-- harness with two independent PostgreSQL sessions holding the same row race.
+INSERT INTO private.notification_delivery_ledger(id,notification_id,channel,destination_hash)
+VALUES ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000002','whatsapp',encode(digest('phone-test-only','sha256'),'hex'));
+\echo POSTGRES_LEDGER_ASSERTIONS_OK
+)
             FROM private.notification_delivery_ledger) THEN
     RAISE EXCEPTION 'destination digest is not a SHA-256 hex digest';
   END IF;
