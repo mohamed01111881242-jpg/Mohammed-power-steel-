@@ -1,0 +1,83 @@
+name: Validate courier source
+
+on:
+  push:
+    branches:
+      - work/courier-login-reliability-2026-12-29
+    paths:
+      - 'courier.html'
+      - '.github/workflows/validate-courier-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  courier-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse inline scripts and check JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.items=[]
+                  self.current=None
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs=dict(attrs)
+                  if attrs.get("src"):
+                      self.current=None
+                      return
+                  kind=(attrs.get("type") or "text/javascript").lower()
+                  if "javascript" not in kind and kind not in ("module","text/ecmascript","application/ecmascript"):
+                      self.current=None
+                      return
+                  self.current=[]
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower()=="script" and self.current is not None:
+                      self.items.append("".join(self.current))
+                      self.current=None
+          parser=Scripts()
+          parser.feed(Path("courier.html").read_text(encoding="utf-8"))
+          if not parser.items:
+              raise SystemExit("No inline JavaScript blocks found.")
+          out=Path("/tmp/courier-inline")
+          out.mkdir(exist_ok=True)
+          for i, source in enumerate(parser.items):
+              (out/f"{i:03}.js").write_text(source,encoding="utf-8")
+          print(f"Extracted {len(parser.items)} inline JavaScript blocks.")
+          PY
+          set -e
+          for file in /tmp/courier-inline/*.js; do
+            node --check "$file"
+          done
+      - name: Guard courier authentication flow
+        run: |
+          node <<'JS'
+          const fs = require('fs');
+          const assert = require('assert');
+          const html = fs.readFileSync('courier.html', 'utf8');
+          assert(html.includes('let courierWorkspaceLoadPromise=null;'), 'workspace load lock is missing');
+          assert(html.includes('if(courierWorkspaceLoadPromise)return courierWorkspaceLoadPromise;'), 'duplicate workspace load guard is missing');
+          const start = html.indexOf("db?.auth.onAuthStateChange((event,session)=>");
+          assert(start >= 0, 'auth state listener is missing');
+          const end = html.indexOf("});", start);
+          assert(end > start, 'auth state listener is incomplete');
+          const listener = html.slice(start, end);
+          assert(listener.includes('setTimeout('), 'Supabase work must be deferred outside the auth callback');
+          assert(listener.indexOf('setTimeout(') < listener.indexOf('loadOrgs()'), 'workspace RPC must run after the auth callback returns');
+          assert(html.includes("authMsg('تم تسجيل الدخول بنجاح. جارٍ تحميل مساحة العمل...');"), 'login success feedback is missing');
+          console.log('Courier authentication guard checks passed.');
+          JS
