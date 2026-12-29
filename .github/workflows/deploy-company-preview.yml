@@ -31,7 +31,7 @@ jobs:
   deploy-company-preview:
     runs-on: ubuntu-latest
     environment:
-      name: github-pages
+      name: company-preview
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out production site source without changing it
