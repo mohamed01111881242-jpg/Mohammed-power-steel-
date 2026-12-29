@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-import { deliverPushFanout } from "./delivery-runtime.mjs";
+import { deliverPushFanout, sendWhatsAppTemplate } from "./delivery-runtime.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -17,25 +17,15 @@ const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 async function sendWhatsApp(phone: string, title: string, body: string, targetPath: string) {
-  const token = Deno.env.get("META_WHATSAPP_ACCESS_TOKEN");
-  const phoneId = Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID");
-  const template = Deno.env.get("META_WHATSAPP_TEMPLATE_NAME");
-  const language = Deno.env.get("META_WHATSAPP_TEMPLATE_LANGUAGE") || "ar";
-  const version = Deno.env.get("META_GRAPH_VERSION");
-  const baseUrl = Deno.env.get("MAAREF_APP_BASE_URL");
-  if (!token || !phoneId || !template || !version || !baseUrl) throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
-  const url = new URL(targetPath.replace(/^\/+/, ""), baseUrl.endsWith("/") ? baseUrl : baseUrl + "/").toString();
-  const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      messaging_product: "whatsapp", recipient_type: "individual", to: phone.replace(/\D/g, ""), type: "template",
-      template: { name: template, language: { code: language }, components: [{ type: "body", parameters: [
-        { type: "text", text: title.slice(0, 180) }, { type: "text", text: body.slice(0, 180) }, { type: "text", text: url.slice(0, 220) },
-      ] }] },
-    }),
+  return sendWhatsAppTemplate({
+    phone, title, body, targetPath,
+    token: Deno.env.get("META_WHATSAPP_ACCESS_TOKEN") || "",
+    phoneId: Deno.env.get("META_WHATSAPP_PHONE_NUMBER_ID") || "",
+    template: Deno.env.get("META_WHATSAPP_TEMPLATE_NAME") || "",
+    language: Deno.env.get("META_WHATSAPP_TEMPLATE_LANGUAGE") || "ar",
+    version: Deno.env.get("META_GRAPH_VERSION") || "",
+    baseUrl: Deno.env.get("MAAREF_APP_BASE_URL") || "",
   });
-  if (!response.ok) throw new Error(`WhatsApp API returned HTTP ${response.status}: ${(await response.text()).slice(0, 400)}`);
 }
 
 Deno.serve(async (req) => {
