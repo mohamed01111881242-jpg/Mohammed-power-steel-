@@ -33,6 +33,7 @@ assert.match(home, /href="marsool-customer\.html"/, 'mobile home must link to cu
 assert.match(customer, /supabase-js@2/, 'customer portal must load the Supabase browser client');
 assert.match(customer, /marsool_customer_create_draft_request/, 'customer draft request RPC must be wired');
 assert.match(customer, /marsool_customer_get_my_requests/, 'customer own-request read RPC must be wired');
+assert.match(customer, /setInterval\(loadRequests,15000\)/, 'customer request statuses must refresh while the page is open');
 assert.match(customer, /marsool_customer_confirm_quote/, 'customer must explicitly approve a quote before dispatch');
 assert.match(customer, /marsool_customer_cancel_unassigned_request/, 'customer must be able to cancel unassigned requests');
 assert.match(customer, /هل توافق على الأجرة والمسافة المعروضتين/, 'quote confirmation must be explicit');
