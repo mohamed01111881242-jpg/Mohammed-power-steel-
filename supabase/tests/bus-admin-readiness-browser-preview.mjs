@@ -33,7 +33,7 @@ window.L={Marker:class{},map:()=>({setView(){return this},eachLayer(){},removeLa
 await page.goto('http://127.0.0.1:4173/bus-admin.html');
 await page.waitForFunction(()=>document.querySelector('#dashboard')?.classList.contains('hidden')===false);
 await page.waitForFunction(()=>document.querySelector('#busReadinessBadge')?.textContent==='نواقص تمنع اعتماد التشغيل');
-assert.match(await page.locator('#busReadinessItems').innerText(),/ربط ذهاب وعودة/);
+assert.match(await page.locator('#busReadinessItems').innerText(),/ربط كل خط نشط/);
 await page.evaluate(()=>{
  const s=window.__busAdminState;
  s.routes.push({id:'outbound',route_name:'الشباب إلى العبور الجديدة',route_group_name:'خط الشباب',service_area:'العبور الجديدة',direction:'outbound',paired_route_id:'return',is_active:true,fare_rule_id:'fare-out'});
