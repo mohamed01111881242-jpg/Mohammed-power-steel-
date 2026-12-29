@@ -318,15 +318,20 @@ async function loadPlatformStaffTools(){
 }
 async function renderPlatformStaffList(){
  const host=$('#platformStaffList');if(!host)return;
- const {data,error}=await db.rpc('admin_list_platform_staff');
+ const [{data,error},{data:supportAgents}]=await Promise.all([
+  db.rpc('admin_list_platform_staff'),
+  db.rpc('support_list_agents')
+ ]);
  if(error){host.innerHTML='<div class="notice">تعذر تحميل الموظفين: '+esc(error.message)+'</div>';return;}
- const rows=data||[];
+ const rows=data||[],supportRows=supportAgents||[];
  host.innerHTML='<div class="section-head"><h3>الموظفون المعتمدون ('+rows.length+')</h3><span class="pill">عرض المالك فقط</span></div>'+
  (rows.map(r=>'<article class="card"><div class="section-head"><h3>'+esc(r.full_name||'موظف بدون اسم')+'</h3><span class="pill '+(r.is_active?'':'gold')+'">'+(r.is_active?'نشط':'موقوف')+'</span></div><p class="muted">'+esc(r.email)+' · '+esc(r.user_id)+'</p><div class="permission-list">'+(r.permissions||[]).map(p=>'<span>'+esc(permissionLabels[p]||p)+'</span>').join('')+'</div><p class="muted">آخر تحديث: '+(r.updated_at?new Date(r.updated_at).toLocaleString('ar-EG'):'—')+'</p><button type="button" data-edit-staff="'+esc(r.user_id)+'">تحميل بياناته للتعديل</button></article>').join('')||'<div class="notice">لا يوجد موظفون معتمدون بعد. الحسابات التي أنشئت ولم تُعتمد لا تظهر هنا.</div>');
  host.querySelectorAll('[data-edit-staff]').forEach(b=>b.addEventListener('click',()=>{
   const r=rows.find(x=>x.user_id===b.dataset.editStaff);if(!r)return;
   $('#staffUserId').value=r.user_id;$('#staffActive').checked=!!r.is_active;
   host.closest('#moduleView').querySelectorAll('[data-staff-permission]').forEach(c=>c.checked=(r.permissions||[]).includes(c.dataset.staffPermission));
+  const currentDepartments=supportRows.find(a=>a.user_id===r.user_id)?.departments||[];
+  host.querySelectorAll('#staffDepartments option').forEach(o=>o.selected=currentDepartments.includes(o.value));
   host.scrollIntoView({behavior:'smooth',block:'start'});
  }));
 }
