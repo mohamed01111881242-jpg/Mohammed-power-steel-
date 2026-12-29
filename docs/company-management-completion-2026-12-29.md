@@ -41,3 +41,7 @@ This is intentionally isolated. Do not merge to `main` or deploy migrations from
 - The real owner creation RPC still creates only a pending direct tenant and active owner membership from display name, registered owner email, and optional phone.
 - The company portal's live operating-unit creation remains limited to restaurant and delivery-company types. The other business activities need real catalog and provisioning RPCs before they can be presented as operational.
 - Browser end-to-end testing, real account testing, RLS tenant-isolation testing, isolated PostgreSQL migration replay, and production migration provenance are still outstanding.
+
+- Invitation acceptance now opens the selected company's team portal using its `tenant_id`.
+- CI exposed a pre-existing syntax error in the local-only company wizard: two literal escaped newline sequences had been inserted into the JavaScript object catalog. They were replaced with actual line breaks.
+- The corrected wizard passed the full company-management validation workflow on commit `aafea062acfc070d69787126b2ce9fbd2fe47452` (GitHub Actions run #9, success).
