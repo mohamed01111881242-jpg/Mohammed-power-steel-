@@ -15,10 +15,41 @@ main{max-width:760px;margin:auto;padding:14px 14px calc(100px + env(safe-area-in
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1;min-width:120px}.tabs{position:fixed;z-index:20;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#fffffff2;backdrop-filter:blur(16px);border-top:1px solid var(--line);box-shadow:0 -8px 28px #102b4310}.tab{background:transparent;color:#667788;padding:8px 2px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;border-radius:12px}.tab strong{font-size:19px;line-height:1.2}.tab.active{color:var(--green);background:#eaf7f1}
 .task{border:1px solid var(--line);border-radius:17px;padding:14px;margin:10px 0;background:#fff}.task-title{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.task h3{font-size:15px;margin:0 0 5px}.pill{border-radius:30px;padding:6px 9px;background:#edf2f6;color:var(--navy);font-size:10px;white-space:nowrap}.pill.green{background:#e8f7ef;color:#137849}.pill.amber{background:#fff5df;color:#8d5c00}.pill.red{background:#fff0f0;color:var(--red)}.task-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.task-meta div{background:#f6f8fa;padding:9px;border-radius:11px}.task-meta span{display:block;color:var(--muted);font-size:10px}.task-meta b{font-size:12px}.progress{display:flex;gap:4px;margin:13px 0}.progress i{height:5px;flex:1;border-radius:9px;background:#e7edf1}.progress i.done{background:var(--green)}.lane-head{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px}.lane-head h3{font-size:14px;margin:0}.lane{border:1px solid var(--line);border-radius:17px;padding:13px;margin-bottom:12px}.lane.direct{border-right:4px solid var(--green)}.lane.marsool{border-right:4px solid var(--gold)}.notice{background:#fff8e8;border:1px solid #f4e1b4;border-radius:13px;padding:12px;font-size:12px;line-height:1.7}.error{background:#fff0f0;border-color:#f3caca;color:#a32b32}.empty{text-align:center;padding:24px 10px;color:var(--muted);font-size:13px}.hidden{display:none!important}
 @media(min-width:700px){main{padding-top:20px}.tabs{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100vw - 30px));border:1px solid var(--line);border-radius:18px 18px 0 0}}
+/* Approved courier redesign */
+body{background:#edf2f6}
+header{padding:calc(14px + env(safe-area-inset-top)) 16px 17px;border-radius:0 0 22px 22px}
+header .top{justify-content:flex-start}
+.header-menu{width:44px;height:44px;min-width:44px;padding:0;border:1px solid #ffffff35;background:#ffffff16;color:#fff;font-size:22px;display:grid;place-items:center}
+header .top>div:nth-child(2){margin-inline-start:auto}
+main{max-width:1080px;padding:16px 16px calc(104px + env(safe-area-inset-bottom))}
+#view-home>.grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+#map{height:clamp(390px,58vh,650px);min-height:390px;max-height:650px}
+.map-wrap{padding:10px;border-radius:22px;box-shadow:var(--shadow)}
+.panel,.lane{border-radius:20px}
+.drawer-backdrop{position:fixed;inset:0;background:#08172580;z-index:40;opacity:0;visibility:hidden;transition:.2s}
+.drawer-backdrop.open{opacity:1;visibility:visible}
+.side-drawer{position:fixed;z-index:41;inset:0 0 0 auto;width:min(330px,86vw);background:#fff;box-shadow:-12px 0 36px #07182725;transform:translateX(105%);transition:transform .22s ease;padding:calc(18px + env(safe-area-inset-top)) 16px 24px;overflow:auto}
+.side-drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.drawer-head b{font-size:18px;color:var(--navy)}
+.drawer-link{width:100%;display:flex;align-items:center;gap:12px;text-align:right;background:transparent;color:var(--ink);padding:14px 12px;border-radius:13px;margin:3px 0;font-weight:700}
+.drawer-link:active,.drawer-link:hover{background:#edf7f2;color:#137849}
+.drawer-note{margin-top:18px;padding:12px;border-radius:13px;background:#f2f6f8;color:var(--muted);font-size:11px;line-height:1.8}
+@media(min-width:760px){main{padding-left:24px;padding-right:24px}.tabs{width:min(620px,calc(100vw - 30px))}}
+@media(max-width:420px){#map{height:52vh;min-height:340px}.header-menu{width:40px;height:40px;min-width:40px}}
 </style>
 </head>
 <body>
-<header><div class="top"><div><h1>مندوب معارف</h1><p id="welcome">إدارة مهامك وموقعك ومستحقاتك من مكان واحد</p></div><div class="status"><i class="dot" id="connectionDot"></i><span id="connectionText">غير متصل</span></div></div></header>
+<header><div class="top"><button class="header-menu" id="openDrawer" type="button" aria-label="فتح القائمة">☰</button><div><h1>مندوب معارف</h1><p id="welcome">إدارة مهامك وموقعك ومستحقاتك من مكان واحد</p></div><div class="status"><i class="dot" id="connectionDot"></i><span id="connectionText">غير متصل</span></div></div></header>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="side-drawer" id="sideDrawer" aria-label="القائمة الجانبية" aria-hidden="true">
+ <div class="drawer-head"><b>مركز تشغيل المندوب</b><button type="button" class="secondary" id="closeDrawer" aria-label="إغلاق القائمة">✕</button></div>
+ <button class="drawer-link" data-drawer-view="home">⌂ <span>الرئيسية والخريطة</span></button>
+ <button class="drawer-link" data-drawer-view="orders">▤ <span>العروض والطلبات</span></button>
+ <button class="drawer-link" data-drawer-view="wallet">◈ <span>المحفظة والمستحقات</span></button>
+ <button class="drawer-link" data-drawer-view="account">☻ <span>حسابي والعضوية</span></button>
+ <div class="drawer-note">مسار المطاعم المباشر ومرسول الحر منفصلان في الطلبات والعمليات المالية. لا تظهر أدوات غير مفعلة على أنها تعمل.</div>
+</aside>
 <main>
 <section id="loginPanel" class="panel">
  <div class="section-head"><h2>تسجيل دخول المندوب</h2></div>
@@ -66,7 +97,7 @@ main{max-width:760px;margin:auto;padding:14px 14px calc(100px + env(safe-area-in
 (()=>{'use strict';
 const PREVIEW_MODE=new URLSearchParams(location.search).get('preview')==='1';
 const API='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
-const db=PREVIEW_MODE?null:window.supabase?.createClient(API,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});let user=null,orgs=[],orgId=null,profile=null,companyTasks=[],directTasks=[],map=null,meMarker=null,taskMarkers=[],gps=null,pollTimer=null;
+let db=PREVIEW_MODE?null:(window.supabase?.createClient?window.supabase.createClient(API,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null);async function ensureDb(){if(PREVIEW_MODE)throw Error('أنت في وضع المعاينة فقط؛ تسجيل الدخول معطل في هذا الوضع. افتح التطبيق بدون ?preview=1.');if(db)return db;const urls=['https://unpkg.com/@supabase/supabase-js@2','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'];for(const src of urls){try{await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.async=true;el.onload=resolve;el.onerror=()=>reject(Error('تعذر تحميل مكتبة الاتصال'));document.head.appendChild(el);});if(window.supabase?.createClient){db=window.supabase.createClient(API,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return db;}}catch(_){}}throw Error('تعذر تحميل مكتبة الاتصال الآمن من مصادرها. تحقق من الإنترنت أو مانع المحتوى ثم أعد المحاولة.');}let user=null,orgs=[],orgId=null,profile=null,companyTasks=[],directTasks=[],map=null,meMarker=null,taskMarkers=[],gps=null,pollTimer=null;
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,t,err=false)=>{const el=$(id);if(el){el.textContent=t;el.classList.toggle('error',err);}};
 function tab(name){['home','orders','wallet','account'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==name));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='home'&&map)setTimeout(()=>map.invalidateSize(),120);}
@@ -97,8 +128,11 @@ async function loadWallet(){if(orgId){const [balances,daily]=await Promise.all([
 function walletMetrics(w){const rows=[['الرصيد المتاح',w.available_balance],['إجمالي المستحقات',w.posted_credit],['الخصومات',w.posted_debit],['قيد المراجعة',w.pending_entries],['طلبات السحب المحجوزة',w.reserved_payouts]];return rows.map(x=>'<div class="metric"><span>'+x[0]+'</span><b>'+Number(x[1]||0).toFixed(2)+' ج</b></div>').join('');}
 async function refreshAll(){await Promise.all([loadTasks(),loadWallet(),loadMarsool()]);}
 async function enter(u){user=u;$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('tabs').classList.remove('hidden');$('welcome').textContent=u.email||'حساب المندوب';$('accountEmail').textContent=u.email||'';try{await loadMemberships();await loadDirectProfile();$('membershipInfo').textContent=orgs.map(x=>x.name).join('، ')||'لا توجد عضوية شركة';$('operatingInfo').textContent=orgs.length?'حسابك مرتبط بشركة توصيل: '+orgs.map(x=>x.name).join('، '):profile?'ملف مندوب معارف مباشر · حالة الاعتماد: '+profile.approval_status:'لا توجد عضوية شركة أو ملف مندوب مباشر. اطلب تفعيل الحساب من الإدارة.';$('profileBadge').textContent=orgs.length?'مندوب شركة':profile?'مندوب معارف مباشر':'غير مكتمل';$('onlineBtn').disabled=!(orgs.length||(profile&&profile.approval_status==='approved'));await refreshAll();tab('home');if(window.MaarefCourierNative?.getNotificationTarget?.()==='courier-tasks')tab('orders');if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(()=>{if(user&&navigator.onLine){loadTasks().catch(()=>{});loadMarsool().catch(()=>{});}updateOfferCountdowns();},15000);$('diagnostics').textContent='تم تحميل جلسة الدخول والعضويات وقراءة مسارات المطاعم ومعارف المباشر ومرسول والمحافظ. تحديث المهام كل 15 ثانية.';}catch(e){msg('operatingInfo','تعذر تحميل بيانات المندوب: '+e.message,true);msg('diagnostics',e.message,true);}}
-$('loginBtn').addEventListener('click',async()=>{const b=$('loginBtn');b.disabled=true;msg('loginStatus','جارٍ تسجيل الدخول...');try{if(!db)throw Error('خدمة الدخول غير متاحة.');const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enter(data.user);}catch(e){msg('loginStatus',e.message,true);}finally{b.disabled=false;}});
+$('loginBtn').addEventListener('click',async()=>{const b=$('loginBtn');b.disabled=true;msg('loginStatus','جارٍ تسجيل الدخول...');try{const client=await ensureDb();const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enter(data.user);}catch(e){msg('loginStatus',e.message,true);}finally{b.disabled=false;}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)tab(b.dataset.view);});
+function drawer(open){$('sideDrawer').classList.toggle('open',open);$('drawerBackdrop').classList.toggle('open',open);$('sideDrawer').setAttribute('aria-hidden',String(!open));}
+$('openDrawer').onclick=()=>drawer(true);$('closeDrawer').onclick=$('drawerBackdrop').onclick=()=>drawer(false);
+$('sideDrawer').addEventListener('click',e=>{const b=e.target.closest('[data-drawer-view]');if(!b)return;tab(b.dataset.drawerView);drawer(false);});
 $('goOrders').onclick=()=>tab('orders');$('refreshBtn').onclick=$('refreshOrders').onclick=async()=>{try{await Promise.all([loadTasks(),loadMarsool()]);}catch(e){alert(e.message);}};$('refreshWallet').onclick=async()=>{try{await Promise.all([loadWallet(),loadMarsool()]);}catch(e){alert(e.message);}};$('accountRefresh').onclick=async()=>{try{await enter(user);}catch(e){alert(e.message);}};
 $('locateBtn').onclick=async()=>{try{await locate();}catch(e){setGpsText(e.message);}};$('onlineBtn').onclick=async()=>{try{await setOnline(true);}catch(e){alert('تعذر تفعيل التوفر: '+e.message);}};$('offlineBtn').onclick=async()=>{try{await setOnline(false);if(window.MaarefCourierNative)window.MaarefCourierNative.stopTracking();}catch(e){alert(e.message);}};
 async function handleTaskAction(e){const b=e.target.closest('button[data-id]');if(!b)return;b.disabled=true;try{if(b.dataset.decision)await decide(b.dataset.id,b.dataset.source,b.dataset.decision);else if(b.dataset.next)await nextTask(b.dataset.id,b.dataset.source,b.dataset.next);else if(b.dataset.code)await requestCode(b.dataset.id,b.dataset.source);else if(b.dataset.proof)await proof(b.dataset.id,b.dataset.source);}catch(err){alert('لم تنفذ العملية: '+err.message);}finally{b.disabled=false;}}$('companyTaskList').addEventListener('click',handleTaskAction);$('platformTaskList').addEventListener('click',handleTaskAction);$('homeTasks').addEventListener('click',handleTaskAction);
