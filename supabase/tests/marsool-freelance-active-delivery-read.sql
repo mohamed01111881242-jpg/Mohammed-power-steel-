@@ -20,6 +20,12 @@ begin
   or position('request_status' in d)=0 then
   raise exception 'Active-delivery RPC must be restricted to own accepted freelance assignments';
  end if;
+ x:=to_regprocedure('public.marsool_freelance_mark_picked_up(uuid,text)');
+ if x is null or not (select prosecdef from pg_proc where oid=x)
+  or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Pickup transition ACL failed'; end if;
+ x:=to_regprocedure('public.marsool_freelance_mark_in_transit(uuid,text)');
+ if x is null or not (select prosecdef from pg_proc where oid=x)
+  or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Transit transition ACL failed'; end if;
 end
 $security$;
 insert into auth.users(id) values
@@ -45,6 +51,12 @@ begin
  from public.marsool_get_my_freelance_active_delivery();
  if n<>1 or v_origin->>'address'<>'Exact pickup' then
   raise exception 'Accepted courier must see own exact pickup and delivery details';
+ end if;
+ perform public.marsool_freelance_mark_picked_up('96500000-0000-4000-8000-000000000001','pickup-runtime-key-001');
+ perform public.marsool_freelance_mark_picked_up('96500000-0000-4000-8000-000000000001','pickup-runtime-key-001');
+ perform public.marsool_freelance_mark_in_transit('96500000-0000-4000-8000-000000000001','transit-runtime-key-001');
+ if (select request_status from public.marsool_delivery_requests where id='96500000-0000-4000-8000-000000000001')<>'in_transit' then
+  raise exception 'Courier pickup and transit state transitions failed';
  end if;
 end
 $runtime$;
