@@ -17,3 +17,7 @@ for(const token of [
 }
 assert.match(html,/data-partner-consent="approve"/);
 assert.match(html,/data-partner-consent="decline"/);
+const inlineScripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)].map(m=>m[1]).filter(s=>s.trim());
+assert.ok(inlineScripts.length,'Customer page inline script is missing');
+new Function(inlineScripts.at(-1));
+console.log('Customer partner-compensation consent UI contract and inline JavaScript syntax passed.');
