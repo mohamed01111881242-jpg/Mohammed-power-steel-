@@ -79,4 +79,19 @@ assert.equal(await page.locator('#routeSelect').isDisabled(),false,'read-only ad
 await page.locator('#routeSelect').selectOption('route-youth-out');
 await page.waitForFunction(()=>document.querySelector('#routeName')?.value==='الشباب إلى العبور الجديدة');
 assert.equal(await page.locator('#refresh').isDisabled(),false,'read-only admins must be able to refresh route data');
-await browser.close();console.log('Bus route admin mobile browser tests passed.');
+
+// Exercise responsive layout at narrow phones, common phones, tablets and desktop.
+for (const width of [320, 360, 390, 768, 1024, 1280]) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.waitForTimeout(50);
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth,
+    dashboardVisible: !document.querySelector('#dashboard')?.classList.contains('hidden'),
+    routeSelectorVisible: !!document.querySelector('#routeSelect') && getComputedStyle(document.querySelector('#routeSelect')).display !== 'none'
+  }));
+  assert.ok(dimensions.dashboardVisible, `dashboard must remain visible at ${width}px`);
+  assert.ok(dimensions.routeSelectorVisible, `route selector must remain available at ${width}px`);
+  assert.ok(dimensions.content <= dimensions.viewport, `horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`);
+}
+await browser.close();console.log('Bus route admin mobile and responsive browser tests passed.');
