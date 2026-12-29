@@ -1,0 +1,102 @@
+name: Publish isolated company portal preview
+
+on:
+  push:
+    branches:
+      - work/company-management-completion-2026-12-29
+    paths:
+      - "company.html"
+      - "company.js"
+      - "commercial-companies.html"
+      - "tenant-team.html"
+      - "tenant-team.js"
+      - "tenant-invite.js"
+      - "commercial-company-support.html"
+      - "commercial-company-support.js"
+      - ".github/workflows/deploy-company-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  deployments: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy-company-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}company-preview/
+    steps:
+      - name: Check out production site source without changing it
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-source
+
+      - name: Check out existing integration preview
+        uses: actions/checkout@v4
+        with:
+          ref: integration/maaref-release
+          path: integration-source
+
+      - name: Check out company portal work branch
+        uses: actions/checkout@v4
+        with:
+          ref: work/company-management-completion-2026-12-29
+          path: company-source
+
+      - name: Prepare site with isolated company preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site/preview _site/company-preview
+          rsync -a --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' integration-source/ _site/preview/
+          rsync -a --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' production-source/ _site/
+          rsync -a --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README.md' --exclude='WHATSAPP_LOGIN_SETUP.md' company-source/ _site/company-preview/
+          cat > _site/company-preview/index.html <<'HTML'
+          <!doctype html>
+          <html lang="ar" dir="rtl">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123b2c"><title>معاينة إدارة الشركات | معارف</title>
+          <style>body{font:16px/1.8 Tahoma,Arial,sans-serif;background:#f3f7f4;color:#183328;margin:0;padding:24px}main{max-width:760px;margin:8vh auto;background:white;border:1px solid #dfe9e2;border-radius:18px;padding:24px}a{display:block;margin:12px 0;padding:13px 16px;background:#176b4a;color:white;text-decoration:none;border-radius:10px;font-weight:bold}.note{background:#fff5df;padding:12px;border-radius:10px;font-size:14px}</style></head>
+          <body><main><h1>معاينة منظومة الشركات — معارف</h1><p>هذه نسخة معاينة من فرع عمل مستقل. تسجيل الدخول والعمليات التي تتطلب قاعدة البيانات تستخدم إعدادات الخدمة الحالية؛ لا تستخدم بيانات حقيقية في الاختبار.</p>
+          <a href="./commercial-companies.html">إدارة الشركات وإنشاء سجل شركة</a>
+          <a href="./company.html">بوابة الشركة</a>
+          <a href="./tenant-team.html">الفريق والصلاحيات</a>
+          <a href="./commercial-company-support.html">دعم الشركة</a>
+          <p class="note">تنبيه: معاينة الواجهة لا تعني أن كل خطوات التأسيس أو كل الأنشطة متصلة بخدمات خلفية مكتملة. لا توجد كتابة إلى main أو تنفيذ ترحيلات قاعدة بيانات في هذا النشر.</p></main></body></html>
+          HTML
+          node --check company.js
+          node --check tenant-team.js
+          node --check tenant-invite.js
+          node --check commercial-company-support.js
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload preview site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          name: company-preview-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Deploy preview site
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: company-preview-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Publish preview URL
+        if: success()
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          echo "### Company portal preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Open company management preview]($PAGE_URL/company-preview/)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Open company creation and directory]($PAGE_URL/company-preview/commercial-companies.html)" >> "$GITHUB_STEP_SUMMARY"
