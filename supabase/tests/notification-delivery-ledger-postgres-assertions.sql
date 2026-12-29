@@ -52,13 +52,21 @@ BEGIN
     RAISE EXCEPTION 'expired ambiguous delivery was not quarantined';
   END IF;
 
-  IF has_schema_privilege('anon','private','USAGE')
-     OR has_schema_privilege('authenticated','private','USAGE') THEN
-    RAISE EXCEPTION 'private schema is exposed to an end-user role';
+  IF has_schema_privilege('anon','private','USAGE') THEN
+    RAISE EXCEPTION 'private schema must not be usable by anon';
+  END IF;
+  IF NOT has_schema_privilege('authenticated','private','USAGE') THEN
+    RAISE EXCEPTION 'fixture must mirror the hosted private-schema authenticated USAGE grant';
   END IF;
   IF has_table_privilege('anon','private.notification_delivery_ledger','SELECT')
-     OR has_table_privilege('authenticated','private.notification_delivery_ledger','SELECT') THEN
-    RAISE EXCEPTION 'end-user role can read delivery ledger';
+     OR has_table_privilege('authenticated','private.notification_delivery_ledger','SELECT')
+     OR has_table_privilege('anon','private.notification_delivery_ledger','INSERT')
+     OR has_table_privilege('authenticated','private.notification_delivery_ledger','INSERT')
+     OR has_table_privilege('anon','private.notification_delivery_ledger','UPDATE')
+     OR has_table_privilege('authenticated','private.notification_delivery_ledger','UPDATE')
+     OR has_table_privilege('anon','private.notification_delivery_ledger','DELETE')
+     OR has_table_privilege('authenticated','private.notification_delivery_ledger','DELETE') THEN
+    RAISE EXCEPTION 'end-user role can access notification delivery ledger rows';
   END IF;
   IF NOT has_table_privilege('service_role','private.notification_delivery_ledger','SELECT,INSERT,UPDATE,DELETE') THEN
     RAISE EXCEPTION 'service_role lacks expected ledger privileges';
