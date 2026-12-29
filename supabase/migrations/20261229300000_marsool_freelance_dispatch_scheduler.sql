@@ -98,6 +98,7 @@ begin
       ))) <= v_radius
     order by distance_km,p.user_id
     limit p_batch_size
+    for update of p skip locked
   loop
     v_key := trim(p_idempotency_key)||':'||v_round||':'||v_candidate.user_id::text;
     insert into public.marsool_dispatch_assignments(
