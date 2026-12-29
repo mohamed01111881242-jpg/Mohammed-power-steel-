@@ -3610,3 +3610,119 @@ if(!workspace.classList.contains('hidden'))show('map');
  if(db?.auth?.getSession)db.auth.getSession().then(({data,error})=>{if(error)throw error;if(data?.session?.user)load();}).catch(error=>{nav.hidden=true;status.textContent='تعذر التحقق من الجلسة: '+(error?.message||String(error));});
 })();
 </script>
+
+<!-- MAAREF COURIER PROFESSIONAL MAP HOME V5 -->
+<style id="maaref-courier-professional-map-v5">
+/* One coherent mobile layout: map first, compact controls, no blocking header. */
+body:has(#workspace:not(.hidden)){background:#eaf0ed!important;overflow:hidden!important}
+body:has(#workspace:not(.hidden))>.wrap{max-width:none!important;width:100%!important;margin:0!important;padding:0!important}
+body:has(#workspace:not(.hidden)) header.top{display:none!important}
+#courierOperations.courier-layout{display:block!important;position:static!important;margin:0!important;padding:0!important}
+#courierOperations>#courierMapPanel{
+ position:fixed!important;inset:0!important;z-index:1!important;display:block!important;
+ width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;
+ padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;
+ background:#e8efeb!important;box-shadow:none!important
+}
+#courierMapPanel>.courier-map-head{display:none!important}
+#courierPrimaryMap{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;
+ height:100%!important;min-height:100%!important;max-height:none!important;
+ border:0!important;border-radius:0!important;z-index:1!important
+}
+/* Menu is a compact, predictable icon control — never a full-width banner. */
+#courierOperations>#courierMenuToggle{
+ display:flex!important;position:fixed!important;top:calc(12px + env(safe-area-inset-top))!important;
+ right:12px!important;left:auto!important;z-index:13010!important;
+ width:48px!important;min-width:48px!important;max-width:48px!important;
+ height:48px!important;min-height:48px!important;padding:0!important;
+ align-items:center!important;justify-content:center!important;border-radius:15px!important;
+ background:#123b62!important;color:#fff!important;font-size:0!important;
+ box-shadow:0 5px 18px #102f2450!important
+}
+#courierOperations>#courierMenuToggle:before{content:"☰";font-size:23px!important;line-height:1}
+#courierOperations>#courierSidebar{
+ display:none!important;position:fixed!important;top:0!important;right:0!important;bottom:0!important;
+ z-index:13020!important;width:min(86vw,340px)!important;max-height:none!important;
+ padding:calc(76px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))!important;
+ overflow:auto!important;border-radius:0 0 0 20px!important;
+ background:linear-gradient(180deg,#103b2a,#0b2d20)!important;
+ box-shadow:-12px 0 38px #071d3380!important
+}
+#courierOperations>#courierSidebar.open{display:flex!important}
+#courierOperations .courier-sidebar-backdrop.open{z-index:13015!important}
+/* Compact shift card sits above the navigation dock, not over the map center. */
+#courierOperations>.courier-command{
+ display:block!important;position:fixed!important;top:auto!important;
+ left:12px!important;right:12px!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;
+ transform:none!important;width:auto!important;max-width:680px!important;margin:0 auto!important;
+ padding:11px 12px!important;border:1px solid #ffffffb8!important;border-radius:18px!important;
+ background:rgba(16,55,39,.94)!important;color:#fff!important;
+ box-shadow:0 12px 34px rgba(10,43,29,.28)!important;backdrop-filter:blur(16px)!important;
+ z-index:12500!important;max-height:30dvh!important;overflow:auto!important
+}
+#courierOperations .courier-command-top{display:flex!important;flex-direction:row!important;
+ align-items:center!important;justify-content:space-between!important;gap:8px!important}
+#courierOperations .courier-command-top h2{font-size:15px!important;line-height:1.35!important;margin:0!important;color:#fff!important}
+#courierOperations .courier-command-top p{display:none!important}
+#courierOperations .courier-command-top>div:first-child>span{font-size:8px!important;letter-spacing:1px!important}
+#courierOperations .courier-command-state{font-size:10px!important;padding:5px 8px!important;white-space:nowrap!important}
+#courierOperations .courier-command-grid{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:6px!important;margin-top:9px!important
+}
+#courierOperations .courier-command-grid article{
+ min-width:0!important;padding:7px 9px!important;border-radius:11px!important;
+ border:1px solid #ffffff25!important;background:#ffffff12!important
+}
+#courierOperations .courier-command-grid article small{display:block!important;font-size:9px!important;color:#d6e7dc!important}
+#courierOperations .courier-command-grid article strong{display:block!important;font-size:12px!important;color:#fff!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#courierOperations .courier-command-actions{display:flex!important;gap:7px!important;margin-top:8px!important}
+#courierOperations .courier-command-actions button{
+ flex:1 1 0!important;min-width:0!important;min-height:36px!important;padding:6px 9px!important;
+ border-radius:10px!important;font-size:11px!important;background:#e2bd6c!important;color:#173b2b!important
+}
+#courierOperations .courier-command-actions button.light{background:#ffffff18!important;color:#fff!important;border:1px solid #ffffff35!important}
+/* The three-view dock is the only bottom navigation. */
+#courierThreeViewNav{
+ display:grid!important;position:fixed!important;z-index:13100!important;
+ left:10px!important;right:10px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;
+ width:auto!important;transform:none!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ padding:6px!important;border:1px solid #dce7e0!important;border-radius:17px!important;
+ background:rgba(255,255,255,.97)!important;box-shadow:0 8px 28px #102f2525!important
+}
+#courierThreeViewNav button{min-height:46px!important;border-radius:12px!important;font-size:11px!important}
+#courierThreeViewNav button b{font-size:18px!important}
+#courierOperations #courier-tasks{z-index:12600!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;
+ max-height:min(34dvh,300px)!important;left:10px!important;right:10px!important}
+#courierOperations #courier-tasks.map-task-visible{display:block!important}
+#courierOperations .courier-sections{display:none!important}
+#workspace.courier-view-orders #courierOperations>.courier-sections{display:block!important}
+#workspace.courier-view-orders #courierOperations>.courier-sections>#courier-tasks{z-index:13000!important}
+#workspace.courier-view-orders #courierOperations>#courierMapPanel{display:none!important}
+#workspace.courier-view-orders #courierOperations>.courier-command{display:none!important}
+#workspace.courier-view-orders #courierThreeViewNav{z-index:13100!important}
+#courierOperations .courier-sos-button{z-index:12900!important}
+@media(min-width:761px){
+ #courierOperations>.courier-command{left:50%!important;right:auto!important;width:min(620px,calc(100vw - 40px))!important;transform:translateX(-50%)!important}
+ #courierOperations>#courierMenuToggle{right:18px!important;top:18px!important}
+ #courierThreeViewNav{left:50%!important;right:auto!important;width:min(520px,calc(100vw - 32px))!important;transform:translateX(-50%)!important}
+}
+@media(max-width:380px){
+ #courierOperations>.courier-command{left:8px!important;right:8px!important;padding:9px!important}
+ #courierOperations .courier-command-grid article{padding:6px 7px!important}
+ #courierOperations .courier-command-grid article strong{font-size:11px!important}
+ #courierOperations .courier-command-actions button{font-size:10px!important}
+}
+@media(prefers-reduced-motion:reduce){#courierOperations>.courier-command{backdrop-filter:none!important}}
+</style>
+<script id="maaref-courier-professional-map-v5-controller">
+(()=>{'use strict';
+ const toggle=document.getElementById('courierMenuToggle');
+ if(toggle){toggle.setAttribute('aria-label','فتح القائمة');toggle.setAttribute('title','القائمة');}
+ const drawer=document.getElementById('courierSidebar');
+ if(toggle&&drawer){
+  toggle.addEventListener('click',()=>{const opened=drawer.classList.contains('open');toggle.setAttribute('aria-expanded',String(!opened));toggle.setAttribute('aria-label',opened?'فتح القائمة':'إغلاق القائمة');});
+ }
+})();
+</script>
