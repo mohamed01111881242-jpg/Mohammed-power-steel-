@@ -6,6 +6,8 @@ on:
       - "bookings.html"
       - "bookings-admin.html"
       - "bus-routes-admin.html"
+      - "bus-admin.html"
+      - "supabase/tests/bus-admin-readiness-browser-preview.mjs"
       - "supabase/tests/bookings-hub-browser-preview.mjs"
       - "supabase/tests/bus-routes-admin-browser-preview.mjs"
       - ".github/workflows/bookings-hub-browser-preview.yml"
@@ -47,3 +49,4 @@ jobs:
         run: |
           node supabase/tests/bookings-hub-browser-preview.mjs
           node supabase/tests/bus-routes-admin-browser-preview.mjs
+          node supabase/tests/bus-admin-readiness-browser-preview.mjs
