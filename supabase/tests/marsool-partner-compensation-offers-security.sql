@@ -21,9 +21,15 @@ begin
  or has_table_privilege('anon','public.marsool_partner_assistance_offers','SELECT') then
   raise exception 'Compensation offers must remain inaccessible to direct client access';
  end if;
+ d:=pg_get_functiondef('public.marsool_partner_respond_compensation_offer(uuid,integer,boolean,text)'::regprocedure);
+ if position('p_offer_id' in d)=0 or position('p_offer_version' in d)=0
+    or position('offer_version' in d)=0 or position('compensation_agreed' in d)=0
+    or position('requested_accept' in d)=0 then
+  raise exception 'Exact partner response is not bound to the immutable offer ID, version and decision';
+ end if;
  d:=pg_get_functiondef('public.marsool_partner_respond_assistance(uuid,boolean,text)'::regprocedure);
- if position('Specific compensation offer required' in d)=0 or position('compensation_agreed' in d)=0 or position('offer_version' in d)=0 then
-  raise exception 'Partner acceptance is not bound to a versioned compensation offer';
+ if position('marsool_partner_respond_compensation_offer' in d)=0 then
+  raise exception 'Legacy partner response must delegate to exact-offer acceptance';
  end if;
  if not exists(select 1 from pg_trigger where tgname='marsool_compensation_offer_terms_immutable' and not tgisinternal) then
   raise exception 'Immutable offer terms trigger missing';
