@@ -230,6 +230,34 @@ UPDATE public.platform_admin_staff
 SET is_active=true, permissions=array['support.read'], support_departments=array['transport']
 WHERE user_id='10000000-0000-4000-8000-000000000004';
 
+-- Claiming unassigned tickets is intentionally supervisor-only in the support console.
+UPDATE public.support_cases
+SET assigned_to=null, assigned_at=null, status='open'
+WHERE id='30000000-0000-4000-8000-000000000001';
+SET ROLE authenticated;
+DO $rbac$
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  v_denied:=false;
+  begin
+    perform public.support_claim_case(v_case);
+  exception when insufficient_privilege then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'regular support agent unexpectedly claimed an unassigned case'; end if;
+end $rbac$;
+RESET ROLE;
+
+SET ROLE authenticated;
+DO $rbac$
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_claimed boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+  v_claimed:=public.support_claim_case(v_case);
+  if not v_claimed then raise exception 'support manager should be able to claim an unassigned case'; end if;
+end $rbac$;
+RESET ROLE;
+
 -- Phase 4: manager retains oversight; requester retains public-only access.
 SET ROLE authenticated;
 DO $rbac$
