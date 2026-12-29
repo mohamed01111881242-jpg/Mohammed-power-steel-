@@ -31,6 +31,21 @@ jobs:
       - name: Check out isolated company branch
         uses: actions/checkout@v4
 
+      - name: Validate company portal inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          source = Path("commercial-companies.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script\\s*>", source, re.I)
+          with tempfile.TemporaryDirectory() as directory:
+              for index, script in enumerate(scripts):
+                  target = Path(directory) / f"commercial-companies-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  subprocess.run(["node", "--check", str(target)], check=True)
+          print("Commercial companies inline JavaScript: syntax OK")
+          PY
+
       - name: Run fail-closed migration replay preflight
         run: python3 supabase/audits/replay_preflight.py
 
