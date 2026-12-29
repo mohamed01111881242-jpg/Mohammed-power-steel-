@@ -110,3 +110,17 @@ Until the destination ledger is implemented, the dispatcher now distinguishes er
 - A network timeout, 5xx response, or a database acknowledgement failure after provider handoff is marked terminal at the job level with an ambiguity/reconciliation note. The worker does not automatically resend that whole job.
 
 This is a **temporary fail-closed mitigation**, not a replacement for the destination ledger. For Push fan-out, a terminal job can leave later devices in the same fan-out undelivered after an earlier device accepted; manual reconciliation is required. If the database itself cannot persist the terminal failure state, the existing processing-lease recovery may still return the job to pending. A durable per-destination ledger and transactional state transitions are required to close that failure window. The mitigation must not be described as exactly-once delivery.
+
+
+## Service-role RPC adapter contract (2026-12-29)
+
+Added `delivery-ledger-adapter.mjs` as the Supabase RPC persistence boundary. It:
+- Canonicalizes Push endpoints as HTTPS URLs and WhatsApp recipients as E.164 digits.
+- Hashes destination identities with SHA-256 before any database call; raw endpoint URLs and phone numbers are not included in the ledger enqueue RPC payload.
+- Uses five planned public RPC names: `maaref_notification_delivery_enqueue`, `maaref_notification_delivery_claim`, `maaref_notification_delivery_mark_sent`, `maaref_notification_delivery_mark_failed`, and `maaref_notification_delivery_mark_unknown`.
+- Exposes callback bindings for the existing destination orchestration contract, including provider receipt persistence and expired Push cleanup.
+- Fails closed on invalid destinations, RPC errors, and false state-transition acknowledgements.
+
+The disposable PostgreSQL fixture now mirrors the planned service-role-only RPC façade using SECURITY INVOKER functions. Assertions check that anon/authenticated cannot execute the enqueue RPC, service_role can, enqueue is idempotent, duplicate claims are rejected, definite rejection can be retried only after its due time, accepted delivery becomes sent, and ambiguous delivery becomes unknown.
+
+**Still a test contract only:** no matching migration file exists yet, and the Edge Function does not import this adapter. Before integration, create the migration through the Supabase CLI workflow, reconcile the project's migration-history drift, replay it on disposable PostgreSQL, and verify the public RPC grants and private-table access against the actual production schema. No production schema or Edge Function has been changed.
