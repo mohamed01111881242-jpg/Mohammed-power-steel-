@@ -41,6 +41,9 @@ begin
  x:=to_regprocedure('public.marsool_admin_get_pricing_policies()');
  if x is null or not (select prosecdef from pg_proc where oid=x)
    or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Admin pricing policy read ACL failed'; end if;
+ x:=to_regprocedure('public.marsool_support_get_active_pricing_policies()');
+ if x is null or not (select prosecdef from pg_proc where oid=x)
+   or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Support active pricing policy read ACL failed'; end if;
 end
 $security$;
 insert into auth.users(id) values('95300000-0000-4000-8000-000000000001') on conflict(id) do nothing;
