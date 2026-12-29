@@ -37,6 +37,7 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <p class="muted">تظهر هنا المسودات والطلبات التي تنتظر التسعير. راجع المسار في أداة خرائط موثوقة ثم أدخل المسافة ومرجع المسار. الأجرة تُحسب من سياسة نشطة، ولا يرسل الطلب للمندوبين إلا بعد موافقة العميل.</p>
 <button id="loadPending" type="button" class="secondary">تحميل الطلبات المنتظرة</button>
 <div id="pendingRequests"></div>
+<div class="notice"><b>سياسات التسعير النشطة المتاحة للدعم</b><div id="activePolicyList">جارٍ تحميل السياسات...</div></div>
 <label for="quoteRequestId">رقم الطلب</label><input id="quoteRequestId" placeholder="UUID">
 <label for="quotePolicyId">رقم سياسة التسعير النشطة</label><input id="quotePolicyId" placeholder="UUID">
 <label for="routeDistance">مسافة الطريق بالكيلومتر</label><input id="routeDistance" type="number" min="0.1" max="5000" step="0.001">
@@ -88,7 +89,7 @@ async function init(){
  const {data,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!data||!(data.status==='owner'||(data.permissions||[]).includes('support.manage'))){$('auth').className='notice error';$('auth').textContent='هذه الصفحة تتطلب صلاحية support.manage.';return;}
  allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';
- $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';await loadPolicies();}await loadPending();
+ $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';await loadPolicies();}await loadPending();await loadActivePolicies();
 }
 
 const escText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -98,6 +99,13 @@ async function loadPending(){
  if(error){$('pendingRequests').textContent='تعذر تحميل الطلبات: '+error.message;return;}
  $('pendingRequests').innerHTML=(data||[]).map(r=>'<div class="notice"><b>'+escText(r.request_id)+'</b> — '+escText(r.request_status)+'<br>استلام: '+escText(r.origin_snapshot?.address)+' — '+escText(r.origin_snapshot?.city)+'<br>تسليم: '+escText(r.destination_snapshot?.address)+' — '+escText(r.destination_snapshot?.city)+'<br><button type="button" data-request="'+escText(r.request_id)+'">اختيار الطلب</button></div>').join('')||'لا توجد طلبات تنتظر التسعير.';
  $('pendingRequests').querySelectorAll('[data-request]').forEach(b=>b.addEventListener('click',()=>{$('quoteRequestId').value=b.dataset.request;}));
+}
+async function loadActivePolicies(){
+ if(!allowed)return;
+ const {data,error}=await db.rpc('marsool_support_get_active_pricing_policies');
+ if(error){$('activePolicyList').textContent='تعذر تحميل السياسات النشطة: '+error.message;return;}
+ $('activePolicyList').innerHTML=(data||[]).map(p=>'<div><b>'+escText(p.policy_name)+'</b> · '+escText(p.per_km_rate)+' EGP/كم · حد أدنى '+escText(p.minimum_fare)+' EGP · الإصدار '+escText(p.policy_version)+' <button type="button" data-active-policy="'+escText(p.policy_id)+'">استخدام</button></div>').join('')||'لا توجد سياسة نشطة حاليًا. يجب على المالك إنشاء سياسة وتفعيلها.';
+ $('activePolicyList').querySelectorAll('[data-active-policy]').forEach(b=>b.addEventListener('click',()=>{$('quotePolicyId').value=b.dataset.activePolicy;}));
 }
 async function loadPolicies(){
  if(!isOwner)return;
