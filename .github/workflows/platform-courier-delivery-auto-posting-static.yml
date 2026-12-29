@@ -12,6 +12,9 @@ on:
       - "courier.html"
       - "supabase/proposals/platform-courier-remittance-dashboard-proposal.sql"
       - "supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql"
+      - "supabase/proposals/platform-courier-cash-remittance-proposal.sql"
+      - "supabase/tests/platform-courier-cash-remittance-static.test.mjs"
+      - "supabase/tests/platform-courier-cash-remittance-contract.sql"
       - "supabase/proposals/platform-courier-cash-remittance-rpcs-proposal.sql"
       - "supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs"
       - "supabase/tests/platform-courier-cash-remittance-rpcs-static.test.mjs"
@@ -43,6 +46,8 @@ jobs:
         run: node supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs
       - name: Verify courier remittance reconciliation dashboard contract
         run: node supabase/tests/platform-courier-remittance-dashboard-static.test.mjs
+      - name: Verify cash remittance storage, RLS, idempotency, and append-only contract
+        run: node supabase/tests/platform-courier-cash-remittance-static.test.mjs
       - name: Verify server-derived courier collection contract
         run: node supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs
       - name: Verify customer-approved destination change contract
