@@ -1,4 +1,7 @@
 -- Trusted pg_cron worker for automatic nearest-first freelance Marsool rounds.
+-- A request gets at most five expanding-radius rounds (5/10/20/40/80 km).
+alter table public.marsool_delivery_requests
+  add column if not exists dispatch_exhausted boolean not null default false;
 -- The worker runs as PostgreSQL, while client-facing dispatch remains permission-gated.
 create or replace function public.marsool_support_dispatch_freelance_round(
   p_request_id uuid,
@@ -33,7 +36,7 @@ begin
   select * into v_request from public.marsool_delivery_requests
   where id=p_request_id for update;
   if not found then raise exception 'Marsool request not found' using errcode='P0002'; end if;
-  if v_request.request_status not in ('open','offered') then
+  if v_request.request_status not in ('open','offered') or v_request.dispatch_exhausted then
     raise exception 'Request is not eligible for freelance dispatch';
   end if;
   if v_request.next_dispatch_at is not null and v_request.next_dispatch_at > now() then
@@ -118,13 +121,16 @@ begin
   update public.marsool_delivery_requests
   set request_status=case when v_count>0 then 'offered' else request_status end,
       dispatch_round=dispatch_round+1,dispatch_radius_km=v_radius,
-      next_dispatch_at=now()+interval '45 seconds',updated_at=now()
+      dispatch_exhausted=(v_round >= 4),
+      next_dispatch_at=case when v_round >= 4 then null else now()+interval '45 seconds' end,
+      updated_at=now()
   where id=p_request_id;
 
   return jsonb_build_object('request_id',p_request_id,'round',v_round,
     'radius_km',v_radius,'offers_created',v_count,
-    'next_round_at',now()+interval '45 seconds',
-    'next_radius_km',case v_round when 0 then 10 when 1 then 20 when 2 then 40 else 80 end);
+    'next_round_at',case when v_round >= 4 then null else now()+interval '45 seconds' end,
+    'next_radius_km',case when v_round >= 4 then null else case v_round when 0 then 10 when 1 then 20 when 2 then 40 else 80 end end,
+    'dispatch_exhausted',v_round >= 4);
 end;
 $function$;
 
@@ -149,6 +155,7 @@ begin
     select r.id
     from public.marsool_delivery_requests r
     where r.request_status in ('open','offered')
+      and not r.dispatch_exhausted
       and (r.next_dispatch_at is null or r.next_dispatch_at <= now())
     order by coalesce(r.next_dispatch_at,r.created_at),r.created_at
     limit 25
