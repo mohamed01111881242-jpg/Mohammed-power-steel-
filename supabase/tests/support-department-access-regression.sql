@@ -358,6 +358,46 @@ begin
 end $rbac$;
 RESET ROLE;
 
+
+-- Owner staff permissions and support departments are saved atomically.
+SET ROLE authenticated;
+DO $atomic$
+declare v_state jsonb; v_denied boolean := false;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
+  perform public.admin_set_platform_staff_with_departments(
+    '10000000-0000-4000-8000-000000000002',
+    array['support.read'], true, array['transport']
+  );
+  v_state:=private.test_staff_state('10000000-0000-4000-8000-000000000002');
+  if not (v_state @> '{"permissions":["support.read"],"is_active":true,"departments":["transport"]}'::jsonb) then
+    raise exception 'atomic owner staff update did not persist the selected permission and department';
+  end if;
+
+  begin
+    perform public.admin_set_platform_staff_with_departments(
+      '10000000-0000-4000-8000-000000000002',
+      array['finance.manage'], true, array['not-a-department']
+    );
+  exception when sqlstate '22023' then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'invalid support department was unexpectedly accepted'; end if;
+  v_state:=private.test_staff_state('10000000-0000-4000-8000-000000000002');
+  if not (v_state @> '{"permissions":["support.read"],"is_active":true,"departments":["transport"]}'::jsonb) then
+    raise exception 'failed atomic staff update partially changed the existing permissions or departments';
+  end if;
+
+  perform public.admin_set_platform_staff_with_departments(
+    '10000000-0000-4000-8000-000000000002',
+    array['finance.manage'], true, array[]::text[]
+  );
+  v_state:=private.test_staff_state('10000000-0000-4000-8000-000000000002');
+  if not (v_state @> '{"permissions":["finance.manage"],"is_active":true,"departments":[]}'::jsonb) then
+    raise exception 'removing support.read should clear old support department scopes';
+  end if;
+end $atomic$;
+RESET ROLE;
+
 \echo 'Support department access regression checks passed.'
 
 
