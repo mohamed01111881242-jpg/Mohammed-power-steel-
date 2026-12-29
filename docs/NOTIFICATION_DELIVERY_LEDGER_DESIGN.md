@@ -86,3 +86,8 @@ This is an executable orchestration contract with fake adapters, **not yet conne
 ## PostgreSQL acknowledgement-failure regression (2026-12-29)
 
 The disposable fixture now includes destination-scoped `mark_notification_delivery_sent` and `mark_notification_delivery_unknown` transitions. Its assertion suite injects a deterministic trigger failure into the sent acknowledgement after a destination has been claimed, verifies the failed update leaves the durable state at `sending`, and then verifies the explicit quarantine transition moves it to `unknown`. This validates the database transition contract in disposable PostgreSQL only; it is not wired to the hosted dispatcher or production schema.
+
+
+## Adapter failure isolation (2026-12-29)
+
+The orchestration contract now counts persistence/ledger adapter failures separately as `ledgerErrors`. A failed claim or failed state transition for one destination does not prevent independent destinations from being processed. This does **not** mean the failed destination is safe to retry: if provider acceptance may have happened and both the sent acknowledgement and unknown-state write fail, the destination remains unresolved and requires reconciliation. No automatic resend is attempted by this runtime. Two Node regression tests cover claim failure isolation and failed unknown-state persistence after provider acceptance.
