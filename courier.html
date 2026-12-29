@@ -3504,6 +3504,16 @@ body:has(#workspace:not(.hidden)){background:#eaf1ed!important;overflow:hidden!i
  #workspace.courier-view-orders #courierOperations>.courier-sections{padding:24px 24px 100px!important}
 }
 </style>
+<script id="maaref-courier-four-tab-nav-bootstrap-v1">
+(()=>{'use strict';
+const workspace=document.getElementById('workspace');
+if(!workspace||document.getElementById('courierThreeViewNav'))return;
+const nav=document.createElement('nav');
+nav.id='courierThreeViewNav';
+nav.setAttribute('aria-label','التنقل الرئيسي لتطبيق المندوب');
+workspace.appendChild(nav);
+})();
+</script>
 <script id="maaref-courier-four-tab-controller-v2">
 (()=>{'use strict';
 const w=document.getElementById('workspace'),ops=document.getElementById('courierOperations'),map=document.getElementById('courierMapPanel'),tasks=document.getElementById('courier-tasks'),sections=ops?.querySelector('.courier-sections'),side=document.getElementById('courierSidebar'),nav=document.getElementById('courierThreeViewNav');
