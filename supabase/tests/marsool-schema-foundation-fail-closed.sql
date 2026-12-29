@@ -90,13 +90,15 @@ begin
         -- Marsool-owned extensions added by later isolated migrations.
         or (dst_ns.nspname = 'public' and dst.relname in (
           'marsool_partner_assistance_events',
-          'marsool_partner_assistance_offers'
+          'marsool_partner_assistance_offers',
+          'marsool_commission_policies',
+          'marsool_delivery_quote_events'
         ))
         or (dst_ns.nspname = 'public' and dst.relname = 'organizations')
         or (dst_ns.nspname = 'auth' and dst.relname = 'users')
       )
   ) then
-    raise exception 'Marsool foundation contains a foreign key into a non-M arsool legacy domain';
+    raise exception 'Marsool foundation contains a foreign key into a non-Marsool legacy domain';
   end if;
 
   if not exists (
