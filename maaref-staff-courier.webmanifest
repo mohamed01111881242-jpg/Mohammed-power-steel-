@@ -1,0 +1,15 @@
+{
+  "id": "./staff-courier.html",
+  "name": "معارف - مندوب التكليفات",
+  "short_name": "مندوب معارف",
+  "description": "تطبيق تنفيذ التكليفات الداخلية لمندوبي منصة معارف",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./staff-courier.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f7f4",
+  "theme_color": "#123b2c",
+  "icons": []
+}
