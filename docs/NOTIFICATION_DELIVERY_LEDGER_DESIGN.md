@@ -51,3 +51,22 @@ Before creating a real migration:
 ## Current status
 
 No production table, migration, RLS policy, Edge Function, cron, preference, or provider was changed. The accompanying Node tests are a reference-model simulation only; they do not exercise Supabase or a real provider.
+
+
+## Disposable PostgreSQL test harness (2026-12-29)
+
+The repository now includes a PostgreSQL 16-only fixture and regression harness:
+- `supabase/tests/notification-delivery-ledger-postgres-fixture.sql` creates an isolated `private` schema, a destination-scoped unique key, a SHA-256 digest check, a claim RPC, and synthetic Push destinations. It is test fixture SQL, **not** a production migration.
+- `supabase/tests/notification-delivery-ledger-postgres-assertions.sql` verifies duplicate-key rejection, partial fan-out isolation, retry ceiling, ambiguous expired lease quarantine, private-schema/table access boundaries, RLS enabled, and absence of raw endpoint/phone columns.
+- `supabase/tests/notification-delivery-ledger-postgres.sh` starts two independent PostgreSQL sessions against the same seeded row and asserts that exactly one worker wins the atomic claim.
+- The GitHub Actions workflow runs both the existing 24 Node contract/reference-model tests and this disposable PostgreSQL harness on push/PR. It does not contact Supabase production or any notification provider.
+
+The first PostgreSQL run exposed a **test harness fixture bug**, not a product defect: the concurrency script passed the seeded notification ID where the claim RPC expects the ledger row primary key. The fixture now supplies a deterministic ledger primary key and the script claims that exact row. The corrected run is tracked separately; do not treat the initial failed run as a successful concurrency test.
+
+## Remaining gates
+
+- Obtain a green run of the corrected PostgreSQL harness and inspect its logs.
+- Add a migration only through the repository's Supabase CLI workflow after confirming the CLI is available and the schema/grant design is approved.
+- Test dispatcher integration with a fake provider and simulated database-write failure before any provider-backed rollout.
+- Run Supabase security advisors and full disposable migration replay.
+- Keep the production dispatcher, schema, cron and notification providers unchanged until separately approved.
