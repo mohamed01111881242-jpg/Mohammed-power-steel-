@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 DB_CONTAINER="supabase_db_maarefledger"
-restore_cron() {
-  docker exec "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "update cron.job set active=true where jobname='marsool-freelance-dispatch-every-minute';" >/dev/null
-}
-trap restore_cron EXIT
 docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-freelance-dispatch-concurrency-fixture.sql
 docker exec "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "select public.marsool_run_freelance_dispatch_scheduler();" >/tmp/marsool-scheduler-a.log 2>&1 &
 pid_a=$!
@@ -27,6 +23,4 @@ begin
 end
 $test$;
 SQL
-restore_cron
-trap - EXIT
 echo "Marsool concurrent dispatch scheduler test passed: one courier received exactly one active offer."
