@@ -85,6 +85,12 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <button id="approveFreelanceSettlement" type="button" disabled>اعتماد المستحق والعمولة</button>
 <div id="freelanceSettlementResult" aria-live="polite"></div>
 </section>
+<section class="panel" id="freelancePayoutPanel" style="display:none">
+<h2>طلبات صرف مستحقات المندوب الحر</h2>
+<p class="muted">هذه شاشة تشغيل يدوي للمحافظ الإلكترونية وInstaPay. نفّذ التحويل خارج المنصة أولًا، ثم سجّل مرجع العملية الحقيقي. لا يوجد تكامل تحويل آلي مفعل.</p>
+<button id="refreshFreelancePayouts" type="button" class="secondary">تحديث طلبات الصرف</button>
+<div id="freelancePayoutQueue" aria-live="polite">لم يتم تحميل الطلبات.</div>
+</section>
 <section class="panel">
 <strong>قاعدة مالية واضحة</strong>
 <ul>
@@ -138,13 +144,56 @@ async function init(){
  if(!user){$('auth').textContent='يجب تسجيل الدخول أولًا من تطبيق المشرف.';return;}
  const {data,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!data||!(data.status==='owner'||(data.permissions||[]).includes('support.manage'))){$('auth').className='notice error';$('auth').textContent='هذه الصفحة تتطلب صلاحية support.manage.';return;}
- allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';$('freelanceSettlementPanel').style.display='block';
- $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';$('commissionPanel').style.display='block';await loadPolicies();await loadCommissionPolicies();}await loadPending();await loadActivePolicies();
+ allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';$('freelanceSettlementPanel').style.display='block';$('freelancePayoutPanel').style.display='block';
+ $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';$('commissionPanel').style.display='block';await loadPolicies();await loadCommissionPolicies();}await loadPending();await loadActivePolicies();await loadFreelancePayoutQueue();
 }
 
 const escText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('previewFreelanceSettlement').addEventListener('click',previewFreelanceSettlement);
 $('approveFreelanceSettlement').addEventListener('click',approveFreelanceSettlement);
+async function loadFreelancePayoutQueue(){
+ if(!allowed)return;
+ const {data,error}=await db.rpc('marsool_support_get_freelance_payout_queue');
+ if(error){$('freelancePayoutQueue').textContent='تعذر تحميل طلبات الصرف: '+error.message;return;}
+ const rows=data||[];
+ if(!rows.length){$('freelancePayoutQueue').textContent='لا توجد طلبات صرف مفتوحة أو فاشلة.';return;}
+ const statusLabel={requested:'طلب جديد',approved:'تمت الموافقة',processing:'جارٍ التحويل',failed:'فشل التحويل'};
+ $('freelancePayoutQueue').innerHTML=rows.map(p=>{
+  const method=p.payout_method==='instapay'?'InstaPay':'محفظة إلكترونية';
+  const provider={vodafone_cash:'Vodafone Cash',orange_cash:'Orange Cash',etisalat_cash:'Etisalat Cash / e& money',we_pay:'WE Pay'}[p.wallet_provider]||'';
+  const actions=p.status==='requested'?'<button type="button" data-payout-action="approve" data-payout="'+escText(p.payout_request_id)+'">موافقة على الطلب</button>':
+   p.status==='approved'?'<button type="button" data-payout-action="processing" data-payout="'+escText(p.payout_request_id)+'">بدء تنفيذ التحويل</button> <button type="button" data-payout-action="paid" data-payout="'+escText(p.payout_request_id)+'">تسجيل التحويل كمدفوع</button>':
+   p.status==='processing'?'<button type="button" data-payout-action="paid" data-payout="'+escText(p.payout_request_id)+'">تأكيد التحويل كمدفوع</button>':'';
+  const fail=(p.status==='requested'||p.status==='approved'||p.status==='processing')?'<button type="button" class="secondary" data-payout-action="failed" data-payout="'+escText(p.payout_request_id)+'">تسجيل فشل التحويل</button>':'';
+  return '<article class="notice"><b>'+escText(p.amount)+' '+escText(p.currency_code)+'</b><div>المندوب: '+escText(p.courier_user_id)+'</div><div>الوسيلة: '+method+' '+escText(provider)+'</div><div>بيانات التحويل: '+escText(p.destination_identifier)+'</div><div>المستفيد: '+escText(p.beneficiary_name||'غير محدد')+'</div><div>الحالة: '+escText(statusLabel[p.status]||p.status)+'</div><div>تاريخ الطلب: '+new Date(p.requested_at).toLocaleString('ar-EG')+'</div>'+actions+' '+fail+'</article>';
+ }).join('');
+ $('freelancePayoutQueue').querySelectorAll('[data-payout-action]').forEach(b=>b.addEventListener('click',()=>updateFreelancePayout(b.dataset.payout,b.dataset.payoutAction,b)));
+}
+async function updateFreelancePayout(id,action,button){
+ if(!allowed||busy)return;
+ let reference='',note='';
+ if(action==='paid'){
+  reference=prompt('أدخل مرجع التحويل الحقيقي بعد تنفيذه خارج المنصة:')||'';
+  if(!reference.trim())return;
+ }
+ if(action==='failed'){
+  note=prompt('اكتب سبب فشل التحويل:')||'';
+  if(!note.trim())return;
+ }
+ const confirmText={approve:'موافقة على طلب الصرف دون تحويل الأموال؟',processing:'تسجيل أن التحويل بدأ خارج المنصة؟',paid:'هل نفذت التحويل فعلًا وتملك مرجعًا صحيحًا؟',failed:'تسجيل فشل عملية التحويل؟'}[action];
+ if(!confirm(confirmText))return;
+ busy=true;button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('marsool_support_update_freelance_payout',{
+   p_payout_request_id:id,p_action:action,p_transfer_reference:reference,p_note:note
+  });
+  if(error)throw error;
+  show(action==='paid'?'تم تسجيل التحويل كمدفوع بناءً على المرجع الذي أدخلته.':'تم تحديث حالة طلب الصرف إلى '+(data?.status||action)+'.','notice',data);
+  await loadFreelancePayoutQueue();
+ }catch(e){show('تعذر تحديث طلب الصرف: '+e.message,'notice error');button.disabled=false;}
+ finally{busy=false;}
+}
+$('refreshFreelancePayouts').addEventListener('click',loadFreelancePayoutQueue);
 async function loadPending(){
  if(!allowed)return;
  const {data,error}=await db.rpc('marsool_support_get_pending_customer_requests');
