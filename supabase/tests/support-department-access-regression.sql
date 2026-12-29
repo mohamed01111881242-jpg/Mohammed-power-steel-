@@ -189,6 +189,47 @@ begin
 end $rbac$;
 RESET ROLE;
 
+-- Invalid transfer targets: inactive staff and staff without support.read must be rejected.
+-- The current assignee remains a valid transport agent throughout these checks.
+UPDATE public.platform_admin_staff
+SET is_active=false, permissions=array['support.read'], support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000004';
+SET ROLE authenticated;
+DO $rbac$
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  v_denied:=false;
+  begin
+    perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','Inactive target must fail');
+  exception when raise_exception or insufficient_privilege then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'transfer to inactive target unexpectedly succeeded'; end if;
+end $rbac$;
+RESET ROLE;
+
+UPDATE public.platform_admin_staff
+SET is_active=true, permissions=array[]::text[], support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000004';
+SET ROLE authenticated;
+DO $rbac$
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  v_denied:=false;
+  begin
+    perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','Missing permission must fail');
+  exception when raise_exception or insufficient_privilege then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'transfer to target without support.read unexpectedly succeeded'; end if;
+end $rbac$;
+RESET ROLE;
+
+-- Restore the synthetic target for any later fixture phases.
+UPDATE public.platform_admin_staff
+SET is_active=true, permissions=array['support.read'], support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000004';
+
 -- Phase 4: manager retains oversight; requester retains public-only access.
 SET ROLE authenticated;
 DO $rbac$
