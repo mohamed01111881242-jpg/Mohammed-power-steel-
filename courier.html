@@ -3971,26 +3971,40 @@ body>main.wrap>.top button{background:#fff!important;color:var(--courier-blue)!i
  let group=[...sidebar.querySelectorAll('details')].find(d=>/التشغيل والمهام/.test(d.querySelector('summary')?.textContent||''));
  if(!group){group=document.createElement('details');group.className='courier-nav-group';group.innerHTML='<summary>🚦 التشغيل والمهام</summary>';sidebar.insertBefore(group,sidebar.querySelector('button'));}
  if(!group.querySelector('a[href="#courier-why-not-working"]')){const a=document.createElement('a');a.href='#courier-why-not-working';a.textContent='لماذا أنا لا أعمل؟';group.appendChild(a);}
- const diagnose=()=>{
+ const diagnose=async()=>{
   const host=document.getElementById('courierWhyNotWorking');if(!host)return;
-  const rows=[],ws=document.getElementById('workspace');
-  const logged=!!(window.user||window.currentUser||(ws&&!ws.classList.contains('hidden')));
-  rows.push([logged,'تسجيل الدخول','افتح حساب المندوب أولًا إذا لم تكن داخل مساحة العمل.']);
-  rows.push([navigator.onLine,'الاتصال بالإنترنت','تأكد من اتصال الإنترنت ثم أعد تحميل المهام.']);
+  host.innerHTML='<p class="muted">جارٍ فحص الحساب والمهام والموقع...</p>';
+  const rows=[];
+  const logged=typeof user!=='undefined'&&!!user;
+  rows.push([logged,'تسجيل الدخول',logged?'تم تسجيل الدخول.':'سجّل الدخول بحساب المندوب أولًا.']);
+  rows.push([navigator.onLine,'الاتصال بالإنترنت',navigator.onLine?'الاتصال متاح.':'لا يوجد اتصال؛ لن تصل عروض جديدة ولن يمكن قبولها.']);
   const loc=(document.getElementById('courierCommandLocation')?.textContent||document.getElementById('courierPrimaryRouteInfo')?.textContent||'').trim();
-  const locOk=/محدد|يعمل|متصل|تم التحديد|GPS/i.test(loc)&&!/لم يتم|جارٍ|غير متاح|مغلق/.test(loc);
-  rows.push([locOk,'الموقع وGPS',locOk?'يظهر أن التطبيق استلم حالة موقع.':'فعّل GPS واسمح بإذن الموقع، ثم اضغط «موقعي الآن».']);
-  const av=(document.getElementById('availabilityText')?.textContent||'').trim(),avOk=/متاح|يعمل|نشط/.test(av)&&!/غير متاح|غير نشط/.test(av);
-  rows.push([avOk,'حالة التوفر',avOk?'حالة التوفر ظاهرة كمفعّلة.':'اضغط «تفعيل التوفر ومشاركة موقعي» بعد التأكد من إذن الموقع.']);
-  const org=document.getElementById('orgSelect'),orgOk=!!(org&&org.value);
-  rows.push([orgOk,'شركة التوصيل',orgOk?'تم اختيار شركة.':'اختر شركة مقبولًا لديك، أو استخدم مسار المندوب الحر إذا كان حسابك مؤهلًا.']);
-  const taskText=document.getElementById('courierCommandTasks')?.textContent||'',count=Number((taskText.match(/\d+/)||[])[0]||0);
-  rows.push([count<2,'السعة المتاحة',count>=2?'لديك مهمتان نشطتان؛ لا يمكن استقبال مهمة ثالثة.':'يوجد مجال لمهمة إضافية وفق حد المهمتين.']);
-  host.innerHTML=rows.map(([ok,title,detail])=>'<div class="why-row"><span class="why-state '+(ok?'ok':'warn')+'">'+(ok?'✓ سليم':'! راجع')+'</span><div><strong>'+title+'</strong><div class="muted">'+detail+'</div></div></div>').join('');
+  const locOk=/GPS مباشر|موقعك الحالي محدد|الموقع محدث|تم تحديث الموقع/i.test(loc)&&!/لم يتم|جارٍ|غير متاح|مغلق|تعذر/.test(loc);
+  rows.push([locOk,'الموقع وGPS',locOk?loc:'لم يتم تأكيد موقع حديث. فعّل GPS واسمح بإذن الموقع ثم اضغط «موقعي الآن».']);
+  let freeStatus='لا يوجد ملف مندوب حر لهذا الحساب.',freeOk=false,freeFresh=false,freeActive=0,freeOffers=0;
+  try{
+   if(typeof freeCourierProfile!=='undefined'&&freeCourierProfile){
+    freeStatus=({pending:'طلب المندوب الحر قيد المراجعة.',suspended:'حساب المندوب الحر موقوف.',rejected:'طلب المندوب الحر غير مقبول.',approved:'تم اعتماد ملف المندوب الحر.'}[freeCourierProfile.approval_status]||'حالة الملف: '+freeCourierProfile.approval_status);
+    freeOk=freeCourierProfile.approval_status==='approved';
+    freeFresh=!!freeCourierProfile.last_seen_at&&Date.now()-new Date(freeCourierProfile.last_seen_at).getTime()<180000;
+    freeActive=(typeof freeCourierTasks!=='undefined'?freeCourierTasks:[]).filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;
+    freeOffers=(typeof freeCourierTasks!=='undefined'?freeCourierTasks:[]).filter(t=>t.assignment_status==='offered').length;
+   }
+  }catch(_){}
+  rows.push([freeOk,'اعتماد حساب مرسول/معارف الحر',freeStatus]);
+  const freeAvailable=!!(typeof freeCourierProfile!=='undefined'&&freeCourierProfile?.is_available);
+  rows.push([freeOk&&freeAvailable&&freeFresh,'توفر المندوب الحر',freeAvailable?(freeFresh?'التوفر مفعّل والموقع حديث.':'التوفر مفعّل لكن آخر موقع أقدم من 3 دقائق.'):'فعّل التوفر من «حساب المندوب الحر» بعد اعتماد الحساب والسماح بالموقع.']);
+  let companyOk=false,companyText='لا يوجد ارتباط بشركة توصيل؛ هذا لا يمنع مسار المندوب الحر.';
+  try{if(typeof orgs!=='undefined'&&orgs.length){companyOk=!!(typeof availabilityEnabled!=='undefined'&&availabilityEnabled);companyText=companyOk?'التوفر مفعّل للشركة المحددة.':'اختر شركة مقبولًا لديها حسابك، وتأكد من جدول الوردية وساعات الشركة ثم فعّل التوفر.';}}catch(_){}
+  rows.push([companyOk||!((typeof orgs!=='undefined')&&orgs.length),'مندوب الشركة المباشر',companyText]);
+  let companyActive=0;try{companyActive=(typeof tasks!=='undefined'?tasks:[]).filter(t=>['offered','accepted','heading_to_pickup','picked_up','heading_to_customer'].includes(t.assignment_status)).length;}catch(_){}
+  rows.push([freeActive+companyActive<2,'سعة المهام',`المهام النشطة: ${freeActive+companyActive} من 2. عروض مرسول الحالية: ${freeOffers}.`]);
+  rows.push([true,'العروض القريبة',freeOffers?'يوجد '+freeOffers+' عرض بانتظار ردك.':'لا توجد عروض مسندة إليك الآن. قد لا توجد طلبات مؤهلة في نطاقك أو وقتك الحالي.']);
+  host.innerHTML=rows.map(([ok,title,detail])=>'<div class="why-row"><span class="why-state '+(ok?'ok':'warn')+'">'+(ok?'✓':'! راجع')+'</span><div><strong>'+title+'</strong><div class="muted">'+detail+'</div></div></div>').join('');
  };
  const show=()=>{close();map.style.display='none';sections.style.display='block';sections.querySelectorAll(':scope > section').forEach(s=>s.classList.remove('courier-section-active'));why.classList.add('courier-section-active');workspace.classList.add('courier-secondary-open');diagnose();};
  sidebar.addEventListener('click',e=>{const a=e.target.closest('a[href="#courier-why-not-working"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();show();},true);
- document.getElementById('courierWhyRefresh')?.addEventListener('click',diagnose);
+ document.getElementById('courierWhyRefresh')?.addEventListener('click',async()=>{const b=document.getElementById('courierWhyRefresh');b.disabled=true;try{if(typeof loadFreeCourierWorkspace==='function')await loadFreeCourierWorkspace();if(typeof loadTasks==='function')await loadTasks();if(typeof loadFreeCourierTasks==='function')await loadFreeCourierTasks();await diagnose();}catch(e){const h=document.getElementById('courierWhyNotWorking');if(h)h.textContent='تعذر إكمال الفحص: '+(e?.message||String(e));}finally{b.disabled=false;}});
  document.getElementById('courierWhyBack')?.addEventListener('click',()=>{why.classList.remove('courier-section-active');workspace.classList.remove('courier-secondary-open');map.style.display='block';sections.style.display='none';});
 })();
 </script>
