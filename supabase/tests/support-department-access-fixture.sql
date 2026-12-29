@@ -82,6 +82,14 @@ $test$;
 revoke all on function private.test_message_count(uuid) from public;
 grant execute on function private.test_message_count(uuid) to authenticated;
 
+create or replace function private.test_case_status(p_case_id uuid)
+returns text language sql stable security definer set search_path=public,pg_temp as $test$
+  select status from public.support_cases where id=p_case_id
+$test$;
+revoke all on function private.test_case_status(uuid) from public;
+grant execute on function private.test_case_status(uuid) to authenticated;
+
+
 create or replace function private.queue_maaref_notification(
   uuid,text,text,text,text,text,jsonb
 ) returns void language plpgsql as $body$ begin return; end; $body$;
