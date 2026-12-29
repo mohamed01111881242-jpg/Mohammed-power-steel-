@@ -18,6 +18,8 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/marsool-schema-foundation-fail-closed.sql"
+      - "supabase/tests/marsool-partner-compensation-offer-read-security.sql"
+      - "supabase/tests/marsool-partner-compensation-offer-read-runtime.sql"
       - "supabase/tests/platform-feature-controls-fail-closed.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
@@ -726,6 +728,12 @@ jobs:
 
       - name: Verify versioned Marsool partner compensation offers and immutable terms
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-compensation-offers-security.sql
+
+      - name: Verify partner-scoped compensation offer read RPC security
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-compensation-offer-read-security.sql
+
+      - name: Verify compensation offer read authorization and data minimization at runtime
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-compensation-offer-read-runtime.sql
 
       - name: Verify Marsool partner-assistance start/end runtime lifecycle on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-assistance-start-end-runtime.sql
