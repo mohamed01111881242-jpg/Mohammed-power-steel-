@@ -110,7 +110,7 @@ begin
  if not found then raise exception 'Marsool request not found' using errcode='P0002'; end if;
  select * into v_assignment from public.marsool_dispatch_assignments
  where request_id=p_request_id and courier_user_id=v_actor
-  and courier_kind='freelance' and assignment_status='accepted' for update;
+  and courier_kind='freelance' and assignment_status in ('accepted','completed') for update;
  if not found then raise exception 'Only the assigned freelance courier may confirm delivery' using errcode='42501'; end if;
  if v_request.request_status='delivered' then
   if exists(select 1 from public.marsool_dispatch_events
