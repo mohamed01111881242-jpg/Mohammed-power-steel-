@@ -252,3 +252,46 @@ revoke all on function public.marsool_freelance_mark_picked_up(uuid,text) from p
 grant execute on function public.marsool_freelance_mark_picked_up(uuid,text) to authenticated;
 revoke all on function public.marsool_freelance_mark_in_transit(uuid,text) from public,anon;
 grant execute on function public.marsool_freelance_mark_in_transit(uuid,text) to authenticated;
+
+
+create or replace function public.marsool_customer_get_my_delivery_tracking(p_request_id uuid)
+returns jsonb language plpgsql stable security definer set search_path=''
+as $function$
+declare
+ v_actor uuid:=(select auth.uid());
+ v_request public.marsool_delivery_requests%rowtype;
+ v_assignment public.marsool_dispatch_assignments%rowtype;
+ v_presence public.marsool_presence%rowtype;
+ v_fresh boolean:=false;
+begin
+ if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if p_request_id is null then raise exception 'Request is required' using errcode='22023'; end if;
+ select * into v_request from public.marsool_delivery_requests
+ where id=p_request_id and customer_user_id=v_actor;
+ if not found then raise exception 'Customer request not found' using errcode='P0002'; end if;
+ if v_request.request_status not in ('accepted','picked_up','in_transit') then
+  raise exception 'Live courier tracking is available only after a courier accepts the request';
+ end if;
+ select * into v_assignment from public.marsool_dispatch_assignments
+ where request_id=p_request_id and assignment_status='accepted'
+  and courier_kind='freelance' order by responded_at desc limit 1;
+ if not found then raise exception 'No accepted freelance courier is assigned'; end if;
+ select * into v_presence from public.marsool_presence
+ where courier_user_id=v_assignment.courier_user_id;
+ if found then
+  v_fresh:=v_presence.is_available
+    and v_presence.heartbeat_at>=now()-interval '2 minutes'
+    and v_presence.last_location_at>=now()-interval '2 minutes'
+    and v_presence.last_latitude is not null and v_presence.last_longitude is not null;
+ end if;
+ return jsonb_build_object(
+  'request_id',p_request_id,'request_status',v_request.request_status,
+  'location_available',coalesce(v_fresh,false),
+  'latitude',case when v_fresh then v_presence.last_latitude else null end,
+  'longitude',case when v_fresh then v_presence.last_longitude else null end,
+  'last_location_at',case when v_fresh then v_presence.last_location_at else null end
+ );
+end;
+$function$;
+revoke all on function public.marsool_customer_get_my_delivery_tracking(uuid) from public,anon;
+grant execute on function public.marsool_customer_get_my_delivery_tracking(uuid) to authenticated;
