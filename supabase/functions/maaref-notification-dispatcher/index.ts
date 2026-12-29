@@ -125,11 +125,11 @@ Deno.serve(async (req) => {
         webpush.setVapidDetails(subject, pub, priv);
         const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: notification.target_path, tag: `maaref-${notification.id}` });
         await deliverPushFanout(subscriptions, payload, {
-          send: (sub, body) => webpush.sendNotification(
+          send: (sub: { id: string; endpoint: string; p256dh: string; auth_secret: string }, body: string) => webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } },
             body,
           ),
-          removeExpired: async (sub) => {
+          removeExpired: async (sub: { id: string }) => {
             const { error: deleteError } = await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
             if (deleteError) throw new Error("Could not remove expired push subscription");
           },
