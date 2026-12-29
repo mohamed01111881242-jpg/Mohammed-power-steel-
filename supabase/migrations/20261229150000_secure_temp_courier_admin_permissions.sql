@@ -100,7 +100,7 @@ begin
     raise exception 'غير مصرح: صلاحية حل اعتراضات السلامة مطلوبة';
   end if;
 
-  if p_decision not in ('resume','complete','cancel','reject') then
+  if p_decision is null or p_decision not in ('resume','complete','cancel','reject') then
     raise exception 'قرار المراجعة غير صالح';
   end if;
 
