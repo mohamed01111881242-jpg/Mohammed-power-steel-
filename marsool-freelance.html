@@ -112,8 +112,24 @@ async function refreshActiveDelivery(){
  if(!row){$('activeDeliveryCard').classList.add('hidden');return;}
  $('activeDeliveryCard').classList.remove('hidden');
  const statuses={accepted:'تم قبول الطلب وإسناده إليك',picked_up:'تم استلام الشحنة',in_transit:'الشحنة في الطريق',delivered:'تم التسليم'};
- $('activeDelivery').innerHTML='<b>'+esc(statuses[row.request_status]||row.request_status)+'</b><div>رقم الطلب: '+esc(row.request_id)+'</div><div>الاستلام: '+esc(row.origin_snapshot?.address||'')+' — '+esc(row.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(row.destination_snapshot?.address||'')+' — '+esc(row.destination_snapshot?.city||'')+'</div><div>الأجرة: '+(row.quoted_fare==null?'غير متاحة':esc(row.quoted_fare)+' '+esc(row.currency_code||'EGP'))+'</div><div>المسافة: '+(row.quoted_distance_km==null?'غير متاحة':esc(row.quoted_distance_km)+' كم')+'</div><div>ملخص الشحنة: '+esc(JSON.stringify(row.shipment_details||{}))+'</div>'+(row.request_status==='accepted'?'<button data-stage="pickup" data-request="'+esc(row.request_id)+'">تأكيد استلام الشحنة</button>':row.request_status==='picked_up'?'<button data-stage="transit" data-request="'+esc(row.request_id)+'">بدء التوصيل</button>':'');
+ $('activeDelivery').innerHTML='<b>'+esc(statuses[row.request_status]||row.request_status)+'</b><div>رقم الطلب: '+esc(row.request_id)+'</div><div>الاستلام: '+esc(row.origin_snapshot?.address||'')+' — '+esc(row.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(row.destination_snapshot?.address||'')+' — '+esc(row.destination_snapshot?.city||'')+'</div><div>الأجرة: '+(row.quoted_fare==null?'غير متاحة':esc(row.quoted_fare)+' '+esc(row.currency_code||'EGP'))+'</div><div>المسافة: '+(row.quoted_distance_km==null?'غير متاحة':esc(row.quoted_distance_km)+' كم')+'</div><div>ملخص الشحنة: '+esc(JSON.stringify(row.shipment_details||{}))+'</div>' +(row.request_status==='accepted'?'<button data-stage="pickup" data-request="'+esc(row.request_id)+'">تأكيد استلام الشحنة</button>':row.request_status==='picked_up'?'<button data-stage="transit" data-request="'+esc(row.request_id)+'">بدء التوصيل</button>':row.request_status==='in_transit'?'<div class="notice warn"><label for="deliveryCodeInput">رمز التسليم الذي يعطيه العميل بعد استلام الشحنة</label><input id="deliveryCodeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="أدخل الرمز المكون من 6 أرقام"><button data-complete="'+esc(row.request_id)+'">تأكيد التسليم بالرمز</button><div id="deliveryCodeMessage" class="muted">لا تؤكد التسليم قبل تسليم الشحنة فعليًا للعميل.</div></div>':'');
  $('activeDelivery').querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>advanceDelivery(b.dataset.request,b.dataset.stage)));
+ $('activeDelivery').querySelectorAll('[data-complete]').forEach(b=>b.addEventListener('click',()=>confirmDelivery(b.dataset.complete,b)));
+}
+async function confirmDelivery(id,button){
+ if(busy)return;
+ const code=$('deliveryCodeInput')?.value.trim()||'';
+ if(!/^[0-9]{6}$/.test(code)){say('deliveryCodeMessage','أدخل رمز التسليم المكون من 6 أرقام.','error');return;}
+ if(!confirm('هل استلم العميل الشحنة فعليًا وأعطاك رمز التسليم؟'))return;
+ busy=true;button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('marsool_freelance_confirm_delivery',{p_request_id:id,p_delivery_code:code,p_idempotency_key:'delivery-'+crypto.randomUUID()});
+  if(error)throw error;
+  if(data?.verified){say('auth','تم التحقق من رمز العميل وتسجيل التسليم.');await refreshActiveDelivery();return;}
+  const messages={invalid_code:'الرمز غير صحيح. تحقق من العميل وحاول مرة أخرى.',code_invalid_or_expired:'الرمز غير صالح أو انتهت صلاحيته. اطلب من العميل إصدار رمز جديد.',code_temporarily_locked:'تم إيقاف المحاولات مؤقتًا بسبب تكرار الرموز الخاطئة.'};
+  say('deliveryCodeMessage',messages[data?.status]||'لم يتم تأكيد التسليم.','error');
+ }catch(e){say('deliveryCodeMessage','تعذر تأكيد التسليم: '+e.message,'error');}
+ finally{busy=false;button.disabled=false;}
 }
 async function advanceDelivery(id,stage){
  if(busy)return;
