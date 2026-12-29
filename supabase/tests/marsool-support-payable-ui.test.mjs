@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const page=readFileSync('marsool-support.html','utf8');
-assert.match(page,/get_my_platform_staff_access/);
-assert.match(page,/support\.manage/);
-assert.match(page,/marsool_support_preview_partner_settlement/);
-assert.match(page,/marsool_support_approve_partner_payable/);
-assert.match(page,/لا يتم تحويلًا نقديًا|لا تنفذ تحويلًا نقديًا/);
-assert.match(page,/partner_compensation_payable/);
-assert.match(page,/cash_paid|غير مدفوع/);
-assert.match(page,/confirm\(/);
-console.log('Marsool support payable UI guard audit passed.');
+for(const token of ['get_my_platform_staff_access','support.manage','marsool_support_preview_partner_settlement','marsool_support_approve_partner_payable','marsool_support_get_partner_payable_status','cash_paid','confirm(','لا يوجد تحويل نقدي منفذ','غير مدفوع'])
+ assert.ok(page.includes(token),'Missing support UI guard: '+token);
+assert.ok(page.includes('!lastPreview?.eligible_for_settlement_review'));
+console.log('Marsool support payable UI and read-only status guards passed.');

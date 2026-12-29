@@ -62,7 +62,13 @@ $('preview').addEventListener('click',async()=>{
  busy=true;$('preview').disabled=true;
  try{const {data,error}=await db.rpc('marsool_support_preview_partner_settlement',{p_assistance_id:id});if(error)throw error;
  lastPreview=data;$('approve').disabled=!data?.eligible_for_settlement_review;
- show(data?.eligible_for_settlement_review?'المهمة مؤهلة لاعتماد المستحق.':(data?.ledger_entry_exists?'يوجد قيد مستحق سابق لهذه المهمة.':'المهمة غير مؤهلة حاليًا؛ راجع سبب الرفض في التفاصيل.'),data?.eligible_for_settlement_review?'notice':'notice warning',data);
+ if(data?.ledger_entry_exists){
+  const {data:status,error:statusError}=await db.rpc('marsool_support_get_partner_payable_status',{p_assistance_id:id});
+  if(statusError)throw statusError;
+  show('يوجد مستحق سابق؛ حالة القيد: '+(status?.payable_status||'غير معروفة')+'. حالة التحويل النقدي: '+(status?.cash_paid?'مدفوع مثبتًا':'غير مثبت / غير مدفوع')+'.','notice warning',{preview:data,payable_status:status});
+ }else{
+  show(data?.eligible_for_settlement_review?'المهمة مؤهلة لاعتماد المستحق.':'المهمة غير مؤهلة حاليًا؛ راجع سبب الرفض في التفاصيل.',data?.eligible_for_settlement_review?'notice':'notice warning',data);
+ }
  }catch(e){lastPreview=null;show('تعذر فحص المهمة: '+e.message,'notice error');}
  finally{busy=false;$('preview').disabled=false;}
 });

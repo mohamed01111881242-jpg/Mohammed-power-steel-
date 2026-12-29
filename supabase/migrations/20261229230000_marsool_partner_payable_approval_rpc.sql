@@ -58,6 +58,7 @@ begin
     end if;
     return jsonb_build_object(
       'assistance_id',p_assistance_id,
+      'primary_assignment_id',v_assistance.primary_assignment_id,
       'ledger_entry_id',v_existing.id,
       'amount',v_existing.amount,
       'currency_code',v_existing.currency_code,
@@ -125,7 +126,7 @@ begin
     request_id,assignment_id,courier_user_id,company_contract_id,
     courier_kind,entry_kind,amount,currency_code,source_key,terms_snapshot
   ) values (
-    v_assistance.request_id,v_assistance.primary_assignment_id,
+    v_assistance.request_id,null,
     v_assistance.selected_partner_user_id,v_contract_id,
     v_profile.courier_kind,'partner_compensation_payable',
     v_assistance.agreed_compensation,v_assistance.currency_code,
