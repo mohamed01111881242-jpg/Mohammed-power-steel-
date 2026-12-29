@@ -40,11 +40,11 @@ All reviewed support RPCs have execute grants for `authenticated`; authorization
 ## Release gates
 
 - [ ] Owner confirms whether agents may claim, transfer, release, resolve, and close tickets.
-- [ ] Backend permission model is implemented and tested for each RPC (allowed and denied cases).
-- [ ] Department scoping is consistent across queue, message, context, transfer, and assignment operations.
-- [ ] Verify no support role can mutate booking, financial, pricing, or account records.
-- [ ] Browser acceptance test with separate owner, supervisor, support-agent, and non-support accounts.
-- [ ] Verify audit records for staff permission changes and ticket assignment changes.
+- [x] Backend department-access checks are implemented in the candidate migration and passed isolated positive/negative SQL regression tests. Product-policy choices below remain separate.
+- [x] Candidate migration re-checks current department membership across queue, messages, context, assignment history, reply/status, and transfer/release paths; isolated regression suite passed.
+- [ ] Verify no support role can mutate booking, financial, pricing, or account records (requires broader cross-module authorization audit).
+- [ ] Live signed-in browser acceptance test with separate owner, supervisor, support-agent, and non-support accounts (isolated browser smoke tests passed; live acceptance remains outstanding).
+- [ ] Verify audit records for staff permission changes and ticket assignment changes in a controlled environment.
 
 ## Explicitly not done
 
@@ -77,4 +77,4 @@ Department membership is checked when selecting a transfer target, and automatic
 - Repository source recovery: completed for the original support foundation and reply-notification patch; later migration files were also located in the canonical migration folder.
 - Live function definition comparison: completed for the core support RPCs listed above.
 - No production writes, migrations, staff permission changes, or test fixtures were performed.
-- No isolated database regression suite or browser acceptance test has run.
+- Isolated PostgreSQL regression and Playwright/Chromium smoke tests have since passed on commit `e6524aa634a97479de7f1ceb95a24ac811c00b10` (GitHub Actions run `52419463819`). Live signed-in browser acceptance has not run.
