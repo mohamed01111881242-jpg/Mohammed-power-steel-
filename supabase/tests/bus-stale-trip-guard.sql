@@ -1,15 +1,15 @@
 \set ON_ERROR_STOP on
 
-do $
+do $role_anon$
 begin
   create role anon nologin;
 exception when duplicate_object then null;
-end $;
-do $
+end $role_anon$;
+do $role_auth$ 
 begin
   create role authenticated nologin;
 exception when duplicate_object then null;
-end $;
+end $role_auth$;
 
 create schema if not exists private;
 create table public.bus_trips (
@@ -39,7 +39,7 @@ insert into public.bus_bookings(id,trip_id)
 values ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001');
 
 -- A stale trip must be rejected for a new booking.
-do $$
+do $assert_booking$
 declare v_message text;
 begin
   begin
@@ -50,10 +50,10 @@ begin
     get stacked diagnostics v_message = message_text;
     if position('انتهت صلاحية' in v_message)=0 then raise; end if;
   end;
-end $$;
+end $assert_booking$;
 
 -- The same guard protects the waitlist path.
-do $$
+do $assert_waitlist$
 declare v_message text;
 begin
   begin
@@ -64,10 +64,10 @@ begin
     get stacked diagnostics v_message = message_text;
     if position('انتهت صلاحية' in v_message)=0 then raise; end if;
   end;
-end $$;
+end $assert_waitlist$;
 
 -- Future-dated open rows are not bookable either.
-do $$
+do $assert_future$
 declare v_message text;
 begin
   begin
@@ -78,9 +78,9 @@ begin
     get stacked diagnostics v_message = message_text;
     if position('انتهت صلاحية' in v_message)=0 then raise; end if;
   end;
-end $$;
+end $assert_future$;
 
-do $$
+do $assert_counts$
 begin
   if (select count(*) from public.bus_bookings) <> 1 then
     raise exception 'TEST_FAILURE: expected only the current booking';
@@ -88,6 +88,6 @@ begin
   if (select count(*) from public.bus_waitlist) <> 0 then
     raise exception 'TEST_FAILURE: stale waitlist row was created';
   end if;
-end $$;
+end $assert_counts$;
 
 select 'PASS: current trip allowed; stale booking, stale waitlist and future trip rejected' as result;
