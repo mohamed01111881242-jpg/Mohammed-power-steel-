@@ -327,7 +327,9 @@ loadEarnings();setInterval(()=>{if(document.visibilityState==='visible')loadEarn
   const rows=Array.isArray(data)?data:[];
   if(!rows.length){box.className='empty';box.textContent='لا توجد طلبات شيفت إضافي أو تبديل مسجلة لهذا الحساب.';return;}
   box.className='';
-  box.innerHTML=rows.map(r=>'<article class="task"><div class="taskhead"><b>'+esc(r.request_type==='extra_shift'?'شيفت إضافي':r.request_type==='swap_shift'?'تبديل شيفت':r.request_type)+'</b><span class="pill">'+esc(r.status)+'</span></div><p class="muted">من '+date(r.starts_at)+' إلى '+date(r.ends_at)+'</p><p>'+esc(r.note||'لا توجد ملاحظات')+'</p>'+(r.review_note?'<p class="notice">ملاحظة المراجعة: '+esc(r.review_note)+'</p>':'')+'<small class="muted">تاريخ التسجيل: '+date(r.created_at)+'</small></article>').join('');
+  const statusLabel={pending_counterpart:'بانتظار موافقة المندوب الآخر',pending_admin:'بانتظار مراجعة الإدارة',approved:'موافق عليه',rejected:'مرفوض',cancelled:'ملغي'};
+  const sourceLabel={platform:'معارف',company:'شركة توصيل'};
+  box.innerHTML=rows.map(r=>'<article class="task"><div class="taskhead"><b>'+esc(r.request_type==='extra_shift'?'شيفت إضافي':r.request_type==='swap_shift'?'تبديل شيفت':'طلب وردية')+'</b><span class="pill">'+esc(statusLabel[r.status]||'حالة غير معروفة')+'</span></div><p class="muted">المسار: '+esc(sourceLabel[r.courier_source]||'غير محدد')+' · '+(r.is_counterpart?'أنت الطرف المطلوب منه الموافقة':'أنت مقدم الطلب')+'</p><p class="muted">من '+date(r.starts_at)+' إلى '+date(r.ends_at)+'</p><p>'+esc(r.note||'لا توجد ملاحظات')+'</p>'+(r.review_note?'<p class="notice">ملاحظة المراجعة: '+esc(r.review_note)+'</p>':'')+'<small class="muted">تاريخ التسجيل: '+date(r.created_at)+'</small></article>').join('');
  }
  $('refreshCourierShiftRequests')?.addEventListener('click',loadShiftRequests);
  client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')loadShiftRequests()});
