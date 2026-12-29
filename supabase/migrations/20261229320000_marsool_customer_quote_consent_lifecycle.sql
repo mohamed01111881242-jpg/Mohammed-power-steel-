@@ -102,6 +102,8 @@ declare
  v_destination_lat numeric;
  v_destination_lon numeric;
  v_route_snapshot jsonb;
+ v_origin_city text;
+ v_destination_city text;
 begin
  if v_actor is null or not public.admin_check_platform_permission('support.manage') then
   raise exception 'Marsool support management permission required' using errcode='42501';
@@ -136,9 +138,23 @@ begin
  where id=p_pricing_policy_id and is_active and effective_from<=now()
    and (effective_until is null or effective_until>now()) for share;
  if not found then raise exception 'An active effective pricing policy is required'; end if;
+ v_origin_city:=lower(trim(coalesce(v_request.origin_snapshot->>'city_code',
+   v_request.origin_snapshot->>'city',v_request.origin_snapshot->>'city_name','')));
+ v_destination_city:=lower(trim(coalesce(v_request.destination_snapshot->>'city_code',
+   v_request.destination_snapshot->>'city',v_request.destination_snapshot->>'city_name','')));
+ if v_origin_city='' or v_destination_city='' then
+  raise exception 'Pickup and destination cities are required for pricing';
+ end if;
  if v_policy.city_code is not null
-   and v_policy.city_code is distinct from nullif(trim(coalesce(v_request.origin_snapshot->>'city_code','')),'') then
+   and v_policy.city_code is distinct from coalesce(v_request.origin_snapshot->>'city_code',
+     v_request.origin_snapshot->>'city',v_request.origin_snapshot->>'city_name') then
   raise exception 'Selected pricing policy does not match the request city';
+ end if;
+ if v_policy.journey_scope='within_city' and v_origin_city<>v_destination_city then
+  raise exception 'Within-city pricing policy cannot price an inter-city journey';
+ end if;
+ if v_policy.journey_scope='between_cities' and v_origin_city=v_destination_city then
+  raise exception 'Between-cities pricing policy cannot price a within-city journey';
  end if;
  select * into v_existing from public.marsool_delivery_quote_events where idempotency_key=trim(p_idempotency_key);
  if found then
