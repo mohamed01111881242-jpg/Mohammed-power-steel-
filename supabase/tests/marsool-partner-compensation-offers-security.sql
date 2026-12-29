@@ -22,7 +22,7 @@ begin
   raise exception 'Compensation offers must remain inaccessible to direct client access';
  end if;
  d:=pg_get_functiondef('public.marsool_partner_respond_assistance(uuid,boolean,text)'::regprocedure);
- if position('Specific compensation offer required' in d)=0 or position('compensation_agreed' in d)=0 or position('offer_version' in d)=0 then
+ if position('Specific compensation offer required' in d)=0 or position('compensation_agreed' in d)=0 or position('offer_version' in d)=0 or position("coalesce(p_currency_code, '')" in d)=0 then
   raise exception 'Partner acceptance is not bound to a versioned compensation offer';
  end if;
  if not exists(select 1 from pg_trigger where tgname='marsool_compensation_offer_terms_immutable' and not tgisinternal) then

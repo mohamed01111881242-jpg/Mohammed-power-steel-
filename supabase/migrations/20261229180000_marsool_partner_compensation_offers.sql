@@ -55,7 +55,7 @@ begin
  if (select auth.uid()) is null or not public.admin_check_platform_permission('support.manage') then
   raise exception 'Marsool support management permission required' using errcode='42501';
  end if;
- if p_assistance_id is null or p_amount is null or p_amount<0 or p_currency_code<>'EGP'
+ if p_assistance_id is null or p_amount is null or p_amount<0 or coalesce(p_currency_code,'')<>'EGP'
  or p_terms_snapshot is null or jsonb_typeof(p_terms_snapshot)<>'object'
  or p_expires_at is null or p_expires_at<=now()
  or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 128 then
