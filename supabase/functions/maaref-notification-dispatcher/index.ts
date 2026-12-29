@@ -82,9 +82,13 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString();
   // Recover jobs whose worker died after claiming them. next_attempt_at doubles as
   // a bounded processing lease while status=processing.
+  const { error: exhaustedLeaseError } = await admin.from("maaref_notification_jobs")
+    .update({ status: "failed", last_error: "Processing lease expired after maximum attempts" })
+    .eq("status", "processing").gte("attempts", 5).lte("next_attempt_at", now);
+  if (exhaustedLeaseError) return json({ error: "Could not close exhausted notification jobs" }, 500);
   const { error: recoveryError } = await admin.from("maaref_notification_jobs")
     .update({ status: "pending", next_attempt_at: now, last_error: "Recovered expired processing lease" })
-    .eq("status", "processing").lte("next_attempt_at", now);
+    .eq("status", "processing").lt("attempts", 5).lte("next_attempt_at", now);
   if (recoveryError) return json({ error: "Could not recover expired notification jobs" }, 500);
   const { data: jobs, error: jobsError } = await admin.from("maaref_notification_jobs")
     .select("id,user_id,notification_id,channel,attempts,maaref_notifications(id,title,body,target_path,payload)")
