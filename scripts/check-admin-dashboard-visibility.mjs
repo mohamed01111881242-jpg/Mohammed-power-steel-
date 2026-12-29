@@ -313,7 +313,7 @@ test('owner dashboard is locked to the credential form before server authorizati
   const start = html.indexOf('async function refreshCloudSession');
   const end = html.indexOf("if(cloud)cloud.auth.onAuthStateChange", start);
   const flow = html.slice(start, end);
-  assert.match(flow, /async function refreshCloudSession\(\)\{\s*lockOwnerWorkspace\(\)/);
+  assert.match(flow, /async function refreshCloudSession\(\)\{\s*const sequence=\+\+ownerAuthCheckSequence;\s*lockOwnerWorkspace\(\)/);
   assert.match(flow, /get_platform_subscription_dashboard/);
   assert.match(flow, /unlockOwnerWorkspace\(\);gate\?\.classList\.add\('hidden'\)/);
   assert.ok(flow.indexOf('get_platform_subscription_dashboard') < flow.indexOf('unlockOwnerWorkspace()'),
@@ -321,7 +321,7 @@ test('owner dashboard is locked to the credential form before server authorizati
 });
 test('owner dashboard relocks immediately on sign-out or missing session', () => {
   assert.match(html, /onAuthStateChange\(\(_event,session\)=>\{if\(!session\?\.user\)lockOwnerWorkspace\(\)/);
-  assert.match(html, /function lockOwnerWorkspace\(\)\{document\.body\.classList\.add\('owner-auth-locked'\)/);
+  assert.match(html, /function lockOwnerWorkspace\(\)\{ownerWorkspaceAuthorized=false;stopOwnerLiveRefresh\(\);document\.body\.classList\.add\('owner-auth-locked'\)/);
 });
 
 
