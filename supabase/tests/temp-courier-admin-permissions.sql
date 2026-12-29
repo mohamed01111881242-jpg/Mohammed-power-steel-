@@ -28,8 +28,13 @@ begin
     end if;
     if not has_function_privilege('authenticated',v_oid,'EXECUTE')
        or has_function_privilege('anon',v_oid,'EXECUTE')
-       or has_function_privilege('public',v_oid,'EXECUTE') then
-      raise exception 'TEST_FAILURE: % ACL must allow authenticated only, never anon/public',v_name;
+       or exists (
+         select 1
+         from pg_proc p,
+              lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+         where p.oid=v_oid and acl.grantee=0 and acl.privilege_type='EXECUTE'
+       ) then
+      raise exception 'TEST_FAILURE: % ACL must allow authenticated only, never anon/PUBLIC',v_name;
     end if;
     v_def:=pg_get_functiondef(v_oid);
     if position('private.has_platform_permission' in v_def)=0 then
