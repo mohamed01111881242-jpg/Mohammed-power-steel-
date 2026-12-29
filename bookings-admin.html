@@ -59,13 +59,21 @@ label{display:block;font-weight:700;margin:10px 0 4px}input{width:100%;padding:1
 <script>
 (function(){
 'use strict';
-const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
 const $=id=>document.getElementById(id);
 const auth=$('auth'),dashboard=$('dashboard');
 function showAuth(message){auth.hidden=false;dashboard.hidden=true;if(message)$('authMsg').textContent=message;}
 function showDashboard(){auth.hidden=true;dashboard.hidden=false;}
 function setText(id,value){$(id).textContent=value;}
 function number(value){return Number(value||0).toLocaleString('ar-EG');}
+// The operations dashboard must fail closed if the hosted Supabase client CDN is unavailable.
+if(!window.supabase||typeof window.supabase.createClient!=='function'){
+ showAuth('تعذر تحميل خدمة تسجيل الدخول. تحقق من الاتصال بالإنترنت ثم أعد تحميل الصفحة.');
+ const submit=$('login').querySelector('button[type="submit"]');
+ submit.disabled=true;
+ submit.title='يلزم تحميل خدمة تسجيل الدخول أولًا';
+ return;
+}
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
 async function load(){
  setText('tempTotal','—');setText('busTotal','—');setText('busCases','—');
  setText('tempAccess','جارٍ التحقق من صلاحية قراءة حجوزات المندوب...');
