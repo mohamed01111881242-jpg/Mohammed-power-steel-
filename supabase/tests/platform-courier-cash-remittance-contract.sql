@@ -84,13 +84,22 @@ begin
 
   if has_function_privilege('anon','public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)','execute')
      or has_function_privilege('anon','public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text)','execute')
-     or not has_function_privilege('authenticated','public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)','execute') then
-    raise exception 'Remittance RPC execute grants are not restricted as expected';
+     or has_function_privilege('authenticated','public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)','execute')
+     or not has_function_privilege('authenticated','public.record_my_platform_courier_collection_from_snapshot(uuid,bigint,bigint,bigint,text,text)','execute') then
+    raise exception 'Internal collection RPC must be inaccessible; only the snapshot-derived courier entrypoint may be executed';
   end if;
 
   -- The schema must not grant direct client access.
   if has_table_privilege('authenticated','public.platform_courier_collection_events','select')
-     or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','insert') then
+     or has_table_privilege('authenticated','public.platform_courier_collection_events','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_obligations','select')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_obligations','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','select')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_allocations','select')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_allocations','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_reversals','select')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_reversals','insert') then
     raise exception 'authenticated role must not directly access financial tables';
   end if;
 
