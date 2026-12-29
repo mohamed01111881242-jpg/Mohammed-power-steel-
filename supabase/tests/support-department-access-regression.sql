@@ -310,3 +310,25 @@ begin
   if v_email_count <> 0 then raise exception 'support agent directory unexpectedly exposed staff email'; end if;
 end $privacy$;
 RESET ROLE;
+
+-- Preserve the platform-owner support exception without exposing owner email.
+SET ROLE authenticated;
+DO $owner$
+declare
+  v_case uuid := '30000000-0000-4000-8000-000000000001';
+  v_owner uuid := '10000000-0000-4000-8000-000000000005';
+  v_found boolean;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select exists(
+    select 1 from public.support_list_agents()
+    where user_id=v_owner and is_supervisor and departments @> array['all']::text[]
+      and email is null
+  ) into v_found;
+  if not v_found then raise exception 'platform owner should remain listed as supervisor without email'; end if;
+  if not public.support_transfer_case(v_case,v_owner,'Owner handoff regression') then
+    raise exception 'platform owner should remain a valid support transfer target';
+  end if;
+end
+$owner$;
+RESET ROLE;
