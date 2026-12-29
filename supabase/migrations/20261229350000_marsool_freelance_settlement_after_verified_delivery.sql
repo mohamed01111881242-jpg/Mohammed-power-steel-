@@ -55,8 +55,8 @@ begin
  v_commission_key:='marsool-freelance-commission-revenue:'||p_request_id::text;
  select * into v_courier_entry from public.marsool_finance_ledger where source_key=v_courier_key;
  select * into v_commission_entry from public.marsool_finance_ledger where source_key=v_commission_key;
- if found and v_commission_entry.id is null then
-  raise exception 'Settlement ledger is incomplete: commission entry is missing';
+ if (v_courier_entry.id is null)<>(v_commission_entry.id is null) then
+  raise exception 'Settlement ledger is incomplete: courier payable and commission entries must exist together';
  end if;
  return jsonb_build_object(
   'request_id',p_request_id,'assignment_id',v_assignment.id,
