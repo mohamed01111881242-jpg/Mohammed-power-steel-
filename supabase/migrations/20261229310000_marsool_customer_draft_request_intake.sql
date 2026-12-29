@@ -172,3 +172,83 @@ end;
 $function$;
 revoke all on function public.marsool_get_my_freelance_active_delivery() from public,anon;
 grant execute on function public.marsool_get_my_freelance_active_delivery() to authenticated;
+
+
+create or replace function public.marsool_freelance_mark_picked_up(p_request_id uuid,p_idempotency_key text)
+returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare
+ v_actor uuid:=(select auth.uid());
+ v_request public.marsool_delivery_requests%rowtype;
+ v_event public.marsool_dispatch_events%rowtype;
+begin
+ if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if p_request_id is null or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 128 then
+  raise exception 'Request and idempotency key required' using errcode='22023';
+ end if;
+ select * into v_request from public.marsool_delivery_requests where id=p_request_id for update;
+ if not found then raise exception 'Marsool request not found' using errcode='P0002'; end if;
+ select * into v_event from public.marsool_dispatch_events where idempotency_key=trim(p_idempotency_key);
+ if found then
+  if v_event.request_id<>p_request_id or v_event.actor_user_id<>v_actor
+    or v_event.event_type<>'freelance_courier_picked_up' then
+   raise exception 'Pickup idempotency key conflicts with another action';
+  end if;
+  return jsonb_build_object('request_id',p_request_id,'status',v_event.resulting_status,'replayed',true);
+ end if;
+ if not exists(select 1 from public.marsool_dispatch_assignments a
+   join public.marsool_courier_profiles p on p.user_id=a.courier_user_id
+   where a.request_id=p_request_id and a.courier_user_id=v_actor
+    and a.courier_kind='freelance' and a.assignment_status='accepted'
+    and p.courier_kind='freelance' and p.approval_status='approved' and p.account_status='active') then
+  raise exception 'Only the assigned approved freelance courier may confirm pickup' using errcode='42501';
+ end if;
+ if v_request.request_status<>'accepted' then raise exception 'Request is not waiting for pickup'; end if;
+ update public.marsool_delivery_requests set request_status='picked_up',updated_at=now() where id=p_request_id;
+ insert into public.marsool_dispatch_events(request_id,actor_user_id,event_type,previous_status,resulting_status,event_details,idempotency_key)
+ values(p_request_id,v_actor,'freelance_courier_picked_up','accepted','picked_up',jsonb_build_object('picked_up_at',now()),trim(p_idempotency_key));
+ return jsonb_build_object('request_id',p_request_id,'status','picked_up','replayed',false);
+end;
+$function$;
+
+create or replace function public.marsool_freelance_mark_in_transit(p_request_id uuid,p_idempotency_key text)
+returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare
+ v_actor uuid:=(select auth.uid());
+ v_request public.marsool_delivery_requests%rowtype;
+ v_event public.marsool_dispatch_events%rowtype;
+begin
+ if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if p_request_id is null or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 128 then
+  raise exception 'Request and idempotency key required' using errcode='22023';
+ end if;
+ select * into v_request from public.marsool_delivery_requests where id=p_request_id for update;
+ if not found then raise exception 'Marsool request not found' using errcode='P0002'; end if;
+ select * into v_event from public.marsool_dispatch_events where idempotency_key=trim(p_idempotency_key);
+ if found then
+  if v_event.request_id<>p_request_id or v_event.actor_user_id<>v_actor
+    or v_event.event_type<>'freelance_courier_started_transit' then
+   raise exception 'Transit idempotency key conflicts with another action';
+  end if;
+  return jsonb_build_object('request_id',p_request_id,'status',v_event.resulting_status,'replayed',true);
+ end if;
+ if not exists(select 1 from public.marsool_dispatch_assignments a
+   join public.marsool_courier_profiles p on p.user_id=a.courier_user_id
+   where a.request_id=p_request_id and a.courier_user_id=v_actor
+    and a.courier_kind='freelance' and a.assignment_status='accepted'
+    and p.courier_kind='freelance' and p.approval_status='approved' and p.account_status='active') then
+  raise exception 'Only the assigned approved freelance courier may start transit' using errcode='42501';
+ end if;
+ if v_request.request_status<>'picked_up' then raise exception 'Request must be picked up before transit'; end if;
+ update public.marsool_delivery_requests set request_status='in_transit',updated_at=now() where id=p_request_id;
+ insert into public.marsool_dispatch_events(request_id,actor_user_id,event_type,previous_status,resulting_status,event_details,idempotency_key)
+ values(p_request_id,v_actor,'freelance_courier_started_transit','picked_up','in_transit',jsonb_build_object('started_transit_at',now()),trim(p_idempotency_key));
+ return jsonb_build_object('request_id',p_request_id,'status','in_transit','replayed',false);
+end;
+$function$;
+
+revoke all on function public.marsool_freelance_mark_picked_up(uuid,text) from public,anon;
+grant execute on function public.marsool_freelance_mark_picked_up(uuid,text) to authenticated;
+revoke all on function public.marsool_freelance_mark_in_transit(uuid,text) from public,anon;
+grant execute on function public.marsool_freelance_mark_in_transit(uuid,text) to authenticated;
