@@ -30,7 +30,9 @@ begin
   raise exception 'Delivery code brute-force protections or salted verification are missing';
  end if;
  v:=pg_get_functiondef(to_regprocedure('public.marsool_customer_issue_delivery_code(uuid)'));
- if position('interval ''30 minutes''' in v)=0
+ if position('courier_kind=''freelance''' in v)=0
+  or position('assignment_status=''accepted''' in v)=0
+  or position('interval ''30 minutes''' in v)=0
   or position('interval ''60 seconds''' in v)=0
   or position('issue_count_in_window>=5' in v)=0 then
   raise exception 'Delivery code expiry, resend cooldown or issue limit is missing';
