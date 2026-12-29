@@ -35,7 +35,7 @@ Files:
 - `.github/workflows/support-department-access-isolated.yml`: disposable PostgreSQL 17 plus Playwright/Chromium workflow.
 - `playwright.config.cjs` and `supabase/tests/support-ui.spec.cjs`: browser smoke checks using a local static server and mocked signed-out Supabase auth.
 
-### Verified in CI
+### Owner-only staff administration added\n\nThe supervisor app now includes an owner-only staff console backed by the existing `admin_list_platform_staff`, `admin_set_platform_staff`, and `support_set_agent_departments` RPCs. It accepts an already-registered account UUID, lets the owner set an allowlisted permission set and active state, and applies support department scopes separately. It does not create Auth accounts or request passwords. The UI reloads current support scopes before editing active support agents. CI includes owner-save and non-owner visibility browser tests.\n\n### Verified in CI
 
 Latest complete successful run:
 - [GitHub Actions run 52413738439](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52413738439)
