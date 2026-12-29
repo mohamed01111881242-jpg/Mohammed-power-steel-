@@ -4,7 +4,7 @@
 
 - PR: #75 — `feat/sports-bookings-isolated-2026-12-28` → `main`.
 - Base SHA: `3d9091f9631e8c356e6dfb6f7091eef9ea02c45a`.
-- Latest application-code SHA reviewed: `0ebb17bef8f0c215204a851b309284a51cfbf8b0`; the current branch head adds only this review-document refresh.
+- Latest application-code commit verified in this review: `402030d5ffba49f69d873e3cf322bf8156c0dc49` (owner facility/court edit and activation controls).
 - The branch is isolated; it does not merge the unrelated 263-commit sports/bus branch.
 - No production database migration or write was performed.
 - `sports_bookings` is registered disabled by default. Do not enable it or merge this PR without a separate final review and approval.
@@ -23,19 +23,19 @@
 - Existing booking reads, customer cancellation, owner review and admin approval RPC grants remain available while the sector is disabled.
 - Notification integration uses the verified private notification queue function and tests recipient selection plus queue deduplication. The tests prove enqueue behavior, not actual Push/WhatsApp delivery.
 
-## Last fully verified CI evidence — SHA `a192b2a006999f6e08f1c7506694547a459eb4a8`
+## Latest fully verified CI evidence — workflow run `52408669315` (commit `402030d5ffba49f69d873e3cf322bf8156c0`)
 
 The isolated full-chain replay workflow completed successfully on disposable PostgreSQL/Supabase:
 
-- Replayed the main migration chain plus candidate migrations.
-- Verified 231 canonical migrations and 47 disposable bootstrap entries.
+- Replayed the current main migration chain plus candidate migrations on disposable local Supabase/PostgreSQL.
+- Verified 231 main-plus-sports migrations and 47 disposable bootstrap-version entries.
 - Verified fail-closed platform feature controls.
 - Verified real Auth signup/login, courier invitations and tenant isolation.
 - Verified two authenticated provider sessions in Chromium.
 - Verified sports feature-off behavior, availability suppression, and preservation of existing booking lifecycle actions.
 - Verified notification recipients, queue insertion and deduplication.
 - Verified independent PostgreSQL-session sports booking concurrency: one booking wins and the overlapping request is rejected.
-- Verified customer and owner browser flows in Chromium for `sports.html` and `sports-owner.html`.
+- Verified customer and owner browser flows in Chromium for `sports.html` and `sports-owner.html`, including facility approval/revocation/re-approval, owner facility/court edit and activation toggles, hours edit/delete/recreate, price edit/enable/disable, blackout create/delete, customer booking, owner confirmation, and customer cancellation.
 - Verified membership-role escalation guards and restaurant delivery-partner RPC permissions/tenant isolation.
 - Verified partner priority, SLA contract and lock order.
 - Verified the three-minute partner deadline and scheduler permissions.
@@ -47,19 +47,19 @@ The deterministic SLA regression pauses the 15-second partner SLA cron job only 
 
 ## Remaining acceptance gaps
 
-- The admin approval/review flow exists, but the full administration workflow and all management CRUD paths are not yet covered by browser acceptance.
-- The owner interface can create facilities/courts, configure hours/prices/blackouts, disable a price and process bookings; complete edit/delete/list workflows for every configuration object still need review and acceptance coverage.
-- Notification tests verify queueing only, not actual Push or WhatsApp delivery.
-- No Android APK installation, device login, background notifications, or field operation test has been performed.
+- Platform-admin browser coverage proves facility approval, revocation, and re-approval; a broader admin operations dashboard and its additional CRUD workflows remain outside this acceptance suite.
+- Owner browser coverage now includes facility/court edit and activation, hours edit/delete/recreate, price edit/toggle, blackout create/delete, and booking lifecycle. Review any additional management controls before release.
+- Notification tests verify recipient selection, queue insertion, and deduplication only; actual Push/WhatsApp delivery is not proven by this workflow.
+- No Android APK installation, device login, background-notification delivery, or real-world field operation test has been performed.
 - No real payment collection is implemented or tested.
 
-## Current branch revalidation — SHA `0ebb17bef8f0c215204a851b309284a51cfbf8b0`
+## Current branch comparison and release boundary
 
-- Cloudflare static build and Maaref JavaScript validation completed successfully.
-- The disposable full migration replay completed on the isolated sports workflow; authenticated provider-browser acceptance is still running.
-- The full promotion replay is still running at the full migration replay step; downstream checkout, auth/browser, tenant-isolation, sports and SLA checks remain pending there.
-- No production database was contacted for writes. The Cloudflare URL is a branch Preview, not a production release.
+- The sports branch is 68 commits ahead of `main` and 3 commits behind it. The three main-only commits include unrelated owner-login workflow changes and the Egypt geographic-catalog importer; they have not been merged into the sports branch.
+- The latest successful workflow run `52408669315` completed all listed jobs, including the disposable full migration replay, sports feature-off lifecycle, notification queue checks, independent-session concurrency stress, Chromium customer/owner acceptance, and the existing provider/restaurant/SLA regression suites.
+- The browser test uses disposable local Supabase and test accounts; it does not validate production accounts or production notification providers.
+- No production database was contacted for writes. A branch Preview is not a production release.
 
 ## Current release status
 
-PR #75 remains open, Draft, and unmerged. CI passed for the verified SHA, but the remaining UI CRUD/admin acceptance and Android/field checks mean this is not a production-ready release. Keep the feature disabled and do not apply migrations to production.
+PR #75 was previously recorded as open, Draft, and unmerged; its live state was not re-queried in this pass. CI passed for the latest verified sports commit, but the branch divergence, Android/field checks, and real Push/WhatsApp delivery checks remain release gates. Keep the feature disabled and do not apply migrations to production.
