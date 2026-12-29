@@ -29,7 +29,7 @@ create table public.bus_waitlist (
   trip_id uuid not null references public.bus_trips(id)
 );
 
-\ir ../migrations/20261229180000_reject_stale_bus_trip_requests.sql
+\ir ../migrations/20261229155509_auto_close_bus_trips_after_90_minutes.sql
 
 insert into public.bus_trips(id,opened_at,status) values
  ('00000000-0000-0000-0000-000000000001',now()-interval '89 minutes','open'),
