@@ -90,9 +90,18 @@ begin
 
   if has_function_privilege('anon','public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)','execute')
      or has_function_privilege('anon','public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text)','execute')
+     or has_function_privilege('anon','public.record_my_platform_courier_collection_from_snapshot(uuid,bigint,bigint,bigint,text,text)','execute')
      or has_function_privilege('authenticated','public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text)','execute')
      or not has_function_privilege('authenticated','public.record_my_platform_courier_collection_from_snapshot(uuid,bigint,bigint,bigint,text,text)','execute') then
     raise exception 'Internal collection RPC must be inaccessible; only the snapshot-derived courier entrypoint may be executed';
+  end if;
+
+  if not exists (
+    select 1 from pg_proc
+    where oid='public.record_my_platform_courier_collection_from_snapshot(uuid,bigint,bigint,bigint,text,text)'::regprocedure
+      and prosecdef
+  ) then
+    raise exception 'Snapshot-derived courier collection entrypoint must be SECURITY DEFINER';
   end if;
 
   -- The schema must not grant direct client access.
