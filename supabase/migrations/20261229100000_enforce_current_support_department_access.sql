@@ -401,3 +401,58 @@ grant execute on function public.support_get_case_context(uuid) to authenticated
 grant execute on function public.support_get_assignment_history(uuid) to authenticated;
 grant execute on function public.support_reply_case(uuid, text, text, boolean) to authenticated;
 grant execute on function public.support_transfer_case(uuid, uuid, text) to authenticated;
+
+
+-- Preserve the existing RPC contract while minimizing staff directory data.
+-- The email column remains for compatibility but is always NULL; support clients
+-- only need the staff UUID, display name, supervisor flag, and departments.
+create or replace function public.support_list_agents()
+returns table(
+  user_id uuid,
+  full_name text,
+  email text,
+  is_supervisor boolean,
+  departments text[]
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null or not (
+    public.admin_check_platform_permission('support.read')
+    or public.admin_check_platform_permission('support.manage')
+  ) then
+    raise exception 'Support read permission required' using errcode = '42501';
+  end if;
+
+  return query
+  select
+    s.user_id,
+    coalesce(p.full_name, ''),
+    null::text,
+    exists(select 1 from public.platform_admins a where a.user_id = s.user_id),
+    s.support_departments
+  from public.platform_admin_staff s
+  left join public.profiles p on p.id = s.user_id
+  where s.is_active and 'support.read' = any(s.permissions)
+
+  union
+
+  select
+    a.user_id,
+    coalesce(p.full_name, ''),
+    null::text,
+    true,
+    array['all']::text[]
+  from public.platform_admins a
+  left join public.profiles p on p.id = a.user_id
+  join auth.users u on u.id = a.user_id
+  where lower(u.email) = 'mohamed01111881242@gmail.com'
+  order by 2;
+end;
+$$;
+
+revoke all on function public.support_list_agents() from public, anon;
+grant execute on function public.support_list_agents() to authenticated;
