@@ -108,3 +108,37 @@ test("WhatsApp provider fails closed when required configuration is missing", as
     /secrets or approved template are not configured/,
   );
 });
+
+test("Push classifies explicit client rejection as definite but server failure as ambiguous", async () => {
+  for (const [statusCode, expected] of [[429, true], [400, true], [503, false], [408, false]]) {
+    await assert.rejects(
+      deliverPushFanout([sub("one")], "payload", {
+        send: async () => { throw Object.assign(new Error("provider response"), { statusCode }); },
+        removeExpired: async () => {},
+      }),
+      (error) => {
+        assert.equal(error.statusCode, statusCode);
+        assert.equal(error.definitelyRejected, expected);
+        return true;
+      },
+    );
+  }
+});
+
+test("WhatsApp marks explicit rejection retryable and leaves timeout/server outcomes ambiguous", async () => {
+  for (const [status, expected] of [[429, true], [400, true], [503, false], [408, false]]) {
+    await assert.rejects(
+      sendWhatsAppTemplate({
+        phone: "201000000000", title: "t", body: "b", targetPath: "/",
+        token: "fake-token", phoneId: "fake-id", template: "approved",
+        version: "v99.0", baseUrl: "https://maaref.invalid",
+        fetchImpl: async () => ({ ok: false, status, text: async () => "synthetic rejection" }),
+      }),
+      (error) => {
+        assert.equal(error.statusCode, status);
+        assert.equal(error.definitelyRejected, expected);
+        return true;
+      },
+    );
+  }
+});
