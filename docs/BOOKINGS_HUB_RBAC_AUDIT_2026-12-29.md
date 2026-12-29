@@ -44,5 +44,10 @@ No production migrations, account changes, data writes, PR merges, or deployment
 ## Candidate fix and test (2026-12-29)
 - Added `supabase/migrations/20261229133000_harden_temp_courier_admin_list_owner_guard.sql` to use the canonical `private.is_platform_admin()` check.
 - Added `supabase/tests/temp-courier-admin-owner-guard.sql` and `.github/workflows/temp-courier-admin-owner-guard.yml` for disposable PostgreSQL negative/positive coverage.
-- Workflow run [52423846538](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52423846538) was observed running; final conclusion must be checked before considering this regression green.
+- The corrected disposable test passed in workflow run [52423873586](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52423873586) on commit `03af74a5b7daf7c148bf17525d0c61f9aa26811a`: the email-only spoof was denied and the registered platform owner was allowed. An earlier run failed only because the test file initially contained doubled psql directive backslashes; that test formatting was corrected and the subsequent run passed.
 - Candidate migration is on the PR branch only; it has not been applied to production.
+
+## Live Supabase security advisor snapshot
+- The project security advisor reported 73 informational `RLS enabled without policies` findings (these tables are deny-by-default for API roles, but each should be reviewed for intended access); one anonymous-executable `SECURITY DEFINER` public storefront RPC; and leaked-password protection disabled.
+- The advisor also listed numerous authenticated-executable `SECURITY DEFINER` RPCs. That warning alone is not proof of a vulnerability; each function needs a body-level authorization review. This bookings audit reviewed only the named booking/bus/support functions above, not every application RPC.
+- No global advisor remediation was applied as part of this bookings/support scope.
