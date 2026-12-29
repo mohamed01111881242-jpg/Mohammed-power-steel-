@@ -44,6 +44,7 @@ const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
 const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
 const $=s=>document.querySelector(s);
+function status(message,isError=false){const host=$('#authStatus');if(!host)return;host.textContent=String(message||'');host.classList.toggle('error',!!isError);host.setAttribute('aria-live',isError?'assertive':'polite');}
 const permissionLabels={
 'users.read':'عرض المستخدمين','users.review':'مراجعة المستخدمين','organizations.read':'عرض الأنشطة','organizations.moderate':'إدارة الأنشطة والتوثيق',
 'requests.read':'عرض الطلبات','requests.review':'مراجعة الطلبات','subscriptions.read':'عرض الاشتراكات','subscriptions.manage':'إدارة الاشتراكات',
