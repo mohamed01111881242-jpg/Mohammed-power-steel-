@@ -66,6 +66,16 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <button id="activatePolicy" type="button" class="secondary" disabled>تفعيل السياسة المحفوظة</button>
 <div id="policyResult" aria-live="polite"></div><div id="policyList"></div>
 </section>
+<section class="panel" id="commissionPanel" style="display:none">
+<h2>عمولة معارف من أجرة مرسول — للمالك فقط</h2>
+<p class="muted">النسبة يحددها المالك أو الإدارة. لا توجد نسبة افتراضية. تُحفظ نسخة السياسة ونسبتها ومبلغ العمولة وصافي المندوب على كل عرض سعر، ولا تتغير الطلبات السابقة عند تفعيل نسبة أحدث.</p>
+<label for="commissionPolicyName">اسم سياسة العمولة</label><input id="commissionPolicyName" value="عمولة مرسول">
+<label for="commissionRate">نسبة معارف (%)</label><input id="commissionRate" type="number" min="0" max="100" step="0.0001" placeholder="أدخل النسبة المعتمدة">
+<label for="commissionVersion">رقم إصدار السياسة</label><input id="commissionVersion" type="number" min="1" step="1" value="1">
+<button id="saveCommissionPolicy" type="button">حفظ نسخة عمولة غير مفعلة</button>
+<div id="commissionPolicyResult" aria-live="polite"></div>
+<div id="commissionPolicyList"></div>
+</section>
 <section class="panel">
 <strong>قاعدة مالية واضحة</strong>
 <ul>
@@ -89,7 +99,7 @@ async function init(){
  const {data,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!data||!(data.status==='owner'||(data.permissions||[]).includes('support.manage'))){$('auth').className='notice error';$('auth').textContent='هذه الصفحة تتطلب صلاحية support.manage.';return;}
  allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';
- $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';await loadPolicies();}await loadPending();await loadActivePolicies();
+ $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';$('commissionPanel').style.display='block';await loadPolicies();await loadCommissionPolicies();}await loadPending();await loadActivePolicies();
 }
 
 const escText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -107,6 +117,30 @@ async function loadActivePolicies(){
  $('activePolicyList').innerHTML=(data||[]).map(p=>'<div><b>'+escText(p.policy_name)+'</b> · '+(p.journey_scope==='within_city'?'داخل المدينة':'بين المدن')+' · '+escText(p.city_code||'عام')+' · '+escText(p.per_km_rate)+' EGP/كم · حد أدنى '+escText(p.minimum_fare)+' EGP · الإصدار '+escText(p.policy_version)+' <button type="button" data-active-policy="'+escText(p.policy_id)+'">استخدام</button></div>').join('')||'لا توجد سياسة نشطة حاليًا. يجب على المالك إنشاء سياسة وتفعيلها.';
  $('activePolicyList').querySelectorAll('[data-active-policy]').forEach(b=>b.addEventListener('click',()=>{$('quotePolicyId').value=b.dataset.activePolicy;}));
 }
+async function loadCommissionPolicies(){
+ if(!isOwner)return;
+ const {data,error}=await db.rpc('marsool_admin_get_commission_policies');
+ if(error){$('commissionPolicyList').textContent='تعذر تحميل سياسات العمولة: '+error.message;return;}
+ $('commissionPolicyList').innerHTML=(data||[]).map(p=>'<div class="notice"><b>'+escText(p.policy_name)+'</b> · الإصدار '+escText(p.policy_version)+' · النسبة '+escText(p.commission_rate_percent)+'% · '+(p.is_active?'مفعلة':'غير مفعلة')+(!p.is_active?' <button type="button" data-activate-commission="'+escText(p.policy_id)+'">تفعيل هذه النسخة</button>':'')+'</div>').join('')||'لا توجد سياسة عمولة محفوظة. لن يتم إصدار عروض أسعار حتى تعتمد الإدارة نسبة وتفعّلها.';
+ $('commissionPolicyList').querySelectorAll('[data-activate-commission]').forEach(b=>b.addEventListener('click',()=>activateCommissionPolicy(b.dataset.activateCommission)));
+}
+async function activateCommissionPolicy(id){
+ if(!isOwner||!id||busy)return;
+ if(!confirm('تفعيل هذه النسبة سيطبقها على عروض الأسعار الجديدة فقط. الطلبات التي لها عروض سابقة تحتفظ بنسبتها. هل تؤكد؟'))return;
+ busy=true;
+ try{const {data,error}=await db.rpc('marsool_admin_activate_commission_policy',{p_policy_id:id});if(error)throw error;$('commissionPolicyResult').textContent='تم تفعيل نسبة '+data.commission_rate_percent+'% للإصدار '+data.policy_version+'.';await loadCommissionPolicies();}
+ catch(e){$('commissionPolicyResult').textContent='تعذر تفعيل نسبة العمولة: '+e.message;}
+ finally{busy=false;}
+}
+$('saveCommissionPolicy').addEventListener('click',async()=>{
+ if(!isOwner||busy)return;
+ const name=$('commissionPolicyName').value.trim(),rate=Number($('commissionRate').value),version=Number($('commissionVersion').value);
+ if(name.length<3||!$('commissionRate').value.trim()||!Number.isFinite(rate)||rate<0||rate>100||!Number.isInteger(version)||version<1){$('commissionPolicyResult').textContent='أدخل اسمًا صحيحًا، ونسبة من 0 إلى 100، ورقم إصدار صحيحًا.';return;}
+ busy=true;$('saveCommissionPolicy').disabled=true;
+ try{const {data,error}=await db.rpc('marsool_admin_create_commission_policy',{p_policy_name:name,p_policy_version:version,p_commission_rate_percent:rate});if(error)throw error;$('commissionPolicyResult').textContent='تم حفظ نسخة العمولة غير مفعلة. راجع النسبة ثم فعّلها صراحة.';await loadCommissionPolicies();}
+ catch(e){$('commissionPolicyResult').textContent='تعذر حفظ سياسة العمولة: '+e.message;}
+ finally{busy=false;$('saveCommissionPolicy').disabled=false;}
+});
 async function loadPolicies(){
  if(!isOwner)return;
  const {data,error}=await db.rpc('marsool_admin_get_pricing_policies');
