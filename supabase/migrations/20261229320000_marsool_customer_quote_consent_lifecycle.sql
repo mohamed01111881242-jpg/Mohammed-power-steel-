@@ -84,6 +84,10 @@ declare
  v_existing public.marsool_delivery_quote_events%rowtype;
  v_fare numeric(12,2);
  v_pricing jsonb;
+ v_origin_lat numeric;
+ v_origin_lon numeric;
+ v_destination_lat numeric;
+ v_destination_lon numeric;
 begin
  if v_actor is null or not public.admin_check_platform_permission('support.manage') then
   raise exception 'Marsool support management permission required' using errcode='42501';
@@ -95,6 +99,15 @@ begin
    or nullif(trim(coalesce(p_route_snapshot->>'route_reference','')),'') is null
    or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 128 then
   raise exception 'Request, active policy, verified route reference, distance and idempotency key are required';
+ end if;
+ v_origin_lat:=nullif(p_route_snapshot->>'origin_latitude','')::numeric;
+ v_origin_lon:=nullif(p_route_snapshot->>'origin_longitude','')::numeric;
+ v_destination_lat:=nullif(p_route_snapshot->>'destination_latitude','')::numeric;
+ v_destination_lon:=nullif(p_route_snapshot->>'destination_longitude','')::numeric;
+ if v_origin_lat is null or v_origin_lon is null or v_destination_lat is null or v_destination_lon is null
+   or v_origin_lat not between -90 and 90 or v_destination_lat not between -90 and 90
+   or v_origin_lon not between -180 and 180 or v_destination_lon not between -180 and 180 then
+  raise exception 'Verified route must include valid pickup and dropoff coordinates';
  end if;
  select * into v_request from public.marsool_delivery_requests where id=p_request_id for update;
  if not found or v_request.request_status not in ('draft','quoted') then
@@ -125,6 +138,8 @@ begin
  ) values(p_request_id,v_actor,p_pricing_policy_id,p_route_distance_km,v_fare,
   p_route_snapshot,v_pricing,trim(p_idempotency_key)) returning * into v_existing;
  update public.marsool_delivery_requests set request_status='quoted',
+  origin_snapshot=origin_snapshot||jsonb_build_object('latitude',v_origin_lat,'longitude',v_origin_lon),
+  destination_snapshot=destination_snapshot||jsonb_build_object('latitude',v_destination_lat,'longitude',v_destination_lon),
   quoted_distance_km=p_route_distance_km,quoted_fare=v_fare,currency_code='EGP',
   pricing_policy_id=p_pricing_policy_id,
   pricing_policy_snapshot=v_pricing||jsonb_build_object('route_snapshot',p_route_snapshot),
