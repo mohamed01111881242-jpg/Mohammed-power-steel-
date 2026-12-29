@@ -14,6 +14,20 @@
 .nav button:focus-visible{outline:3px solid #e5c77f;outline-offset:2px}
 .hint{line-height:1.7}
 @media(max-width:650px){.toprow{align-items:center}.brand{font-size:20px}.nav{gap:6px}.nav button{font-size:12px;min-height:40px}}
+
+/* Mobile home: one compact global header, no nested frame chrome */
+.hint,.foot{display:none!important}
+.main{max-width:none!important;margin:0!important;padding:0!important}
+.framebox{border:0!important;border-radius:0!important;box-shadow:none!important;min-height:0!important;overflow:visible!important}
+iframe{height:calc(100dvh - 116px)!important;min-height:560px!important}
+.top{padding:9px 12px 8px!important}
+.toprow{gap:8px!important}
+.brand{font-size:20px!important}
+.brand small{font-size:10px!important}
+.nav{margin:7px auto 0!important;gap:6px!important;padding:0 0 2px!important}
+.nav button{padding:7px 10px!important;min-height:36px!important;font-size:12px!important;border-radius:10px!important}
+@media(max-width:650px){iframe{height:calc(100dvh - 112px)!important;min-height:500px!important}.top{padding:8px 10px 7px!important}.nav{margin-top:6px!important}}
+
 </style>
 <link rel="manifest" href="./maaref.webmanifest">
 </head>
@@ -28,7 +42,7 @@
 <button data-view="qafla">📈 قَفلة</button>
 <button data-view="support">📋 طلباتي</button>
 </nav></header>
-<div class="hint">اختار القسم المناسب من الشريط. كل مساحة لها أدواتها، مع الاحتفاظ بجلسة الدخول المشتركة على الصفحات المتصلة.</div>
+
 <main class="main"><div class="framebox"><iframe id="serviceFrame" title="خدمات معارف" src="./customer.html" allow="geolocation; camera"></iframe></div><div class="foot">© معارف — خدمات المدينة في تطبيق واحد</div></main>
 <script>
 const routes={customer:"./customer.html",provider:"./provider.html",courier:"./courier.html",bus:"./bus.html",city:"./obour.html",qafla:"./qafla.html",support:"./customer.html#customerInsights"};
