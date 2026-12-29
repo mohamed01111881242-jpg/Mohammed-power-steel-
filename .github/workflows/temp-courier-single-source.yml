@@ -1,0 +1,37 @@
+name: Temporary courier single-source guard
+
+on:
+  pull_request:
+    paths:
+      - 'courier.html'
+      - 'customer.html'
+      - 'provider.html'
+      - 'admin.html'
+      - 'maaref-temp-courier.js'
+      - 'scripts/validate-temp-courier-single-source.mjs'
+      - '.github/workflows/temp-courier-single-source.yml'
+  push:
+    branches:
+      - fix/temp-courier-single-source-2026-12-29
+    paths:
+      - 'courier.html'
+      - 'customer.html'
+      - 'provider.html'
+      - 'admin.html'
+      - 'maaref-temp-courier.js'
+      - 'scripts/validate-temp-courier-single-source.mjs'
+      - '.github/workflows/temp-courier-single-source.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  shared-module-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify one shared module is loaded by every role page
+        run: node scripts/validate-temp-courier-single-source.mjs
