@@ -96,7 +96,7 @@ async function loadQueue(){
  rows=data||[];stats();
  $('cases').innerHTML=rows.map(c=>{
  const unassigned=!c.assigned_to,own=c.assigned_to===user.id;
- return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
+ return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(manager&&unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
  }).join('')||'<div class="empty">لا توجد تذاكر في هذه القائمة.</div>';
 }
 async function openCase(id){
@@ -113,7 +113,7 @@ async function openCase(id){
  $('thread').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('cases').addEventListener('click',async e=>{
- const c=e.target.closest('[data-claim]');if(c){c.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:c.dataset.claim});if(error)alert(error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلك.');await loadQueue();return;}
+ const c=e.target.closest('[data-claim]');if(c){if(!manager){alert('استلام التذاكر غير المسندة متاح للمشرف فقط.');return;}c.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:c.dataset.claim});if(error)alert(error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلك.');await loadQueue();return;}
  const o=e.target.closest('[data-open]');if(o)openCase(o.dataset.open);
 });
 $('refresh').addEventListener('click',loadQueue);$('filterStatus').addEventListener('change',loadQueue);$('filterSector').addEventListener('change',loadQueue);
