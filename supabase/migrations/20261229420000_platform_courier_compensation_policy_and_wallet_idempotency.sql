@@ -255,7 +255,28 @@ as $function$
 declare
   v_policy public.platform_courier_compensation_policies%rowtype;
   v_settlement public.delivery_fee_settlements%rowtype;
+  v_existing public.restaurant_order_financial_snapshots%rowtype;
 begin
+  -- A retry must reuse the exact historical split even if the owner has since
+  -- deactivated or replaced the active policy. Snapshot rows are immutable.
+  select * into v_existing
+    from public.restaurant_order_financial_snapshots
+   where food_order_request_id=new.food_order_request_id;
+  if found then
+    new.compensation_policy_id:=v_existing.compensation_policy_id;
+    new.compensation_policy_version:=v_existing.compensation_policy_version;
+    new.courier_share_percent:=v_existing.courier_share_percent;
+    new.company_commission_percent:=v_existing.company_commission_percent;
+    new.platform_fee_percent:=v_existing.platform_fee_percent;
+    new.courier_payable_egp:=v_existing.courier_payable_egp;
+    new.company_payable_egp:=v_existing.company_payable_egp;
+    new.maaref_delivery_revenue_egp:=v_existing.maaref_delivery_revenue_egp;
+    new.compensation_snapshot:=v_existing.compensation_snapshot;
+    new.calculation_snapshot:=coalesce(new.calculation_snapshot,'{}'::jsonb)
+      ||jsonb_build_object('compensation',new.compensation_snapshot);
+    return new;
+  end if;
+
   if new.courier_lane='maaref_platform_courier' then
     select * into v_policy from public.platform_courier_compensation_policies
      where is_active for share;
