@@ -17,6 +17,19 @@ create index marsool_quote_events_request_time_idx
 alter table public.marsool_delivery_quote_events enable row level security;
 revoke all on public.marsool_delivery_quote_events from anon,authenticated;
 
+create or replace function private.reject_marsool_delivery_quote_event_mutation()
+returns trigger language plpgsql set search_path=''
+as $function$
+begin
+ raise exception 'Marsool quote audit events are append-only';
+end;
+$function$;
+revoke all on function private.reject_marsool_delivery_quote_event_mutation() from public,anon,authenticated;
+create trigger marsool_delivery_quote_events_append_only
+before update or delete on public.marsool_delivery_quote_events
+for each row execute function private.reject_marsool_delivery_quote_event_mutation();
+
+
 create or replace function public.marsool_admin_create_pricing_policy(
   p_policy_name text,p_journey_scope text,p_city_code text,
   p_base_fare numeric,p_per_km_rate numeric,p_minimum_fare numeric,
