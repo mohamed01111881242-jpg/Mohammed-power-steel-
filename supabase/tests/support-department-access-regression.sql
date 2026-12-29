@@ -364,6 +364,17 @@ SET ROLE authenticated;
 DO $atomic$
 declare v_state jsonb; v_denied boolean := false;
 begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
+  v_denied:=false;
+  begin
+    perform public.admin_set_platform_staff_with_departments(
+      '10000000-0000-4000-8000-000000000002',
+      array['support.read'], true, array['transport']
+    );
+  exception when insufficient_privilege then v_denied:=true;
+  end;
+  if not v_denied then raise exception 'support manager without platform-owner role unexpectedly changed staff permissions'; end if;
+
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',false);
   perform public.admin_set_platform_staff_with_departments(
     '10000000-0000-4000-8000-000000000002',
