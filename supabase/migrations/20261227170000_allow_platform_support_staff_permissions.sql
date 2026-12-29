@@ -17,7 +17,11 @@ alter table public.platform_admin_staff
       'delivery.read','delivery.manage',
       'ai.read','ai.manage',
       'reports.read','settings.read',
-      'support.read','support.manage'
+      'transport.read','transport.manage',
+      'city.read','city.manage',
+      'support.read','support.manage',
+      'safety.read','safety.manage',
+      'couriers.read','couriers.manage'
     ]::text[]
   );
 
