@@ -19,3 +19,8 @@ for(const token of ['freelanceSettlementPanel','freelanceSettlementRequestId','m
 assert.ok(page.includes('!lastFreelanceSettlement?.eligible_for_approval'));
 new Script(scripts.at(-1)[1]);
 console.log('Verified freelance settlement preview/approval controls and inline JavaScript syntax passed.');
+
+for(const token of ['freelancePayoutPanel','marsool_support_get_freelance_payout_queue','marsool_support_update_freelance_payout','مرجع التحويل الحقيقي','لا يوجد تكامل تحويل آلي مفعل'])
+ assert.ok(page.includes(token),'Missing manual wallet/InstaPay payout control: '+token);
+new Script(scripts.at(-1)[1]);
+console.log('Manual wallet and InstaPay payout queue controls and JavaScript syntax passed.');
