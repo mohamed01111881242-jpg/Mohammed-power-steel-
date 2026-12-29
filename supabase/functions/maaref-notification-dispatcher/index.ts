@@ -95,6 +95,7 @@ Deno.serve(async (req) => {
     if (!lock) continue;
     claimed++;
     const notification = Array.isArray(job.maaref_notifications) ? job.maaref_notifications[0] : job.maaref_notifications;
+    let providerAttempted = false;
     try {
       if (!notification) throw new Error("Notification record missing");
       const { data: prefs, error: prefsError } = await admin.from("maaref_notification_preferences").select("*").eq("user_id", job.user_id).maybeSingle();
@@ -114,6 +115,7 @@ Deno.serve(async (req) => {
         if (!pub || !priv || !subject) throw new Error("VAPID secrets are not configured");
         webpush.setVapidDetails(subject, pub, priv);
         const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: notification.target_path, tag: `maaref-${notification.id}` });
+        providerAttempted = true;
         await deliverPushFanout(subscriptions, payload, {
           send: (sub: { id: string; endpoint: string; p256dh: string; auth_secret: string }, body: string) => webpush.sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } },
@@ -135,6 +137,7 @@ Deno.serve(async (req) => {
           if (deferError) throw new Error("Could not defer unconfigured WhatsApp job");
           skipped++; continue;
         }
+        providerAttempted = true;
         await sendWhatsApp(prefs.whatsapp_phone, notification.title, notification.body, notification.target_path);
       } else {
         throw new Error("Unsupported notification channel");
@@ -142,10 +145,21 @@ Deno.serve(async (req) => {
       const { error: sentUpdateError } = await admin.from("maaref_notification_jobs").update({ status: "sent", sent_at: new Date().toISOString(), last_error: null }).eq("id", job.id);
       if (sentUpdateError) throw new Error("Could not persist sent notification state"); sent++;
     } catch (error) {
-      const message = String((error as Error)?.message || error).slice(0, 700), attempts = Number(job.attempts || 0) + 1, terminal = attempts >= 5;
+      const message = String((error as Error)?.message || error).slice(0, 700);
+      const attempts = Number(job.attempts || 0) + 1;
+      const definitelyRejected = (error as Error & { definitelyRejected?: boolean })?.definitelyRejected === true;
+      // Without a destination ledger, an attempted provider call with an ambiguous
+      // outcome must be quarantined as terminal. Retrying the whole job could resend
+      // to a device/recipient that already accepted the first request. Errors before
+      // the provider call remain retryable; explicit provider rejections are bounded.
+      const ambiguousProviderOutcome = providerAttempted && !definitelyRejected;
+      const terminal = ambiguousProviderOutcome || attempts >= 5;
+      const lastError = ambiguousProviderOutcome
+        ? `Delivery outcome ambiguous; automatic retry suppressed pending reconciliation: ${message}`.slice(0, 700)
+        : message;
       const { error: failureUpdateError } = await admin.from("maaref_notification_jobs").update({
-        status: terminal ? "failed" : "pending", last_error: message,
-        next_attempt_at: new Date(Date.now() + Math.min(60, 2 ** attempts) * 60_000).toISOString(),
+        status: terminal ? "failed" : "pending", last_error: lastError,
+        next_attempt_at: terminal ? now : new Date(Date.now() + Math.min(60, 2 ** attempts) * 60_000).toISOString(),
       }).eq("id", job.id);
       if (failureUpdateError) return json({ error: "Could not persist notification failure state" }, 500);
       failed++;
