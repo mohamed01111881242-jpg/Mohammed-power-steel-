@@ -39,7 +39,7 @@ select set_config('request.jwt.claims',
 -- Both new permissions must pass the owner RPC and the table constraint.
 select public.admin_set_platform_staff(
   'b1000000-0000-4000-8000-000000000002',
-  array['support.read','support.manage']::text[],
+  array['support.read','support.manage','transport.read','transport.manage','city.read','city.manage','safety.read','safety.manage','couriers.read','couriers.manage','finance.manage']::text[],
   true
 );
 
@@ -55,10 +55,17 @@ begin
   if not private.has_platform_permission('support.manage') then
     raise exception 'TEST_FAILURE: active support.manage permission was not recognized';
   end if;
+  if not private.has_platform_permission('transport.manage')
+     or not private.has_platform_permission('city.manage')
+     or not private.has_platform_permission('safety.manage')
+     or not private.has_platform_permission('couriers.manage')
+     or not private.has_platform_permission('finance.manage') then
+    raise exception 'TEST_FAILURE: existing transport/city/safety/courier/finance permission domains were not preserved';
+  end if;
   if not exists (
     select 1 from public.platform_admin_staff
     where user_id='b1000000-0000-4000-8000-000000000002'
-      and is_active and permissions @> array['support.read','support.manage']::text[]
+      and is_active and permissions @> array['support.read','support.manage','transport.read','transport.manage','city.read','city.manage','safety.read','safety.manage','couriers.read','couriers.manage','finance.manage']::text[]
   ) then
     raise exception 'TEST_FAILURE: support permissions were not persisted';
   end if;
