@@ -72,5 +72,10 @@ Commits:
 - GitHub Actions run #5 for `Notification dispatcher safety contract` completed successfully: run ID `52560984052`.
 - Added three more static regression checks for atomic compare-and-set claims (only pending rows can be claimed), bounded FIFO scanning (maximum 80 due jobs), and WhatsApp deferral without consuming a retry attempt.
 - Read-only production schema inspection confirmed `next_attempt_at` is `NOT NULL` with default `now()`, and `attempts` is `NOT NULL` with default `0`. This closes the null-lease concern for existing rows at the schema level.
-- The expanded test run #6 (commit `a175ffa26b479200f4423daad6615d88bd01cacf`) was queued/in progress when this note was written; its final result must be checked before treating the expanded suite as green.
+- The expanded test run #6 (commit `a175ffa26b479200f4423daad6615d88bd01cacf`) completed successfully: run ID `52561390412`. All nine static contract tests passed.
 - No production data, schema, function, cron, secrets, or provider settings were changed.
+
+
+## Delivery idempotency boundary
+
+A read-only production schema check found only the existing notification jobs, notifications, preferences, and Push subscriptions tables; no per-endpoint delivery ledger exists. The current worker therefore remains at-least-once for multi-subscription Push fan-out and for the send-success/database-update-failure window. A safe exactly-once improvement requires a reviewed ledger keyed by (notification_id, channel, destination identity), unique constraints, retention/cleanup policy, restricted RLS/service-role access, and a claim/send state machine that records each destination independently. This is intentionally a design requirement only: no table or migration was created or applied, and no delivery semantics are represented as exactly-once.
