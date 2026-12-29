@@ -24,14 +24,30 @@ insert into public.marsool_delivery_requests(
  'partner-start-end-request-fixture'
 ) on conflict (id) do nothing;
 
+insert into public.marsool_delivery_requests(
+ id,customer_user_id,request_status,origin_snapshot,destination_snapshot,idempotency_key
+) values (
+ '96000000-0000-4000-8000-000000000002',
+ '95000000-0000-4000-8000-000000000003',
+ 'accepted','{"address":"Origin fixture 2"}'::jsonb,'{"address":"Destination fixture 2"}'::jsonb,
+ 'partner-start-end-request-fixture-2'
+) on conflict (id) do nothing;
+
 insert into public.marsool_dispatch_assignments(
  id,request_id,courier_user_id,courier_kind,assignment_status,expires_at,idempotency_key
-) values (
+) values
+ (
  '97000000-0000-4000-8000-000000000001',
  '96000000-0000-4000-8000-000000000001',
  '95000000-0000-4000-8000-000000000001',
  'freelance','accepted',now()+interval '1 hour','partner-start-end-primary-assignment'
-) on conflict (id) do nothing;
+ ),
+ (
+ '97000000-0000-4000-8000-000000000002',
+ '96000000-0000-4000-8000-000000000002',
+ '95000000-0000-4000-8000-000000000001',
+ 'freelance','accepted',now()+interval '1 hour','partner-start-end-primary-assignment-2'
+ ) on conflict (id) do nothing;
 
 insert into public.marsool_partner_assistance(
  id,request_id,primary_assignment_id,primary_courier_user_id,requested_reason,
@@ -55,8 +71,8 @@ insert into public.marsool_partner_assistance(
  idempotency_key
 ) values (
  '98000000-0000-4000-8000-000000000002',
- '96000000-0000-4000-8000-000000000001',
- '97000000-0000-4000-8000-000000000001',
+ '96000000-0000-4000-8000-000000000002',
+ '97000000-0000-4000-8000-000000000002',
  '95000000-0000-4000-8000-000000000001',
  'Disposable address guard fixture',
  'accepted','95000000-0000-4000-8000-000000000002',
