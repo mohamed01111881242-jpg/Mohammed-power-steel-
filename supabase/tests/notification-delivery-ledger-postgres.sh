@@ -4,7 +4,7 @@ set -euo pipefail
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/notification-delivery-ledger-postgres-fixture.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/notification-delivery-ledger-postgres-assertions.sql
 
-id="00000000-0000-4000-8000-000000000002"
+id="00000000-0000-4000-8000-000000000003"
 claim_sql="SELECT coalesce(private.claim_notification_delivery('$id')::text,'none');"
 (
   psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -Atqc "BEGIN; $claim_sql SELECT pg_sleep(1); COMMIT;" > /tmp/ledger-claim-a.txt
