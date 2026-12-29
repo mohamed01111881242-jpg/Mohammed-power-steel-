@@ -52,7 +52,7 @@ await page.waitForFunction(()=>document.querySelector('#busReadinessBadge')?.tex
 // must prevent the overall readiness badge from turning green.
 await page.evaluate(()=>{
  const s=window.__busAdminState;
- s.routes.push({id:'orphan',route_name:'خط نشط بلا عودة',route_group_name:'مجموعة أخرى',service_area:'العبور الجديدة',direction:'outbound',paired_route_id:null,is_active:true,fare_rule_id:'fare-orphan'});
+ s.routes.push({id:'orphan',route_name:'خط نشط بلا عودة',route_group_name:'خط الشباب',service_area:'العبور الجديدة',direction:'outbound',paired_route_id:null,is_active:true,fare_rule_id:'fare-orphan'});
  s.rules.push({id:'fare-orphan',is_active:true});
  s.stops.push(
   {id:'x1',route_id:'orphan',stop_order:1,stop_type:'both',expected_minutes_from_start:0,is_active:true},
@@ -63,7 +63,7 @@ await page.evaluate(()=>{
 await page.locator('#refresh').click();
 await page.waitForFunction(()=>document.querySelector('#busReadinessBadge')?.textContent==='نواقص تمنع اعتماد التشغيل');
 assert.match(await page.locator('#busReadinessItems').innerText(),/خط نشط بلا عودة/);
-assert.match(await page.locator('#busReadinessItems').innerText(),/لا يوجد اتجاه عكسي نشط مربوط بصورة متبادلة/);
+assert.match(await page.locator('#busReadinessItems').innerText(),/مجموعة الذهاب والعودة تحتوي اتجاهًا مقابلًا دون ربط متبادل/);
 assert.deepEqual(errors,[]);
 await browser.close();
 console.log('Bus admin route readiness browser tests passed.');
