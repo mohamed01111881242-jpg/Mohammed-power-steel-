@@ -135,3 +135,8 @@ The expanded adapter/RPC fixture completed successfully in GitHub Actions run `5
 - Node notification contract tests passed.
 - PostgreSQL 16 fixture and SQL assertions passed, including service-role-only RPC grants, idempotent enqueue, atomic claim, max-attempt refusal, retry-after-due, sent acknowledgement, unknown quarantine, expired lease reconciliation, and concurrent claim single-winner.
 - This validates the adapter contract against disposable PostgreSQL only. It does not validate a real Supabase migration or the live dispatcher integration.
+
+
+### Hosted private-schema grant nuance
+
+A read-only inspection of the hosted project confirmed that `private` schema USAGE is already granted to `authenticated` (and `service_role`), while `anon` does not have USAGE. The ledger must therefore **not revoke schema USAGE globally**, which could break existing private-schema functions. Its own table must revoke all row privileges from PUBLIC/anon/authenticated, grant only service_role, and keep RLS enabled. Public RPC wrappers remain SECURITY INVOKER and EXECUTE is revoked from PUBLIC/anon/authenticated and granted only to service_role. The disposable fixture now mirrors this exact schema-usage distinction and separately asserts that end-user roles cannot select, insert, update, or delete ledger rows.
