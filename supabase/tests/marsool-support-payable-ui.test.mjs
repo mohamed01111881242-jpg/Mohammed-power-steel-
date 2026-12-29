@@ -14,7 +14,7 @@ assert.ok(scripts.length>0,'Missing inline application script');
 new Script(scripts.at(-1)[1]);
 console.log('Marsool support commission controls and inline JavaScript syntax passed.');
 
-for(const token of ['freelanceSettlementPanel','freelanceSettlementRequestId','marsool_support_preview_freelance_settlement','marsool_support_approve_freelance_payable','cash_collected','cash_paid','اعتماد القيدين المحاسبيين'])
+for(const token of ['freelanceSettlementPanel','freelanceSettlementRequestId','marsool_support_preview_freelance_settlement','marsool_support_approve_freelance_payable','لا يثبت تحصيل النقد','لن يتم دفع نقد أو تحصيله','اعتماد القيدين المحاسبيين'])
  assert.ok(page.includes(token),'Missing verified freelance settlement control: '+token);
 assert.ok(page.includes('!lastFreelanceSettlement?.eligible_for_approval'));
 new Script(scripts.at(-1)[1]);
