@@ -38,10 +38,10 @@ assert.match(admin, /لا توجد نسبة افتراضية/);
 assert.match(courier, /data\.courier_payable_egp/);
 assert.match(courier, /مستحق المندوب بعد تطبيق السياسة المعتمدة/);
 assert.match(baseSnapshot, /maaref_platform_courier/);
-for (const [i, match] of [...admin.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].entries()) {
-  if (match[1].trim()) assert.doesNotThrow(() => new Function(match[1]), `admin inline script ${i} must parse`);
+for (const [i, match] of [...admin.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].entries()) {
+  if (match[1].trim()) assert.doesNotThrow(() => new Function(match[1]), \`admin inline script \${i} must parse\`);
 }
-for (const [i, match] of [...courier.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)].entries()) {
-  if (match[1].trim()) assert.doesNotThrow(() => new Function(match[1]), `courier inline script ${i} must parse`);
+for (const [i, match] of [...courier.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].entries()) {
+  if (match[1].trim()) assert.doesNotThrow(() => new Function(match[1]), \`courier inline script \${i} must parse\`);
 }
 console.log('Platform courier policy, immutable compensation snapshot, and wallet idempotency checks passed.');
