@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const migration = readFileSync(
+  'supabase/migrations/20261229420000_platform_courier_compensation_policy_and_wallet_idempotency.sql', 'utf8'
+);
+const admin = readFileSync('admin.html', 'utf8');
+const courier = readFileSync('courier.html', 'utf8');
+const baseSnapshot = readFileSync(
+  'supabase/migrations/20261229400000_restaurant_order_combined_collection_finance.sql', 'utf8'
+);
+
+assert.match(migration, /is_active boolean not null default false/i);
+assert.match(migration, /platform_courier_compensation_one_active_idx/i);
+assert.match(migration, /private\.is_platform_admin\(\)/i);
+assert.match(migration, /maaref_admin_create_platform_courier_compensation_policy/i);
+assert.match(migration, /maaref_admin_activate_platform_courier_compensation_policy/i);
+assert.match(migration, /Compensation policy terms are immutable/i);
+assert.match(migration, /where is_active for share/i);
+assert.match(migration, /delivery_fee_settlements/i);
+assert.match(migration, /courier_payable_egp/i);
+assert.match(migration, /company_payable_egp/i);
+assert.match(migration, /maaref_delivery_revenue_egp/i);
+assert.match(migration, /restaurant_order_compensation_ledger/i);
+assert.match(migration, /platform_courier_wallet_ledger_source_key_uidx/i);
+assert.match(migration, /on conflict\(source_key\) do nothing/i);
+assert.match(migration, /after insert on public\.restaurant_order_financial_snapshots/i);
+assert.match(migration, /status in \('approved','paid'\)/i);
+assert.match(migration, /available_balance',greatest\(0,v_credit-v_debit-v_reserved\)/i);
+assert.match(migration, /restaurant-order-platform-courier-earning:/i);
+assert.doesNotMatch(migration, /marsool_finance_ledger/i);
+
+assert.match(admin, /platformCourierCompensationPolicyForm/);
+assert.match(admin, /maaref_admin_create_platform_courier_compensation_policy/);
+assert.match(admin, /maaref_admin_activate_platform_courier_compensation_policy/);
+assert.match(admin, /حصة المندوب من أجرة التوصيل/);
+assert.match(admin, /لا توجد نسبة افتراضية/);
+assert.match(courier, /data\.courier_payable_egp/);
+assert.match(courier, /مستحق المندوب بعد تطبيق السياسة المعتمدة/);
+assert.match(baseSnapshot, /maaref_platform_courier/);
+console.log('Platform courier policy, immutable compensation snapshot, and wallet idempotency checks passed.');

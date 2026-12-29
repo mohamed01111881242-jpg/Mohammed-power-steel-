@@ -1533,7 +1533,7 @@ async function prepareRestaurantOrderCollection(deliveryRequestId,button){
  try{
   const {data,error}=await db.rpc('maaref_create_restaurant_delivery_collection_snapshot',{p_delivery_request_id:deliveryRequestId});
   if(error)throw error;
-  host.innerHTML='<div class="notice"><b>مراجعة التحصيل الموحد</b><div>قيمة الطعام: '+Number(data.food_subtotal_egp||0).toFixed(2)+' جنيه</div><div>أجرة التوصيل: '+Number(data.delivery_fee_egp||0).toFixed(2)+' جنيه</div><div><b>الإجمالي المطلوب من العميل: '+Number(data.customer_collection_total_egp||0).toFixed(2)+' جنيه</b></div></div>';
+  host.innerHTML='<div class="notice"><b>مراجعة التحصيل الموحد</b><div>قيمة الطعام: '+Number(data.food_subtotal_egp||0).toFixed(2)+' جنيه</div><div>أجرة التوصيل: '+Number(data.delivery_fee_egp||0).toFixed(2)+' جنيه</div><div>مستحق المندوب بعد تطبيق السياسة المعتمدة: '+Number(data.courier_payable_egp||0).toFixed(2)+' جنيه</div><div><b>الإجمالي المطلوب من العميل: '+Number(data.customer_collection_total_egp||0).toFixed(2)+' جنيه</b></div></div>';
   if(data.collection_status==='cash_collected'){
    host.insertAdjacentHTML('beforeend','<div class="notice">تم تسجيل استلام المبلغ الموحد سابقًا. لم يتم إنشاء تحصيل مكرر.</div>');
    return;

@@ -474,6 +474,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="exec-hero"><div class="exec-kicker">MAAREF PLATFORM · COURIER CONTROL</div><div class="exec-title">مركز إدارة المناديب</div><p class="exec-sub">مراجعة واعتماد وإيقاف مناديب معارف الحر، ومتابعة حجوزات التوصيل المؤقت والاعتراضات.</p><div class="exec-actions"><button type="button" id="adminCourierRefresh">↻ تحديث بيانات المناديب</button><span class="exec-kicker" id="adminCourierUpdated">بانتظار التحميل</span></div></div>
 <div id="adminCourierAccess" class="exec-lock">سجّل الدخول بحساب مالك المنصة لعرض أدوات التحكم.</div>
 <div id="adminCourierWorkspace" class="hidden">
+<div class="exec-panel" id="adminPlatformCourierCompensationPolicy" style="margin:16px 0">
+ <div class="section-head"><div><h3>سياسة توزيع أجرة مندوب معارف المباشر</h3><p class="muted">حدد حصة المندوب من أجرة التوصيل؛ يحسب النظام حصة معارف تلقائيًا. لا توجد نسبة افتراضية، ولا تؤثر هذه السياسة على مرسول أو عقود شركات التوصيل.</p></div><button type="button" class="btn-light" id="refreshPlatformCourierCompensationPolicies">تحديث السياسات</button></div>
+ <form id="platformCourierCompensationPolicyForm" class="formgrid">
+  <div class="field"><label for="platformCourierPolicyName">اسم السياسة</label><input id="platformCourierPolicyName" maxlength="100" minlength="3" required placeholder="مثال: سياسة مندوب معارف — الإصدار الأول"></div>
+  <div class="field"><label for="platformCourierPolicyVersion">رقم الإصدار</label><input id="platformCourierPolicyVersion" type="number" min="1" step="1" required></div>
+  <div class="field"><label for="platformCourierPolicyShare">حصة المندوب من أجرة التوصيل %</label><input id="platformCourierPolicyShare" type="number" min="0" max="100" step="0.01" required></div>
+  <div class="field"><label for="platformCourierPolicyMaarefShare">حصة معارف المحسوبة %</label><input id="platformCourierPolicyMaarefShare" type="text" readonly placeholder="تُحسب بعد إدخال حصة المندوب"></div>
+  <div class="field full"><button type="submit" id="savePlatformCourierCompensationPolicy">حفظ نسخة غير مفعلة</button></div>
+ </form>
+ <div id="platformCourierCompensationPolicyStatus" class="notice" aria-live="polite">لا توجد نسبة افتراضية. أنشئ نسخة ثم فعّلها صراحة قبل تحصيل طلبات مندوب معارف المباشر.</div>
+ <div id="platformCourierCompensationPolicyList" class="list"><div class="empty">جارٍ تحميل السياسات عند فتح مركز المناديب.</div></div>
+</div>
+
 <div class="exec-panel" id="adminCourierStartSetupPanel" style="margin:16px 0">
  <div class="section-head"><div><h3>إعداد تسجيل المندوب ونقطة بداية الأسبوع</h3><p class="muted">أنشئ كود دعوة لمندوب جديد، وحدد نقطة حضوره اليومية لمدة 7 أيام وجدّدها أسبوعيًا.</p></div><button type="button" class="btn-light" id="adminCourierStartRefresh">تحديث</button></div>
  <div class="exec-panels">
@@ -3238,6 +3251,51 @@ if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||docume
 <script src="./maaref-dashboard-tools.js?v=20261217-dashboard-tools-1" defer></script>
 <script src="./maaref-sla-audible-alerts.js?v=20261217-sla-alerts-1" defer></script>
 <script src="./maaref-admin-control-guard.js?v=20261217-control-guard-1" defer></script>
-<script src="./courier-rewards-admin.js"></script></body></html>
+<script src="./courier-rewards-admin.js"></script>
+<script>
+(function(){
+ 'use strict';
+ const db=window.MAAREF_AI_DB;if(!db)return;
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const moneyRate=v=>Number(v||0).toFixed(2).replace(/\.00$/,'');
+ let busy=false;
+ const status=(message,bad=false)=>{const el=$('platformCourierCompensationPolicyStatus');if(el){el.textContent=message;el.style.color=bad?'#b42318':'';}};
+ async function loadPolicies(){
+  if(busy)return;
+  const host=$('platformCourierCompensationPolicyList');if(!host)return;
+  const {data,error}=await db.rpc('maaref_admin_get_platform_courier_compensation_policies');
+  if(error){host.innerHTML='<div class="notice">تعذر تحميل سياسات توزيع أجرة المندوب: '+esc(error.message)+'</div>';return;}
+  host.innerHTML=(data||[]).map(p=>'<article class="item"><div><strong>'+esc(p.policy_name)+'</strong><p>الإصدار '+Number(p.policy_version)+' · حصة المندوب '+moneyRate(p.courier_share_percent)+'% · حصة معارف '+moneyRate(p.platform_fee_percent)+'%</p><span class="pill">'+(p.is_active?'مفعلة حاليًا':'غير مفعلة')+'</span></div><div class="actions">'+(!p.is_active?'<button type="button" data-activate-platform-courier-policy="'+esc(p.policy_id)+'">تفعيل هذه النسخة</button>':'')+'</div></article>').join('')||'<div class="empty">لا توجد سياسة محفوظة. لن يُحتسب مستحق المندوب آليًا حتى إنشاء نسبة وتفعيلها.</div>';
+ }
+ $('platformCourierPolicyShare')?.addEventListener('input',()=>{
+  const value=$('platformCourierPolicyShare').value,host=$('platformCourierPolicyMaarefShare');
+  if(!host)return;const n=Number(value);host.value=value.trim()&&Number.isFinite(n)&&n>=0&&n<=100?(100-n).toFixed(2):'';
+ });
+ $('platformCourierCompensationPolicyForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  const name=$('platformCourierPolicyName').value.trim(),version=Number($('platformCourierPolicyVersion').value),share=Number($('platformCourierPolicyShare').value);
+  if(name.length<3||!Number.isInteger(version)||version<1||!$('platformCourierPolicyShare').value.trim()||!Number.isFinite(share)||share<0||share>100){status('راجع اسم السياسة والإصدار وحصة المندوب من 0 إلى 100%.',true);return;}
+  busy=true;const button=$('savePlatformCourierCompensationPolicy');if(button)button.disabled=true;
+  try{const {data,error}=await db.rpc('maaref_admin_create_platform_courier_compensation_policy',{p_policy_name:name,p_policy_version:version,p_courier_share_percent:share});if(error)throw error;status('تم حفظ نسخة غير مفعلة. راجع حصة المندوب ومعارف ثم فعّلها صراحة.');$('platformCourierCompensationPolicyForm').reset();$('platformCourierPolicyMaarefShare').value='';await loadPolicies();}
+  catch(err){status('تعذر حفظ السياسة: '+(err.message||String(err)),true);}
+  finally{busy=false;if(button)button.disabled=false;}
+ });
+ $('platformCourierCompensationPolicyList')?.addEventListener('click',async e=>{
+  const button=e.target.closest('[data-activate-platform-courier-policy]');if(!button||busy)return;
+  if(!confirm('سيُطبق هذا التقسيم على لقطات الطلبات الجديدة لمندوب معارف المباشر فقط. لن يتغير أي طلب سابق، ولن تتأثر سياسات مرسول أو شركات التوصيل. هل تؤكد التفعيل؟'))return;
+  busy=true;button.disabled=true;
+  try{const {data,error}=await db.rpc('maaref_admin_activate_platform_courier_compensation_policy',{p_policy_id:button.dataset.activatePlatformCourierPolicy});if(error)throw error;status('تم تفعيل الإصدار '+Number(data.policy_version)+': المندوب '+moneyRate(data.courier_share_percent)+'% ومعارف '+moneyRate(data.platform_fee_percent)+'%.');await loadPolicies();}
+  catch(err){status('تعذر تفعيل السياسة: '+(err.message||String(err)),true);button.disabled=false;}
+  finally{busy=false;}
+ });
+ $('refreshPlatformCourierCompensationPolicies')?.addEventListener('click',loadPolicies);
+ $('adminCourierRefresh')?.addEventListener('click',loadPolicies);
+ db.auth.getSession().then(({data})=>{if(data.session)loadPolicies();});
+ window.addEventListener('hashchange',()=>{if(location.hash==='#couriers')loadPolicies();});
+})();
+</script>
+
+</body></html>
 <!-- Trigger GitHub Pages branch deployment -->
 <script src="./maaref-geo-catalog.js?v=20261228-1" defer></script>

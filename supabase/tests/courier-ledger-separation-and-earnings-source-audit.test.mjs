@@ -10,6 +10,9 @@ const freeDispatch = readFileSync(
 const freeWallet = readFileSync(
   'supabase/tests/fixtures/main-replay-bootstrap/20261203232745_free_courier_wallet_and_payouts.sql', 'utf8'
 );
+const freeWalletIdempotency = readFileSync(
+  'supabase/migrations/20261229420000_platform_courier_compensation_policy_and_wallet_idempotency.sql', 'utf8'
+);
 const perOrder = readFileSync(
   'supabase/migrations/20261206033000_courier_per_order_earnings.sql', 'utf8'
 );
@@ -50,7 +53,13 @@ assert.doesNotMatch(earnings, /calculate_delivery_price|distance_km|rate_per_km/
 assert.match(freeWallet, /admin_post_platform_courier_wallet_entry/i);
 assert.match(freeWallet, /insert into public\.platform_courier_wallet_ledger/i,
   'free-courier ledger currently has an administrative posting path');
-assert.doesNotMatch(freeWallet, /idempotency_key/i);
+assert.doesNotMatch(freeWallet, /idempotency_key/i,
+  'the original bootstrap wallet schema remains the unextended baseline');
+assert.match(freeWalletIdempotency, /source_key text/i);
+assert.match(freeWalletIdempotency, /platform_courier_wallet_ledger_source_key_uidx/i);
+assert.match(freeWalletIdempotency, /assignment_id uuid references public\.platform_delivery_assignments/i);
+assert.match(freeWalletIdempotency, /available_balance',greatest\(0,v_credit-v_debit-v_reserved\)/i);
+assert.match(freeWalletIdempotency, /status in \('approved','paid'\)/i);
 
 const companyCampaignStart = companyWallet.indexOf('create or replace function private.award_completed_courier_campaigns()');
 assert.ok(companyCampaignStart >= 0);

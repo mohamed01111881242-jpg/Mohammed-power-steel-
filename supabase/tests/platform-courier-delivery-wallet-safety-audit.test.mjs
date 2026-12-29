@@ -7,6 +7,10 @@ const dispatch = readFileSync(
   'supabase/tests/fixtures/main-replay-bootstrap/20261203232105_add_platform_free_courier_dispatch.sql',
   'utf8'
 );
+const compensation = readFileSync(
+  'supabase/migrations/20261229420000_platform_courier_compensation_policy_and_wallet_idempotency.sql',
+  'utf8'
+);
 
 const rpcStart = dispatch.indexOf('create or replace function public.update_platform_delivery_status(');
 assert.ok(rpcStart >= 0, 'canonical platform courier status RPC must exist');
@@ -44,4 +48,10 @@ assert.doesNotMatch(ledger, /unique\s*\([^)]*delivery_request_id/i,
 assert.doesNotMatch(ledger, /idempotency_key/i,
   'current schema has no ledger idempotency key: this remains an explicit blocker');
 
-console.log('Courier delivery/wallet safety audit passed. Wallet posting remains intentionally blocked pending an atomic idempotency design.');
+assert.match(compensation, /source_key text/i);
+assert.match(compensation, /platform_courier_wallet_ledger_source_key_uidx/i);
+assert.match(compensation, /after insert on public\.restaurant_order_financial_snapshots/i);
+assert.match(compensation, /on conflict\(source_key\) do nothing/i);
+assert.match(compensation, /maaref_admin_activate_platform_courier_compensation_policy/i);
+assert.match(compensation, /where is_active for share/i);
+console.log('Courier delivery/wallet safety audit passed. Wallet posting is source-key idempotent and policy-backed.');
