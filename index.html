@@ -69,10 +69,43 @@ button{background:#f36b32;border-radius:10px}
 .actions{display:grid;grid-template-columns:1fr 1fr}
 .actions button{min-width:0;font-size:13px}
 }
- .nav button:focus-visible,button:focus-visible{outline:3px solid #f7a47f;outline-offset:2px}.nav button{min-height:43px}.nav button.active{font-weight:800;box-shadow:inset -3px 0 0 #f36b32}.section{scroll-margin-top:18px}.task,.wallet-stat,.tool-card{transition:border-color .18s ease,box-shadow .18s ease}.task:focus-within,.tool-card:focus-visible{border-color:#f2b397;box-shadow:0 5px 18px #f36b3214}@media(max-width:700px){.nav.open{display:flex;flex-direction:column;align-items:stretch}.nav.open button{width:100%;justify-content:flex-start;min-height:46px}.nav.open:before{position:sticky;top:0;background:#fff}}.source-switch{grid-template-columns:repeat(4,1fr)}.source-card .wallet-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}.map-panel{border:1px solid #e7e9ed;border-radius:14px;padding:12px;margin:12px 0;background:#fff}.map-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#f36b32;color:#fff;border-radius:10px;padding:10px 13px;font-weight:700;font-size:13px;flex:1}.secondary-link{background:#f0f2f4;color:#454c56}.positive{color:#16834c}.source-card .actions button{flex:1}@media(max-width:700px){.source-switch{grid-template-columns:repeat(2,1fr)}.source-card .wallet-grid{grid-template-columns:1fr 1fr}.map-panel iframe{height:220px}}</style>
+ .nav button:focus-visible,button:focus-visible{outline:3px solid #f7a47f;outline-offset:2px}.nav button{min-height:43px}.nav button.active{font-weight:800;box-shadow:inset -3px 0 0 #f36b32}.section{scroll-margin-top:18px}.task,.wallet-stat,.tool-card{transition:border-color .18s ease,box-shadow .18s ease}.task:focus-within,.tool-card:focus-visible{border-color:#f2b397;box-shadow:0 5px 18px #f36b3214}@media(max-width:700px){.nav.open{display:flex;flex-direction:column;align-items:stretch}.nav.open button{width:100%;justify-content:flex-start;min-height:46px}.nav.open:before{position:sticky;top:0;background:#fff}}.source-switch{grid-template-columns:repeat(4,1fr)}.source-card .wallet-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}.map-panel{border:1px solid #e7e9ed;border-radius:14px;padding:12px;margin:12px 0;background:#fff}.map-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;background:#f36b32;color:#fff;border-radius:10px;padding:10px 13px;font-weight:700;font-size:13px;flex:1}.secondary-link{background:#f0f2f4;color:#454c56}.positive{color:#16834c}.source-card .actions button{flex:1}@media(max-width:700px){.source-switch{grid-template-columns:repeat(2,1fr)}.source-card .wallet-grid{grid-template-columns:1fr 1fr}.map-panel iframe{height:220px}}
+/* Premium Maaref Courier UI — visual layer only */
+:root{--deep:#102b25;--green:#0f8b68;--mint:#e8f6f0;--bg:#f3f7f5;--ink:#142a25;--muted:#71817b;--line:#e1ebe6;--gold:#e9b95b;--red:#c94c55}
+body{background:radial-gradient(ellipse at 90% -10%,#dcefe6 0,transparent 34%),#f3f7f5;color:#142a25;font-family:Tahoma,Arial,sans-serif}
+.wrap{max-width:1360px;padding:22px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(118deg,#0b2c24 0%,#145b46 58%,#19765a 100%);border:1px solid #ffffff18;border-radius:24px;padding:25px 28px;box-shadow:0 18px 45px #0d46301c}
+.hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ffffff20;border-radius:50%;left:-75px;top:-135px;box-shadow:0 0 0 35px #ffffff08,0 0 0 70px #ffffff05;pointer-events:none}
+.hero .brand{font-size:24px;letter-spacing:.2px}.hero .muted{color:#d4e8df}.hero .status{background:#ffffff14;border-color:#ffffff35;padding:7px 12px}
+.hero .stat{background:#ffffff12;border:1px solid #ffffff25;border-radius:16px;padding:13px 15px;backdrop-filter:blur(8px)}.hero .stat b{font-size:25px;color:#fff}
+.layout{grid-template-columns:255px minmax(0,1fr);gap:20px;margin-top:20px}
+.nav,.panel{border:1px solid #e1ebe6;border-radius:19px;background:#fff;box-shadow:0 8px 28px #173e2d08}
+.nav{padding:14px;top:18px}.nav:before{color:#899991;font-size:11px;letter-spacing:.4px;padding:8px 12px 14px}
+.nav button{border-radius:12px;padding:12px 13px;margin:4px 0;color:#53635c;font-weight:600;transition:all .18s}
+.nav button:before{width:7px;height:7px;border-radius:50%;background:#c7d6ce}
+.nav button.active,.nav button:hover{background:linear-gradient(90deg,#e8f6f0,#f5fbf8);color:#087653;box-shadow:inset -3px 0 #0f9b70}
+.nav button.active:before{background:#0f9b70;box-shadow:0 0 0 4px #0f9b701c}
+.panel{padding:24px;min-height:360px}.panel h2{font-size:22px;color:#17382c;margin-bottom:6px}
+.task{border:1px solid #e4eee8;border-radius:17px;padding:17px;background:linear-gradient(145deg,#fff,#fbfdfc);box-shadow:0 4px 16px #123d2b08}
+.taskhead{gap:10px}.pill{background:#e8f6f0;color:#087653;padding:5px 11px;font-weight:800}
+button{background:linear-gradient(135deg,#0d9169,#087653);box-shadow:0 5px 12px #08765320;border-radius:12px;padding:12px 17px}
+button:hover{filter:brightness(1.04);transform:translateY(-1px)}button:active{transform:translateY(0)}
+.secondary{background:#e8f6f0;color:#087653;box-shadow:none}.danger{background:#fff0ef;color:#b83d48;box-shadow:none}
+.point{background:#f5faf7;border:1px solid #e4eee8;border-radius:14px;padding:13px}
+.map-panel{border:1px solid #e1ebe6;border-radius:17px;background:#fbfdfc;padding:15px}
+.wallet-hero{background:linear-gradient(120deg,#102b25,#17674e);border-radius:19px;padding:23px}.wallet-hero .amount{font-size:34px}
+.wallet-stat,.tool-card{border:1px solid #e3ede7;border-radius:15px;box-shadow:0 3px 12px #173e2d06}
+.tool-card{transition:all .18s}.tool-card:hover{border-color:#a8d9c3;box-shadow:0 8px 22px #08765312;transform:translateY(-2px)}
+.path-switch button{border-radius:12px;background:#f2f6f3;color:#586a61;box-shadow:none}.path-switch button.active{background:#e5f5ed;color:#087653;border-color:#b8dfcb}
+.notice{background:#fff8e8;border:1px solid #f3e5bd;color:#795a1c;border-radius:13px;padding:12px}
+.empty{background:#fafcfb;border-radius:15px}
+.field input,.field textarea{border-radius:12px;border-color:#dce8e1;padding:12px}.field input:focus,.field textarea:focus{outline:2px solid #b8e2cf;border-color:#0f8b68}
+.steps .step{border-radius:13px;padding:12px}.steps .step.done{background:#eaf7f0;border-color:#b9dfca}
+@media(max-width:700px){.wrap{padding:9px 9px 24px}.hero{padding:17px;border-radius:18px}.hero .brand{font-size:21px}.hero .stat b{font-size:20px}.layout{margin-top:11px}.nav{border-radius:17px}.nav.open{background:#fff}.panel{padding:15px;border-radius:16px}.wallet-hero{padding:18px}.wallet-hero .amount{font-size:29px}}
+</style>
 </head>
 <body><main class="wrap">
-<header class="hero"><div class="topline"><div><button class="menu-toggle" id="menuToggle">☰ القائمة</button><div class="brand">معارف <span style="font-weight:400">/ مندوب التكليفات</span></div><div class="muted">بوابة تنفيذ مهام الإدارة الداخلية</div></div><span class="status" id="availability">● غير متصل</span></div>
+<header class="hero"><div class="topline"><div><button class="menu-toggle" id="menuToggle">☰ القائمة</button><div class="brand">معارف <span style="font-weight:400;opacity:.82">/ بوابة المندوب</span></div><div class="muted">مساحتك الذكية لإدارة الطلبات والأرباح والإنجازات</div></div><span class="status" id="availability">● غير متصل</span></div>
 <div class="topline" style="margin-top:14px"><div><b id="courierName">مندوب معارف</b><div class="muted">مندوب التكليفات الداخلية · حساب تجريبي</div></div><button class="secondary" id="toggleAvailability">تفعيل التوفر</button></div>
 <div class="stats"><div class="stat"><span class="muted">مهام اليوم</span><b id="todayCount">3</b></div><div class="stat"><span class="muted">مكتملة</span><b id="doneCount">2</b></div><div class="stat"><span class="muted">تقييم</span><b>4.9 ★</b></div></div></header>
 <div class="layout"><nav class="nav" aria-label="التنقل الرئيسي"><button data-tab="home">⌂ الرئيسية</button><button class="active" data-tab="available">▣ التكليفات المتاحة</button><button data-tab="current">◉ المهمة الحالية</button><button data-tab="history">◷ سجل المهام</button><button data-tab="attendance">◷ الحضور والوردية</button><button data-tab="documents">▤ مستنداتي</button><button data-tab="notifications">♢ الإشعارات</button><button data-tab="wallet">▣ المحفظة</button><button data-tab="earnings">▣ أرباحي والفترات</button><button data-tab="shifts">▦ اختيار شيفتات الأسبوع</button><button data-tab="performance">★ تقييمي والفئة الأسبوعية</button><button data-tab="ledger">▤ كشف كل طلب</button><button data-tab="tools">⚙ الأدوات</button><button data-tab="support">؟ الدعم</button><button data-tab="account">♙ حسابي والإعدادات</button></nav>
