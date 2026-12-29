@@ -109,3 +109,69 @@ END $$;
 INSERT INTO private.notification_delivery_ledger(id,notification_id,channel,destination_hash)
 VALUES ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000002','whatsapp',encode(digest('phone-test-only','sha256'),'hex'));
 \echo POSTGRES_LEDGER_ASSERTIONS_OK
+
+
+DO $$
+DECLARE
+  v_rows integer;
+  v_id uuid;
+  v_hash text := encode(digest('rpc-adapter-device','sha256'),'hex');
+  v_unknown_id uuid;
+  v_unknown_hash text := encode(digest('rpc-adapter-unknown','sha256'),'hex');
+BEGIN
+  IF has_function_privilege('anon','public.maaref_notification_delivery_enqueue(uuid,text,jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.maaref_notification_delivery_enqueue(uuid,text,jsonb)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.maaref_notification_delivery_enqueue(uuid,text,jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'ledger enqueue RPC execution grants are not service-role-only';
+  END IF;
+
+  SELECT count(*) INTO v_rows
+    FROM public.maaref_notification_delivery_enqueue(
+      '00000000-0000-4000-8000-000000000005',
+      'push',
+      jsonb_build_array(jsonb_build_object('destination_hash',v_hash))
+    );
+  IF v_rows <> 1 THEN RAISE EXCEPTION 'idempotent enqueue did not return one destination'; END IF;
+
+  SELECT id INTO v_id FROM private.notification_delivery_ledger
+   WHERE notification_id='00000000-0000-4000-8000-000000000005'
+     AND channel='push' AND destination_hash=v_hash;
+  IF NOT public.maaref_notification_delivery_claim(v_id,5) THEN
+    RAISE EXCEPTION 'first atomic claim failed';
+  END IF;
+  IF public.maaref_notification_delivery_claim(v_id,5) THEN
+    RAISE EXCEPTION 'duplicate claim was accepted while sending';
+  END IF;
+  IF NOT public.maaref_notification_delivery_mark_failed(v_id,'temporary explicit rejection',true,5) THEN
+    RAISE EXCEPTION 'definite rejection was not persisted';
+  END IF;
+  IF (SELECT status FROM private.notification_delivery_ledger WHERE id=v_id) <> 'pending' THEN
+    RAISE EXCEPTION 'retryable rejection did not return destination to pending';
+  END IF;
+  UPDATE private.notification_delivery_ledger SET next_attempt_at=clock_timestamp() - interval '1 second' WHERE id=v_id;
+  IF NOT public.maaref_notification_delivery_claim(v_id,5) THEN
+    RAISE EXCEPTION 'retry claim after due time failed';
+  END IF;
+  IF NOT public.maaref_notification_delivery_mark_sent(v_id,'fake-rpc-provider-id') THEN
+    RAISE EXCEPTION 'sent acknowledgement failed';
+  END IF;
+  IF (SELECT status FROM private.notification_delivery_ledger WHERE id=v_id) <> 'sent' THEN
+    RAISE EXCEPTION 'sent state was not durable';
+  END IF;
+
+  SELECT id INTO v_unknown_id
+    FROM public.maaref_notification_delivery_enqueue(
+      '00000000-0000-4000-8000-000000000006',
+      'whatsapp',
+      jsonb_build_array(jsonb_build_object('destination_hash',v_unknown_hash))
+    );
+  IF v_unknown_id IS NULL OR NOT public.maaref_notification_delivery_claim(v_unknown_id,5) THEN
+    RAISE EXCEPTION 'unknown-outcome fixture could not claim destination';
+  END IF;
+  IF NOT public.maaref_notification_delivery_mark_unknown(v_unknown_id,'provider timeout') THEN
+    RAISE EXCEPTION 'ambiguous outcome was not quarantined';
+  END IF;
+  IF (SELECT status FROM private.notification_delivery_ledger WHERE id=v_unknown_id) <> 'unknown' THEN
+    RAISE EXCEPTION 'unknown destination became retryable';
+  END IF;
+END $$;
