@@ -751,6 +751,8 @@ jobs:
         run: bash supabase/tests/marsool-freelance-dispatch-concurrency.sh
       - name: Verify customer-owned Marsool draft request intake and idempotency
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-customer-draft-request-intake-runtime.sql
+      - name: Verify accepted Marsool delivery details are visible only to the assigned courier
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-freelance-active-delivery-read.sql
       - name: Verify Marsool pricing policy, quote consent and customer cancellation
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-customer-quote-consent-lifecycle.sql
       - name: Verify Marsool partner-assistance audit is fail-closed and append-only
