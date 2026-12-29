@@ -762,3 +762,5 @@ jobs:
 # Re-run the scoped membership-role RPC regression after the final authorization test expansion.
 # This workflow uses disposable-only timestamp normalization for the two duplicate legacy versions in main.
 # No renamed files or bootstrap migrations are committed to the repository.
+
+# Marsool assistance lifecycle gate includes the post-acceptance address-release ACL regression.
