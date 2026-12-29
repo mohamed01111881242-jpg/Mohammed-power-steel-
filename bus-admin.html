@@ -109,13 +109,19 @@ async function refreshBusReadiness(drivers,trips){
   other.id===route.paired_route_id&&other.paired_route_id===route.id&&
   other.service_area===route.service_area&&
   (other.route_group_name||other.route_name)===(route.route_group_name||route.route_name)&&
-  other.direction!==route.direction
+  ((route.direction==='outbound'&&other.direction==='return')||
+   (route.direction==='return'&&other.direction==='outbound'))
  ));
+ const pairedRouteIds=new Set(validPairs.map(route=>route.id));
  const uniquePairIds=new Set(validPairs.map(route=>[route.id,route.paired_route_id].sort().join(':')));
+ routeChecks.forEach(check=>{
+  if(!pairedRouteIds.has(check.route.id))check.reasons.push('لا يوجد اتجاه عكسي نشط مربوط بصورة متبادلة');
+  check.ok=check.reasons.length===0;
+ });
  const checks=[
   {ok:activeRoutes.length>0,label:'وجود خط نشط واحد على الأقل'},
   {ok:routeChecks.length>0&&routeChecks.every(x=>x.ok),label:'اكتمال المحطات والأزمنة وأسعار كل المقاطع لكل خط نشط'},
-  {ok:uniquePairIds.size>0,label:'ربط ذهاب وعودة بصورة متبادلة داخل نفس المنطقة والمجموعة'},
+  {ok:activeRoutes.length>0&&activeRoutes.every(route=>pairedRouteIds.has(route.id))&&uniquePairIds.size>0,label:'ربط كل خط نشط باتجاهه العكسي بصورة متبادلة داخل نفس المنطقة والمجموعة'},
   {ok:activeRuleIds.size>0,label:'وجود تعريف أجرة مرجعي نشط'}
  ];
  const ready=!errors.length&&checks.every(x=>x.ok);
