@@ -14,6 +14,8 @@ on:
     paths:
       - "bookings.html"
       - "bookings-admin.html"
+      - "bus-routes-admin.html"
+      - "supabase/tests/bus-routes-admin-browser-preview.mjs"
       - "supabase/tests/bookings-hub-browser-preview.mjs"
       - ".github/workflows/bookings-hub-browser-preview.yml"
   workflow_dispatch:
