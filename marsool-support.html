@@ -104,7 +104,7 @@ async function loadActivePolicies(){
  if(!allowed)return;
  const {data,error}=await db.rpc('marsool_support_get_active_pricing_policies');
  if(error){$('activePolicyList').textContent='تعذر تحميل السياسات النشطة: '+error.message;return;}
- $('activePolicyList').innerHTML=(data||[]).map(p=>'<div><b>'+escText(p.policy_name)+'</b> · '+escText(p.per_km_rate)+' EGP/كم · حد أدنى '+escText(p.minimum_fare)+' EGP · الإصدار '+escText(p.policy_version)+' <button type="button" data-active-policy="'+escText(p.policy_id)+'">استخدام</button></div>').join('')||'لا توجد سياسة نشطة حاليًا. يجب على المالك إنشاء سياسة وتفعيلها.';
+ $('activePolicyList').innerHTML=(data||[]).map(p=>'<div><b>'+escText(p.policy_name)+'</b> · '+(p.journey_scope==='within_city'?'داخل المدينة':'بين المدن')+' · '+escText(p.city_code||'عام')+' · '+escText(p.per_km_rate)+' EGP/كم · حد أدنى '+escText(p.minimum_fare)+' EGP · الإصدار '+escText(p.policy_version)+' <button type="button" data-active-policy="'+escText(p.policy_id)+'">استخدام</button></div>').join('')||'لا توجد سياسة نشطة حاليًا. يجب على المالك إنشاء سياسة وتفعيلها.';
  $('activePolicyList').querySelectorAll('[data-active-policy]').forEach(b=>b.addEventListener('click',()=>{$('quotePolicyId').value=b.dataset.activePolicy;}));
 }
 async function loadPolicies(){
