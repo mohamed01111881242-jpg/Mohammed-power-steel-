@@ -65,3 +65,12 @@ Commits:
 - Push fan-out remains at-least-once: if one subscription accepts a push and a later subscription fails, a retry can deliver the first endpoint again. The notification tag is stable, but endpoint-level exactly-once delivery is not guaranteed.
 - A successful external send followed by a failed database status update can also be retried after lease expiry. True exactly-once delivery requires a durable per-endpoint/provider idempotency ledger and provider support; it is not claimed here.
 - No production function, cron, queue row, preference, migration, or external provider was changed or invoked. The feature branch is not approved for deployment until CI, code review, and a separately authorized rollout.
+
+
+## Follow-up verification — 2026-12-29
+
+- GitHub Actions run #5 for `Notification dispatcher safety contract` completed successfully: run ID `52560984052`.
+- Added three more static regression checks for atomic compare-and-set claims (only pending rows can be claimed), bounded FIFO scanning (maximum 80 due jobs), and WhatsApp deferral without consuming a retry attempt.
+- Read-only production schema inspection confirmed `next_attempt_at` is `NOT NULL` with default `now()`, and `attempts` is `NOT NULL` with default `0`. This closes the null-lease concern for existing rows at the schema level.
+- The expanded test run #6 (commit `a175ffa26b479200f4423daad6615d88bd01cacf`) was queued/in progress when this note was written; its final result must be checked before treating the expanded suite as green.
+- No production data, schema, function, cron, secrets, or provider settings were changed.
