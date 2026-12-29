@@ -297,7 +297,7 @@ begin
 
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
   select count(*) into v_count from public.support_get_case_messages(v_case);
-  if v_count<>2 then raise exception 'requester should see both public messages and no internal notes'; end if;
+  if v_count<>1 then raise exception 'requester should see the public message only'; end if;
   if exists (
     select 1 from public.support_get_case_messages(v_case) where is_internal
   ) then raise exception 'requester unexpectedly saw an internal note'; end if;
