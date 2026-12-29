@@ -283,9 +283,9 @@ begin
   if private.test_message_count(v_case)<>v_before then raise exception 'denied status change inserted a message'; end if;
   declare v_status_before text; v_status_after text;
   begin
-    select status into v_status_before from public.support_cases where id=v_case;
+    select private.test_case_status(v_case) into v_status_before;
     if public.support_reply_case(v_case,'Public reply allowed',null,false) is null then raise exception 'regular public reply should succeed'; end if;
-    select status into v_status_after from public.support_cases where id=v_case;
+    select private.test_case_status(v_case) into v_status_after;
     if v_status_after is distinct from v_status_before then raise exception 'agent public reply unexpectedly changed case status'; end if;
   end;
 end $rbac$;
