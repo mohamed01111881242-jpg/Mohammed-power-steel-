@@ -247,6 +247,10 @@ begin
     raise exception 'Only the requester, assigned agent, or supervisor can reply' using errcode = '42501';
   end if;
 
+  if v_role = 'requester' and p_status is not null and p_status <> 'open' then
+    raise exception 'Requesters cannot change support status' using errcode = '42501';
+  end if;
+
   if p_status is not null
      and p_status not in ('assigned', 'in_progress', 'waiting_requester', 'waiting_internal', 'resolved', 'closed', 'open') then
     raise exception 'Invalid support status';
