@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const html = fs.readFileSync('marsool-freelance.html', 'utf8');
+const home = fs.readFileSync('mobile-home.html', 'utf8');
+assert.match(home, /href="marsool-freelance\.html"/, 'mobile home must link to the independent freelance portal');
+assert.match(html, /marsool_register_courier/, 'freelance self-registration RPC must be wired');
+assert.match(html, /marsool_get_courier_profile/, 'own profile RPC must be wired');
+assert.match(html, /marsool_get_my_freelance_presence/, 'own presence state must be restored on reload');
+assert.match(html, /marsool_set_presence/, 'presence RPC must be wired');
+assert.match(html, /marsool_get_my_freelance_offers/, 'freelance offer inbox RPC must be wired');
+assert.match(html, /marsool_freelance_accept_offer/, 'acceptance RPC must be wired');
+assert.match(html, /o\.quoted_fare==null\?'disabled'/, 'unpriced offers must not be accepted');
+assert.match(html, /confirm\(/, 'courier acceptance must require explicit confirmation');
+assert.match(html, /30000/, 'online heartbeat must refresh GPS every 30 seconds');
+assert.match(html, /45 ثانية/, 'offer expiry must be explained to the courier');
+assert.match(html, /لا توجد مفاوضة سعرية مفعّلة/, 'UI must not claim price negotiation is available');
+assert.doesNotMatch(html, /service_role|SUPABASE_SERVICE_ROLE_KEY/i, 'service-role secrets must never be shipped to the browser');
+assert.doesNotMatch(html, /platform_courier/, 'freelance portal must not reuse the direct restaurant courier lane');
+
+const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*>/gi)]
+  .map(match => match[1]).filter(source => source.trim());
+assert.ok(scripts.length, 'portal must contain its application script');
+for (const [index, source] of scripts.entries()) {
+  new vm.Script(source, { filename: `marsool-freelance-inline-${index}.js` });
+}
+console.log(`Marsool freelance portal static checks passed; ${scripts.length} inline scripts parsed.`);
