@@ -170,3 +170,19 @@
 - The PR #57 support lifecycle regression now counts pre-existing public/system messages and checks only the expected new public replies. This avoids a brittle fixed total when a migration generation adds an opening message.
 - PR #80's latest documentation-only head `0b8ebb56bcdabc4ecafac7adfea5157ec5bc8f50` passed its bookings-hub browser-preview acceptance run [52550564341](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52550564341).
 - **Scope boundary:** this is a successful standalone PR #57 branch replay, not yet the final combined PR #78 + PR #79 + PR #57 replay. The disposable integration branch's push-triggered workflow attempt returned failure with zero jobs; a proper full workflow dispatch/replay on that exact combined branch remains required before closing the combined integration gate.
+
+
+## تصحيح حالة الجاهزية — تحديث 2026-12-29 بعد مراجعة GitHub Actions
+
+هذا القسم أحدث من ملاحظات CI الأقدم أعلاه، ويُقرأ باعتباره الحالة المرجعية لهذه الجولة:
+
+- **PR #57 منفردًا:** اجتاز إعادة تشغيل الترحيلات والاختبارات على PostgreSQL مؤقت في run `52550305188`، على commit `279ec5d5ed75bcc29142413572a4da016de1418f`. لا يثبت ذلك نجاح السلسلة المجمعة.
+- **PR #84 — السلسلة المجمعة #78 + #79 + #57:** أحدث head مفحوص هو `28e211950d83f6b6383aaad356d99df3210c341e`. اجتازت فحوص JavaScript وCloudflare وPlaywright login-first ومركز الحجوزات ومتطلبات وصول أقسام الدعم وحارس إدارة المندوب المؤقت. لم نحصل على إعادة تشغيل مكتملة لسلسلة PostgreSQL المجمعة بعد تعديل اختبار دورة الدعم.
+- تشغيلان push للـworkflow المخصص على head نفسه (`52551096664` و`52550313996`) انتهيا دون jobs؛ واجهة GitHub أعادت `total_count=0`. لذلك لا توجد سجلات تنفيذ يمكن أن تثبت نجاح أو فشل replay في هذين التشغيلين. لا ننسب لهما سببًا غير مثبت.
+- تشغيل replay سابق على commit `276316327b379d735b3d92a69f2b541e6c4acbb0` طبّق جميع الترحيلات ونجح في اختبارات العدّ والصلاحيات حتى اختبار دورة حياة الدعم؛ توقف عند اختبار lifecycle الذي كان لا يزال يتوقع نقل التذكرة من موظف عادي رغم أن سياسة PR #79 تجعل النقل للمشرف فقط. عُدّل الاختبار لاحقًا، لكن ذلك يحتاج replay مجمعًا جديدًا لإثباته.
+- **PR #80:** اختبار المتصفح على head `5a9cc513b500eed8c167a0a073d77463227e5959` نجح في run `52551029817`، بما يشمل تثبيت Chromium وتشغيل المعاينة واختبارات المتصفح ذات Supabase mock. هذا لا يثبت اتصالًا بحسابات حقيقية أو قاعدة الإنتاج.
+- PR #80 مبني على PR #78 (وليس main مباشرة)؛ لذلك يجب الحفاظ على ترتيب الاعتماد ومراجعة السلسلة كاملة قبل أي دمج.
+- لا تزال بيانات خط الذهاب «الحي 16» ناقصة، وخط العودة عليه رحلة مفتوحة بحسب آخر قراءة موثقة. لا تُعدّل المحطات أو الأسعار أو ربط الاتجاهين قبل انتهاء الرحلة وتأكيد بيانات التشغيل من المالك.
+- الصالونات ما زالت تصميمًا وتوثيقًا فقط؛ لا migration ولا حجز فعلي. لا تُحوّل افتراضات MVP إلى سياسات إنتاج قبل اعتمادها.
+
+**قرار الجاهزية:** المنصة غير معتمدة للإطلاق الإنتاجي. لا دمج، ولا نشر، ولا تغيير على Supabase الإنتاجي ضمن هذه الجولة. البوابة التالية هي تشغيل replay مجمع حقيقي على PostgreSQL مؤقت بعد تعديل اختبار lifecycle، ثم إعادة مراجعة الفروع التابعة.
