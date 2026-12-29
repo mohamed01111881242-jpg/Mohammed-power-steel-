@@ -19,10 +19,10 @@ begin
   -- A proof for another delivery must not authorize this assignment.
   insert into public.delivery_handoff_proofs(
     assignment_source,assignment_id,delivery_request_id,courier_user_id,
-    proof_photo_url,signature_text
+    proof_photo_url,signature_text,verified_at
   ) values(
     'platform',v_assignment,'92000000-0000-0000-0000-000000000099',v_courier,
-    'private/photo.webp','{"v":1,"s":[[1,2]]}'
+    'private/photo.webp','{"v":1,"s":[[1,2]]}',now()
   );
   insert into public.delivery_handoff_codes(
     assignment_source,assignment_id,delivery_request_id,courier_user_id,used_at
@@ -40,10 +40,10 @@ begin
   -- A valid proof without a consumed customer code must still fail.
   insert into public.delivery_handoff_proofs(
     assignment_source,assignment_id,delivery_request_id,courier_user_id,
-    proof_photo_url,signature_text
+    proof_photo_url,signature_text,verified_at
   ) values(
     'platform',v_assignment,v_request,v_courier,
-    'private/photo.webp','{"v":1,"s":[[1,2]]}'
+    'private/photo.webp','{"v":1,"s":[[1,2]]}',now()
   );
   insert into public.delivery_handoff_codes(
     assignment_source,assignment_id,delivery_request_id,courier_user_id,used_at
