@@ -73,6 +73,11 @@ insert into public.marsool_delivery_quote_events(
  '{"policy_version":1}','commission-runtime-quote'
 );
 
+insert into public.marsool_commission_policies(
+ id,policy_name,policy_version,commission_rate_percent,created_by
+) values('97330000-0000-4000-8000-000000000003','Runtime commission test',2,20,
+ '96330000-0000-4000-8000-000000000001') on conflict(id) do nothing;
+
 do $runtime$
 declare v public.marsool_delivery_requests%rowtype;
 begin
@@ -82,6 +87,17 @@ begin
   or v.commission_rate_percent<>12.5 or v.commission_amount<>12.50
   or v.courier_net_amount<>87.50 then
   raise exception 'Quote commission snapshot did not reconcile exactly';
+ end if;
+ update public.marsool_commission_policies set is_active=false
+ where id='97330000-0000-4000-8000-000000000001';
+ update public.marsool_commission_policies set is_active=true
+ where id='97330000-0000-4000-8000-000000000003';
+ select * into v from public.marsool_delivery_requests
+ where id='98330000-0000-4000-8000-000000000001';
+ if v.commission_policy_id is distinct from '97330000-0000-4000-8000-000000000001'
+  or v.commission_rate_percent<>12.5 or v.commission_amount<>12.50
+  or v.courier_net_amount<>87.50 then
+  raise exception 'Activating a newer policy changed an existing request snapshot';
  end if;
  update public.marsool_commission_policies set is_active=true
  where id='97330000-0000-4000-8000-000000000001';
