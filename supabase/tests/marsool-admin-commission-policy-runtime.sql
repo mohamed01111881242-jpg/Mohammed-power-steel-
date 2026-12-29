@@ -26,7 +26,8 @@ begin
  end if;
  if not exists(select 1 from pg_trigger where tgname='marsool_quote_event_commission_snapshot' and not tgisinternal)
   or not exists(select 1 from pg_trigger where tgname='marsool_quote_event_commission_request_snapshot' and not tgisinternal)
-  or not exists(select 1 from pg_trigger where tgname='marsool_commission_policy_terms_immutable' and not tgisinternal) then
+  or not exists(select 1 from pg_trigger where tgname='marsool_commission_policy_terms_immutable' and not tgisinternal)
+  or not exists(select 1 from pg_trigger where tgname='marsool_dispatch_requires_commission_snapshot' and not tgisinternal) then
   raise exception 'Commission snapshot or immutable policy trigger missing';
  end if;
  if position('An active administration-approved Marsool commission policy is required' in
@@ -58,6 +59,12 @@ values('98330000-0000-4000-8000-000000000001','96330000-0000-4000-8000-000000000
  'quoted','parcel','{}','{}','{}','commission-runtime-request',100,'EGP')
 on conflict(id) do nothing;
 
+insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,
+ origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_fare,currency_code)
+values('98330000-0000-4000-8000-000000000002','96330000-0000-4000-8000-000000000002',
+ 'quoted','parcel','{}','{}','{}','commission-missing-snapshot',100,'EGP')
+on conflict(id) do nothing;
+
 -- Activate the test policy as the owner-controlled setup step.
 update public.marsool_commission_policies set is_active=true
 where id='97330000-0000-4000-8000-000000000001';
@@ -81,6 +88,13 @@ insert into public.marsool_commission_policies(
 do $runtime$
 declare v public.marsool_delivery_requests%rowtype;
 begin
+ begin
+  update public.marsool_delivery_requests set request_status='open'
+  where id='98330000-0000-4000-8000-000000000002';
+  raise exception 'Dispatch unexpectedly opened without commission snapshot';
+ exception when others then
+  if position('cannot dispatch without a complete immutable commission snapshot' in sqlerrm)=0 then raise; end if;
+ end;
  select * into v from public.marsool_delivery_requests
  where id='98330000-0000-4000-8000-000000000001';
  if v.commission_policy_id is distinct from '97330000-0000-4000-8000-000000000001'
