@@ -23,9 +23,12 @@ begin
 end
 $security$;
 insert into auth.users(id) values('95300000-0000-4000-8000-000000000001') on conflict(id) do nothing;
+insert into public.marsool_pricing_policies(id,policy_name,journey_scope,city_code,base_fare,per_km_rate,minimum_fare,currency_code,effective_from,policy_version,is_active,created_by)
+values('96400000-0000-4000-8000-000000000001','Disposable quote consent test','within_city','Cairo',10,5,20,'EGP',now()-interval '1 hour',1,false,'95300000-0000-4000-8000-000000000001')
+on conflict(id) do nothing;
 insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_distance_km,quoted_fare,pricing_policy_id)
-values('96300000-0000-4000-8000-000000000001','95300000-0000-4000-8000-000000000001','quoted','parcel','{"address":"A"}','{"address":"B"}','{}','quote-confirm-test',3.5,50,null)
-on conflict(id) do update set request_status='quoted',quoted_distance_km=3.5,quoted_fare=50;
+values('96300000-0000-4000-8000-000000000001','95300000-0000-4000-8000-000000000001','quoted','parcel','{"address":"A"}','{"address":"B"}','{}','quote-confirm-test',3.5,50,'96400000-0000-4000-8000-000000000001')
+on conflict(id) do update set request_status='quoted',quoted_distance_km=3.5,quoted_fare=50,pricing_policy_id='96400000-0000-4000-8000-000000000001';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','95300000-0000-4000-8000-000000000001',true);
 do $runtime$
