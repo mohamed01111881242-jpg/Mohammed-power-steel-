@@ -57,6 +57,21 @@ on conflict(id) do nothing;
 insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_distance_km,quoted_fare,pricing_policy_id)
 values('96300000-0000-4000-8000-000000000001','95300000-0000-4000-8000-000000000001','quoted','parcel','{"address":"A"}','{"address":"B"}','{}','quote-confirm-test',3.5,50,'96400000-0000-4000-8000-000000000001')
 on conflict(id) do update set request_status='quoted',quoted_distance_km=3.5,quoted_fare=50,pricing_policy_id='96400000-0000-4000-8000-000000000001';
+insert into public.marsool_commission_policies(
+ id,policy_name,policy_version,commission_rate_percent,created_by,is_active
+) values('96410000-0000-4000-8000-000000000001','Quote consent runtime commission',1,10,
+ '95300000-0000-4000-8000-000000000001',true)
+on conflict(id) do nothing;
+insert into public.marsool_delivery_quote_events(
+ request_id,actor_user_id,pricing_policy_id,quoted_distance_km,quoted_fare,
+ route_snapshot,pricing_snapshot,idempotency_key
+) values(
+ '96300000-0000-4000-8000-000000000001','95300000-0000-4000-8000-000000000001',
+ '96400000-0000-4000-8000-000000000001',3.5,50,
+ '{"provider":"runtime-test","route_reference":"quote-consent","route_distance_km":3.5}',
+ '{"policy_version":1}','quote-consent-commission-snapshot'
+);
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','95300000-0000-4000-8000-000000000001',true);
 do $runtime$
