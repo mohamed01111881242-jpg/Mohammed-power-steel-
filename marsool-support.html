@@ -42,6 +42,12 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <label for="routeDistance">مسافة الطريق بالكيلومتر</label><input id="routeDistance" type="number" min="0.1" max="5000" step="0.001">
 <label for="routeProvider">مصدر/مزود حساب المسار</label><input id="routeProvider" placeholder="اسم أداة الخرائط أو مزود المسار">
 <label for="routeReference">مرجع المسار أو رقم الرحلة</label><input id="routeReference" placeholder="مرجع يمكن مراجعته">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div><label for="originLat">خط عرض الاستلام</label><input id="originLat" type="number" step="any"></div>
+<div><label for="originLon">خط طول الاستلام</label><input id="originLon" type="number" step="any"></div>
+<div><label for="destinationLat">خط عرض التسليم</label><input id="destinationLat" type="number" step="any"></div>
+<div><label for="destinationLon">خط طول التسليم</label><input id="destinationLon" type="number" step="any"></div>
+</div>
 <button id="createQuote" type="button">حساب وعرض الأجرة للعميل</button>
 <div id="quoteResult" aria-live="polite"></div>
 </section>
@@ -104,11 +110,12 @@ $('loadPending').addEventListener('click',loadPending);
 $('createQuote').addEventListener('click',async()=>{
  if(!allowed||busy)return;
  const id=$('quoteRequestId').value.trim(),policy=$('quotePolicyId').value.trim(),distance=Number($('routeDistance').value);
- if(!id||!policy||!Number.isFinite(distance)||distance<=0||!$('routeProvider').value.trim()||!$('routeReference').value.trim()){$('quoteResult').textContent='أكمل رقم الطلب والسياسة والمسافة ومصدر ومرجع المسار.';return;}
+ const coords=['originLat','originLon','destinationLat','destinationLon'].map(k=>Number($(k).value));
+ if(!id||!policy||!Number.isFinite(distance)||distance<=0||!$('routeProvider').value.trim()||!$('routeReference').value.trim()||coords.some(v=>!Number.isFinite(v))||Math.abs(coords[0])>90||Math.abs(coords[2])>90||Math.abs(coords[1])>180||Math.abs(coords[3])>180){$('quoteResult').textContent='أكمل رقم الطلب والسياسة والمسافة ومصدر ومرجع المسار وإحداثيات الاستلام والتسليم الصحيحة.';return;}
  if(!confirm('سيتم حفظ عرض سعر محسوب من السياسة النشطة وإظهاره للعميل. لن يبدأ التوزيع قبل موافقة العميل.'))return;
  busy=true;$('createQuote').disabled=true;
  try{
-  const {data,error}=await db.rpc('marsool_support_quote_customer_request',{p_request_id:id,p_pricing_policy_id:policy,p_route_distance_km:distance,p_route_snapshot:{provider:$('routeProvider').value.trim(),route_reference:$('routeReference').value.trim(),reviewed_by:'support',reviewed_at:new Date().toISOString()},p_idempotency_key:'quote-'+crypto.randomUUID()});
+  const {data,error}=await db.rpc('marsool_support_quote_customer_request',{p_request_id:id,p_pricing_policy_id:policy,p_route_distance_km:distance,p_route_snapshot:{provider:$('routeProvider').value.trim(),route_reference:$('routeReference').value.trim(),reviewed_by:'support',reviewed_at:new Date().toISOString(),origin_latitude:coords[0],origin_longitude:coords[1],destination_latitude:coords[2],destination_longitude:coords[3]},p_idempotency_key:'quote-'+crypto.randomUUID()});
   if(error)throw error;$('quoteResult').textContent='تم إعداد عرض السعر: '+data.fare+' EGP لمسافة '+data.distance_km+' كم. ينتظر موافقة العميل.';await loadPending();
  }catch(e){$('quoteResult').textContent='تعذر إعداد السعر: '+e.message;}
  finally{busy=false;$('createQuote').disabled=false;}
