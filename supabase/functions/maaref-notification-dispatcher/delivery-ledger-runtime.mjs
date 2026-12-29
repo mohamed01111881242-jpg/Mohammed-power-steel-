@@ -9,10 +9,17 @@ export async function dispatchLedgerDestinations(destinations, {
   removeExpired = async () => {},
   maxAttempts = 5,
 }) {
-  const result = { claimed: 0, sent: 0, failed: 0, unknown: 0, expired: 0, skipped: 0 };
+  const result = { claimed: 0, sent: 0, failed: 0, unknown: 0, expired: 0, skipped: 0, ledgerErrors: 0 };
 
   for (const destination of destinations) {
-    const acquired = await claim(destination, { maxAttempts });
+    let acquired;
+    try {
+      acquired = await claim(destination, { maxAttempts });
+    } catch {
+      // A storage failure must not prevent independent destinations from being processed.
+      result.ledgerErrors += 1;
+      continue;
+    }
     if (!acquired) {
       result.skipped += 1;
       continue;
@@ -27,31 +34,43 @@ export async function dispatchLedgerDestinations(destinations, {
       const message = String(providerError?.message || providerError || "Provider request failed").slice(0, 700);
 
       if (statusCode === 404 || statusCode === 410) {
-        await removeExpired(destination);
-        await markFailed(destination, {
-          message,
-          retryable: false,
-          terminal: true,
-          reason: "destination_expired",
-          maxAttempts,
-        });
-        result.expired += 1;
+        try {
+          await removeExpired(destination);
+          await markFailed(destination, {
+            message,
+            retryable: false,
+            terminal: true,
+            reason: "destination_expired",
+            maxAttempts,
+          });
+          result.expired += 1;
+        } catch {
+          result.ledgerErrors += 1;
+        }
       } else if (providerError?.definitelyRejected === true) {
-        await markFailed(destination, {
-          message,
-          retryable: true,
-          terminal: false,
-          reason: "provider_rejected",
-          maxAttempts,
-        });
-        result.failed += 1;
+        try {
+          await markFailed(destination, {
+            message,
+            retryable: true,
+            terminal: false,
+            reason: "provider_rejected",
+            maxAttempts,
+          });
+          result.failed += 1;
+        } catch {
+          result.ledgerErrors += 1;
+        }
       } else {
         // Network errors/timeouts are ambiguous: the provider may have accepted the request.
-        await markUnknown(destination, {
-          message,
-          reason: "provider_outcome_ambiguous",
-        });
-        result.unknown += 1;
+        try {
+          await markUnknown(destination, {
+            message,
+            reason: "provider_outcome_ambiguous",
+          });
+          result.unknown += 1;
+        } catch {
+          result.ledgerErrors += 1;
+        }
       }
       continue;
     }
@@ -62,13 +81,17 @@ export async function dispatchLedgerDestinations(destinations, {
     } catch (databaseError) {
       // The provider accepted the request, but durable acknowledgement failed.
       // Quarantine it as unknown; never turn this into an automatic resend.
-      await markUnknown(destination, {
-        message: String(databaseError?.message || databaseError || "Could not persist provider acknowledgement").slice(0, 700),
-        reason: "acknowledgement_persistence_failed",
-        providerAccepted: true,
-        receipt,
-      });
-      result.unknown += 1;
+      try {
+        await markUnknown(destination, {
+          message: String(databaseError?.message || databaseError || "Could not persist provider acknowledgement").slice(0, 700),
+          reason: "acknowledgement_persistence_failed",
+          providerAccepted: true,
+          receipt,
+        });
+        result.unknown += 1;
+      } catch {
+        result.ledgerErrors += 1;
+      }
     }
   }
 
