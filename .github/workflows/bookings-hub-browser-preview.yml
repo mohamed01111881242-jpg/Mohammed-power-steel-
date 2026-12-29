@@ -17,6 +17,8 @@ on:
       - "bookings.html"
       - "bookings-admin.html"
       - "bus-routes-admin.html"
+      - "bus-admin.html"
+      - "supabase/tests/bus-admin-readiness-browser-preview.mjs"
       - "supabase/tests/bus-routes-admin-browser-preview.mjs"
       - "supabase/tests/bookings-hub-browser-preview.mjs"
       - ".github/workflows/bookings-hub-browser-preview.yml"
