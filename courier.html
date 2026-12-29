@@ -3726,3 +3726,149 @@ body:has(#workspace:not(.hidden)) header.top{display:none!important}
  }
 })();
 </script>
+
+
+<!-- MAAREF COURIER APPROVED DESIGN — BLUE / WHITE DELIVERY FLOW -->
+<style id="maaref-courier-approved-blue-v1">
+:root{
+ --courier-blue:#073b82;--courier-blue-deep:#062e68;--courier-blue-soft:#eaf1ff;
+ --courier-green:#079b35;--courier-green-dark:#087b2c;--courier-ink:#111827;
+ --courier-muted:#667085;--courier-line:#e4eaf2;--courier-paper:#fff;
+}
+html,body{background:#f3f6fb!important;color:var(--courier-ink)!important}
+body:has(#workspace:not(.hidden)){overflow:hidden!important}
+body>main.wrap{max-width:none!important;width:100%!important;padding:0 0 calc(12px + env(safe-area-inset-bottom))!important}
+body>main.wrap>.top{
+ position:fixed!important;z-index:2200!important;top:0!important;left:0!important;right:0!important;
+ min-height:76px!important;margin:0!important;padding:calc(10px + env(safe-area-inset-top)) 16px 10px!important;
+ border:0!important;border-radius:0 0 18px 18px!important;
+ background:linear-gradient(135deg,var(--courier-blue-deep),var(--courier-blue))!important;
+ color:#fff!important;box-shadow:0 8px 24px #052c6540!important;backdrop-filter:blur(14px)!important
+}
+body>main.wrap>.top h2{font-size:21px!important;font-weight:900!important;color:#fff!important}
+body>main.wrap>.top .muted,body>main.wrap>.top small{color:#e4edff!important}
+body>main.wrap>.top button{background:#fff!important;color:var(--courier-blue)!important;border-radius:12px!important}
+#workspace{padding-top:calc(78px + env(safe-area-inset-top))!important;min-height:100dvh!important}
+#workspace>#jobOrganizationsPanel,#workspace>#joinCompaniesPanel,#workspace>#freeCourierWorkspace{display:none!important}
+#courierOperations.courier-layout{display:block!important;position:static!important;margin:0!important;padding:0 0 calc(72px + env(safe-area-inset-bottom))!important}
+#courierOperations>.courier-command{display:none!important}
+#courierOperations>#courierMapPanel{
+ position:fixed!important;inset:calc(78px + env(safe-area-inset-top)) 0 calc(68px + env(safe-area-inset-bottom))!important;
+ display:block!important;width:100vw!important;height:auto!important;min-height:0!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:#e9eef5!important;box-shadow:none!important;overflow:hidden!important;z-index:2!important
+}
+#courierOperations>#courierMapPanel>.courier-map-head{display:none!important}
+#courierOperations>#courierMapPanel>#courierPrimaryMap{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ min-height:100%!important;max-height:none!important;border:0!important;border-radius:0!important
+}
+#courierMapFloatingControls{top:12px!important;right:12px!important;left:12px!important}
+#courierMapMenuHint{background:#fff!important;color:var(--courier-blue)!important;border:1px solid var(--courier-line)!important}
+#courierMapGpsChip{background:#fff!important;color:#1f2937!important;border:1px solid var(--courier-line)!important}
+#courierOperations>#courierMenuToggle{
+ position:fixed!important;display:flex!important;z-index:2300!important;
+ top:calc(12px + env(safe-area-inset-top))!important;right:12px!important;left:auto!important;
+ width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+ align-items:center!important;justify-content:center!important;padding:0!important;
+ border-radius:13px!important;background:#fff!important;color:var(--courier-blue)!important;
+ box-shadow:0 4px 16px #061f4b30!important;font-size:0!important
+}
+#courierOperations>#courierMenuToggle:before{content:"☰";font-size:22px!important}
+#courierOperations>#courierSidebar{
+ position:fixed!important;z-index:2310!important;top:0!important;right:0!important;bottom:0!important;
+ width:min(86vw,340px)!important;max-height:none!important;padding:calc(76px + env(safe-area-inset-top)) 14px 24px!important;
+ display:none!important;background:linear-gradient(180deg,var(--courier-blue-deep),var(--courier-blue))!important;
+ border-radius:0 0 0 20px!important;box-shadow:-12px 0 38px #061f4b55!important
+}
+#courierOperations>#courierSidebar.open{display:flex!important}
+#courierOperations .courier-sidebar-backdrop.open{z-index:2305!important}
+#courierOperations>.courier-sections{display:block!important;position:relative!important;z-index:3!important}
+#courierOperations>.courier-sections>#courier-tasks{display:none!important}
+#courierOperations .courier-sections>section:not(#courier-tasks){display:none!important}
+#courierOperations .courier-fold{display:none!important}
+/* Incoming job card: compact bottom sheet over the live map. */
+#courierFreeTaskOverlay{
+ position:fixed!important;z-index:2100!important;left:12px!important;right:12px!important;
+ bottom:calc(78px + env(safe-area-inset-bottom))!important;max-width:680px!important;margin:0 auto!important;
+ max-height:43dvh!important;overflow:auto!important;display:none!important;
+ padding:0!important;border:0!important;background:transparent!important
+}
+#courierFreeTaskOverlay.visible{display:block!important}
+#courierFreeTaskOverlay>.task{
+ padding:14px!important;margin:0!important;border:1px solid #dce5f1!important;
+ border-radius:20px!important;background:rgba(255,255,255,.98)!important;
+ box-shadow:0 14px 38px #092e6940!important;color:var(--courier-ink)!important
+}
+#courierFreeTaskOverlay .top{align-items:center!important}
+#courierFreeTaskOverlay .top strong{font-size:17px!important;font-weight:900!important}
+#courierFreeTaskOverlay .pill{background:#e8f0ff!important;color:var(--courier-blue)!important;font-weight:800!important}
+#courierFreeTaskOverlay p{margin:7px 0!important;font-size:13px!important}
+#courierFreeTaskOverlay .notice{background:#fff8df!important;border:1px solid #f1df9e!important;color:#74520b!important;border-radius:13px!important;font-weight:800!important}
+#courierFreeTaskOverlay .actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important}
+#courierFreeTaskOverlay .actions button{
+ min-height:48px!important;border-radius:13px!important;font-size:15px!important;font-weight:900!important
+}
+#courierFreeTaskOverlay button[data-free-decision="accepted"],
+#courierFreeTaskOverlay button[data-free-next]{background:var(--courier-green)!important;color:#fff!important}
+#courierFreeTaskOverlay button[data-free-decision="declined"],
+#courierFreeTaskOverlay button[data-free-next="failed"]{background:#fff!important;color:#b42318!important;border:1px solid #d88a8a!important}
+#courierFreeTaskOverlay .courier-next-action{border-radius:14px!important;background:#edf4ff!important;padding:10px!important}
+/* Three primary destinations: map, orders, profile. */
+#courierThreeViewNav{
+ display:grid!important;position:fixed!important;z-index:2400!important;
+ left:10px!important;right:10px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;
+ width:auto!important;transform:none!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ padding:6px!important;border:1px solid #e0e7f0!important;border-radius:17px!important;
+ background:rgba(255,255,255,.98)!important;box-shadow:0 -5px 24px #082c671c!important
+}
+#courierThreeViewNav button{min-height:48px!important;border-radius:12px!important;background:transparent!important;color:#526176!important;font-size:12px!important;box-shadow:none!important}
+#courierThreeViewNav button[aria-current="page"]{background:#eaf1ff!important;color:var(--courier-blue)!important}
+#courierThreeViewNav button b{font-size:19px!important}
+/* Orders view follows the approved white order-details screen. */
+#workspace.courier-view-orders{overflow:auto!important;min-height:100dvh!important;padding-bottom:calc(82px + env(safe-area-inset-bottom))!important;background:#f4f7fb!important}
+#workspace.courier-view-orders #courierOperations{padding:0 12px 20px!important}
+#workspace.courier-view-orders #courierOperations>#courierMapPanel{display:none!important}
+#workspace.courier-view-orders #courierOperations>#courierSidebar,
+#workspace.courier-view-orders #courierOperations>#courierMenuToggle{display:none!important}
+#workspace.courier-view-orders #courierOperations>.courier-sections{display:block!important;padding-top:8px!important}
+#workspace.courier-view-orders #courierOperations>.courier-sections>#courier-tasks{
+ display:block!important;position:static!important;max-height:none!important;overflow:visible!important;
+ padding:14px!important;border:1px solid var(--courier-line)!important;border-radius:19px!important;
+ background:#fff!important;box-shadow:0 8px 26px #0b2e6810!important
+}
+#workspace.courier-view-orders #courierOperations #tasks{display:grid!important;grid-template-columns:1fr!important;gap:12px!important}
+#workspace.courier-view-orders #courierOperations #tasks>.task{
+ padding:15px!important;border:1px solid var(--courier-line)!important;border-radius:17px!important;
+ background:#fff!important;box-shadow:0 5px 18px #0b2e680c!important
+}
+#workspace.courier-view-orders #courierOperations #tasks .pill{background:#e9f1ff!important;color:var(--courier-blue)!important}
+#workspace.courier-view-orders #courierOperations #tasks .actions button{min-height:46px!important;border-radius:12px!important}
+#workspace.courier-view-orders #courierThreeViewNav{position:fixed!important}
+/* Handover verification dialog: white, blue, clear six-digit entry and green confirmation. */
+#courierProofDialog{
+ width:min(94vw,520px)!important;max-height:calc(92dvh - env(safe-area-inset-top))!important;
+ padding:20px!important;border:1px solid #dce5f1!important;border-radius:22px!important;
+ background:#fff!important;color:var(--courier-ink)!important;box-shadow:0 22px 70px #061f4b45!important
+}
+#courierProofDialog::backdrop{background:#071a39a6!important;backdrop-filter:blur(3px)}
+#courierProofDialog h3{font-size:21px!important;color:var(--courier-blue)!important;font-weight:900!important}
+#courierProofDialog input,#courierProofDialog textarea{min-height:48px!important;border:1px solid #d7e0ed!important;border-radius:12px!important;background:#fbfcff!important}
+#courierProofDialog #proofCode{text-align:center!important;letter-spacing:9px!important;font-size:25px!important;font-weight:900!important;color:var(--courier-blue)!important}
+#courierProofDialog canvas{border:2px dashed #b8c9df!important;border-radius:14px!important}
+#courierProofDialog #submitCourierProof{background:var(--courier-green)!important;color:#fff!important;min-height:52px!important;font-size:16px!important;border-radius:13px!important}
+#courierProofDialog #cancelCourierProof{background:#f0f3f8!important;color:#344054!important}
+#courierOperations .courier-sos-button,#courierMapActionDock #courierSOS{background:#b42318!important;color:#fff!important}
+@media(min-width:761px){
+ #courierOperations>#courierMapPanel{inset:78px 0 0!important}
+ #courierFreeTaskOverlay{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(640px,calc(100vw - 32px))!important}
+ #courierThreeViewNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(520px,calc(100vw - 32px))!important}
+}
+@media(max-width:380px){
+ #courierFreeTaskOverlay{left:7px!important;right:7px!important;bottom:calc(74px + env(safe-area-inset-bottom))!important}
+ #courierFreeTaskOverlay>.task{padding:11px!important}
+ #courierFreeTaskOverlay .top strong{font-size:15px!important}
+ #courierFreeTaskOverlay .actions button{font-size:13px!important}
+}
+@media(prefers-reduced-motion:reduce){#courierOperations *{transition:none!important;animation:none!important}}
+</style>
