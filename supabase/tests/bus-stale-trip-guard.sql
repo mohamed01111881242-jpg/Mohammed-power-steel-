@@ -1,5 +1,16 @@
 \set ON_ERROR_STOP on
 
+do $
+begin
+  create role anon nologin;
+exception when duplicate_object then null;
+end $;
+do $
+begin
+  create role authenticated nologin;
+exception when duplicate_object then null;
+end $;
+
 create schema if not exists private;
 create table public.bus_trips (
   id uuid primary key,
