@@ -302,12 +302,8 @@ async function loadPlatformStaffTools(){
   if(permissions.includes('support.read')&&(!departments.length||(departments.includes('all')&&departments.length>1))){alert('حدد قسم دعم واحدًا على الأقل، أو اختر كل الأقسام وحده.');return;}
   save.disabled=true;host.querySelector('#staffSaveStatus').textContent='جارٍ الحفظ...';
   try{
-   const {error}=await db.rpc('admin_set_platform_staff',{p_user_id:userId,p_permissions:permissions,p_is_active:active});
+   const {error}=await db.rpc('admin_set_platform_staff_with_departments',{p_user_id:userId,p_permissions:permissions,p_is_active:active,p_departments:permissions.includes('support.read')?departments:[]});
    if(error)throw error;
-   if(permissions.includes('support.read')){
-    const {error:deptError}=await db.rpc('support_set_agent_departments',{p_user_id:userId,p_departments:departments});
-    if(deptError)throw deptError;
-   }
    host.querySelector('#staffSaveStatus').textContent='تم حفظ الصلاحيات وتسجيل العملية.';
    await renderPlatformStaffList();
   }catch(err){host.querySelector('#staffSaveStatus').textContent='تعذر الحفظ: '+err.message;}
