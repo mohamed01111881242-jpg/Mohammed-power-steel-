@@ -20,6 +20,11 @@ assert.match(html, /marsool_freelance_confirm_delivery/, 'courier must confirm d
 assert.match(html, /marsool_freelance_get_my_payables/, 'courier must read only their own approved payables');
 assert.match(html, /payablesCard/, 'freelance portal must show approved unpaid payable accruals');
 assert.match(html, /لا يعني أن المبلغ دُفع نقدًا/, 'courier payable UI must not imply cash payout');
+assert.match(html, /marsool_freelance_request_payout/, 'courier must be able to request a payout');
+assert.match(html, /marsool_freelance_get_my_payouts/, 'courier must see their own payout history');
+assert.match(html, /InstaPay/, 'courier payout UI must offer InstaPay');
+assert.match(html, /Vodafone Cash/, 'courier payout UI must offer Egyptian e-wallets');
+assert.match(html, /لا يوجد تحويل تلقائي/, 'courier UI must not imply automatic money transfer');
 assert.match(html, /marsool_freelance_accept_offer/, 'acceptance RPC must be wired');
 assert.match(html, /o\.quoted_fare==null\?'disabled'/, 'unpriced offers must not be accepted');
 assert.match(html, /confirm\(/, 'courier acceptance must require explicit confirmation');
