@@ -17,6 +17,9 @@ assert.match(migration, /maaref_admin_create_platform_courier_compensation_polic
 assert.match(migration, /maaref_admin_activate_platform_courier_compensation_policy/i);
 assert.match(migration, /Compensation policy terms are immutable/i);
 assert.match(migration, /where is_active for share/i);
+assert.match(migration, /select \* into v_existing[\s\S]*?where food_order_request_id=new\.food_order_request_id[\s\S]*?if found then[\s\S]*?return new;/i,
+  'collection retries must preserve the original immutable compensation split after policy changes');
+
 assert.match(migration, /delivery_fee_settlements/i);
 assert.match(migration, /courier_payable_egp/i);
 assert.match(migration, /company_payable_egp/i);
