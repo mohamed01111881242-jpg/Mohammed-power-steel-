@@ -114,7 +114,7 @@ $('saveRoute').onclick=async()=>{
   const {error:metaError}=await db.rpc('bus_admin_set_route_direction',{p_route_id:data,p_route_group_name:group,p_direction:direction,p_paired_route_id:pair});
   if(metaError)throw new Error('تم حفظ بيانات الخط الأساسية، لكن تعذر حفظ مجموعة الذهاب والعودة: '+metaError.message);
   say('routeStatus','تم حفظ الخط وربط الاتجاه العكسي بصورة متبادلة. أضف محطات البداية والمرور والنهاية، ثم أسعار الأجزاء.');
-  await refreshAll();$('routeSelect').value=data;await loadRoute(data);
+  selectedRoute=data;await refreshAll();$('routeSelect').value=data;await loadRoute(data);
  }catch(error){say('routeStatus',error.message||String(error),true);await refreshAll();}
  finally{button.disabled=false;button.textContent=oldLabel;}
 };
