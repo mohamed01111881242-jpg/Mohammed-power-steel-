@@ -44,6 +44,24 @@ insert into auth.users(id) values
  ('93600000-0000-4000-8000-000000000001'),
  ('93600000-0000-4000-8000-000000000002')
 on conflict(id) do nothing;
+insert into public.marsool_courier_profiles(user_id,courier_kind,approval_status,account_status)
+values('93600000-0000-4000-8000-000000000001','freelance','approved','active')
+on conflict(user_id) do nothing;
+insert into public.marsool_delivery_requests(
+ id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,
+ shipment_details,idempotency_key,quoted_fare,quoted_distance_km
+) values(
+ '93620000-0000-4000-8000-000000000001','93600000-0000-4000-8000-000000000002',
+ 'delivered','parcel','{}','{}','{}','payout-test-request',125,5
+) on conflict(id) do nothing;
+insert into public.marsool_dispatch_assignments(
+ id,request_id,courier_user_id,courier_kind,assignment_status,offered_at,expires_at,
+ responded_at,idempotency_key
+) values(
+ '93630000-0000-4000-8000-000000000001','93620000-0000-4000-8000-000000000001',
+ '93600000-0000-4000-8000-000000000001','freelance','completed',
+ now()-interval '2 minutes',now()+interval '1 hour',now(),'payout-test-assignment'
+) on conflict(id) do nothing;
 insert into public.marsool_finance_ledger(
  id,request_id,assignment_id,courier_user_id,company_contract_id,courier_kind,
  entry_kind,amount,currency_code,source_key,terms_snapshot
