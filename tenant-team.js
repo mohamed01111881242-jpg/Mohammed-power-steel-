@@ -1,6 +1,6 @@
 (()=>{'use strict';
-const URL='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY',db=window.supabase?.createClient?.(URL,KEY),$=id=>document.getElementById(id);
-let companies=[],tenantId='',team=null;
+const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co',KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY',db=window.supabase?.createClient?.(SUPABASE_URL,KEY),$=id=>document.getElementById(id);
+let companies=[],tenantId='',team=null;const requestedTenantId=new URLSearchParams(window.location.search).get('tenant_id');
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function msg(id,value,error=false){const e=$(id);e.textContent=value;e.classList.remove('hidden','error');if(error)e.classList.add('error');}
 function show(app){$('loginPanel').classList.toggle('hidden',app);$('appPanel').classList.toggle('hidden',!app);}
@@ -9,6 +9,8 @@ async function loadCompanies(){
  companies=(data||[]).filter(x=>['owner','admin'].includes(x.member_role));
  $('tenantSelect').innerHTML=companies.map(x=>'<option value="'+esc(x.tenant_id)+'">'+esc(x.display_name)+' — '+esc(x.tenant_status)+'</option>').join()||'<option value="">لا توجد شركات بصلاحية إدارة الفريق</option>';
  if(!companies.length){$('inviteForm').classList.add('hidden');$('memberList').textContent='لا توجد شركة متاحة لإدارة الفريق.';return;}
+ const requested=requestedTenantId?companies.find(x=>x.tenant_id===requestedTenantId):null;if(requestedTenantId&&!requested)throw new Error('الشركة المطلوبة غير متاحة أو لا تملك صلاحية إدارة فريقها.');
+ if(requested)$('tenantSelect').value=requested.tenant_id;
  $('inviteForm').classList.remove('hidden');tenantId=$('tenantSelect').value;await loadTeam();
 }
 async function loadTeam(){
