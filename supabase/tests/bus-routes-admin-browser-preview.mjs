@@ -38,7 +38,7 @@ await page.waitForFunction(()=>document.querySelectorAll('#fareRule option').len
 assert.equal(await page.locator('#fareRule option').count(),2);
 assert.equal(await page.locator('#fareRule option').nth(1).getAttribute('value'),'fare-new');
 await page.locator('#routeName').fill('خط تجريبي جديد');await page.locator('#routeGroupName').fill('خط تجريبي جديد');await page.locator('#fareRule').selectOption('fare-new');await page.locator('#saveRoute').click();
-await page.waitForFunction(()=>document.querySelector('#routeSelect option')?.textContent.includes('خط تجريبي جديد'));
+await page.waitForFunction(()=>document.querySelector('#routeSelect option')?.textContent.includes('خط تجريبي جديد'),{timeout:5000}).catch(async()=>{const status=await page.locator('#routeStatus').textContent();const options=await page.locator('#routeSelect').innerText();const calls=await page.evaluate(()=>window.__busTestState.rpcCalls.map(x=>x.name));throw new Error('Route creation did not refresh list. Status: '+status+'; options: '+options+'; RPC calls: '+calls.join(','));});
 assert.equal(await page.evaluate(()=>window.__busTestState.routes.find(x=>x.id==='route-created').is_active),false,'new routes must remain inactive until reviewed and activated');
 assert.ok(await page.evaluate(()=>window.__busTestState.rpcCalls.some(x=>x.name==='bus_admin_save_route')));
 assert.ok(await page.evaluate(()=>window.__busTestState.rpcCalls.some(x=>x.name==='bus_admin_set_route_direction')));
