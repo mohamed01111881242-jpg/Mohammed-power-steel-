@@ -111,7 +111,7 @@ begin
   if not found or r.customer_user_id is distinct from (select auth.uid()) then
     raise exception 'Only the order customer may view this compensation request' using errcode='42501';
   end if;
-  if a.assistance_status not in ('customer_approval_pending','accepted','active','ended')
+  if a.assistance_status not in ('customer_approval_pending','accepted','active','ended','customer_declined')
      or a.compensation_snapshot is null or a.agreed_compensation is null then
     raise exception 'No customer compensation decision is pending or recorded';
   end if;
@@ -351,13 +351,17 @@ begin
   event_key:='marsool-partner-assistance-settlement:'||p_assistance_id::text;
   select * into existing from public.marsool_finance_ledger where source_key=source_key;
   if found then
-    if existing.entry_kind<>'partner_compensation_payable'
+    if a.customer_consent_status<>'approved' or a.customer_approved_at is null
+      or a.customer_consent_offer_id is null
+      or existing.terms_snapshot->>'payer'<>'customer'
+      or existing.entry_kind<>'partner_compensation_payable'
       or existing.courier_user_id is distinct from a.selected_partner_user_id
       or existing.amount is distinct from a.agreed_compensation
       or existing.currency_code is distinct from a.currency_code
       or not exists(select 1 from public.marsool_partner_assistance_events
-        where assistance_id=p_assistance_id and event_type='settlement_approved' and idempotency_key=event_key) then
-      raise exception 'Existing payable does not match approved terms and audit';
+        where assistance_id=p_assistance_id and event_type='settlement_approved'
+          and idempotency_key=event_key and event_details->>'payer'='customer') then
+      raise exception 'Existing payable does not match customer-approved terms and audit';
     end if;
     return jsonb_build_object('assistance_id',a.id,'ledger_entry_id',existing.id,'amount',existing.amount,
       'currency_code',existing.currency_code,'entry_kind',existing.entry_kind,'payable_status','unpaid',
