@@ -69,3 +69,27 @@ test('ordinary support agents never receive the unassigned-ticket claim action',
   await expect(page.locator('#cases')).toContainText('تذكرة اختبار');
   await expect(page.locator('#cases [data-claim]')).toHaveCount(0);
 });
+
+test('support agent directory labels do not expose staff email addresses', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: `
+      window.supabase = { createClient: () => ({
+        auth: {
+          getUser: async () => ({ data: { user: { id: 'agent-1' } }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+        },
+        rpc: async (name) => {
+          if (name === 'get_my_platform_staff_access') return { data: { status: 'staff', permissions: ['support.read'] }, error: null };
+          if (name === 'support_list_agents') return { data: [{ user_id: 'agent-2', full_name: null, email: 'private-staff@example.test', departments: ['general'] }], error: null };
+          if (name === 'support_list_queue') return { data: [], error: null };
+          return { data: [], error: null };
+        }
+      }) };
+    ` })
+  );
+  await page.goto(`${baseURL}/support.html`);
+  await expect(page.locator('#workspace')).toBeVisible();
+  await expect(page.locator('#agent')).toContainText('موظف دعم');
+  await expect(page.locator('#agent')).not.toContainText('private-staff@example.test');
+  await expect(page.locator('body')).not.toContainText('private-staff@example.test');
+});
