@@ -76,7 +76,7 @@ BEGIN
   SELECT array_agg(column_name::text) INTO v_cols
     FROM information_schema.columns
    WHERE table_schema='private' AND table_name='notification_delivery_ledger';
-  IF v_cols @> ARRAY['endpoint','phone','phone_number']::text[] THEN
+  IF v_cols && ARRAY['endpoint','phone','phone_number']::text[] THEN
     RAISE EXCEPTION 'raw destination identifier column found';
   END IF;
   IF NOT (SELECT bool_and(length(destination_hash)=64 AND destination_hash ~ '^[0-9a-f]{64}$')
