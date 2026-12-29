@@ -12,7 +12,8 @@ begin
  if position('city_code' in pg_get_functiondef(x))=0
    or position('per_km_rate' in pg_get_functiondef(x))=0
    or position('minimum_fare' in pg_get_functiondef(x))=0
-   or position('reviewed_by_user_id' in pg_get_functiondef(x))=0 then
+   or position('reviewed_by_user_id' in pg_get_functiondef(x))=0
+   or position('route_distance_km' in pg_get_functiondef(x))=0 then
   raise exception 'Quote must enforce city policy and per-kilometer plus minimum pricing';
  end if;
  x:=to_regprocedure('public.marsool_customer_confirm_quote(uuid,text)');
