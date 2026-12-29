@@ -170,7 +170,7 @@ create policy bus_commute_occurrences_read_participant
       select 1
       from public.bus_commute_allocations a
       join public.bus_commute_requests r on r.id = a.commute_request_id
-      where a.occurrence_id = id
+      where a.occurrence_id = bus_commute_occurrences.id
         and r.requester_user_id = (select auth.uid())
     )
   );

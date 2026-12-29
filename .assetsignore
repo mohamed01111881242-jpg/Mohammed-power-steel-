@@ -1,8 +1,21 @@
-# Keep private database sources and internal docs out of static Worker assets
+# Keep private database sources, repository internals, and local secrets out of public Worker assets
 /supabase/**
 /database/**
 /docs/**
 /.github/**
+/.git/**
+/node_modules/**
+/.wrangler/**
 /*.md
 /.gitignore
 /.assetsignore
+/.env
+/.env.*
+/wrangler.json
+/wrangler.jsonc
+/*.sql
+/*.sh
+/*.toml
+/*.yml
+/*.yaml
+/*.lock
