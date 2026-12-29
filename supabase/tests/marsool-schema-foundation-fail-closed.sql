@@ -87,6 +87,11 @@ begin
       and src.relname = any(v_expected)
       and not (
         (dst_ns.nspname = 'public' and dst.relname = any(v_expected))
+        -- Marsool-owned extensions added by later isolated migrations.
+        or (dst_ns.nspname = 'public' and dst.relname in (
+          'marsool_partner_assistance_events',
+          'marsool_partner_assistance_offers'
+        ))
         or (dst_ns.nspname = 'public' and dst.relname = 'organizations')
         or (dst_ns.nspname = 'auth' and dst.relname = 'users')
       )
