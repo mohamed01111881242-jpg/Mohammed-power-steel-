@@ -79,3 +79,13 @@ Commits:
 ## Delivery idempotency boundary
 
 A read-only production schema check found only the existing notification jobs, notifications, preferences, and Push subscriptions tables; no per-endpoint delivery ledger exists. The current worker therefore remains at-least-once for multi-subscription Push fan-out and for the send-success/database-update-failure window. A safe exactly-once improvement requires a reviewed ledger keyed by (notification_id, channel, destination identity), unique constraints, retention/cleanup policy, restricted RLS/service-role access, and a claim/send state machine that records each destination independently. This is intentionally a design requirement only: no table or migration was created or applied, and no delivery semantics are represented as exactly-once.
+
+
+## Expanded follow-up — per-destination ledger design and CI
+
+- Added `docs/NOTIFICATION_DELIVERY_LEDGER_DESIGN.md` as a non-executable design gate for per-destination delivery records, deterministic idempotency keys, restricted access, bounded retries, and ambiguous-provider-outcome handling.
+- Added `tests/notification-delivery-ledger-model.test.mjs` with 14 Node reference-model tests covering stable destination keys, per-device separation, atomic claim behavior, leases, retries, terminal failure, duplicate completion, and the important ambiguous-timeout `unknown` state.
+- Updated the GitHub Actions workflow to run both notification test files on relevant pushes and pull requests.
+- Read-only production schema review found no per-destination delivery ledger. Existing jobs are unique by `(notification_id, channel)`; Push subscriptions are unique by `(user_id, endpoint)`; notification event deduplication is unique by `(user_id, event_key)`.
+- Existing RLS policies were inspected for jobs, notifications, and Push subscriptions. The proposed ledger is intended for a non-exposed `private` schema with service-role-only access, subject to checking project grants and advisors before a real migration.
+- The model tests are simulations, not integration tests. They do not change or import into the production Edge Function. No migration was generated/applied, and no production state was modified.
