@@ -1,0 +1,75 @@
+name: Support department access — disposable PostgreSQL
+on:
+  push:
+    branches: [docs/support-bookings-rbac-audit-2026-12-29]
+    paths:
+      - "supabase/migrations/20261229100000_enforce_current_support_department_access.sql"
+      - "supabase/migrations/20261229120000_supervisor_only_support_controls.sql"
+      - "supabase/migrations/20261229140000_add_dedicated_notification_send_permission.sql"
+      - "supabase/tests/platform-notification-permission-fixture.sql"
+      - "supabase/tests/platform-notification-permission-regression.sql"
+      - "supabase/tests/support-department-access-fixture.sql"
+      - "supabase/tests/support-department-access-regression.sql"
+      - "supabase/tests/support-ui.spec.cjs"
+      - "playwright.config.cjs"
+      - "support.html"
+      - "supervisor.html"
+      - ".github/workflows/support-department-access-isolated.yml"
+  pull_request:
+    branches: [main, feat/unified-bookings-hub-2026-12-29]
+    paths:
+      - "supabase/migrations/20261229100000_enforce_current_support_department_access.sql"
+      - "supabase/migrations/20261229120000_supervisor_only_support_controls.sql"
+      - "supabase/tests/support-department-access-fixture.sql"
+      - "supabase/tests/support-department-access-regression.sql"
+      - "supabase/tests/support-ui.spec.cjs"
+      - "playwright.config.cjs"
+      - "support.html"
+      - "supervisor.html"
+      - ".github/workflows/support-department-access-isolated.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_support_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_support_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_support_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create synthetic support schema and fixtures
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/support-department-access-fixture.sql
+      - name: Apply candidate access-control migration to disposable database only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261229100000_enforce_current_support_department_access.sql
+      - name: Apply supervisor-only support controls migration to disposable database only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261229120000_supervisor_only_support_controls.sql
+      - name: Run positive and negative role regression checks
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/support-department-access-regression.sql
+      - name: Create isolated notification permission fixture
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/platform-notification-permission-fixture.sql
+      - name: Apply dedicated notification permission migration to disposable database only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261229140000_add_dedicated_notification_send_permission.sql
+      - name: Assert notification send permission is isolated from reports.read
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/platform-notification-permission-regression.sql
+      - name: Install Playwright test runner
+        run: npm install --no-save @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run support console browser smoke tests in Chromium
+        run: npx playwright test --config=playwright.config.cjs --workers=1 --timeout=30000

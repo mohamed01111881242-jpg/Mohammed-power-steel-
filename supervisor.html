@@ -48,7 +48,7 @@ const permissionLabels={
 'users.read':'عرض المستخدمين','users.review':'مراجعة المستخدمين','organizations.read':'عرض الأنشطة','organizations.moderate':'إدارة الأنشطة والتوثيق',
 'requests.read':'عرض الطلبات','requests.review':'مراجعة الطلبات','subscriptions.read':'عرض الاشتراكات','subscriptions.manage':'إدارة الاشتراكات',
 'finance.read':'عرض التقارير المالية','finance.manage':'إدارة الحركات المالية','delivery.read':'عرض التوصيل','delivery.manage':'إدارة التوصيل',
-'ai.read':'عرض الذكاء الاصطناعي','ai.manage':'إدارة الذكاء الاصطناعي','reports.read':'عرض التقارير','settings.read':'عرض الإعدادات',
+'ai.read':'عرض الذكاء الاصطناعي','ai.manage':'إدارة الذكاء الاصطناعي','reports.read':'عرض التقارير','settings.read':'عرض الإعدادات','notifications.send':'إرسال إشعارات المنصة',
 'transport.read':'عرض المواصلات والباصات','transport.manage':'إدارة المواصلات والباصات','city.read':'عرض نبض المدينة','city.manage':'إدارة خدمات المدينة',
 'support.read':'عرض الدعم والشكاوى','support.manage':'إدارة الدعم والشكاوى','safety.read':'عرض السلامة والاستغاثات','safety.manage':'إدارة السلامة والاستغاثات',
 'couriers.read':'عرض المندوبين','couriers.manage':'إدارة المندوبين'
@@ -67,7 +67,8 @@ const modules=[
 {id:'safety',title:'السلامة والاستغاثات',icon:'🆘',read:'safety.read',manage:'safety.manage',desc:'متابعة البلاغات والحالات العاجلة'},
 {id:'ai',title:'الذكاء الاصطناعي',icon:'🤖',read:'ai.read',manage:'ai.manage',desc:'مراقبة المساعد والتفاوض الذكي'},
 {id:'reports',title:'التقارير',icon:'📊',read:'reports.read',desc:'مؤشرات الأداء والتقارير'},
-{id:'settings',title:'إعدادات العرض',icon:'⚙️',read:'settings.read',desc:'إعدادات القسم المسموح لك بها'}
+{id:'settings',title:'إعدادات العرض',icon:'⚙️',read:'settings.read',desc:'إعدادات القسم المسموح لك بها'},
+{id:'staff',title:'إدارة موظفي المنصة',icon:'🛡️',read:'',desc:'إضافة حسابات مسجلة وتحديد صلاحيات الموظفين وإيقافها',ownerOnly:true}
 ];
 let authMode='login',currentUser=null,currentAccess=null,installPrompt=null,supportChannel=null;
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -77,7 +78,7 @@ async function ensureProfile(user,fullName=''){if(!user||!db)return;const name=f
 async function submitAuth(e){e.preventDefault();if(!db){status('الاتصال بقاعدة البيانات غير متاح. حدّث الصفحة وحاول مرة أخرى.',true);return;}const b=$('#authSubmit');b.disabled=true;try{const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(authMode==='register'){const fullName=$('#fullName').value.trim();if(fullName.length<2){status('اكتب الاسم بالكامل.',true);return;}const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});if(error)throw error;if(data.session&&data.user){await ensureProfile(data.user,fullName);await loadAccess(data.user);}else{status('تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم ارجع وسجّل الدخول. بعد ذلك ينتظر الحساب اعتماد المالك وتحديد الدور.');}}else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await ensureProfile(data.user);await loadAccess(data.user);}}catch(err){status('تعذر إتمام العملية: '+(err?.message||String(err)),true);}finally{b.disabled=false;}}
 function showOnly(id){['authPanel','pendingPanel','appPanel'].forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));$('#logoutBtn').classList.toggle('hidden',id==='authPanel');$('#refreshBtn').classList.toggle('hidden',id==='authPanel');}
 function roleName(access){const p=access.permissions||[];if(access.status==='owner')return'مالك المنصة';const roles=[];if(p.includes('couriers.read'))roles.push('مشرف المندوبين');if(p.includes('delivery.read'))roles.push('مشرف التوصيل');if(p.includes('transport.read'))roles.push('مشرف المواصلات والباصات');if(p.includes('city.read'))roles.push('مشرف نبض المدينة');if(p.includes('support.read'))roles.push('مشرف الدعم والشكاوى');if(p.includes('safety.read'))roles.push('مسؤول السلامة والاستغاثات');if(p.includes('finance.read'))roles.push('مشرف المالية');if(p.includes('subscriptions.read'))roles.push('مشرف الاشتراكات');if(p.includes('users.read')||p.includes('organizations.read')||p.includes('requests.read'))roles.push('مشرف العمليات');if(p.includes('reports.read'))roles.push('مراقب التقارير');return roles.join(' + ')||'مشرف بصلاحيات مخصصة';}
-function renderModules(access){const p=access.permissions||[];const allowed=modules.filter(m=>access.status==='owner'||p.includes(m.read)||p.includes(m.manage));$('#moduleCount').textContent=allowed.length;$('#permissionCount').textContent=p.length;$('#moduleCards').innerHTML=allowed.map(m=>'<article class="card module"><div class="ico">'+m.icon+'</div><h3>'+esc(m.title)+'</h3><div class="muted">'+esc(m.desc)+'</div><div><span class="pill">'+(access.status==='owner'||(p.includes(m.manage)&&['transport','city','support','safety'].includes(m.id))?'قراءة وإدارة':'قراءة فقط')+'</span></div><button type="button" data-module="'+m.id+'">'+(m.href?'فتح لوحة القسم':'عرض صلاحياتي')+'</button></article>').join('')||'<div class="notice">لم يتم منحك أقسامًا بعد. تواصل مع مالك المنصة لتحديد الدور.</div>';$('#permissionList').innerHTML=p.map(x=>'<span>'+esc(permissionLabels[x]||x)+'</span>').join('')||'<span>لا توجد صلاحيات مضافة</span>';$('#moduleCards').querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>openModule(b.dataset.module)));}
+function renderModules(access){const p=access.permissions||[];const allowed=modules.filter(m=>m.ownerOnly?access.status==='owner':(access.status==='owner'||p.includes(m.read)||p.includes(m.manage)));$('#moduleCount').textContent=allowed.length;$('#permissionCount').textContent=p.length;$('#moduleCards').innerHTML=allowed.map(m=>'<article class="card module"><div class="ico">'+m.icon+'</div><h3>'+esc(m.title)+'</h3><div class="muted">'+esc(m.desc)+'</div><div><span class="pill">'+(access.status==='owner'||(p.includes(m.manage)&&['transport','city','support','safety'].includes(m.id))?'قراءة وإدارة':'قراءة فقط')+'</span></div><button type="button" data-module="'+m.id+'">'+(m.href?'فتح لوحة القسم':'عرض صلاحياتي')+'</button></article>').join('')||'<div class="notice">لم يتم منحك أقسامًا بعد. تواصل مع مالك المنصة لتحديد الدور.</div>';$('#permissionList').innerHTML=p.map(x=>'<span>'+esc(permissionLabels[x]||x)+'</span>').join('')||'<span>لا توجد صلاحيات مضافة</span>';$('#moduleCards').querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>openModule(b.dataset.module)));}
 
 function can(permission){return currentAccess?.status==='owner'||(currentAccess?.permissions||[]).includes(permission);}
 function moduleHeader(title,subtitle,refreshAction){return '<div class="section-head"><div><h3>'+title+'</h3><div class="muted">'+subtitle+'</div></div><button type="button" data-module-refresh="'+refreshAction+'">تحديث</button></div>';}
@@ -266,7 +267,72 @@ async function loadSafetyTools(){
  host.querySelector('[data-module-refresh]').addEventListener('click',loadSafetyTools);
  host.querySelectorAll('[data-sos]').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.sos,note=host.querySelector('#sos-note-'+CSS.escape(id))?.value||'';b.disabled=true;const {error:saveError}=await db.rpc('admin_resolve_courier_sos_alert',{p_alert_id:id,p_status:b.dataset.sosStatus,p_note:note});if(saveError){alert('تعذر تحديث البلاغ: '+saveError.message);b.disabled=false;return;}await loadSafetyTools();}));
 }
-function openModule(id){const m=modules.find(x=>x.id===id);if(!m)return;if(m.href){window.location.href=m.href;return;}if(id==='support'){loadSupportTools();return;}if(id==='safety'){loadSafetyTools();return;}if(id==='couriers'){loadCourierTools();return;}if(id==='delivery'){loadDeliveryTools();return;}if(id==='finance'){loadFinanceTools();return;}if(id==='subscriptions'){loadSubscriptionsTools();return;}if(id==='reports'){loadReportsTools();return;}const p=currentAccess?.permissions||[];const canManage=currentAccess?.status==='owner'||p.includes(m.manage);$('#moduleView').classList.remove('hidden');$('#moduleView').innerHTML='<div class="section-head"><h3>'+m.icon+' '+esc(m.title)+'</h3><span class="pill">'+(canManage?'صلاحية الإدارة معتمدة':'قراءة فقط')+'</span></div><p>'+esc(m.desc)+'</p><div class="notice">تم التحقق من صلاحية هذا القسم من قاعدة البيانات. أدوات التشغيل التفصيلية لهذا القسم يجري ربطها تدريجيًا؛ لن تظهر أدوات تعديل غير معتمدة.</div>';$('#moduleView').scrollIntoView({behavior:'smooth',block:'start'});}
+
+const PLATFORM_PERMISSIONS=[
+['users.read','عرض المستخدمين'],['users.review','مراجعة المستخدمين'],
+['organizations.read','عرض الأنشطة'],['organizations.moderate','إدارة الأنشطة'],
+['requests.read','عرض الطلبات'],['requests.review','مراجعة الطلبات'],
+['subscriptions.read','عرض الاشتراكات'],['subscriptions.manage','إدارة الاشتراكات'],
+['finance.read','عرض المالية'],['finance.manage','إدارة المالية'],
+['delivery.read','عرض التوصيل'],['delivery.manage','إدارة التوصيل'],
+['ai.read','عرض الذكاء الاصطناعي'],['ai.manage','إدارة الذكاء الاصطناعي'],
+['reports.read','عرض التقارير'],['settings.read','عرض الإعدادات'],['notifications.send','إرسال إشعارات المنصة'],
+['transport.read','عرض المواصلات'],['transport.manage','إدارة المواصلات'],
+['city.read','عرض نبض المدينة'],['city.manage','إدارة المدينة'],
+['support.read','عرض الدعم'],['support.manage','إدارة الدعم'],
+['safety.read','عرض السلامة'],['safety.manage','إدارة السلامة'],
+['couriers.read','عرض المندوبين'],['couriers.manage','إدارة المندوبين']
+];
+async function loadPlatformStaffTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');
+ if(currentAccess?.status!=='owner'){host.innerHTML='<div class="notice">هذه الصفحة متاحة لمالك المنصة فقط.</div>';return;}
+ host.innerHTML=moduleHeader('🛡️ إدارة موظفي المنصة','إضافة حساب مسجل، ضبط الصلاحيات، أو إيقاف الوصول. كل التغييرات تمر عبر RPC المخصص للمالك وتُسجل في سجل المراجعة.','staff')+
+ '<div class="notice">أولًا: أنشئ حساب الموظف من بوابة المشرفين واجعله يسجل الدخول مرة واحدة. ثم أدخل UUID الخاص بحسابه من قائمة مستخدمي Supabase Auth. لا تشارك كلمة المرور ولا تطلبها من الموظف.</div>'+
+ '<div class="card"><h3>إضافة موظف أو تحديث صلاحياته</h3><div class="field"><label for="staffUserId">معرّف حساب المستخدم (UUID)</label><input id="staffUserId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off"></div><div class="field"><label><input id="staffActive" type="checkbox" checked style="width:auto"> الحساب نشط</label></div><div class="muted">اختر الصلاحيات المطلوبة فقط. لا تمنح support.manage إلا للمشرف المسؤول عن فريق الدعم.</div><div id="staffPermissionChoices" class="cards" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-top:12px">'+
+ PLATFORM_PERMISSIONS.map(([k,l])=>'<label class="card" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-staff-permission="'+k+'" style="width:auto">'+esc(l)+'</label>').join('')+
+ '</div><div class="field"><label for="staffDepartments">أقسام الدعم (تطبق فقط عند منح support.read)</label><select id="staffDepartments" multiple size="5"><option value="all">كل الأقسام</option><option value="restaurants">المطاعم</option><option value="delivery">التوصيل</option><option value="transport">المواصلات</option><option value="marketplace">السوق والمهنيون</option><option value="general">عام</option></select><div class="muted">اختر «كل الأقسام» وحده أو أقسامًا محددة. لا تخلط بينها.</div></div><button type="button" id="savePlatformStaff">حفظ صلاحيات الموظف</button><span id="staffSaveStatus" class="muted" role="status"></span></div><div id="platformStaffList" class="cards"><div class="notice">جارٍ تحميل الموظفين...</div></div>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadPlatformStaffTools);
+ const save=host.querySelector('#savePlatformStaff');
+ save.addEventListener('click',async()=>{
+  const userId=host.querySelector('#staffUserId').value.trim();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)){alert('أدخل UUID صحيحًا لحساب مسجل.');return;}
+  const permissions=[...host.querySelectorAll('[data-staff-permission]:checked')].map(x=>x.dataset.staffPermission);
+  const active=host.querySelector('#staffActive').checked;
+  const departments=[...host.querySelector('#staffDepartments').selectedOptions].map(x=>x.value);
+  if(permissions.includes('support.read')&&(!departments.length||(departments.includes('all')&&departments.length>1))){alert('حدد قسم دعم واحدًا على الأقل، أو اختر كل الأقسام وحده.');return;}
+  save.disabled=true;host.querySelector('#staffSaveStatus').textContent='جارٍ الحفظ...';
+  try{
+   const {error}=await db.rpc('admin_set_platform_staff_with_departments',{p_user_id:userId,p_permissions:permissions,p_is_active:active,p_departments:permissions.includes('support.read')?departments:[]});
+   if(error)throw error;
+   host.querySelector('#staffSaveStatus').textContent='تم حفظ الصلاحيات وتسجيل العملية.';
+   await renderPlatformStaffList();
+  }catch(err){host.querySelector('#staffSaveStatus').textContent='تعذر الحفظ: '+err.message;}
+  finally{save.disabled=false;}
+ });
+ await renderPlatformStaffList();
+ host.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function renderPlatformStaffList(){
+ const host=$('#platformStaffList');if(!host)return;
+ const [{data,error},{data:supportAgents}]=await Promise.all([
+  db.rpc('admin_list_platform_staff'),
+  db.rpc('support_list_agents')
+ ]);
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل الموظفين: '+esc(error.message)+'</div>';return;}
+ const rows=data||[],supportRows=supportAgents||[];
+ host.innerHTML='<div class="section-head"><h3>الموظفون المعتمدون ('+rows.length+')</h3><span class="pill">عرض المالك فقط</span></div>'+
+ (rows.map(r=>'<article class="card"><div class="section-head"><h3>'+esc(r.full_name||'موظف بدون اسم')+'</h3><span class="pill '+(r.is_active?'':'gold')+'">'+(r.is_active?'نشط':'موقوف')+'</span></div><p class="muted">'+esc(r.email)+' · '+esc(r.user_id)+'</p><div class="permission-list">'+(r.permissions||[]).map(p=>'<span>'+esc(permissionLabels[p]||p)+'</span>').join('')+'</div><p class="muted">آخر تحديث: '+(r.updated_at?new Date(r.updated_at).toLocaleString('ar-EG'):'—')+'</p><button type="button" data-edit-staff="'+esc(r.user_id)+'">تحميل بياناته للتعديل</button></article>').join('')||'<div class="notice">لا يوجد موظفون معتمدون بعد. الحسابات التي أنشئت ولم تُعتمد لا تظهر هنا.</div>');
+ host.querySelectorAll('[data-edit-staff]').forEach(b=>b.addEventListener('click',()=>{
+  const r=rows.find(x=>x.user_id===b.dataset.editStaff);if(!r)return;
+  $('#staffUserId').value=r.user_id;$('#staffActive').checked=!!r.is_active;
+  host.closest('#moduleView').querySelectorAll('[data-staff-permission]').forEach(c=>c.checked=(r.permissions||[]).includes(c.dataset.staffPermission));
+  const currentDepartments=supportRows.find(a=>a.user_id===r.user_id)?.departments||[];
+  $('#staffDepartments').querySelectorAll('option').forEach(o=>o.selected=currentDepartments.includes(o.value));
+  host.scrollIntoView({behavior:'smooth',block:'start'});
+ }));
+}
+
+function openModule(id){const m=modules.find(x=>x.id===id);if(!m)return;if(id==='staff'){loadPlatformStaffTools();return;}if(m.href){window.location.href=m.href;return;}if(id==='support'){loadSupportTools();return;}if(id==='safety'){loadSafetyTools();return;}if(id==='couriers'){loadCourierTools();return;}if(id==='delivery'){loadDeliveryTools();return;}if(id==='finance'){loadFinanceTools();return;}if(id==='subscriptions'){loadSubscriptionsTools();return;}if(id==='reports'){loadReportsTools();return;}const p=currentAccess?.permissions||[];const canManage=currentAccess?.status==='owner'||p.includes(m.manage);$('#moduleView').classList.remove('hidden');$('#moduleView').innerHTML='<div class="section-head"><h3>'+m.icon+' '+esc(m.title)+'</h3><span class="pill">'+(canManage?'صلاحية الإدارة معتمدة':'قراءة فقط')+'</span></div><p>'+esc(m.desc)+'</p><div class="notice">تم التحقق من صلاحية هذا القسم من قاعدة البيانات. أدوات التشغيل التفصيلية لهذا القسم يجري ربطها تدريجيًا؛ لن تظهر أدوات تعديل غير معتمدة.</div>';$('#moduleView').scrollIntoView({behavior:'smooth',block:'start'});}
 async function loadAccess(user){if(!db||!user)return;currentUser=user;status('جارٍ التحقق من الدور والصلاحيات من قاعدة البيانات...');const {data,error}=await db.rpc('get_my_platform_staff_access');if(error){status('تعذر قراءة الصلاحيات: '+error.message,true);showOnly('authPanel');return;}currentAccess=data||{status:'pending',permissions:[]};if(currentAccess.status==='pending'){showOnly('pendingPanel');$('#pendingTitle').textContent='حسابك في انتظار الاعتماد';$('#pendingText').textContent='الحساب مسجل، لكن المالك لم يحدد لك دورًا بعد. لن تظهر أدوات الإدارة قبل الاعتماد.';return;}if(currentAccess.status==='inactive'){showOnly('pendingPanel');$('#pendingTitle').textContent='الحساب موقوف مؤقتًا';$('#pendingText').textContent='تم إيقاف صلاحيات هذا الحساب من إدارة المنصة. تواصل مع المالك.';return;}if(!['active','owner'].includes(currentAccess.status)){showOnly('authPanel');status('تعذر التحقق من حالة الحساب.',true);return;}showOnly('appPanel');$('#welcomeTitle').textContent='أهلًا '+(currentAccess.full_name||'بك');$('#roleSubtitle').textContent=roleName(currentAccess)+' — الأقسام المتاحة تظهر حسب صلاحياتك';$('#roleBadge').textContent=roleName(currentAccess);$('#accountState').textContent='نشط';renderModules(currentAccess);}
 async function refreshAccess(){if(!db)return;const {data,error}=await db.auth.getUser();if(error||!data.user){showOnly('authPanel');return;}await loadAccess(data.user);}
 $('#loginTab').addEventListener('click',()=>setMode('login'));$('#registerTab').addEventListener('click',()=>setMode('register'));$('#authForm').addEventListener('submit',submitAuth);$('#refreshBtn').addEventListener('click',refreshAccess);$('#pendingRefresh').addEventListener('click',refreshAccess);$('#logoutBtn').addEventListener('click',async()=>{await db?.auth.signOut();currentUser=null;currentAccess=null;showOnly('authPanel');setMode('login');});

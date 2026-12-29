@@ -1,0 +1,42 @@
+name: Temporary courier admin owner guard — disposable PostgreSQL
+on:
+  push:
+    branches: [docs/support-bookings-rbac-audit-2026-12-29]
+    paths:
+      - "supabase/migrations/20261229133000_harden_temp_courier_admin_list_owner_guard.sql"
+      - "supabase/tests/temp-courier-admin-owner-guard.sql"
+      - ".github/workflows/temp-courier-admin-owner-guard.yml"
+  pull_request:
+    branches: [main, feat/unified-bookings-hub-2026-12-29]
+    paths:
+      - "supabase/migrations/20261229133000_harden_temp_courier_admin_list_owner_guard.sql"
+      - "supabase/tests/temp-courier-admin-owner-guard.sql"
+      - ".github/workflows/temp-courier-admin-owner-guard.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  owner-guard:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_owner_guard_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_owner_guard_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/maaref_owner_guard_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Run isolated owner-guard migration and negative/positive tests
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/temp-courier-admin-owner-guard.sql
