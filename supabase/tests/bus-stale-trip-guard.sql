@@ -16,7 +16,9 @@ create table public.bus_trips (
   id uuid primary key,
   opened_at timestamptz not null,
   status text not null default 'open',
-  boarding_closed_at timestamptz
+  boarding_closed_at timestamptz,
+  ended_at timestamptz,
+  updated_at timestamptz not null default now()
 );
 create table public.bus_bookings (
   id uuid primary key,
@@ -29,10 +31,11 @@ create table public.bus_waitlist (
 
 \ir ../migrations/20261229180000_reject_stale_bus_trip_requests.sql
 
-insert into public.bus_trips(id,opened_at) values
- ('00000000-0000-0000-0000-000000000001',now()),
- ('00000000-0000-0000-0000-000000000002',now()-interval '25 hours'),
- ('00000000-0000-0000-0000-000000000003',now()+interval '1 hour');
+insert into public.bus_trips(id,opened_at,status) values
+ ('00000000-0000-0000-0000-000000000001',now()-interval '89 minutes','open'),
+ ('00000000-0000-0000-0000-000000000002',now()-interval '91 minutes','open'),
+ ('00000000-0000-0000-0000-000000000003',now()+interval '1 hour','open'),
+ ('00000000-0000-0000-0000-000000000004',now()-interval '95 minutes','full');
 
 -- A current trip remains bookable.
 insert into public.bus_bookings(id,trip_id)
@@ -80,6 +83,9 @@ begin
   end;
 end $assert_future$;
 
+-- Scheduled worker closes both open and full trips at the 90-minute boundary.
+select private.bus_close_expired_trips();
+
 do $assert_counts$
 begin
   if (select count(*) from public.bus_bookings) <> 1 then
@@ -88,6 +94,15 @@ begin
   if (select count(*) from public.bus_waitlist) <> 0 then
     raise exception 'TEST_FAILURE: stale waitlist row was created';
   end if;
+  if (select count(*) from public.bus_trips where status='completed' and ended_at is not null and boarding_closed_at is not null) <> 2 then
+    raise exception 'TEST_FAILURE: expected both 90-minute trips to auto-close';
+  end if;
+  if (select status from public.bus_trips where id='00000000-0000-0000-0000-000000000001') <> 'open' then
+    raise exception 'TEST_FAILURE: trip below 90 minutes must remain open';
+  end if;
+  if (select status from public.bus_trips where id='00000000-0000-0000-0000-000000000003') <> 'open' then
+    raise exception 'TEST_FAILURE: future trip must not be auto-closed';
+  end if;
 end $assert_counts$;
 
-select 'PASS: current trip allowed; stale booking, stale waitlist and future trip rejected' as result;
+select 'PASS: 89-minute trip remains open; 90+ minute open/full trips auto-close; stale booking/waitlist and future trip rejected' as result;
