@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}company-preview/
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out production site source without changing it
         uses: actions/checkout@v4
@@ -72,10 +72,10 @@ jobs:
           <a href="./commercial-company-support.html">دعم الشركة</a>
           <p class="note">تنبيه: معاينة الواجهة لا تعني أن كل خطوات التأسيس أو كل الأنشطة متصلة بخدمات خلفية مكتملة. لا توجد كتابة إلى main أو تنفيذ ترحيلات قاعدة بيانات في هذا النشر.</p></main></body></html>
           HTML
-          node --check company.js
-          node --check tenant-team.js
-          node --check tenant-invite.js
-          node --check commercial-company-support.js
+          node --check company-source/company.js
+          node --check company-source/tenant-team.js
+          node --check company-source/tenant-invite.js
+          node --check company-source/commercial-company-support.js
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
