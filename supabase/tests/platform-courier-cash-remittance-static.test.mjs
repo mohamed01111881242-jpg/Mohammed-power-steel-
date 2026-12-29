@@ -34,5 +34,5 @@ test('financial tables are RLS protected and not directly granted to clients', (
 test('design preserves finance-only posting and blocks unknown collection', () => {
   assert.match(design, /Unknown or unverified collection never creates remittance due/);
   assert.match(design, /Finance-only RPCs/);
-  assert.match(design, /legacy company settlement trigger regression: 85\/10\/5 output unchanged/);
+  assert.match(design, /existing company-courier 85/10/5 settlement path must remain untouched/);
 });
