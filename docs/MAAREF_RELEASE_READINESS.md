@@ -154,3 +154,9 @@
 - `current_setting('pgrst.db_schemas', true)` returned NULL; this does **not** prove whether `net` is exposed through the Supabase API configuration. Dashboard → API → Exposed schemas still requires an owner-side visual check.
 - Leaked Password Protection remains disabled in the latest advisor result. The connected Supabase tools do not expose a supported Auth password-security setting update in this session; do not claim it was enabled or attempt an unrelated database workaround.
 - No production data, migrations, grants, policies, extensions, Auth settings, feature controls, or cron jobs were changed. The remaining blockers are the combined replay execution, two dashboard checks, and real device/role-separated acceptance.
+
+
+## Supabase Free-plan constraint — password breach protection
+
+- Organization `al-maaref-platform` is confirmed on the **Free** plan. Current Supabase documentation states that built-in Leaked Password Protection is available on Pro and above: https://supabase.com/docs/guides/auth/password-security.
+- This is therefore a plan limitation, not a missed configuration step. Do not upgrade or incur cost without explicit approval. Keep the advisor warning documented; use the available Auth password minimum-length/complexity settings where supported, and revisit breached-password checks only if the plan changes.
