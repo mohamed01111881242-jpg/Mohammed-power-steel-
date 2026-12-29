@@ -16,6 +16,10 @@ assert.match(html, /marsool_get_my_freelance_active_delivery/, 'accepted courier
 assert.match(html, /activeDeliveryCard/, 'freelance portal must show the assigned delivery details after acceptance');
 assert.match(html, /marsool_freelance_mark_picked_up/, 'assigned courier must be able to confirm pickup');
 assert.match(html, /marsool_freelance_mark_in_transit/, 'assigned courier must be able to start transit');
+assert.match(html, /marsool_freelance_confirm_delivery/, 'courier must confirm delivery with the customer-held code');
+assert.match(html, /marsool_freelance_get_my_payables/, 'courier must read only their own approved payables');
+assert.match(html, /payablesCard/, 'freelance portal must show approved unpaid payable accruals');
+assert.match(html, /لا يعني أن المبلغ دُفع نقدًا/, 'courier payable UI must not imply cash payout');
 assert.match(html, /marsool_freelance_accept_offer/, 'acceptance RPC must be wired');
 assert.match(html, /o\.quoted_fare==null\?'disabled'/, 'unpriced offers must not be accepted');
 assert.match(html, /confirm\(/, 'courier acceptance must require explicit confirmation');
@@ -42,6 +46,9 @@ assert.match(customer, /marsool_customer_get_my_delivery_tracking/, 'customer mu
 assert.match(customer, /originCityCode/, 'customer may provide city code for a scoped pricing policy');
 assert.match(customer, /destinationCityCode/, 'destination city code must be retained for journey-scope validation');
 assert.match(customer, /data-track/, 'customer portal must expose tracking for assigned deliveries');
+assert.match(customer, /marsool_customer_issue_delivery_code/, 'customer must issue their own delivery code');
+assert.match(customer, /data-code/, 'customer portal must expose delivery-code issuance during transit');
+assert.match(customer, /لا تعطِ الرمز للمندوب إلا بعد وصول الشحنة إليك واستلامها فعليًا/, 'customer must be warned to share the code only after physical receipt');
 assert.match(customer, /هل توافق على الأجرة والمسافة المعروضتين/, 'quote confirmation must be explicit');
 assert.match(customer, /لم يتم تحديد أجرة أو إرسال الطلب للمندوبين بعد/, 'customer must see draft-only and no-price disclosure');
 assert.doesNotMatch(customer, /service_role|SUPABASE_SERVICE_ROLE_KEY/i, 'customer page must not ship service-role secrets');
@@ -53,6 +60,9 @@ for (const [index, source] of customerScripts.entries()) {
 assert.match(support, /marsool_support_get_pending_customer_requests/, 'support portal must load pending customer requests');
 assert.match(support, /marsool_support_get_active_pricing_policies/, 'support portal must list active pricing policies');
 assert.match(support, /marsool_support_quote_customer_request/, 'support portal must prepare a server-priced quote');
+assert.match(support, /marsool_support_preview_freelance_settlement/, 'support must preview verified freelance settlement');
+assert.match(support, /marsool_support_approve_freelance_payable/, 'support must approve courier payable and commission accrual');
+assert.match(support, /تسوية طلبات المندوب الحر بعد رمز التسليم/, 'support must distinguish verified freelance settlement from partner assistance');
 assert.match(support, /marsool_admin_create_pricing_policy/, 'owner portal must create versioned pricing policies');
 assert.match(support, /marsool_admin_activate_pricing_policy/, 'owner portal must explicitly activate pricing policies');
 assert.match(support, /data-activate-policy/, 'owner must be able to activate a previously saved policy version');
