@@ -1,4 +1,3 @@
-update cron.job set active=false where jobname='marsool-freelance-dispatch-every-minute';
 insert into auth.users(id) values('95400000-0000-4000-8000-000000000001') on conflict(id) do nothing;
 insert into public.marsool_courier_profiles(user_id,courier_kind,approval_status,account_status)
 values('95400000-0000-4000-8000-000000000001','freelance','approved','active')
