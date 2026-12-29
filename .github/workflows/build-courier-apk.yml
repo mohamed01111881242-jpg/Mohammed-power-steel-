@@ -45,7 +45,7 @@ jobs:
           cp maaref-temp-courier.js courier-app/www/maaref-temp-courier.js
           cd courier-app
           npm init -y
-          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/geolocation@7
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.maaref.courier",
