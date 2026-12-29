@@ -156,6 +156,20 @@ begin
 end $rbac$;
 RESET ROLE;
 
+-- "general" is an explicit routing fallback and therefore can cover transport cases too.
+UPDATE public.support_cases SET department='transport' WHERE id='30000000-0000-4000-8000-000000000001';
+SET ROLE authenticated;
+DO $rbac$
+declare v_count integer; v_context_count integer;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select count(*) into v_count from public.support_list_queue(null,null);
+  if v_count<>1 then raise exception 'general fallback agent should see transport case per existing routing rules'; end if;
+  select count(*) into v_context_count from public.support_get_case_context('30000000-0000-4000-8000-000000000001');
+  if v_context_count<0 then raise exception 'unreachable assertion'; end if;
+END $rbac$;
+RESET ROLE;
+
 -- A target agent from a different department must never receive the case.
 UPDATE public.support_cases SET department='transport' WHERE id='30000000-0000-4000-8000-000000000001';
 UPDATE public.platform_admin_staff SET support_departments=array['transport']
