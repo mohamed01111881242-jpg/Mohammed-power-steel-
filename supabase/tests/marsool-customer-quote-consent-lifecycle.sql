@@ -9,6 +9,11 @@ begin
  x:=to_regprocedure('public.marsool_support_quote_customer_request(uuid,uuid,numeric,jsonb,text)');
  if x is null or not (select prosecdef from pg_proc where oid=x)
    or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Support quote RPC ACL failed'; end if;
+ if position('city_code' in pg_get_functiondef(x))=0
+   or position('per_km_rate' in pg_get_functiondef(x))=0
+   or position('minimum_fare' in pg_get_functiondef(x))=0 then
+  raise exception 'Quote must enforce city policy and per-kilometer plus minimum pricing';
+ end if;
  x:=to_regprocedure('public.marsool_customer_confirm_quote(uuid,text)');
  if x is null or not has_function_privilege('authenticated',x,'EXECUTE')
    or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Customer quote confirmation ACL failed'; end if;
