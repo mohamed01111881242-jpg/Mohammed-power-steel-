@@ -57,6 +57,9 @@ on conflict(id) do nothing;
 insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_distance_km,quoted_fare,pricing_policy_id)
 values('96300000-0000-4000-8000-000000000001','95300000-0000-4000-8000-000000000001','quoted','parcel','{"address":"A"}','{"address":"B"}','{}','quote-confirm-test',3.5,50,'96400000-0000-4000-8000-000000000001')
 on conflict(id) do update set request_status='quoted',quoted_distance_km=3.5,quoted_fare=50,pricing_policy_id='96400000-0000-4000-8000-000000000001';
+-- The disposable replay may contain a commission policy from a preceding fixture.
+-- Isolate this quote test's single active policy inside its transaction.
+update public.marsool_commission_policies set is_active=false where is_active;
 insert into public.marsool_commission_policies(
  id,policy_name,policy_version,commission_rate_percent,created_by,is_active
 ) values('96410000-0000-4000-8000-000000000001','Quote consent runtime commission',1,10,
