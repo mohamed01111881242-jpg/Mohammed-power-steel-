@@ -39,6 +39,8 @@ assert.match(customer, /setInterval\(loadRequests,15000\)/, 'customer request st
 assert.match(customer, /marsool_customer_confirm_quote/, 'customer must explicitly approve a quote before dispatch');
 assert.match(customer, /marsool_customer_cancel_unassigned_request/, 'customer must be able to cancel unassigned requests');
 assert.match(customer, /marsool_customer_get_my_delivery_tracking/, 'customer must retrieve courier location only for own accepted delivery');
+assert.match(customer, /originCityCode/, 'customer may provide city code for a scoped pricing policy');
+assert.match(customer, /destinationCityCode/, 'destination city code must be retained for journey-scope validation');
 assert.match(customer, /data-track/, 'customer portal must expose tracking for assigned deliveries');
 assert.match(customer, /هل توافق على الأجرة والمسافة المعروضتين/, 'quote confirmation must be explicit');
 assert.match(customer, /لم يتم تحديد أجرة أو إرسال الطلب للمندوبين بعد/, 'customer must see draft-only and no-price disclosure');
