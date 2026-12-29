@@ -58,6 +58,22 @@ begin
  if (v_courier_entry.id is null)<>(v_commission_entry.id is null) then
   raise exception 'Settlement ledger is incomplete: courier payable and commission entries must exist together';
  end if;
+ if v_courier_entry.id is not null and (
+  v_courier_entry.request_id<>p_request_id
+  or v_courier_entry.assignment_id<>v_assignment.id
+  or v_courier_entry.courier_user_id<>v_assignment.courier_user_id
+  or v_courier_entry.courier_kind<>'freelance'
+  or v_courier_entry.entry_kind<>'freelance_courier_payable'
+  or v_courier_entry.amount is distinct from v_request.courier_net_amount
+  or v_courier_entry.currency_code is distinct from v_request.currency_code
+  or v_commission_entry.request_id<>p_request_id
+  or v_commission_entry.assignment_id<>v_assignment.id
+  or v_commission_entry.courier_user_id is not null
+  or v_commission_entry.courier_kind<>'freelance'
+  or v_commission_entry.entry_kind<>'platform_commission_revenue'
+  or v_commission_entry.amount is distinct from v_request.commission_amount
+  or v_commission_entry.currency_code is distinct from v_request.currency_code
+ ) then raise exception 'Existing settlement ledger entries conflict with the immutable delivery snapshot'; end if;
  return jsonb_build_object(
   'request_id',p_request_id,'assignment_id',v_assignment.id,
   'courier_user_id',v_assignment.courier_user_id,
@@ -114,7 +130,14 @@ begin
    or v_courier_entry.request_id<>p_request_id
    or v_commission_entry.request_id<>p_request_id
    or v_courier_entry.amount is distinct from v_request.courier_net_amount
-   or v_commission_entry.amount is distinct from v_request.commission_amount then
+   or v_commission_entry.amount is distinct from v_request.commission_amount
+   or v_courier_entry.assignment_id is distinct from v_commission_entry.assignment_id
+   or v_courier_entry.courier_user_id is distinct from v_assignment.courier_user_id
+   or v_courier_entry.courier_kind<>'freelance'
+   or v_commission_entry.courier_user_id is not null
+   or v_commission_entry.courier_kind<>'freelance'
+   or v_courier_entry.currency_code is distinct from v_request.currency_code
+   or v_commission_entry.currency_code is distinct from v_request.currency_code then
    raise exception 'Existing freelance settlement entries are incomplete or conflict with the immutable request snapshot';
   end if;
   if not exists(select 1 from public.marsool_dispatch_events
