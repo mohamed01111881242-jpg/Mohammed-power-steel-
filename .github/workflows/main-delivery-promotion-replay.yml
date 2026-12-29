@@ -724,7 +724,10 @@ jobs:
       - name: Verify Marsool partner-assistance lifecycle RPC security and address disclosure guards
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-assistance-lifecycle-rpcs-security.sql
 
-      - name: Verify versioned Marsool partner compensation offers and immutable terms\n        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-compensation-offers-security.sql\n\n      - name: Verify Marsool partner-assistance start/end runtime lifecycle on disposable PostgreSQL
+      - name: Verify versioned Marsool partner compensation offers and immutable terms
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-compensation-offers-security.sql
+
+      - name: Verify Marsool partner-assistance start/end runtime lifecycle on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-assistance-start-end-runtime.sql
 
       - name: Verify membership role and identity escalation guards on disposable PostgreSQL

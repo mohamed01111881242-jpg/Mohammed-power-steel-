@@ -36,6 +36,8 @@ begin
  return new;
 end;
 $function$;
+revoke all on function private.reject_marsool_compensation_offer_terms_mutation() from public, anon, authenticated;
+
 create trigger marsool_compensation_offer_terms_immutable before update on public.marsool_partner_assistance_offers
 for each row execute function private.reject_marsool_compensation_offer_terms_mutation();
 
