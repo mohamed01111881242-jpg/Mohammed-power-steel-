@@ -2,7 +2,7 @@ name: Validate Maaref web JavaScript
 
 on:
   push:
-    branches: [main, integration/maaref-release]
+    branches: [main, integration/maaref-release, fix/owner-dashboard-visibility-2026-12-27]
     paths:
       - "index.html"
       - "customer.html"
