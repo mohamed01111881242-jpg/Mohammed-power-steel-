@@ -7,7 +7,7 @@ assert.ok(existsSync(sharedModule), 'shared temporary-courier module must exist'
 
 for (const page of pages) {
   const html = readFileSync(page, 'utf8');
-  const references = html.match(/<script\\b[^>]*src=["'][^"']*maaref-temp-courier\\.js(?:\\?[^"']*)?["'][^>]*><\\/script>/gi) || [];
+  const references = html.match(/<script\b[^>]*src=["'][^"']*maaref-temp-courier\.js(?:\?[^"']*)?["'][^>]*><\/script>/gi) || [];
   assert.equal(references.length, 1, page + ' must load the shared module exactly once');
   assert.ok(!html.includes('id="maarefTempCourierLauncher"'), page + ' must not embed a duplicate launcher');
   if (page === 'courier.html') {
