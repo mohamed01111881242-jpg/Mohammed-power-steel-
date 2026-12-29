@@ -27,3 +27,17 @@ This is intentionally isolated. Do not merge to `main` or deploy migrations from
 - GitHub commits were created on this isolated branch.
 - The focused GitHub Actions workflow file was added, but no workflow run was returned for the latest commit at the time of this report. Therefore syntax/CI success is **not yet verified**.
 - No production database writes, migrations, PR creation, merge, or deployment were performed.
+
+## Follow-up work completed
+- The company dashboard now carries the selected `tenant_id` into the team and support portals.
+- Team management now validates the requested company against the signed-in user's active owner/admin memberships before selecting it; unauthorized or unavailable IDs are rejected.
+- The support portal filters its target list to the requested company and rejects a company outside the user's authorized support targets.
+- The team portal's return link preserves the selected company context.
+- The old local-only company setup preview now prominently links to the actual owner company-creation screen and labels its save action as a local preview only, to avoid implying that it creates a real tenant.
+- CI runs #4 and the subsequent team-portal changes completed successfully for JavaScript syntax and the selected-company navigation contract. The later legacy-preview workflow extension has not yet produced a run.
+
+## Remaining verified limitations
+- The onboarding request table and save-draft RPC from the approved design still do not exist in the repository migrations. No request draft can be safely persisted yet.
+- The real owner creation RPC still creates only a pending direct tenant and active owner membership from display name, registered owner email, and optional phone.
+- The company portal's live operating-unit creation remains limited to restaurant and delivery-company types. The other business activities need real catalog and provisioning RPCs before they can be presented as operational.
+- Browser end-to-end testing, real account testing, RLS tenant-isolation testing, isolated PostgreSQL migration replay, and production migration provenance are still outstanding.
