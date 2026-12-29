@@ -105,3 +105,11 @@ A read-only production schema check found only the existing notification jobs, n
 - Partial fan-out failures expose the number of accepted destinations on the thrown error for diagnostics. This does **not** prevent the already-accepted destination from being resent when the existing notification job retries; the per-destination ledger remains a separate, unimplemented integration requirement.
 - The workflow already watches `tests/notification-*.test.mjs` and dispatcher source paths, so these tests run in the existing notification CI job.
 - No real Push/WhatsApp provider, production Supabase project, migration, cron, or queue row was touched.
+
+
+## WhatsApp fake-provider coverage — 2026-12-29
+
+- Extracted the WhatsApp Cloud API request construction into the shared provider-boundary module with an injectable `fetchImpl`; the Edge Function passes the real runtime fetch only when dispatching an enabled, consented WhatsApp job.
+- Added fake-transport tests for recipient normalization, approved template/language/body parameters, path construction, provider rejection (429), and missing configuration fail-closed behavior.
+- CI uses only fake credentials and an in-memory fake response; it does not call Meta or send a message.
+- Provider HTTP success in these tests means only that the fake transport accepted the request shape; it is not evidence of a real WhatsApp delivery.
