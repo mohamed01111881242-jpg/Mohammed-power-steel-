@@ -43,3 +43,14 @@ Status: **مراجعة قراءة فقط. لا تغييرات إنتاج أو ص
 5. اختبارات حقيقية بحسابات أدوار منفصلة، ثم Android فعلي للإشعارات.
 
 لم يتم نشر أو دمج أو تغيير قاعدة الإنتاج خلال هذا الفحص.
+
+
+## Recheck — 2026-12-29 14:20 UTC
+
+- Security Advisor was re-run against the active production project. It still reports 303 `SECURITY DEFINER` functions executable by `authenticated`, one `anon`-executable `SECURITY DEFINER` endpoint (`public.commercial_public_tenant_storefront`), one `pg_net`-in-public warning, and leaked-password protection disabled. These are lint findings requiring contextual review, not 303 confirmed vulnerabilities.
+- The public storefront RPC was inspected again: it requires exactly one of a public slug or verified custom host, selects only active/licensed tenants with public branding enabled, and returns listed restaurant/menu data. Its anonymous execution is consistent with its public-storefront purpose; retain as intentional only while that contract remains true and the function is regression-tested.
+- The three temporary-courier admin RPCs were re-inspected in production and still contain the legacy fixed-email check. The proposed permission-based replacement has **not** been applied to production. The disposable migration chain and dedicated delegated-permission runtime test now pass on PR #57 head `b5b14912194ffd9c26e0dba1cf0c45b877ea6437` in run [52539148163](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52539148163); owner login-first Playwright also passes in [52539147966](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52539147966).
+- A direct read-only catalog check counted 73 RLS-enabled tables without policies across schemas. For the 46 such tables in `public`, none had direct `SELECT` or `INSERT` privileges for `anon` or `authenticated`; the 26 `commercial` tables similarly had no client grants and the schema has no client USAGE. Other no-policy findings are in managed/private schemas. This supports default-deny behavior for these findings; it is not a substitute for checking each exposed API path.
+- Performance Advisor still reports 170 unindexed foreign keys, 114 unused indexes, one table without a primary key, and 24 tables with multiple permissive policies. Treat these as prioritized review/optimization items; do not add indexes or rewrite policies blindly without workload and behavior tests.
+- The PostgREST exposed-schema setting could not be read from project metadata (the setting query returned null). `net` exposure remains unconfirmed; do not move or drop `pg_net`, change grants, or modify cron until the Dashboard → API → Exposed schemas setting is checked. The notification cron uses `net.http_post`.
+- No production settings, grants, policies, extensions, cron jobs, or data were changed in this recheck.
