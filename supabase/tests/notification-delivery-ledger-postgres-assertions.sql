@@ -189,3 +189,27 @@ BEGIN
     RAISE EXCEPTION 'destination at max attempts was claimed again';
   END IF;
 END $;
+
+
+DO $$
+DECLARE
+  v_id uuid;
+  v_changed integer;
+  v_hash text := encode(digest('expired-lease-reconcile','sha256'),'hex');
+BEGIN
+  IF has_function_privilege('anon','public.maaref_notification_delivery_reconcile_expired(integer)','EXECUTE')
+     OR has_function_privilege('authenticated','public.maaref_notification_delivery_reconcile_expired(integer)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.maaref_notification_delivery_reconcile_expired(integer)','EXECUTE') THEN
+    RAISE EXCEPTION 'expired lease reconciliation RPC grants are not service-role-only';
+  END IF;
+
+  INSERT INTO private.notification_delivery_ledger(notification_id,channel,destination_hash,status,attempts,lease_until)
+  VALUES ('00000000-0000-4000-8000-000000000008','push',v_hash,'sending',1,clock_timestamp()-interval '1 minute')
+  RETURNING id INTO v_id;
+
+  v_changed := public.maaref_notification_delivery_reconcile_expired(10);
+  IF v_changed <> 1 THEN RAISE EXCEPTION 'expected one expired delivery lease to reconcile, got %',v_changed; END IF;
+  IF (SELECT status FROM private.notification_delivery_ledger WHERE id=v_id) <> 'unknown' THEN
+    RAISE EXCEPTION 'expired delivery lease was not quarantined';
+  END IF;
+END $$;
