@@ -163,6 +163,20 @@ begin
     end if;
   end;
 
+  -- NULL must not fall through to the cancellation branch.
+  begin
+    perform public.admin_resolve_temp_courier_incident(
+      'c3000000-0000-4000-8000-000000000001',
+      null,
+      'Null decisions must be rejected'
+    );
+    raise exception 'TEST_FAILURE: NULL decision was accepted';
+  exception when others then
+    if sqlerrm not like 'قرار المراجعة غير صالح%' then
+      raise;
+    end if;
+  end;
+
   -- safety.manage can review an incident, but cannot change a disputed settlement
   -- without finance.manage. The entire attempted resolution must roll back.
   begin
