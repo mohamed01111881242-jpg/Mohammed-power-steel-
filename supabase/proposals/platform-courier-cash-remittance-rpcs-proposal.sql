@@ -452,13 +452,13 @@ begin
 end
 $function$;
 
-revoke all on function public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text) from public,anon;
+revoke all on function public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text) from public,anon,authenticated;
 revoke all on function public.verify_platform_courier_collection(uuid,text,text) from public,anon;
 revoke all on function public.assess_platform_courier_remittance(uuid,text) from public,anon;
 revoke all on function public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text) from public,anon;
 revoke all on function public.reverse_platform_courier_remittance_receipt(uuid,text,text) from public,anon;
 revoke all on function public.reverse_platform_courier_remittance_obligation(uuid,bigint,text,text) from public,anon;
-grant execute on function public.record_platform_courier_collection(uuid,text,bigint,bigint,bigint,bigint,text,text) to authenticated;
+-- Internal helper: only the snapshot-derived SECURITY DEFINER wrapper may invoke this RPC.
 grant execute on function public.verify_platform_courier_collection(uuid,text,text) to authenticated;
 grant execute on function public.assess_platform_courier_remittance(uuid,text) to authenticated;
 grant execute on function public.post_platform_courier_remittance_receipt(uuid,text,jsonb,text,text) to authenticated;
