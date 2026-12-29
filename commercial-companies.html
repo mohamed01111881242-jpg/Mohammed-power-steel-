@@ -66,7 +66,7 @@ async function boot(){const {data,error}=await db.auth.getSession();if(error)thr
 $('licenseProduct').addEventListener('change',refreshPlans);
 $('licensePlan').addEventListener('change',()=>{const o=$('licensePlan').selectedOptions[0];if(o)$('licensePrice').value=o.dataset.price||'';});
 $('licenseForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('issueLicenseButton');b.disabled=true;try{const date=id=>$(id).value?new Date($(id).value+'T23:59:59').toISOString():null;const {data,error}=await db.rpc('commercial_owner_issue_license',{p_tenant_id:$('licenseTenant').value,p_product_id:$('licenseProduct').value,p_plan_id:$('licensePlan').value,p_purchased_price:Number($('licensePrice').value),p_status:$('licenseStatus').value,p_starts_at:date('licenseStart'),p_ends_at:date('licenseEnd'),p_grace_ends_at:date('licenseGrace')});if(error)throw error;notice('licenseStatusMessage','تم إصدار الترخيص. المعرّف: '+data);$('licenseForm').reset();await load();}catch(e){notice('licenseStatusMessage',e.message||String(e),true);}finally{b.disabled=false;}});
-let onboardingDraftStorageReady=false;
+let onboardingDraftStorageReady=false,editingCompanyDraftId=null,onboardingDraftRows=[];
 function splitDraftList(value){return value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,40);}
 async function loadCompanyOnboardingDrafts(){
  const status=$('draftStorageStatus'),button=$('saveOnboardingDraftButton');
@@ -81,9 +81,24 @@ async function loadCompanyOnboardingDrafts(){
  const {data,error}=await db.rpc('commercial_owner_list_company_onboarding_drafts');
  if(error){onboardingDraftStorageReady=false;button.disabled=true;status.textContent='التخزين الآمن لمسودات التأسيس غير متاح في قاعدة هذه النسخة بعد. لم يتم حفظ أي بيانات. لا تستخدم نموذج المسودة قبل اكتمال اختبار الترحيل.';status.classList.add('error');$('companyOnboardingDraftList').textContent='ميزة المسودات بانتظار تفعيل migration واختبارها في بيئة معزولة.';return;}
  onboardingDraftStorageReady=true;button.disabled=false;status.textContent='التخزين الآمن متاح. المسودات منفصلة عن الشركات الفعلية ولا تنشئ ترخيصًا أو فرعًا.';status.classList.remove('error');
- const rows=Array.isArray(data)?data:[];
- $('companyOnboardingDraftList').innerHTML=rows.map(r=>'<article class="company"><b>'+esc(r.display_name)+'</b><div class="muted">'+esc(r.owner_email)+' · '+(r.source_type==='reseller'?'موزع':'مباشر')+' · '+esc(r.status)+'</div><div class="muted">آخر تحديث: '+esc(new Date(r.updated_at).toLocaleString('ar-EG'))+'</div><div class="muted">النشاط: '+esc(r.request_details?.activity_code||'غير محدد')+' · الفروع المطلوبة: '+esc(r.request_details?.branch_limit||'—')+'</div></article>').join('')||'<div class="notice">لا توجد مسودات تأسيس محفوظة.</div>';
+ onboardingDraftRows=Array.isArray(data)?data:[];
+ $('companyOnboardingDraftList').innerHTML=onboardingDraftRows.map(r=>'<article class="company"><b>'+esc(r.display_name)+'</b><div class="muted">'+esc(r.owner_email)+' · '+(r.source_type==='reseller'?'موزع':'مباشر')+' · '+esc(r.status)+'</div><div class="muted">آخر تحديث: '+esc(new Date(r.updated_at).toLocaleString('ar-EG'))+'</div><div class="muted">النشاط: '+esc(r.request_details?.activity_code||'غير محدد')+' · الفروع المطلوبة: '+esc(r.request_details?.branch_limit||'—')+'</div><button type="button" class="secondary" data-edit-onboarding-draft="'+esc(r.request_id)+'">تعديل المسودة</button></article>').join('')||'<div class="notice">لا توجد مسودات تأسيس محفوظة.</div>';
 }
+$('companyOnboardingDraftList').addEventListener('click',e=>{
+ const button=e.target.closest('[data-edit-onboarding-draft]');if(!button)return;
+ const row=onboardingDraftRows.find(x=>x.request_id===button.dataset.editOnboardingDraft);if(!row)return;
+ const d=row.request_details||{};editingCompanyDraftId=row.request_id;
+ $('draftCompanyName').value=row.display_name||'';$('draftOwnerEmail').value=row.owner_email||'';
+ $('draftSourceType').value=row.source_type||'direct';$('draftSourceType').onchange();
+ $('draftReseller').value=row.reseller_id||'';$('draftContactEmail').value=row.contact_email||'';$('draftContactPhone').value=row.contact_phone||'';
+ $('draftActivity').value=d.activity_code||'restaurants';$('draftActivitySubtype').value=d.activity_subtype||'';
+ $('draftCity').value=d.city||'';$('draftRegion').value=d.region||'';$('draftAddress').value=d.address||'';
+ $('draftBranchLimit').value=d.branch_limit||1;$('draftUserLimit').value=d.user_limit||5;
+ $('draftBrandName').value=d.proposed_brand_name||'';$('draftPrimaryColor').value=d.primary_color||'#176b4a';
+ $('draftServices').value=(d.services||[]).join(', ');$('draftFeatures').value=(d.requested_features||[]).join(', ');$('draftRoles').value=(d.requested_roles||[]).join(', ');
+ $('draftProduct').value=row.product_id||'';$('draftProduct').onchange();$('draftPlan').value=row.plan_id||'';
+ $('saveOnboardingDraftButton').textContent='حفظ تعديلات المسودة';$('draftCompanyName').focus();
+});
 $('onboardingDraftForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!onboardingDraftStorageReady){notice('draftSaveStatus','التخزين الآمن غير متاح؛ لم يتم إرسال البيانات.',true);return;}
  const b=$('saveOnboardingDraftButton');b.disabled=true;
@@ -92,8 +107,8 @@ $('onboardingDraftForm').addEventListener('submit',async e=>{
   if(source==='reseller'&&!reseller)throw new Error('اختر موزعًا نشطًا قبل حفظ المسودة.');
   if((productId&&!planId)||(!productId&&planId))throw new Error('اختر المنتج والباقة معًا أو اتركهما فارغين.');
   const details={activity_code:$('draftActivity').value,activity_subtype:$('draftActivitySubtype').value.trim()||null,services:splitDraftList($('draftServices').value),city:$('draftCity').value.trim()||null,region:$('draftRegion').value.trim()||null,address:$('draftAddress').value.trim()||null,proposed_brand_name:$('draftBrandName').value.trim()||null,primary_color:$('draftPrimaryColor').value,requested_features:splitDraftList($('draftFeatures').value),requested_roles:splitDraftList($('draftRoles').value),branch_limit:Number($('draftBranchLimit').value),user_limit:Number($('draftUserLimit').value)};
-  const {data,error}=await db.rpc('commercial_owner_save_company_onboarding_draft',{p_display_name:$('draftCompanyName').value.trim(),p_owner_email:$('draftOwnerEmail').value.trim(),p_source_type:source,p_reseller_id:source==='reseller'?reseller:null,p_contact_email:$('draftContactEmail').value.trim()||null,p_contact_phone:$('draftContactPhone').value.trim()||null,p_product_id:productId,p_plan_id:planId,p_request_details:details,p_request_id:null});
-  if(error)throw error;notice('draftSaveStatus','تم حفظ مسودة التأسيس الآمنة. رقم الطلب: '+data+' — لم يتم إنشاء الشركة بعد.');$('onboardingDraftForm').reset();$('draftBranchLimit').value='1';$('draftUserLimit').value='5';$('draftPrimaryColor').value='#176b4a';await loadCompanyOnboardingDrafts();
+  const {data,error}=await db.rpc('commercial_owner_save_company_onboarding_draft',{p_display_name:$('draftCompanyName').value.trim(),p_owner_email:$('draftOwnerEmail').value.trim(),p_source_type:source,p_reseller_id:source==='reseller'?reseller:null,p_contact_email:$('draftContactEmail').value.trim()||null,p_contact_phone:$('draftContactPhone').value.trim()||null,p_product_id:productId,p_plan_id:planId,p_request_details:details,p_request_id:editingCompanyDraftId});
+  if(error)throw error;notice('draftSaveStatus',(editingCompanyDraftId?'تم تحديث':'تم حفظ')+' مسودة التأسيس الآمنة. رقم الطلب: '+data+' — لم يتم إنشاء الشركة بعد.');editingCompanyDraftId=null;$('onboardingDraftForm').reset();$('draftBranchLimit').value='1';$('draftUserLimit').value='5';$('draftPrimaryColor').value='#176b4a';$('draftSourceType').onchange();$('draftProduct').value='';$('draftProduct').onchange();b.textContent='حفظ مسودة التأسيس';await loadCompanyOnboardingDrafts();
  }catch(err){notice('draftSaveStatus',err.message||String(err),true);}finally{b.disabled=!onboardingDraftStorageReady;}
 });
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginButton').disabled=true;try{const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await boot();}catch(e){notice('loginStatus',e.message,true);}finally{$('loginButton').disabled=false;}});
