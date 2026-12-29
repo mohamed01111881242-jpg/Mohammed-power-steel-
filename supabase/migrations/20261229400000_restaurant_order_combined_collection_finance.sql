@@ -229,8 +229,9 @@ begin
     'delivery_request_id',v_delivery.id,'food_subtotal_egp',v_snapshot.food_subtotal_egp,
     'delivery_fee_egp',v_snapshot.delivery_fee_egp,
     'customer_collection_total_egp',v_snapshot.customer_collection_total_egp,
-    'currency_code',v_snapshot.currency_code,'collection_status','due',
-    'collection_method','not_selected','replayed',v_snapshot.created_at<now()-interval '1 second'
+    'currency_code',v_snapshot.currency_code,'collection_status',case when exists(select 1 from public.restaurant_order_collection_events e where e.snapshot_id=v_snapshot.id and e.event_type='cash_collected') then 'cash_collected' else 'due' end,
+    'collection_method',case when exists(select 1 from public.restaurant_order_collection_events e where e.snapshot_id=v_snapshot.id and e.event_type='cash_collected') then 'cash' else 'not_selected' end,
+    'replayed',v_snapshot.created_at<now()-interval '1 second'
   );
 end;
 $function$;
@@ -292,9 +293,37 @@ begin
 end;
 $function$;
 
+
+create or replace function public.maaref_create_restaurant_delivery_collection_snapshot(
+  p_delivery_request_id uuid
+) returns jsonb
+language plpgsql security definer set search_path=''
+as $function$
+declare
+  v_food_order_request_id uuid;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if p_delivery_request_id is null then raise exception 'Delivery request id is required'; end if;
+  select parent_request_id into v_food_order_request_id
+    from public.service_requests
+   where id=p_delivery_request_id and request_type='delivery'
+   for share;
+  if not found or v_food_order_request_id is null
+     or not exists(select 1 from public.service_requests
+       where id=v_food_order_request_id and request_type='food_order') then
+    raise exception 'This delivery is not linked to a restaurant food order';
+  end if;
+  return public.maaref_create_restaurant_order_financial_snapshot(v_food_order_request_id);
+end;
+$function$;
+
 revoke all on function public.maaref_create_restaurant_order_financial_snapshot(uuid) from public,anon;
+revoke all on function public.maaref_create_restaurant_delivery_collection_snapshot(uuid) from public,anon;
 revoke all on function public.maaref_record_restaurant_order_cash_collection(uuid,text) from public,anon;
 grant execute on function public.maaref_create_restaurant_order_financial_snapshot(uuid) to authenticated;
+grant execute on function public.maaref_create_restaurant_delivery_collection_snapshot(uuid) to authenticated;
 grant execute on function public.maaref_record_restaurant_order_cash_collection(uuid,text) to authenticated;
 
 comment on table public.restaurant_order_financial_snapshots is

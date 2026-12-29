@@ -17,6 +17,9 @@ assert.match(migration, /on conflict\(food_order_request_id\) do nothing/i);
 assert.match(migration, /on conflict\(source_key\) do nothing/i);
 assert.match(migration, /idempotency_key text not null unique/i);
 assert.match(migration, /maaref_record_restaurant_order_cash_collection/i);
+assert.match(migration, /maaref_create_restaurant_delivery_collection_snapshot/i);
+assert.match(migration, /parent_request_id.*food_order/i);
+assert.match(migration, /'collection_status',case when exists/i);
 assert.match(migration, /restaurant_food_payable/i);
 assert.match(migration, /delivery_fee_gross/i);
 assert.match(migration, /reject_restaurant_order_finance_mutation/i);
@@ -28,4 +31,5 @@ assert.doesNotMatch(migration, /marsool_finance_ledger/i,
 assert.doesNotMatch(migration, /delivery_fee_settlements/i,
   'direct Maaref courier accounting must not reuse delivery-company settlement rows');
 
+assert.match(migration, /food_plus_delivery_single_collection/i);
 console.log('Restaurant combined collection snapshot and ledger boundary checks passed.');
