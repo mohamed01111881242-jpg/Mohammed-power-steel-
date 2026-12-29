@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><title>معارف | تسوية مساعد مرسول</title>
+<style>
+:root{--green:#176b4a;--dark:#123b2c;--bg:#f4f8f5;--line:#e1eae4;--ink:#17251f;--muted:#708078}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+header{background:var(--dark);color:white;padding:14px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:inherit}main{max-width:900px;margin:auto;padding:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;margin:14px 0}
+h1{font-size:23px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-weight:700;margin:10px 0 5px}input{width:100%;padding:12px;border:1px solid #ccd9d0;border-radius:10px;font:inherit;direction:ltr;text-align:left}
+button{border:0;border-radius:10px;padding:11px 16px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer;margin:8px 5px 0 0}
+button.secondary{background:#e8f2ec;color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}
+.notice{padding:12px;border-radius:10px;background:#edf5ef;margin:12px 0}.warning{background:#fff5df}.error{background:#fff0ee;color:#8a2c20}
+pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;background:#f5f7f5;padding:12px;border-radius:10px;font-size:12px}
+#workspace{display:none}#approve{background:#8b5b16}
+</style>
+</head>
+<body>
+<header><strong>معارف · دعم مرسول</strong><a href="./support.html">العودة إلى مركز الدعم</a></header>
+<main>
+<section class="panel">
+<h1>اعتماد مستحق مساعد المندوب</h1>
+<p class="muted">هذه الصفحة تنشئ مستحقًا ماليًا معتمدًا للشريك بعد انتهاء المساعدة ومطابقة التعويض المقبول. لا تنفذ تحويلًا نقديًا ولا تعتبر المستحق مدفوعًا.</p>
+<div id="auth" class="notice">جارٍ التحقق من الحساب والصلاحيات...</div>
+<div id="workspace">
+<label for="assistance">رقم مهمة المساعدة (UUID)</label>
+<input id="assistance" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+<button id="preview" type="button">فحص أهلية التسوية</button>
+<button id="approve" type="button" disabled>اعتماد المستحق غير المدفوع</button>
+<div id="result" aria-live="polite"></div>
+</div>
+</section>
+<section class="panel">
+<strong>قاعدة مالية واضحة</strong>
+<ul>
+<li>المبلغ يُسجل موجبًا مع نوع حركة <code>partner_compensation_payable</code>، أي التزام مستحق للشريك.</li>
+<li>إنشاء المستحق لا يعني أن النقد صُرف؛ حالة الدفع تظل «غير مدفوع».</li>
+<li>مفتاح مصدر فريد وسجل تدقيق append-only يمنعان تكرار الاعتماد.</li>
+<li>لا يتم تعديل أرباح المندوب الأساسي أو طلب التوصيل الأصلي.</li>
+</ul>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{'use strict';
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+const $=id=>document.getElementById(id);let allowed=false,lastPreview=null,busy=false;
+const uuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+function show(message,kind='notice',data=null){const el=$('result');el.innerHTML='';const box=document.createElement('div');box.className=kind;box.textContent=message;el.appendChild(box);if(data){const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);el.appendChild(pre);}}
+async function init(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user){$('auth').textContent='يجب تسجيل الدخول أولًا من تطبيق المشرف.';return;}
+ const {data,error}=await db.rpc('get_my_platform_staff_access');
+ if(error||!data||!(data.status==='owner'||(data.permissions||[]).includes('support.manage'))){$('auth').className='notice error';$('auth').textContent='هذه الصفحة تتطلب صلاحية support.manage.';return;}
+ allowed=true;$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';
+}
+$('assistance').addEventListener('input',()=>{lastPreview=null;$('approve').disabled=true;$('result').textContent='';});
+$('preview').addEventListener('click',async()=>{
+ if(!allowed||busy)return;const id=$('assistance').value.trim();if(!uuid(id)){show('أدخل رقم مهمة صحيحًا.','notice error');return;}
+ busy=true;$('preview').disabled=true;
+ try{const {data,error}=await db.rpc('marsool_support_preview_partner_settlement',{p_assistance_id:id});if(error)throw error;
+ lastPreview=data;$('approve').disabled=!data?.eligible_for_settlement_review;
+ show(data?.eligible_for_settlement_review?'المهمة مؤهلة لاعتماد المستحق.':(data?.ledger_entry_exists?'يوجد قيد مستحق سابق لهذه المهمة.':'المهمة غير مؤهلة حاليًا؛ راجع سبب الرفض في التفاصيل.'),data?.eligible_for_settlement_review?'notice':'notice warning',data);
+ }catch(e){lastPreview=null;show('تعذر فحص المهمة: '+e.message,'notice error');}
+ finally{busy=false;$('preview').disabled=false;}
+});
+$('approve').addEventListener('click',async()=>{
+ if(!allowed||busy||!lastPreview?.eligible_for_settlement_review)return;
+ if(!confirm('سيتم اعتماد مستحق الشريك فقط، ولن يتم تحويل أموال. هل تريد المتابعة؟'))return;
+ busy=true;$('approve').disabled=true;
+ try{const {data,error}=await db.rpc('marsool_support_approve_partner_payable',{p_assistance_id:$('assistance').value.trim()});if(error)throw error;
+ show('تم اعتماد المستحق. حالة الدفع: غير مدفوع. لا يوجد تحويل نقدي منفذ.', 'notice',data);lastPreview=null;
+ }catch(e){show('تعذر اعتماد المستحق: '+e.message,'notice error');}
+ finally{busy=false;}
+});
+db.auth.onAuthStateChange(()=>init());init();
+})();
+</script>
+</body></html>
