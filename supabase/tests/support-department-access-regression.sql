@@ -178,7 +178,7 @@ RESET ROLE;
 
 -- Phase 4: manager retains oversight; requester retains public-only access.
 SET ROLE authenticated;
-DO $rbac$$
+DO $rbac$
 declare
   v_case uuid := '30000000-0000-4000-8000-000000000001';
   v_count integer;
