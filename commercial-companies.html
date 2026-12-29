@@ -27,6 +27,7 @@
 <label class="field">المدينة<input id="draftCity" maxlength="100"></label>
 <label class="field">المنطقة<input id="draftRegion" maxlength="100"></label>
 <label class="field">عنوان المقر<input id="draftAddress" maxlength="300"></label>
+<label class="field">المنتج المطلوب (اختياري)<select id="draftProduct"><option value="">لم يتم الاختيار بعد</option></select></label><label class="field">الباقة المطلوبة (اختياري)<select id="draftPlan"><option value="">اختر المنتج أولًا</option></select></label>
 <label class="field">عدد الفروع المطلوب<input id="draftBranchLimit" type="number" min="1" max="1000" value="1"></label>
 <label class="field">عدد أعضاء الفريق المطلوب<input id="draftUserLimit" type="number" min="1" max="10000" value="5"></label>
 <label class="field">الاسم التجاري الظاهر<input id="draftBrandName" maxlength="180"></label>
@@ -71,6 +72,10 @@ async function loadCompanyOnboardingDrafts(){
  const status=$('draftStorageStatus'),button=$('saveOnboardingDraftButton');
  const resellers=(directoryData.resellers||[]).filter(r=>r.status==='active');
  $('draftReseller').innerHTML='<option value="">اختر موزعًا نشطًا</option>'+resellers.map(r=>'<option value="'+esc(r.reseller_id)+'">'+esc(r.legal_name)+'</option>').join('');
+ const products=(catalogData.products||[]).filter(p=>['pilot','available'].includes(p.lifecycle_status));
+ $('draftProduct').innerHTML='<option value="">لم يتم الاختيار بعد</option>'+products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+ const fillDraftPlans=()=>{const product=products.find(p=>p.id===$('draftProduct').value),plans=(product?.plans||[]).filter(p=>p.is_active);$('draftPlan').innerHTML='<option value="">اختر الباقة</option>'+plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+Number(p.price).toLocaleString('ar-EG')+' '+esc(p.currency)+'</option>').join('');};
+ $('draftProduct').onchange=fillDraftPlans;fillDraftPlans();
  $('draftSourceType').onchange=()=>{$('draftResellerWrap').classList.toggle('hidden',$('draftSourceType').value!=='reseller');};
  $('draftSourceType').onchange();
  const {data,error}=await db.rpc('commercial_owner_list_company_onboarding_drafts');
@@ -83,10 +88,11 @@ $('onboardingDraftForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!onboardingDraftStorageReady){notice('draftSaveStatus','التخزين الآمن غير متاح؛ لم يتم إرسال البيانات.',true);return;}
  const b=$('saveOnboardingDraftButton');b.disabled=true;
  try{
-  const source=$('draftSourceType').value,reseller=$('draftReseller').value;
+  const source=$('draftSourceType').value,reseller=$('draftReseller').value,productId=$('draftProduct').value||null,planId=$('draftPlan').value||null;
   if(source==='reseller'&&!reseller)throw new Error('اختر موزعًا نشطًا قبل حفظ المسودة.');
+  if((productId&&!planId)||(!productId&&planId))throw new Error('اختر المنتج والباقة معًا أو اتركهما فارغين.');
   const details={activity_code:$('draftActivity').value,activity_subtype:$('draftActivitySubtype').value.trim()||null,services:splitDraftList($('draftServices').value),city:$('draftCity').value.trim()||null,region:$('draftRegion').value.trim()||null,address:$('draftAddress').value.trim()||null,proposed_brand_name:$('draftBrandName').value.trim()||null,primary_color:$('draftPrimaryColor').value,requested_features:splitDraftList($('draftFeatures').value),requested_roles:splitDraftList($('draftRoles').value),branch_limit:Number($('draftBranchLimit').value),user_limit:Number($('draftUserLimit').value)};
-  const {data,error}=await db.rpc('commercial_owner_save_company_onboarding_draft',{p_display_name:$('draftCompanyName').value.trim(),p_owner_email:$('draftOwnerEmail').value.trim(),p_source_type:source,p_reseller_id:source==='reseller'?reseller:null,p_contact_email:$('draftContactEmail').value.trim()||null,p_contact_phone:$('draftContactPhone').value.trim()||null,p_product_id:null,p_plan_id:null,p_request_details:details,p_request_id:null});
+  const {data,error}=await db.rpc('commercial_owner_save_company_onboarding_draft',{p_display_name:$('draftCompanyName').value.trim(),p_owner_email:$('draftOwnerEmail').value.trim(),p_source_type:source,p_reseller_id:source==='reseller'?reseller:null,p_contact_email:$('draftContactEmail').value.trim()||null,p_contact_phone:$('draftContactPhone').value.trim()||null,p_product_id:productId,p_plan_id:planId,p_request_details:details,p_request_id:null});
   if(error)throw error;notice('draftSaveStatus','تم حفظ مسودة التأسيس الآمنة. رقم الطلب: '+data+' — لم يتم إنشاء الشركة بعد.');$('onboardingDraftForm').reset();$('draftBranchLimit').value='1';$('draftUserLimit').value='5';$('draftPrimaryColor').value='#176b4a';await loadCompanyOnboardingDrafts();
  }catch(err){notice('draftSaveStatus',err.message||String(err),true);}finally{b.disabled=!onboardingDraftStorageReady;}
 });
