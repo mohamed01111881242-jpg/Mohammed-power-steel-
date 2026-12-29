@@ -38,3 +38,30 @@ Read-only review of the active Supabase project `llkxjglbxxsrhagjfhqx`, the depl
 - Reconcile the feature-branch source with deployed version 11 and review auth behavior before any deployment.
 - Verify a controlled test recipient and Android background behavior separately; CI/mock tests cannot prove real delivery or background sound.
 - No production migration, function deployment, cron modification, or preference change is authorized by this audit.
+
+
+## Feature-branch remediation — 2026-12-29
+
+The feature-branch dispatcher was reconciled to the exact deployed version 11 source first, preserving the production JWT-claims/ref/expiry validation, shared-secret path, `get-config`, and `auth-check` behavior. The following defensive changes were then made on the feature branch only:
+
+- `next_attempt_at` now serves as a five-minute processing lease when a job is claimed.
+- Expired processing jobs with fewer than five attempts are returned to `pending`; expired jobs already at the five-attempt limit become `failed`.
+- Unknown channel values throw an error and enter the retry/terminal-failure path; they can no longer fall through to `sent`.
+- Critical claim, preference-read, skip/defer, expired-subscription cleanup, sent-state, and failure-state database errors are checked and surfaced.
+- Added `tests/notification-dispatcher.test.mjs` with static regression assertions for the authentication boundary, lease recovery, retry cap, unknown-channel fail-closed behavior, opt-outs/consent, and checked queue writes.
+- Added `.github/workflows/notification-dispatcher-guard.yml` to run those assertions on relevant changes.
+
+Commits:
+- `95ab6d10a36b84edc2f0da43ec454ae820500541` — reconcile production dispatcher and add initial lease/fail-closed handling.
+- `123c1ea1888eed3cc760f50795201a717def8009` — enforce five-attempt ceiling during lease recovery.
+- `c9fffb7b70ea91dbc27540a460f1fbd412484033` — add static safety-contract tests.
+- `e580cd247dfd2b10598606563ef34772408b77ea` — add dedicated CI workflow.
+- `246b01085aa4cdf472c1c410bc23272b67465e89` — check claim, preference, and expired-subscription cleanup errors.
+
+## Remaining limitations
+
+- GitHub Actions had not yet returned a run for the new workflow at the time of this update; the test suite is therefore committed but not yet reported green.
+- These are static source-contract tests, not a mocked end-to-end test of Supabase query behavior or provider delivery.
+- Push fan-out remains at-least-once: if one subscription accepts a push and a later subscription fails, a retry can deliver the first endpoint again. The notification tag is stable, but endpoint-level exactly-once delivery is not guaranteed.
+- A successful external send followed by a failed database status update can also be retried after lease expiry. True exactly-once delivery requires a durable per-endpoint/provider idempotency ledger and provider support; it is not claimed here.
+- No production function, cron, queue row, preference, migration, or external provider was changed or invoked. The feature branch is not approved for deployment until CI, code review, and a separately authorized rollout.
