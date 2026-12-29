@@ -855,6 +855,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  let leafletPromise=null;
  const maps=new Map();
  const mapResults=new Map();
+ const assignedOperatingZones=new Map();
  const mapVersions=new Map();
  const routeCache=new Map();
  const ROUTE_CACHE_MS=10*60*1000;
@@ -915,6 +916,22 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   if(routeCache.size>150)routeCache.delete(routeCache.keys().next().value);
   routeCache.set(key,{savedAt:Date.now(),value});
   return value;
+ }
+ function setOperatingZones(containerId,zones){
+  assignedOperatingZones.set(containerId,Array.isArray(zones)?zones:[]);
+  const map=maps.get(containerId),L=window.L;
+  if(!map||!L)return 0;
+  (map._maarefOperatingZoneLayers||[]).forEach(layer=>{try{map.removeLayer(layer);}catch(_){}});
+  map._maarefOperatingZoneLayers=[];
+  for(const zone of assignedOperatingZones.get(containerId)){
+   const coords=Array.isArray(zone?.coordinates)?zone.coordinates:[];
+   const latlngs=coords.map(pair=>Array.isArray(pair)&&pair.length>=2?[Number(pair[1]),Number(pair[0])]:null);
+   if(latlngs.length<4||latlngs.some(p=>!p||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[0])>90||Math.abs(p[1])>180))continue;
+   const polygon=L.polygon(latlngs,{color:zone.color||'#2563eb',weight:3,opacity:.9,fillColor:zone.color||'#2563eb',fillOpacity:.12,dashArray:'7 5',interactive:true}).addTo(map);
+   polygon.bindTooltip(String(zone.zone_name||'نطاق التشغيل'),{sticky:true,direction:'top'});
+   map._maarefOperatingZoneLayers.push(polygon);
+  }
+  return map._maarefOperatingZoneLayers.length;
  }
  async function mountMap(containerId,options){
   const el=document.getElementById(containerId);if(!el)return null;
@@ -1005,6 +1022,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   }
   if(mapVersions.get(containerId)!==version||maps.get(containerId)!==map)return result;
   if(typeof ResizeObserver!=='undefined'&&!map._maarefResizeObserver){const observer=new ResizeObserver(()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});});observer.observe(el);map._maarefResizeObserver=observer;}
+  setOperatingZones(containerId,assignedOperatingZones.get(containerId)||[]);
   const refreshMapSize=()=>{if(el.isConnected&&el.offsetWidth>0&&el.offsetHeight>0)map.invalidateSize({pan:false});};
   requestAnimationFrame(refreshMapSize);setTimeout(refreshMapSize,180);
   return result;
@@ -1022,7 +1040,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   const base='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(Number(destination.lat)+','+Number(destination.lng));
   return base+(valid(origin)?'&origin='+encodeURIComponent(Number(origin.lat)+','+Number(origin.lng))+'&travelmode=driving':'');
  }
- window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,hasMap:containerId=>maps.has(containerId),updateCurrentMarker,navigationUrl,isValidPoint:valid};
+ window.MaarefRouting={getCurrentPosition,getRoadRoute,mountMap,hasMap:containerId=>maps.has(containerId),updateCurrentMarker,navigationUrl,isValidPoint:valid,setOperatingZones};
  // Render a base map immediately, even before sign-in or GPS permission.
  // Authenticated task refresh replaces it with the live assignment map later.
  const bootCourierMap=()=>{
@@ -2729,8 +2747,9 @@ if(location.hash==='#temp-bookings'){overlay.classList.add('open');startLivePoll
   if(!db||!user)return;
   const {data,error}=await db.rpc('get_my_courier_start_assignment');
   if(error){info.textContent='تعذر تحميل نقطة البداية: '+error.message;return;}
-  if(!data?.assigned){currentAssignment=null;currentAttendance=null;info.textContent='لم تحدد الإدارة نقطة بداية لهذا الأسبوع حتى الآن.';button.disabled=true;reminder.textContent='';return;}
+  if(!data?.assigned){currentAssignment=null;currentAttendance=null;window.MaarefRouting?.setOperatingZones('courierPrimaryMap',[]);info.textContent='لم تحدد الإدارة نقطة بداية لهذا الأسبوع حتى الآن.';button.disabled=true;reminder.textContent='';return;}
   currentAssignment=data.assignment;currentAttendance=data.attendance||{checked_in:false};
+  window.MaarefRouting?.setOperatingZones('courierPrimaryMap',currentAssignment.operating_zones||[]);
   if(!currentAssignment.start_time){
    info.innerHTML='<strong>'+esc(currentAssignment.place_label)+'</strong><br>اليوم إجازة حسب جدول الوردية المعتمد. نقطة البداية سارية حتى '+esc(currentAssignment.active_until)+'.';
    button.disabled=true;button.textContent='إجازة اليوم';status.textContent='لا يلزم تسجيل حضور اليوم.';reminder.textContent='';return;
