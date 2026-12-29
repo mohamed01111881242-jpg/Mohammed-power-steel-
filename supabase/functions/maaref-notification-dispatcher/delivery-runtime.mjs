@@ -27,3 +27,39 @@ export async function deliverPushFanout(subscriptions, payload, { send, removeEx
 
   return { accepted, expired };
 }
+
+export async function sendWhatsAppTemplate({
+  phone, title, body, targetPath, token, phoneId, template,
+  language = "ar", version, baseUrl, fetchImpl = fetch,
+}) {
+  if (!token || !phoneId || !template || !version || !baseUrl) {
+    throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
+  }
+  const url = new URL(
+    String(targetPath || "").replace(/^\\/+/, ""),
+    baseUrl.endsWith("/") ? baseUrl : baseUrl + "/",
+  ).toString();
+  const response = await fetchImpl(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: String(phone || "").replace(/\\D/g, ""),
+      type: "template",
+      template: {
+        name: template,
+        language: { code: language },
+        components: [{ type: "body", parameters: [
+          { type: "text", text: String(title || "").slice(0, 180) },
+          { type: "text", text: String(body || "").slice(0, 180) },
+          { type: "text", text: url.slice(0, 220) },
+        ] }],
+      },
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`WhatsApp API returned HTTP ${response.status}: ${(await response.text()).slice(0, 400)}`);
+  }
+  return { accepted: true, status: response.status };
+}
