@@ -162,8 +162,8 @@ begin
   if exists (
     select 1 from public.marsool_dispatch_assignments a
     where a.courier_user_id=p_courier_user_id
-      and a.assignment_status in ('offered','accepted')
-      and a.expires_at > now()
+      and (a.assignment_status='accepted'
+        or (a.assignment_status='offered' and a.expires_at > now()))
   ) then
     raise exception 'Courier already has an active offer or assignment';
   end if;
@@ -269,7 +269,9 @@ begin
         and a.expires_at>now()
     ) then 'offered' else 'open' end,updated_at=now()
     where id=v_assignment.request_id and request_status='offered';
-    raise exception 'Offer expired; request is available for dispatch again';
+    return jsonb_build_object('assignment_id',p_assignment_id,
+      'request_id',v_assignment.request_id,'status','expired',
+      'replayed',false,'message','Offer expired; request can be dispatched again');
   end if;
   if v_request.request_status not in ('open','offered') then
     raise exception 'Another courier has already accepted or the request is closed';
