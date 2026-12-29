@@ -3262,7 +3262,6 @@ if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||docume
  let busy=false;
  const status=(message,bad=false)=>{const el=$('platformCourierCompensationPolicyStatus');if(el){el.textContent=message;el.style.color=bad?'#b42318':'';}};
  async function loadPolicies(){
-  if(busy)return;
   const host=$('platformCourierCompensationPolicyList');if(!host)return;
   const {data,error}=await db.rpc('maaref_admin_get_platform_courier_compensation_policies');
   if(error){host.innerHTML='<div class="notice">تعذر تحميل سياسات توزيع أجرة المندوب: '+esc(error.message)+'</div>';return;}
