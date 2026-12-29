@@ -319,6 +319,19 @@ begin
     select private.test_message_count(v_case) into v_after;
     if v_after <> v_before then raise exception 'denied requester status change inserted a message'; end if;
   end;
+  declare
+    v_denied_open boolean := false;
+    v_before_open integer;
+  begin
+    select private.test_message_count(v_case) into v_before_open;
+    begin
+      perform public.support_reply_case(v_case,'Requester must not reopen/change status','open',false);
+    exception when insufficient_privilege then
+      v_denied_open := true;
+    end;
+    if not v_denied_open then raise exception 'requester unexpectedly set status to open'; end if;
+    if private.test_message_count(v_case) <> v_before_open then raise exception 'denied requester open-status change inserted a message'; end if;
+  end;
 end $rbac$;
 RESET ROLE;
 
