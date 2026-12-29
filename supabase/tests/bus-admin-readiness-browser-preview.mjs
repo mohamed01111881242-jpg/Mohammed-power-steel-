@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch({headless:true});
 const state={
  session:{user:{id:'admin-test'}},
- routes:[{id:'return',route_name:'العبور الجديدة إلى الشباب',route_group_name:'خط الشباب',service_area:'العبور الجديدة',direction:'return',paired_route_id:null,is_active:true,fare_rule_id:'fare-return'}],
+ routes:[
+  {id:'return',route_name:'العبور الجديدة إلى الشباب',route_group_name:'خط الشباب',service_area:'العبور الجديدة',direction:'return',paired_route_id:'outbound',is_active:true,fare_rule_id:'fare-return'},
+  {id:'outbound',route_name:'الشباب إلى العبور الجديدة',route_group_name:'خط الشباب',service_area:'العبور الجديدة',direction:'outbound',paired_route_id:'return',is_active:false,fare_rule_id:'fare-out'}
+ ],
  stops:[
   {id:'r1',route_id:'return',stop_order:1,stop_type:'both',expected_minutes_from_start:0,is_active:true},
   {id:'r2',route_id:'return',stop_order:2,stop_type:'both',expected_minutes_from_start:15,is_active:true},
@@ -33,11 +36,10 @@ window.L={Marker:class{},map:()=>({setView(){return this},eachLayer(){},removeLa
 await page.goto('http://127.0.0.1:4173/bus-admin.html');
 await page.waitForFunction(()=>document.querySelector('#dashboard')?.classList.contains('hidden')===false);
 await page.waitForFunction(()=>document.querySelector('#busReadinessBadge')?.textContent==='نواقص تمنع اعتماد التشغيل');
-assert.match(await page.locator('#busReadinessItems').innerText(),/ربط كل خط نشط/);
+assert.match(await page.locator('#busReadinessItems').innerText(),/اكتمال الربط المتبادل داخل مجموعات الذهاب والعودة/);
 await page.evaluate(()=>{
  const s=window.__busAdminState;
- s.routes.push({id:'outbound',route_name:'الشباب إلى العبور الجديدة',route_group_name:'خط الشباب',service_area:'العبور الجديدة',direction:'outbound',paired_route_id:'return',is_active:true,fare_rule_id:'fare-out'});
- s.routes[0].paired_route_id='outbound';
+ s.routes.find(r=>r.id==='outbound').is_active=true;
  s.rules.push({id:'fare-out',is_active:true});
  s.stops.push(
   {id:'o1',route_id:'outbound',stop_order:1,stop_type:'both',expected_minutes_from_start:0,is_active:true},
