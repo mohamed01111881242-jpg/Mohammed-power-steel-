@@ -4,6 +4,7 @@ name: Full production migration chain — disposable Supabase PostgreSQL
 # Latest run also scopes trusted-value assertions to client RPC parameters only.
 # The disposable SQL contract additionally checks SECURITY DEFINER and anon denial on the snapshot wrapper.
 # Cash collection regression also binds destination-fee deltas to accepted immutable events.
+# RPC static suite was normalized to real newlines and exact privilege regexes.
 
 on:
   push:
