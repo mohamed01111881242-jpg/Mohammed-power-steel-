@@ -142,3 +142,15 @@
 3. Confirm net is not listed in Supabase Dashboard → API → Exposed schemas. Do not move pg_net or alter grants/cron until that check and notification dependency review are complete.
 4. Run real role-separated end-to-end journeys and Android device notification/audio tests; static browser preview is not a substitute.
 5. Keep sports and salon bookings disabled until their complete server-side flows and tests are accepted; no production feature activation is implied by these PRs.
+
+
+## Follow-up verification — 2026-12-29 17:15 Cairo
+
+- Latest PR #84 head checked: `96fecc7b521bbd74d60230186bed141f88ca254b`. It remains open, draft, and mergeable. The PR-level JS, Cloudflare static build, bookings-hub browser preview, owner login-first, support-department access, and temporary-courier owner-guard checks all report success.
+- The push-triggered attempt for the full migration replay on that same integration head is run **52547941481**. GitHub reports failure, but its Jobs endpoint returns zero jobs; therefore it provides no SQL replay or lifecycle evidence. Do not treat it as a failed migration, nor as a successful test. A new workflow dispatch or a properly triggered push replay is still required.
+- Current production Supabase read-only check: project `al-maaref-platform` is `ACTIVE_HEALTHY`, PostgreSQL 17.12; migration history contains 417 entries and the latest remains `20261227232834 fail_closed_platform_feature_controls`. None of the PR #57/#79/#78 candidate migrations have been applied to production.
+- Current warning-level advisor summary: one intentional public SECURITY DEFINER storefront function; leaked-password protection disabled; 303 authenticated-callable SECURITY DEFINER functions requiring function-by-function authorization review (not 303 confirmed vulnerabilities); `pg_net` in public schema; and 24 multiple-permissive-policy performance findings. Do not bulk-revoke or rewrite policies based on lint counts.
+- Read-only scheduler check found seven active cron jobs, including notification dispatch every minute, courier monitoring/start reminders, free-courier dispatch, bus expiry dispatch, delivery expiry dispatch, and support SLA escalation. The notification dispatcher has 360 retained HTTP responses. No cron jobs or extension settings were changed.
+- `current_setting('pgrst.db_schemas', true)` returned NULL; this does **not** prove whether `net` is exposed through the Supabase API configuration. Dashboard → API → Exposed schemas still requires an owner-side visual check.
+- Leaked Password Protection remains disabled in the latest advisor result. The connected Supabase tools do not expose a supported Auth password-security setting update in this session; do not claim it was enabled or attempt an unrelated database workaround.
+- No production data, migrations, grants, policies, extensions, Auth settings, feature controls, or cron jobs were changed. The remaining blockers are the combined replay execution, two dashboard checks, and real device/role-separated acceptance.
