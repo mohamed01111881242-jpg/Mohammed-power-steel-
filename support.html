@@ -26,9 +26,9 @@ input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;
 @media(max-width:700px){main{padding:12px}.stats{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.case{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}}
 </style></head>
 <body>
-<header><div><strong>💬 مركز دعم معارف</strong><div class="muted" style="color:#c9dfd2">لوحة موظفي الدعم والمشرفين</div></div><a href="./supervisor.html">العودة لتطبيق المشرف</a></header>
+<header><div><strong>💬 مركز دعم معارف</strong><div class="muted" style="color:#c9dfd2">مساحة عمل الدعم: الموظف يرد على تذاكره المسندة، والمشرف يدير الحالات والتحويلات</div></div><a href="./supervisor.html">العودة لتطبيق المشرف</a></header>
 <main>
-<section class="hero"><h1>إدارة تذاكر الدعم</h1><p>استلم تذكرة واحدة فقط، تابع العميل، أو حوّلها لموظف آخر مع الاحتفاظ بكامل السجل.</p></section>
+<section class="hero"><h1>إدارة تذاكر الدعم</h1><p>تابع التذاكر المسندة إليك ورد على العميل. يتولى المشرف الملاحظات الداخلية وتغيير الحالات والتحويلات.</p></section>
 <div id="authNotice" class="panel">جارٍ التحقق من تسجيل الدخول وصلاحية الدعم...</div>
 <div id="workspace" style="display:none">
 <div class="stats"><div class="stat"><span class="muted">غير مستلمة</span><strong id="nOpen">0</strong></div><div class="stat"><span class="muted">مسندة لي</span><strong id="nMine">0</strong></div><div class="stat"><span class="muted">بانتظار العميل</span><strong id="nWaiting">0</strong></div><div class="stat"><span class="muted">تم الحل</span><strong id="nResolved">0</strong></div></div>
@@ -59,19 +59,20 @@ async function init(){
  const {data:access,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!access||access.status==='none'||!(access.status==='owner'||(access.permissions||[]).includes('support.read')||(access.permissions||[]).includes('support.manage'))){$('authNotice').textContent='حسابك لا يملك صلاحية عرض الدعم. اطلب من مالك المنصة تفعيل support.read.';return;}
  manager=access.status==='owner'||(access.permissions||[]).includes('support.manage');
+ if(!manager){$('transferTools').style.display='none';$('nextStatus').closest('div').style.display='none';$('internal').closest('label').style.display='none';}
  $('authNotice').style.display='none';$('workspace').style.display='block';
  loadAgents();
  await loadQueue();await loadQuality();
 }
 async function loadAgents(){
  const {data,error}=await db.rpc('support_list_agents');if(error)return;
- agents=data||[];$('agent').innerHTML='<option value="">اختر الموظف</option>'+agents.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+'</option>').join('');
+ agents=data||[];$('agent').innerHTML='<option value="">اختر الموظف</option>'+agents.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||'موظف دعم')+'</option>').join('');
  if(manager){
   $('teamPanel').style.display='block';
   $('teamAgents').innerHTML=agents.map(a=>{
    const opts=[['all','كل الأقسام'],['restaurants','المطاعم'],['delivery','التوصيل والمندوبون'],['transport','الباصات'],['marketplace','السوق والمهنيون'],['general','عام']];
-   if(a.is_supervisor)return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">مشرف / مالك منصة · صلاحية جميع الأقسام</p></div></article>';
-   return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||a.email)+'</strong><p class="muted">موظف دعم</p><label>الأقسام المسموح بها</label><select multiple size="4" data-departments="'+esc(a.user_id)+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+((a.departments||['all']).includes(v)?'selected':'')+'>'+l+'</option>').join('')+'</select></div><button type="button" class="light" data-save-departments="'+esc(a.user_id)+'">حفظ التخصصات</button></article>';
+   if(a.is_supervisor)return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||'موظف دعم')+'</strong><p class="muted">مشرف / مالك منصة · صلاحية جميع الأقسام</p></div></article>';
+   return '<article class="case"><div class="case-main"><strong>'+esc(a.full_name||'موظف دعم')+'</strong><p class="muted">موظف دعم</p><label>الأقسام المسموح بها</label><select multiple size="4" data-departments="'+esc(a.user_id)+'">'+opts.map(([v,l])=>'<option value="'+v+'" '+((a.departments||['all']).includes(v)?'selected':'')+'>'+l+'</option>').join('')+'</select></div><button type="button" class="light" data-save-departments="'+esc(a.user_id)+'">حفظ التخصصات</button></article>';
   }).join('')||'<div class="empty">لا يوجد موظفو دعم نشطون. أضف موظفًا من لوحة الإدارة وامنحه support.read.</div>';
   if(!agents.some(a=>!a.is_supervisor))$('teamAgents').insertAdjacentHTML('afterbegin','<div class="notice">لا يوجد موظفو دعم مضافون حاليًا. التذاكر الجديدة ستُسند إلى مالك المنصة حتى تضيف موظفين وتمنحهم صلاحية support.read.</div>');
  }
@@ -96,11 +97,11 @@ async function loadQueue(){
  rows=data||[];stats();
  $('cases').innerHTML=rows.map(c=>{
  const unassigned=!c.assigned_to,own=c.assigned_to===user.id;
- return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
+ return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(manager&&unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
  }).join('')||'<div class="empty">لا توجد تذاكر في هذه القائمة.</div>';
 }
 async function openCase(id){
- active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');const eligible=agents.filter(a=>a.is_supervisor||(a.departments||['all']).includes('all')||(a.departments||[]).includes(c?.department)||(a.departments||[]).includes('general'));$('agent').innerHTML='<option value="">اختر الموظف</option>'+eligible.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||a.email)+'</option>').join('');
+ active=id;const c=rows.find(x=>x.case_id===id);$('thread').style.display='block';$('threadTitle').textContent=c?.subject||'التذكرة';$('threadMeta').textContent=(names[c?.sector]||c?.sector||'')+' · '+(c?.requester_name||c?.requester_email||'');const eligible=agents.filter(a=>a.is_supervisor||(a.departments||['all']).includes('all')||(a.departments||[]).includes(c?.department)||(a.departments||[]).includes('general'));$('agent').innerHTML='<option value="">اختر الموظف</option>'+eligible.map(a=>'<option value="'+esc(a.user_id)+'">'+esc(a.full_name||'موظف دعم')+'</option>').join('');
  const [{data,error},{data:history},{data:linked}]=await Promise.all([
   db.rpc('support_get_case_messages',{p_case_id:id}),
   db.rpc('support_get_assignment_history',{p_case_id:id}),
@@ -113,14 +114,14 @@ async function openCase(id){
  $('thread').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('cases').addEventListener('click',async e=>{
- const c=e.target.closest('[data-claim]');if(c){c.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:c.dataset.claim});if(error)alert(error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلك.');await loadQueue();return;}
+ const c=e.target.closest('[data-claim]');if(c){if(!manager){alert('استلام التذاكر غير المسندة متاح للمشرف فقط.');return;}c.disabled=true;const {data,error}=await db.rpc('support_claim_case',{p_case_id:c.dataset.claim});if(error)alert(error.message);else if(!data)alert('موظف آخر استلم التذكرة قبلك.');await loadQueue();return;}
  const o=e.target.closest('[data-open]');if(o)openCase(o.dataset.open);
 });
 $('refresh').addEventListener('click',loadQueue);$('filterStatus').addEventListener('change',loadQueue);$('filterSector').addEventListener('change',loadQueue);
 $('closeThread').addEventListener('click',()=>{$('thread').style.display='none';active=null;});
 $('replyForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!active)return;const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
- try{const {error}=await db.rpc('support_reply_case',{p_case_id:active,p_body:$('reply').value.trim(),p_status:$('nextStatus').value,p_is_internal:$('internal').checked});if(error)throw error;$('reply').value='';$('internal').checked=false;await openCase(active);await loadQueue();}
+ try{const {error}=await db.rpc('support_reply_case',{p_case_id:active,p_body:$('reply').value.trim(),p_status:manager?$('nextStatus').value:null,p_is_internal:manager&&$('internal').checked});if(error)throw error;$('reply').value='';$('internal').checked=false;await openCase(active);await loadQueue();}
  catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
 });
 $('teamAgents')?.addEventListener('click',async e=>{

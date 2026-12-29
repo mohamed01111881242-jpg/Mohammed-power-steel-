@@ -1,0 +1,50 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+
+await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+  route.fulfill({ status: 200, contentType: 'application/javascript', body: `
+    (() => {
+      const state = { session: null, listener: null };
+      window.supabase = { createClient: () => ({
+        auth: {
+          getSession: async () => ({ data: { session: state.session }, error: null }),
+          onAuthStateChange: (event, cb) => { state.listener = cb; return { data: { subscription: { unsubscribe() {} } } }; },
+          signInWithPassword: async () => { state.session = { user: { id: 'owner-test' } }; state.listener?.('SIGNED_IN', state.session); return { error: null }; },
+          signOut: async () => { state.session = null; state.listener?.('SIGNED_OUT', null); return { error: null }; }
+        },
+        rpc: async (name) => name === 'admin_list_temp_courier_bookings'
+          ? { data: [{ status: 'open' }], error: null }
+          : { data: true, error: null },
+        from: () => ({ select: async () => ({ count: 2, error: null }) })
+      }) };
+    })();
+  ` })
+);
+
+await page.goto('http://127.0.0.1:4173/bookings-admin.html');
+await assert.equal(await page.locator('#dashboard').isHidden(), true, 'dashboard must remain hidden before auth');
+await assert.equal(await page.locator('#auth').isVisible(), true);
+await page.locator('#email').fill('owner@example.test');
+await page.locator('#password').fill('not-a-real-password');
+await page.locator('#login button[type=submit]').click();
+await page.waitForFunction(() => document.querySelector('#dashboard')?.hidden === false);
+await page.waitForFunction(() => document.querySelector('#tempTotal')?.textContent !== '—');
+assert.equal(await page.locator('#tempTotal').innerText(), '١');
+assert.equal(await page.locator('#busTotal').innerText(), '٢');
+assert.equal(await page.locator('#dashboard button').count(), 2, 'only refresh and logout controls should be present');
+await page.locator('#logout').click();
+await assert.equal(await page.locator('#dashboard').isHidden(), true, 'dashboard must hide after logout');
+await page.goto('http://127.0.0.1:4173/bookings.html');
+assert.equal(await page.getByRole('heading', { name: 'مركز حجوزات معارف' }).count(), 1);
+assert.equal(await page.getByRole('link', { name: 'افتح حجوزات الأتوبيسات' }).getAttribute('href'), './bus.html');
+assert.equal(await page.getByText('قيد التطوير والاختبار').count(), 1);
+assert.equal(await page.locator('a.disabled').count(), 0, 'planned services must not expose disabled anchors that can be mistaken for links');
+assert.equal(await page.locator('.action.disabled[aria-disabled="true"]').count(), 7, 'all seven planned service actions must remain non-interactive');
+assert.deepEqual(errors, [], 'browser console should have no uncaught page errors');
+await browser.close();
+console.log('Bookings hub mobile browser smoke tests passed.');
