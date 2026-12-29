@@ -188,10 +188,10 @@ BEGIN
   IF public.maaref_notification_delivery_claim(v_exhausted_id,5) THEN
     RAISE EXCEPTION 'destination at max attempts was claimed again';
   END IF;
-END $;
+END $$;
 
 
-DO $
+DO $$
 DECLARE
   v_id uuid;
   v_changed integer;
