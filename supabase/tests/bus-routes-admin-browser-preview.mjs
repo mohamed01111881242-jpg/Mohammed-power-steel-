@@ -52,7 +52,7 @@ await page.locator('#stopMinutes').fill('20');
 await page.locator('#saveStop').click();
 await page.waitForFunction(()=>document.querySelectorAll('#stops article').length===2);
 await page.locator('#fareFrom').selectOption({index:1});
-await page.locator('#fareTo').selectOption({index:1});
+await page.locator('#fareTo').selectOption({index:2});
 await page.locator('#segmentFare').fill('18');
 await page.locator('#saveSegmentFare').click();
 await page.waitForFunction(()=>document.querySelector('#segmentFares').textContent.includes('18.00'));
