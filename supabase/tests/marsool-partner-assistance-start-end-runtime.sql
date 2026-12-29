@@ -1,4 +1,5 @@
 -- Disposable runtime regression for Marsool partner start/end participation.
+-- CI inventory refresh: keep this regression in the full disposable replay suite.
 \set ON_ERROR_STOP on
 begin;
 
