@@ -60,8 +60,8 @@ begin
     where request_id=p_request_id;
   end if;
  end if;
- -- Derive six numeric digits from a cryptographically random UUID; only a salted hash is persisted.
- v_code:=translate(substr(replace(gen_random_uuid()::text,'-',''),1,6),'abcdef','012345');
+ -- Derive six decimal digits from 48 random UUID bits; only a salted hash is persisted.
+ v_code:=lpad((('x'||substr(replace(gen_random_uuid()::text,'-',''),1,12))::bit(48)::bigint % 1000000)::text,6,'0');
  if not found then
   insert into private.marsool_delivery_verification(
    request_id,code_salt,code_hash,issued_at,expires_at,attempts,
