@@ -314,6 +314,17 @@ begin
   if exists (
     select 1 from public.support_get_case_messages(v_case) where is_internal
   ) then raise exception 'requester unexpectedly saw an internal note'; end if;
+  declare v_requester_status_before text; v_requester_status_after text;
+  begin
+    select private.test_case_status(v_case) into v_requester_status_before;
+    if public.support_reply_case(v_case,'Requester public follow-up',null,false) is null then
+      raise exception 'requester should be able to send a public follow-up';
+    end if;
+    select private.test_case_status(v_case) into v_requester_status_after;
+    if v_requester_status_after is distinct from v_requester_status_before then
+      raise exception 'requester public reply unexpectedly changed case status';
+    end if;
+  end;
 
   -- Requesters may add public replies, but cannot set staff-controlled case states.
   declare
