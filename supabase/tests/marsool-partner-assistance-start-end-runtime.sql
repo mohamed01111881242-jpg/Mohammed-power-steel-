@@ -64,6 +64,32 @@ insert into public.marsool_partner_assistance(
  now()-interval '10 seconds','partner-start-end-assistance-fixture'
 ) on conflict (id) do nothing;
 
+-- Model a completed, exact partner-accepted offer and the customer's explicit approval.
+-- This fixture represents the state reached only after the customer-consent RPC succeeds.
+insert into public.marsool_partner_assistance_offers(
+ id,assistance_id,partner_user_id,offer_version,amount,currency_code,terms_snapshot,
+ offer_status,expires_at,created_by,idempotency_key,accepted_at
+) values (
+ '98500000-0000-4000-8000-000000000001',
+ '98000000-0000-4000-8000-000000000001',
+ '95000000-0000-4000-8000-000000000002',
+ 1,85.00,'EGP',
+ '{"schema_version":1,"offer_version":1,"amount":85.00,"currency_code":"EGP","support_terms":{"reason":"large shipment"}}'::jsonb,
+ 'accepted',now()+interval '1 hour',
+ '95000000-0000-4000-8000-000000000001',
+ 'partner-start-end-approved-offer-fixture',now()-interval '20 seconds'
+) on conflict (id) do nothing;
+
+update public.marsool_partner_assistance
+set agreed_compensation=85.00,
+    currency_code='EGP',
+    compensation_snapshot='{"schema_version":1,"offer_version":1,"amount":85.00,"currency_code":"EGP","support_terms":{"reason":"large shipment"}}'::jsonb,
+    customer_consent_status='approved',
+    customer_approved_at=now()-interval '15 seconds',
+    customer_consent_offer_id='98500000-0000-4000-8000-000000000001',
+    addresses_revealed_at=now()-interval '10 seconds'
+where id='98000000-0000-4000-8000-000000000001';
+
 -- A different assistance row without address release must not be startable.
 insert into public.marsool_partner_assistance(
  id,request_id,primary_assignment_id,primary_courier_user_id,requested_reason,
