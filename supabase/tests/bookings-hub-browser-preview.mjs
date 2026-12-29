@@ -14,12 +14,26 @@ await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =
         auth: {
           getSession: async () => ({ data: { session: state.session }, error: null }),
           onAuthStateChange: (event, cb) => { state.listener = cb; return { data: { subscription: { unsubscribe() {} } } }; },
-          signInWithPassword: async () => { state.session = { user: { id: 'owner-test' } }; state.listener?.('SIGNED_IN', state.session); return { error: null }; },
+          signInWithPassword: async ({ email, password }) => {
+            if (email !== 'owner@example.test' || password !== 'preview-only-password') {
+              return { error: { message: 'Invalid login credentials' } };
+            }
+            state.session = { user: { id: 'owner-test' } };
+            state.listener?.('SIGNED_IN', state.session);
+            return { error: null };
+          },
           signOut: async () => { state.session = null; state.listener?.('SIGNED_OUT', null); return { error: null }; }
         },
-        rpc: async (name) => name === 'admin_list_temp_courier_bookings'
-          ? { data: [{ status: 'open' }], error: null }
-          : { data: true, error: null },
+        rpc: async (name) => {
+          if (name === 'admin_list_temp_courier_bookings') return { data: [{ status: 'open' }], error: null };
+          if (name === 'admin_check_platform_permission' && location.search.includes('denybus=1')) {
+            return { data: false, error: null };
+          }
+          if (name === 'bus_admin_list_cases' && location.search.includes('denybus=1')) {
+            return { data: null, error: { message: 'permission denied' } };
+          }
+          return { data: true, error: null };
+        },
         from: () => ({ select: async () => ({ count: 2, error: null }) })
       }) };
     })();
@@ -30,7 +44,11 @@ await page.goto('http://127.0.0.1:4173/bookings-admin.html');
 await assert.equal(await page.locator('#dashboard').isHidden(), true, 'dashboard must remain hidden before auth');
 await assert.equal(await page.locator('#auth').isVisible(), true);
 await page.locator('#email').fill('owner@example.test');
-await page.locator('#password').fill('not-a-real-password');
+await page.locator('#password').fill('wrong-password');
+await page.locator('#login button[type=submit]').click();
+await assert.equal(await page.locator('#dashboard').isHidden(), true, 'invalid credentials must not reveal the dashboard');
+assert.match(await page.locator('#authMsg').innerText(), /Invalid login credentials/);
+await page.locator('#password').fill('preview-only-password');
 await page.locator('#login button[type=submit]').click();
 await page.waitForFunction(() => document.querySelector('#dashboard')?.hidden === false);
 await page.waitForFunction(() => document.querySelector('#tempTotal')?.textContent !== '—');
@@ -39,6 +57,18 @@ assert.equal(await page.locator('#busTotal').innerText(), '٢');
 assert.equal(await page.locator('#dashboard button').count(), 2, 'only refresh and logout controls should be present');
 await page.locator('#logout').click();
 await assert.equal(await page.locator('#dashboard').isHidden(), true, 'dashboard must hide after logout');
+
+// A denied bus permission must not suppress the independently authorized courier source.
+await page.goto('http://127.0.0.1:4173/bookings-admin.html?denybus=1');
+await page.locator('#email').fill('owner@example.test');
+await page.locator('#password').fill('preview-only-password');
+await page.locator('#login button[type=submit]').click();
+await page.waitForFunction(() => document.querySelector('#dashboard')?.hidden === false);
+await page.waitForFunction(() => document.querySelector('#tempTotal')?.textContent !== '—');
+assert.equal(await page.locator('#tempTotal').innerText(), '١', 'authorized courier source should still load');
+assert.equal(await page.locator('#busTotal').innerText(), '—', 'unauthorized bus count must stay hidden');
+assert.match(await page.locator('#busAccess').innerText(), /لا توجد صلاحية/);
+
 await page.goto('http://127.0.0.1:4173/bookings.html');
 assert.equal(await page.getByRole('heading', { name: 'مركز حجوزات معارف' }).count(), 1);
 assert.equal(await page.getByRole('link', { name: 'افتح حجوزات الأتوبيسات' }).getAttribute('href'), './bus.html');
