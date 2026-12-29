@@ -42,6 +42,9 @@ await assert.equal(await page.locator('#dashboard').isHidden(), true, 'dashboard
 await page.goto('http://127.0.0.1:4173/bookings.html');
 assert.equal(await page.getByRole('heading', { name: 'مركز حجوزات معارف' }).count(), 1);
 assert.equal(await page.getByRole('link', { name: 'افتح حجوزات الأتوبيسات' }).getAttribute('href'), './bus.html');
+assert.equal(await page.getByRole('heading', { name: 'حجوزات الصالونات' }).count(), 1, 'salon booking must be discoverable in the hub');
+const salonCard = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'حجوزات الصالونات' }) });
+assert.equal(await salonCard.locator('.action.disabled[aria-disabled="true"]').count(), 1, 'salon booking must remain disabled until its backend and acceptance tests exist');
 assert.equal(await page.getByText('قيد التطوير والاختبار').count(), 1);
 assert.equal(await page.locator('a.disabled').count(), 0, 'planned services must not expose disabled anchors that can be mistaken for links');
 assert.equal(await page.locator('.action.disabled[aria-disabled="true"]').count(), 7, 'all seven planned service actions must remain non-interactive');
