@@ -23,7 +23,8 @@ begin
    raise exception 'Marsool minute scheduler cron job is not installed';
  end if;
  select pg_get_functiondef('public.marsool_support_dispatch_freelance_round(uuid,integer,text)'::regprocedure) into v_dispatch_def;
- if position('p_batch_size is null' in v_dispatch_def)=0
+ if position('quoted_fare is null' in v_dispatch_def)=0
+    or position('p_batch_size is null' in v_dispatch_def)=0
     or position('v_round >= 4' in v_dispatch_def)=0
     or position('dispatch_exhausted' in v_dispatch_def)=0 then
    raise exception 'Dispatch must reject NULL batch sizes and stop after the 80km round';
