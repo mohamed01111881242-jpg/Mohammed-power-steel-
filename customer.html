@@ -412,6 +412,39 @@ body.customer-section-mode .footer,body.customer-section-mode .market-bottom-nav
 .restaurant-cart-controls button{min-width:30px;min-height:30px;padding:2px 8px;border-radius:9px;background:#fff;color:#a51f1f;font-weight:900}
 .restaurant-cart-controls .restaurant-cart-remove{font-size:11px;min-width:0;padding:4px 8px;background:#7d1b20;color:#fff}
 @media(max-width:480px){.restaurant-cart-line{align-items:flex-start}.restaurant-cart-controls{gap:4px}.restaurant-cart-controls button{min-width:28px;min-height:28px;padding:1px 6px}}
+
+/* Approved Maaref mobile home: calm hierarchy, no inactive assistant */
+#maarefAiWidget{display:none!important}
+.maaref-ai-widget{display:none!important}
+@media(max-width:760px){
+ .hero{display:block!important;min-height:0!important;margin:12px auto 16px!important;padding:18px!important;border-radius:19px!important}
+ .hero-copy{width:100%!important}
+ .hero h1{font-size:25px!important;line-height:1.35!important;margin:5px 0 8px!important}
+ .hero p{font-size:13px!important;margin-bottom:12px!important}
+ .hero-art{display:none!important}
+ .hero-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:10px!important}
+ .hero-actions a{min-height:44px!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:8px 10px!important;font-size:12px!important}
+ .search{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;padding:6px!important}
+ .search input{min-width:0!important;width:100%!important;padding:8px 5px!important;font-size:12px!important}
+ .search button{width:auto!important;white-space:nowrap!important;padding:9px 12px!important;font-size:12px!important}
+ .top-discovery-section{margin:16px 0!important}
+ .section-heading{margin-bottom:10px!important}
+ .section-heading h2{font-size:19px!important;margin:2px 0!important}
+ .section-heading p{font-size:12px!important;margin:3px 0!important}
+ .discovery-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;overflow:visible!important;padding:0!important}
+ .discovery-grid .sector{min-width:0!important;width:auto!important;min-height:112px!important;padding:13px 9px!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;text-align:right!important;scroll-snap-align:none!important}
+ .discovery-grid .sector span{font-size:25px!important}
+ .discovery-grid .sector strong{font-size:13px!important}
+ .discovery-grid .sector small{font-size:10px!important;line-height:1.5!important}
+ .market-promo-strip{display:none!important}
+ .customer-content{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}
+ .market-bottom-nav{min-height:62px!important}
+}
+@media(max-width:380px){
+ .hero-actions{grid-template-columns:1fr!important}
+ .search button{padding:8px 9px!important}
+}
+
 </style><style id="platform-mobile-accessibility-polish">
 :root{scroll-padding-top:82px}
 button,a,input,select,textarea{touch-action:manipulation}
@@ -847,9 +880,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 </section>
 <section class="hero maaref-hero"><div class="hero-copy"><span class="hero-kicker">معارف • خدمات التشغيل اليومية</span><h1>أكلك ومشاويرك،<br><em>في مكان واحد.</em></h1><p>اطلب من المطاعم، تابع مندوبك لحظة بلحظة، أو احجز مقعدك في الباص بسهولة.</p><div class="search"><span aria-hidden="true">⌕</span><input id="searchInput" aria-label="ابحث عن خدمة أو نشاط" placeholder="ابحث عن خدمة، منتج، مطعم أو منطقة"><button id="searchBtn">ابحث الآن</button></div><div class="hero-actions"><a href="#restaurantCatalog">اطلب من المطاعم <b>←</b></a><a href="./bus.html">احجز رحلة باص <b>＋</b></a></div></div><div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-showcase"><span>✦</span><strong>معارف</strong><small>سوقك… في مكان واحد</small><div class="showcase-icons"><i>🛍️</i><i>🛠️</i><i>🚚</i></div></div><div class="hero-float float-top">🎁 <span>عروض مميزة</span></div><div class="hero-float float-bottom">📍 <span>اختيارات حسب منطقتك</span></div></div></section>
 <section class="section top-discovery-section" id="sectors"><div class="section-heading"><div><span class="eyebrow">ابدأ من هنا</span><h2>تدور على إيه النهارده؟</h2><p class="muted">اختار القسم المناسب، وشوف الخدمات والعروض المتاحة بسهولة.</p></div><span class="discovery-mark" aria-hidden="true">⌕</span></div><div class="sectors discovery-grid" id="sectorButtons" aria-label="الخدمات المتاحة حاليًا">
+<a class="sector" href="#marketPromotions" data-sector="market"><span>🛍️</span><strong>السوق والعروض</strong><small class="muted">منتجات وخدمات الأنشطة المتاحة</small></a>
 <a class="sector" href="./customer.html?section=restaurant" data-sector="restaurant"><span>🍽️</span><strong>المطاعم والوجبات</strong><small class="muted">اختار مطعمك واطلب وجبتك</small></a>
-<a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🚚</span><strong>مندوب معارف</strong><small class="muted">مندوب حر أو توصيل مؤقت حسب احتياجك</small></a>
-<a class="sector" href="./bus.html"><span>🚌</span><strong>الباص وحجز المقاعد</strong><small class="muted">الرحلات والمحطات والمقاعد المتاحة</small></a>
+<a class="sector" href="./customer.html?section=delivery" data-sector="delivery"><span>🚚</span><strong>التوصيل ومندوب معارف</strong><small class="muted">مندوب حر أو توصيل حسب احتياجك</small></a>
+<a class="sector" href="./bus.html"><span>🚌</span><strong>المواصلات</strong><small class="muted">الرحلات والمحطات والمقاعد</small></a>
+<a class="sector" href="#temp-bookings"><span>📅</span><strong>الحجوزات</strong><small class="muted">احجز الخدمة أو الموعد المتاح</small></a>
+<a class="sector" href="#request"><span>🛠️</span><strong>الخدمات</strong><small class="muted">اطلب خدمة من مقدم مناسب</small></a>
 </div></section>
 <div class="market-promo-strip" aria-label="اختصارات السوق"><a href="#marketPromotions">🎁 العروض والإعلانات<span>اكتشف أحدث العروض المعتمدة</span></a><a href="#restaurantCatalog">🍽️ المنتجات والوجبات<span>تصفح قوائم المطاعم المتاحة</span></a><a href="./bus.html">🚌 حجز الباص<span>اختار خطك ومقعدك</span></a><a href="./customer.html?section=delivery_company">🚚 التوصيل<span>تابع طلبك مع المندوب</span></a></div><div id="platformAdHomeList" class="cards" aria-label="إعلانات معارف"></div><section class="section" id="marketPromotions"><div class="section-heading"><div><span class="eyebrow">مختارة من أنشطة معارف</span><h2>🔥 سوق العروض والمنتجات</h2><p class="muted">منتجات وخدمات ووجبات وتوصيل من إعلانات الأنشطة المعتمدة على المنصة.</p></div><a class="section-link" href="#sectors">تصفح الأنشطة ←</a></div><div class="market-filter-row" id="marketPromotionFilters" aria-label="تصفية العروض"><button type="button" class="active" data-promo-filter="all">الكل</button><button type="button" data-promo-filter="product">🛍️ منتجات</button><button type="button" data-promo-filter="service">🛠️ خدمات</button><button type="button" data-promo-filter="restaurant">🍽️ وجبات</button><button type="button" data-promo-filter="delivery">🚚 توصيل</button></div><div id="platformAdMarketplaceList" class="cards" aria-label="إعلانات السوق"></div><div id="marketPromotionList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل العروض المتاحة...</div></div></section>
 <details class="customer-fold" id="deferredSupplierCatalog"><summary>🛍️ كتالوج المنتجات<span aria-hidden="true">＋</span></summary><section class="section" id="marketplaceProducts"><div class="section-heading"><div><span class="eyebrow">كتالوج الأنشطة والموردين</span><h2>🛍️ منتجات متاحة للطلب</h2><p class="muted">منتجات مستقلة بأسعار وصور ومخزون يحدّثها أصحاب الأنشطة، وتظهر بعد مراجعة الإدارة.</p></div></div><div class="field"><input id="marketplaceProductSearch" type="search" maxlength="100" placeholder="ابحث باسم المنتج أو التصنيف أو النشاط"></div><div class="market-filter-row" id="marketplaceProductControls"><button type="button" class="active" data-product-view="all">كل المنتجات</button><button type="button" data-product-view="favorites">❤️ المفضلة</button><label class="field" style="min-width:170px;margin:0"><select id="marketplaceProductSort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price-low">السعر: الأقل أولًا</option><option value="price-high">السعر: الأعلى أولًا</option><option value="name">الاسم: أ إلى ي</option></select></label></div><div id="marketplaceProductList" class="cards market-promotion-grid"><div class="empty">جارٍ تحميل المنتجات...</div></div></section>
