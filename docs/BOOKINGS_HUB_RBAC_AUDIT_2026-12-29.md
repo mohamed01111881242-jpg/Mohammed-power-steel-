@@ -31,11 +31,18 @@ Review the unified bookings customer entry page, the read-only bookings administ
 - The reviewed platform staff permission allow-list does not include transport permissions in the migration inspected; this prevents ordinary support permissions from becoming bus-admin access.
 
 ## Unresolved verification gates
-1. Replace the legacy exact-email guard in `admin_list_temp_courier_bookings()` with the canonical `private.is_platform_admin()` predicate in a versioned migration; then add regression tests proving that a matching JWT email without owner-table membership is denied.
+1. Run the newly added disposable PostgreSQL owner-guard workflow. It tests both denial of an email-only spoofed identity and successful access for an owner UID registered in `platform_admins`.
 2. Live catalog inspection confirms the bus wallet/rewards RPCs are `SECURITY DEFINER`, `search_path=''`, and gate reads/writes with `transport.read` / `transport.manage`. This is separate from support permissions. Keep financial controls out of any generic support role and test a `finance.read`-only staff account against these RPCs.
 3. Compare candidate migrations and the complete live function/table ACL catalog; repository migrations alone do not prove production state.
 4. Run isolated SQL negative tests for support agent, delegated staff with unrelated permissions (including `finance.read`), customer, driver, and platform owner. No production accounts or records should be modified for these tests.
 5. Run a real browser acceptance test against a disposable/staging environment. No staging environment or test accounts were available in this review.
 
 ## Safety decision
-No production migrations, account changes, data writes, PR merges, or deployment actions were performed. The current evidence supports a fail-closed posture for the reviewed bus admin RPCs, but does not justify declaring the full bookings authorization audit complete until the legacy email guard is corrected in a reviewed migration and the role-matrix/browser acceptance tests pass.
+No production migrations, account changes, data writes, PR merges, or deployment actions were performed. The current evidence supports a fail-closed posture for the reviewed bus admin RPCs, but does not justify declaring the full bookings authorization audit complete until the owner-guard workflow passes and the remaining role-matrix/browser acceptance tests pass.
+
+
+## Candidate fix and test (2026-12-29)
+- Added `supabase/migrations/20261229133000_harden_temp_courier_admin_list_owner_guard.sql` to use the canonical `private.is_platform_admin()` check.
+- Added `supabase/tests/temp-courier-admin-owner-guard.sql` and `.github/workflows/temp-courier-admin-owner-guard.yml` for disposable PostgreSQL negative/positive coverage.
+- Workflow run [52423846538](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52423846538) was observed running; final conclusion must be checked before considering this regression green.
+- Candidate migration is on the PR branch only; it has not been applied to production.
