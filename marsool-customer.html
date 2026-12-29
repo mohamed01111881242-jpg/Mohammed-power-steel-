@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><title>مرسول | طلب توصيل جديد</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f8f5;color:#193629;font-family:Tahoma,Arial,sans-serif;line-height:1.7}header{background:#123b2c;color:#fff;padding:18px}main{width:min(760px,calc(100% - 28px));margin:22px auto}.card{background:#fff;border:1px solid #dfe9e2;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #123b2c0b}h1{font-size:24px;margin:0}h2{font-size:18px;margin:0 0 12px}p{margin:6px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:700}input,textarea,select,button{font:inherit;border-radius:10px;padding:11px;border:1px solid #d9e5dc}input,textarea,select{width:100%;background:#fff;color:#173b2b}textarea{min-height:82px;resize:vertical}button{background:#176b4a;color:#fff;border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.muted{color:#718178;font-size:12px}.notice{background:#fff8e8;border:1px solid #f0dfb9;padding:12px;border-radius:12px;font-size:13px}.error{color:#a32626}.success{color:#176b4a}.request{border:1px solid #e2ebe5;border-radius:12px;padding:12px;margin:9px 0}.status{font-weight:700;color:#176b4a}.hidden{display:none!important}@media(max-width:560px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style></head>
+<body>
+<header><main style="margin:0 auto"><h1>🛵 مرسول — طلب توصيل</h1><p>أنشئ طلبك وتابع حالته من حسابك</p></main></header>
+<main>
+<section class="card"><div id="auth" class="notice">جارٍ التحقق من تسجيل الدخول...</div></section>
+<form id="requestForm" class="card hidden">
+<h2>بيانات الطلب</h2>
+<div class="grid">
+<div class="field"><label for="kind">نوع الخدمة</label><select id="kind"><option value="parcel">توصيل طرد</option><option value="errand">مشوار / شراء غرض</option><option value="documents">مستندات</option></select></div>
+<div class="field"><label for="category">تصنيف الشحنة</label><input id="category" maxlength="60" required placeholder="مثال: ملابس، مستندات"></div>
+<div class="field full"><label for="origin">عنوان الاستلام بالتفصيل</label><textarea id="origin" maxlength="1000" required placeholder="الشارع، رقم العقار، علامة مميزة"></textarea></div>
+<div class="field"><label for="originCity">مدينة الاستلام</label><input id="originCity" maxlength="100" required value="القاهرة"></div>
+<div class="field"><label for="originArea">المنطقة</label><input id="originArea" maxlength="100" placeholder="الحي أو المنطقة"></div>
+<div class="field full"><label for="destination">عنوان التسليم بالتفصيل</label><textarea id="destination" maxlength="1000" required placeholder="الشارع، رقم العقار، علامة مميزة"></textarea></div>
+<div class="field"><label for="destinationCity">مدينة التسليم</label><input id="destinationCity" maxlength="100" required value="القاهرة"></div>
+<div class="field"><label for="destinationArea">المنطقة</label><input id="destinationArea" maxlength="100" placeholder="الحي أو المنطقة"></div>
+<div class="field"><label for="size">حجم الشحنة</label><select id="size"><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option></select></div>
+<div class="field"><label for="weight">الوزن التقريبي</label><input id="weight" maxlength="40" placeholder="مثال: 2 كجم"></div>
+<div class="field full"><label for="notes">تعليمات إضافية</label><textarea id="notes" maxlength="1000" placeholder="تفاصيل تساعد المندوب"></textarea></div>
+</div>
+<div class="notice">سيتم حفظ الطلب كمسودة فقط. لا يتم تحديد أجرة أو مسافة تقديرية من بيانات غير موثوقة، ولا يُرسل للمندوبين قبل حساب المسار والتسعير واعتمادك للسعر النهائي.</div>
+<p id="formMessage" class="muted" role="status"></p>
+<button id="submitBtn" type="submit">حفظ طلب التوصيل</button>
+</form>
+<section class="card hidden" id="requestsCard"><h2>طلباتي</h2><div id="requestsList" class="muted">لا توجد طلبات بعد.</div><button id="refreshBtn" type="button">تحديث الطلبات</button></section>
+</main>
+<script>
+(()=>{'use strict';
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+const $=id=>document.getElementById(id);let user=null,busy=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=(msg,kind='muted')=>{$('formMessage').className=kind;$('formMessage').textContent=msg;};
+const statusLabel=s=>({draft:'مسودة — في انتظار حساب المسار والسعر',quoted:'تم إعداد السعر — في انتظار موافقتك',open:'جاهز لاستقبال عروض المندوبين',offered:'تم إرسال عروض للمندوبين',accepted:'تم إسناد الطلب',picked_up:'تم استلام الشحنة',in_transit:'الشحنة في الطريق',delivered:'تم التسليم',cancelled:'ملغي',expired:'منتهي',disputed:'قيد المراجعة',failed:'تعذر التنفيذ'}[s]||s);
+async function loadRequests(){
+ const {data,error}=await db.rpc('marsool_customer_get_my_requests');
+ if(error){$('requestsList').textContent='تعذر تحميل الطلبات: '+error.message;return;}
+ if(!data?.length){$('requestsList').textContent='لا توجد طلبات بعد.';return;}
+ $('requestsList').innerHTML=data.map(r=>'<article class="request"><div><b>طلب '+esc(r.request_id)+'</b></div><div class="status">'+esc(statusLabel(r.request_status))+'</div><div>الاستلام: '+esc(r.origin_snapshot?.address||'')+' — '+esc(r.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(r.destination_snapshot?.address||'')+' — '+esc(r.destination_snapshot?.city||'')+'</div><div>الأجرة: '+(r.quoted_fare==null?'لم تُحدد بعد':esc(r.quoted_fare)+' '+esc(r.currency_code||'EGP'))+'</div><small class="muted">'+new Date(r.created_at).toLocaleString('ar-EG')+'</small></article>').join('');
+}
+async function init(){
+ const {data,error}=await db.auth.getUser();
+ if(error||!data?.user){$('auth').textContent='سجّل الدخول أولًا من حساب المعارف، ثم افتح صفحة مرسول.';return;}
+ user=data.user;$('auth').textContent='تم تسجيل الدخول. الطلبات مرتبطة بحسابك فقط.';
+ $('requestForm').classList.remove('hidden');$('requestsCard').classList.remove('hidden');await loadRequests();
+}
+$('requestForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(busy||!user)return;busy=true;$('submitBtn').disabled=true;say('جارٍ حفظ المسودة...');
+ try{
+  const origin={address:$('origin').value.trim(),city:$('originCity').value.trim(),area:$('originArea').value.trim()};
+  const destination={address:$('destination').value.trim(),city:$('destinationCity').value.trim(),area:$('destinationArea').value.trim()};
+  const shipment={category:$('category').value.trim(),size:$('size').value,weight:$('weight').value.trim()||null,notes:$('notes').value.trim()||null};
+  const {data,error}=await db.rpc('marsool_customer_create_draft_request',{p_request_kind:$('kind').value,p_origin_snapshot:origin,p_destination_snapshot:destination,p_shipment_details:shipment,p_idempotency_key:'customer-'+crypto.randomUUID()});
+  if(error)throw error;
+  say('تم حفظ المسودة. رقم الطلب: '+data.request_id+'. لم يتم تحديد أجرة أو إرسال الطلب للمندوبين بعد.','success');
+  $('requestForm').reset();$('originCity').value='القاهرة';$('destinationCity').value='القاهرة';await loadRequests();
+ }catch(err){say('تعذر حفظ الطلب: '+err.message,'error');}
+ finally{busy=false;$('submitBtn').disabled=false;}
+});
+$('refreshBtn').addEventListener('click',loadRequests);
+db.auth.onAuthStateChange(()=>init());init();
+})();
+</script>
+</body></html>
