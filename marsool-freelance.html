@@ -80,6 +80,7 @@ async function loadProfile(){
  const can=profile.approval_status==='approved'&&profile.account_status==='active';
  $('onlineBtn').disabled=!can;$('offlineBtn').disabled=!can;
  $('presenceStatus').textContent=online?'يتم استقبال العروض':'غير مفعل';
+ if(can){const {data:presence,error:presenceError}=await db.rpc('marsool_get_my_freelance_presence');if(!presenceError){online=!!presence?.is_available;$('presenceStatus').textContent=online?'يتم استقبال العروض':'غير مفعل';$('onlineBtn').disabled=online;$('offlineBtn').disabled=!online;if(online)startLocationHeartbeat();}}
  if(can){$('auth').textContent='تم التحقق من الحساب. مسار المندوب الحر مستقل عن مسار الشركات.';}
  else {$('auth').textContent='تم التحقق من الحساب. لا يمكن استقبال العروض قبل الاعتماد الإداري.';}
 }
