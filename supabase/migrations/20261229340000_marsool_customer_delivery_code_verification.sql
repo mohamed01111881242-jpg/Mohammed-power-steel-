@@ -27,6 +27,7 @@ declare
  v_request public.marsool_delivery_requests%rowtype;
  v_row private.marsool_delivery_verification%rowtype;
  v_code text;
+ v_random bytea;
  v_salt uuid := gen_random_uuid();
  v_now timestamptz := now();
 begin
@@ -61,7 +62,15 @@ begin
   end if;
  end if;
  -- Derive six decimal digits from 48 random UUID bits; only a salted hash is persisted.
- v_code:=lpad((('x'||substr(replace(gen_random_uuid()::text,'-',''),1,12))::bit(48)::bigint % 1000000)::text,6,'0');
+ v_random:=decode(substr(replace(gen_random_uuid()::text,'-',''),1,12),'hex');
+ v_code:=lpad(((
+  get_byte(v_random,0)::bigint*1099511627776+
+  get_byte(v_random,1)::bigint*4294967296+
+  get_byte(v_random,2)::bigint*16777216+
+  get_byte(v_random,3)::bigint*65536+
+  get_byte(v_random,4)::bigint*256+
+  get_byte(v_random,5)::bigint
+ ) % 1000000)::text,6,'0');
  if not found then
   insert into private.marsool_delivery_verification(
    request_id,code_salt,code_hash,issued_at,expires_at,attempts,
