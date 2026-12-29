@@ -385,10 +385,11 @@ begin
     raise exception 'atomic owner staff update did not persist the selected permission and department';
   end if;
 
+  v_denied:=false;
   begin
     perform public.admin_set_platform_staff_with_departments(
       '10000000-0000-4000-8000-000000000002',
-      array['finance.manage'], true, array['not-a-department']
+      array['support.read'], true, array['not-a-department']
     );
   exception when sqlstate '22023' then v_denied:=true;
   end;
