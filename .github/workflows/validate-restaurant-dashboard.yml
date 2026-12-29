@@ -42,7 +42,7 @@ jobs:
           parser.feed(Path("restaurant.html").read_text(encoding="utf-8"))
           if not parser.parts:
               raise SystemExit("No inline JavaScript found")
-          Path("/tmp/restaurant-inline.js").write_text("\\n".join(parser.parts), encoding="utf-8")
+          Path("/tmp/restaurant-inline.js").write_text("\n".join(parser.parts), encoding="utf-8")
           PY
           node --check /tmp/restaurant-inline.js
       - name: Verify readiness checklist remains honest
