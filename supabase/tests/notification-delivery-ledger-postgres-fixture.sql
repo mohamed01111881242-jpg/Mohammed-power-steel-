@@ -28,7 +28,7 @@ REVOKE ALL ON TABLE private.notification_delivery_ledger FROM PUBLIC, anon, auth
 GRANT USAGE ON SCHEMA private TO service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE private.notification_delivery_ledger TO service_role;
 
-CREATE FUNCTION private.claim_notification_delivery(p_id uuid)
+CREATE FUNCTION private.claim_notification_delivery(p_id uuid,p_max_attempts integer DEFAULT 5)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY INVOKER
@@ -43,13 +43,14 @@ BEGIN
          updated_at = clock_timestamp()
    WHERE id = p_id
      AND status = 'pending'
+     AND attempts < p_max_attempts
      AND next_attempt_at <= clock_timestamp()
   RETURNING id INTO claimed_id;
   RETURN claimed_id;
 END;
 $$;
-REVOKE ALL ON FUNCTION private.claim_notification_delivery(uuid) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION private.claim_notification_delivery(uuid) TO service_role;
+REVOKE ALL ON FUNCTION private.claim_notification_delivery(uuid,integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.claim_notification_delivery(uuid,integer) TO service_role;
 
 CREATE FUNCTION private.mark_notification_delivery_sent(p_id uuid, p_provider_message_id text)
 RETURNS boolean
@@ -152,7 +153,7 @@ SECURITY INVOKER
 SET search_path = ''
 AS $$
   SELECT CASE WHEN p_max_attempts < 1 THEN false
-              ELSE private.claim_notification_delivery(p_delivery_id) IS NOT NULL END;
+              ELSE private.claim_notification_delivery(p_delivery_id,p_max_attempts) IS NOT NULL END;
 $$;
 
 CREATE FUNCTION public.maaref_notification_delivery_mark_sent(p_delivery_id uuid,p_provider_message_id text DEFAULT NULL)
