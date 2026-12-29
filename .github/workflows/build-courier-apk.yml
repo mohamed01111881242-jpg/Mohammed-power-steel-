@@ -2,7 +2,7 @@ name: Build Maaref Courier Android APK
 
 on:
   push:
-    branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26]
+    branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26, work/courier-login-reliability-2026-12-29]
     paths:
       - 'courier.html'
       - 'admin.html'
