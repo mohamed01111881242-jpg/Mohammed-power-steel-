@@ -100,3 +100,13 @@ A further regression test covers failure to persist a definite provider rejectio
 A source review of `supabase/functions/maaref-notification-dispatcher/index.ts` confirms that the production path still uses job-scoped `maaref_notification_jobs` state. Push fan-out happens before the job-level `sent` update. If the provider accepts one or more device deliveries and the later database acknowledgement fails, the outer catch currently attempts to return the job to `pending` (or `failed` at the attempt ceiling). A later retry can therefore repeat a Push already accepted by a device. The new destination-ledger runtime does not yet intercept this path.
 
 **Rollout blocker:** do not claim duplicate-safe delivery or deploy the runtime until a real destination ledger migration, transactional Supabase adapter, dispatcher integration, and production-schema migration replay have been reviewed and tested. This review intentionally makes no change to the production dispatcher or Supabase project.
+
+
+## Interim job-level duplicate-risk guard (2026-12-29)
+
+Until the destination ledger is implemented, the dispatcher now distinguishes errors before provider handoff from provider outcomes:
+- Database/preference/configuration errors before calling a provider remain eligible for bounded retry.
+- Explicit provider 4xx rejections (excluding timeout/conflict/early-data responses) are marked as definite rejections and remain eligible for bounded retry.
+- A network timeout, 5xx response, or a database acknowledgement failure after provider handoff is marked terminal at the job level with an ambiguity/reconciliation note. The worker does not automatically resend that whole job.
+
+This is a **temporary fail-closed mitigation**, not a replacement for the destination ledger. For Push fan-out, a terminal job can leave later devices in the same fan-out undelivered after an earlier device accepted; manual reconciliation is required. If the database itself cannot persist the terminal failure state, the existing processing-lease recovery may still return the job to pending. A durable per-destination ledger and transactional state transitions are required to close that failure window. The mitigation must not be described as exactly-once delivery.
