@@ -82,6 +82,19 @@ Do not create tables or columns until the repository's existing schema, migratio
 - [ ] Full migration replay and browser acceptance pass in isolated environments.
 - [ ] No production migration, merge or deployment occurs without explicit approval.
 
+## Suggested low-risk MVP boundary (proposal only; requires product approval)
+
+To avoid building a full academy-management system before the booking core is proven, the first implementation can be limited to:
+- One-to-one lessons with one teacher and one student per confirmed slot; group courses/cohorts stay disabled until capacity-race tests pass.
+- A student account is required. A guardian may act only through a separately verified, explicit student–guardian relationship; a client-supplied student ID is never sufficient.
+- Provider availability uses an explicit IANA timezone (for Egypt, `Africa/Cairo`) plus recurring rules and dated exceptions. Store session timestamps as timezone-aware values.
+- In-person sessions only for the first release. Online meeting links remain out of scope until visibility, access expiry and recording/privacy rules are approved.
+- No payment gateway, automated debt, commission posting or refund ledger in the MVP. Any cash/off-platform arrangement is informational only until the responsible party, receipt evidence and reversal rules are approved.
+- In-app booking notifications only for the first release; Push/WhatsApp are enabled only after consent, credentials and real-device delivery are tested.
+- Cancellation deadlines, late-cancellation charges and missed-lesson consumption remain configurable product decisions; do not hard-code defaults before approval.
+
+This is a proposed way to reduce initial scope, not a product decision or permission to create the schema. The implementation gate and acceptance checklist still apply.
+
 ## Current blockers / decisions to resolve from existing product rules
 
 - Whether a guardian can book/pay/manage for multiple students, and what proof/consent is required.
