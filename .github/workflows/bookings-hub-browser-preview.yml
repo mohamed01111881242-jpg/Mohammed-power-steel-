@@ -1,0 +1,43 @@
+name: Bookings hub browser acceptance — disposable static preview
+on:
+  push:
+    branches: [feat/unified-bookings-hub-2026-12-29]
+    paths:
+      - "bookings.html"
+      - "bookings-admin.html"
+      - "supabase/tests/bookings-hub-browser-preview.mjs"
+      - ".github/workflows/bookings-hub-browser-preview.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "bookings.html"
+      - "bookings-admin.html"
+      - "supabase/tests/bookings-hub-browser-preview.mjs"
+      - ".github/workflows/bookings-hub-browser-preview.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local static preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/bookings-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/bookings-admin.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/bookings-preview.log
+          exit 1
+      - name: Run mobile browser smoke tests with mocked Supabase
+        run: node supabase/tests/bookings-hub-browser-preview.mjs
