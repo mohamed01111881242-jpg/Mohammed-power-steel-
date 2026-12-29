@@ -89,6 +89,43 @@ $test$;
 revoke all on function private.test_case_status(uuid) from public;
 grant execute on function private.test_case_status(uuid) to authenticated;
 
+create or replace function private.is_platform_admin()
+returns boolean language sql stable security definer set search_path=public,pg_temp as $owner$
+  select exists(select 1 from public.platform_admins where user_id=auth.uid())
+$owner$;
+
+create or replace function public.admin_set_platform_staff(
+  p_user_id uuid, p_permissions text[], p_is_active boolean default true
+) returns jsonb
+language plpgsql security definer set search_path='' as $staff$
+declare v_rows integer;
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'Platform owner access required' using errcode='42501';
+  end if;
+  update public.platform_admin_staff
+  set permissions=coalesce(p_permissions,array[]::text[]),is_active=p_is_active,updated_at=now()
+  where user_id=p_user_id and not exists(select 1 from public.platform_admins where user_id=p_user_id);
+  get diagnostics v_rows=row_count;
+  if v_rows=0 then raise exception 'Synthetic staff account not found'; end if;
+  insert into public.platform_admin_audit_log(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'platform_staff_upsert','platform_staff',p_user_id,
+    jsonb_build_object('permissions',p_permissions,'is_active',p_is_active));
+  return jsonb_build_object('user_id',p_user_id,'permissions',coalesce(p_permissions,array[]::text[]),'is_active',p_is_active);
+end
+$staff$;
+revoke all on function public.admin_set_platform_staff(uuid,text[],boolean) from public,anon;
+grant execute on function public.admin_set_platform_staff(uuid,text[],boolean) to authenticated;
+
+create or replace function private.test_staff_state(p_user_id uuid)
+returns jsonb language sql stable security definer set search_path=public,pg_temp as $test$
+  select jsonb_build_object('permissions',permissions,'is_active',is_active,'departments',support_departments)
+  from public.platform_admin_staff where user_id=p_user_id
+$test$;
+revoke all on function private.test_staff_state(uuid) from public;
+grant execute on function private.test_staff_state(uuid) to authenticated;
+
+
 
 create or replace function private.queue_maaref_notification(
   uuid,text,text,text,text,text,jsonb
