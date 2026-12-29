@@ -57,7 +57,8 @@ begin
 
   v_def := pg_get_functiondef('public.marsool_partner_respond_assistance(uuid,boolean,text)'::regprocedure);
   if position('selected_partner_user_id' in v_def) = 0
-     or position('offer_expires_at' in v_def) = 0
+     or position('marsool_partner_assistance_offers' in v_def) = 0
+     or position('expires_at' in v_def) = 0
      or position('partner_accepted' in v_def) = 0
      or position('partner_declined' in v_def) = 0 then
     raise exception 'Partner response RPC is missing invitee, expiry, or response guards';
@@ -125,7 +126,11 @@ begin
   end if;
 
   if has_table_privilege('authenticated','public.marsool_partner_assistance','UPDATE')
-     or has_table_privilege('authenticated','public.marsool_partner_assistance_events','INSERT') then
+     or has_table_privilege('authenticated','public.marsool_partner_assistance_events','INSERT')
+     or has_table_privilege('authenticated','public.marsool_partner_assistance_offers','SELECT')
+     or has_table_privilege('authenticated','public.marsool_partner_assistance_offers','INSERT')
+     or has_table_privilege('authenticated','public.marsool_partner_assistance_offers','UPDATE')
+     or has_table_privilege('anon','public.marsool_partner_assistance_offers','SELECT') then
     raise exception 'Start/end implementation must not grant direct table writes';
   end if;
 end
