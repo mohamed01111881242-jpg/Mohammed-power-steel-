@@ -43,6 +43,15 @@ on conflict(id) do nothing;
 insert into public.marsool_commission_policies(id,policy_name,policy_version,commission_rate_percent,created_by)
 values('97330000-0000-4000-8000-000000000001','Runtime commission test',1,12.5,'96330000-0000-4000-8000-000000000001')
 on conflict(id) do nothing;
+insert into public.marsool_pricing_policies(
+ id,policy_name,journey_scope,city_code,base_fare,per_km_rate,minimum_fare,
+ currency_code,effective_from,policy_version,is_active,created_by
+) values(
+ '97330000-0000-4000-8000-000000000002','Commission runtime route policy',
+ 'within_city','Cairo',0,5,20,'EGP',now()-interval '1 hour',1,false,
+ '96330000-0000-4000-8000-000000000001'
+) on conflict(id) do nothing;
+
 insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,
  origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_fare,currency_code)
 values('98330000-0000-4000-8000-000000000001','96330000-0000-4000-8000-000000000002',
@@ -59,7 +68,7 @@ insert into public.marsool_delivery_quote_events(
  route_snapshot,pricing_snapshot,idempotency_key
 ) values(
  '98330000-0000-4000-8000-000000000001','96330000-0000-4000-8000-000000000001',
- (select id from public.marsool_pricing_policies order by created_at limit 1),
+ '97330000-0000-4000-8000-000000000002',
  2,100,'{"provider":"test","route_reference":"commission-runtime","route_distance_km":2}',
  '{"policy_version":1}','commission-runtime-quote'
 );
