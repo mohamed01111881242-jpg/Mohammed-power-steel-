@@ -20,3 +20,12 @@ for (const page of pages) {
 }
 
 console.log('Temporary-courier single-source and cache-version checks passed for all four role pages.');
+
+
+const shared = readFileSync(sharedModule, 'utf8');
+assert.match(shared, /function queueOfflineLog\([\s\S]*?try\{localStorage\.setItem\(OFFLINE_LOG_KEY,JSON\.stringify\(q\)\);return true;\}catch\(e\)\{return false;\}/,
+  'offline work logs must report when local storage is blocked');
+assert.match(shared, /if\(queueOfflineLog\(btn\.dataset\.log,'task',t\)\)[\s\S]*?تعذر حفظ المهمة على الجهاز/,
+  'offline task UI must not claim local persistence when storage is unavailable');
+assert.match(shared, /try\{localStorage\.setItem\(OFFLINE_LOG_KEY,JSON\.stringify\(left\)\);\}[\s\S]*?catch\(e\)\{note\(/,
+  'offline queue flush must tolerate browser storage failures');
