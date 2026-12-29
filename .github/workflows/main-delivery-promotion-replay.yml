@@ -7,6 +7,7 @@ on:
       - recovery/restaurant-order-operations-source-2026-12-27
       - feature/org-delivery-pricing-policy-2026-12-27
       - feature/restaurant-delivery-quote-snapshots-2026-12-27
+      - feature/atomic-order-delivery-quote-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -14,6 +15,8 @@ on:
       - "supabase/proposals/organization-delivery-pricing-policy-2026-12-27.sql"
       - "supabase/tests/organization-delivery-pricing-policy-tenant.sql"
       - "supabase/proposals/restaurant-delivery-quote-snapshots-2026-12-27.sql"
+      - "supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql"
+      - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
       - "supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql"
       - "supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs"
       - "supabase/functions/restaurant-delivery-quote/**"
@@ -700,6 +703,12 @@ jobs:
 
       - name: Verify restaurant quote edge function fails closed without trusted inputs
         run: node supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs
+
+      - name: Apply atomic food-order v3 trusted quote proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql
+
+      - name: Verify atomic food-order v3 trusted quote guards
+        run: node supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs
 
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
