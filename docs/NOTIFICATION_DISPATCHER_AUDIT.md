@@ -89,3 +89,10 @@ A read-only production schema check found only the existing notification jobs, n
 - Read-only production schema review found no per-destination delivery ledger. Existing jobs are unique by `(notification_id, channel)`; Push subscriptions are unique by `(user_id, endpoint)`; notification event deduplication is unique by `(user_id, event_key)`.
 - Existing RLS policies were inspected for jobs, notifications, and Push subscriptions. The proposed ledger is intended for a non-exposed `private` schema with service-role-only access, subject to checking project grants and advisors before a real migration.
 - The model tests are simulations, not integration tests. They do not change or import into the production Edge Function. No migration was generated/applied, and no production state was modified.
+
+
+### Expanded CI result
+
+- GitHub Actions run #14, ID `52562872953`, completed successfully after the workflow was expanded.
+- The workflow ran both Node test files: **24 tests passed, 0 failed** (10 dispatcher source-contract tests + 14 delivery-ledger reference-model tests).
+- This is CI validation of static contracts and an in-memory reference model. It is not a PostgreSQL integration test, a real provider test, or proof of exactly-once delivery.
