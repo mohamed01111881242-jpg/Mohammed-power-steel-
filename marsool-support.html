@@ -115,7 +115,7 @@ $('createQuote').addEventListener('click',async()=>{
  if(!confirm('سيتم حفظ عرض سعر محسوب من السياسة النشطة وإظهاره للعميل. لن يبدأ التوزيع قبل موافقة العميل.'))return;
  busy=true;$('createQuote').disabled=true;
  try{
-  const {data,error}=await db.rpc('marsool_support_quote_customer_request',{p_request_id:id,p_pricing_policy_id:policy,p_route_distance_km:distance,p_route_snapshot:{provider:$('routeProvider').value.trim(),route_reference:$('routeReference').value.trim(),reviewed_by:'support',reviewed_at:new Date().toISOString(),origin_latitude:coords[0],origin_longitude:coords[1],destination_latitude:coords[2],destination_longitude:coords[3]},p_idempotency_key:'quote-'+crypto.randomUUID()});
+  const {data,error}=await db.rpc('marsool_support_quote_customer_request',{p_request_id:id,p_pricing_policy_id:policy,p_route_distance_km:distance,p_route_snapshot:{provider:$('routeProvider').value.trim(),route_reference:$('routeReference').value.trim(),route_distance_km:distance,reviewed_by:'support',reviewed_at:new Date().toISOString(),origin_latitude:coords[0],origin_longitude:coords[1],destination_latitude:coords[2],destination_longitude:coords[3]},p_idempotency_key:'quote-'+crypto.randomUUID()});
   if(error)throw error;$('quoteResult').textContent='تم إعداد عرض السعر: '+data.fare+' EGP لمسافة '+data.distance_km+' كم. ينتظر موافقة العميل.';await loadPending();
  }catch(e){$('quoteResult').textContent='تعذر إعداد السعر: '+e.message;}
  finally{busy=false;$('createQuote').disabled=false;}
