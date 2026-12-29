@@ -111,3 +111,14 @@ export function createNotificationDeliveryLedgerAdapter(admin, { cryptoImpl = gl
 }
 
 export const notificationDeliveryLedgerRpcNames = RPC;
+
+export function bindNotificationDeliveryLedger(adapter, { removeExpired = async () => {} } = {}) {
+  if (!adapter) throw new Error("Notification ledger adapter is required");
+  return {
+    claim: (destination, options = {}) => adapter.claim(destination.id, options.maxAttempts ?? 5),
+    markSent: (destination, receipt) => adapter.markSent(destination.id, receipt?.messageId ?? null),
+    markFailed: (destination, detail) => adapter.markFailed(destination.id, detail),
+    markUnknown: (destination, detail) => adapter.markUnknown(destination.id, detail),
+    removeExpired: (destination) => removeExpired(destination),
+  };
+}
