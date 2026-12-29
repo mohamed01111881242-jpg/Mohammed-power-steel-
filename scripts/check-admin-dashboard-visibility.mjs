@@ -335,3 +335,20 @@ test('SLA sound preference survives restricted storage through guarded localStor
   assert.match(html, /__mrfSlaSoundEnabled=readMaarefSlaSoundPreference\(\)/);
   assert.match(html, /writeMaarefSlaSoundPreference\(window\.__mrfSlaSoundEnabled\)/);
 });
+
+
+test('static owner dashboard markup contains real line breaks, not visible escaped newline text', () => {
+  const markup = html.slice(0, html.indexOf('<script'));
+  assert.doesNotMatch(markup, /\\\\n/, 'literal backslash-n text must not leak into rendered dashboard markup');
+});
+
+test('owner staff permission controls match the database migration allow-lists exactly', () => {
+  const migration = readFileSync(new URL('../supabase/migrations/20261227170000_allow_platform_support_staff_permissions.sql', import.meta.url), 'utf8');
+  const lists = [...migration.matchAll(/array\\[([\\s\\S]*?)\\]::text\\[\\]/g)]
+    .map(match => [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]).sort());
+  assert.equal(lists.length, 2, 'expected both table constraint and RPC allow-lists');
+  assert.deepEqual(lists[0], lists[1], 'table and RPC permission allow-lists must remain identical');
+  const section = html.match(/<div class="formgrid" id="platformStaffPermissions">([\\s\\S]*?)<\\/div>/)?.[1] || '';
+  const uiPermissions = [...section.matchAll(/value="([^"]+)"/g)].map(item => item[1]).sort();
+  assert.deepEqual(uiPermissions, lists[0], 'owner permission checkboxes must match the database allow-list exactly');
+});
