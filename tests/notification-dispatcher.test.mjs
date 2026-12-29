@@ -34,8 +34,9 @@ test("push opt-out, absent subscriptions, and WhatsApp consent remain enforced",
 });
 
 test("retry policy remains capped at five attempts with exponential backoff", () => {
-  assert.match(source, /const message = String\(\(error as Error\)\?\.message \|\| error\)\.slice\(0, 700\), attempts = Number\(job\.attempts \|\| 0\) \+ 1, terminal = attempts >= 5/);
+  assert.match(source, /const attempts = Number\(job\.attempts \|\| 0\) \+ 1/);
   assert.match(source, /Math\.min\(60, 2 \*\* attempts\) \* 60_000/);
+  assert.match(source, /attempts >= 5/);
 });
 
 test("critical queue state writes check returned database errors", () => {
@@ -56,4 +57,20 @@ test("worker scans a bounded FIFO batch of due jobs", () => {
 
 test("unconfigured WhatsApp jobs are deferred without consuming a retry attempt", () => {
   assert.match(source, /status: "pending", attempts: Number\(job\.attempts \|\| 0\), next_attempt_at: new Date\(Date\.now\(\) \+ 60 \* 60_000\)/);
+});
+
+
+test("ambiguous provider outcomes are quarantined instead of automatically retried", () => {
+  assert.match(source, /let providerAttempted = false/);
+  assert.match(source, /providerAttempted = true;\s*await deliverPushFanout/);
+  assert.match(source, /providerAttempted = true;\s*await sendWhatsApp/);
+  assert.match(source, /const ambiguousProviderOutcome = providerAttempted && !definitelyRejected/);
+  assert.match(source, /const terminal = ambiguousProviderOutcome \|\| attempts >= 5/);
+  assert.match(source, /automatic retry suppressed pending reconciliation/);
+});
+
+test("errors before provider handoff remain eligible for bounded retry", () => {
+  assert.match(source, /const ambiguousProviderOutcome = providerAttempted && !definitelyRejected/);
+  assert.match(source, /status: terminal \? "failed" : "pending"/);
+  assert.match(source, /next_attempt_at: terminal \? now : new Date/);
 });
