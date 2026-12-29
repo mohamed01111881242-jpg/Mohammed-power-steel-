@@ -40,13 +40,13 @@ main{max-width:760px;margin:auto;padding:14px 14px calc(100px + env(safe-area-in
  <section id="view-orders" class="hidden">
   <div class="section-head"><h2>الطلبات والعروض</h2><button class="ghost" id="refreshOrders">تحديث</button></div>
   <div class="lane direct" id="courierLiveOffersPanel"><div class="lane-head"><h3>توصيل المطاعم — مندوب الشركة</h3><span class="pill green">المسار الأول</span></div><p class="muted">طلبات الشركة المسندة إلى عضويتك. بيانات العميل والعنوان الدقيق لا تظهر إلا وفق صلاحيات مرحلة المهمة.</p><div id="companyTaskList" class="empty">جارٍ تحميل المهام...</div></div><div class="lane"><div class="lane-head"><h3>معارف المباشر — المندوب المستقل الحالي</h3><span class="pill">مسار منفصل</span></div><p class="muted">هذا هو مسار المندوب المستقل الموجود حاليًا في النظام، وليس مرسول. لن نخلط بينهما.</p><div id="platformTaskList" class="empty">لا توجد مهام محملة.</div></div>
-  <div class="lane marsool"><div class="lane-head"><h3>مرسول — المندوب المستقل</h3><span class="pill amber">منفصل عن المطاعم</span></div><div class="notice">مسار مرسول المستقل يحتاج عقود قاعدة بيانات وخدمات خاصة به. التدقيق الحالي للمستودع لم يجد Backend جاهزًا لهذا المسار؛ لذلك لن أعرض طلبات وهمية أو أخلط مهامه مع طلبات المطاعم. سيظل هذا القسم منفصلًا حتى بناء خدمات مرسول واختبارها.</div><div id="marsoolStatus" class="muted">غير مفعّل بعد — لا توجد مهام مرسول تُعرض من مسار المطاعم.</div></div>
+  <div class="lane marsool"><div class="lane-head"><h3>مرسول — المندوب المستقل</h3><span class="pill amber">منفصل عن المطاعم</span></div><div id="marsoolStatus" class="muted">جارٍ التحقق من ملف مندوب مرسول المستقل...</div><div id="marsoolRegistration" class="hidden"><p class="muted">سجّل بيانات المركبة والتشغيل. الحساب يظل قيد المراجعة حتى اعتماده إداريًا.</p><label class="field"><span>نوع المركبة</span><input id="marsoolVehicle" placeholder="دراجة نارية / سيارة / دراجة"></label><label class="field"><span>المدينة ومناطق العمل</span><input id="marsoolAreas" placeholder="القاهرة — مدينة نصر، مصر الجديدة"></label><button id="marsoolRegister">تسجيل مندوب مرسول</button></div><div id="marsoolControls" class="hidden"><div class="actions"><button id="marsoolOnline">تفعيل استقبال مرسول</button><button id="marsoolOffline" class="secondary">إيقاف استقبال مرسول</button><button id="marsoolRefresh" class="ghost">تحديث</button></div><p class="small">يتطلب استقبال الطلبات اعتماد الحساب وتحديث موقع GPS. أبقِ التطبيق مفتوحًا حاليًا؛ تتبع مرسول بالخلفية لم يُربط بعد بالخدمة الأصلية.</p></div><div id="marsoolActive"></div><div id="marsoolOffers"></div></div>
  </section>
  <section id="view-wallet" class="hidden">
   <div class="section-head"><h2>المحفظة والمستحقات</h2><button class="ghost" id="refreshWallet">تحديث</button></div>
   <div class="lane direct"><div class="lane-head"><h3>مستحقات مندوب المطاعم</h3><span class="pill green">دفتر منفصل</span></div><div id="companyWallet" class="grid"><div class="empty">جارٍ التحميل...</div></div></div>
   <div class="lane"><div class="lane-head"><h3>محفظة معارف المباشر</h3><span class="pill">دفتر منفصل</span></div><div id="platformWallet" class="grid"><div class="empty">جارٍ التحميل...</div></div></div>
-  <div class="lane marsool"><div class="lane-head"><h3>محفظة مرسول</h3><span class="pill amber">غير مفعّلة</span></div><p class="muted">لن تُعرض أي أرصدة لمرسول قبل إنشاء دفتره المالي المستقل وربطه بحركات حقيقية.</p></div>
+  <div class="lane marsool"><div class="lane-head"><h3>مستحقات مرسول الحر</h3><span class="pill amber">دفتر مستقل</span></div><div id="marsoolWallet" class="muted">تظهر المستحقات بعد اعتماد الحساب وإتمام توصيلات موثقة.</div></div>
   <p class="muted">الأرصدة المعروضة تُقرأ من دفاتر النظام المعتمدة فقط. لا تُحسب مبالغ الطلبات أو عهدة المطعم كأرباح قابلة للسحب.</p>
  </section>
  <section id="view-account" class="hidden">
@@ -103,6 +103,85 @@ $('locateBtn').onclick=async()=>{try{await locate();}catch(e){setGpsText(e.messa
 async function handleTaskAction(e){const b=e.target.closest('button[data-id]');if(!b)return;b.disabled=true;try{if(b.dataset.decision)await decide(b.dataset.id,b.dataset.source,b.dataset.decision);else if(b.dataset.next)await nextTask(b.dataset.id,b.dataset.source,b.dataset.next);else if(b.dataset.code)await requestCode(b.dataset.id,b.dataset.source);else if(b.dataset.proof)await proof(b.dataset.id,b.dataset.source);}catch(err){alert('لم تنفذ العملية: '+err.message);}finally{b.disabled=false;}}$('companyTaskList').addEventListener('click',handleTaskAction);$('platformTaskList').addEventListener('click',handleTaskAction);$('homeTasks').addEventListener('click',handleTaskAction);
 $('logoutBtn').onclick=async()=>{if(pollTimer)clearInterval(pollTimer);if(window.MaarefCourierNative)window.MaarefCourierNative.stopTracking();await db.auth.signOut();location.reload();};
 window.addEventListener('focus',()=>{if(window.MaarefCourierNative?.getNotificationTarget?.()==='courier-tasks')tab('orders');});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.MaarefCourierNative?.getNotificationTarget?.()==='courier-tasks')tab('orders');});window.addEventListener('online',()=>{$('connectionDot').classList.add('on');$('connectionText').textContent='متصل';});window.addEventListener('offline',()=>{$('connectionDot').classList.remove('on');$('connectionText').textContent='غير متصل';});if(navigator.onLine){$('connectionDot').classList.add('on');$('connectionText').textContent='متصل';}
+
+let marsoolProfile=null,marsoolOffers=[],marsoolActive=null,marsoolPayables=[];
+const marsoolIdem=prefix=>prefix+'-'+crypto.randomUUID();
+function marsoolText(v){return esc(v??'—');}
+function renderMarsool(){
+ const status=$('marsoolStatus'),reg=$('marsoolRegistration'),controls=$('marsoolControls');
+ if(!marsoolProfile){status.textContent='لا يوجد ملف مرسول لهذا الحساب. يمكنك التسجيل كمندوب حر مستقل.';reg.classList.remove('hidden');controls.classList.add('hidden');return;}
+ reg.classList.add('hidden');
+ const approval={pending:'قيد المراجعة الإدارية',approved:'معتمد — مؤهل لاستقبال العروض',rejected:'مرفوض — راجع الدعم',suspended:'موقوف مؤقتًا',revoked:'تم إلغاء الاعتماد'}[marsoolProfile.approval_status]||marsoolProfile.approval_status;
+ status.innerHTML='<b>حالة حساب مرسول:</b> '+marsoolText(approval)+' · <span>نوع الحساب: مندوب حر مستقل</span>';
+ controls.classList.toggle('hidden',marsoolProfile.approval_status!=='approved'||marsoolProfile.account_status!=='active');
+ $('marsoolActive').innerHTML=marsoolActive?marsoolActiveCard(marsoolActive):'<div class="empty">لا توجد مهمة مرسول نشطة مسندة إليك.</div>';
+ $('marsoolOffers').innerHTML=marsoolOffers.length?marsoolOffers.map(marsoolOfferCard).join(''):'<div class="empty">لا توجد عروض مرسول متاحة الآن.</div>';
+ $('marsoolWallet').innerHTML=marsoolPayables.length?marsoolPayables.map(p=>'<div class="task"><div class="task-title"><b>طلب '+marsoolText(String(p.request_id||'').slice(0,8))+'</b><span class="pill">'+marsoolText(p.payable_status)+'</span></div><div class="task-meta"><div><span>صافي مستحق المندوب</span><b>'+Number(p.amount||0).toFixed(2)+' '+marsoolText(p.currency_code)+'</b></div><div><span>تاريخ القيد</span><b>'+marsoolText(p.created_at?new Date(p.created_at).toLocaleDateString('ar-EG'):'—')+'</b></div></div></div>').join(''):'لا توجد مستحقات مرسول مسجلة حتى الآن.';
+}
+function marsoolOfferCard(o){
+ const seconds=Math.max(0,Math.ceil((Date.parse(o.expires_at)-Date.now())/1000));
+ return '<article class="task"><div class="task-title"><div><h3>عرض توصيل مرسول</h3><span class="small">رقم العرض: '+marsoolText(String(o.assignment_id).slice(0,8))+'</span></div><span class="pill amber">متاح '+seconds+' ث</span></div><div class="task-meta"><div><span>من</span><b>'+marsoolText([o.origin_area,o.origin_city].filter(Boolean).join('، '))+'</b></div><div><span>إلى</span><b>'+marsoolText([o.destination_area,o.destination_city].filter(Boolean).join('، '))+'</b></div><div><span>المسافة</span><b>'+Number(o.distance_km||0).toFixed(1)+' كم</b></div><div><span>الأجرة المعروضة</span><b>'+Number(o.quoted_fare||0).toFixed(2)+' '+marsoolText(o.currency_code)+'</b></div></div><div class="actions"><button data-marsool-accept="'+marsoolText(o.assignment_id)+'" '+(seconds<=0?'disabled':'')+'>قبول العرض</button></div></article>';
+}
+function marsoolActiveCard(a){
+ const st=a.request_status,labels={accepted:'تم قبول الطلب — في انتظار الاستلام',picked_up:'تم استلام الشحنة',in_transit:'في الطريق إلى العميل',delivered:'تم التسليم'};
+ let action='';
+ if(st==='accepted')action='<button data-marsool-step="pickup" data-request="'+marsoolText(a.request_id)+'">تأكيد استلام الشحنة</button>';
+ if(st==='picked_up')action='<button data-marsool-step="transit" data-request="'+marsoolText(a.request_id)+'">بدء التوصيل إلى العميل</button>';
+ if(st==='in_transit')action='<button data-marsool-step="deliver" data-request="'+marsoolText(a.request_id)+'">تأكيد التسليم برمز العميل</button>';
+ return '<article class="task"><div class="task-title"><h3>مهمة مرسول النشطة</h3><span class="pill green">'+marsoolText(labels[st]||st)+'</span></div><div class="task-meta"><div><span>الاستلام</span><b>'+marsoolText([a.origin_snapshot?.area||a.origin_snapshot?.district,a.origin_snapshot?.city||a.origin_snapshot?.city_name].filter(Boolean).join('، '))+'</b></div><div><span>التسليم</span><b>'+marsoolText([a.destination_snapshot?.area||a.destination_snapshot?.district,a.destination_snapshot?.city||a.destination_snapshot?.city_name].filter(Boolean).join('، '))+'</b></div><div><span>المسافة</span><b>'+Number(a.quoted_distance_km||0).toFixed(1)+' كم</b></div><div><span>الأجرة</span><b>'+Number(a.quoted_fare||0).toFixed(2)+' '+marsoolText(a.currency_code)+'</b></div></div><div class="actions">'+action+'</div></article>';
+}
+async function loadMarsool(){
+ if(!db||!user)return;
+ const {data,error}=await db.rpc('marsool_get_courier_profile');
+ if(error){$('marsoolStatus').textContent='تعذر قراءة ملف مرسول: '+error.message;return;}
+ marsoolProfile=data||null;marsoolOffers=[];marsoolActive=null;marsoolPayables=[];
+ if(marsoolProfile?.approval_status==='approved'&&marsoolProfile.account_status==='active'){
+  const [offers,active,payables]=await Promise.all([
+   db.rpc('marsool_get_my_freelance_offers'),
+   db.rpc('marsool_get_my_freelance_active_delivery'),
+   db.rpc('marsool_freelance_get_my_payables')
+  ]);
+  if(!offers.error)marsoolOffers=offers.data||[];
+  if(!active.error)marsoolActive=active.data?.[0]||null;
+  if(!payables.error)marsoolPayables=payables.data||[];
+ }
+ renderMarsool();
+}
+async function registerMarsool(){
+ const vehicle=$('marsoolVehicle').value.trim(),areas=$('marsoolAreas').value.trim();
+ if(vehicle.length<2||areas.length<2)throw Error('اكتب نوع المركبة ومناطق العمل.');
+ const {data,error}=await db.rpc('marsool_register_courier',{p_vehicle_details:{vehicle_type:vehicle},p_operational_details:{service_areas:areas,city:areas.split(/[،,-]/)[0].trim()}});
+ if(error)throw error;marsoolProfile=data;renderMarsool();alert('تم تسجيل ملف مرسول. الحساب الآن قيد المراجعة ولن يستقبل عروضًا قبل الاعتماد.');
+}
+async function setMarsoolPresence(on){
+ if(!marsoolProfile||marsoolProfile.approval_status!=='approved')throw Error('حساب مرسول غير معتمد بعد.');
+ let pos={lat:null,lng:null};if(on)pos=await locate();
+ const {error}=await db.rpc('marsool_set_presence',{p_is_available:on,p_latitude:pos.lat,p_longitude:pos.lng});
+ if(error)throw error;
+ $('marsoolOnline').disabled=on;$('marsoolOffline').disabled=!on;
+ if(on){if(!window.__marsoolHeartbeat)window.__marsoolHeartbeat=setInterval(async()=>{try{const p=await locate();await db.rpc('marsool_set_presence',{p_is_available:true,p_latitude:p.lat,p_longitude:p.lng});}catch(e){console.warn('Marsool heartbeat failed',e);}},60000);}
+ else if(window.__marsoolHeartbeat){clearInterval(window.__marsoolHeartbeat);window.__marsoolHeartbeat=null;}
+}
+async function acceptMarsool(id){
+ const {error}=await db.rpc('marsool_freelance_accept_offer',{p_assignment_id:id,p_idempotency_key:marsoolIdem('accept')});
+ if(error)throw error;await loadMarsool();alert('تم إرسال قبول العرض إلى الخادم. تم حسم الإسناد ذريًا من قاعدة البيانات.');
+}
+async function marsoolStep(kind,id){
+ let rpc,args;
+ if(kind==='pickup'){rpc='marsool_freelance_mark_picked_up';args={p_request_id:id,p_idempotency_key:marsoolIdem('pickup')};}
+ else if(kind==='transit'){rpc='marsool_freelance_mark_in_transit';args={p_request_id:id,p_idempotency_key:marsoolIdem('transit')};}
+ else {const code=prompt('أدخل رمز التسليم المكوّن من 6 أرقام الذي أعطاه العميل:');if(code===null)return;if(!/^[0-9]{6}$/.test(code))throw Error('رمز التسليم يجب أن يتكون من 6 أرقام.');rpc='marsool_freelance_confirm_delivery';args={p_request_id:id,p_delivery_code:code,p_idempotency_key:marsoolIdem('delivery')};}
+ const {data,error}=await db.rpc(rpc,args);if(error)throw error;
+ if(kind==='deliver'&&data?.verified===false)throw Error(data.status==='invalid_code'?'رمز التسليم غير صحيح.':'تعذر التحقق من رمز التسليم: '+(data.status||'غير معروف'));
+ await loadMarsool();
+}
+$('marsoolRegister').addEventListener('click',async()=>{const b=$('marsoolRegister');b.disabled=true;try{await registerMarsool();}catch(e){alert('تعذر التسجيل: '+e.message);}finally{b.disabled=false;}});
+$('marsoolOnline').addEventListener('click',async()=>{try{await setMarsoolPresence(true);}catch(e){alert('تعذر التفعيل: '+e.message);}});
+$('marsoolOffline').addEventListener('click',async()=>{try{await setMarsoolPresence(false);}catch(e){alert('تعذر الإيقاف: '+e.message);}});
+$('marsoolRefresh').addEventListener('click',loadMarsool);
+$('marsoolOffers').addEventListener('click',async e=>{const b=e.target.closest('[data-marsool-accept]');if(!b)return;b.disabled=true;try{await acceptMarsool(b.dataset.marsoolAccept);}catch(err){alert('تعذر قبول العرض: '+err.message);}finally{b.disabled=false;}});
+$('marsoolActive').addEventListener('click',async e=>{const b=e.target.closest('[data-marsool-step]');if(!b)return;b.disabled=true;try{await marsoolStep(b.dataset.marsoolStep,b.dataset.request);}catch(err){alert('تعذر تحديث المهمة: '+err.message);}finally{b.disabled=false;}});
+
 if(PREVIEW_MODE){$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('tabs').classList.remove('hidden');$('welcome').textContent='معاينة تفاعلية — بيانات تجريبية فقط';$('connectionDot').classList.add('on');$('connectionText').textContent='وضع المعاينة';$('operatingInfo').textContent='هذه معاينة للشكل وتدفق الشاشات؛ لا يوجد اتصال بقاعدة البيانات ولا يمكن تنفيذ طلبات حقيقية.';$('profileBadge').textContent='معاينة';$('availabilityText').textContent='تجريبي';$('accountEmail').textContent='حساب تجريبي للعرض فقط';$('membershipInfo').textContent='شركة تجريبية · القاهرة';$('diagnostics').textContent='وضع المعاينة آمن: لا يتم تسجيل دخول ولا استدعاء أي RPC أو كتابة أي بيانات.';companyTasks=[{assignment_id:'DEMO-1042',assignment_status:'offered',request_title:'طلب مطعم — وجبة عائلية',provider_name:'مطعم تجريبي',request_city:'مدينة نصر',request_details:'استلام من المطعم · مسافة تقريبية 2.4 كم',offered_at:new Date(Date.now()-5000).toISOString(),attempt_expires_at:new Date(Date.now()+40000).toISOString(),pickup_latitude:30.061,pickup_longitude:31.332}];directTasks=[{assignment_id:'DEMO-2088',assignment_status:'heading_to_pickup',request_title:'طلب توصيل — مستندات',provider_name:'معارف المباشر (تجريبي)',request_city:'مصر الجديدة',request_details:'مهمة توصيل تجريبية لعرض شاشة الحالة',pickup_latitude:30.047,pickup_longitude:31.255}];initMap();map.setView([30.052,31.29],12);renderTasks();$('companyWallet').innerHTML='<div class="metric"><span>مديونية العهدة</span><b>0.00 ج</b></div><div class="metric"><span>مديونية التوريد</span><b>0.00 ج</b></div><div class="metric"><span>مستحقات وأرباح</span><b>125.00 ج</b></div><div class="metric"><span>المتاح للسحب</span><b>125.00 ج</b></div><div class="metric" style="grid-column:1/-1"><span>أرباح اليوم — بيانات تجريبية</span><b>85.00 ج</b></div>';$('platformWallet').innerHTML='<p class="muted">دفتر مستقل — لا توجد حركات تجريبية في هذا العرض.</p>';$('gpsStatus').textContent='خريطة توضيحية · لا يستخدم GPS الحقيقي';tab('home');}
 if(db){db.auth.getSession().then(({data})=>{if(data?.session?.user)enter(data.session.user);});db.auth.onAuthStateChange((_event,session)=>{if(session?.user&&!user)enter(session.user);});}
 })();
