@@ -1,5 +1,6 @@
 name: Full production migration chain — disposable Supabase PostgreSQL
 # Atomic checkout guard now asserts the trusted v3 route-quote RPC and remains fail-closed.
+# High-value partner assistance is replayed only after atomic-v3 snapshots are present.
 
 on:
   push:
@@ -10,6 +11,7 @@ on:
       - feature/restaurant-delivery-quote-snapshots-2026-12-27
       - feature/atomic-order-delivery-quote-2026-12-27
       - feature/restaurant-checkout-road-quote-ui-2026-12-27
+      - feature/high-value-delivery-support-partner-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -21,6 +23,8 @@ on:
       - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
       - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
       - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
+      - "supabase/proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql"
+      - "supabase/tests/high-value-delivery-support-partner-guard.test.mjs"
       - "supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql"
       - "supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs"
       - "supabase/functions/restaurant-delivery-quote/**"
@@ -40,6 +44,8 @@ on:
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
+      - "courier.html"
+      - "support.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - "supabase/tests/fixtures/main-replay-bootstrap/**"
   pull_request:
@@ -714,8 +720,20 @@ jobs:
       - name: Verify atomic food-order v3 trusted quote guards
         run: node supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs
 
+      - name: Verify high-value delivery support partner request guards
+        run: node supabase/tests/high-value-delivery-support-partner-guard.test.mjs
+
       - name: Verify restaurant checkout road quote and COD price breakdown
         run: node supabase/tests/restaurant-checkout-road-quote-ui.test.mjs
+
+      - name: Verify high-value delivery support-partner contract
+        run: node supabase/tests/high-value-delivery-support-partner-static.test.mjs
+
+      - name: Apply high-value delivery support-partner proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql
+
+      - name: Verify high-value delivery support-partner schema and permissions
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/high-value-delivery-support-partner-schema.sql
 
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs

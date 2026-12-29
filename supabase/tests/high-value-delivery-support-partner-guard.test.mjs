@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const proposal = readFileSync(new URL("../proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql", import.meta.url), "utf8");
+assert.match(proposal, /restaurant_high_value_delivery_policies/);
+assert.match(proposal, /threshold_piasters bigint not null/);
+assert.match(proposal, /enabled boolean not null default false/);
+assert.match(proposal, /private\.is_platform_admin\(\)/);
+assert.match(proposal, /request_high_value_delivery_partner_support/);
+assert.match(proposal, /restaurant_external_delivery_dispatch/);
+assert.match(proposal, /status='accepted'/);
+assert.match(proposal, /delivery_courier_profiles/);
+assert.match(proposal, /cp\.company_status='active'/);
+assert.match(proposal, /m\.member_role='staff'/);
+assert.match(proposal, /restaurant_order_items/);
+assert.match(proposal, /restaurant_order_delivery_fee_snapshots/);
+assert.match(proposal, /v_order_total_piasters<v_policy\.threshold_piasters/);
+assert.match(proposal, /public\.create_support_case\(/);
+assert.match(proposal, /'delivery_request',p_delivery_request_id,'high'/);
+assert.match(proposal, /one_active_request_idx/);
+assert.match(proposal, /for update/);
+assert.match(proposal, /for share/);
+assert.match(proposal, /revoke all on public\.high_value_delivery_partner_support_requests from public,anon,authenticated/);
+assert.match(proposal, /grant execute on function public\.request_high_value_delivery_partner_support\(uuid,text\) to authenticated/);
+const requestSignature = proposal.match(/create or replace function public\.request_high_value_delivery_partner_support\(([\s\S]*?)\)\s*returns/i)?.[1] ?? '';
+assert.ok(requestSignature, "request RPC signature must exist");
+assert.doesNotMatch(requestSignature, /p_order_total|p_threshold_piasters/, "client must not supply trusted order totals or policy thresholds");
+console.log("High-value courier support proposal guards passed.");
