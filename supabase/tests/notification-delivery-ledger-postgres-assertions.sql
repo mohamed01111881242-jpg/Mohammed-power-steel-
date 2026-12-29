@@ -118,6 +118,8 @@ DECLARE
   v_hash text := encode(digest('rpc-adapter-device','sha256'),'hex');
   v_unknown_id uuid;
   v_unknown_hash text := encode(digest('rpc-adapter-unknown','sha256'),'hex');
+  v_exhausted_id uuid;
+  v_exhausted_hash text := encode(digest('rpc-adapter-exhausted','sha256'),'hex');
 BEGIN
   IF has_function_privilege('anon','public.maaref_notification_delivery_enqueue(uuid,text,jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','public.maaref_notification_delivery_enqueue(uuid,text,jsonb)','EXECUTE')
@@ -174,4 +176,16 @@ BEGIN
   IF (SELECT status FROM private.notification_delivery_ledger WHERE id=v_unknown_id) <> 'unknown' THEN
     RAISE EXCEPTION 'unknown destination became retryable';
   END IF;
-END $$;
+
+  SELECT id INTO v_exhausted_id
+    FROM public.maaref_notification_delivery_enqueue(
+      '00000000-0000-4000-8000-000000000007',
+      'push',
+      jsonb_build_array(jsonb_build_object('destination_hash',v_exhausted_hash))
+    );
+  UPDATE private.notification_delivery_ledger SET attempts=5
+   WHERE id=v_exhausted_id AND status='pending';
+  IF public.maaref_notification_delivery_claim(v_exhausted_id,5) THEN
+    RAISE EXCEPTION 'destination at max attempts was claimed again';
+  END IF;
+END $;
