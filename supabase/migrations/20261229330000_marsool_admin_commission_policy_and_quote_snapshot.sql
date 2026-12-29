@@ -166,3 +166,28 @@ comment on table public.marsool_commission_policies is
  'Versioned owner-managed Marsool commission rates. No rate is assumed; quote creation requires one active policy.';
 comment on function public.marsool_admin_activate_commission_policy(uuid) is
  'Activates exactly one commission policy version. Existing quote snapshots remain unchanged.';
+
+create or replace function private.guard_marsool_dispatch_requires_commission_snapshot()
+returns trigger language plpgsql set search_path=''
+as $function$
+begin
+ if new.request_status in ('open','offered','accepted','picked_up','in_transit','delivered')
+   and (
+    new.quoted_fare is null
+    or new.commission_policy_id is null
+    or new.commission_rate_percent is null
+    or new.commission_amount is null
+    or new.courier_net_amount is null
+    or new.commission_amount<0
+    or new.courier_net_amount<0
+    or round(new.commission_amount+new.courier_net_amount,2)<>round(new.quoted_fare,2)
+   ) then
+  raise exception 'Marsool request cannot dispatch without a complete immutable commission snapshot';
+ end if;
+ return new;
+end;
+$function$;
+revoke all on function private.guard_marsool_dispatch_requires_commission_snapshot() from public,anon,authenticated;
+create trigger marsool_dispatch_requires_commission_snapshot
+before update of request_status on public.marsool_delivery_requests
+for each row execute function private.guard_marsool_dispatch_requires_commission_snapshot();
