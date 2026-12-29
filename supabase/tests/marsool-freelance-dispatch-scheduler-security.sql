@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 begin;
 do $test$
-declare v_def text;
+declare v_def text; v_dispatch_def text;
 begin
  if to_regprocedure('public.marsool_run_freelance_dispatch_scheduler()') is null then
    raise exception 'Marsool automatic dispatch scheduler is missing';
@@ -21,6 +21,12 @@ begin
  if not exists(select 1 from cron.job where jobname='marsool-freelance-dispatch-every-minute'
    and command like '%marsool_run_freelance_dispatch_scheduler%') then
    raise exception 'Marsool minute scheduler cron job is not installed';
+ end if;
+ select pg_get_functiondef('public.marsool_support_dispatch_freelance_round(uuid,integer,text)'::regprocedure) into v_dispatch_def;
+ if position('p_batch_size is null' in v_dispatch_def)=0
+    or position('v_round >= 4' in v_dispatch_def)=0
+    or position('dispatch_exhausted' in v_dispatch_def)=0 then
+   raise exception 'Dispatch must reject NULL batch sizes and stop after the 80km round';
  end if;
  if not exists(select 1 from information_schema.columns
    where table_schema='public' and table_name='marsool_delivery_requests'
