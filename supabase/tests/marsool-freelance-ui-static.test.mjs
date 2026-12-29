@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 const html = fs.readFileSync('marsool-freelance.html', 'utf8');
 const home = fs.readFileSync('mobile-home.html', 'utf8');
+const customer = fs.readFileSync('marsool-customer.html', 'utf8');
 assert.match(home, /href="marsool-freelance\.html"/, 'mobile home must link to the independent freelance portal');
 assert.match(html, /marsool_register_courier/, 'freelance self-registration RPC must be wired');
 assert.match(html, /marsool_get_courier_profile/, 'own profile RPC must be wired');
@@ -25,4 +26,14 @@ assert.ok(scripts.length, 'portal must contain its application script');
 for (const [index, source] of scripts.entries()) {
   new vm.Script(source, { filename: `marsool-freelance-inline-${index}.js` });
 }
-console.log(`Marsool freelance portal static checks passed; ${scripts.length} inline scripts parsed.`);
+assert.match(home, /href="marsool-customer\.html"/, 'mobile home must link to customer Marsool intake');
+assert.match(customer, /marsool_customer_create_draft_request/, 'customer draft request RPC must be wired');
+assert.match(customer, /marsool_customer_get_my_requests/, 'customer own-request read RPC must be wired');
+assert.match(customer, /لم يتم تحديد أجرة أو إرسال الطلب للمندوبين بعد/, 'customer must see draft-only and no-price disclosure');
+assert.doesNotMatch(customer, /service_role|SUPABASE_SERVICE_ROLE_KEY/i, 'customer page must not ship service-role secrets');
+const customerScripts = [...customer.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*>/gi)]
+  .map(match => match[1]).filter(source => source.trim());
+for (const [index, source] of customerScripts.entries()) {
+  new vm.Script(source, { filename: `marsool-customer-inline-${index}.js` });
+}
+console.log(`Marsool freelance and customer portals static checks passed; ${scripts.length + customerScripts.length} inline scripts parsed.`);
