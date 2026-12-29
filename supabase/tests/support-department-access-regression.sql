@@ -210,3 +210,17 @@ end $rbac$;
 RESET ROLE;
 
 \echo 'Support department access regression checks passed.'
+
+
+-- Staff directory must not disclose email addresses to support agents.
+SET ROLE authenticated;
+DO $privacy$
+declare v_count integer; v_email_count integer;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select count(*), count(email) into v_count, v_email_count
+  from public.support_list_agents();
+  if v_count < 1 then raise exception 'support agent directory should include active staff'; end if;
+  if v_email_count <> 0 then raise exception 'support agent directory unexpectedly exposed staff email'; end if;
+end $privacy$;
+RESET ROLE;
