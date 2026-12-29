@@ -9,7 +9,7 @@ console.log('Marsool support payable UI and read-only status guards passed.');
 
 for(const token of ['commissionPanel','commissionRate','marsool_admin_create_commission_policy','marsool_admin_activate_commission_policy','marsool_admin_get_commission_policies','تُحفظ نسخة السياسة ونسبتها ومبلغ العمولة وصافي المندوب'])
  assert.ok(page.includes(token),'Missing owner commission control: '+token);
-const scripts=[...page.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const scripts=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.ok(scripts.length>0,'Missing inline application script');
 new Script(scripts.at(-1)[1]);
 console.log('Marsool support commission controls and inline JavaScript syntax passed.');
