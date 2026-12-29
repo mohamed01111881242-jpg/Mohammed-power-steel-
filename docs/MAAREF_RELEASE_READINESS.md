@@ -160,3 +160,13 @@
 
 - Organization `al-maaref-platform` is confirmed on the **Free** plan. Current Supabase documentation states that built-in Leaked Password Protection is available on Pro and above: https://supabase.com/docs/guides/auth/password-security.
 - This is therefore a plan limitation, not a missed configuration step. Do not upgrade or incur cost without explicit approval. Keep the advisor warning documented; use the available Auth password minimum-length/complexity settings where supported, and revisit breached-password checks only if the plan changes.
+
+
+## Successful standalone replay after support lifecycle regression correction — 2026-12-29
+
+- PR #57 head `279ec5d5ed75bcc29142413572a4da016de1418f` now has a successful full disposable migration workflow: [run 52550305188](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52550305188).
+- The replay and all 47 disposable bootstrap steps passed. The run passed global settlement reminders, reminder static checks, atomic checkout fail-closed checks, disposable Auth and tenant-isolation tests, platform feature controls, membership escalation guards, delegated support permissions, temporary-courier permissions, and the corrected unified support-ticket lifecycle regression.
+- Restaurant delivery partner permission/tenant isolation, three-minute SLA and scheduler checks, 10 rounds of concurrent partner responses, and simultaneous acceptance with exactly one winner all passed. Disposable Supabase was stopped successfully after the tests.
+- The PR #57 support lifecycle regression now counts pre-existing public/system messages and checks only the expected new public replies. This avoids a brittle fixed total when a migration generation adds an opening message.
+- PR #80's latest documentation-only head `0b8ebb56bcdabc4ecafac7adfea5157ec5bc8f50` passed its bookings-hub browser-preview acceptance run [52550564341](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52550564341).
+- **Scope boundary:** this is a successful standalone PR #57 branch replay, not yet the final combined PR #78 + PR #79 + PR #57 replay. The disposable integration branch's push-triggered workflow attempt returned failure with zero jobs; a proper full workflow dispatch/replay on that exact combined branch remains required before closing the combined integration gate.
