@@ -138,6 +138,7 @@ button:hover{filter:brightness(1.04);transform:translateY(-1px)}button:active{tr
 <div class="zone-banner"><div class="taskhead"><b>منطقة بدء الشيفت المعتمدة</b><span class="status">توجيه الإدارة</span></div><h3 id="assignedZoneName">منطقة العبور — نقطة التجمع الرئيسية</h3><p class="muted" id="assignedZoneDetails">المجموعة: مناديب شرق العبور · نقطة الانطلاق: [تحددها الإدارة]</p><div class="actions"><button class="secondary" id="openAssignedZoneMap">عرض الاتجاهات</button></div></div>
 <div class="zone-grid" style="margin:12px 0"><div class="zone-chip">الجدولة<b>أسبوعية</b></div><div class="zone-chip">التفعيل<b>تلقائي يوميًا</b></div><div class="zone-chip">منطقة البداية<b>حسب المجموعة</b></div></div>
 <div class="task"><div class="taskhead"><b id="shiftWeekLabel">اختيارات الأسبوع القادم</b><span class="pill">طلب جدول أسبوعي</span></div><div class="notice">التحديد هنا هو طلب توافر أسبوعي، وليس اعتمادًا نهائيًا. لا يمكن للمندوب تغيير منطقة الانطلاق التي تحددها الإدارة.</div><div id="weeklyShiftChoices"></div><div class="actions"><button id="saveWeeklyShifts">إرسال تفضيلات الأسبوع</button><button class="secondary" id="clearWeeklyShifts">مسح الاختيارات</button></div><p id="weeklyShiftStatus" class="muted">لم يتم إرسال تفضيلات.</p></div>
+<div class="task" id="courierShiftRequestsCard"><div class="taskhead"><b>طلبات الشيفت الإضافي والتبديل المسجلة</b><button class="secondary" id="refreshCourierShiftRequests" type="button">تحديث الطلبات</button></div><div id="courierShiftRequestsList" class="empty">سجّل الدخول لعرض طلبات الشيفت الفعلية من الخادم.</div><p class="muted">هذا السجل يعرض طلبات الشيفت الإضافي أو التبديل فقط، ولا يعني اعتماد جدول التوافر الأسبوعي.</p></div>
 <div class="task"><b>كيف يعمل الشيفت بعد الاعتماد؟</b><div class="steps"><div class="step"><span class="num">1</span>تختار أيام وفترات الأسبوع مرة واحدة.</div><div class="step"><span class="num">2</span>الإدارة توزع المندوبين على مجموعات ومناطق بدء مختلفة.</div><div class="step"><span class="num">3</span>يفتح الشيفت تلقائيًا في يومه ويظهر تنبيه التوجه لنقطة البداية.</div><div class="step"><span class="num">4</span>تسجل الوصول وتبدأ استقبال التكليفات وفق المنطقة والصلاحية.</div></div></div>
 <div class="task" id="shiftReminderCard"><div class="taskhead"><b>تذكير صوتي بالتوجه لمنطقة بدء الشيفت</b><span class="pill">قبل الشيفت بـ30 دقيقة</span></div><p class="muted">سيحاول التطبيق تنبيهك قبل بداية الشيفت، مع إشعار على الجهاز عند السماح بالإشعارات. عند فتح التطبيق سيصدر صوت تذكير متكرر حتى تؤكد أنك رأيت التنبيه.</p><div class="actions"><button id="enableShiftReminder">تفعيل التذكير والإشعارات</button><button class="secondary" id="disableShiftReminder">إيقاف إشعارات هذا الجهاز</button><button class="secondary" id="testShiftReminder">اختبار الصوت</button></div><p id="shiftReminderStatus" class="muted">التذكير غير مفعّل.</p><button class="secondary" id="ackShiftReminder" style="display:none">وصلتني الرسالة — تم</button></div>
 <div class="notice">تنبيه تقني: هذه المعاينة تعرض تجربة الواجهة فقط. الحفظ الحالي محلي على الجهاز؛ التفعيل التلقائي الفعلي وتعيين المناطق وإشعار التوجه يتطلب ربط جداول الإدارة وخدمة الإشعارات والموقع على الخادم.</div></section>
@@ -309,4 +310,41 @@ loadEarnings();setInterval(()=>{if(document.visibilityState==='visible')loadEarn
  sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')refresh()});
  refresh();
 })();
-</script></body></html>
+</script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const client=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxsa3hqZ2xieHhzcmhhZ2pmaHF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3ODY1OTIsImV4cCI6MjExMTM2MjU5Mn0.e1FSyQFkLYFTGyPEyDCK4Qt6DzJHDueygP2oOr2IY3s');
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const date=s=>s?new Date(s).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'}):'—';
+ async function loadShiftRequests(){
+  const box=$('courierShiftRequestsList'); if(!box)return;
+  const {data:{session}}=await client.auth.getSession();
+  if(!session){box.className='empty';box.textContent='سجّل الدخول لعرض طلبات الشيفت الفعلية من الخادم.';return;}
+  box.textContent='جارٍ تحميل الطلبات...';
+  const {data,error}=await client.rpc('list_my_courier_shift_requests');
+  if(error){box.className='notice';box.textContent='تعذر تحميل الطلبات: '+error.message;return;}
+  const rows=Array.isArray(data)?data:[];
+  if(!rows.length){box.className='empty';box.textContent='لا توجد طلبات شيفت إضافي أو تبديل مسجلة لهذا الحساب.';return;}
+  box.className='';
+  box.innerHTML=rows.map(r=>'<article class="task"><div class="taskhead"><b>'+esc(r.request_type==='extra_shift'?'شيفت إضافي':r.request_type==='swap_shift'?'تبديل شيفت':r.request_type)+'</b><span class="pill">'+esc(r.status)+'</span></div><p class="muted">من '+date(r.starts_at)+' إلى '+date(r.ends_at)+'</p><p>'+esc(r.note||'لا توجد ملاحظات')+'</p>'+(r.review_note?'<p class="notice">ملاحظة المراجعة: '+esc(r.review_note)+'</p>':'')+'<small class="muted">تاريخ التسجيل: '+date(r.created_at)+'</small></article>').join('');
+ }
+ $('refreshCourierShiftRequests')?.addEventListener('click',loadShiftRequests);
+ client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_IN'||event==='SIGNED_OUT')loadShiftRequests()});
+ loadShiftRequests();
+ // Prevent legacy demo figures from being mistaken for live account data.
+ const demoHide=['#incoming','#home .task:not(#incoming)','#history h3','#history h3 + .task','#history h3 + .task + .task','#history h3 + .task + .task + .task'];
+ demoHide.forEach(sel=>document.querySelectorAll(sel).forEach(el=>el.hidden=true));
+ ['todayCount','doneCount'].forEach(id=>{const el=$(id);if(el)el.textContent='—'});
+ const rating=document.querySelector('.hero .stats .stat:last-child b');if(rating)rating.textContent='غير متاح';
+ const wallet=$('walletBalance');if(wallet)wallet.textContent='—';
+ ['walletEarn','walletDeduct','walletAdjust'].forEach(id=>{if($(id))$(id).textContent='—'});
+ const owner=$('walletOwner');if(owner)owner.textContent='الأرصدة والحركات لا تظهر إلا من دفتر الخادم المعتمد.';
+ const rows=$('walletRows');if(rows)rows.innerHTML='<tr><td colspan="6">سجّل الدخول لعرض الحركات الفعلية.</td></tr>';
+ document.querySelectorAll('[data-path]').forEach(b=>{b.disabled=true;b.title='الدفاتر التجريبية معطلة حتى ربط كل مسار بمصدره المعتمد'});
+ const status=$('weeklyShiftStatus');if(status)status.textContent='تنبيه: الاختيارات الحالية مسودة محلية على هذا الجهاز فقط؛ لم تُرسل للخادم ولم يصدر عنها كود أسبوعي.';
+ const save=$('saveWeeklyShifts');if(save)save.textContent='حفظ مسودة على هذا الجهاز';
+ const label=$('shiftWeekLabel');if(label)label.textContent='مسودة توافر للأسبوع القادم — غير مرسلة';
+})();
+</script>
+</body></html>
