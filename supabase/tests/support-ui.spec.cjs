@@ -121,7 +121,7 @@ test('only platform owner can open staff permissions console and save scoped sup
   await expect(page.locator('#moduleView')).toContainText('إدارة موظفي المنصة');
   await expect(page.locator('#platformStaffList')).toContainText('agent@example.test');
   await page.locator('[data-edit-staff="agent-2"]').click();
-  await expect(page.locator('#staffDepartments')).toHaveValue(['transport']);
+  await expect(page.locator('#staffDepartments')).toHaveValues(['transport']);
   await page.locator('#staffUserId').fill('10000000-0000-4000-8000-000000000002');
   await page.locator('[data-staff-permission="support.read"]').check();
   await page.locator('#staffDepartments').selectOption('transport');
