@@ -30,9 +30,9 @@ insert into public.service_requests(
  ('b3000000-0000-4000-8000-000000000011','b2000000-0000-4000-8000-000000000011',
   'b1000000-0000-4000-8000-000000000012','delivery','Valid quote snapshot','Disposable test','القاهرة','in_progress',false),
  ('b3000000-0000-4000-8000-000000000012','b2000000-0000-4000-8000-000000000011',
-  'b1000000-0000-4000-8000-000000000012','delivery','Missing quote snapshot','Disposable test','in_progress',false),
+  'b1000000-0000-4000-8000-000000000012','delivery','Missing quote snapshot','Disposable test','القاهرة','in_progress',false),
  ('b3000000-0000-4000-8000-000000000013','b2000000-0000-4000-8000-000000000011',
-  'b1000000-0000-4000-8000-000000000012','delivery','Expired quote snapshot','Disposable test','in_progress',false)
+  'b1000000-0000-4000-8000-000000000012','delivery','Expired quote snapshot','Disposable test','القاهرة','in_progress',false)
 on conflict(id) do nothing;
 
 insert into public.delivery_route_quotes(
