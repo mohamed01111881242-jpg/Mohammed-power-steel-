@@ -29,6 +29,11 @@ assert.doesNotMatch(proposal, /insert into public\.platform_courier_wallet_ledge
 assert.doesNotMatch(proposal, /create or replace function public\.update_platform_delivery_status/i,
   "Do not replace the existing handoff/status RPC");
 
+const deliveryTransition = testSql.indexOf("set status='delivered',delivered_at=now()");
+const completionAssertion = testSql.indexOf("select snapshot_status,gross_delivery_fee_egp,road_distance_km");
+assert.ok(deliveryTransition >= 0 && completionAssertion > deliveryTransition,
+  "Completion facts must be asserted only after the assignment enters delivered status");
+
 for (const token of [
   "awaiting_financial_ledger_validation",
   "missing_route_quote",
