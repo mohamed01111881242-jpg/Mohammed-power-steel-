@@ -49,6 +49,7 @@ declare
   v_supervisor_controls boolean;
   v_agent_public_only boolean;
   v_expected_public_messages integer;
+  v_initial_public_messages integer;
 begin
   -- Requester creates a ticket; least-loaded department-compatible agent gets it.
   v_case := public.create_support_case(
@@ -66,6 +67,11 @@ begin
     raise exception 'TEST_FAILURE: requester cannot see their own ticket';
   end if;
   raise notice 'PASS: requester created a ticket and can see it';
+  -- Capture any initial public/system message so the regression does not hard-code
+  -- whether a given migration generation creates an opening message.
+  select count(*) into v_initial_public_messages
+  from public.support_get_case_messages(v_case) m
+  where not m.is_internal;
 
   -- Test both the legacy lifecycle and the stricter supervisor-only policy when present.
   perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000003',true);
@@ -85,13 +91,13 @@ begin
     if not public.support_transfer_case(v_case,'b2000000-0000-4000-8000-000000000004','تحويل إلى الموظف المختص بالمنيو') then
       raise exception 'TEST_FAILURE: supervisor could not transfer ticket';
     end if;
-    v_expected_public_messages := 2;
+    v_expected_public_messages := v_initial_public_messages + 2;
     raise notice 'PASS: supervisor-only transfer policy enforced';
   else
     if not public.support_transfer_case(v_case,'b2000000-0000-4000-8000-000000000004','تحويل إلى الموظف المختص بالمنيو') then
       raise exception 'TEST_FAILURE: assigned agent could not transfer ticket';
     end if;
-    v_expected_public_messages := 1;
+    v_expected_public_messages := v_initial_public_messages + 1;
     raise notice 'PASS: legacy assigned-agent transfer flow verified';
   end if;
 
