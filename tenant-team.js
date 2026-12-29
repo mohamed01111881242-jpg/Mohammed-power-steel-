@@ -11,6 +11,7 @@ async function loadCompanies(){
  if(!companies.length){$('inviteForm').classList.add('hidden');$('memberList').textContent='لا توجد شركة متاحة لإدارة الفريق.';return;}
  const requested=requestedTenantId?companies.find(x=>x.tenant_id===requestedTenantId):null;if(requestedTenantId&&!requested)throw new Error('الشركة المطلوبة غير متاحة أو لا تملك صلاحية إدارة فريقها.');
  if(requested)$('tenantSelect').value=requested.tenant_id;
+ const returnLink=$('returnCompanyLink');if(returnLink)returnLink.href='./company.html'+(requestedTenantId?'?tenant_id='+encodeURIComponent(requestedTenantId):'');
  $('inviteForm').classList.remove('hidden');tenantId=$('tenantSelect').value;await loadTeam();
 }
 async function loadTeam(){
