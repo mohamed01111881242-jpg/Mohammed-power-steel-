@@ -3,6 +3,12 @@ begin;
 do $test$
 declare v_def text; v_dispatch_def text;
 begin
+ if to_regprocedure('public.marsool_get_my_freelance_presence()') is null then
+   raise exception 'Own freelance presence read RPC is missing';
+ end if;
+ if has_function_privilege('anon','public.marsool_get_my_freelance_presence()','EXECUTE') then
+   raise exception 'Anonymous users must not read freelance presence';
+ end if;
  if to_regprocedure('public.marsool_run_freelance_dispatch_scheduler()') is null then
    raise exception 'Marsool automatic dispatch scheduler is missing';
  end if;
