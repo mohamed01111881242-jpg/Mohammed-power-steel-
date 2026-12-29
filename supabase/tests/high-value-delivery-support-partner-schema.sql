@@ -24,7 +24,7 @@ begin
   if position('restaurant_order_items' in v_fn)=0
      or position('restaurant_order_delivery_fee_snapshots' in v_fn)=0
      or position('delivery_fee_piasters' in v_fn)=0
-     or position('support_cases' in v_fn)=0 then
+     or position('public.create_support_case(' in v_fn)=0 then
     raise exception 'Support request must derive value from trusted order snapshots and create a support case';
   end if;
 
