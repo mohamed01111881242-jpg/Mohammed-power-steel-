@@ -78,3 +78,30 @@ test("database RPC errors are surfaced and never treated as successful state tra
   await assert.rejects(adapter.claim("ledger-3"), /synthetic database outage/);
   await assert.rejects(adapter.markSent("ledger-3"), /synthetic database outage/);
 });
+
+test("adapter callback binding preserves destination IDs and delivery receipts", async () => {
+  const calls = [];
+  const adapter = {
+    claim: async (id, maxAttempts) => { calls.push(["claim", id, maxAttempts]); return true; },
+    markSent: async (id, messageId) => { calls.push(["sent", id, messageId]); return true; },
+    markFailed: async (id, detail) => { calls.push(["failed", id, detail.reason]); return true; },
+    markUnknown: async (id, detail) => { calls.push(["unknown", id, detail.reason]); return true; },
+  };
+  const { bindNotificationDeliveryLedger } = await import("../supabase/functions/maaref-notification-dispatcher/delivery-ledger-adapter.mjs");
+  const callbacks = bindNotificationDeliveryLedger(adapter, {
+    removeExpired: async (row) => calls.push(["expired", row.id]),
+  });
+  const row = { id: "delivery-42" };
+  assert.equal(await callbacks.claim(row, { maxAttempts: 3 }), true);
+  await callbacks.markSent(row, { messageId: "provider-42" });
+  await callbacks.markFailed(row, { reason: "provider_rejected" });
+  await callbacks.markUnknown(row, { reason: "timeout" });
+  await callbacks.removeExpired(row);
+  assert.deepEqual(calls, [
+    ["claim", "delivery-42", 3],
+    ["sent", "delivery-42", "provider-42"],
+    ["failed", "delivery-42", "provider_rejected"],
+    ["unknown", "delivery-42", "timeout"],
+    ["expired", "delivery-42"],
+  ]);
+});
