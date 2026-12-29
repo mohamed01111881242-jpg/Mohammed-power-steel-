@@ -731,7 +731,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   <section class="task" id="freeCourierWallet"><h4>محفظة مندوب معارف</h4><div id="freeCourierWalletSummary" class="grid"><div class="empty">جارٍ تحميل المحفظة...</div></div><div id="freeCourierOrderEarnings" class="grid"><div class="empty">جارٍ تحميل صافي ربح الطلبات...</div></div>
    <form id="freeCourierPayoutForm" class="grid"><label class="field">مبلغ طلب السحب بالجنيه<input id="freeCourierPayoutAmount" type="number" min="1" step="0.01" required></label><label class="field">ملاحظة (اختياري)<input id="freeCourierPayoutNote" maxlength="300"></label><div class="actions"><button type="submit">طلب سحب المستحقات</button></div></form>
    <div id="freeCourierPayoutHistory" class="list"></div><div id="freeCourierWalletEntries" class="list"></div>
-   <p class="muted">تُضاف المستحقات بعد مراجعة الإدارة. طلب السحب يمر بالموافقة ثم تسجيل الصرف؛ لا يوجد تحويل إلكتروني تلقائي حاليًا.</p>
+   <p class="muted">يُرحّل استحقاق التوصيل وحافز الإتمام تلقائيًا عند اعتماد التسليم. ويظهر توريد معارف المتوقع منفصلًا بانتظار تأكيد النقد الفعلي؛ لا يُخصم من مستحقاتك مرتين. طلب السحب يمر بالموافقة ثم تسجيل الصرف.</p>
   </section>
  </div>
 </section>
@@ -820,6 +820,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   <h3 id="courierProofTitle">توثيق تسليم الطلب</h3>
   <label class="field">اسم مستلم الطرد<input id="proofRecipient" required minlength="2" maxlength="120" autocomplete="name"></label>
   <label class="field">رمز التسليم المكون من 6 أرقام<input id="proofCode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
+  <fieldset class="task"><legend>تأكيد النقد الذي قبضته فعليًا</legend>
+   <p class="muted">اكتب المبالغ التي استلمتها من العميل فقط. لو الطلب مدفوع إلكترونيًا اترك القيم صفرًا. لا تكتب المبلغ المتوقع؛ الخادم يقرأه من سجل الطلب.</p>
+   <label class="field">إجمالي النقد المقبوض من العميل (جنيه)<input id="proofCashCollected" type="number" min="0" step="0.01" value="0" inputmode="decimal" required></label>
+   <label class="field">منه أجرة التوصيل المقبوضة نقدًا (جنيه)<input id="proofCashDelivery" type="number" min="0" step="0.01" value="0" inputmode="decimal" required></label>
+   <label class="field">منه رسوم وحدات المنتجات المقبوضة نقدًا (جنيه)<input id="proofCashProducts" type="number" min="0" step="0.01" value="0" inputmode="decimal" required></label>
+  </fieldset>
   <label class="field">صورة إثبات التسليم<input id="proofPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required></label>
   <p class="muted">الصورة تحفظ في مساحة خاصة، ولا تكون منشورة للعامة.</p>
   <label class="field">توقيع المستلم بإصبعه أو القلم</label>
@@ -827,7 +833,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   <div class="actions"><button type="button" class="light" id="clearProofSignature">مسح التوقيع</button></div>
   <label class="field">ملاحظة (اختياري)<textarea id="proofNote" maxlength="1000" rows="2"></textarea></label>
   <p id="proofStatus" class="notice" role="status">أكمل البيانات والصورة والتوقيع قبل اعتماد التسليم.</p>
-  <div class="actions"><button type="button" class="light" id="cancelCourierProof">إلغاء</button><button type="submit" id="submitCourierProof">تأكيد التسليم</button></div>
+  <p id="proofCashRetryStatus" class="notice" role="status" hidden></p>
+  <div class="actions"><button type="button" class="light" id="continueWithoutCashRecord" hidden>متابعة بعد حفظ التسليم دون تسجيل النقد</button><button type="button" class="light" id="retryCourierCashRecord" hidden>إعادة محاولة تسجيل النقد</button><button type="button" class="light" id="cancelCourierProof">إلغاء</button><button type="submit" id="submitCourierProof">تأكيد التسليم</button></div>
  </form>
 </dialog>
 </main>
@@ -1086,20 +1093,30 @@ document.getElementById('courierSOS')?.addEventListener('click',async()=>{
   alert('تم إرسال تنبيه الطوارئ إلى إدارة معارف مع موقعك. إذا كان هناك خطر مباشر، اتصل بخدمات الطوارئ المحلية أيضًا.');
  }catch(e){alert('تعذر إرسال تنبيه الطوارئ: '+(e.message||'تأكد من تفعيل الموقع وحالة اعتماد حسابك.'));}
 });
-let currentCourierSupportTicket=null;
+let currentCourierSupportTicket=null,currentCourierSupportType='legacy';
 let courierSupportPollTimer=null,courierSupportLoading=false,courierSupportLastMessageCount=0;
 function courierSupportDraftKey(ticketId){return 'maaref_courier_support_draft_'+String(user?.id||'guest')+'_'+String(ticketId||'new');}
 function saveCourierSupportDraft(){
  const field=$('#courierSupportReply');if(!field||!currentCourierSupportTicket)return;
  try{const value=field.value||'';if(value.trim())localStorage.setItem(courierSupportDraftKey(currentCourierSupportTicket),value);else localStorage.removeItem(courierSupportDraftKey(currentCourierSupportTicket));}catch(_){}
 }
-const courierSupportStates={open:'مفتوح',in_progress:'قيد المعالجة',waiting_courier:'بانتظار ردك',resolved:'تم الحل',closed:'مغلق'};
-const courierSupportCategories={payment:'المستحقات',task:'المهام',account:'الحساب',safety:'السلامة',technical:'مشكلة فنية',other:'أخرى'};
+const courierSupportStates={open:'مفتوح',assigned:'تم الإسناد لموظف دعم',in_progress:'قيد المعالجة',waiting_requester:'بانتظار ردك',waiting_internal:'قيد المتابعة الداخلية',waiting_courier:'بانتظار ردك',resolved:'تم الحل',closed:'مغلق'};
+const courierSupportCategories={payment:'المستحقات',task:'المهام',account:'الحساب والعضوية',safety:'السلامة والطوارئ',technical:'مشكلة فنية',other:'أخرى'};
 async function loadCourierSupportTickets(){
  const host=$('#courierSupportTickets');if(!host||!user)return;
- const {data,error}=await db.rpc('list_my_courier_support_tickets');
- if(error){host.innerHTML='<div class="notice">تعذر تحميل محادثات الدعم: '+esc(error.message)+'</div>';return;}
- host.innerHTML=(data||[]).map(t=>'<article class="task"><div class="top"><strong>'+esc(t.subject)+'</strong><span class="pill">'+esc(courierSupportStates[t.status]||t.status)+'</span></div><p class="muted">'+esc(courierSupportCategories[t.category]||t.category)+' · آخر تحديث '+esc(new Date(t.updated_at).toLocaleString('ar-EG'))+'</p><p>'+esc(t.last_message||'لا توجد رسائل بعد')+'</p><button type="button" class="light" data-courier-support-open="'+esc(t.ticket_id)+'" data-subject="'+esc(t.subject)+'">متابعة المحادثة</button></article>').join('')||'<p class="muted">لا توجد محادثات دعم حتى الآن. افتح محادثة جديدة من النموذج أعلاه.</p>';
+ const [legacyResult,unifiedResult]=await Promise.all([
+  db.rpc('list_my_courier_support_tickets'),
+  db.rpc('list_my_support_cases')
+ ]);
+ const rows=[];
+ if(!legacyResult.error)(legacyResult.data||[]).forEach(t=>rows.push({...t,support_kind:'legacy',support_id:t.ticket_id}));
+ if(!unifiedResult.error)(unifiedResult.data||[]).filter(c=>c.sector==='courier').forEach(c=>rows.push({...c,support_kind:'unified',support_id:c.case_id}));
+ rows.sort((a,b)=>new Date(b.updated_at).getTime()-new Date(a.updated_at).getTime());
+ const warnings=[];
+ if(legacyResult.error)warnings.push('تعذر تحميل أرشيف المحادثات السابق.');
+ if(unifiedResult.error)warnings.push('تعذر تحميل تذاكر الدعم الموحد: '+esc(unifiedResult.error.message||'تحقق من تحديث قاعدة البيانات.'));
+ const warningHtml=warnings.length?'<div class="notice">'+warnings.join(' ')+'</div>':'';
+ host.innerHTML=warningHtml+rows.map(t=>'<article class="task"><div class="top"><strong>'+esc(t.subject)+'</strong><span class="pill">'+esc(courierSupportStates[t.status]||t.status)+'</span></div><p class="muted">'+esc(courierSupportCategories[t.category]||t.category)+' · '+(t.support_kind==='unified'?'الدعم الموحد':'أرشيف الدعم السابق')+' · آخر تحديث '+esc(new Date(t.updated_at).toLocaleString('ar-EG'))+'</p><p>'+esc(t.last_message||'لا توجد رسائل بعد')+'</p><button type="button" class="light" data-courier-support-open="'+esc(t.support_id)+'" data-support-kind="'+t.support_kind+'" data-subject="'+esc(t.subject)+'">متابعة المحادثة</button></article>').join('')||(!warnings.length?'<p class="muted">لا توجد محادثات دعم حتى الآن. افتح محادثة جديدة من النموذج أعلاه.</p>':'');
 }
 function stopCourierSupportPolling(){
  if(courierSupportPollTimer){clearInterval(courierSupportPollTimer);courierSupportPollTimer=null;}
@@ -1110,30 +1127,32 @@ async function refreshCourierSupportThread(silent){
  courierSupportLoading=true;
  const host=$('#courierSupportMessages'),state=$('#courierSupportLiveState');
  try{
-  const {data,error}=await db.rpc('list_courier_support_messages',{p_ticket_id:ticketId});
-  if(error)throw error;
+  const result=currentCourierSupportType==='unified'
+   ?await db.rpc('support_get_case_messages',{p_case_id:ticketId})
+   :await db.rpc('list_courier_support_messages',{p_ticket_id:ticketId});
+  if(result.error)throw result.error;
   if(ticketId!==currentCourierSupportTicket)return;
-  const messages=data||[];
+  const messages=(result.data||[]).filter(m=>!m.is_internal);
   const previousCount=courierSupportLastMessageCount;
-  const incomingAdminMessages=previousCount>0&&messages.length>previousCount
-   ?messages.slice(previousCount).filter(m=>m.sender_role==='admin'):[];
+  const incomingReplies=previousCount>0&&messages.length>previousCount
+   ?messages.slice(previousCount).filter(m=>currentCourierSupportType==='unified'?m.sender_role!=='requester':m.sender_role==='admin'):[];
   const nearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<90;
   host.innerHTML=messages.map(m=>{
-   const mine=m.sender_role!=='admin';
-   return '<article class="support-bubble '+(mine?'mine':'')+'"><strong>'+(mine?'أنت':'فريق دعم معارف')+'</strong><p>'+esc(m.body)+'</p><small>'+esc(new Date(m.created_at).toLocaleString('ar-EG'))+'</small></article>';
+   const mine=currentCourierSupportType==='unified'?m.sender_role==='requester':m.sender_role!=='admin';
+   const sender=currentCourierSupportType==='unified'?(m.sender_role==='supervisor'?'مشرف دعم':'فريق دعم معارف'):(m.sender_role==='admin'?'فريق دعم معارف':'أنت');
+   return '<article class="support-bubble '+(mine?'mine':'')+'"><strong>'+(mine?'أنت':sender)+'</strong><p>'+esc(m.body)+'</p><small>'+esc(new Date(m.created_at).toLocaleString('ar-EG'))+'</small></article>';
   }).join('')||'<p class="muted">تم فتح المحادثة. اكتب رسالتك وسيظهر رد فريق الدعم هنا.</p>';
   if(nearBottom||messages.length!==courierSupportLastMessageCount)host.scrollTop=host.scrollHeight;
   courierSupportLastMessageCount=messages.length;
-  if(incomingAdminMessages.length){
-   const latest=incomingAdminMessages[incomingAdminMessages.length-1];
+  if(incomingReplies.length){
+   const latest=incomingReplies[incomingReplies.length-1];
    if(state)state.textContent='وصل رد جديد من فريق الدعم · '+new Date(latest.created_at).toLocaleTimeString('ar-EG');
    if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate([90,45,90]);
    const supportLink=document.querySelector('.courier-sidebar a[href="#courier-support"]');
    if(supportLink){
     let badge=supportLink.querySelector('.courier-support-unread');
     if(!badge){badge=document.createElement('span');badge.className='courier-support-unread';supportLink.appendChild(badge);}
-    badge.textContent='رد جديد';
-    badge.setAttribute('aria-label','يوجد رد جديد من الدعم');
+    badge.textContent='رد جديد';badge.setAttribute('aria-label','يوجد رد جديد من الدعم');
    }
   }else if(state)state.textContent='المحادثة مفتوحة · آخر تحديث '+new Date().toLocaleTimeString('ar-EG');
  }catch(error){
@@ -1141,9 +1160,9 @@ async function refreshCourierSupportThread(silent){
   if(!silent)host.innerHTML='<p class="notice">تعذر تحميل الرسائل: '+esc(error.message||'خطأ في الاتصال')+'</p>';
  }finally{courierSupportLoading=false;}
 }
-async function openCourierSupportThread(ticketId,subject){
+async function openCourierSupportThread(ticketId,subject,supportKind){
  stopCourierSupportPolling();
- currentCourierSupportTicket=ticketId;courierSupportLastMessageCount=0;
+ currentCourierSupportTicket=ticketId;currentCourierSupportType=supportKind==='unified'?'unified':'legacy';courierSupportLastMessageCount=0;
  const replyField=$('#courierSupportReply');
  try{replyField.value=localStorage.getItem(courierSupportDraftKey(ticketId))||'';}catch(_){replyField.value='';}
  $('#courierSupportThread').classList.remove('hidden');
@@ -1152,20 +1171,21 @@ async function openCourierSupportThread(ticketId,subject){
  $('#courierSupportLiveState').textContent='محادثة مفتوحة · جارٍ تحميل الرسائل';
  $('#courierSupportMessages').innerHTML='<p class="muted">جارٍ تحميل المحادثة...</p>';
  await refreshCourierSupportThread(false);
- if(currentCourierSupportTicket===ticketId){
-  courierSupportPollTimer=setInterval(()=>refreshCourierSupportThread(true),7000);
- }
+ if(currentCourierSupportTicket===ticketId)courierSupportPollTimer=setInterval(()=>refreshCourierSupportThread(true),7000);
 }
 $('#courierSupportForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const b=$('#courierSupportSubmit');if(b.disabled)return;b.disabled=true;
- const source=orgs.length?'company':'platform',orgId=activeCourierOrgId();
  try{
-  const {data,error}=await db.rpc('create_courier_support_ticket',{p_source:source,p_organization_id:orgId,p_category:$('#courierSupportCategory').value,p_subject:$('#courierSupportSubject').value.trim(),p_message:$('#courierSupportMessage').value.trim()});
+  const {data,error}=await db.rpc('create_support_case',{
+   p_sector:'courier',p_category:$('#courierSupportCategory').value,
+   p_subject:$('#courierSupportSubject').value.trim(),p_message:$('#courierSupportMessage').value.trim(),
+   p_related_entity_type:null,p_related_entity_id:null,p_priority:'normal'
+  });
   if(error)throw error;
   const subject=$('#courierSupportSubject').value.trim();e.currentTarget.reset();
   await loadCourierSupportTickets();
-  if(data)await openCourierSupportThread(data,subject);
- }catch(error){alert('تعذر فتح محادثة الدعم: '+(error.message||'خطأ غير معروف'));}
+  if(data)await openCourierSupportThread(data,subject,'unified');
+ }catch(error){alert('تعذر فتح طلب الدعم الموحد: '+(error.message||'تحقق من تحديث قاعدة البيانات ثم أعد المحاولة.'));}
  finally{b.disabled=false;}
 });
 $('#courierSupportReplyForm')?.addEventListener('submit',async e=>{
@@ -1174,16 +1194,17 @@ $('#courierSupportReplyForm')?.addEventListener('submit',async e=>{
  if(!body||b.disabled)return;b.disabled=true;
  try{
   const ticketId=currentCourierSupportTicket;
-  const {error}=await db.rpc('reply_courier_support_ticket',{p_ticket_id:ticketId,p_body:body});
-  if(error)throw error;
+  const result=currentCourierSupportType==='unified'
+   ?await db.rpc('support_reply_case',{p_case_id:ticketId,p_body:body})
+   :await db.rpc('reply_courier_support_ticket',{p_ticket_id:ticketId,p_body:body});
+  if(result.error)throw result.error;
   $('#courierSupportReply').value='';
   try{localStorage.removeItem(courierSupportDraftKey(ticketId));}catch(_){}
-  await refreshCourierSupportThread(false);
-  await loadCourierSupportTickets();
+  await refreshCourierSupportThread(false);await loadCourierSupportTickets();
  }catch(error){alert('تعذر إرسال الرسالة: '+(error.message||'خطأ غير معروف'));}
  finally{b.disabled=false;}
 });
-document.addEventListener('click',e=>{const b=e.target.closest('[data-courier-support-open]');if(b)openCourierSupportThread(b.dataset.courierSupportOpen,b.dataset.subject);});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-courier-support-open]');if(b)openCourierSupportThread(b.dataset.courierSupportOpen,b.dataset.subject,b.dataset.supportKind);});
 $('#courierSupportReply')?.addEventListener('input',saveCourierSupportDraft);
 $('#courierSupportRefresh')?.addEventListener('click',()=>refreshCourierSupportThread(false));
 $('#courierSupportThreadClose')?.addEventListener('click',()=>{$('#courierSupportThread').classList.add('hidden');currentCourierSupportTicket=null;stopCourierSupportPolling();});
@@ -1515,15 +1536,21 @@ async function loadFreeCourierTasks(){
 
 
 async function loadFreeCourierWallet(){
- const [summary,entries,payouts]=await Promise.all([
+ const [summary,entries,payouts,remittance,ledgerResult]=await Promise.all([
   db.rpc('get_my_platform_courier_wallet_summary'),
   db.rpc('list_my_platform_courier_wallet_entries'),
-  db.rpc('list_my_platform_courier_payouts')
+  db.rpc('list_my_platform_courier_payouts'),
+  db.rpc('get_my_platform_courier_expected_remittance_summary'),
+  db.rpc('get_my_platform_courier_remittance_dashboard')
  ]);
  const host=$('#freeCourierWalletSummary');
  if(summary.error){host.innerHTML='<div class="notice">تعذر تحميل المحفظة: '+esc(summary.error.message)+'</div>';return;}
  const w=summary.data||{};
- host.innerHTML=[['الرصيد المتاح',w.available_balance],['إجمالي المستحقات',w.posted_credit],['الخصومات',w.posted_debit],['حركات قيد المراجعة',w.pending_entries],['طلبات سحب محجوزة',w.reserved_payouts]].map(x=>'<article class="task"><span class="muted">'+x[0]+'</span><h3>'+Number(x[1]||0).toFixed(2)+' جنيه</h3></article>').join('');
+ const due=remittance.error?null:(remittance.data||{}),ledger=ledgerResult.error?null:(ledgerResult.data||{});
+ host.innerHTML=[['الرصيد المتاح',w.available_balance],['إجمالي المستحقات',w.posted_credit],['الخصومات',w.posted_debit],['حركات قيد المراجعة',w.pending_entries],['طلبات سحب محجوزة',w.reserved_payouts],['تحصيل نقدي بانتظار المراجعة',ledger?.pending_collection_egp],['نقد تم التحقق من تحصيله',ledger?.verified_cash_collected_egp],['إجمالي توريد معارف المعتمد',ledger?.assessed_remittance_egp],['ما تم توريده فعليًا (صافي)',ledger?.remitted_net_egp],['المتبقي للتوريد بعد التسويات',ledger?.verified_remittance_due_egp],['توريد متوقع لمعـارف — بانتظار تأكيد التحصيل',due?.expected_remittance_egp]].map(x=>'<article class="task"><span class="muted">'+x[0]+'</span><h3>'+(x[1]===undefined||x[1]===null?'غير متاح':Number(x[1]||0).toFixed(2)+' جنيه')+'</h3></article>').join('');
+ if(remittance.error)host.insertAdjacentHTML('beforeend','<div class="notice">تعذر تحميل التوقعات: '+esc(remittance.error.message)+'</div>');
+ if(ledgerResult.error)host.insertAdjacentHTML('beforeend','<div class="notice">تعذر تحميل سجل التوريد المعتمد: '+esc(ledgerResult.error.message)+'</div>');
+ if(Number(due?.orders_missing_payment_snapshot||0)>0)host.insertAdjacentHTML('beforeend','<div class="notice">توجد '+Number(due.orders_missing_payment_snapshot)+' مهمة مكتملة تحتاج مراجعة لقطة الدفع قبل احتساب التوريد.</div>');
  $('#freeCourierPayoutHistory').innerHTML=payouts.error?'<div class="notice">'+esc(payouts.error.message)+'</div>':(payouts.data||[]).map(x=>'<article class="task"><strong>طلب سحب '+Number(x.amount_egp).toFixed(2)+' جنيه</strong><span class="pill">'+esc(({pending:'بانتظار المراجعة',approved:'تمت الموافقة — بانتظار الصرف',rejected:'مرفوض',paid:'تم الصرف'}[x.status]||x.status))+'</span><p class="muted">'+esc(new Date(x.created_at).toLocaleString('ar-EG'))+' · '+esc(x.note||'')+'</p><p>'+esc(x.review_note||'')+'</p></article>').join('')||'<p class="muted">لا توجد طلبات سحب بعد.</p>';
  $('#freeCourierWalletEntries').innerHTML=entries.error?'<div class="notice">'+esc(entries.error.message)+'</div>':(entries.data||[]).map(x=>'<article class="item"><div><strong>'+esc(({earning:'مستحق توصيل',bonus:'مكافأة',adjustment:'تسوية',deduction:'خصم'}[x.entry_type]||x.entry_type))+'</strong><p class="muted">'+esc(x.description||'')+' · '+esc(new Date(x.created_at).toLocaleString('ar-EG'))+'</p></div><strong>'+Number(x.amount_egp).toFixed(2)+' جنيه</strong></article>').join('')||'<p class="muted">لا توجد حركات مالية مسجلة.</p>';
 }
@@ -2038,6 +2065,24 @@ async function requestDeliveryCode(id,source){
  alert('تم إرسال رمز مكون من 6 أرقام إلى إشعارات العميل. اطلب منه إبلاغك بالرمز بعد استلامه للطرد. الرمز صالح 30 دقيقة.');
 }
 let courierProofPending=null,proofStrokes=[],proofStroke=null;
+let courierCashEvidencePending=null;
+async function saveCourierCashEvidence(pending){
+ const p=courierCashEvidencePending;
+ if(!p||!pending||p.assignmentId!==pending.id)return {error:new Error('No pending cash evidence')};
+ try{return await db.rpc('record_my_platform_courier_collection_from_snapshot',{
+  p_assignment_id:p.assignmentId,
+  p_cash_collected_piasters:p.cashCollected,
+  p_cash_delivery_component_piasters:p.cashDelivery,
+  p_cash_product_unit_component_piasters:p.cashProducts,
+  p_idempotency_key:p.idempotencyKey,
+  p_source_reference:'courier-handoff:'+p.assignmentId
+ });}catch(error){return {error};}
+}
+function finishCourierProof(pending){
+ const dialog=document.getElementById('courierProofDialog');
+ dialog?.close();courierProofPending=null;courierCashEvidencePending=null;
+ pending?.resolve(true);
+}
 const proofCanvas=document.getElementById('proofSignatureCanvas');
 const proofContext=proofCanvas?.getContext('2d');
 function clearProofSignature(){proofStrokes=[];proofStroke=null;if(proofContext){proofContext.clearRect(0,0,proofCanvas.width,proofCanvas.height);proofContext.lineWidth=5;proofContext.lineCap='round';proofContext.lineJoin='round';proofContext.strokeStyle='#173f2d';}}
@@ -2051,13 +2096,20 @@ async function completeDeliveryWithProof(id,source){
  const dialog=document.getElementById('courierProofDialog'),form=document.getElementById('courierProofForm');
  if(!dialog||!form)return false;
  form.reset();clearProofSignature();document.getElementById('proofStatus').textContent='أكمل البيانات والصورة والتوقيع قبل اعتماد التسليم.';
- return new Promise(resolve=>{courierProofPending={id,source,resolve};dialog.showModal();});
+ document.getElementById('proofCashCollected').value='0';document.getElementById('proofCashDelivery').value='0';document.getElementById('proofCashProducts').value='0';
+ document.getElementById('proofCashRetryStatus').hidden=true;document.getElementById('retryCourierCashRecord').hidden=true;document.getElementById('continueWithoutCashRecord').hidden=true;
+ document.getElementById('submitCourierProof').disabled=false;
+ return new Promise(resolve=>{courierProofPending={id,source,resolve,collectionKey:'courier-cash:'+id+':'+crypto.randomUUID(),proofSaved:false};dialog.showModal();});
 }
 document.getElementById('courierProofForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const pending=courierProofPending;if(!pending)return;
  const button=document.getElementById('submitCourierProof'),status=document.getElementById('proofStatus');
  const recipient=document.getElementById('proofRecipient').value.trim(),code=document.getElementById('proofCode').value.trim();
  const file=document.getElementById('proofPhoto').files?.[0],note=document.getElementById('proofNote').value.trim();
+ const cashCollected=Number(document.getElementById('proofCashCollected').value),cashDelivery=Number(document.getElementById('proofCashDelivery').value),cashProducts=Number(document.getElementById('proofCashProducts').value);
+ if(![cashCollected,cashDelivery,cashProducts].every(x=>Number.isFinite(x)&&x>=0)){status.textContent='راجع مبالغ النقد؛ يجب أن تكون أرقامًا صحيحة غير سالبة.';return;}
+ if(Math.round((cashDelivery+cashProducts)*100)>Math.round(cashCollected*100)){status.textContent='مجموع أجرة التوصيل ورسوم المنتجات لا يمكن أن يتجاوز إجمالي النقد المقبوض.';return;}
+ if(pending.proofSaved){status.textContent='تم حفظ إثبات التسليم بالفعل. استخدم إعادة محاولة تسجيل النقد أو المتابعة دون تسجيله.';return;}
  const strokes=proofStrokes.filter(x=>x.length>1).slice(0,10).map(x=>x.length>18?x.filter((_,i)=>i%(Math.ceil(x.length/18))===0).slice(0,18):x);
  const total=strokes.reduce((n,x)=>n+x.length,0);
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){status.textContent='اختر صورة JPG أو PNG أو WebP لا تتجاوز 8 ميجابايت.';return;}
@@ -2075,13 +2127,37 @@ document.getElementById('courierProofForm')?.addEventListener('submit',async e=>
   const signature=JSON.stringify({v:1,s:strokes});
   const {error}=await db.rpc('submit_delivery_handoff_proof',{p_assignment_id:pending.id,p_source:pending.source,p_recipient_name:recipient,p_confirmation_code:code,p_latitude:pos.lat,p_longitude:pos.lng,p_accuracy_m:pos.accuracy,p_photo_url:uploadedPath,p_signature_text:signature,p_note:note});
   if(error)throw error;
-  status.textContent='تم توثيق التسليم بالصورة والتوقيع والرمز والموقع.';
-  document.getElementById('courierProofDialog').close();courierProofPending=null;pending.resolve(true);
-  alert('تم اعتماد التسليم وحفظ إثباته.');
+  pending.proofSaved=true;
+  document.getElementById('cancelCourierProof').hidden=true;
+  courierCashEvidencePending={assignmentId:pending.id,cashCollected:Math.round(cashCollected*100),cashDelivery:Math.round(cashDelivery*100),cashProducts:Math.round(cashProducts*100),idempotencyKey:pending.collectionKey};
+  status.textContent='تم اعتماد التسليم وحفظ إثباته. جارٍ تسجيل النقد المقبوض...';
+  const collection=await saveCourierCashEvidence(pending);
+  if(collection.error){
+   const retry=document.getElementById('proofCashRetryStatus');retry.hidden=false;retry.textContent='تم التسليم بنجاح، لكن تسجيل النقد لم يكتمل: '+(collection.error.message||'خطأ غير معروف')+'. يمكنك إعادة المحاولة أو المتابعة؛ ستظل قيمة التوريد معلقة حتى التسجيل والمراجعة.';
+   document.getElementById('retryCourierCashRecord').hidden=false;document.getElementById('continueWithoutCashRecord').hidden=false;
+   button.disabled=true;button.textContent='تم حفظ التسليم';
+   return;
+  }
+  status.textContent='تم توثيق التسليم وتسجيل النقد الفعلي كإثبات بانتظار المراجعة المالية.';
+  finishCourierProof(pending);
+  alert('تم اعتماد التسليم وتسجيل مبلغ النقد الفعلي بانتظار المراجعة المالية.');
  }catch(err){
-  if(uploadedPath){try{await db.storage.from('courier-handoff-proofs').remove([uploadedPath]);}catch(_){}}
-  status.textContent='لم يتم اعتماد التسليم: '+(err?.message||'تعذر رفع الإثبات أو التحقق من الرمز');
- }finally{button.disabled=false;button.textContent='تأكيد التسليم';}
+  if(!pending.proofSaved&&uploadedPath){try{await db.storage.from('courier-handoff-proofs').remove([uploadedPath]);}catch(_){}}
+  status.textContent=pending.proofSaved?'تم التسليم بالفعل؛ تعذر تسجيل النقد. استخدم إعادة المحاولة أو المتابعة دون تسجيل النقد.':'لم يتم اعتماد التسليم: '+(err?.message||'تعذر رفع الإثبات أو التحقق من الرمز');
+ }finally{if(!pending.proofSaved){button.disabled=false;button.textContent='تأكيد التسليم';}}
+});
+document.getElementById('retryCourierCashRecord')?.addEventListener('click',async()=>{
+ const pending=courierProofPending;if(!pending||!pending.proofSaved)return;
+ const retry=document.getElementById('proofCashRetryStatus'),btn=document.getElementById('retryCourierCashRecord');
+ btn.disabled=true;retry.textContent='جارٍ إعادة محاولة تسجيل النقد...';
+ const result=await saveCourierCashEvidence(pending);
+ if(result.error){retry.textContent='ما زال تسجيل النقد متعذرًا: '+(result.error.message||'خطأ غير معروف');btn.disabled=false;return;}
+ retry.textContent='تم تسجيل النقد الفعلي بنجاح، وهو بانتظار المراجعة المالية.';
+ finishCourierProof(pending);
+});
+document.getElementById('continueWithoutCashRecord')?.addEventListener('click',()=>{
+ const pending=courierProofPending;if(!pending||!pending.proofSaved)return;
+ finishCourierProof(pending);
 });
 document.addEventListener('click',async e=>{
  const codeBtn=e.target.closest('[data-request-code]');if(codeBtn){codeBtn.disabled=true;await requestDeliveryCode(codeBtn.dataset.id,codeBtn.dataset.requestCode);codeBtn.disabled=false;return;}

@@ -1,0 +1,70 @@
+name: Platform courier delivery auto-posting — static contract
+on:
+  push:
+    branches:
+      - feature/unified-courier-ledger-design-2026-12-27
+    paths:
+      - "supabase/proposals/platform-courier-delivery-auto-posting-proposal.sql"
+      - "supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs"
+      - "supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql"
+      - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
+      - "restaurant-checkout.html"
+      - "courier.html"
+      - "supabase/proposals/platform-courier-remittance-dashboard-proposal.sql"
+      - "supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql"
+      - "supabase/proposals/platform-courier-cash-remittance-proposal.sql"
+      - "supabase/tests/platform-courier-cash-remittance-static.test.mjs"
+      - "supabase/tests/platform-courier-cash-remittance-contract.sql"
+      - "supabase/proposals/platform-courier-cash-remittance-rpcs-proposal.sql"
+      - "supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs"
+      - "supabase/tests/platform-courier-cash-remittance-rpcs-static.test.mjs"
+      - "supabase/proposals/food-order-destination-change-proposal-2026-12-27.sql"
+      - "supabase/tests/food-order-destination-change-static.test.mjs"
+      - "customer.html"
+      - "supabase/tests/customer-destination-change-ui-static.test.mjs"
+      - "supabase/tests/destination-change-cod-ledger-static.test.mjs"
+      - "docs/finance/platform-courier-cash-remittance-design-2026-12-27.md"
+      - "supabase/tests/platform-courier-remittance-dashboard-static.test.mjs"
+      - ".github/workflows/platform-courier-delivery-auto-posting-static.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: platform-courier-delivery-auto-posting-static
+  cancel-in-progress: false
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify authoritative COD snapshot and checkout fee contract
+        run: node supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs
+      - name: Verify automatic delivery earnings and expected remittance contract
+        run: node supabase/tests/platform-courier-delivery-auto-posting-static.test.mjs
+      - name: Verify courier remittance reconciliation dashboard contract
+        run: node supabase/tests/platform-courier-remittance-dashboard-static.test.mjs
+      - name: Verify cash remittance storage, RLS, idempotency, and append-only contract
+        run: node supabase/tests/platform-courier-cash-remittance-static.test.mjs
+      - name: Verify server-derived courier collection contract
+        run: node supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs
+      - name: Verify customer-approved destination change contract
+        run: node supabase/tests/food-order-destination-change-static.test.mjs
+      - name: Verify gated customer destination consent UI contract
+        run: node supabase/tests/customer-destination-change-ui-static.test.mjs
+      - name: Verify destination-change COD and courier ledger delta contract
+        run: node supabase/tests/destination-change-cod-ledger-static.test.mjs
+
+# Static contract workflow for the automatic delivered-transition posting proposal.
+
+# CI now covers the immutable COD snapshot and expected-remittance wallet projection.
+
+# Retry static assertions after normalizing multiline SQL formatting.
+
+# Include immutable expected-remittance history guard in the CI contract.
+
+# Keep the courier reconciliation dashboard contract in the same validation batch.
+
+# Validate the complete handoff cash capture, retry, and reconciliation proposal batch.

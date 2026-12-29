@@ -20,6 +20,41 @@ create table if not exists public.restaurant_order_delivery_fee_snapshots (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.restaurant_order_payment_snapshots (
+  request_id uuid primary key references public.service_requests(id) on delete cascade,
+  payment_method text not null check (payment_method in ('cash_on_delivery','online')),
+  food_subtotal_piasters bigint not null check (food_subtotal_piasters >= 0),
+  delivery_fee_piasters bigint not null check (delivery_fee_piasters >= 0),
+  product_unit_count bigint not null check (product_unit_count >= 0),
+  product_unit_fee_piasters bigint not null check (product_unit_fee_piasters >= 0),
+  expected_customer_amount_piasters bigint not null check (expected_customer_amount_piasters >= 0),
+  currency text not null default 'EGP' check (currency='EGP'),
+  created_at timestamptz not null default now(),
+  check (expected_customer_amount_piasters =
+    food_subtotal_piasters + delivery_fee_piasters + product_unit_fee_piasters)
+);
+
+alter table public.restaurant_order_payment_snapshots enable row level security;
+revoke all on public.restaurant_order_payment_snapshots from public,anon,authenticated;
+grant select on public.restaurant_order_payment_snapshots to service_role;
+
+create or replace function private.prevent_restaurant_order_payment_snapshot_mutation()
+returns trigger
+language plpgsql
+set search_path=''
+as $function$
+begin
+  raise exception 'Restaurant order payment snapshots are immutable';
+end
+$function$;
+
+revoke all on function private.prevent_restaurant_order_payment_snapshot_mutation() from public,anon,authenticated;
+drop trigger if exists trg_prevent_restaurant_order_payment_snapshot_mutation
+  on public.restaurant_order_payment_snapshots;
+create trigger trg_prevent_restaurant_order_payment_snapshot_mutation
+before update or delete on public.restaurant_order_payment_snapshots
+for each row execute function private.prevent_restaurant_order_payment_snapshot_mutation();
+
 alter table public.restaurant_order_delivery_fee_snapshots enable row level security;
 revoke all on public.restaurant_order_delivery_fee_snapshots from public,anon,authenticated;
 grant select on public.restaurant_order_delivery_fee_snapshots to service_role;
@@ -75,6 +110,10 @@ declare
   v_pickup public.restaurant_delivery_pickup_locations%rowtype;
   v_policy public.organization_delivery_pricing_policies%rowtype;
   v_quote_rows integer := 0;
+  v_product_unit_count bigint := 0;
+  v_food_subtotal_piasters bigint := 0;
+  v_product_unit_fee_piasters bigint := 0;
+  v_expected_customer_amount_piasters bigint := 0;
 begin
   if v_actor is null then
     raise exception 'Sign in is required' using errcode='42501';
@@ -357,6 +396,29 @@ begin
     v_quote.route_distance_meters,v_quote.route_duration_seconds,v_quote.route_provider,v_quote.route_version,
     v_quote.pickup_location_version,v_quote.policy_version,v_quote.delivery_fee_piasters,
     v_quote.currency,v_quote.quoted_at,v_quote.expires_at
+  );
+
+  -- Persist the authoritative COD amount from server-validated menu lines and
+  -- the consumed route quote. The browser's displayed total is never trusted.
+  select coalesce(sum(i.quantity),0)::bigint
+    into v_product_unit_count
+  from public.restaurant_order_items i
+  where i.request_id=v_request_id;
+
+  v_food_subtotal_piasters := round(v_total*100)::bigint;
+  v_product_unit_fee_piasters := v_product_unit_count*200;
+  if v_food_subtotal_piasters<100000 then
+    v_product_unit_fee_piasters := least(v_product_unit_fee_piasters,1200);
+  end if;
+  v_expected_customer_amount_piasters :=
+    v_food_subtotal_piasters + v_quote.delivery_fee_piasters + v_product_unit_fee_piasters;
+
+  insert into public.restaurant_order_payment_snapshots(
+    request_id,payment_method,food_subtotal_piasters,delivery_fee_piasters,
+    product_unit_count,product_unit_fee_piasters,expected_customer_amount_piasters,currency
+  ) values (
+    v_request_id,'cash_on_delivery',v_food_subtotal_piasters,v_quote.delivery_fee_piasters,
+    v_product_unit_count,v_product_unit_fee_piasters,v_expected_customer_amount_piasters,'EGP'
   );
 
   update private.food_order_mutation_requests

@@ -1,6 +1,12 @@
 name: Full production migration chain — disposable Supabase PostgreSQL
-# Atomic checkout guard now asserts the trusted v3 route-quote RPC and remains fail-closed.
+# Atomic checkout guard follows the trusted v3 route-quote RPC and stays fail-closed until rollout approval.
 # High-value partner assistance is replayed only after atomic-v3 snapshots are present.
+# Courier completion and cash-remittance proposals are replayed after the support schema on this branch.
+# Latest run also scopes trusted-value assertions to client RPC parameters only.
+# The disposable SQL contract additionally checks SECURITY DEFINER and anon denial on the snapshot wrapper.
+# Cash collection regression also binds destination-fee deltas to accepted immutable events.
+# RPC static suite was normalized to real newlines and exact privilege regexes.
+# High-value schema contract checks the create_support_case RPC used by the request function.
 
 on:
   push:
@@ -12,6 +18,7 @@ on:
       - feature/atomic-order-delivery-quote-2026-12-27
       - feature/restaurant-checkout-road-quote-ui-2026-12-27
       - feature/high-value-delivery-support-partner-2026-12-27
+      - feature/unified-courier-ledger-design-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -25,6 +32,17 @@ on:
       - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
       - "supabase/proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql"
       - "supabase/tests/high-value-delivery-support-partner-guard.test.mjs"
+      - "supabase/proposals/platform-courier-completion-snapshot-proposal.sql"
+      - "supabase/tests/platform-courier-completion-snapshot.sql"
+      - "supabase/tests/platform-courier-completion-snapshot-static.test.mjs"
+      - "supabase/proposals/platform-courier-cash-remittance-proposal.sql"
+      - "supabase/proposals/platform-courier-cash-remittance-rpcs-proposal.sql"
+      - "supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql"
+      - "supabase/tests/platform-courier-cash-remittance-contract.sql"
+      - "supabase/tests/platform-courier-cash-remittance-static.test.mjs"
+      - "supabase/tests/platform-courier-cash-remittance-rpcs-static.test.mjs"
+      - "supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs"
+      - "docs/finance/platform-courier-cash-remittance-design-2026-12-27.md"
       - "supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql"
       - "supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs"
       - "supabase/functions/restaurant-delivery-quote/**"
@@ -40,6 +58,7 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
+      - "supabase/tests/courier-unified-support-static.test.mjs"
       - "supabase/tests/platform-feature-controls-fail-closed.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
@@ -722,6 +741,8 @@ jobs:
 
       - name: Verify high-value delivery support partner request guards
         run: node supabase/tests/high-value-delivery-support-partner-guard.test.mjs
+      - name: Verify courier unified support UI and preserve legacy conversations
+        run: node --test supabase/tests/courier-unified-support-static.test.mjs
 
       - name: Verify restaurant checkout road quote and COD price breakdown
         run: node supabase/tests/restaurant-checkout-road-quote-ui.test.mjs
@@ -734,6 +755,31 @@ jobs:
 
       - name: Verify high-value delivery support-partner schema and permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/high-value-delivery-support-partner-schema.sql
+
+      - name: Apply platform courier completion snapshot proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/platform-courier-completion-snapshot-proposal.sql
+
+      - name: Apply platform courier cash remittance storage proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/platform-courier-cash-remittance-proposal.sql
+
+      - name: Apply platform courier cash remittance RPC proposal in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/platform-courier-cash-remittance-rpcs-proposal.sql
+
+      - name: Apply server-derived courier collection entrypoint in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql
+
+      - name: Verify platform courier completion snapshot behavior in disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-courier-completion-snapshot.sql
+
+      - name: Verify platform courier cash remittance schema and restricted RPC grants
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-courier-cash-remittance-contract.sql
+
+      - name: Verify platform courier cash remittance static contracts
+        run: |
+          node supabase/tests/platform-courier-completion-snapshot-static.test.mjs
+          node supabase/tests/platform-courier-cash-remittance-static.test.mjs
+          node supabase/tests/platform-courier-cash-remittance-rpcs-static.test.mjs
+          node supabase/tests/platform-courier-collection-from-snapshot-static.test.mjs
 
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
