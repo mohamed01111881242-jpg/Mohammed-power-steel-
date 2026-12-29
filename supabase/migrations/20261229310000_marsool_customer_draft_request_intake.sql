@@ -138,3 +138,37 @@ comment on function public.marsool_customer_create_draft_request(text,jsonb,json
   'Creates an owner-scoped Marsool draft only. It never accepts client-supplied fare/distance and never dispatches before trusted routing, pricing and explicit customer confirmation.';
 comment on function public.marsool_customer_get_my_requests() is
   'Returns only the authenticated customer own Marsool requests and address snapshots.';
+
+
+create or replace function public.marsool_get_my_freelance_active_delivery()
+returns table(
+ assignment_id uuid,request_id uuid,request_status text,request_kind text,
+ quoted_distance_km numeric,quoted_fare numeric,currency_code text,
+ origin_snapshot jsonb,destination_snapshot jsonb,shipment_details jsonb,
+ accepted_at timestamptz,updated_at timestamptz
+)
+language plpgsql stable security definer set search_path=''
+as $function$
+declare v_actor uuid:=(select auth.uid());
+begin
+ if v_actor is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if not exists(select 1 from public.marsool_courier_profiles p
+   where p.user_id=v_actor and p.courier_kind='freelance'
+    and p.approval_status='approved' and p.account_status='active') then
+  raise exception 'Approved active freelance Marsool courier required' using errcode='42501';
+ end if;
+ return query
+ select a.id,r.id,r.request_status,r.request_kind,r.quoted_distance_km,r.quoted_fare,
+  r.currency_code,r.origin_snapshot,r.destination_snapshot,r.shipment_details,
+  a.responded_at,r.updated_at
+ from public.marsool_dispatch_assignments a
+ join public.marsool_delivery_requests r on r.id=a.request_id
+ where a.courier_user_id=v_actor and a.courier_kind='freelance'
+  and a.assignment_status='accepted'
+  and r.request_status in ('accepted','picked_up','in_transit','delivered')
+ order by a.responded_at desc nulls last
+ limit 1;
+end;
+$function$;
+revoke all on function public.marsool_get_my_freelance_active_delivery() from public,anon;
+grant execute on function public.marsool_get_my_freelance_active_delivery() to authenticated;
