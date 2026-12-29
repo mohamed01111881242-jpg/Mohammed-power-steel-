@@ -50,7 +50,9 @@ assert.doesNotMatch(ledger, /idempotency_key/i,
 
 assert.match(compensation, /source_key text/i);
 assert.match(compensation, /platform_courier_wallet_ledger_source_key_uidx/i);
-assert.match(compensation, /after insert on public\.restaurant_order_financial_snapshots/i);
+assert.match(compensation, /after insert on public\.restaurant_order_collection_events/i,
+  'wallet credit waits for confirmed collection of the full combined customer amount');
+assert.match(compensation, /new\.amount_egp is distinct from v_snapshot\.customer_collection_total_egp/i);
 assert.match(compensation, /on conflict\(source_key\) do nothing/i);
 assert.match(compensation, /maaref_admin_activate_platform_courier_compensation_policy/i);
 assert.match(compensation, /where is_active for share/i);

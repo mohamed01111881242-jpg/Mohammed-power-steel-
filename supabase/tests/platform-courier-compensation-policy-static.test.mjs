@@ -27,7 +27,11 @@ assert.match(migration, /maaref_delivery_revenue_egp/i);
 assert.match(migration, /restaurant_order_compensation_ledger/i);
 assert.match(migration, /platform_courier_wallet_ledger_source_key_uidx/i);
 assert.match(migration, /on conflict\(source_key\) do nothing/i);
-assert.match(migration, /after insert on public\.restaurant_order_financial_snapshots/i);
+assert.doesNotMatch(migration, /after insert on public\.restaurant_order_financial_snapshots/i,
+  'delivery completion must not credit the wallet before cash collection');
+assert.match(migration, /after insert on public\.restaurant_order_collection_events/i);
+assert.match(migration, /new\.event_type<>'cash_collected'/i);
+assert.match(migration, /new\.amount_egp is distinct from v_snapshot\.customer_collection_total_egp/i);
 assert.match(migration, /status in \('approved','paid'\)/i);
 assert.match(migration, /available_balance',greatest\(0,v_credit-v_debit-v_reserved\)/i);
 assert.match(migration, /restaurant-order-platform-courier-earning:/i);

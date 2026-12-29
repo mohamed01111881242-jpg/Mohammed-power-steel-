@@ -350,7 +350,6 @@ create trigger restaurant_order_financial_snapshot_compensation
 create or replace function private.post_restaurant_order_compensation_ledger()
 returns trigger language plpgsql security definer set search_path=''
 as $function$
-declare v_wallet public.platform_courier_wallet_ledger%rowtype;
 begin
   insert into public.restaurant_order_compensation_ledger(
     snapshot_id,food_order_request_id,courier_lane,line_type,amount_egp,source_key,terms_snapshot
@@ -366,27 +365,7 @@ begin
    jsonb_build_object('amount_egp',new.maaref_delivery_revenue_egp,'currency_code','EGP'))
   on conflict(source_key) do nothing;
 
-  if new.courier_lane='maaref_platform_courier' then
-    insert into public.platform_courier_wallet_ledger(
-      courier_user_id,delivery_request_id,assignment_id,source_key,
-      entry_type,amount_egp,status,description
-    ) values(
-      new.platform_courier_user_id,new.delivery_request_id,new.platform_assignment_id,
-      'restaurant-order-platform-courier-earning:'||new.food_order_request_id::text,
-      'earning',new.courier_payable_egp,'approved',
-      'مستحق توصيل طلب مطعم '||new.food_order_request_id::text
-    ) on conflict(source_key) do nothing;
-
-    select * into v_wallet from public.platform_courier_wallet_ledger
-     where source_key='restaurant-order-platform-courier-earning:'||new.food_order_request_id::text;
-    if not found or v_wallet.courier_user_id is distinct from new.platform_courier_user_id
-       or v_wallet.delivery_request_id is distinct from new.delivery_request_id
-       or v_wallet.assignment_id is distinct from new.platform_assignment_id
-       or round(v_wallet.amount_egp,2)<>round(new.courier_payable_egp,2)
-       or v_wallet.entry_type<>'earning' then
-      raise exception 'Idempotent platform courier wallet entry conflicts with this immutable restaurant snapshot';
-    end if;
-  end if;
+  -- A completed delivery is not proof that the customer paid the combined amount.
   return new;
 end;
 $function$;
@@ -451,6 +430,55 @@ $function$;
 revoke all on function public.maaref_create_restaurant_order_financial_snapshot(uuid) from public,anon,authenticated;
 revoke all on function public.maaref_create_restaurant_delivery_collection_snapshot(uuid) from public,anon;
 grant execute on function public.maaref_create_restaurant_delivery_collection_snapshot(uuid) to authenticated;
+
+
+-- A direct-courier earning becomes withdrawable only after the assigned courier
+-- records actual cash collection of the combined food + delivery amount.
+create or replace function private.post_platform_courier_wallet_after_cash_collection()
+returns trigger language plpgsql security definer set search_path=''
+as $function$
+declare
+  v_snapshot public.restaurant_order_financial_snapshots%rowtype;
+  v_wallet public.platform_courier_wallet_ledger%rowtype;
+begin
+  if new.event_type<>'cash_collected' then return new; end if;
+  select * into v_snapshot from public.restaurant_order_financial_snapshots
+   where id=new.snapshot_id;
+  if not found then raise exception 'Collection snapshot was not found'; end if;
+  if new.amount_egp is distinct from v_snapshot.customer_collection_total_egp
+     or new.food_order_request_id is distinct from v_snapshot.food_order_request_id then
+    raise exception 'Cash collection amount does not match the immutable combined collection snapshot';
+  end if;
+  if v_snapshot.courier_lane='maaref_platform_courier' then
+    insert into public.platform_courier_wallet_ledger(
+      courier_user_id,delivery_request_id,assignment_id,source_key,
+      entry_type,amount_egp,status,description
+    ) values(
+      v_snapshot.platform_courier_user_id,v_snapshot.delivery_request_id,
+      v_snapshot.platform_assignment_id,
+      'restaurant-order-platform-courier-earning:'||v_snapshot.food_order_request_id::text,
+      'earning',v_snapshot.courier_payable_egp,'approved',
+      'مستحق توصيل طلب مطعم بعد تحصيل العميل '||v_snapshot.food_order_request_id::text
+    ) on conflict(source_key) do nothing;
+
+    select * into v_wallet from public.platform_courier_wallet_ledger
+     where source_key='restaurant-order-platform-courier-earning:'||v_snapshot.food_order_request_id::text;
+    if not found or v_wallet.courier_user_id is distinct from v_snapshot.platform_courier_user_id
+       or v_wallet.delivery_request_id is distinct from v_snapshot.delivery_request_id
+       or v_wallet.assignment_id is distinct from v_snapshot.platform_assignment_id
+       or round(v_wallet.amount_egp,2)<>round(v_snapshot.courier_payable_egp,2)
+       or v_wallet.entry_type<>'earning' then
+      raise exception 'Idempotent platform courier wallet entry conflicts with the collected restaurant snapshot';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists restaurant_order_platform_courier_wallet_after_cash_collection
+  on public.restaurant_order_collection_events;
+create trigger restaurant_order_platform_courier_wallet_after_cash_collection
+  after insert on public.restaurant_order_collection_events
+  for each row execute function private.post_platform_courier_wallet_after_cash_collection();
 
 comment on table public.platform_courier_compensation_policies is
   'Owner-managed immutable versioned percentage split for Maaref platform couriers; intentionally has no default policy.';
