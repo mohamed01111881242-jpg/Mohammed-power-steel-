@@ -101,7 +101,7 @@ const upper = audit.find(x => x.op === 'lte' && x.column === 'opened_at');
 assert.ok(lower, 'customer availability query must have a lower opened_at bound');
 assert.ok(upper, 'customer availability query must have an upper opened_at bound');
 assert.ok(Date.now() - new Date(lower.value).getTime() >= 90*60*1000 - 5000, 'lower bound must exclude trips older than 90 minutes');
-assert.ok(Date.now() - new Date(lower.value).getTime() <= 24*60*60*1000 + 5000, 'lower bound must be calculated from the current time');
+assert.ok(Date.now() - new Date(lower.value).getTime() <= 90*60*1000 + 5000, 'lower bound must be calculated from the current time');
 assert.ok(Math.abs(Date.now() - new Date(upper.value).getTime()) < 5000, 'upper bound must exclude future-dated trips');
 assert.deepEqual(errors, [], 'customer bus page must not emit uncaught browser errors');
 
