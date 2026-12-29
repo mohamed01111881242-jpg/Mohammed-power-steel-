@@ -19,6 +19,12 @@ export async function deliverPushFanout(subscriptions, payload, { send, removeEx
       // Preserve the partial outcome for logs/tests; do not silently pretend zero sends occurred.
       const failure = new Error(String(error?.message || error || "Push provider failed"));
       failure.cause = error;
+      failure.statusCode = statusCode;
+      // A concrete 4xx response (other than timeout/conflict/early-data) is a
+      // definite rejection. Socket errors and 5xx responses remain ambiguous.
+      failure.definitelyRejected =
+        statusCode >= 400 && statusCode < 500 &&
+        ![408, 409, 425].includes(statusCode);
       failure.acceptedBeforeFailure = accepted;
       failure.expiredBeforeFailure = expired;
       throw failure;
@@ -59,7 +65,12 @@ export async function sendWhatsAppTemplate({
     }),
   });
   if (!response.ok) {
-    throw new Error(`WhatsApp API returned HTTP ${response.status}: ${(await response.text()).slice(0, 400)}`);
+    const error = new Error(`WhatsApp API returned HTTP ${response.status}: ${(await response.text()).slice(0, 400)}`);
+    error.statusCode = response.status;
+    error.definitelyRejected =
+      response.status >= 400 && response.status < 500 &&
+      ![408, 409, 425].includes(response.status);
+    throw error;
   }
   return { accepted: true, status: response.status };
 }
