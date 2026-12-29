@@ -140,3 +140,7 @@ The expanded adapter/RPC fixture completed successfully in GitHub Actions run `5
 ### Hosted private-schema grant nuance
 
 A read-only inspection of the hosted project confirmed that `private` schema USAGE is already granted to `authenticated` (and `service_role`), while `anon` does not have USAGE. The ledger must therefore **not revoke schema USAGE globally**, which could break existing private-schema functions. Its own table must revoke all row privileges from PUBLIC/anon/authenticated, grant only service_role, and keep RLS enabled. Public RPC wrappers remain SECURITY INVOKER and EXECUTE is revoked from PUBLIC/anon/authenticated and granted only to service_role. The disposable fixture now mirrors this exact schema-usage distinction and separately asserts that end-user roles cannot select, insert, update, or delete ledger rows.
+
+## WhatsApp provider receipt capture (2026-12-29)
+
+The fake-provider boundary now parses the successful WhatsApp Cloud API response and returns `messages[0].id` as `messageId` for later ledger persistence. A successful HTTP response with an empty or malformed body remains recorded as accepted with a null message ID; it is not reclassified as a failed send. Provider rejection classification remains unchanged. The regression suite covers both a valid provider receipt and a malformed success body. This change is confined to the testable provider boundary and does not connect the destination ledger to the live dispatcher or send real WhatsApp messages.
