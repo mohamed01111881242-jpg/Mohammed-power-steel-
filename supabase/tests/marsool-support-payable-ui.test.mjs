@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const page=readFileSync('marsool-support.html','utf8');
+assert.match(page,/get_my_platform_staff_access/);
+assert.match(page,/support\.manage/);
+assert.match(page,/marsool_support_preview_partner_settlement/);
+assert.match(page,/marsool_support_approve_partner_payable/);
+assert.match(page,/لا يتم تحويلًا نقديًا|لا تنفذ تحويلًا نقديًا/);
+assert.match(page,/partner_compensation_payable/);
+assert.match(page,/cash_paid|غير مدفوع/);
+assert.match(page,/confirm\(/);
+console.log('Marsool support payable UI guard audit passed.');
