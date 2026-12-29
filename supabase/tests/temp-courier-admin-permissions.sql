@@ -117,7 +117,7 @@ insert into public.maaref_temp_courier_bookings(
   'c1000000-0000-4000-8000-000000000001',
   'individual','disputed','Disposable permission test booking',
   'Temporary-courier permission test','Cairo','Test area',
-  now()+interval '1 day',now()+interval '2 hours 1 day',
+  now()+interval '1 day',now()+interval '1 day 1 hour',
   1,1,'fixed_total',100,
   'Test requester','01000000000',100
 );
