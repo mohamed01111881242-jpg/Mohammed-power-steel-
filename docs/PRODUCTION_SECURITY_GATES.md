@@ -54,3 +54,14 @@ Status: **مراجعة قراءة فقط. لا تغييرات إنتاج أو ص
 - Performance Advisor still reports 170 unindexed foreign keys, 114 unused indexes, one table without a primary key, and 24 tables with multiple permissive policies. Treat these as prioritized review/optimization items; do not add indexes or rewrite policies blindly without workload and behavior tests.
 - The PostgREST exposed-schema setting could not be read from project metadata (the setting query returned null). `net` exposure remains unconfirmed; do not move or drop `pg_net`, change grants, or modify cron until the Dashboard → API → Exposed schemas setting is checked. The notification cron uses `net.http_post`.
 - No production settings, grants, policies, extensions, cron jobs, or data were changed in this recheck.
+
+
+## Recheck — 2026-12-29 14:42 UTC
+
+- Supabase project status: `ACTIVE_HEALTHY` (Postgres 17.12). The recheck was read-only.
+- Security Advisor still reports 303 authenticated-executable `SECURITY DEFINER` functions, one anonymous-executable endpoint (`public.commercial_public_tenant_storefront`), one `pg_net`-in-public warning, and leaked-password protection disabled. These are findings for contextual review, not proof that every listed function is vulnerable.
+- RLS-without-policy remains 73 tables. Keep the previous privilege check interpretation: no-policy alone does not establish client exposure; do not add blanket policies.
+- Performance Advisor currently reports 170 unindexed foreign keys, 114 unused indexes, one table without a primary key (`public.maaref_conversation_participants`), and 24 tables with multiple permissive policies. No indexes or policies were changed; prioritization needs workload evidence and regression tests.
+- The public storefront endpoint remains the sole `anon` SECURITY DEFINER finding. Retain only as an intentional public endpoint while its slug/verified-host, active/licensed tenant, and published-content restrictions remain enforced and tested.
+- Outstanding manual gates are unchanged: enable leaked-password protection in Supabase Auth settings and test it; verify `net` is absent from Dashboard → API → Exposed schemas. Do not move `pg_net` or alter grants/cron until exposure and notification dependencies are verified.
+- No production data, schema, grants, policies, Auth settings, extensions, or cron jobs were changed.
