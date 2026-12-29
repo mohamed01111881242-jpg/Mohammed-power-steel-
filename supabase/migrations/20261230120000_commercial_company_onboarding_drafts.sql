@@ -101,10 +101,14 @@ begin
     raise exception 'selected product is not in the commercial catalog' using errcode = '22023';
   end if;
   if p_plan_id is not null and not exists (
-    select 1 from commercial.product_plans pl
+    select 1
+    from commercial.product_plans pl
+    join commercial.products p on p.id = pl.product_id
     where pl.id = p_plan_id and pl.product_id = p_product_id
+      and pl.is_active = true
+      and p.lifecycle_status in ('pilot','available')
   ) then
-    raise exception 'selected plan does not belong to the selected product' using errcode = '22023';
+    raise exception 'selected plan must be active and belong to a pilot or available product' using errcode = '22023';
   end if;
 
   if p_source_type = 'reseller' and not exists (
