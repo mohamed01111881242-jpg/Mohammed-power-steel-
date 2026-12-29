@@ -739,6 +739,8 @@ jobs:
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-freelance-nearest-dispatch-inbox-security.sql
       - name: Verify Marsool automatic freelance dispatch scheduler is cron-only
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-freelance-dispatch-scheduler-security.sql
+      - name: Verify Marsool freelance scheduler executes under PostgreSQL and its cron job is installed
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-freelance-dispatch-scheduler-runtime.sql
       - name: Verify Marsool partner-assistance audit is fail-closed and append-only
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-assistance-audit-append-only.sql
       - name: Verify Marsool partner-assistance lifecycle RPC security and address disclosure guards
