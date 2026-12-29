@@ -75,6 +75,7 @@ begin
    or (v_policy.effective_until is not null and v_policy.effective_until<=now()) then
   raise exception 'Pricing policy is missing or outside its effective period';
  end if;
+ perform pg_advisory_xact_lock(hashtextextended(v_policy.journey_scope||':'||coalesce(v_policy.city_code,''),0));
  update public.marsool_pricing_policies
  set is_active=false
  where journey_scope=v_policy.journey_scope
