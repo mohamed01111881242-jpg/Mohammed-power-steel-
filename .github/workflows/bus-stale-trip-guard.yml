@@ -5,6 +5,7 @@ on:
     branches: [feat/salon-and-bus-bookings-foundation-2026-12-29]
     paths:
       - "supabase/migrations/20261229155509_auto_close_bus_trips_after_90_minutes.sql"
+      - "supabase/migrations/20261229170000_notify_bus_trip_auto_closed.sql"
       - "supabase/tests/bus-stale-trip-guard.sql"
       - ".github/workflows/bus-stale-trip-guard.yml"
   pull_request:
