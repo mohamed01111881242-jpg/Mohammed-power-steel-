@@ -2,126 +2,82 @@
 
 Date: 2026-12-29
 
-This is a test specification, not a claim that these tests have run. The live production database currently returned no rows for the aggregate checks of `support_cases` and `platform_admin_staff`; therefore there are no real support cases or staff assignments to use as acceptance fixtures. Do not create synthetic users or tickets in production.
+## Scope and safety
 
-## Test identities (disposable/staging only)
+This review concerns the Maaref support console and its support-ticket RPC authorization. It does not change booking ownership, payment, payout, settlement, or source booking records.
 
-Create separate test identities in an isolated test environment:
-- Platform owner.
-- Support supervisor with `support.manage`.
-- Support agent with `support.read`, assigned to one department.
-- Ordinary signed-in account with no support permissions.
+Production is not used as a test fixture. Read-only inspection of the live project returned no support-case or active support-staff aggregate rows, so there are no production tickets or staff assignments to use for acceptance testing. No production users, tickets, or synthetic personal data were created.
 
-Never reuse a real customer's account or production personal data.
+## Current production authorization behavior
 
-## Required positive tests
+Live definitions were retrieved read-only from the Maaref Supabase project for:
+- `support_list_queue(text,text)`
+- `support_get_case_messages(uuid)`
+- `support_get_case_context(uuid)`
+- `support_get_assignment_history(uuid)`
+- `support_reply_case(uuid,text,text,boolean)`
+- `support_transfer_case(uuid,uuid,text)`
 
-| Actor | Action | Expected |
-|---|---|---|
-| Owner | Read support queue, team directory, quality metrics | Allowed |
-| Supervisor | Read queue including unassigned tickets, claim, transfer, release | Allowed; assignment history recorded |
-| Agent | Read own assigned tickets and their permitted messages | Allowed |
-| Agent | Reply publicly to own assigned ticket | Allowed; requester notification queued once |
-| Agent | View assignment history for own ticket | Allowed |
-| Requester | Read own ticket and public messages | Allowed |
-| Requester | Reply to own open ticket | Allowed |
+The candidate migration preserves all six identity argument signatures and return table/scalar shapes. It retains existing notification dispatch, SLA updates, manager bypass, requester access, and transfer-target validation. It adds a current-department membership check for already-assigned agents on queue, message, context, history, reply/status, and transfer/release paths.
 
-## Required negative tests
+Observed existing rules retained by the candidate:
+- Ordinary support agents see assigned tickets; support managers retain queue-wide oversight.
+- Claiming an unassigned ticket requires `support.manage`.
+- The automatic routing function treats `all`, the matching department, and `general` as eligible scopes. The candidate helper follows this existing fallback convention.
+- Assigned agents currently may reply, add internal notes, change supported ticket statuses, and transfer/release their own tickets. Those capabilities are retained, not silently redesigned.
+- Requesters retain access to their own ticket and public messages; internal notes remain hidden from requesters.
 
-| Actor | Action | Expected |
-|---|---|---|
-| Ordinary account | Read support queue, list agents, read another user's case | Denied |
-| Agent | Read unassigned queue or another agent's ticket | Denied |
-| Agent | Claim an unassigned ticket | Denied under current policy; only change if a separately approved permission is implemented |
-| Agent | Read another assignee's internal notes or assignment history | Denied |
-| Agent | Transfer/release a ticket | Current RPC allows the assigned agent; owner must decide whether to retain this behavior. If not approved, expected denial after backend change. |
-| Agent | Change ticket to resolved/closed or add internal note | Current RPC allows this for assigned agents; owner must decide whether to retain this behavior. If not approved, expected denial after backend change. |
-| Agent | Read ticket outside assigned department | Must be denied if department scoping is adopted; current queue RPC does not enforce department membership on already assigned cases. |
-| Any support role | Change booking price, payment, payout, settlement, customer account, or booking lifecycle | Denied; support must not mutate source booking records. |
+## Isolated regression harness
 
-## Test procedure
+Files:
+- `supabase/tests/support-department-access-fixture.sql`: synthetic auth users, staff, support case, messages, linked service request, assignment history, and isolated-only assertion helper.
+- `supabase/tests/support-department-access-regression.sql`: positive and negative authorization tests.
+- `.github/workflows/support-department-access-isolated.yml`: disposable PostgreSQL 17 plus Playwright/Chromium workflow.
+- `playwright.config.cjs` and `supabase/tests/support-ui.spec.cjs`: browser smoke checks using a local static server and mocked signed-out Supabase auth.
 
-1. Provision disposable fixtures in a non-production database.
-2. Run each RPC directly using each test identity, not only through the browser UI.
-3. Confirm denied actions return authorization errors and do not change rows.
-4. Confirm assignment history and audit entries are written only for successful authorized actions.
-5. Confirm notifications are emitted only after successful transactions and are not duplicated on retry.
-6. Repeat through the browser UI on mobile and desktop.
-7. Inspect row-level effects before and after every negative test.
+### Verified in CI
 
-## Current known blockers
+Latest complete successful run:
+- [GitHub Actions run 52413738439](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52413738439)
+- Commit: `118e513202e28af829ecd9c2b5da0aae393d40ee`
+- Disposable PostgreSQL fixture: passed.
+- Candidate migration application to disposable database: passed.
+- Positive/negative SQL regression checks: passed.
+- Playwright installation and Chromium installation: passed.
+- Support UI signed-out visibility and 360px viewport checks: passed.
 
-- No test staff or support-case rows were found in the production aggregate check; production is not a test fixture.
-- The original support foundation and reply-notification migrations have been recovered under `supabase/recovered-migrations`; later canonical support migrations are present under `supabase/migrations`. Source recovery is no longer the blocker, but the isolated regression suite is still pending.
-- Owner decisions are still required for agent self-claim, agent transfer/release, internal notes, and resolve/close rights.
-- Department membership is validated during automatic routing and for transfer targets, but the live queue/message/context/history functions do not re-check the assignee's current department membership. Add a regression case: remove an agent's department after assignment and assert all ticket read paths deny access until reassignment or approved exception.
-- No browser acceptance tests or isolated database tests have been run in this step.
+The regression coverage includes:
+1. Matching active agent can access the assigned case through the permitted paths.
+2. Removing the assigned agent's department revokes access.
+3. Inactive staff cannot retain access.
+4. Removing `support.read` revokes access.
+5. Wrong-department staff are denied.
+6. `all` scope retains broad access.
+7. `general` scope follows the existing automatic-routing fallback, including a transport case.
+8. Transfer to a target outside the case department is rejected.
+9. Support manager retains oversight.
+10. Requester retains own-case/public-message access and cannot see internal notes.
+11. Denied reply/transfer attempts are checked for absence of unintended mutation.
 
-## Release rule
+The browser tests are smoke tests against a local static server with mocked auth. They are not a live production browser acceptance test and do not validate a real signed-in employee session.
 
-Do not change production functions, permissions, or RLS until the source migration history is recovered, the owner decisions are recorded, and the negative tests pass in an isolated environment.
+## Remaining product-policy decisions
 
+The current RPC behavior is retained pending an explicit product decision:
+- Whether ordinary agents should ever claim unassigned tickets.
+- Whether ordinary agents should be allowed to transfer/release their own tickets.
+- Whether ordinary agents should add internal notes.
+- Whether ordinary agents should resolve/close tickets.
 
-## Source recovery update (2026-12-29)
+These are policy choices, not failures in the current regression run. If changed, update backend authorization, UI affordances, and regression tests together.
 
-The support source history is now located:
-- `supabase/recovered-migrations/20261213164259_unified_support_ticketing_and_assignment.sql`
-- `supabase/recovered-migrations/20261213170030_notify_requesters_and_agents_of_support_replies.sql`
-- Later support hardening migrations are in `supabase/migrations`.
+## Release gates still open
 
-Core live RPC definitions were compared with the recovered/canonical source. The live queue is manager-wide and assignee-only for ordinary agents; claiming requires `support.manage`; transfers validate the target department. A remaining regression target is stale assignment access after an agent loses department membership.
+- The candidate migration `supabase/migrations/20261229100000_enforce_current_support_department_access.sql` has **not** been applied to production.
+- PR #79 remains Draft and open; it has not been merged.
+- No live signed-in browser acceptance test has been run.
+- No production test users or support cases have been created.
+- Before release, perform a final review of migration ownership/search-path/execute grants and compare the full migration against the current live RPC definitions.
+- After an approved deployment, verify with controlled non-production identities and confirm support staff permissions through the UI.
 
-
-## Candidate backend fix added (not applied)
-
-A draft migration has been added on the support review branch:
-`supabase/migrations/20261229100000_enforce_current_support_department_access.sql`.
-
-It introduces a private helper that checks whether the currently authenticated assignee is still an active support agent with `support.read` and current membership in the ticket department (or `all` / `general`). It re-checks this condition in:
-- support queue listing;
-- message reads;
-- related booking context;
-- assignment history;
-- agent replies and status updates;
-- agent transfer/release.
-
-Support managers retain the existing `support.manage` oversight path, and requesters retain access to their own cases. The migration preserves the current function signatures, response shapes, notifications, SLA updates, and target-agent department validation.
-
-### Required isolated regression matrix for this migration
-
-1. Active agent assigned to matching department: queue, messages, context, history, reply, and transfer are allowed.
-2. Agent loses department while ticket remains assigned: all six paths above are denied.
-3. Agent becomes inactive or loses `support.read`: all six paths are denied.
-4. Agent assigned to another department: denied.
-5. Agent with `all` department: allowed while active and holding `support.read`.
-6. Agent with `general` department: allowed according to current routing convention.
-7. Support manager: existing queue-wide and oversight access remains allowed.
-8. Requester: own ticket and public messages remain accessible; internal notes remain hidden.
-9. Unauthorized attempts: no message, status, assignment, or audit-history mutation occurs.
-10. Transfer to a target outside the ticket department remains denied.
-
-This migration is a candidate only. It has **not** been applied to production or validated against a disposable PostgreSQL/Supabase database yet. Do not deploy until the migration chain and all positive/negative cases pass.
-
-
-## Disposable PostgreSQL test harness added (2026-12-29)
-
-A focused CI harness now exists:
-- `supabase/tests/support-department-access-fixture.sql`: synthetic auth users, support staff, ticket, messages, linked service request, and assignment history.
-- `supabase/tests/support-department-access-regression.sql`: positive checks for a matching agent; negative checks after department removal; checks that denied replies/transfers do not mutate data; supervisor and requester access checks.
-- `.github/workflows/support-department-access-isolated.yml`: starts a disposable PostgreSQL 17 service, loads the synthetic fixture, applies only the candidate migration, and runs the regression script. It does not connect to Supabase production.
-
-CI iteration record:
-- Initial run found a fixture stub delimiter issue after the migration itself applied successfully.
-- The fixture delimiter was corrected in commit `389cebbcc991da8ad463db86c0124537c8780ad3`.
-- The latest run is `52411734353` and was queued at the time of this update. Do not mark the regression suite passed until this run completes successfully.
-
-
-## Playwright + Chromium browser checks
-
-Added `playwright.config.cjs` and `supabase/tests/support-ui.spec.cjs`.
-The Chromium smoke tests:
-- Mock Supabase auth as signed-out and verify the support workspace, team controls, and quality panel remain hidden.
-- Verify the Arabic RTL support console renders and has no horizontal overflow at a 360px Android-sized viewport.
-- Run against a local static HTTP server; they do not use production credentials or mutate backend data.
-
-The disposable PostgreSQL run confirmed the synthetic fixture and candidate migration both apply successfully. The regression step then exposed a test-harness assertion attempting direct table access as the restricted authenticated role. That assertion has been replaced with a narrowly scoped SECURITY DEFINER helper inside the disposable fixture only; schema usage is granted only within that isolated test database. The corrected SQL and browser checks are queued for another CI run. Passing status is not yet established.
+Do not apply the migration to production or merge PR #79 until the release gates and product-policy decisions are reviewed and explicitly approved.
