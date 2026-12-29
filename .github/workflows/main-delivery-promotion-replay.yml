@@ -776,6 +776,8 @@ jobs:
 
       - name: Verify Marsool support payable UI guards
         run: node supabase/tests/marsool-support-payable-ui.test.mjs
+      - name: Verify independent Marsool freelance courier portal safeguards and inline JavaScript syntax
+        run: node supabase/tests/marsool-freelance-ui-static.test.mjs
 
       - name: Verify Marsool partner-assistance start/end runtime lifecycle on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-assistance-start-end-runtime.sql
