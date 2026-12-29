@@ -311,6 +311,12 @@ begin
 end $privacy$;
 RESET ROLE;
 
+-- Restore an ordinary assigned agent as the actor after the manager-claim regression.
+-- The owner handoff test must exercise a valid transfer initiator, not a stale/unassigned actor.
+UPDATE public.support_cases
+SET assigned_to='10000000-0000-4000-8000-000000000002', status='assigned', department='transport'
+WHERE id='30000000-0000-4000-8000-000000000001';
+
 -- Preserve the platform-owner support exception without exposing owner email.
 SET ROLE authenticated;
 DO $owner$
