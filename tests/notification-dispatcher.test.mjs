@@ -43,3 +43,17 @@ test("critical queue state writes check returned database errors", () => {
     assert.ok(source.includes(marker), `missing checked write result: ${marker}`);
   }
 });
+
+
+test("job claims use a compare-and-set guard so concurrent workers cannot claim the same pending row", () => {
+  assert.match(source, /\.eq\("id", job\.id\)\.eq\("status", "pending"\)\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(source, /if \(!lock\) continue/);
+});
+
+test("worker scans a bounded FIFO batch of due jobs", () => {
+  assert.match(source, /\.eq\("status", "pending"\)\.lte\("next_attempt_at", now\)\.order\("created_at", \{ ascending: true \}\)\.limit\(80\)/);
+});
+
+test("unconfigured WhatsApp jobs are deferred without consuming a retry attempt", () => {
+  assert.match(source, /status: "pending", attempts: Number\(job\.attempts \|\| 0\), next_attempt_at: new Date\(Date\.now\(\) \+ 60 \* 60_000\)/);
+});
