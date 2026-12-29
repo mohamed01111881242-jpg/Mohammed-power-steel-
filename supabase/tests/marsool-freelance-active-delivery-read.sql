@@ -26,6 +26,9 @@ begin
  x:=to_regprocedure('public.marsool_freelance_mark_in_transit(uuid,text)');
  if x is null or not (select prosecdef from pg_proc where oid=x)
   or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Transit transition ACL failed'; end if;
+ x:=to_regprocedure('public.marsool_customer_get_my_delivery_tracking(uuid)');
+ if x is null or not (select prosecdef from pg_proc where oid=x)
+  or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Customer delivery tracking ACL failed'; end if;
 end
 $security$;
 insert into auth.users(id) values
@@ -36,6 +39,9 @@ insert into public.marsool_courier_profiles(user_id,courier_kind,approval_status
  ('95500000-0000-4000-8000-000000000001','freelance','approved','active'),
  ('95500000-0000-4000-8000-000000000002','freelance','approved','active')
 on conflict(user_id) do nothing;
+insert into public.marsool_presence(courier_user_id,is_available,last_latitude,last_longitude,last_location_at,heartbeat_at)
+values('95500000-0000-4000-8000-000000000001',true,30.05,31.25,now(),now())
+on conflict(courier_user_id) do update set is_available=true,last_latitude=30.05,last_longitude=31.25,last_location_at=now(),heartbeat_at=now();
 insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_fare,quoted_distance_km) values
  ('96500000-0000-4000-8000-000000000001','95500000-0000-4000-8000-000000000002','accepted','parcel','{"address":"Exact pickup"}','{"address":"Exact dropoff"}','{"category":"parcel"}','active-read-request',35,4)
 on conflict(id) do nothing;
@@ -62,10 +68,15 @@ end
 $runtime$;
 select set_config('request.jwt.claim.sub','95500000-0000-4000-8000-000000000002',true);
 do $runtime$
-declare n integer;
+declare n integer; v jsonb;
 begin
  select count(*) into n from public.marsool_get_my_freelance_active_delivery();
  if n<>0 then raise exception 'Another courier must not see this assignment'; end if;
+ v:=public.marsool_customer_get_my_delivery_tracking('96500000-0000-4000-8000-000000000001');
+ if v->>'request_status'<>'in_transit' or v->>'location_available'<>'true'
+   or v->>'latitude'<>'30.05' or v->>'longitude'<>'31.25' then
+  raise exception 'Only the order customer should receive fresh assigned courier location after acceptance';
+ end if;
 end
 $runtime$;
 rollback;
