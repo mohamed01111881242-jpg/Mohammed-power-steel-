@@ -3,7 +3,7 @@ begin;
 do $security$
 declare x oid;
 begin
- x:=to_regprocedure('public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,numeric,timestamptz,timestamptz,integer)');
+ x:=to_regprocedure('public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,timestamptz,timestamptz,integer)');
  if x is null or not (select prosecdef from pg_proc where oid=x)
    or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Pricing policy admin ACL failed'; end if;
  x:=to_regprocedure('public.marsool_support_quote_customer_request(uuid,uuid,numeric,jsonb,text)');
