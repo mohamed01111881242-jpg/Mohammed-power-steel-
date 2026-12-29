@@ -1,0 +1,40 @@
+\set ON_ERROR_STOP on
+begin;
+do $security$
+declare x oid;
+begin
+ x:=to_regprocedure('public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,numeric,timestamptz,timestamptz,integer)');
+ if x is null or not (select prosecdef from pg_proc where oid=x)
+   or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Pricing policy admin ACL failed'; end if;
+ x:=to_regprocedure('public.marsool_support_quote_customer_request(uuid,uuid,numeric,jsonb,text)');
+ if x is null or not (select prosecdef from pg_proc where oid=x)
+   or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Support quote RPC ACL failed'; end if;
+ x:=to_regprocedure('public.marsool_customer_confirm_quote(uuid,text)');
+ if x is null or not has_function_privilege('authenticated',x,'EXECUTE')
+   or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Customer quote confirmation ACL failed'; end if;
+ x:=to_regprocedure('public.marsool_customer_cancel_unassigned_request(uuid,text)');
+ if x is null or not has_function_privilege('authenticated',x,'EXECUTE')
+   or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Customer cancellation ACL failed'; end if;
+ if has_table_privilege('authenticated','public.marsool_delivery_quote_events','SELECT')
+   or has_table_privilege('authenticated','public.marsool_delivery_quote_events','INSERT')
+   or has_table_privilege('anon','public.marsool_delivery_quote_events','SELECT') then
+  raise exception 'Quote audit events must remain server-only';
+ end if;
+end
+$security$;
+insert into auth.users(id) values('95300000-0000-4000-8000-000000000001') on conflict(id) do nothing;
+insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_distance_km,quoted_fare,pricing_policy_id)
+values('96300000-0000-4000-8000-000000000001','95300000-0000-4000-8000-000000000001','quoted','parcel','{"address":"A"}','{"address":"B"}','{}','quote-confirm-test',3.5,50,null)
+on conflict(id) do update set request_status='quoted',quoted_distance_km=3.5,quoted_fare=50;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','95300000-0000-4000-8000-000000000001',true);
+do $runtime$
+declare v jsonb;
+begin
+ v:=public.marsool_customer_confirm_quote('96300000-0000-4000-8000-000000000001','confirm-quote-test-001');
+ if v->>'status'<>'open' then raise exception 'Customer explicit quote confirmation did not open request'; end if;
+ v:=public.marsool_customer_cancel_unassigned_request('96300000-0000-4000-8000-000000000001','cancel-quote-test-001');
+ if v->>'status'<>'cancelled' then raise exception 'Customer could not cancel unassigned request'; end if;
+end
+$runtime$;
+rollback;
