@@ -91,3 +91,5 @@ The disposable fixture now includes destination-scoped `mark_notification_delive
 ## Adapter failure isolation (2026-12-29)
 
 The orchestration contract now counts persistence/ledger adapter failures separately as `ledgerErrors`. A failed claim or failed state transition for one destination does not prevent independent destinations from being processed. This does **not** mean the failed destination is safe to retry: if provider acceptance may have happened and both the sent acknowledgement and unknown-state write fail, the destination remains unresolved and requires reconciliation. No automatic resend is attempted by this runtime. Two Node regression tests cover claim failure isolation and failed unknown-state persistence after provider acceptance.
+
+A further regression test covers failure to persist a definite provider rejection: the adapter error is counted in `ledgerErrors`, and processing continues for later destinations. The unresolved rejected destination is not silently reported as a successful retry-state write.
