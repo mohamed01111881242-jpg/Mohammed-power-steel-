@@ -6,8 +6,8 @@ docker exec "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "
 pid_a=$!
 docker exec "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "select public.marsool_run_freelance_dispatch_scheduler();" >/tmp/marsool-scheduler-b.log 2>&1 &
 pid_b=$!
-wait "$pid_a"
-wait "$pid_b"
+if ! wait "$pid_a"; then cat /tmp/marsool-scheduler-a.log /tmp/marsool-scheduler-b.log; exit 1; fi
+if ! wait "$pid_b"; then cat /tmp/marsool-scheduler-a.log /tmp/marsool-scheduler-b.log; exit 1; fi
 docker exec "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
 do $test$
 declare v_count integer; v_requests integer;
