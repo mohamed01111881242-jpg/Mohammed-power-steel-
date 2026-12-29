@@ -31,7 +31,7 @@
 <p id="formMessage" class="muted" role="status"></p>
 <button id="submitBtn" type="submit">حفظ طلب التوصيل</button>
 </form>
-<section class="card hidden" id="requestsCard"><h2>طلباتي</h2><div id="requestsList" class="muted">لا توجد طلبات بعد.</div><button id="refreshBtn" type="button">تحديث الطلبات</button></section>
+<section class="card hidden" id="requestsCard"><h2>طلباتي</h2><div id="requestsList" class="muted">لا توجد طلبات بعد.</div><h2 style="margin-top:20px">طلبات تعويض الشريك</h2><p class="muted">إذا وافق الشريك على مساعدة إضافية، سيظهر هنا المبلغ والشروط. التعويض على العميل ولا يُضاف إلا بعد موافقتك الصريحة. رفضك يمنع بدء المساعدة ومشاركة العناوين.</p><div id="partnerCompensations" class="muted">جارٍ التحقق من طلبات التعويض...</div><button id="refreshBtn" type="button">تحديث الطلبات</button></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -41,8 +41,44 @@ const $=id=>document.getElementById(id);let user=null,busy=false,requestTimer=nu
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(msg,kind='muted')=>{$('formMessage').className=kind;$('formMessage').textContent=msg;};
 const statusLabel=s=>({draft:'مسودة — في انتظار حساب المسار والسعر',quoted:'تم إعداد السعر — في انتظار موافقتك',open:'جاهز لاستقبال عروض المندوبين',offered:'تم إرسال عروض للمندوبين',accepted:'تم إسناد الطلب',picked_up:'تم استلام الشحنة',in_transit:'الشحنة في الطريق',delivered:'تم التسليم',cancelled:'ملغي',expired:'منتهي',disputed:'قيد المراجعة',failed:'تعذر التنفيذ'}[s]||s);
+async function loadPartnerCompensations(){
+ const target=$('partnerCompensations');
+ if(!target)return;
+ const {data,error}=await db.rpc('marsool_customer_get_partner_compensation_inbox');
+ if(error){target.textContent='تعذر تحميل طلبات تعويض الشريك: '+error.message;return;}
+ const rows=data||[];
+ if(!rows.length){target.textContent='لا توجد طلبات تعويض شريك حاليًا.';return;}
+ const statusLabel={pending:'في انتظار قرارك',approved:'وافقت على التعويض',declined:'رفضت التعويض',customer_declined:'تم رفض المساعدة'};
+ target.innerHTML=rows.map(x=>{
+  const terms=x.terms&&typeof x.terms==='object'?Object.entries(x.terms).map(([k,v])=>'<div>'+esc(k)+': '+esc(typeof v==='string'?v:JSON.stringify(v))+'</div>').join(''):'';
+  const action=x.customer_action_required?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button data-partner-consent="approve" data-assistance="'+esc(x.assistance_id)+'" data-offer="'+esc(x.offer_id)+'" data-version="'+esc(x.offer_version)+'">أوافق على التعويض</button><button class="light" data-partner-consent="decline" data-assistance="'+esc(x.assistance_id)+'" data-offer="'+esc(x.offer_id)+'" data-version="'+esc(x.offer_version)+'">أرفض التعويض</button></div>':'';
+  return '<article class="request"><b>طلب '+esc(x.request_id)+'</b><div>تعويض الشريك: <b>'+esc(x.amount)+' '+esc(x.currency_code||'EGP')+'</b></div><div>سبب المساعدة: '+esc(x.reason||'غير محدد')+'</div><div>الشروط: '+(terms||'لا توجد تفاصيل إضافية')+'</div><div class="status">'+esc(statusLabel[x.consent_status]||x.consent_status)+'</div>'+action+'</article>';
+ }).join('');
+ target.querySelectorAll('[data-partner-consent]').forEach(b=>b.addEventListener('click',()=>respondPartnerCompensation(b)));
+}
+async function respondPartnerCompensation(button){
+ const approve=button.dataset.partnerConsent==='approve';
+ const message=approve
+  ?'هل توافق صراحة على تحمل تعويض الشريك الموضح؟ لن تبدأ المساعدة إلا بعد موافقتك.'
+  :'هل تؤكد رفض تعويض الشريك؟ لن تبدأ المساعدة ولن تُشارك عناوين الطلب مع الشريك.';
+ if(!confirm(message))return;
+ button.disabled=true;
+ try{
+  const {error}=await db.rpc('marsool_customer_respond_partner_compensation',{
+   p_assistance_id:button.dataset.assistance,
+   p_offer_id:button.dataset.offer,
+   p_offer_version:Number(button.dataset.version),
+   p_approve:approve,
+   p_idempotency_key:'customer-partner-consent-'+crypto.randomUUID()
+  });
+  if(error)throw error;
+  alert(approve?'تم تسجيل موافقتك الصريحة على التعويض.':'تم تسجيل رفضك؛ لن تبدأ مساعدة الشريك.');
+  await loadPartnerCompensations();
+ }catch(e){alert('تعذر تسجيل القرار: '+e.message);button.disabled=false;}
+}
 async function loadRequests(){
  const {data,error}=await db.rpc('marsool_customer_get_my_requests');
+ await loadPartnerCompensations();
  if(error){$('requestsList').textContent='تعذر تحميل الطلبات: '+error.message;return;}
  if(!data?.length){$('requestsList').textContent='لا توجد طلبات بعد.';return;}
  $('requestsList').innerHTML=data.map(r=>'<article class="request"><div><b>طلب '+esc(r.request_id)+'</b></div><div class="status">'+esc(statusLabel(r.request_status))+'</div><div>الاستلام: '+esc(r.origin_snapshot?.address||'')+' — '+esc(r.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(r.destination_snapshot?.address||'')+' — '+esc(r.destination_snapshot?.city||'')+'</div><div>المسافة: '+(r.quoted_distance_km==null?'لم تُحسب بعد':esc(r.quoted_distance_km)+' كم')+'</div><div>الأجرة: '+(r.quoted_fare==null?'لم تُحدد بعد':esc(r.quoted_fare)+' '+esc(r.currency_code||'EGP'))+'</div>'+(r.request_status==='quoted'?'<button data-confirm="'+esc(r.request_id)+'">موافقة على السعر وإرسال الطلب</button> ':'')+(['accepted','picked_up','in_transit'].includes(r.request_status)?'<button data-track="'+esc(r.request_id)+'">تتبع المندوب</button> ':'')+(r.request_status==='in_transit'?'<button data-code="'+esc(r.request_id)+'">إصدار / استبدال رمز التسليم</button> ':'')+(['draft','quoted','open','offered'].includes(r.request_status)?'<button class="light" data-cancel="'+esc(r.request_id)+'">إلغاء الطلب</button>':'')+'<div id="tracking-'+esc(r.request_id)+'" class="muted"></div><div id="delivery-code-'+esc(r.request_id)+'"></div><small class="muted">'+new Date(r.created_at).toLocaleString('ar-EG')+'</small></article>').join('');
