@@ -410,6 +410,11 @@ begin
 end $atomic$;
 RESET ROLE;
 
+-- Restore the ordinary agent fixture for the following department and privacy assertions.
+UPDATE public.platform_admin_staff
+SET permissions=array['support.read'], is_active=true, support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+
 \echo 'Support department access regression checks passed.'
 
 
