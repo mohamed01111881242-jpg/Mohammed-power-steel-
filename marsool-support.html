@@ -111,7 +111,7 @@ $('createQuote').addEventListener('click',async()=>{
  if(!allowed||busy)return;
  const id=$('quoteRequestId').value.trim(),policy=$('quotePolicyId').value.trim(),distance=Number($('routeDistance').value);
  const coords=['originLat','originLon','destinationLat','destinationLon'].map(k=>Number($(k).value));
- if(!id||!policy||!Number.isFinite(distance)||distance<=0||!$('routeProvider').value.trim()||!$('routeReference').value.trim()||coords.some(v=>!Number.isFinite(v))||Math.abs(coords[0])>90||Math.abs(coords[2])>90||Math.abs(coords[1])>180||Math.abs(coords[3])>180){$('quoteResult').textContent='أكمل رقم الطلب والسياسة والمسافة ومصدر ومرجع المسار وإحداثيات الاستلام والتسليم الصحيحة.';return;}
+ if(!id||!policy||!Number.isFinite(distance)||distance<=0||!$('routeProvider').value.trim()||!$('routeReference').value.trim()||['originLat','originLon','destinationLat','destinationLon'].some(k=>!$(k).value.trim())||coords.some(v=>!Number.isFinite(v))||Math.abs(coords[0])>90||Math.abs(coords[2])>90||Math.abs(coords[1])>180||Math.abs(coords[3])>180){$('quoteResult').textContent='أكمل رقم الطلب والسياسة والمسافة ومصدر ومرجع المسار وإحداثيات الاستلام والتسليم الصحيحة.';return;}
  if(!confirm('سيتم حفظ عرض سعر محسوب من السياسة النشطة وإظهاره للعميل. لن يبدأ التوزيع قبل موافقة العميل.'))return;
  busy=true;$('createQuote').disabled=true;
  try{
