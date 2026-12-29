@@ -24,8 +24,10 @@ begin
  d:=pg_get_functiondef('public.marsool_partner_respond_compensation_offer(uuid,integer,boolean,text)'::regprocedure);
  if position('p_offer_id' in d)=0 or position('p_offer_version' in d)=0
     or position('offer_version' in d)=0 or position('compensation_agreed' in d)=0
-    or position('requested_accept' in d)=0 then
-  raise exception 'Exact partner response is not bound to the immutable offer ID, version and decision';
+    or position('requested_accept' in d)=0
+    or position('customer_approval_pending' in d)=0
+    or position('awaiting_customer_consent' in d)=0 then
+  raise exception 'Exact partner response must bind the immutable offer, decision and customer-consent gate';
  end if;
  d:=pg_get_functiondef('public.marsool_partner_respond_assistance(uuid,boolean,text)'::regprocedure);
  if position('marsool_partner_respond_compensation_offer' in d)=0 then
