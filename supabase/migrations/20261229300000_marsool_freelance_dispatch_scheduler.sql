@@ -137,6 +137,41 @@ begin
 end;
 $function$;
 
+
+create or replace function public.marsool_get_my_freelance_presence()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $presence$
+declare
+  v_actor uuid := (select auth.uid());
+  v_presence public.marsool_presence%rowtype;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if not exists (
+    select 1 from public.marsool_courier_profiles p
+    where p.user_id=v_actor and p.courier_kind='freelance'
+      and p.approval_status='approved' and p.account_status='active'
+  ) then
+    raise exception 'Approved active freelance Marsool courier required' using errcode='42501';
+  end if;
+  select * into v_presence from public.marsool_presence
+  where courier_user_id=v_actor;
+  if not found then return jsonb_build_object('is_available',false); end if;
+  return jsonb_build_object(
+    'is_available',v_presence.is_available,
+    'heartbeat_at',v_presence.heartbeat_at,
+    'last_location_at',v_presence.last_location_at
+  );
+end;
+$presence$;
+revoke all on function public.marsool_get_my_freelance_presence() from public,anon;
+grant execute on function public.marsool_get_my_freelance_presence() to authenticated;
+
 create or replace function public.marsool_run_freelance_dispatch_scheduler()
 returns jsonb
 language plpgsql
