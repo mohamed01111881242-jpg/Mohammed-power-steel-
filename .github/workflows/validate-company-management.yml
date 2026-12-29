@@ -11,6 +11,7 @@ on:
       - "tenant-team.html"
       - "tenant-team.js"
       - "commercial-company-support.js"
+      - "commercial-tenant-control-preview.html"
       - ".github/workflows/validate-company-management.yml"
   pull_request:
     branches: [main]
@@ -46,3 +47,15 @@ jobs:
           grep -q "requestedTenantId" commercial-company-support.js
           node --check tenant-team.js
           node --check commercial-company-support.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          source = Path("commercial-tenant-control-preview.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
+          with tempfile.TemporaryDirectory() as directory:
+              for index, script in enumerate(scripts):
+                  target = Path(directory) / f"preview-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  subprocess.run(["node", "--check", str(target)], check=True)
+          print("Local company preview scripts: syntax OK")
+          PY
