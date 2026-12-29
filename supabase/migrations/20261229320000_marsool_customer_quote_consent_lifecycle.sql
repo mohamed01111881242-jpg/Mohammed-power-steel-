@@ -303,3 +303,26 @@ revoke all on function public.marsool_support_get_pending_customer_requests() fr
 grant execute on function public.marsool_support_get_pending_customer_requests() to authenticated;
 revoke all on function public.marsool_admin_get_pricing_policies() from public,anon;
 grant execute on function public.marsool_admin_get_pricing_policies() to authenticated;
+
+
+create or replace function public.marsool_support_get_active_pricing_policies()
+returns table(
+ policy_id uuid,policy_name text,journey_scope text,city_code text,
+ per_km_rate numeric,minimum_fare numeric,policy_version integer
+)
+language plpgsql stable security definer set search_path=''
+as $function$
+begin
+ if (select auth.uid()) is null or not public.admin_check_platform_permission('support.manage') then
+  raise exception 'Marsool support management permission required' using errcode='42501';
+ end if;
+ return query
+ select p.id,p.policy_name,p.journey_scope,p.city_code,p.per_km_rate,p.minimum_fare,p.policy_version
+ from public.marsool_pricing_policies p
+ where p.is_active and p.effective_from<=now()
+   and (p.effective_until is null or p.effective_until>now())
+ order by p.journey_scope,p.city_code,p.policy_name;
+end;
+$function$;
+revoke all on function public.marsool_support_get_active_pricing_policies() from public,anon;
+grant execute on function public.marsool_support_get_active_pricing_policies() to authenticated;
