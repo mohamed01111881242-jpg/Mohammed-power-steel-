@@ -38,6 +38,8 @@ assert.match(customer, /marsool_customer_get_my_requests/, 'customer own-request
 assert.match(customer, /setInterval\(loadRequests,15000\)/, 'customer request statuses must refresh while the page is open');
 assert.match(customer, /marsool_customer_confirm_quote/, 'customer must explicitly approve a quote before dispatch');
 assert.match(customer, /marsool_customer_cancel_unassigned_request/, 'customer must be able to cancel unassigned requests');
+assert.match(customer, /marsool_customer_get_my_delivery_tracking/, 'customer must retrieve courier location only for own accepted delivery');
+assert.match(customer, /data-track/, 'customer portal must expose tracking for assigned deliveries');
 assert.match(customer, /هل توافق على الأجرة والمسافة المعروضتين/, 'quote confirmation must be explicit');
 assert.match(customer, /لم يتم تحديد أجرة أو إرسال الطلب للمندوبين بعد/, 'customer must see draft-only and no-price disclosure');
 assert.doesNotMatch(customer, /service_role|SUPABASE_SERVICE_ROLE_KEY/i, 'customer page must not ship service-role secrets');
