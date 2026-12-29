@@ -1,4 +1,5 @@
 name: Full production migration chain — disposable Supabase PostgreSQL
+# Atomic checkout guard follows the trusted v3 route-quote RPC and stays fail-closed until rollout approval.
 # High-value partner assistance is replayed only after atomic-v3 snapshots are present.
 # Courier completion and cash-remittance proposals are replayed after the support schema on this branch.
 # Latest run also scopes trusted-value assertions to client RPC parameters only.
@@ -27,6 +28,7 @@ on:
       - "supabase/proposals/restaurant-delivery-quote-snapshots-2026-12-27.sql"
       - "supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql"
       - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
+      - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
       - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
       - "supabase/proposals/high-value-delivery-support-partner-proposal-2026-12-27.sql"
       - "supabase/tests/high-value-delivery-support-partner-guard.test.mjs"
