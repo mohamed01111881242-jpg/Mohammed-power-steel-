@@ -105,3 +105,18 @@ test("adapter callback binding preserves destination IDs and delivery receipts",
     ["expired", "delivery-42"],
   ]);
 });
+
+test("expired sending leases are reconciled to unknown through a bounded RPC", async () => {
+  const calls = [];
+  const adapter = createNotificationDeliveryLedgerAdapter({
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      return { data: 7, error: null };
+    },
+  }, { cryptoImpl: webcrypto });
+  assert.equal(await adapter.reconcileExpired(900), 7);
+  assert.deepEqual(calls, [{
+    name: notificationDeliveryLedgerRpcNames.reconcile,
+    args: { p_limit: 500 },
+  }]);
+});
