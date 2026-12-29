@@ -107,3 +107,103 @@ INSERT INTO private.notification_delivery_ledger(notification_id,channel,destina
 VALUES
  ('00000000-0000-4000-8000-000000000001','push',encode(digest('device-a','sha256'),'hex')),
  ('00000000-0000-4000-8000-000000000001','push',encode(digest('device-b','sha256'),'hex'));
+
+
+-- Public-schema RPC façade used by the Edge Function's service-role client.
+-- These functions are SECURITY INVOKER and executable only by service_role.
+CREATE FUNCTION public.maaref_notification_delivery_enqueue(
+  p_notification_id uuid,
+  p_channel text,
+  p_destinations jsonb
+)
+RETURNS TABLE(id uuid, destination_hash text, status text, attempts integer)
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+  IF p_channel NOT IN ('push','whatsapp') THEN
+    RAISE EXCEPTION 'unsupported notification channel';
+  END IF;
+  IF jsonb_typeof(p_destinations) <> 'array' THEN
+    RAISE EXCEPTION 'destinations must be a JSON array';
+  END IF;
+  INSERT INTO private.notification_delivery_ledger(notification_id,channel,destination_hash)
+  SELECT p_notification_id,p_channel,item->>'destination_hash'
+    FROM jsonb_array_elements(p_destinations) AS item
+   WHERE (item->>'destination_hash') ~ '^[0-9a-f]{64}$'
+  ON CONFLICT (notification_id,channel,destination_hash) DO NOTHING;
+
+  RETURN QUERY
+  SELECT ledger.id,ledger.destination_hash,ledger.status,ledger.attempts
+    FROM private.notification_delivery_ledger AS ledger
+   WHERE ledger.notification_id=p_notification_id
+     AND ledger.channel=p_channel
+     AND ledger.destination_hash IN (
+       SELECT item->>'destination_hash' FROM jsonb_array_elements(p_destinations) AS item
+     );
+END;
+$$;
+
+CREATE FUNCTION public.maaref_notification_delivery_claim(p_delivery_id uuid,p_max_attempts integer DEFAULT 5)
+RETURNS boolean
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT CASE WHEN p_max_attempts < 1 THEN false
+              ELSE private.claim_notification_delivery(p_delivery_id) IS NOT NULL END;
+$$;
+
+CREATE FUNCTION public.maaref_notification_delivery_mark_sent(p_delivery_id uuid,p_provider_message_id text DEFAULT NULL)
+RETURNS boolean
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT private.mark_notification_delivery_sent(p_delivery_id,p_provider_message_id);
+$$;
+
+CREATE FUNCTION public.maaref_notification_delivery_mark_failed(
+  p_delivery_id uuid,p_error text,p_retryable boolean,p_max_attempts integer DEFAULT 5
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE private.notification_delivery_ledger
+     SET status = CASE WHEN p_retryable AND attempts < p_max_attempts THEN 'pending' ELSE 'failed' END,
+         next_attempt_at = CASE
+           WHEN p_retryable AND attempts < p_max_attempts
+           THEN clock_timestamp() + make_interval(mins => least(60, power(2, attempts)::integer))
+           ELSE next_attempt_at
+         END,
+         lease_until = NULL,
+         last_error = left(p_error,700),
+         updated_at = clock_timestamp()
+   WHERE id=p_delivery_id AND status='sending';
+  RETURN FOUND;
+END;
+$$;
+
+CREATE FUNCTION public.maaref_notification_delivery_mark_unknown(p_delivery_id uuid,p_reason text)
+RETURNS boolean
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  SELECT private.mark_notification_delivery_unknown(p_delivery_id,p_reason);
+$$;
+
+REVOKE ALL ON FUNCTION public.maaref_notification_delivery_enqueue(uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.maaref_notification_delivery_claim(uuid,integer) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.maaref_notification_delivery_mark_sent(uuid,text) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.maaref_notification_delivery_mark_failed(uuid,text,boolean,integer) FROM PUBLIC,anon,authenticated;
+REVOKE ALL ON FUNCTION public.maaref_notification_delivery_mark_unknown(uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_enqueue(uuid,text,jsonb) TO service_role;
+GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_claim(uuid,integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_mark_sent(uuid,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_mark_failed(uuid,text,boolean,integer) TO service_role;
+GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_mark_unknown(uuid,text) TO service_role;
