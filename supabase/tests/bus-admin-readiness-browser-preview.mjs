@@ -64,6 +64,24 @@ await page.locator('#refresh').click();
 await page.waitForFunction(()=>document.querySelector('#busReadinessBadge')?.textContent==='نواقص تمنع اعتماد التشغيل');
 assert.match(await page.locator('#busReadinessItems').innerText(),/خط نشط بلا عودة/);
 assert.match(await page.locator('#busReadinessItems').innerText(),/مجموعة الذهاب والعودة تحتوي اتجاهًا مقابلًا دون ربط متبادل/);
+
+// A separate one-way route is allowed when it is not part of a round-trip group.
+await page.evaluate(()=>{
+ const s=window.__busAdminState;
+ s.routes=s.routes.filter(r=>r.id!=='orphan');
+ s.stops=s.stops.filter(x=>x.route_id!=='orphan');
+ s.fares=s.fares.filter(x=>x.route_id!=='orphan');
+ s.rules=s.rules.filter(x=>x.id!=='fare-orphan');
+ s.routes.push({id:'oneway',route_name:'خط اتجاه واحد',route_group_name:'خدمة اتجاه واحد',service_area:'العبور الجديدة',direction:'outbound',paired_route_id:null,is_active:true,fare_rule_id:'fare-oneway'});
+ s.rules.push({id:'fare-oneway',is_active:true});
+ s.stops.push(
+  {id:'w1',route_id:'oneway',stop_order:1,stop_type:'both',expected_minutes_from_start:0,is_active:true},
+  {id:'w2',route_id:'oneway',stop_order:2,stop_type:'both',expected_minutes_from_start:10,is_active:true}
+ );
+ s.fares.push({route_id:'oneway',from_stop_id:'w1',to_stop_id:'w2',fare_per_seat:8});
+});
+await page.locator('#refresh').click();
+await page.waitForFunction(()=>document.querySelector('#busReadinessBadge')?.textContent==='البيانات الأساسية مكتملة');
 assert.deepEqual(errors,[]);
 await browser.close();
 console.log('Bus admin route readiness browser tests passed.');
