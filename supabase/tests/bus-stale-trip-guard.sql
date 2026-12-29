@@ -51,7 +51,7 @@ begin
     raise exception 'TEST_FAILURE: stale booking insert was accepted';
   exception when others then
     get stacked diagnostics v_message = message_text;
-    if position('انتهت صلاحية' in v_message)=0 then raise; end if;
+    if position('انتهت مدة الرحلة' in v_message)=0 then raise; end if;
   end;
 end $assert_booking$;
 
@@ -65,7 +65,7 @@ begin
     raise exception 'TEST_FAILURE: stale waitlist insert was accepted';
   exception when others then
     get stacked diagnostics v_message = message_text;
-    if position('انتهت صلاحية' in v_message)=0 then raise; end if;
+    if position('انتهت مدة الرحلة' in v_message)=0 then raise; end if;
   end;
 end $assert_waitlist$;
 
@@ -79,7 +79,7 @@ begin
     raise exception 'TEST_FAILURE: future trip insert was accepted';
   exception when others then
     get stacked diagnostics v_message = message_text;
-    if position('انتهت صلاحية' in v_message)=0 then raise; end if;
+    if position('انتهت مدة الرحلة' in v_message)=0 then raise; end if;
   end;
 end $assert_future$;
 
