@@ -44,8 +44,8 @@ begin
  end if;
  if char_length(trim(coalesce(p_policy_name,''))) not between 3 and 100
    or p_journey_scope not in ('within_city','between_cities')
-   or p_per_km_rate is null or p_per_km_rate<0
-   or p_minimum_fare is null or p_minimum_fare<0
+   or p_per_km_rate is null or p_per_km_rate<=0
+   or p_minimum_fare is null or p_minimum_fare<=0
    or p_effective_from is null or (p_effective_until is not null and p_effective_until<=p_effective_from)
    or p_policy_version is null or p_policy_version<1 then
   raise exception 'Invalid versioned pricing policy terms' using errcode='22023';
