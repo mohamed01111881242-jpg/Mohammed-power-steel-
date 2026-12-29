@@ -2,6 +2,7 @@ name: Full production migration chain — disposable Supabase PostgreSQL
 # High-value partner assistance is replayed only after atomic-v3 snapshots are present.
 # Courier completion and cash-remittance proposals are replayed after the support schema on this branch.
 # Latest run also scopes trusted-value assertions to client RPC parameters only.
+# The disposable SQL contract additionally checks SECURITY DEFINER and anon denial on the snapshot wrapper.
 
 on:
   push:
