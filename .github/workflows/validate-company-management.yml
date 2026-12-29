@@ -10,6 +10,7 @@ on:
       - "commercial-companies.html"
       - "tenant-team.html"
       - "tenant-team.js"
+      - "tenant-invite.js"
       - "commercial-company-support.js"
       - "commercial-tenant-control-preview.html"
       - ".github/workflows/validate-company-management.yml"
@@ -44,8 +45,10 @@ jobs:
           grep -q "company.html?tenant_id=" commercial-companies.html
           grep -q "requestedTenantId" tenant-team.js
           grep -q "commercial_tenant_team_dashboard" tenant-team.js
+          grep -q "tenant-team.html?tenant_id=" tenant-invite.js
           grep -q "requestedTenantId" commercial-company-support.js
           node --check tenant-team.js
+          node --check tenant-invite.js
           node --check commercial-company-support.js
           python3 - <<'PY'
           from pathlib import Path
