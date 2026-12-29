@@ -46,6 +46,7 @@ assert.match(support, /marsool_admin_create_pricing_policy/, 'owner portal must 
 assert.match(support, /marsool_admin_activate_pricing_policy/, 'owner portal must explicitly activate pricing policies');
 assert.match(support, /origin_latitude:coords\[0\]/, 'support quote must attach verified pickup coordinates');
 assert.match(support, /destination_longitude:coords\[3\]/, 'support quote must attach verified dropoff coordinates');
+assert.match(support, /route_distance_km:distance/, 'support quote must bind route evidence to the quoted distance');
 const supportScripts = [...support.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*>/gi)]
   .map(match => match[1]).filter(source => source.trim());
 for (const [index, source] of supportScripts.entries()) {
