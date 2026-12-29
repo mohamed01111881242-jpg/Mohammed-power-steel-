@@ -42,6 +42,7 @@ for (const [index, source] of customerScripts.entries()) {
   new vm.Script(source, { filename: `marsool-customer-inline-${index}.js` });
 }
 assert.match(support, /marsool_support_get_pending_customer_requests/, 'support portal must load pending customer requests');
+assert.match(support, /marsool_support_get_active_pricing_policies/, 'support portal must list active pricing policies');
 assert.match(support, /marsool_support_quote_customer_request/, 'support portal must prepare a server-priced quote');
 assert.match(support, /marsool_admin_create_pricing_policy/, 'owner portal must create versioned pricing policies');
 assert.match(support, /marsool_admin_activate_pricing_policy/, 'owner portal must explicitly activate pricing policies');
