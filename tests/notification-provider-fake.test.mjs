@@ -72,10 +72,10 @@ test("fake WhatsApp provider receives a normalized recipient and approved templa
     baseUrl: "https://maaref.invalid",
     fetchImpl: async (url, options) => {
       request = { url, options };
-      return { ok: true, status: 200, text: async () => "" };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ messages: [{ id: "wamid.fake-42" }] }) };
     },
   });
-  assert.deepEqual(result, { accepted: true, status: 200 });
+  assert.deepEqual(result, { accepted: true, status: 200, messageId: "wamid.fake-42" });
   assert.equal(request.url, "https://graph.facebook.com/v99.0/fake-phone-id/messages");
   assert.equal(request.options.headers.Authorization, "Bearer fake-token");
   const payload = JSON.parse(request.options.body);
@@ -83,6 +83,16 @@ test("fake WhatsApp provider receives a normalized recipient and approved templa
   assert.equal(payload.template.name, "maaref_notice");
   assert.equal(payload.template.language.code, "ar");
   assert.equal(payload.template.components[0].parameters[2].text, "https://maaref.invalid/bookings/42");
+});
+
+test("successful WhatsApp response without parseable receipt remains accepted with null message ID", async () => {
+  const result = await sendWhatsAppTemplate({
+    phone: "201000000000", title: "t", body: "b", targetPath: "/",
+    token: "fake-token", phoneId: "fake-id", template: "approved",
+    version: "v99.0", baseUrl: "https://maaref.invalid",
+    fetchImpl: async () => ({ ok: true, status: 200, text: async () => "not-json" }),
+  });
+  assert.deepEqual(result, { accepted: true, status: 200, messageId: null });
 });
 
 test("fake WhatsApp provider surfaces provider rejection without making a real request", async () => {
