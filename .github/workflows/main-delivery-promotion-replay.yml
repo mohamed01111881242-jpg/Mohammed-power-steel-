@@ -41,6 +41,7 @@ on:
       - "supabase/tests/marsool-*.mjs"
       - "marsool-*.html"
       - "mobile-home.html"
+      - "customer.html"
   pull_request:
     branches:
       - main
