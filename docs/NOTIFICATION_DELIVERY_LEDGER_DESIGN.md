@@ -1,0 +1,53 @@
+# Notification delivery ledger — design gate (not a migration)
+
+Date: 2026-12-29  
+Status: proposal only; **not deployed and not wired into the dispatcher**.
+
+## Why this is needed
+
+The current queue has one row per notification/channel, while one Push job can fan out to multiple device subscriptions. The queue's current unique key is `(notification_id, channel)`; the subscription table is unique on `(user_id, endpoint)`. Therefore the job-level state cannot record which individual device accepted a Push. A retry after a partial fan-out can repeat a Push already accepted by another device.
+
+A read-only production inspection also confirmed:
+- `maaref_notification_jobs.channel` permits only `push` and `whatsapp`.
+- `maaref_notification_jobs.status` permits `pending`, `processing`, `sent`, `skipped`, and `failed`.
+- `maaref_notifications` has a unique `(user_id, event_key)` constraint.
+- `maaref_push_subscriptions` has a unique `(user_id, endpoint)` constraint.
+- The existing Push subscription table has user-scoped authenticated CRUD policies; the jobs table has an admin-read policy; notifications have own-row read/update policies.
+
+## Proposed ledger identity
+
+One durable row per destination:
+- `notification_id`
+- `channel`
+- `destination_hash`: SHA-256 of a canonical endpoint identity (for Push, the endpoint URL; for WhatsApp, normalized E.164 phone). Do not store raw endpoint URLs or phone numbers in this ledger.
+- Unique constraint: `(notification_id, channel, destination_hash)`.
+- `status`: `pending | sending | sent | failed | unknown`.
+- `attempts`, `next_attempt_at`, `lease_until`, `sent_at`, `provider_message_id`, `last_error`, timestamps.
+
+Keep it in a non-exposed `private` schema if project conventions and grants allow; otherwise enable RLS and grant no access to `anon` or `authenticated`. The Edge Function's service-role client is the only intended writer/reader. Do not add end-user policies to the ledger.
+
+## State machine and honest delivery guarantee
+
+1. Create destination rows idempotently using the unique key.
+2. Claim each due `pending` destination with a conditional update to `sending` and a bounded lease.
+3. On provider acknowledgement, persist `sent` and provider message ID.
+4. On a definite provider rejection, retry with bounded backoff, then mark `failed`.
+5. If the worker dies or times out after handing the request to the provider, mark the expired `sending` row `unknown` for reconciliation; **do not automatically resend an ambiguous request**.
+
+This prevents automatic duplicate attempts after an ambiguous timeout, but it may leave a delivery unresolved. It is not exactly-once delivery. Web Push does not provide a general idempotency key that can close the gap between provider acceptance and database commit. WhatsApp provider message IDs help audit accepted messages, but do not make the database/provider transaction atomic.
+
+## Migration and rollout gates
+
+Before creating a real migration:
+- Generate it with the Supabase CLI migration workflow; this document is not executable SQL.
+- Confirm the `private` schema privileges, RLS posture, service-role access, and Data API exposure.
+- Add constraints and indexes, plus retention/cleanup for old ledger rows.
+- Add transactional RPCs for enqueue/claim/complete/fail/reconcile, with explicit concurrency tests.
+- Change the dispatcher to fan out from the ledger, not directly from subscriptions.
+- Test partial success, duplicate workers, 404/410 subscription deletion, provider timeout, and DB write failure against disposable PostgreSQL and fake providers.
+- Run Supabase security advisors and full migration replay.
+- Deploy only after separate approval; test recipients and Android background behavior are a separate gate.
+
+## Current status
+
+No production table, migration, RLS policy, Edge Function, cron, preference, or provider was changed. The accompanying Node tests are a reference-model simulation only; they do not exercise Supabase or a real provider.
