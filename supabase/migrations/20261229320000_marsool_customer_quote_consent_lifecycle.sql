@@ -100,6 +100,7 @@ declare
  v_origin_lon numeric;
  v_destination_lat numeric;
  v_destination_lon numeric;
+ v_route_snapshot jsonb;
 begin
  if v_actor is null or not public.admin_check_platform_permission('support.manage') then
   raise exception 'Marsool support management permission required' using errcode='42501';
@@ -121,6 +122,8 @@ begin
    or v_origin_lon not between -180 and 180 or v_destination_lon not between -180 and 180 then
   raise exception 'Verified route must include valid pickup and dropoff coordinates';
  end if;
+ v_route_snapshot:=(p_route_snapshot-'reviewed_by'-'reviewed_at')
+   ||jsonb_build_object('reviewed_by_user_id',v_actor,'reviewed_at',now());
  select * into v_request from public.marsool_delivery_requests where id=p_request_id for update;
  if not found or v_request.request_status not in ('draft','quoted') then
   raise exception 'Only a customer draft or unconfirmed quote can be priced';
@@ -136,7 +139,7 @@ begin
  select * into v_existing from public.marsool_delivery_quote_events where idempotency_key=trim(p_idempotency_key);
  if found then
   if v_existing.request_id<>p_request_id or v_existing.pricing_policy_id<>p_pricing_policy_id
-   or v_existing.quoted_distance_km<>p_route_distance_km or v_existing.route_snapshot<>p_route_snapshot then
+   or v_existing.quoted_distance_km<>p_route_distance_km or (v_existing.route_snapshot-'reviewed_by_user_id'-'reviewed_at')<>(p_route_snapshot-'reviewed_by'-'reviewed_at') then
    raise exception 'Quote idempotency key conflicts with different route or policy';
   end if;
   return jsonb_build_object('request_id',p_request_id,'quote_id',v_existing.id,
@@ -152,13 +155,13 @@ begin
   request_id,actor_user_id,pricing_policy_id,quoted_distance_km,quoted_fare,
   route_snapshot,pricing_snapshot,idempotency_key
  ) values(p_request_id,v_actor,p_pricing_policy_id,p_route_distance_km,v_fare,
-  p_route_snapshot,v_pricing,trim(p_idempotency_key)) returning * into v_existing;
+  v_route_snapshot,v_pricing,trim(p_idempotency_key)) returning * into v_existing;
  update public.marsool_delivery_requests set request_status='quoted',
   origin_snapshot=origin_snapshot||jsonb_build_object('latitude',v_origin_lat,'longitude',v_origin_lon),
   destination_snapshot=destination_snapshot||jsonb_build_object('latitude',v_destination_lat,'longitude',v_destination_lon),
   quoted_distance_km=p_route_distance_km,quoted_fare=v_fare,currency_code='EGP',
   pricing_policy_id=p_pricing_policy_id,
-  pricing_policy_snapshot=v_pricing||jsonb_build_object('route_snapshot',p_route_snapshot),
+  pricing_policy_snapshot=v_pricing||jsonb_build_object('route_snapshot',v_route_snapshot),
   updated_at=now() where id=p_request_id;
  return jsonb_build_object('request_id',p_request_id,'quote_id',v_existing.id,
   'distance_km',p_route_distance_km,'fare',v_fare,'currency_code','EGP','replayed',false);
