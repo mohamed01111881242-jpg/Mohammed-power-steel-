@@ -76,3 +76,128 @@ begin
   raise notice 'PASS: temporary-courier admin RPC permissions, ACLs, search_path, and finance lock order';
 end
 $test$;
+
+
+-- Exercise real delegated staff identity against disposable booking, incident,
+-- and settlement rows. The transaction is rolled back at the end.
+begin;
+
+insert into auth.users (
+  id,instance_id,aud,role,email,encrypted_password,email_confirmed_at,
+  raw_app_meta_data,raw_user_meta_data,created_at,updated_at
+) values
+(
+  'c1000000-0000-4000-8000-000000000001',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated','authenticated','temp-courier-requester@maaref.invalid',
+  '',now(),'{}'::jsonb,'{}'::jsonb,now(),now()
+),
+(
+  'c1000000-0000-4000-8000-000000000002',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated','authenticated','temp-courier-safety-agent@maaref.invalid',
+  '',now(),'{}'::jsonb,'{}'::jsonb,now(),now()
+)
+on conflict(id) do nothing;
+
+insert into public.platform_admin_staff(user_id,permissions,is_active,granted_by)
+values (
+  'c1000000-0000-4000-8000-000000000002',
+  array['couriers.read','safety.manage']::text[],
+  true,
+  'c1000000-0000-4000-8000-000000000002'
+);
+
+insert into public.maaref_temp_courier_bookings(
+  id,requester_user_id,requester_kind,status,title,work_description,city,area,
+  starts_at,ends_at,work_days,hours_per_day,pay_model,offered_amount_egp,
+  requester_contact_name,requester_contact_phone,accepted_amount_egp
+) values (
+  'c2000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000001',
+  'individual','disputed','Disposable permission test booking',
+  'Temporary-courier permission test','Cairo','Test area',
+  now()+interval '1 day',now()+interval '2 hours 1 day',
+  1,1,'fixed_total',100,
+  'Test requester','01000000000',100
+);
+
+insert into public.maaref_temp_courier_incidents(
+  id,booking_id,reported_by,incident_type,description,status,status_before_dispute
+) values (
+  'c3000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000001',
+  'payment','Disposable settlement permission test incident',
+  'open','active'
+);
+
+insert into public.maaref_temp_courier_settlements(
+  id,booking_id,payer_user_id,payee_user_id,amount_egp,status
+) values (
+  'c4000000-0000-4000-8000-000000000001',
+  'c2000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000001',
+  'c1000000-0000-4000-8000-000000000002',
+  100,'disputed'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claim.role','authenticated',true);
+select set_config('request.jwt.claims',
+  '{"sub":"c1000000-0000-4000-8000-000000000002","role":"authenticated","email":"temp-courier-safety-agent@maaref.invalid"}',true);
+
+do $runtime_permission_tests$
+begin
+  -- couriers.read alone permits the booking list.
+  perform 1 from public.admin_list_temp_courier_bookings();
+
+  -- Missing safety.read must deny incident details.
+  begin
+    perform 1 from public.admin_list_temp_courier_incidents();
+    raise exception 'TEST_FAILURE: safety agent without safety.read saw incident details';
+  exception when others then
+    if sqlerrm not like 'غير مصرح: صلاحية قراءة اعتراضات المندوب مطلوبة%' then
+      raise;
+    end if;
+  end;
+
+  -- safety.manage can review an incident, but cannot change a disputed settlement
+  -- without finance.manage. The entire attempted resolution must roll back.
+  begin
+    perform public.admin_resolve_temp_courier_incident(
+      'c3000000-0000-4000-8000-000000000001',
+      'cancel',
+      'Expected denial: finance permission is not assigned'
+    );
+    raise exception 'TEST_FAILURE: safety.manage changed a disputed settlement without finance.manage';
+  exception when others then
+    if sqlerrm not like 'غير مصرح: يتطلب هذا القرار صلاحية إدارة التسويات المالية%' then
+      raise;
+    end if;
+  end;
+
+  if not exists (
+    select 1 from public.maaref_temp_courier_incidents
+    where id='c3000000-0000-4000-8000-000000000001' and status='open'
+  ) then
+    raise exception 'TEST_FAILURE: denied resolution changed incident state';
+  end if;
+  if not exists (
+    select 1 from public.maaref_temp_courier_bookings
+    where id='c2000000-0000-4000-8000-000000000001' and status='disputed'
+  ) then
+    raise exception 'TEST_FAILURE: denied resolution changed booking state';
+  end if;
+  if not exists (
+    select 1 from public.maaref_temp_courier_settlements
+    where id='c4000000-0000-4000-8000-000000000001' and status='disputed'
+  ) then
+    raise exception 'TEST_FAILURE: denied resolution changed settlement state';
+  end if;
+  raise notice 'PASS: delegated courier read and safety permissions work; finance permission is independently enforced with rollback';
+end
+$runtime_permission_tests$;
+
+rollback;
