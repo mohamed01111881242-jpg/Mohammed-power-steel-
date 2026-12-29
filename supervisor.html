@@ -331,7 +331,7 @@ async function renderPlatformStaffList(){
   $('#staffUserId').value=r.user_id;$('#staffActive').checked=!!r.is_active;
   host.closest('#moduleView').querySelectorAll('[data-staff-permission]').forEach(c=>c.checked=(r.permissions||[]).includes(c.dataset.staffPermission));
   const currentDepartments=supportRows.find(a=>a.user_id===r.user_id)?.departments||[];
-  host.querySelectorAll('#staffDepartments option').forEach(o=>o.selected=currentDepartments.includes(o.value));
+  $('#staffDepartments').querySelectorAll('option').forEach(o=>o.selected=currentDepartments.includes(o.value));
   host.scrollIntoView({behavior:'smooth',block:'start'});
  }));
 }
