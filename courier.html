@@ -3872,3 +3872,38 @@ body>main.wrap>.top button{background:#fff!important;color:var(--courier-blue)!i
 }
 @media(prefers-reduced-motion:reduce){#courierOperations *{transition:none!important;animation:none!important}}
 </style>
+
+<style id="maaref-courier-approved-company-task-sheet-v1">
+/* Keep the direct-company courier lane visible and independent from free Marsoul offers. */
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible{
+ display:block!important;position:fixed!important;z-index:2120!important;
+ left:12px!important;right:12px!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;
+ width:auto!important;max-width:680px!important;max-height:43dvh!important;overflow:auto!important;
+ margin:0 auto!important;padding:14px!important;border:1px solid #dce5f1!important;
+ border-radius:20px!important;background:rgba(255,255,255,.98)!important;
+ box-shadow:0 14px 38px #092e6940!important
+}
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible>.top{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ position:static!important;padding:0 0 9px!important;background:transparent!important;box-shadow:none!important
+}
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible>.top h3{color:var(--courier-blue)!important;font-size:17px!important}
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible #tasks{display:grid!important;grid-template-columns:1fr!important;gap:9px!important}
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible #tasks>.task{
+ padding:12px!important;border:1px solid var(--courier-line)!important;border-radius:15px!important;
+ background:#fff!important;box-shadow:0 4px 14px #0b2e680c!important
+}
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible #tasks .courier-task-facts{display:grid!important}
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible #tasks .actions button{
+ min-height:46px!important;border-radius:12px!important
+}
+#courierOperations>.courier-sections>#courier-tasks.map-task-visible #tasks button[data-next]{
+ background:var(--courier-green)!important;color:#fff!important
+}
+@media(min-width:761px){
+ #courierOperations>.courier-sections>#courier-tasks.map-task-visible{
+  left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  width:min(680px,calc(100vw - 32px))!important
+ }
+}
+</style>
