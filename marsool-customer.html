@@ -17,9 +17,11 @@
 <div class="field"><label for="category">تصنيف الشحنة</label><input id="category" maxlength="60" required placeholder="مثال: ملابس، مستندات"></div>
 <div class="field full"><label for="origin">عنوان الاستلام بالتفصيل</label><textarea id="origin" maxlength="1000" required placeholder="الشارع، رقم العقار، علامة مميزة"></textarea></div>
 <div class="field"><label for="originCity">مدينة الاستلام</label><input id="originCity" maxlength="100" required value="القاهرة"></div>
+<div class="field"><label for="originCityCode">رمز المدينة (اختياري)</label><input id="originCityCode" maxlength="30" placeholder="مثال: CAI"></div>
 <div class="field"><label for="originArea">المنطقة</label><input id="originArea" maxlength="100" placeholder="الحي أو المنطقة"></div>
 <div class="field full"><label for="destination">عنوان التسليم بالتفصيل</label><textarea id="destination" maxlength="1000" required placeholder="الشارع، رقم العقار، علامة مميزة"></textarea></div>
 <div class="field"><label for="destinationCity">مدينة التسليم</label><input id="destinationCity" maxlength="100" required value="القاهرة"></div>
+<div class="field"><label for="destinationCityCode">رمز المدينة (اختياري)</label><input id="destinationCityCode" maxlength="30" placeholder="مثال: CAI"></div>
 <div class="field"><label for="destinationArea">المنطقة</label><input id="destinationArea" maxlength="100" placeholder="الحي أو المنطقة"></div>
 <div class="field"><label for="size">حجم الشحنة</label><select id="size"><option value="small">صغير</option><option value="medium">متوسط</option><option value="large">كبير</option></select></div>
 <div class="field"><label for="weight">الوزن التقريبي</label><input id="weight" maxlength="40" placeholder="مثال: 2 كجم"></div>
@@ -78,8 +80,8 @@ async function init(){
 $('requestForm').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!user)return;busy=true;$('submitBtn').disabled=true;say('جارٍ حفظ المسودة...');
  try{
-  const origin={address:$('origin').value.trim(),city:$('originCity').value.trim(),area:$('originArea').value.trim()};
-  const destination={address:$('destination').value.trim(),city:$('destinationCity').value.trim(),area:$('destinationArea').value.trim()};
+  const origin={address:$('origin').value.trim(),city:$('originCity').value.trim(),area:$('originArea').value.trim(),city_code:$('originCityCode').value.trim()||null};
+  const destination={address:$('destination').value.trim(),city:$('destinationCity').value.trim(),area:$('destinationArea').value.trim(),city_code:$('destinationCityCode').value.trim()||null};
   const shipment={category:$('category').value.trim(),size:$('size').value,weight:$('weight').value.trim()||null,notes:$('notes').value.trim()||null};
   const {data,error}=await db.rpc('marsool_customer_create_draft_request',{p_request_kind:$('kind').value,p_origin_snapshot:origin,p_destination_snapshot:destination,p_shipment_details:shipment,p_idempotency_key:'customer-'+crypto.randomUUID()});
   if(error)throw error;
