@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { deliverPushFanout } from "./delivery-runtime.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -123,16 +124,16 @@ Deno.serve(async (req) => {
         if (!pub || !priv || !subject) throw new Error("VAPID secrets are not configured");
         webpush.setVapidDetails(subject, pub, priv);
         const payload = JSON.stringify({ notification_id: notification.id, title: notification.title, body: notification.body, url: notification.target_path, tag: `maaref-${notification.id}` });
-        for (const sub of subscriptions) {
-          try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } }, payload); }
-          catch (error) {
-            const statusCode = Number((error as { statusCode?: number }).statusCode || 0);
-            if (statusCode === 404 || statusCode === 410) {
-              const { error: deleteError } = await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
-              if (deleteError) throw new Error("Could not remove expired push subscription");
-            } else throw error;
-          }
-        }
+        await deliverPushFanout(subscriptions, payload, {
+          send: (sub, body) => webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } },
+            body,
+          ),
+          removeExpired: async (sub) => {
+            const { error: deleteError } = await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
+            if (deleteError) throw new Error("Could not remove expired push subscription");
+          },
+        });
       } else if (job.channel === "whatsapp") {
         if (!prefs?.whatsapp_enabled || !prefs?.whatsapp_phone || !prefs?.whatsapp_consent_at) {
           const { error: skipError } = await admin.from("maaref_notification_jobs").update({ status: "skipped" }).eq("id", job.id);
