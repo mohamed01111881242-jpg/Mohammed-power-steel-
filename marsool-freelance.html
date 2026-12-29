@@ -58,7 +58,9 @@ a{color:var(--green)}pre{white-space:pre-wrap;word-break:break-word;font-size:12
 <h2>مستحقاتي المعتمدة</h2>
 <p class="muted">هذه مبالغ مستحقة مسجلة بعد اعتماد التسوية. ظهورها لا يعني أن المبلغ دُفع نقدًا أو حُوّل إلى حسابك.</p>
 <div id="payablesList" class="notice">لا توجد مستحقات معتمدة حتى الآن.</div>
-<button id="refreshPayablesBtn" class="secondary" type="button">تحديث المستحقات</button>
+<h3>سجل طلبات الصرف</h3><div id="payoutHistory" class="notice">لا توجد طلبات صرف.</div>
+<p class="muted">الصرف متاح بطلب يدوي عبر محفظة إلكترونية مصرية أو عنوان InstaPay IPA. لا تدخل PIN أو كلمة مرور أو رمز تحقق. لن تظهر الحالة «مدفوع» إلا بعد تسجيل الإدارة لمرجع تحويل منفذ فعليًا.</p>
+<button id="refreshPayablesBtn" class="secondary" type="button">تحديث المستحقات والصرف</button>
 </section>
 <section class="card">
 <strong>ضوابط الخصوصية والتشغيل</strong>
@@ -152,11 +154,53 @@ async function advanceDelivery(id,stage){
 }
 async function refreshPayables(){
  if(!profile||profile.courier_kind!=='freelance')return;
- const {data,error}=await db.rpc('marsool_freelance_get_my_payables');
+ const [{data,error},{data:payouts,payoutError}]=await Promise.all([
+  db.rpc('marsool_freelance_get_my_payables'),
+  db.rpc('marsool_freelance_get_my_payouts')
+ ]);
  if(error){say('payablesList','تعذر تحميل المستحقات: '+error.message,'error');return;}
+ if(payoutError){say('payoutHistory','تعذر تحميل طلبات الصرف: '+payoutError.message,'error');return;}
  const rows=data||[];
- if(!rows.length){$('payablesList').textContent='لا توجد مستحقات معتمدة حتى الآن.';return;}
- $('payablesList').innerHTML=rows.map(x=>'<article class="offer"><b>'+esc(x.amount)+' '+esc(x.currency_code||'EGP')+'</b><div>طلب: '+esc(x.request_id)+'</div><div>الحالة: '+esc(x.payable_status==='unpaid'?'مستحق غير مدفوع':x.payable_status)+'</div><small class="muted">'+new Date(x.created_at).toLocaleString('ar-EG')+'</small></article>').join('');
+ if(!rows.length){$('payablesList').textContent='لا توجد مستحقات معتمدة حتى الآن.';}
+ else{
+  $('payablesList').innerHTML=rows.map(x=>{
+   const status=x.payable_status||'unpaid';
+   const canRequest=status==='unpaid'||status==='failed';
+   const form=canRequest?'<div class="payout-form"><label>طريقة الصرف</label><select id="payoutMethod-'+esc(x.entry_id)+'"><option value="ewallet">محفظة إلكترونية</option><option value="instapay">InstaPay</option></select><div id="walletProviderWrap-'+esc(x.entry_id)+'"><label>المحفظة</label><select id="walletProvider-'+esc(x.entry_id)+'"><option value="vodafone_cash">Vodafone Cash</option><option value="orange_cash">Orange Cash</option><option value="etisalat_cash">Etisalat Cash / e&amp; money</option><option value="we_pay">WE Pay</option></select></div><label id="destinationLabel-'+esc(x.entry_id)+'">رقم المحفظة (11 رقمًا)</label><input id="destination-'+esc(x.entry_id)+'" inputmode="text" autocomplete="off" placeholder="01xxxxxxxxx"><label>اسم صاحب وسيلة الدفع (اختياري)</label><input id="beneficiary-'+esc(x.entry_id)+'" maxlength="120" placeholder="الاسم كما يظهر لدى البنك"><button type="button" data-request-payout="'+esc(x.entry_id)+'">طلب صرف هذا المستحق</button></div>':'<div class="muted">لا يمكن إنشاء طلب صرف جديد لهذه الحالة.</div>';
+   return '<article class="offer"><b>'+esc(x.amount)+' '+esc(x.currency_code||'EGP')+'</b><div>طلب: '+esc(x.request_id)+'</div><div>الحالة: '+esc(status==='unpaid'?'مستحق غير مدفوع':status)+'</div><small class="muted">'+new Date(x.created_at).toLocaleString('ar-EG')+'</small>'+form+'</article>';
+  }).join('');
+  $('payablesList').querySelectorAll('[data-request-payout]').forEach(b=>b.addEventListener('click',()=>requestPayout(b.dataset.requestPayout,b)));
+  rows.forEach(x=>{
+   const method=$('payoutMethod-'+x.entry_id),wrap=$('walletProviderWrap-'+x.entry_id),label=$('destinationLabel-'+x.entry_id),input=$('destination-'+x.entry_id);
+   if(method)method.addEventListener('change',()=>{const wallet=method.value==='ewallet';wrap.style.display=wallet?'block':'none';label.textContent=wallet?'رقم المحفظة (11 رقمًا)':'عنوان InstaPay IPA (name@bank)';input.placeholder=wallet?'01xxxxxxxxx':'name@bank';});
+  });
+ }
+ const history=payouts||[];
+ $('payoutHistory').innerHTML=history.length?history.map(p=>{
+  const labels={requested:'طلب قيد المراجعة',approved:'تمت الموافقة',processing:'جارٍ تنفيذ التحويل',paid:'تم تأكيد التحويل',failed:'فشل التحويل',cancelled:'ملغي'};
+  return '<article class="offer"><b>'+esc(p.amount)+' '+esc(p.currency_code||'EGP')+'</b><div>'+esc(p.payout_method==='instapay'?'InstaPay':'محفظة إلكترونية')+' · '+esc(labels[p.status]||p.status)+'</div><div>الوجهة: '+esc(p.destination_identifier)+'</div>'+(p.transfer_reference?'<div>مرجع التحويل: '+esc(p.transfer_reference)+'</div>':'')+'<small class="muted">'+new Date(p.requested_at).toLocaleString('ar-EG')+'</small></article>';
+ }).join(''):'لا توجد طلبات صرف حتى الآن.';
+}
+async function requestPayout(entryId,button){
+ if(busy)return;
+ const method=$('payoutMethod-'+entryId)?.value;
+ const provider=method==='ewallet'?$('walletProvider-'+entryId)?.value:null;
+ const destination=$('destination-'+entryId)?.value.trim()||'';
+ const beneficiary=$('beneficiary-'+entryId)?.value.trim()||'';
+ const prompt=method==='instapay'?'سيتم إرسال طلب صرف إلى عنوان InstaPay IPA. لن يتم أي تحويل تلقائي.':'سيتم إرسال طلب صرف إلى المحفظة المختارة. لن يتم أي تحويل تلقائي.';
+ if(!destination||!confirm(prompt+' هل تؤكد صحة بيانات المستفيد؟'))return;
+ busy=true;button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('marsool_freelance_request_payout',{
+   p_ledger_entry_id:entryId,p_payout_method:method,p_wallet_provider:provider,
+   p_destination_identifier:destination,p_beneficiary_name:beneficiary,
+   p_idempotency_key:'payout-'+crypto.randomUUID()
+  });
+  if(error)throw error;
+  say('auth','تم تسجيل طلب الصرف بحالة: '+(data?.status||'requested')+'. هذا ليس إثبات تحويل.');
+  await refreshPayables();
+ }catch(e){say('auth','تعذر إرسال طلب الصرف: '+e.message,'error');button.disabled=false;}
+ finally{busy=false;}
 }
 async function refreshOffers(){
  if(!profile||profile.approval_status!=='approved')return;
