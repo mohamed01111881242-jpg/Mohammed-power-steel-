@@ -98,14 +98,24 @@ begin
   -- The schema must not grant direct client access.
   if has_table_privilege('authenticated','public.platform_courier_collection_events','select')
      or has_table_privilege('authenticated','public.platform_courier_collection_events','insert')
+     or has_table_privilege('authenticated','public.platform_courier_collection_events','update')
+     or has_table_privilege('authenticated','public.platform_courier_collection_events','delete')
      or has_table_privilege('authenticated','public.platform_courier_remittance_obligations','select')
      or has_table_privilege('authenticated','public.platform_courier_remittance_obligations','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_obligations','update')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_obligations','delete')
      or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','select')
      or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','update')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_receipts','delete')
      or has_table_privilege('authenticated','public.platform_courier_remittance_allocations','select')
      or has_table_privilege('authenticated','public.platform_courier_remittance_allocations','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_allocations','update')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_allocations','delete')
      or has_table_privilege('authenticated','public.platform_courier_remittance_reversals','select')
-     or has_table_privilege('authenticated','public.platform_courier_remittance_reversals','insert') then
+     or has_table_privilege('authenticated','public.platform_courier_remittance_reversals','insert')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_reversals','update')
+     or has_table_privilege('authenticated','public.platform_courier_remittance_reversals','delete') then
     raise exception 'authenticated role must not directly access financial tables';
   end if;
 
