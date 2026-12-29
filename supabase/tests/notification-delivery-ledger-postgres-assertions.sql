@@ -191,7 +191,7 @@ BEGIN
 END $;
 
 
-DO $$
+DO $
 DECLARE
   v_id uuid;
   v_changed integer;
