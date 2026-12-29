@@ -1398,16 +1398,16 @@ async function loadOrgs(){
  // Load the independent Maaref fleet even when this account has no company membership.
  await loadFreeCourierWorkspace();
  await platformCourierHeartbeat();
- await Promise.all([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);await flushCourierOfflineQueue();
+ await Promise.allSettled([loadCourierSupportTickets(),loadCourierRatingSummary(),loadCourierDemandInsights(),loadCourierOrderEarnings(),loadCourierShiftRequests()]);await flushCourierOfflineQueue().catch(e=>console.warn('Courier offline queue sync failed:',e));
  if(!hasCompany){
-  await Promise.all([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
+  await Promise.allSettled([loadCourierJoinData(),loadOpenJobOrganizations(),loadCourierSupportTickets()]);
   authMsg('حسابك جاهز. يمكنك التسجيل كمندوب معارف مباشر أو استقبال حجز توصيل مؤقت من خلال معارف.');
   return;
  }
  $('#orgSelect').innerHTML=orgs.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.name)+'</option>').join('');
  $('#orgSelect').value=selectedOrgId||'';
  $('#authMsg')?.classList.add('hidden');
- await Promise.all([syncCourierPresenceState(),loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
+ await Promise.allSettled([syncCourierPresenceState(),loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
  await courierHeartbeat();
 }
 $('#courierCommandGoTasks')?.addEventListener('click',()=>document.getElementById('courier-tasks')?.scrollIntoView({behavior:'smooth',block:'start'}));
