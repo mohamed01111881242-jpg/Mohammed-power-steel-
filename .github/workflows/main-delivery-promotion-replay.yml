@@ -802,6 +802,10 @@ jobs:
         run: |
           docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-customer-partner-compensation-inbox-security.sql
           node supabase/tests/marsool-customer-partner-compensation-ui.test.mjs
+      - name: Verify primary courier, partner, and support assistance inboxes and UI
+        run: |
+          docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-partner-assistance-inboxes-security.sql
+          node supabase/tests/marsool-partner-assistance-ui.test.mjs
 
       - name: Verify Marsool support payable UI guards
         run: node supabase/tests/marsool-support-payable-ui.test.mjs
