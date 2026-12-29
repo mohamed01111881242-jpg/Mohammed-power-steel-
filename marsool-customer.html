@@ -35,7 +35,7 @@
 <script>
 (()=>{'use strict';
 const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
-const $=id=>document.getElementById(id);let user=null,busy=false;
+const $=id=>document.getElementById(id);let user=null,busy=false,requestTimer=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=(msg,kind='muted')=>{$('formMessage').className=kind;$('formMessage').textContent=msg;};
 const statusLabel=s=>({draft:'مسودة — في انتظار حساب المسار والسعر',quoted:'تم إعداد السعر — في انتظار موافقتك',open:'جاهز لاستقبال عروض المندوبين',offered:'تم إرسال عروض للمندوبين',accepted:'تم إسناد الطلب',picked_up:'تم استلام الشحنة',in_transit:'الشحنة في الطريق',delivered:'تم التسليم',cancelled:'ملغي',expired:'منتهي',disputed:'قيد المراجعة',failed:'تعذر التنفيذ'}[s]||s);
@@ -61,7 +61,7 @@ async function init(){
  const {data,error}=await db.auth.getUser();
  if(error||!data?.user){$('auth').textContent='سجّل الدخول أولًا من حساب المعارف، ثم افتح صفحة مرسول.';return;}
  user=data.user;$('auth').textContent='تم تسجيل الدخول. الطلبات مرتبطة بحسابك فقط.';
- $('requestForm').classList.remove('hidden');$('requestsCard').classList.remove('hidden');await loadRequests();
+ $('requestForm').classList.remove('hidden');$('requestsCard').classList.remove('hidden');await loadRequests();if(requestTimer)clearInterval(requestTimer);requestTimer=setInterval(loadRequests,15000);
 }
 $('requestForm').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!user)return;busy=true;$('submitBtn').disabled=true;say('جارٍ حفظ المسودة...');
@@ -77,6 +77,7 @@ $('requestForm').addEventListener('submit',async e=>{
  finally{busy=false;$('submitBtn').disabled=false;}
 });
 $('refreshBtn').addEventListener('click',loadRequests);
+window.addEventListener('beforeunload',()=>{if(requestTimer)clearInterval(requestTimer);});
 db.auth.onAuthStateChange(()=>init());init();
 })();
 </script>
