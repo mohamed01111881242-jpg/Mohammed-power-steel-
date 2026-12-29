@@ -445,6 +445,13 @@ body.customer-section-mode .footer,body.customer-section-mode .market-bottom-nav
  .search button{padding:8px 9px!important}
 }
 
+
+/* When customer runs inside the unified app, avoid a second full brand header */
+html.maaref-embedded .header{padding:5px 0!important;background:transparent!important;box-shadow:none!important;color:inherit!important}
+html.maaref-embedded .header .brand{display:none!important}
+html.maaref-embedded .header .headrow{justify-content:flex-start!important;min-height:34px!important}
+html.maaref-embedded .customer-menu-toggle{padding:6px 11px!important;min-height:34px!important}
+
 </style><style id="platform-mobile-accessibility-polish">
 :root{scroll-padding-top:82px}
 button,a,input,select,textarea{touch-action:manipulation}
@@ -853,6 +860,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(
 </style>
 </head>
 <body>
+<script>if(window.self!==window.top){document.documentElement.classList.add('maaref-embedded')}</script>
 <header class="header"><div class="wrap headrow"><div class="brand">🌿 منصة المعارف<small>سوق واحد يوصلك بمقدم الخدمة المناسب</small></div><div class="customer-session-tools" id="customerSessionTools" hidden><span id="customerSessionLabel">حسابك نشط</span><button type="button" id="customerSignOut" class="light">تسجيل الخروج</button></div><button type="button" id="customerMenuToggle" class="customer-menu-toggle" aria-controls="customerSidebar" aria-expanded="false" aria-label="فتح قائمة العميل">☰ القائمة</button></div></header>
 <main class="wrap customer-layout">
 <aside class="customer-sidebar" id="customerSidebar" aria-label="قائمة العميل">
