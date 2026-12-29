@@ -45,7 +45,9 @@ test('receipt and obligation reversals are finance-only compensating entries', (
 
 test('all privileged RPCs are explicitly revoked from public and anon', () => {
   assert.equal((rpc.match(/revoke all on function public\./g) || []).length, 6);
-  assert.equal((rpc.match(/grant execute on function public\./g) || []).length, 6);
+  assert.equal((rpc.match(/grant execute on function public\./g) || []).length, 5);
+  assert.match(rpc, /revoke all on function public\.record_platform_courier_collection\([\s\S]*?from public,anon,authenticated/);
+  assert.match(rpc, /Internal helper: only the snapshot-derived SECURITY DEFINER wrapper may invoke this RPC/);
 });
 
 test('collection evidence immutability covers the component breakdown', () => {
