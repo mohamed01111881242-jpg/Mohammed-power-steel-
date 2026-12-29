@@ -103,7 +103,7 @@ async function loadPolicies(){
  if(!isOwner)return;
  const {data,error}=await db.rpc('marsool_admin_get_pricing_policies');
  if(error){$('policyList').textContent='تعذر تحميل السياسات: '+error.message;return;}
- $('policyList').innerHTML=(data||[]).map(p=>'<div class="notice"><b>'+escText(p.policy_name)+'</b> · الإصدار '+escText(p.policy_version)+' · '+(p.is_active?'مفعلة':'غير مفعلة')+'<br>أساسي '+escText(p.base_fare)+' + '+escText(p.per_km_rate)+' لكل كم · حد أدنى '+escText(p.minimum_fare)+' EGP<br><button type="button" data-policy="'+escText(p.policy_id)+'">اختيار السياسة</button></div>').join('')||'لا توجد سياسات محفوظة.';
+ $('policyList').innerHTML=(data||[]).map(p=>'<div class="notice"><b>'+escText(p.policy_name)+'</b> · الإصدار '+escText(p.policy_version)+' · '+(p.is_active?'مفعلة':'غير مفعلة')+'<br>أساسي '+escText(p.per_km_rate)+' لكل كم · حد أدنى '+escText(p.minimum_fare)+' EGP<br><button type="button" data-policy="'+escText(p.policy_id)+'">اختيار السياسة</button></div>').join('')||'لا توجد سياسات محفوظة.';
  $('policyList').querySelectorAll('[data-policy]').forEach(b=>b.addEventListener('click',()=>{$('quotePolicyId').value=b.dataset.policy;}));
 }
 $('loadPending').addEventListener('click',loadPending);
@@ -123,7 +123,7 @@ $('createQuote').addEventListener('click',async()=>{
 $('savePolicy').addEventListener('click',async()=>{
  if(!isOwner||busy)return;
  const values={p_policy_name:$('policyName').value.trim(),p_journey_scope:$('policyScope').value,p_city_code:$('policyCity').value.trim()||null,p_per_km_rate:Number($('policyKm').value),p_minimum_fare:Number($('policyMinimum').value),p_effective_from:new Date().toISOString(),p_effective_until:null,p_policy_version:Number($('policyVersion').value)};
- if(!values.p_policy_name||!Number.isFinite(values.p_base_fare)||!Number.isFinite(values.p_per_km_rate)||!Number.isFinite(values.p_minimum_fare)||!Number.isInteger(values.p_policy_version)){$('policyResult').textContent='أدخل جميع قيم السياسة بشكل صحيح.';return;}
+ if(!values.p_policy_name||!Number.isFinite(values.p_per_km_rate)||!Number.isFinite(values.p_minimum_fare)||!Number.isInteger(values.p_policy_version)){$('policyResult').textContent='أدخل جميع قيم السياسة بشكل صحيح.';return;}
  busy=true;$('savePolicy').disabled=true;
  try{const {data,error}=await db.rpc('marsool_admin_create_pricing_policy',values);if(error)throw error;savedPolicyId=data;$('quotePolicyId').value=data;$('activatePolicy').disabled=false;$('policyResult').textContent='تم حفظ السياسة غير مفعلة. راجعها ثم فعّلها صراحة.';await loadPolicies();}
  catch(e){$('policyResult').textContent='تعذر حفظ السياسة: '+e.message;}
