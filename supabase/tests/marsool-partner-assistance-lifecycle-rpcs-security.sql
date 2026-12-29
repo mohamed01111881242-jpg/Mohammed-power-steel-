@@ -79,3 +79,54 @@ begin
   end if;
 end
 $test$;
+
+
+-- Start/end RPC authorization and immutable responsibility boundary.
+do $start_end_security$
+declare
+  v_signature text;
+  v_oid oid;
+  v_def text;
+begin
+  foreach v_signature in array array[
+    'public.marsool_partner_start_assistance(uuid,text)',
+    'public.marsool_partner_end_assistance(uuid,text,text)'
+  ]
+  loop
+    v_oid := to_regprocedure(v_signature);
+    if v_oid is null then
+      raise exception 'Missing Marsool start/end RPC: %', v_signature;
+    end if;
+    if not (select prosecdef from pg_proc where oid = v_oid)
+       or not coalesce((select proconfig @> array['search_path=""'] from pg_proc where oid = v_oid), false) then
+      raise exception 'Start/end RPC must be SECURITY DEFINER with empty search_path: %', v_signature;
+    end if;
+    if has_function_privilege('anon',v_oid,'EXECUTE')
+       or not has_function_privilege('authenticated',v_oid,'EXECUTE') then
+      raise exception 'Start/end RPC ACL must be authenticated-only: %', v_signature;
+    end if;
+  end loop;
+
+  v_def := pg_get_functiondef('public.marsool_partner_start_assistance(uuid,text)'::regprocedure);
+  if position('selected_partner_user_id' in v_def)=0
+     or position('addresses_revealed_at' in v_def)=0
+     or position('primary_assignment_id' in v_def)=0
+     or position('request_status' in v_def)=0
+     or position('assistance_started' in v_def)=0 then
+    raise exception 'Start RPC lost partner, address, original-request, or primary-assignment guards';
+  end if;
+
+  v_def := pg_get_functiondef('public.marsool_partner_end_assistance(uuid,text,text)'::regprocedure);
+  if position('selected_partner_user_id' in v_def)=0
+     or position('end_reason' in v_def)=0
+     or position('assistance_ended' in v_def)=0
+     or position('assistance_status' in v_def)=0 then
+    raise exception 'End RPC lost partner ownership, reason, state, or audit guard';
+  end if;
+
+  if has_table_privilege('authenticated','public.marsool_partner_assistance','UPDATE')
+     or has_table_privilege('authenticated','public.marsool_partner_assistance_events','INSERT') then
+    raise exception 'Start/end implementation must not grant direct table writes';
+  end if;
+end
+$start_end_security$;
