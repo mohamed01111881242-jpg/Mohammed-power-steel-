@@ -134,6 +134,13 @@ begin
   if not public.admin_check_platform_permission('support.manage') then
     raise exception 'TEST_FAILURE: support RPC permission probe rejected support.manage';
   end if;
+  if not public.admin_check_platform_permission('transport.manage')
+     or not public.admin_check_platform_permission('city.manage')
+     or not public.admin_check_platform_permission('safety.manage')
+     or not public.admin_check_platform_permission('couriers.manage')
+     or not public.admin_check_platform_permission('finance.manage') then
+    raise exception 'TEST_FAILURE: public permission probe rejected an existing platform permission domain';
+  end if;
   raise notice 'PASS: support RPC permission probe recognizes delegated support permissions';
 end;
 $support_probe$;
@@ -161,6 +168,12 @@ begin
   end if;
   if private.has_platform_permission('support.manage') then
     raise exception 'TEST_FAILURE: inactive support staff retained support.manage';
+  end if;
+  if private.has_platform_permission('couriers.manage')
+     or private.has_platform_permission('safety.manage')
+     or private.has_platform_permission('transport.manage')
+     or private.has_platform_permission('finance.manage') then
+    raise exception 'TEST_FAILURE: inactive staff retained an operational or financial permission';
   end if;
   raise notice 'PASS: deactivated support staff lost both permissions';
 end;
