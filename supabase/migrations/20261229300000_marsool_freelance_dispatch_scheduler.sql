@@ -39,6 +39,9 @@ begin
   if v_request.request_status not in ('open','offered') or v_request.dispatch_exhausted then
     raise exception 'Request is not eligible for freelance dispatch';
   end if;
+  if v_request.quoted_fare is null or v_request.quoted_fare < 0 then
+    raise exception 'A confirmed non-null delivery fare is required before dispatch';
+  end if;
   if v_request.next_dispatch_at is not null and v_request.next_dispatch_at > now() then
     raise exception 'Next dispatch round is not due yet';
   end if;
