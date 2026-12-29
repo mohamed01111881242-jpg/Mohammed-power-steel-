@@ -11,7 +11,7 @@ begin
   select count(*) into v_count from public.support_list_queue(null,null);
   if v_count<>1 then raise exception 'matching active agent should see assigned case'; end if;
   select count(*) into v_count from public.support_get_case_messages(v_case);
-  if v_count<>2 then raise exception 'matching active agent should see public and internal messages'; end if;
+  if v_count<>1 then raise exception 'matching agent should see public messages only'; end if;
   select count(*) into v_count from public.support_get_case_context(v_case);
   if v_count<>1 then raise exception 'matching active agent should see linked context'; end if;
   select count(*) into v_count from public.support_get_assignment_history(v_case);
@@ -19,9 +19,12 @@ begin
   if public.support_reply_case(v_case,'Allowed response',null,false) is null then
     raise exception 'valid agent reply should return a message id';
   end if;
-  if not public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','handoff to another transport agent') then
-    raise exception 'transfer should be allowed to a valid target in ticket department';
-  end if;
+  v_failed:=false;
+  begin
+    perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','agent transfer must be denied');
+  exception when insufficient_privilege then v_failed:=true;
+  end;
+  if not v_failed then raise exception 'regular agent unexpectedly transferred a case'; end if;
 end $$;
 RESET ROLE;
 
@@ -255,6 +258,29 @@ begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
   v_claimed:=public.support_claim_case(v_case);
   if not v_claimed then raise exception 'support manager should be able to claim an unassigned case'; end if;
+end $rbac$;
+RESET ROLE;
+
+-- Assigned regular agents may only send public replies without changing status.
+UPDATE public.support_cases SET assigned_to='10000000-0000-4000-8000-000000000002', status='assigned'
+WHERE id='30000000-0000-4000-8000-000000000001';
+UPDATE public.platform_admin_staff SET is_active=true, permissions=array['support.read'], support_departments=array['transport']
+WHERE user_id='10000000-0000-4000-8000-000000000002';
+SET ROLE authenticated;
+DO $rbac$
+declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean; v_before integer;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  select private.test_message_count(v_case) into v_before;
+  v_denied:=false;
+  begin perform public.support_reply_case(v_case,'Internal note denied',null,true); exception when insufficient_privilege then v_denied:=true; end;
+  if not v_denied then raise exception 'regular agent unexpectedly added internal note'; end if;
+  if private.test_message_count(v_case)<>v_before then raise exception 'denied internal note inserted a message'; end if;
+  v_denied:=false;
+  begin perform public.support_reply_case(v_case,'Status change denied','resolved',false); exception when insufficient_privilege then v_denied:=true; end;
+  if not v_denied then raise exception 'regular agent unexpectedly changed case status'; end if;
+  if private.test_message_count(v_case)<>v_before then raise exception 'denied status change inserted a message'; end if;
+  if public.support_reply_case(v_case,'Public reply allowed',null,false) is null then raise exception 'regular public reply should succeed'; end if;
 end $rbac$;
 RESET ROLE;
 
