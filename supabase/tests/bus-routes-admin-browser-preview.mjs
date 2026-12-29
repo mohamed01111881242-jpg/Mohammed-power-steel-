@@ -75,4 +75,8 @@ await page.reload();await page.evaluate(()=>{window.__busTestState.manage=false}
 await page.waitForFunction(()=>document.querySelector('#dashboard')?.classList.contains('hidden')===false);
 assert.equal(await page.locator('#saveRoute').isDisabled(),true);
 assert.equal(await page.locator('#newRoute').isDisabled(),true);
+assert.equal(await page.locator('#routeSelect').isDisabled(),false,'read-only admins must still browse routes');
+await page.locator('#routeSelect').selectOption('route-youth-out');
+await page.waitForFunction(()=>document.querySelector('#routeName')?.value==='الشباب إلى العبور الجديدة');
+assert.equal(await page.locator('#refresh').isDisabled(),false,'read-only admins must be able to refresh route data');
 await browser.close();console.log('Bus route admin mobile browser tests passed.');
