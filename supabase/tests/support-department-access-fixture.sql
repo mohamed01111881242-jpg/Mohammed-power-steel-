@@ -90,16 +90,20 @@ insert into auth.users(id,email) values
 ('10000000-0000-4000-8000-000000000001','requester@test.invalid'),
 ('10000000-0000-4000-8000-000000000002','agent@test.invalid'),
 ('10000000-0000-4000-8000-000000000003','manager@test.invalid'),
-('10000000-0000-4000-8000-000000000004','other-agent@test.invalid');
+('10000000-0000-4000-8000-000000000004','other-agent@test.invalid'),
+('10000000-0000-4000-8000-000000000005','mohamed01111881242@gmail.com');
 insert into public.profiles(id,full_name) values
 ('10000000-0000-4000-8000-000000000001','Requester'),
 ('10000000-0000-4000-8000-000000000002','Agent'),
 ('10000000-0000-4000-8000-000000000003','Manager'),
-('10000000-0000-4000-8000-000000000004','Other Agent');
+('10000000-0000-4000-8000-000000000004','Other Agent'),
+('10000000-0000-4000-8000-000000000005','Platform Owner');
 insert into public.platform_admin_staff(user_id,permissions,support_departments) values
 ('10000000-0000-4000-8000-000000000002',array['support.read'],array['transport']),
 ('10000000-0000-4000-8000-000000000004',array['support.read'],array['transport']);
-insert into public.platform_admins(user_id) values ('10000000-0000-4000-8000-000000000003');
+insert into public.platform_admins(user_id) values
+('10000000-0000-4000-8000-000000000003'),
+('10000000-0000-4000-8000-000000000005');
 insert into public.service_requests(id,title,status) values
 ('20000000-0000-4000-8000-000000000001','Test service request','open');
 insert into public.support_cases(
