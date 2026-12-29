@@ -2970,6 +2970,38 @@ if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||docume
 <script src="./maaref-dashboard-tools.js?v=20261217-dashboard-tools-1" defer></script>
 <script src="./maaref-sla-audible-alerts.js?v=20261217-sla-alerts-1" defer></script>
 <script src="./maaref-admin-control-guard.js?v=20261217-control-guard-1" defer></script>
+
+<style id="maaref-admin-auth-gate-v1">
+/* Keep every administration surface hidden until the existing owner-auth check succeeds. */
+body:not(.admin-authenticated) .app>.side,
+body:not(.admin-authenticated) .app>.main>.top,
+body:not(.admin-authenticated) .app>.main>#adminSubnav,
+body:not(.admin-authenticated) .app>.main>.wrap>.page,
+body:not(.admin-authenticated) .app>.main>.wrap>#cloudOrgBox{display:none!important}
+body:not(.admin-authenticated) .app{display:block;min-height:100vh}
+body:not(.admin-authenticated) .app>.main{min-height:100vh}
+body:not(.admin-authenticated) #cloudAuthCard{display:block!important;max-width:720px;margin:clamp(24px,9vh,90px) auto!important}
+body:not(.admin-authenticated) .app>.main>.wrap{max-width:780px;padding:20px}
+#cloudAuthCard[hidden]{display:none!important}
+</style>
+<script id="maaref-admin-auth-gate-v1-script">
+(()=>{'use strict';
+ const gate=document.getElementById('cloudAuthCard');
+ if(!gate)return;
+ const sync=()=>document.body.classList.toggle('admin-authenticated',gate.classList.contains('hidden'));
+ sync();
+ new MutationObserver(sync).observe(gate,{attributes:true,attributeFilter:['class']});
+ const client=window.supabase;
+ if(client?.createClient){
+   // The page's established Supabase client remains the authority; this listener only closes the visual gate on sign-out.
+   const db=window.MAAREF_AI_DB;
+   db?.auth?.onAuthStateChange?.((event)=>{
+     if(event==='SIGNED_OUT')document.body.classList.remove('admin-authenticated');
+   });
+ }
+})();
+</script>
+
 </body></html>
 <!-- Trigger GitHub Pages branch deployment -->
 
