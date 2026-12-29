@@ -78,7 +78,7 @@ declare v_id uuid;
 begin
   if p_user_id is null then return null; end if;
   insert into public.maaref_notifications(user_id,event_key,category,title,body,target_path,payload)
-  values(p_user_id,p_event_key,p_category,p_title,p_body,coalesce(p_payload,'{}'::jsonb))
+  values(p_user_id,p_event_key,p_category,p_title,p_body,p_target_path,coalesce(p_payload,'{}'::jsonb))
   on conflict (user_id,event_key) do nothing
   returning id into v_id;
   if v_id is not null then
@@ -169,6 +169,12 @@ begin
   end if;
   if (select count(*) from public.bus_waitlist) <> 1 then
     raise exception 'TEST_FAILURE: waitlist history changed unexpectedly';
+  end if;
+  if (select count(*) from public.bus_bookings where status='confirmed') <> 3
+     or (select count(*) from public.bus_bookings where status='boarded') <> 1
+     or (select count(*) from public.bus_bookings where status='cancelled') <> 1
+     or (select count(*) from public.bus_waitlist where status='waiting') <> 1 then
+    raise exception 'TEST_FAILURE: booking or waitlist lifecycle status changed during trip closure';
   end if;
   if (select count(*) from public.bus_trips where status='completed' and ended_at is not null and boarding_closed_at is not null) <> 2 then
     raise exception 'TEST_FAILURE: expected both 90-minute trips to auto-close';
