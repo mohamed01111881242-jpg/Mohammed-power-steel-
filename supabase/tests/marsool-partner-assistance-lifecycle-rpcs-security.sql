@@ -55,13 +55,20 @@ begin
     raise exception 'Support offer RPC is missing support authorization or courier eligibility checks';
   end if;
 
+  -- The compatibility wrapper resolves the current offer; the version-bound
+  -- response RPC enforces invitee ownership, expiry and the exact decision.
   v_def := pg_get_functiondef('public.marsool_partner_respond_assistance(uuid,boolean,text)'::regprocedure);
+  if position('marsool_partner_assistance_offers' in v_def) = 0
+     or position('partner_user_id' in v_def) = 0 then
+    raise exception 'Partner response wrapper must resolve only the caller current offer';
+  end if;
+
+  v_def := pg_get_functiondef('public.marsool_partner_respond_compensation_offer(uuid,integer,boolean,text)'::regprocedure);
   if position('selected_partner_user_id' in v_def) = 0
-     or position('marsool_partner_assistance_offers' in v_def) = 0
      or position('expires_at' in v_def) = 0
      or position('partner_accepted' in v_def) = 0
      or position('partner_declined' in v_def) = 0 then
-    raise exception 'Partner response RPC is missing invitee, expiry, or response guards';
+    raise exception 'Exact partner response RPC is missing invitee, expiry, or response guards';
   end if;
 
   v_def := pg_get_functiondef('public.marsool_partner_get_assistance_addresses(uuid)'::regprocedure);
