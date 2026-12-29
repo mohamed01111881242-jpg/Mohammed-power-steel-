@@ -5,6 +5,9 @@ on:
     paths:
       - "supabase/migrations/20261229100000_enforce_current_support_department_access.sql"
       - "supabase/migrations/20261229120000_supervisor_only_support_controls.sql"
+      - "supabase/migrations/20261229140000_add_dedicated_notification_send_permission.sql"
+      - "supabase/tests/platform-notification-permission-fixture.sql"
+      - "supabase/tests/platform-notification-permission-regression.sql"
       - "supabase/tests/support-department-access-fixture.sql"
       - "supabase/tests/support-department-access-regression.sql"
       - "supabase/tests/support-ui.spec.cjs"
@@ -58,6 +61,12 @@ jobs:
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261229120000_supervisor_only_support_controls.sql
       - name: Run positive and negative role regression checks
         run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/support-department-access-regression.sql
+      - name: Create isolated notification permission fixture
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/platform-notification-permission-fixture.sql
+      - name: Apply dedicated notification permission migration to disposable database only
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261229140000_add_dedicated_notification_send_permission.sql
+      - name: Assert notification send permission is isolated from reports.read
+        run: psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/platform-notification-permission-regression.sql
       - name: Install Playwright test runner
         run: npm install --no-save @playwright/test
       - name: Install Chromium
