@@ -42,7 +42,19 @@ async function loadRequests(){
  const {data,error}=await db.rpc('marsool_customer_get_my_requests');
  if(error){$('requestsList').textContent='تعذر تحميل الطلبات: '+error.message;return;}
  if(!data?.length){$('requestsList').textContent='لا توجد طلبات بعد.';return;}
- $('requestsList').innerHTML=data.map(r=>'<article class="request"><div><b>طلب '+esc(r.request_id)+'</b></div><div class="status">'+esc(statusLabel(r.request_status))+'</div><div>الاستلام: '+esc(r.origin_snapshot?.address||'')+' — '+esc(r.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(r.destination_snapshot?.address||'')+' — '+esc(r.destination_snapshot?.city||'')+'</div><div>الأجرة: '+(r.quoted_fare==null?'لم تُحدد بعد':esc(r.quoted_fare)+' '+esc(r.currency_code||'EGP'))+'</div><small class="muted">'+new Date(r.created_at).toLocaleString('ar-EG')+'</small></article>').join('');
+ $('requestsList').innerHTML=data.map(r=>'<article class="request"><div><b>طلب '+esc(r.request_id)+'</b></div><div class="status">'+esc(statusLabel(r.request_status))+'</div><div>الاستلام: '+esc(r.origin_snapshot?.address||'')+' — '+esc(r.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(r.destination_snapshot?.address||'')+' — '+esc(r.destination_snapshot?.city||'')+'</div><div>المسافة: '+(r.quoted_distance_km==null?'لم تُحسب بعد':esc(r.quoted_distance_km)+' كم')+'</div><div>الأجرة: '+(r.quoted_fare==null?'لم تُحدد بعد':esc(r.quoted_fare)+' '+esc(r.currency_code||'EGP'))+'</div>'+(r.request_status==='quoted'?'<button data-confirm="'+esc(r.request_id)+'">موافقة على السعر وإرسال الطلب</button> ':'')+(['draft','quoted','open','offered'].includes(r.request_status)?'<button class="light" data-cancel="'+esc(r.request_id)+'">إلغاء الطلب</button>':'')+'<small class="muted">'+new Date(r.created_at).toLocaleString('ar-EG')+'</small></article>').join('');
+ $('requestsList').querySelectorAll('[data-confirm]').forEach(b=>b.addEventListener('click',()=>confirmQuote(b.dataset.confirm)));
+ $('requestsList').querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click',()=>cancelRequest(b.dataset.cancel)));
+}
+async function confirmQuote(id){
+ if(!confirm('هل توافق على الأجرة والمسافة المعروضتين وإرسال الطلب للمندوبين؟'))return;
+ try{const {data,error}=await db.rpc('marsool_customer_confirm_quote',{p_request_id:id,p_idempotency_key:'confirm-'+crypto.randomUUID()});if(error)throw error;say('تم اعتماد السعر وإرسال الطلب لمسار التوزيع.','success');await loadRequests();}
+ catch(e){say('تعذر اعتماد السعر: '+e.message,'error');}
+}
+async function cancelRequest(id){
+ if(!confirm('هل تريد إلغاء هذا الطلب؟ لا يمكن إلغاء طلب تم قبوله من مندوب.'))return;
+ try{const {data,error}=await db.rpc('marsool_customer_cancel_unassigned_request',{p_request_id:id,p_idempotency_key:'cancel-'+crypto.randomUUID()});if(error)throw error;say('تم إلغاء الطلب.','success');await loadRequests();}
+ catch(e){say('تعذر إلغاء الطلب: '+e.message,'error');}
 }
 async function init(){
  const {data,error}=await db.auth.getUser();
