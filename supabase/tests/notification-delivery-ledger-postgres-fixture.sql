@@ -51,6 +51,58 @@ $$;
 REVOKE ALL ON FUNCTION private.claim_notification_delivery(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.claim_notification_delivery(uuid) TO service_role;
 
+CREATE FUNCTION private.mark_notification_delivery_sent(p_id uuid, p_provider_message_id text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $
+BEGIN
+  UPDATE private.notification_delivery_ledger
+     SET status='sent', sent_at=clock_timestamp(),
+         provider_message_id=p_provider_message_id, lease_until=NULL,
+         last_error=NULL, updated_at=clock_timestamp()
+   WHERE id=p_id AND status='sending';
+  RETURN FOUND;
+END;
+$;
+
+CREATE FUNCTION private.mark_notification_delivery_unknown(p_id uuid, p_reason text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $
+BEGIN
+  UPDATE private.notification_delivery_ledger
+     SET status='unknown', lease_until=NULL,
+         last_error=left(p_reason,700), updated_at=clock_timestamp()
+   WHERE id=p_id AND status='sending';
+  RETURN FOUND;
+END;
+$;
+
+CREATE FUNCTION private.test_fail_sent_ack()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $
+BEGIN
+  IF NEW.status='sent' AND current_setting('maaref.test_fail_sent_ack',true)='on' THEN
+    RAISE EXCEPTION 'synthetic acknowledgement persistence failure';
+  END IF;
+  RETURN NEW;
+END;
+$;
+CREATE TRIGGER test_fail_sent_ack
+BEFORE UPDATE OF status ON private.notification_delivery_ledger
+FOR EACH ROW EXECUTE FUNCTION private.test_fail_sent_ack();
+
+REVOKE ALL ON FUNCTION private.mark_notification_delivery_sent(uuid,text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.mark_notification_delivery_unknown(uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mark_notification_delivery_sent(uuid,text) TO service_role;
+GRANT EXECUTE ON FUNCTION private.mark_notification_delivery_unknown(uuid,text) TO service_role;
+
 -- Deterministic test rows: one notification fan-out to two distinct device hashes.
 INSERT INTO private.notification_delivery_ledger(notification_id,channel,destination_hash)
 VALUES
