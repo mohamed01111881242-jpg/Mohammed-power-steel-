@@ -93,3 +93,10 @@ The disposable fixture now includes destination-scoped `mark_notification_delive
 The orchestration contract now counts persistence/ledger adapter failures separately as `ledgerErrors`. A failed claim or failed state transition for one destination does not prevent independent destinations from being processed. This does **not** mean the failed destination is safe to retry: if provider acceptance may have happened and both the sent acknowledgement and unknown-state write fail, the destination remains unresolved and requires reconciliation. No automatic resend is attempted by this runtime. Two Node regression tests cover claim failure isolation and failed unknown-state persistence after provider acceptance.
 
 A further regression test covers failure to persist a definite provider rejection: the adapter error is counted in `ledgerErrors`, and processing continues for later destinations. The unresolved rejected destination is not silently reported as a successful retry-state write.
+
+
+## Production dispatcher integration review (2026-12-29)
+
+A source review of `supabase/functions/maaref-notification-dispatcher/index.ts` confirms that the production path still uses job-scoped `maaref_notification_jobs` state. Push fan-out happens before the job-level `sent` update. If the provider accepts one or more device deliveries and the later database acknowledgement fails, the outer catch currently attempts to return the job to `pending` (or `failed` at the attempt ceiling). A later retry can therefore repeat a Push already accepted by a device. The new destination-ledger runtime does not yet intercept this path.
+
+**Rollout blocker:** do not claim duplicate-safe delivery or deploy the runtime until a real destination ledger migration, transactional Supabase adapter, dispatcher integration, and production-schema migration replay have been reviewed and tested. This review intentionally makes no change to the production dispatcher or Supabase project.
