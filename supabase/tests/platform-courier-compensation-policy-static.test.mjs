@@ -27,8 +27,11 @@ assert.match(migration, /maaref_delivery_revenue_egp/i);
 assert.match(migration, /restaurant_order_compensation_ledger/i);
 assert.match(migration, /platform_courier_wallet_ledger_source_key_uidx/i);
 assert.match(migration, /on conflict\(source_key\) do nothing/i);
-assert.doesNotMatch(migration, /after insert on public\.restaurant_order_financial_snapshots/i,
+const compensationLedgerFunction = migration.match(/create or replace function private\.post_restaurant_order_compensation_ledger\(\)([\s\S]*?)\$function\$;/i)?.[1] || '';
+const walletAfterCollectionFunction = migration.match(/create or replace function private\.post_platform_courier_wallet_after_cash_collection\(\)([\s\S]*?)\$function\$;/i)?.[1] || '';
+assert.doesNotMatch(compensationLedgerFunction, /insert into public\.platform_courier_wallet_ledger/i,
   'delivery completion must not credit the wallet before cash collection');
+assert.match(walletAfterCollectionFunction, /insert into public\.platform_courier_wallet_ledger/i);
 assert.match(migration, /after insert on public\.restaurant_order_collection_events/i);
 assert.match(migration, /new\.event_type<>'cash_collected'/i);
 assert.match(migration, /new\.amount_egp is distinct from v_snapshot\.customer_collection_total_egp/i);
