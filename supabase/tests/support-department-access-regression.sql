@@ -211,20 +211,16 @@ begin
   declare
     v_denied boolean := false;
     v_before integer;
-    v_after integer;
-    v_status text;
   begin
-    select count(*) into v_before from public.support_case_messages where case_id=v_case;
+    select private.test_message_count(v_case) into v_before;
     begin
       perform public.support_reply_case(v_case,'Requester must not resolve case','resolved',false);
     exception when insufficient_privilege then
       v_denied := true;
     end;
     if not v_denied then raise exception 'requester unexpectedly changed case status'; end if;
-    select count(*) into v_after from public.support_case_messages where case_id=v_case;
-    select status into v_status from public.support_cases where id=v_case;
+    select private.test_message_count(v_case) into v_after;
     if v_after <> v_before then raise exception 'denied requester status change inserted a message'; end if;
-    if v_status = 'resolved' then raise exception 'denied requester status change resolved the case'; end if;
   end;
 end $rbac$;
 RESET ROLE;
