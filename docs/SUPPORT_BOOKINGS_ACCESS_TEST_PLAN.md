@@ -75,7 +75,7 @@ These are policy choices, not failures in the current regression run. If changed
 
 - The candidate migration `supabase/migrations/20261229100000_enforce_current_support_department_access.sql` has **not** been applied to production.
 - PR #79 remains Draft and open; it has not been merged.
-- No live signed-in browser acceptance test has been run.
+- No live signed-in browser acceptance test has been run; CI uses a disposable PostgreSQL fixture and mocked browser authentication.
 - No production test users or support cases have been created.
 - Before release, perform a final review of migration ownership/search-path/execute grants and compare the full migration against the current live RPC definitions.
 - After an approved deployment, verify with controlled non-production identities and confirm support staff permissions through the UI.
@@ -89,6 +89,6 @@ Do not apply the migration to production or merge PR #79 until the release gates
 - The owner supplies the UUID of an already-registered Auth account, chooses only allowlisted permissions, and sets active/inactive state.
 - Support department scopes are saved through `support_set_agent_departments`. The edit flow reloads current active support-agent scopes before preselecting departments.
 - Added Playwright checks for owner access, saving a support permission/scope, and denying the staff console to non-owner support managers.
-- The first browser run after adding these tests exposed a syntax error in the test route mocks. That syntax was corrected in the branch. A successful rerun of the expanded browser suite has not yet been confirmed.
-- The workflow path filters now include `supervisor.html`; a malformed newline in the filter was corrected. Do not treat the new owner-console browser tests as passed until a fresh run reports success.
+- The first browser run after adding these tests exposed a syntax error in the test route mocks. That syntax was corrected in the branch; the expanded browser suite subsequently passed in CI run `52419463819` on commit `e6524aa634a97479de7f1ceb95a24ac811c00b10`.
+- The workflow path filters now include `supervisor.html`; a malformed newline in the filter was corrected. The owner-console browser tests are included in the successful expanded Playwright/Chromium run `52419463819`.
 - No production RPC or table was modified. No migration was applied to production, no employee was added/disabled, and no PR was merged.
