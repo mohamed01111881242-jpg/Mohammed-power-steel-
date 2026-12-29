@@ -48,6 +48,12 @@ begin
  if r->>'status'<>'accepted' or r->>'agreed_compensation'<>'95' then raise exception 'Exact offer acceptance failed'; end if;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000001',1,true,'exact-accept-key-0001');
  if r->>'replayed'<>'true' then raise exception 'Exact response retry was not idempotent'; end if;
+ begin
+  perform public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000001',1,false,'exact-accept-key-0001');
+  raise exception 'Opposite decision reused the same idempotency key';
+ exception when others then
+  if sqlerrm='Opposite decision reused the same idempotency key' then raise; end if;
+ end;
  if (select agreed_compensation from public.marsool_partner_assistance where id='98200000-0000-4000-8000-000000000001')<>95 then
   raise exception 'Agreed amount differs from accepted offer';
  end if;
