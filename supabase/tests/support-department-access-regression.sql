@@ -458,3 +458,53 @@ begin
 end
 $owner$;
 RESET ROLE;
+
+
+-- A finance-only staff account must not inherit support access from unrelated privileges.
+UPDATE public.platform_admin_staff
+SET permissions=array['finance.manage'], is_active=true, support_departments=array[]::text[]
+WHERE user_id='10000000-0000-4000-8000-000000000004';
+
+SET ROLE authenticated;
+DO $finance_only$
+declare
+  v_case uuid := '30000000-0000-4000-8000-000000000001';
+  v_denied boolean;
+  v_before integer;
+  v_after integer;
+  v_status text;
+begin
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',false);
+
+  v_denied := false;
+  begin
+    perform * from public.support_list_queue(null,null);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'finance.manage-only staff unexpectedly read the support queue'; end if;
+
+  v_denied := false;
+  begin
+    perform * from public.support_get_case_messages(v_case);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'finance.manage-only staff unexpectedly read support messages'; end if;
+
+  select private.test_message_count(v_case), private.test_case_status(v_case)
+    into v_before, v_status;
+
+  v_denied := false;
+  begin
+    perform public.support_reply_case(v_case,'Finance-only access must not reply','in_progress',false);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'finance.manage-only staff unexpectedly replied or changed ticket status'; end if;
+
+  select private.test_message_count(v_case) into v_after;
+  if v_after <> v_before then raise exception 'denied finance-only reply inserted a message'; end if;
+  if private.test_case_status(v_case) <> v_status then raise exception 'denied finance-only reply changed ticket status'; end if;
+end
+$finance_only$;
+RESET ROLE;
+
+\echo 'Finance-only/support isolation regression checks passed.'
