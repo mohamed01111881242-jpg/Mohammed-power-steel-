@@ -1,13 +1,14 @@
 (()=>{'use strict';
 const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY'),$=id=>document.getElementById(id);window.MAAREF_ADMIN_DB=db;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let targets=[],cases=[],active=null;
+let targets=[],cases=[],active=null;const requestedTenantId=new URLSearchParams(window.location.search).get('tenant_id');
 function show(yes){$('login').style.display=yes?'block':'none';$('app').style.display=yes?'none':'block';}
 async function init(){
  const {data}=await db.auth.getUser();if(!data.user){show(true);return;}show(false);
  const {data:directory,error:directoryError}=await db.rpc('commercial_support_my_targets');
  if(directoryError)throw directoryError;
  targets=[...(directory?.companies||[]),...(directory?.resellers||[])].map(x=>({type:x.type,id:x.id,name:x.name+(x.type==='tenant'?' · شركة':' · موزع')}));
+ if(requestedTenantId){const selected=targets.find(x=>x.type==='tenant'&&x.id===requestedTenantId);if(!selected)throw new Error('الشركة المطلوبة غير موجودة ضمن حساباتك المصرح بها.');targets=targets.filter(x=>x.type==='tenant'&&x.id===requestedTenantId);}
  $('target').innerHTML=targets.map(x=>'<option value="'+x.type+':'+x.id+'">'+esc(x.name)+'</option>').join('')||'<option value="">لا يوجد حساب مخوّل لفتح تذكرة</option>';
  await refresh();
 }
