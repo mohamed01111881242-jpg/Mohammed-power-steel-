@@ -22,5 +22,7 @@ assert.match(proposal, /for update/);
 assert.match(proposal, /for share/);
 assert.match(proposal, /revoke all on public\.high_value_delivery_partner_support_requests from public,anon,authenticated/);
 assert.match(proposal, /grant execute on function public\.request_high_value_delivery_partner_support\(uuid,text\) to authenticated/);
-assert.doesNotMatch(proposal, /p_order_total|p_threshold_piasters/);
+const requestSignature = proposal.match(/create or replace function public\.request_high_value_delivery_partner_support\(([\s\S]*?)\)\s*returns/i)?.[1] ?? '';
+assert.ok(requestSignature, "request RPC signature must exist");
+assert.doesNotMatch(requestSignature, /p_order_total|p_threshold_piasters/, "client must not supply trusted order totals or policy thresholds");
 console.log("High-value courier support proposal guards passed.");
