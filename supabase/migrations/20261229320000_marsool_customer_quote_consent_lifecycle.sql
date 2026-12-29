@@ -113,6 +113,9 @@ begin
    or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 128 then
   raise exception 'Request, active policy, verified route reference, distance and idempotency key are required';
  end if;
+ if nullif(p_route_snapshot->>'route_distance_km','')::numeric is distinct from p_route_distance_km then
+  raise exception 'Route snapshot distance must match the quoted route distance';
+ end if;
  v_origin_lat:=nullif(p_route_snapshot->>'origin_latitude','')::numeric;
  v_origin_lon:=nullif(p_route_snapshot->>'origin_longitude','')::numeric;
  v_destination_lat:=nullif(p_route_snapshot->>'destination_latitude','')::numeric;
