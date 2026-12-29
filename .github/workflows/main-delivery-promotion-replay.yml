@@ -5,6 +5,7 @@ on:
     branches:
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
       - fix/owner-dashboard-visibility-2026-12-27
+      - test/integrated-migrations-pr78-pr79-pr57-2026-12-29
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
