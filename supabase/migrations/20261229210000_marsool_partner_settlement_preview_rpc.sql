@@ -65,7 +65,7 @@ begin
   end if;
 
   if v_profile.courier_kind='company' then
-    select count(*),min(m.contract_id)
+    select count(*),(array_agg(m.contract_id))[1]
       into v_contract_count,v_contract_id
     from public.marsool_company_courier_memberships m
     join public.marsool_company_contracts c on c.id=m.contract_id
