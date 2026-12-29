@@ -825,3 +825,4 @@ jobs:
 
 # Marsool assistance lifecycle gate includes the post-acceptance address-release ACL regression.
 # Freelance dispatch runtime test runs only inside the disposable local PostgreSQL stack.
+# Acceptance also rechecks courier exclusivity after acquiring the courier profile lock.
