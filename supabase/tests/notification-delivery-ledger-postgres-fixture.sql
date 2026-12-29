@@ -23,9 +23,10 @@ CREATE TABLE private.notification_delivery_ledger (
   UNIQUE (notification_id, channel, destination_hash)
 );
 ALTER TABLE private.notification_delivery_ledger ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
 REVOKE ALL ON TABLE private.notification_delivery_ledger FROM PUBLIC, anon, authenticated;
-GRANT USAGE ON SCHEMA private TO service_role;
+-- Match the hosted project's existing private-schema USAGE grant: table privileges still deny data access.
+GRANT USAGE ON SCHEMA private TO authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE private.notification_delivery_ledger TO service_role;
 
 CREATE FUNCTION private.claim_notification_delivery(p_id uuid,p_max_attempts integer DEFAULT 5)
