@@ -83,6 +83,11 @@ begin
   or length(trim(p_idempotency_key)) not between 8 and 160 then
   raise exception 'A payable and idempotency key are required' using errcode='22023';
  end if;
+ select * into v_entry from public.marsool_finance_ledger
+ where id=p_ledger_entry_id and courier_user_id=v_actor and courier_kind='freelance'
+  and entry_kind='freelance_courier_payable' for update;
+ if not found then raise exception 'This payable does not belong to the signed-in freelance courier' using errcode='42501'; end if;
+ -- Lock the payable before checking the idempotency key so concurrent retries replay cleanly.
  select * into v_existing from private.marsool_freelance_payout_requests
  where idempotency_key=trim(p_idempotency_key);
  if found then
@@ -91,10 +96,6 @@ begin
   end if;
   return jsonb_build_object('payout_request_id',v_existing.id,'status',v_existing.status,'replayed',true);
  end if;
- select * into v_entry from public.marsool_finance_ledger
- where id=p_ledger_entry_id and courier_user_id=v_actor and courier_kind='freelance'
-  and entry_kind='freelance_courier_payable' for update;
- if not found then raise exception 'This payable does not belong to the signed-in freelance courier' using errcode='42501'; end if;
  if v_entry.amount<=0 or v_entry.currency_code<>'EGP'
   or coalesce(v_entry.terms_snapshot->>'payable_status','unpaid')<>'unpaid' then
   raise exception 'Only positive unpaid EGP freelance payables can be requested';
