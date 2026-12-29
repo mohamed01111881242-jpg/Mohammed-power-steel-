@@ -30,12 +30,12 @@ declare
   v_actor uuid := (select auth.uid());
   v_profile public.marsool_courier_profiles%rowtype;
   v_existing public.marsool_courier_review_events%rowtype;
-  v_next text;
 begin
   if v_actor is null or not private.is_platform_admin() then
     raise exception 'Platform administrator permission required' using errcode = '42501';
   end if;
   if p_courier_user_id is null
+     or p_decision is null
      or p_decision not in ('approved','rejected','suspended','revoked')
      or char_length(trim(coalesce(p_reason,''))) not between 3 and 1000
      or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 128 then
