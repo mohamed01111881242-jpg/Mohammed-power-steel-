@@ -126,8 +126,7 @@ test('only platform owner can open staff permissions console and save scoped sup
   await page.locator('[data-staff-permission="support.read"]').check();
   await page.locator('#staffDepartments').selectOption('transport');
   await page.locator('#savePlatformStaff').click();
-  await expect.poll(() => page.evaluate(() => window.__rpcCalls.some(x => x.name === 'admin_set_platform_staff' && x.args.p_user_id === '10000000-0000-4000-8000-000000000002'))).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.__rpcCalls.some(x => x.name === 'support_set_agent_departments' && x.args.p_departments.includes('transport')))).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__rpcCalls.some(x => x.name === 'admin_set_platform_staff_with_departments' && x.args.p_user_id === '10000000-0000-4000-8000-000000000002' && x.args.p_departments.includes('transport')))).toBe(true);
 });
 
 test('ordinary support staff cannot see platform staff permissions console', async ({ page }) => {
