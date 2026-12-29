@@ -21,7 +21,8 @@ try {
     await page.waitForFunction(() => typeof window.go === 'function', null, { timeout: 15000 });
 
     const audit = await page.evaluate(() => {
-      // Unlock only this local static preview to audit route wiring without authenticating.
+      // The login-gate test is separate. Here we deliberately unlock only the local
+      // static preview so navigation targets can be audited without authenticating.
       document.body.classList.remove('owner-auth-locked');
       const buttons = [...document.querySelectorAll('#adminSubnav button[data-page]')];
       const ids = buttons.map(button => button.dataset.page);
@@ -37,19 +38,27 @@ try {
         window.go(id);
         navigation.push({
           id,
+          targetExists: true,
           targetActive: target.classList.contains('active'),
           onlyOnePageActive: document.querySelectorAll('.page.active').length === 1,
           selectedButtonActive: buttons.some(button => button.dataset.page === id && button.classList.contains('active'))
         });
       }
-      return { navButtonCount: buttons.length, uniquePageCount: new Set(ids).size, duplicates, missing, navigation };
+      return {
+        navButtonCount: buttons.length,
+        uniquePageCount: new Set(ids).size,
+        duplicates,
+        missing,
+        navigation,
+        loginCardHiddenAfterUnlock: getComputedStyle(document.querySelector('#cloudAuthCard')).display === 'none'
+      };
     });
 
-    assert.deepEqual(audit.duplicates, [], 'admin navigation must not contain duplicate routes');
-    assert.deepEqual(audit.missing, [], 'every navigation item must resolve to a real page');
+    assert.deepEqual(audit.duplicates, [], 'admin navigation must not contain duplicate page routes');
+    assert.deepEqual(audit.missing, [], 'every admin navigation item must resolve to a real page section');
     assert.equal(audit.navigation.length, audit.uniquePageCount, 'every unique route must be exercised');
     for (const route of audit.navigation) {
-      assert.equal(route.targetActive, true, route.id + ' must become active');
+      assert.equal(route.targetActive, true, route.id + ' must become the active page');
       assert.equal(route.onlyOnePageActive, true, route.id + ' must be the only active page');
       assert.equal(route.selectedButtonActive, true, route.id + ' must activate its navigation item');
     }
@@ -61,7 +70,7 @@ try {
 
   console.log(JSON.stringify({
     result: 'PASS',
-    scope: 'local static owner navigation only; no authentication; Supabase calls blocked; no writes',
+    scope: 'local static owner navigation routing only; no authentication; Supabase calls blocked; no writes',
     results
   }, null, 2));
 } finally {
