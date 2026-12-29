@@ -154,7 +154,7 @@ async function advanceDelivery(id,stage){
 }
 async function refreshPayables(){
  if(!profile||profile.courier_kind!=='freelance')return;
- const [{data,error},{data:payouts,payoutError}]=await Promise.all([
+ const [{data,error},{data:payouts,error:payoutError}]=await Promise.all([
   db.rpc('marsool_freelance_get_my_payables'),
   db.rpc('marsool_freelance_get_my_payouts')
  ]);
