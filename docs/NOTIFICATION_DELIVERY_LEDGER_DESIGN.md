@@ -70,3 +70,14 @@ The first PostgreSQL run exposed a **test harness fixture bug**, not a product d
 - Test dispatcher integration with a fake provider and simulated database-write failure before any provider-backed rollout.
 - Run Supabase security advisors and full disposable migration replay.
 - Keep the production dispatcher, schema, cron and notification providers unchanged until separately approved.
+
+## Destination orchestration contract tests (2026-12-29)
+
+Added `delivery-ledger-runtime.mjs` as a dependency-injected orchestration boundary, plus `notification-delivery-ledger-runtime.test.mjs`. It specifies the adapter behavior expected from a future durable ledger:
+- Provider accepted, then `markSent` database write fails: call `markUnknown` with `providerAccepted: true`; do not schedule an automatic resend.
+- Network timeout or other ambiguous provider outcome: quarantine as `unknown`.
+- Explicit `definitelyRejected` provider response: delegate a bounded retry decision to the adapter with `maxAttempts`.
+- Push 404/410: remove the expired subscription and mark that destination terminal.
+- Partial fan-out: retain already-sent destination state and retry only a destination whose adapter state returned to `pending`.
+
+This is an executable orchestration contract with fake adapters, **not yet connected to the production dispatcher or a real ledger table**. The persistence adapter still must implement atomic claims and durable transitions in PostgreSQL. The new module does not itself provide a cross-system exactly-once guarantee.
