@@ -211,6 +211,7 @@ begin
   declare
     v_denied boolean := false;
     v_before integer;
+    v_after integer;
   begin
     select private.test_message_count(v_case) into v_before;
     begin
