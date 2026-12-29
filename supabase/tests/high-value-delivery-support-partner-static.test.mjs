@@ -18,7 +18,6 @@ for (const token of [
   "restaurant_order_delivery_fee_snapshots",
   "delivery_fee_piasters",
   "support.manage",
-  "support.read",
   "delivery_courier_profiles",
   "platform_delivery_assignments",
   "private.queue_maaref_notification",
