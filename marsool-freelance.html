@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><title>معارف | مندوب مرسول الحر</title>
+<style>
+:root{color-scheme:light;--green:#176b4a;--dark:#123b2c;--bg:#f3f7f4;--line:#dfe9e2;--ink:#183328;--muted:#6d7d74}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#102f25,#216b4b);color:#fff;padding:18px max(16px,calc((100% - 920px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+main{max-width:920px;margin:auto;padding:16px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:13px 0}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{display:block;font-weight:700;font-size:14px;margin:8px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid #cbd9d0;border-radius:10px;font:inherit;background:#fff}
+button,.link{display:inline-block;border:0;border-radius:10px;padding:10px 15px;background:var(--green);color:#fff;text-decoration:none;font:inherit;font-weight:700;cursor:pointer;margin:5px 4px 0 0}
+button.secondary{background:#e8f2ec;color:var(--green)}button.danger{background:#a62d25}button:disabled{opacity:.45;cursor:not-allowed}
+.notice{padding:12px;border-radius:10px;background:#edf5ef;margin:10px 0}.warn{background:#fff5df}.error{background:#fff0ee;color:#8a2c20}
+.pill{display:inline-block;padding:2px 9px;border-radius:30px;background:#e8f2ec;color:var(--green);font-size:12px}
+.offer{border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0}.fare{font-size:23px;font-weight:800;color:var(--green)}
+.hidden{display:none!important}#offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+a{color:var(--green)}pre{white-space:pre-wrap;word-break:break-word;font-size:12px}
+@media(max-width:560px){main{padding:10px}.card{padding:13px}header{padding:14px}}
+</style>
+</head>
+<body>
+<header><div><strong>معارف · مرسول</strong><div class="muted" style="color:#d9e9df">مسار مستقل للمندوب الحر — لا يتصل بمندوب المطاعم المباشر</div></div><a class="link" href="./mobile-home.html">الرئيسية</a></header>
+<main>
+<section class="card">
+<h1>بوابة المندوب الحر</h1>
+<p class="muted">سجّل بياناتك، انتظر اعتماد الإدارة، ثم فعّل استقبال العروض. لن تظهر لك عناوين الاستلام أو التسليم الدقيقة قبل قبول العرض.</p>
+<div id="auth" class="notice">جارٍ التحقق من تسجيل الدخول...</div>
+</section>
+<section id="registerCard" class="card hidden">
+<h2>التسجيل في مرسول كمندوب حر</h2>
+<div class="grid">
+<div><label for="vehicleType">نوع المركبة</label><select id="vehicleType"><option value="motorcycle">دراجة نارية</option><option value="car">سيارة</option><option value="bicycle">دراجة</option><option value="other">أخرى</option></select></div>
+<div><label for="vehicleModel">الماركة / الموديل</label><input id="vehicleModel" maxlength="100" placeholder="مثال: سكوتر"></div>
+<div><label for="vehiclePlate">رقم اللوحة (اختياري)</label><input id="vehiclePlate" maxlength="40"></div>
+<div><label for="serviceArea">منطقة العمل الأساسية</label><input id="serviceArea" maxlength="100" placeholder="المدينة / المنطقة"></div>
+</div>
+<div class="actions"><button id="registerBtn">إرسال طلب التسجيل</button></div>
+<div id="registerResult" aria-live="polite"></div>
+</section>
+<section id="statusCard" class="card hidden">
+<div class="grid"><div><h2>حالة الحساب</h2><div id="profileStatus" class="notice"></div></div><div><h2>استقبال الطلبات</h2><div id="presenceStatus" class="notice">غير مفعل</div></div></div>
+<div class="actions"><button id="onlineBtn" disabled>تفعيل استقبال العروض</button><button id="offlineBtn" class="secondary" disabled>إيقاف الاستقبال</button><button id="refreshBtn" class="secondary">تحديث العروض</button></div>
+<p class="muted">يُحدّث التطبيق موقعك أثناء الاتصال كل 30 ثانية. اسمح بإذن الموقع واستخدم صفحة آمنة HTTPS. إذا أغلقت الصفحة فقد يتوقف تحديث الموقع، لذلك لا تعتبرها بديلًا عن اختبار التطبيق الأصلي في الخلفية.</p>
+</section>
+<section id="offersCard" class="card hidden">
+<h2>العروض المتاحة لك</h2><p class="muted">العرض صالح لمدة 45 ثانية. السعر المعروض هو السعر المحدد للطلب حاليًا؛ قبولك يعني موافقتك على هذا السعر، ولا توجد مفاوضة سعرية مفعّلة في هذه النسخة.</p>
+<div id="offers" aria-live="polite"><div class="notice">لا توجد عروض حالية.</div></div>
+</section>
+<section class="card">
+<strong>ضوابط الخصوصية والتشغيل</strong>
+<ul class="muted">
+<li>هذه البوابة تخص المندوب الحر في مرسول فقط، ولا تغيّر حساب مندوب شركة أو مندوب المطاعم المباشر.</li>
+<li>لا تعرض العناوين الدقيقة أو بيانات العميل داخل العرض الأولي.</li>
+<li>التسجيل لا يعني الاعتماد؛ الإدارة هي التي توافق أو ترفض أو توقف الحساب.</li>
+<li>قبول العرض لا يكتمل إلا عبر الخادم، مع منع قبول أكثر من مندوب للطلب نفسه.</li>
+</ul>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{'use strict';
+const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
+const $=id=>document.getElementById(id);let user=null,profile=null,online=false,busy=false,locationTimer=null,offerTimer=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=(id,msg,kind='notice')=>{$(id).className=kind;$(id).textContent=msg;};
+const labelStatus=p=>({pending:'بانتظار مراجعة الإدارة',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف مؤقتًا',revoked:'تم إلغاء الاعتماد'}[p]||p||'غير مسجل');
+async function loadProfile(){
+ const {data,error}=await db.rpc('marsool_get_courier_profile');
+ if(error)throw error;profile=data;
+ $('registerCard').classList.toggle('hidden',!!profile);
+ $('statusCard').classList.toggle('hidden',!profile);
+ $('offersCard').classList.toggle('hidden',!profile||profile.courier_kind!=='freelance'||profile.approval_status!=='approved');
+ if(!profile)return;
+ if(profile.courier_kind!=='freelance'){say('auth','هذا الحساب مرتبط بمسار مندوب شركة، ولن يتم تحويله إلى مندوب حر.','warn');return;}
+ say('profileStatus',labelStatus(profile.approval_status)+(profile.account_status!=='active'?' — الحساب غير نشط':''),profile.approval_status==='approved'?'notice':'warn');
+ const can=profile.approval_status==='approved'&&profile.account_status==='active';
+ $('onlineBtn').disabled=!can;$('offlineBtn').disabled=!can;
+ $('presenceStatus').textContent=online?'يتم استقبال العروض':'غير مفعل';
+ if(can){$('auth').textContent='تم التحقق من الحساب. مسار المندوب الحر مستقل عن مسار الشركات.';}
+ else {$('auth').textContent='تم التحقق من الحساب. لا يمكن استقبال العروض قبل الاعتماد الإداري.';}
+}
+async function getPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('الموقع الجغرافي غير مدعوم'));navigator.geolocation.getCurrentPosition(p=>resolve(p.coords),reject,{enableHighAccuracy:true,timeout:12000,maximumAge:10000});});}
+async function updatePresence(isOnline){
+ if(busy)return;busy=true;
+ try{
+  let args={p_is_available:isOnline,p_latitude:null,p_longitude:null};
+  if(isOnline){const p=await getPosition();args.p_latitude=p.latitude;args.p_longitude=p.longitude;}
+  const {data,error}=await db.rpc('marsool_set_presence',args);if(error)throw error;
+  online=isOnline;$('presenceStatus').textContent=online?'يتم استقبال العروض':'غير مفعل';
+  $('onlineBtn').disabled=online||profile?.approval_status!=='approved';$('offlineBtn').disabled=!online;
+  say('auth',online?'تم تفعيل استقبال العروض. اترك الصفحة مفتوحة لتحديث موقعك.':'تم إيقاف استقبال العروض.');
+  if(online){startLocationHeartbeat();await refreshOffers();}else{stopLocationHeartbeat();}
+ }catch(e){say('auth','تعذر تغيير حالة الاستقبال: '+e.message,'error');}
+ finally{busy=false;}
+}
+function startLocationHeartbeat(){stopLocationHeartbeat();locationTimer=setInterval(async()=>{if(!online||document.hidden)return;try{const p=await getPosition();const {error}=await db.rpc('marsool_set_presence',{p_is_available:true,p_latitude:p.latitude,p_longitude:p.longitude});if(error)throw error;}catch(e){say('auth','تعذر تحديث الموقع؛ أوقفنا استقبال العروض لحمايتك. '+e.message,'error');online=false;stopLocationHeartbeat();await db.rpc('marsool_set_presence',{p_is_available:false,p_latitude:null,p_longitude:null});}},30000);}
+function stopLocationHeartbeat(){if(locationTimer)clearInterval(locationTimer);locationTimer=null;}
+async function refreshOffers(){
+ if(!profile||profile.approval_status!=='approved')return;
+ const {data,error}=await db.rpc('marsool_get_my_freelance_offers');if(error){say('auth','تعذر جلب العروض: '+error.message,'error');return;}
+ const now=Date.now();const rows=(data||[]).filter(x=>new Date(x.expires_at).getTime()>now);
+ if(!rows.length){$('offers').innerHTML='<div class="notice">لا توجد عروض حالية. سيُعاد الفحص تلقائيًا.</div>';return;}
+ $('offers').innerHTML=rows.map(o=>'<article class="offer" data-id="'+esc(o.assignment_id)+'"><div class="pill">عرض مؤقت</div><div class="fare">'+esc(o.quoted_fare)+' '+esc(o.currency_code||'EGP')+'</div><div>المسافة: '+esc(o.distance_km??'غير محددة')+' كم</div><div>الاستلام التقريبي: '+esc(o.origin_area||'منطقة غير محددة')+' — '+esc(o.origin_city||'')+'</div><div>التسليم التقريبي: '+esc(o.destination_area||'منطقة غير محددة')+' — '+esc(o.destination_city||'')+'</div><div>نوع الطلب: '+esc(o.request_kind)+'</div><div>ملخص الشحنة: '+esc(JSON.stringify(o.shipment_summary||{}))+'</div><div class="muted">ينتهي العرض: '+new Date(o.expires_at).toLocaleTimeString('ar-EG')+'</div><button data-accept="'+esc(o.assignment_id)+'">قبول العرض بهذا السعر</button></article>').join('');
+ $('offers').querySelectorAll('[data-accept]').forEach(b=>b.addEventListener('click',()=>acceptOffer(b.dataset.accept,b)));
+}
+async function acceptOffer(id,button){
+ if(busy)return;if(!confirm('هل توافق على تنفيذ الطلب بالسعر المعروض؟'))return;
+ busy=true;button.disabled=true;
+ try{const key='mrf-'+crypto.randomUUID();const {data,error}=await db.rpc('marsool_freelance_accept_offer',{p_assignment_id:id,p_idempotency_key:key});if(error)throw error;
+ say('auth',data?.status==='accepted'?'تم قبول العرض وإسناد الطلب إليك.':'تم تسجيل ردك: '+(data?.status||'تمت المعالجة')+'.');
+ await refreshOffers();
+ }catch(e){say('auth','لم يتم قبول العرض: '+e.message,'error');button.disabled=false;await refreshOffers();}
+ finally{busy=false;}
+}
+$('registerBtn').addEventListener('click',async()=>{
+ if(busy)return;busy=true;$('registerBtn').disabled=true;
+ try{
+  const vehicle={type:$('vehicleType').value,model:$('vehicleModel').value.trim(),plate:$('vehiclePlate').value.trim()};
+  const operational={primary_area:$('serviceArea').value.trim()};
+  if(!operational.primary_area)throw new Error('أدخل منطقة العمل الأساسية.');
+  const {data,error}=await db.rpc('marsool_register_courier',{p_vehicle_details:vehicle,p_operational_details:operational});if(error)throw error;
+  say('registerResult','تم إرسال طلب التسجيل. الحالة: '+labelStatus(data?.approval_status)+'. لا يمكنك استقبال عروض قبل الاعتماد.');
+  await loadProfile();
+ }catch(e){say('registerResult','تعذر التسجيل: '+e.message,'error');}
+ finally{busy=false;$('registerBtn').disabled=false;}
+});
+$('onlineBtn').addEventListener('click',()=>updatePresence(true));
+$('offlineBtn').addEventListener('click',()=>updatePresence(false));
+$('refreshBtn').addEventListener('click',refreshOffers);
+async function init(){
+ const {data,error}=await db.auth.getUser();if(error||!data?.user){say('auth','يجب تسجيل الدخول أولًا من حساب المعارف.','warn');return;}
+ user=data.user;
+ try{await loadProfile();if(profile?.approval_status==='approved'){await refreshOffers();offerTimer=setInterval(refreshOffers,12000);}}
+ catch(e){say('auth','تعذر تحميل ملف المندوب: '+e.message,'error');}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)refreshOffers();});
+window.addEventListener('beforeunload',()=>{stopLocationHeartbeat();if(offerTimer)clearInterval(offerTimer);});
+db.auth.onAuthStateChange(()=>{init();});init();
+})();
+</script>
+</body></html>
