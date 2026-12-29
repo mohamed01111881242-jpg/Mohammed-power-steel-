@@ -19,7 +19,8 @@ declare
     'marsool_dispatch_events',
     'marsool_presence',
     'marsool_finance_ledger',
-    'marsool_partner_assistance'
+    'marsool_partner_assistance',
+    'marsool_partner_assistance_events'
   ];
   v_table text;
   v_count integer;
@@ -107,6 +108,29 @@ begin
       and indexname = 'marsool_one_active_partner_per_request'
   ) then
     raise exception 'Missing one-active-partner-per-request unique index';
+  end if;
+
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname = 'public'
+      and indexname = 'marsool_partner_assistance_events_idempotency_key_key'
+  ) then
+    raise exception 'Missing unique idempotency key for partner-assistance audit events';
+  end if;
+
+  if (
+    select count(*)
+    from pg_attribute a
+    join pg_class c on c.oid = a.attrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname = 'marsool_partner_assistance_events'
+      and a.attname in ('assistance_id','request_id','actor_user_id','event_type',
+                        'previous_status','resulting_status','reason',
+                        'event_details','idempotency_key','created_at')
+      and not a.attisdropped
+  ) <> 10 then
+    raise exception 'Partner-assistance audit event schema is incomplete';
   end if;
 end
 $test$;
