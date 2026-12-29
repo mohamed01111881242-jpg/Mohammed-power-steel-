@@ -81,3 +81,8 @@ Added `delivery-ledger-runtime.mjs` as a dependency-injected orchestration bound
 - Partial fan-out: retain already-sent destination state and retry only a destination whose adapter state returned to `pending`.
 
 This is an executable orchestration contract with fake adapters, **not yet connected to the production dispatcher or a real ledger table**. The persistence adapter still must implement atomic claims and durable transitions in PostgreSQL. The new module does not itself provide a cross-system exactly-once guarantee.
+
+ 
+## PostgreSQL acknowledgement-failure regression (2026-12-29)
+
+The disposable fixture now includes destination-scoped `mark_notification_delivery_sent` and `mark_notification_delivery_unknown` transitions. Its assertion suite injects a deterministic trigger failure into the sent acknowledgement after a destination has been claimed, verifies the failed update leaves the durable state at `sending`, and then verifies the explicit quarantine transition moves it to `unknown`. This validates the database transition contract in disposable PostgreSQL only; it is not wired to the hosted dispatcher or production schema.
