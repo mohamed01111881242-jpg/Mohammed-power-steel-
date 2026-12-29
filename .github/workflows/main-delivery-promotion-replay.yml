@@ -1,5 +1,6 @@
 name: Full production migration chain — disposable Supabase PostgreSQL
 # High-value partner assistance is replayed only after atomic-v3 snapshots are present.
+# Courier completion and cash-remittance proposals are replayed after the support schema on this branch.
 
 on:
   push:
