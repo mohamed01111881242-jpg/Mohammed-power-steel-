@@ -53,7 +53,7 @@ permissions:
 
 concurrency:
   # Serialize push and PR replays into one disposable PostgreSQL runner.
-  group: maaref-main-delivery-promotion
+  group: maaref-main-delivery-promotion-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
