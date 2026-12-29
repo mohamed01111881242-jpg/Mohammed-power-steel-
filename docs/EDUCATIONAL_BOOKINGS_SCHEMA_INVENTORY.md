@@ -4,6 +4,8 @@ Snapshot reviewed: PR #57 base HEAD `34004504bf1831020fd5d8f3d451d7b93bde3bc0`, 
 
 This inventory is based on the migration files inspected in that snapshot. It is intentionally conservative: an object is listed as reusable only when its existence or behavior is directly evidenced by a migration. This is not a claim that every historical table or UI has been exhaustively audited.
 
+**Freshness boundary:** this is a historical schema snapshot, not a live inventory of the current repository head or hosted database. Before the first education migration, repeat the inventory against the exact parent commit selected for implementation and compare it with the hosted migration ledger using read-only inspection. Do not treat an object absent from this snapshot as proof that it is absent from the current database.
+
 ## Verified reusable foundations
 
 | Area | Verified object / behavior | Reuse boundary |
