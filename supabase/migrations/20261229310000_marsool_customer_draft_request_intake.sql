@@ -51,10 +51,13 @@ begin
     nullif(p_destination_snapshot->'coordinates'->>'lng','')::numeric,
     nullif(p_destination_snapshot->'coordinates'->>'lon','')::numeric);
 
-  if v_lat is null or v_lon is null or v_lat not between -90 and 90 or v_lon not between -180 and 180
-     or v_dest_lat is null or v_dest_lon is null
-     or v_dest_lat not between -90 and 90 or v_dest_lon not between -180 and 180 then
-    raise exception 'Pickup and destination must contain valid map coordinates' using errcode='22023';
+  -- Address-only drafts are allowed. Coordinates, when supplied, must be complete and valid.
+  -- A draft without trusted route coordinates cannot be opened for dispatch.
+  if ((v_lat is null) <> (v_lon is null))
+     or ((v_dest_lat is null) <> (v_dest_lon is null))
+     or (v_lat is not null and (v_lat not between -90 and 90 or v_lon not between -180 and 180))
+     or (v_dest_lat is not null and (v_dest_lat not between -90 and 90 or v_dest_lon not between -180 and 180)) then
+    raise exception 'Optional pickup and destination coordinates must be complete and valid' using errcode='22023';
   end if;
   if coalesce(nullif(trim(p_origin_snapshot->>'address'),''),nullif(trim(p_origin_snapshot->>'formatted_address'),'')) is null
      or coalesce(nullif(trim(p_destination_snapshot->>'address'),''),nullif(trim(p_destination_snapshot->>'formatted_address'),'')) is null then
