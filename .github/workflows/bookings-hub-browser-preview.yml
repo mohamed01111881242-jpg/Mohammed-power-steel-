@@ -5,7 +5,9 @@ on:
     paths:
       - "bookings.html"
       - "bookings-admin.html"
+      - "bus-routes-admin.html"
       - "supabase/tests/bookings-hub-browser-preview.mjs"
+      - "supabase/tests/bus-routes-admin-browser-preview.mjs"
       - ".github/workflows/bookings-hub-browser-preview.yml"
   pull_request:
     branches: [main, feat/unified-bookings-hub-2026-12-29]
@@ -40,4 +42,6 @@ jobs:
           cat /tmp/bookings-preview.log
           exit 1
       - name: Run mobile browser smoke tests with mocked Supabase
-        run: node supabase/tests/bookings-hub-browser-preview.mjs
+        run: |
+          node supabase/tests/bookings-hub-browser-preview.mjs
+          node supabase/tests/bus-routes-admin-browser-preview.mjs
