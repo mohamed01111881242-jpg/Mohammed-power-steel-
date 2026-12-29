@@ -6,8 +6,9 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 
-await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
-  route.fulfill({ status: 200, contentType: 'application/javascript', body: `
+await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => {
+  if (page.url().includes('blockcdn=1')) return route.abort();
+  return route.fulfill({ status: 200, contentType: 'application/javascript', body: `
     (() => {
       const state = { session: null, listener: null };
       window.supabase = { createClient: () => ({
@@ -40,8 +41,14 @@ await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =
         from: () => ({ select: async () => ({ count: 2, error: null }) })
       }) };
     })();
-  ` })
-);
+  ` });
+});
+
+await page.goto('http://127.0.0.1:4173/bookings-admin.html?blockcdn=1');
+assert.equal(await page.locator('#dashboard').isHidden(), true, 'dashboard must stay hidden if the auth client fails to load');
+assert.equal(await page.locator('#auth').isVisible(), true);
+assert.match(await page.locator('#authMsg').innerText(), /تعذر تحميل خدمة تسجيل الدخول/);
+assert.equal(await page.locator('#login button[type=submit]').isDisabled(), true, 'login must remain disabled without the auth client');
 
 await page.goto('http://127.0.0.1:4173/bookings-admin.html');
 await assert.equal(await page.locator('#dashboard').isHidden(), true, 'dashboard must remain hidden before auth');
