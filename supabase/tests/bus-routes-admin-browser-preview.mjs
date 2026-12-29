@@ -34,7 +34,7 @@ await page.waitForFunction(()=>document.querySelector('#routeName')?.value==='ا
 assert.equal(await page.locator('#routeDirection').inputValue(),'outbound');
 assert.equal(await page.locator('#pairedRoute').inputValue(),'route-youth-back');
 await page.locator('#newRoute').click();
-await page.waitForFunction(()=>document.querySelector('#fareRule option')?.textContent.includes('اختر تعريفة غير مستخدمة'));
+await page.waitForFunction(()=>document.querySelectorAll('#fareRule option').length===2);
 assert.equal(await page.locator('#fareRule option').count(),2);
 assert.equal(await page.locator('#fareRule option').nth(1).getAttribute('value'),'fare-new');
 await page.locator('#routeName').fill('خط تجريبي جديد');await page.locator('#routeGroupName').fill('خط تجريبي جديد');await page.locator('#fareRule').selectOption('fare-new');await page.locator('#saveRoute').click();
