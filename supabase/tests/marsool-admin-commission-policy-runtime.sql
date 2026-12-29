@@ -49,6 +49,10 @@ values('98330000-0000-4000-8000-000000000001','96330000-0000-4000-8000-000000000
  'quoted','parcel','{}','{}','{}','commission-runtime-request',100,'EGP')
 on conflict(id) do nothing;
 
+-- Activate the test policy as the owner-controlled setup step.
+update public.marsool_commission_policies set is_active=true
+where id='97330000-0000-4000-8000-000000000001';
+
 -- Simulate the exact server-side quote event insertion path in the disposable database.
 insert into public.marsool_delivery_quote_events(
  request_id,actor_user_id,pricing_policy_id,quoted_distance_km,quoted_fare,
