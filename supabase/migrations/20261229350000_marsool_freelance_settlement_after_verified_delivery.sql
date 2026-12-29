@@ -118,6 +118,23 @@ begin
  select * into v_request from public.marsool_delivery_requests
  where id=p_request_id for update;
  if not found then raise exception 'Marsool request not found'; end if;
+ if v_request.request_status<>'delivered' then
+  raise exception 'Request must be delivered before payable approval';
+ end if;
+ select * into v_assignment from public.marsool_dispatch_assignments
+ where request_id=p_request_id and courier_kind='freelance'
+  and assignment_status='completed' order by responded_at desc limit 1 for update;
+ if not found then raise exception 'Completed freelance assignment is required'; end if;
+ select * into v_verification from private.marsool_delivery_verification
+ where request_id=p_request_id for share;
+ if not found or v_verification.consumed_at is null then
+  raise exception 'Customer delivery code must be verified before payable approval';
+ end if;
+ if not exists(select 1 from public.marsool_dispatch_events
+  where request_id=p_request_id and assignment_id=v_assignment.id
+   and event_type='freelance_delivery_code_verified' and resulting_status='delivered') then
+  raise exception 'Verified delivery audit event is missing';
+ end if;
  v_courier_key:='marsool-freelance-courier-payable:'||p_request_id::text;
  v_commission_key:='marsool-freelance-commission-revenue:'||p_request_id::text;
  v_event_key:='marsool-freelance-settlement-approved:'||p_request_id::text;
@@ -152,23 +169,6 @@ begin
    'platform_commission',v_commission_entry.amount,
    'currency_code',v_request.currency_code,
    'payable_status','unpaid','cash_collected',false,'cash_paid',false,'replayed',true);
- end if;
- if v_request.request_status<>'delivered' then
-  raise exception 'Request must be delivered before payable approval';
- end if;
- select * into v_assignment from public.marsool_dispatch_assignments
- where request_id=p_request_id and courier_kind='freelance'
-  and assignment_status='completed' order by responded_at desc limit 1 for update;
- if not found then raise exception 'Completed freelance assignment is required'; end if;
- select * into v_verification from private.marsool_delivery_verification
- where request_id=p_request_id for share;
- if not found or v_verification.consumed_at is null then
-  raise exception 'Customer delivery code must be verified before payable approval';
- end if;
- if not exists(select 1 from public.marsool_dispatch_events
-  where request_id=p_request_id and assignment_id=v_assignment.id
-   and event_type='freelance_delivery_code_verified' and resulting_status='delivered') then
-  raise exception 'Verified delivery audit event is missing';
  end if;
  if v_request.commission_policy_id is null
   or v_request.commission_rate_percent is null
