@@ -5,7 +5,8 @@ on:
     branches: [feat/salon-and-bus-bookings-foundation-2026-12-29]
     paths:
       - "supabase/functions/maaref-notification-dispatcher/**"
-      - "tests/notification-dispatcher.test.mjs"
+      - "tests/notification-*.test.mjs"
+      - "docs/NOTIFICATION_DELIVERY_LEDGER_DESIGN.md"
       - ".github/workflows/notification-dispatcher-guard.yml"
   pull_request:
     paths:
@@ -27,4 +28,4 @@ jobs:
         with:
           node-version: 22
       - name: Verify dispatcher safety contract
-        run: node --test tests/notification-dispatcher.test.mjs
+        run: node --test tests/notification-*.test.mjs
