@@ -151,4 +151,50 @@ test('ordinary support staff cannot see platform staff permissions console', asy
   await expect(page.locator('#moduleCards [data-module="staff"]')).toHaveCount(0);
 });
 
+
+test('ordinary agent can only send public replies and cannot change status or transfer', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: `
+      window.__rpcCalls = [];
+      window.supabase = { createClient: () => ({
+        auth: {
+          getUser: async () => ({ data: { user: { id: 'agent-1' } }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+        },
+        rpc: async (name, args) => {
+          window.__rpcCalls.push({ name, args });
+          if (name === 'get_my_platform_staff_access') return { data: { status: 'staff', permissions: ['support.read'] }, error: null };
+          if (name === 'support_list_agents') return { data: [{ user_id: 'agent-1', full_name: 'Agent', departments: ['transport'], is_supervisor: false }], error: null };
+          if (name === 'support_list_queue') return { data: [{
+            case_id: 'case-agent', subject: 'تذكرة مسندة', sector: 'customer',
+            requester_name: 'عميل', requester_email: null, status: 'assigned',
+            assigned_to: 'agent-1', assigned_name: 'Agent', priority: 'normal',
+            updated_at: '2026-12-29T10:00:00Z', last_message: 'رسالة العميل', department: 'transport'
+          }], error: null };
+          if (name === 'support_get_case_messages') return { data: [{ message_id: 'msg-1', sender_role: 'requester', body: 'رسالة العميل', is_internal: false, created_at: '2026-12-29T10:00:00Z' }], error: null };
+          if (name === 'support_get_assignment_history') return { data: [], error: null };
+          if (name === 'support_get_case_context') return { data: [], error: null };
+          if (name === 'support_reply_case') return { data: 'msg-2', error: null };
+          return { data: [], error: null };
+        }
+      }) };
+    ` })
+  );
+  await page.goto(`${baseURL}/support.html`);
+  await expect(page.locator('#workspace')).toBeVisible();
+  await page.locator('#cases [data-open="case-agent"]').click();
+  await expect(page.locator('#thread')).toBeVisible();
+  await expect(page.locator('#transferTools')).toBeHidden();
+  await expect(page.locator('#nextStatus').closest('div')).toBeHidden();
+  await expect(page.locator('#internal').closest('label')).toBeHidden();
+  await page.locator('#reply').fill('رد عام للعميل');
+  await page.locator('#replyForm button[type="submit"]').click();
+  await expect.poll(() => page.evaluate(() => window.__rpcCalls.some(x =>
+    x.name === 'support_reply_case' &&
+    x.args.p_status === null &&
+    x.args.p_is_internal === false &&
+    x.args.p_body === 'رد عام للعميل'
+  ))).toBe(true);
+});
+
 // Keep the supervisor owner-console checks in the same isolated browser suite.
