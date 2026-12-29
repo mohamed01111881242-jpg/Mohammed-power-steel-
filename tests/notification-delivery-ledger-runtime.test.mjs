@@ -129,3 +129,25 @@ test("failed unknown-state persistence after provider acceptance is counted with
   assert.equal(result.sent, 1);
   assert.equal(result.unknown, 0);
 });
+
+
+test("failed state persistence for a rejected destination does not block later destinations", async () => {
+  const sent = [];
+  const result = await dispatchLedgerDestinations([destination("rejected"), destination("healthy")], {
+    claim: async () => true,
+    send: async (row) => {
+      if (row.id === "rejected") {
+        throw Object.assign(new Error("provider refused request"), { definitelyRejected: true, statusCode: 429 });
+      }
+      sent.push(row.id);
+      return { messageId: "fake-healthy" };
+    },
+    markSent: async () => {},
+    markFailed: async () => { throw new Error("synthetic ledger write outage"); },
+    markUnknown: async () => {},
+  });
+  assert.deepEqual(sent, ["healthy"]);
+  assert.equal(result.ledgerErrors, 1);
+  assert.equal(result.failed, 0);
+  assert.equal(result.sent, 1);
+});
