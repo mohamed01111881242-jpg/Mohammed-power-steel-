@@ -45,7 +45,9 @@ begin
   if sqlerrm='Mismatched offer version unexpectedly accepted' then raise; end if;
  end;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000001',1,true,'exact-accept-key-0001');
- if r->>'status'<>'accepted' or r->>'agreed_compensation'<>'95' then raise exception 'Exact offer acceptance failed'; end if;
+ if r->>'status'<>'customer_approval_pending' or r->>'customer_consent_required'<>'true' then
+  raise exception 'Partner acceptance must wait for explicit customer consent before address release';
+ end if;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000001',1,true,'exact-accept-key-0001');
  if r->>'replayed'<>'true' then raise exception 'Exact response retry was not idempotent'; end if;
  begin
