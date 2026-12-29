@@ -45,3 +45,10 @@ The new disposable SQL test verifies:
 - Settlement row locks are ordered before the `finance.manage` check.
 
 This structural test is paired with the full disposable migration replay workflow. It does not substitute for a signed-in end-to-end test using separate owner, support, safety, and finance accounts.
+
+
+## Runtime validation update — 2026-12-29
+
+The disposable full-chain workflow on PR #57 head `b5b14912194ffd9c26e0dba1cf0c45b877ea6437` completed successfully in run [52539148163](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52539148163). In particular, step 37, **Verify temporary-courier admin permission boundaries on disposable PostgreSQL**, passed. The runtime test exercises delegated booking read, denial of incident read without `safety.read`, rejection of a NULL decision, and denial of a settlement-changing decision without `finance.manage`, while checking that denied operations leave incident, booking, and settlement states unchanged. The same run replayed the complete 230-migration main-plus-promotion chain and 47 disposable bootstraps successfully; all remaining steps in the job passed.
+
+The owner login-first Playwright workflow also passed on the same head in run [52539147966](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52539147966). These are disposable CI/browser-preview results only. No production migration, permission grant, merge, or deployment was performed. Separate real production-role accounts and live device/push acceptance are still required.
