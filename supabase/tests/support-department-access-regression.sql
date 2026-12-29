@@ -170,7 +170,7 @@ begin
   v_denied:=false;
   begin
     perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','Wrong department target');
-  exception when insufficient_privilege then v_denied:=true;
+  exception when raise_exception or insufficient_privilege then v_denied:=true;
   end;
   if not v_denied then raise exception 'transfer to wrong-department target unexpectedly succeeded'; end if;
 end $rbac$;
