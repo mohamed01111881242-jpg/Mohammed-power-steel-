@@ -218,3 +218,50 @@ revoke all on function public.marsool_customer_confirm_quote(uuid,text) from pub
 grant execute on function public.marsool_customer_confirm_quote(uuid,text) to authenticated;
 revoke all on function public.marsool_customer_cancel_unassigned_request(uuid,text) from public,anon;
 grant execute on function public.marsool_customer_cancel_unassigned_request(uuid,text) to authenticated;
+
+
+create or replace function public.marsool_support_get_pending_customer_requests()
+returns table(
+ request_id uuid,request_status text,request_kind text,
+ origin_snapshot jsonb,destination_snapshot jsonb,shipment_details jsonb,
+ created_at timestamptz
+)
+language plpgsql stable security definer set search_path=''
+as $function$
+begin
+ if (select auth.uid()) is null or not public.admin_check_platform_permission('support.manage') then
+  raise exception 'Marsool support management permission required' using errcode='42501';
+ end if;
+ return query
+ select r.id,r.request_status,r.request_kind,r.origin_snapshot,r.destination_snapshot,r.shipment_details,r.created_at
+ from public.marsool_delivery_requests r
+ where r.request_status in ('draft','quoted')
+ order by r.created_at asc limit 100;
+end;
+$function$;
+
+create or replace function public.marsool_admin_get_pricing_policies()
+returns table(
+ policy_id uuid,policy_name text,journey_scope text,city_code text,
+ base_fare numeric,per_km_rate numeric,minimum_fare numeric,
+ effective_from timestamptz,effective_until timestamptz,
+ policy_version integer,is_active boolean
+)
+language plpgsql stable security definer set search_path=''
+as $function$
+begin
+ if (select auth.uid()) is null or not private.is_platform_admin() then
+  raise exception 'Platform administrator permission required' using errcode='42501';
+ end if;
+ return query
+ select p.id,p.policy_name,p.journey_scope,p.city_code,p.base_fare,p.per_km_rate,
+  p.minimum_fare,p.effective_from,p.effective_until,p.policy_version,p.is_active
+ from public.marsool_pricing_policies p
+ order by p.created_at desc limit 100;
+end;
+$function$;
+
+revoke all on function public.marsool_support_get_pending_customer_requests() from public,anon;
+grant execute on function public.marsool_support_get_pending_customer_requests() to authenticated;
+revoke all on function public.marsool_admin_get_pricing_policies() from public,anon;
+grant execute on function public.marsool_admin_get_pricing_policies() to authenticated;
