@@ -29,7 +29,7 @@ Platform owners continue to pass through `private.has_platform_permission`. An a
 
 ## SQL guard changes to apply in the next generated migration
 
-Use `CREATE OR REPLACE FUNCTION` and preserve the existing return signatures, query bodies, notification behavior, `SECURITY DEFINER`, empty `search_path`, and existing EXECUTE grants.
+Use `CREATE OR REPLACE FUNCTION` and preserve the existing return signatures, booking query body, notification behavior, `SECURITY DEFINER`, empty `search_path`, and existing EXECUTE grants. The live `private.has_platform_permission(text)` helper returns true for a platform owner or an active `platform_admin_staff` row containing the exact permission; it does not read user-editable `user_metadata`. Current RPC ACLs deny `anon` and `PUBLIC` and allow `authenticated`/`service_role`.
 
 ### 1. `admin_list_temp_courier_bookings()`
 
@@ -45,7 +45,7 @@ end if;
 
 ### 2. `admin_list_temp_courier_incidents()`
 
-Replace the fixed-email check with a permission check, and scope the returned incident rows so a courier reader does not automatically receive safety details:
+Replace the fixed-email check with a permission check, and scope the returned incident rows so a courier reader does not automatically receive safety details. The live `incident_type` CHECK constraint explicitly allows `late`, `no_show`, `payment`, `safety`, `work_scope`, `damage`, and `other`; use this verified `safety` value rather than inventing a new category:
 
 ```sql
 if auth.uid() is null
@@ -88,9 +88,20 @@ else
 end if;
 ```
 
-Before any settlement update, require finance permission only when a settlement row in a state that this function would change actually exists:
+Before any settlement update, lock the exact settlement rows that the existing decision would change (ordered by `id` to keep lock order stable), then require finance permission only when such a row exists. This avoids a check-then-update race:
 
 ```sql
+perform 1
+from public.maaref_temp_courier_settlements s
+where s.booking_id=i.booking_id
+  and (
+    (p_decision='cancel' and s.status in ('pending','disputed'))
+    or
+    (p_decision in ('resume','reject','complete') and s.status='disputed')
+  )
+order by s.id
+for update;
+
 if exists (
   select 1 from public.maaref_temp_courier_settlements s
   where s.booking_id=i.booking_id
@@ -123,3 +134,11 @@ Also verify the three functions remain `SECURITY DEFINER`, retain `SET search_pa
 ## Current boundary
 
 This document is a reviewed implementation contract, not an applied migration. The repository workspace in this session does not have the Supabase CLI available to generate the migration through `supabase migration new`, and no disposable database branch has been created because branch compute may incur charges under the project's zero-budget constraint. Do not paste this SQL into production. Generate the migration through the CLI in the repository, apply it only to a disposable/local database, run the role matrix above, then request approval before production deployment.
+
+## Additional live-schema verification (2026-12-29)
+
+- `private.has_platform_permission(text)` is `STABLE SECURITY DEFINER`, sets an empty search path, and returns true only for `private.is_platform_admin()` or an active staff row with the exact permission string in `platform_admin_staff.permissions`.
+- The live incident-type CHECK constraint confirms the seven allowed values: `late`, `no_show`, `payment`, `safety`, `work_scope`, `damage`, `other`. The safety filter in this contract is therefore grounded in the database constraint.
+- All three RPCs currently deny `anon` (and have no PUBLIC grant), while `authenticated` and `service_role` have EXECUTE. Keep those grants unchanged; the function body remains the authorization boundary for authenticated staff.
+- The live incident and settlement tables contain no rows at the time of this read-only check; tests must seed isolated fixtures rather than treating an empty production table as coverage.
+- The current production `platform_admin_staff` table has no permission values to infer from existing staff assignments. Validate the exact permission strings against the canonical staff-permission allowlist/migration before deploying; the names in this contract were confirmed from the current platform permission model and existing admin UI.
