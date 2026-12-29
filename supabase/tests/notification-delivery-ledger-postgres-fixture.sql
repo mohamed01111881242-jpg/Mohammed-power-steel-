@@ -208,3 +208,34 @@ GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_claim(uuid,integer
 GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_mark_sent(uuid,text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_mark_failed(uuid,text,boolean,integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_mark_unknown(uuid,text) TO service_role;
+
+
+CREATE FUNCTION public.maaref_notification_delivery_reconcile_expired(p_limit integer DEFAULT 100)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE changed_count integer;
+BEGIN
+  WITH expired AS (
+    SELECT id
+      FROM private.notification_delivery_ledger
+     WHERE status='sending' AND lease_until <= clock_timestamp()
+     ORDER BY lease_until
+     FOR UPDATE SKIP LOCKED
+     LIMIT greatest(1,least(500,p_limit))
+  )
+  UPDATE private.notification_delivery_ledger AS ledger
+     SET status='unknown',lease_until=NULL,
+         last_error='Expired sending lease; provider outcome requires reconciliation',
+         updated_at=clock_timestamp()
+    FROM expired
+   WHERE ledger.id=expired.id;
+  GET DIAGNOSTICS changed_count = ROW_COUNT;
+  RETURN changed_count;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.maaref_notification_delivery_reconcile_expired(integer) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.maaref_notification_delivery_reconcile_expired(integer) TO service_role;
