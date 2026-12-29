@@ -16,7 +16,8 @@ begin
    or position('route_distance_km' in pg_get_functiondef(x))=0
    or position('within_city' in pg_get_functiondef(x))=0
    or position('between_cities' in pg_get_functiondef(x))=0
-   or position('p_per_km_rate<=0' in pg_get_functiondef(to_regprocedure('public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,timestamptz,timestamptz,integer)')))=0 then
+   or position('p_per_km_rate<=0' in pg_get_functiondef(to_regprocedure('public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,timestamptz,timestamptz,integer)')))=0
+   or position('p_minimum_fare<=0' in pg_get_functiondef(to_regprocedure('public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,timestamptz,timestamptz,integer)')))=0 then
   raise exception 'Quote must enforce city policy and per-kilometer plus minimum pricing';
  end if;
  x:=to_regprocedure('public.marsool_customer_confirm_quote(uuid,text)');
