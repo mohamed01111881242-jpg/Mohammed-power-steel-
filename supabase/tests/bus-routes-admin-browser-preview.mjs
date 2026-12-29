@@ -22,7 +22,7 @@ window.L={map:()=>({setView(){return this},on(){return this},eachLayer(){},inval
 `}));
 await page.goto('http://127.0.0.1:4173/bus-routes-admin.html');
 assert.equal(await page.locator('#dashboard').isHidden(),true);
-await page.locator('#password').fill('mock-password');await page.locator('#login button[type=submit]').click();
+await page.locator('#password').fill('mock-password');await page.locator('#login button').click();
 await page.waitForFunction(()=>document.querySelector('#dashboard')?.classList.contains('hidden')===false);
 await page.waitForFunction(()=>document.querySelectorAll('#routeSelect option').length===3);
 await page.locator('#routeSelect').selectOption('route-youth-out');
@@ -38,7 +38,7 @@ await page.waitForFunction(()=>document.querySelector('#routeSelect option')?.te
 assert.ok(await page.evaluate(()=>window.__busTestState.rpcCalls.some(x=>x.name==='bus_admin_save_route')));
 assert.ok(await page.evaluate(()=>window.__busTestState.rpcCalls.some(x=>x.name==='bus_admin_set_route_direction')));
 assert.deepEqual(errors,[]);
-await page.reload();await page.evaluate(()=>{window.__busTestState.manage=false});await page.locator('#password').fill('mock-password');await page.locator('#login button[type=submit]').click();
+await page.reload();await page.evaluate(()=>{window.__busTestState.manage=false});await page.locator('#password').fill('mock-password');await page.locator('#login button').click();
 await page.waitForFunction(()=>document.querySelector('#dashboard')?.classList.contains('hidden')===false);
 assert.equal(await page.locator('#saveRoute').isDisabled(),true);
 assert.equal(await page.locator('#newRoute').isDisabled(),true);
