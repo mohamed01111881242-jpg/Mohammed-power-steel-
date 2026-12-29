@@ -25,6 +25,9 @@ await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =
           signOut: async () => { state.session = null; state.listener?.('SIGNED_OUT', null); return { error: null }; }
         },
         rpc: async (name) => {
+          if (name === 'admin_list_temp_courier_bookings' && location.search.includes('denycourier=1')) {
+            return { data: null, error: { message: 'غير مصرح: إدارة المنصة فقط' } };
+          }
           if (name === 'admin_list_temp_courier_bookings') return { data: [{ status: 'open' }], error: null };
           if (name === 'admin_check_platform_permission' && location.search.includes('denybus=1')) {
             return { data: false, error: null };
@@ -68,6 +71,17 @@ await page.waitForFunction(() => document.querySelector('#tempTotal')?.textConte
 assert.equal(await page.locator('#tempTotal').innerText(), '١', 'authorized courier source should still load');
 assert.equal(await page.locator('#busTotal').innerText(), '—', 'unauthorized bus count must stay hidden');
 assert.match(await page.locator('#busAccess').innerText(), /لا توجد صلاحية/);
+
+// If the courier RPC rejects the signed-in admin, the authorized bus source still loads.
+await page.goto('http://127.0.0.1:4173/bookings-admin.html?denycourier=1');
+await page.locator('#email').fill('owner@example.test');
+await page.locator('#password').fill('preview-only-password');
+await page.locator('#login button[type=submit]').click();
+await page.waitForFunction(() => document.querySelector('#dashboard')?.hidden === false);
+await page.waitForFunction(() => document.querySelector('#busTotal')?.textContent !== '—');
+assert.equal(await page.locator('#tempTotal').innerText(), '—', 'denied courier data must remain hidden');
+assert.match(await page.locator('#tempAccess').innerText(), /غير مصرح/);
+assert.equal(await page.locator('#busTotal').innerText(), '٢', 'authorized bus source should still load');
 
 await page.goto('http://127.0.0.1:4173/bookings.html');
 assert.equal(await page.getByRole('heading', { name: 'مركز حجوزات معارف' }).count(), 1);
