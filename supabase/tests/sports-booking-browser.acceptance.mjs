@@ -44,7 +44,6 @@ const ownerFacility=await request('/rest/v1/sports_facilities',{method:'POST',to
  owner_user_id:owner.id,name:tag+' Test Sports Center',address:'123 Browser Test Street',city:'Cairo',description:'Disposable browser acceptance fixture'
 },prefer:'return=representation'});
 const facilityId=ownerFacility[0].id;
-const approved=await request('/rest/v1/rpc/sports_admin_set_facility_approval',{method:'POST',token:platformAdmin.token,body:{p_facility_id:facilityId,p_approved:true}});
 const courtRows=await request('/rest/v1/sports_courts',{method:'POST',token:owner.token,body:{
  facility_id:facilityId,name:tag+' Test Court',sport_type:'football',surface_type:'artificial grass',capacity:10
 },prefer:'return=representation'});
@@ -66,6 +65,32 @@ try{
  await ownerPage.locator('strong').filter({hasText:tag+' Test Sports Center'}).first().waitFor({timeout:15000});
  await ownerPage.locator('#sportsOpsFacilities [data-facility-edit="'+facilityId+'"]').waitFor({timeout:15000});
  await ownerPage.locator('#sportsOpsCourts [data-court-edit="'+courtId+'"]').waitFor({timeout:15000});
+
+ await ownerPage.locator('#adminPanel').waitFor({state:'hidden',timeout:10000});
+
+ // Platform-admin approval UI: approve, revoke, and approve again. Facility owners must not see this panel.
+ const adminContext=await browser.newContext({viewport:{width:390,height:844}});
+ await adminContext.addInitScript(config=>{window.MAAREF_SUPABASE_CONFIG=config;},{url:apiUrl,anonKey});
+ const adminPage=await adminContext.newPage();
+ adminPage.on('pageerror',e=>errors.push('admin: '+e.message));
+ const adminResponse=await adminPage.goto(base+'/sports-owner.html',{waitUntil:'domcontentloaded',timeout:30000});
+ assert.equal(adminResponse?.status(),200,'sports admin page must load');
+ await signIn(adminPage,platformAdmin);
+ await adminPage.locator('#adminPanel').waitFor({state:'visible',timeout:15000});
+ await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').waitFor({timeout:15000});
+ await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').click();
+ await adminPage.locator('#message').getByText('تم اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
+ let approvalRows=await request('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_approved',{token:platformAdmin.token});
+ assert.equal(approvalRows[0].is_approved,true,'platform admin should approve a submitted facility');
+ await adminPage.locator('#adminList [data-unapprove="'+facilityId+'"]').click();
+ await adminPage.locator('#message').getByText('تم إلغاء اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
+ approvalRows=await request('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_approved',{token:platformAdmin.token});
+ assert.equal(approvalRows[0].is_approved,false,'platform admin should be able to revoke approval');
+ await adminPage.locator('#adminList [data-approve="'+facilityId+'"]').click();
+ await adminPage.locator('#message').getByText('تم اعتماد المركز.',{exact:false}).waitFor({timeout:15000});
+ approvalRows=await request('/rest/v1/sports_facilities?id=eq.'+facilityId+'&select=id,is_approved',{token:platformAdmin.token});
+ assert.equal(approvalRows[0].is_approved,true,'platform admin should be able to re-approve the facility');
+ await adminContext.close();
 
  async function answerPrompts(answers, action) {
   let index=0;
