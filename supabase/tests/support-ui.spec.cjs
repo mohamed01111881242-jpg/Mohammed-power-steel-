@@ -185,8 +185,8 @@ test('ordinary agent can only send public replies and cannot change status or tr
   await page.locator('#cases [data-open="case-agent"]').click();
   await expect(page.locator('#thread')).toBeVisible();
   await expect(page.locator('#transferTools')).toBeHidden();
-  await expect(page.locator('#nextStatus').closest('div')).toBeHidden();
-  await expect(page.locator('#internal').closest('label')).toBeHidden();
+  await expect(page.locator('#nextStatus').locator('xpath=..')).toBeHidden();
+  await expect(page.locator('#internal').locator('xpath=ancestor::label[1]')).toBeHidden();
   await page.locator('#reply').fill('رد عام للعميل');
   await page.locator('#replyForm button[type="submit"]').click();
   await expect.poll(() => page.evaluate(() => window.__rpcCalls.some(x =>
