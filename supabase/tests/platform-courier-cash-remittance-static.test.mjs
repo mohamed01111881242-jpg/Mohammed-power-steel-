@@ -28,7 +28,9 @@ test('corrections are append-only compensating events', () => {
 test('financial tables are RLS protected and not directly granted to clients', () => {
   assert.equal((proposal.match(/enable row level security;/g) || []).length, 5);
   assert.equal((proposal.match(/revoke all on public\.platform_courier_/g) || []).length, 5);
-  assert.match(contract, /authenticated role must not directly access financial tables/);\n  assert.match(contract, /has_function_privilege\\('authenticated','public\\.record_platform_courier_collection[\\s\\S]*?execute'\\)/);\n  assert.match(contract, /record_my_platform_courier_collection_from_snapshot\\(uuid,bigint,bigint,bigint,text,text\\)/);
+  assert.match(contract, /authenticated role must not directly access financial tables/);
+  assert.match(contract, /has_function_privilege\\('authenticated','public\\.record_platform_courier_collection[\\s\\S]*?execute'\\)/);
+  assert.match(contract, /record_my_platform_courier_collection_from_snapshot\\(uuid,bigint,bigint,bigint,text,text\\)/);
 });
 
 test('design preserves finance-only posting and blocks unknown collection', () => {
