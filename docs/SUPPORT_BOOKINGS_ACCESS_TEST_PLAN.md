@@ -81,3 +81,14 @@ These are policy choices, not failures in the current regression run. If changed
 - After an approved deployment, verify with controlled non-production identities and confirm support staff permissions through the UI.
 
 Do not apply the migration to production or merge PR #79 until the release gates and product-policy decisions are reviewed and explicitly approved.
+
+## Follow-up implementation — 2026-12-29
+
+- Added an owner-only «إدارة موظفي المنصة» module to `supervisor.html`.
+- The module uses the existing owner-gated RPCs `admin_list_platform_staff` and `admin_set_platform_staff`; it does not create Auth users or collect passwords.
+- The owner supplies the UUID of an already-registered Auth account, chooses only allowlisted permissions, and sets active/inactive state.
+- Support department scopes are saved through `support_set_agent_departments`. The edit flow reloads current active support-agent scopes before preselecting departments.
+- Added Playwright checks for owner access, saving a support permission/scope, and denying the staff console to non-owner support managers.
+- The first browser run after adding these tests exposed a syntax error in the test route mocks. That syntax was corrected in the branch. A successful rerun of the expanded browser suite has not yet been confirmed.
+- The workflow path filters now include `supervisor.html`; a malformed newline in the filter was corrected. Do not treat the new owner-console browser tests as passed until a fresh run reports success.
+- No production RPC or table was modified. No migration was applied to production, no employee was added/disabled, and no PR was merged.
