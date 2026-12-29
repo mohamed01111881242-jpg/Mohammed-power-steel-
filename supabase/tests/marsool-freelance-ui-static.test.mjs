@@ -51,6 +51,7 @@ assert.match(support, /marsool_support_get_active_pricing_policies/, 'support po
 assert.match(support, /marsool_support_quote_customer_request/, 'support portal must prepare a server-priced quote');
 assert.match(support, /marsool_admin_create_pricing_policy/, 'owner portal must create versioned pricing policies');
 assert.match(support, /marsool_admin_activate_pricing_policy/, 'owner portal must explicitly activate pricing policies');
+assert.match(support, /data-activate-policy/, 'owner must be able to activate a previously saved policy version');
 assert.match(support, /origin_latitude:coords\[0\]/, 'support quote must attach verified pickup coordinates');
 assert.match(support, /destination_longitude:coords\[3\]/, 'support quote must attach verified dropoff coordinates');
 assert.match(support, /route_distance_km:distance/, 'support quote must bind route evidence to the quoted distance');
