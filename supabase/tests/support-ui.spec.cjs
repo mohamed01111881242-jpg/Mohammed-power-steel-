@@ -93,3 +93,59 @@ test('support agent directory labels do not expose staff email addresses', async
   await expect(page.locator('#agent')).not.toContainText('private-staff@example.test');
   await expect(page.locator('body')).not.toContainText('private-staff@example.test');
 });
+
+
+test('only platform owner can open staff permissions console and save scoped support access', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: `
+      window.__rpcCalls = [];
+      window.supabase = { createClient: () => ({
+        auth: {
+          getSession: async () => ({ data: { session: { user: { id: 'owner-1' } } }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+          signOut: async () => ({ error: null })
+        },
+        rpc: async (name, args) => {
+          window.__rpcCalls.push({ name, args });
+          if (name === 'get_my_platform_staff_access') return { data: { status: 'owner', user_id: 'owner-1', permissions: [] }, error: null };
+          if (name === 'admin_list_platform_staff') return { data: [{ user_id: 'agent-2', email: 'agent@example.test', full_name: 'Support Agent', permissions: ['support.read'], is_active: true, updated_at: '2026-12-29T10:00:00Z' }], error: null };
+          if (name === 'support_list_agents') return { data: [{ user_id: 'agent-2', full_name: 'Support Agent', departments: ['transport'], is_supervisor: false }], error: null };
+          return { data: true, error: null };
+        }
+      }) };
+    `)
+  );
+  await page.goto(`${baseURL}/supervisor.html`);
+  await expect(page.locator('#appPanel')).toBeVisible();
+  await page.locator('#moduleCards [data-module="staff"]').click();
+  await expect(page.locator('#moduleView')).toContainText('إدارة موظفي المنصة');
+  await expect(page.locator('#platformStaffList')).toContainText('agent@example.test');
+  await expect(page.locator('#staffDepartments option:checked')).toHaveValue('transport');
+  await page.locator('#staffUserId').fill('10000000-0000-4000-8000-000000000002');
+  await page.locator('[data-staff-permission="support.read"]').check();
+  await page.locator('#staffDepartments').selectOption('transport');
+  await page.locator('#savePlatformStaff').click();
+  await expect.poll(() => page.evaluate(() => window.__rpcCalls.some(x => x.name === 'admin_set_platform_staff' && x.args.p_user_id === '10000000-0000-4000-8000-000000000002'))).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__rpcCalls.some(x => x.name === 'support_set_agent_departments' && x.args.p_departments.includes('transport')))).toBe(true);
+});
+
+test('ordinary support staff cannot see platform staff permissions console', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: `
+      window.supabase = { createClient: () => ({
+        auth: {
+          getSession: async () => ({ data: { session: { user: { id: 'agent-1' } } }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+          signOut: async () => ({ error: null })
+        },
+        rpc: async (name) => {
+          if (name === 'get_my_platform_staff_access') return { data: { status: 'active', user_id: 'agent-1', permissions: ['support.read'] }, error: null };
+          return { data: [], error: null };
+        }
+      }) };
+    `)
+  );
+  await page.goto(`${baseURL}/supervisor.html`);
+  await expect(page.locator('#appPanel')).toBeVisible();
+  await expect(page.locator('#moduleCards [data-module="staff"]')).toHaveCount(0);
+});
