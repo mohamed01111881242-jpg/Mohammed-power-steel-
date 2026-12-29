@@ -1,17 +1,29 @@
 name: Bookings hub browser acceptance — disposable static preview
 on:
   push:
-    branches: [feat/unified-bookings-hub-2026-12-29]
+    branches: [feat/unified-bookings-hub-2026-12-29, feat/salon-and-bus-bookings-foundation-2026-12-29]
     paths:
       - "bookings.html"
+      - "bus.html"
       - "bookings-admin.html"
+      - "bus-routes-admin.html"
+      - "bus-admin.html"
+      - "supabase/tests/bus-admin-readiness-browser-preview.mjs"
+      - "supabase/tests/bus-customer-stale-trip-browser-preview.mjs"
       - "supabase/tests/bookings-hub-browser-preview.mjs"
+      - "supabase/tests/bus-routes-admin-browser-preview.mjs"
       - ".github/workflows/bookings-hub-browser-preview.yml"
   pull_request:
-    branches: [main]
+    branches: [main, feat/unified-bookings-hub-2026-12-29]
     paths:
       - "bookings.html"
+      - "bus.html"
       - "bookings-admin.html"
+      - "bus-routes-admin.html"
+      - "bus-admin.html"
+      - "supabase/tests/bus-admin-readiness-browser-preview.mjs"
+      - "supabase/tests/bus-customer-stale-trip-browser-preview.mjs"
+      - "supabase/tests/bus-routes-admin-browser-preview.mjs"
       - "supabase/tests/bookings-hub-browser-preview.mjs"
       - ".github/workflows/bookings-hub-browser-preview.yml"
   workflow_dispatch:
@@ -40,4 +52,8 @@ jobs:
           cat /tmp/bookings-preview.log
           exit 1
       - name: Run mobile browser smoke tests with mocked Supabase
-        run: node supabase/tests/bookings-hub-browser-preview.mjs
+        run: |
+          node supabase/tests/bookings-hub-browser-preview.mjs
+          node supabase/tests/bus-routes-admin-browser-preview.mjs
+          node supabase/tests/bus-admin-readiness-browser-preview.mjs
+          node supabase/tests/bus-customer-stale-trip-browser-preview.mjs

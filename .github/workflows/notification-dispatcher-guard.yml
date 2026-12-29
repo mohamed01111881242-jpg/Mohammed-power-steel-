@@ -1,0 +1,55 @@
+name: Notification dispatcher safety contract
+on:
+  push:
+    branches: [feat/salon-and-bus-bookings-foundation-2026-12-29]
+    paths:
+      - "supabase/functions/maaref-notification-dispatcher/**"
+      - "tests/notification-*.test.mjs"
+      - "supabase/tests/notification-delivery-ledger-*.sql"
+      - "supabase/tests/notification-delivery-ledger-postgres.sh"
+      - "docs/NOTIFICATION_DELIVERY_LEDGER_DESIGN.md"
+      - ".github/workflows/notification-dispatcher-guard.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/maaref-notification-dispatcher/**"
+      - "tests/notification-*.test.mjs"
+      - "supabase/tests/notification-delivery-ledger-*.sql"
+      - "supabase/tests/notification-delivery-ledger-postgres.sh"
+      - "docs/NOTIFICATION_DELIVERY_LEDGER_DESIGN.md"
+      - ".github/workflows/notification-dispatcher-guard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatcher-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: notification_ledger_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d notification_ledger_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/notification_ledger_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Verify dispatcher source contract and reference model
+        run: node --test tests/notification-*.test.mjs
+      - name: Exercise ledger constraints, access boundaries and concurrent claims on disposable PostgreSQL
+        run: bash supabase/tests/notification-delivery-ledger-postgres.sh
