@@ -65,7 +65,10 @@ values('98330000-0000-4000-8000-000000000002','96330000-0000-4000-8000-000000000
  'quoted','parcel','{}','{}','{}','commission-missing-snapshot',100,'EGP')
 on conflict(id) do nothing;
 
--- Activate the test policy as the owner-controlled setup step.
+-- Isolate this runtime fixture from any active policy left by preceding test setup.
+-- The surrounding transaction rolls this temporary switch back after the test.
+update public.marsool_commission_policies set is_active=false
+where is_active and id<>'97330000-0000-4000-8000-000000000001';
 update public.marsool_commission_policies set is_active=true
 where id='97330000-0000-4000-8000-000000000001';
 
