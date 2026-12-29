@@ -500,6 +500,20 @@ begin
   end;
   if not v_denied then raise exception 'finance.manage-only staff unexpectedly replied or changed ticket status'; end if;
 
+  v_denied := false;
+  begin
+    perform public.support_claim_case(v_case);
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'finance.manage-only staff unexpectedly claimed a support case'; end if;
+
+  v_denied := false;
+  begin
+    perform public.support_transfer_case(v_case,null,'Finance-only user must not release support case');
+  exception when insufficient_privilege then v_denied := true;
+  end;
+  if not v_denied then raise exception 'finance.manage-only staff unexpectedly released a support case'; end if;
+
   select private.test_message_count(v_case) into v_after;
   if v_after <> v_before then raise exception 'denied finance-only reply inserted a message'; end if;
   if private.test_case_status(v_case) <> v_status then raise exception 'denied finance-only reply changed ticket status'; end if;
