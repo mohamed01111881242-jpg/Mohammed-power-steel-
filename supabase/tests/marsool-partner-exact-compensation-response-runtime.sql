@@ -56,7 +56,7 @@ begin
  exception when others then
   if sqlerrm='Opposite decision reused the same idempotency key' then raise; end if;
  end;
- if (select agreed_compensation from public.marsool_partner_assistance where id='98200000-0000-4000-8000-000000000001')<>95 then
+ if (r->>'agreed_compensation')::numeric<>95 then
   raise exception 'Agreed amount differs from accepted offer';
  end if;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000004',1,true,'expired-offer-key-0001');
