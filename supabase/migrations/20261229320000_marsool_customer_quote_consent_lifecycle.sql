@@ -140,7 +140,7 @@ begin
    'distance_km',v_existing.quoted_distance_km,'fare',v_existing.quoted_fare,
    'currency_code',v_existing.currency_code,'replayed',true);
  end if;
- v_fare:=round(greatest(v_policy.minimum_fare,v_policy.base_fare+(v_policy.per_km_rate*p_route_distance_km)),2);
+ v_fare:=round(greatest(v_policy.minimum_fare,v_policy.per_km_rate*p_route_distance_km),2);
  v_pricing:=jsonb_build_object('policy_id',v_policy.id,'policy_name',v_policy.policy_name,
   'policy_version',v_policy.policy_version,'per_km_rate',v_policy.per_km_rate,
   'minimum_fare',v_policy.minimum_fare,
