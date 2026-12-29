@@ -355,3 +355,25 @@ test('owner staff permission controls match the database migration allow-lists e
   const uiPermissions = [...section.matchAll(/value="([^"]+)"/g)].map(item => item[1]).sort();
   assert.deepEqual(uiPermissions, lists[0], 'owner permission checkboxes must match the database allow-list exactly');
 });
+
+
+test('owner live refresh uses one timer and one set of reconnect listeners across sign-ins', () => {
+  assert.match(html, /let ownerAuthCheckSequence=0,ownerLiveRefreshTimer=null,ownerRefreshListenersInstalled=false/);
+  assert.match(html, /if\(ownerLiveRefreshTimer===null\)ownerLiveRefreshTimer=setInterval\(refreshOwnerLiveOperations,10000\)/);
+  assert.match(html, /if\(!ownerRefreshListenersInstalled\)[\s\S]*?window\.addEventListener\('online',refreshOwnerLiveOperations\)[\s\S]*?document\.addEventListener\('visibilitychange',refreshOwnerLiveOperations\)[\s\S]*?ownerRefreshListenersInstalled=true/);
+  assert.match(html, /function lockOwnerWorkspace\(\)\{ownerWorkspaceAuthorized=false;stopOwnerLiveRefresh\(\)/);
+  const signInStart = html.indexOf("$('#adminSignInBtn').addEventListener('click'");
+  const signInEnd = html.indexOf('/* Removed obsolete createCloudOrgBtn handler', signInStart);
+  const signIn = html.slice(signInStart, signInEnd);
+  assert.doesNotMatch(signIn, /setInterval|addEventListener\('online'|addEventListener\('visibilitychange'/);
+});
+
+test('restored owner sessions start live refresh only after the server owner RPC succeeds', () => {
+  const start = html.indexOf('async function refreshCloudSession');
+  const end = html.indexOf("$('#adminSignInBtn').addEventListener", start);
+  const flow = html.slice(start, end);
+  assert.match(flow, /const sequence=\+\+ownerAuthCheckSequence/);
+  assert.match(flow, /if\(sequence!==ownerAuthCheckSequence\)return/g);
+  assert.ok(flow.indexOf("cloud.rpc('get_platform_subscription_dashboard')") < flow.indexOf('unlockOwnerWorkspace()'));
+  assert.ok(flow.indexOf('unlockOwnerWorkspace()') < flow.indexOf('startOwnerLiveRefresh()'));
+});
