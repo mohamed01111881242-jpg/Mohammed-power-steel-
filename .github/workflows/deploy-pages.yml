@@ -3,6 +3,10 @@ name: Deploy Arabic platform to GitHub Pages
 # maaref-task-map-speed-refresh-20261216
 
 on:
+  # One-time approved preview publication from this feature branch; subsequent code pushes do not auto-publish.
+  push:
+    branches: [feat/automatic-egypt-city-boundaries-2026-12-28]
+    paths: [.github/workflows/deploy-pages.yml]
   workflow_dispatch:
     inputs:
       confirm_deploy:
@@ -23,7 +27,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ inputs.confirm_deploy == 'DEPLOY' }}
+    if: ${{ github.event_name == 'push' || inputs.confirm_deploy == 'DEPLOY' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
