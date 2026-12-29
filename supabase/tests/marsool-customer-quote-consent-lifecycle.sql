@@ -23,6 +23,14 @@ begin
  x:=to_regprocedure('public.marsool_support_get_pending_customer_requests()');
  if x is null or not (select prosecdef from pg_proc where oid=x)
    or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Support pending request queue ACL failed'; end if;
+ x:=to_regprocedure('public.marsool_support_quote_customer_request(uuid,uuid,numeric,jsonb,text)');
+ if position('origin_latitude' in pg_get_functiondef(x))=0
+   or position('destination_longitude' in pg_get_functiondef(x))=0 then
+  raise exception 'Support quote must persist verified route coordinates for dispatch';
+ end if;
+ if not exists(select 1 from pg_trigger where tgname='marsool_delivery_quote_events_append_only' and not tgisinternal) then
+  raise exception 'Quote audit events must be append-only';
+ end if;
  x:=to_regprocedure('public.marsool_admin_get_pricing_policies()');
  if x is null or not (select prosecdef from pg_proc where oid=x)
    or has_function_privilege('anon',x,'EXECUTE') then raise exception 'Admin pricing policy read ACL failed'; end if;
