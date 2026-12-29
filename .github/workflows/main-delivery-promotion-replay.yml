@@ -738,6 +738,7 @@ jobs:
           echo "canonical_migrations|total_with_forty-seven_test_bootstraps"
           echo "$result"
           # Final combined replay: PR #79 contributes three support migrations; lifecycle test detects supervisor controls.
+# Final disposable verification branch; never merge this workflow adjustment to main.
 # The combined PR #79 contributes three additional canonical support migrations.
           test "$result" = "233|280"
 
