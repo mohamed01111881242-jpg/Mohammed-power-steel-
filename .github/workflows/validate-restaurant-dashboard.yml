@@ -1,0 +1,52 @@
+name: Validate restaurant dashboard
+on:
+  push:
+    branches: [work/restaurant-commercial-readiness-2026-12-29]
+    paths:
+      - 'restaurant.html'
+      - '.github/workflows/validate-restaurant-dashboard.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'restaurant.html'
+      - '.github/workflows/validate-restaurant-dashboard.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract and validate inline JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.parts = []
+              def handle_starttag(self, tag, attrs):
+                  self.active = tag.lower() == "script" and not any(k.lower() == "src" for k, _ in attrs)
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script":
+                      self.active = False
+          parser = Scripts()
+          parser.feed(Path("restaurant.html").read_text(encoding="utf-8"))
+          if not parser.parts:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/restaurant-inline.js").write_text("\\n".join(parser.parts), encoding="utf-8")
+          PY
+          node --check /tmp/restaurant-inline.js
+      - name: Verify readiness checklist remains honest
+        run: |
+          grep -q 'renderRestaurantReadiness' restaurant.html
+          grep -q 'الطلب الإلكتروني العام وQR والنشر التجاري والترخيص' restaurant.html
+          grep -q 'ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false' restaurant-checkout.html
