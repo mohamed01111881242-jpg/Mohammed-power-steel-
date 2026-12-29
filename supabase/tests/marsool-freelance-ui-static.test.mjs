@@ -44,6 +44,8 @@ assert.match(support, /marsool_support_get_pending_customer_requests/, 'support 
 assert.match(support, /marsool_support_quote_customer_request/, 'support portal must prepare a server-priced quote');
 assert.match(support, /marsool_admin_create_pricing_policy/, 'owner portal must create versioned pricing policies');
 assert.match(support, /marsool_admin_activate_pricing_policy/, 'owner portal must explicitly activate pricing policies');
+assert.match(support, /origin_latitude:coords\[0\]/, 'support quote must attach verified pickup coordinates');
+assert.match(support, /destination_longitude:coords\[3\]/, 'support quote must attach verified dropoff coordinates');
 const supportScripts = [...support.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script\s*>/gi)]
   .map(match => match[1]).filter(source => source.trim());
 for (const [index, source] of supportScripts.entries()) {
