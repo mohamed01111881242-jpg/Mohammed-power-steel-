@@ -112,7 +112,20 @@ async function refreshActiveDelivery(){
  if(!row){$('activeDeliveryCard').classList.add('hidden');return;}
  $('activeDeliveryCard').classList.remove('hidden');
  const statuses={accepted:'تم قبول الطلب وإسناده إليك',picked_up:'تم استلام الشحنة',in_transit:'الشحنة في الطريق',delivered:'تم التسليم'};
- $('activeDelivery').innerHTML='<b>'+esc(statuses[row.request_status]||row.request_status)+'</b><div>رقم الطلب: '+esc(row.request_id)+'</div><div>الاستلام: '+esc(row.origin_snapshot?.address||'')+' — '+esc(row.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(row.destination_snapshot?.address||'')+' — '+esc(row.destination_snapshot?.city||'')+'</div><div>الأجرة: '+(row.quoted_fare==null?'غير متاحة':esc(row.quoted_fare)+' '+esc(row.currency_code||'EGP'))+'</div><div>المسافة: '+(row.quoted_distance_km==null?'غير متاحة':esc(row.quoted_distance_km)+' كم')+'</div><div>ملخص الشحنة: '+esc(JSON.stringify(row.shipment_details||{}))+'</div>';
+ $('activeDelivery').innerHTML='<b>'+esc(statuses[row.request_status]||row.request_status)+'</b><div>رقم الطلب: '+esc(row.request_id)+'</div><div>الاستلام: '+esc(row.origin_snapshot?.address||'')+' — '+esc(row.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(row.destination_snapshot?.address||'')+' — '+esc(row.destination_snapshot?.city||'')+'</div><div>الأجرة: '+(row.quoted_fare==null?'غير متاحة':esc(row.quoted_fare)+' '+esc(row.currency_code||'EGP'))+'</div><div>المسافة: '+(row.quoted_distance_km==null?'غير متاحة':esc(row.quoted_distance_km)+' كم')+'</div><div>ملخص الشحنة: '+esc(JSON.stringify(row.shipment_details||{}))+'</div>'+(row.request_status==='accepted'?'<button data-stage="pickup" data-request="'+esc(row.request_id)+'">تأكيد استلام الشحنة</button>':row.request_status==='picked_up'?'<button data-stage="transit" data-request="'+esc(row.request_id)+'">بدء التوصيل</button>':'');
+ $('activeDelivery').querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>advanceDelivery(b.dataset.request,b.dataset.stage)));
+}
+async function advanceDelivery(id,stage){
+ if(busy)return;
+ const pickup=stage==='pickup';
+ if(!confirm(pickup?'هل استلمت الشحنة فعليًا من نقطة الاستلام؟':'هل بدأت التحرك بالشحنة إلى العميل؟'))return;
+ busy=true;
+ try{
+  const rpc=pickup?'marsool_freelance_mark_picked_up':'marsool_freelance_mark_in_transit';
+  const {data,error}=await db.rpc(rpc,{p_request_id:id,p_idempotency_key:(pickup?'pickup-':'transit-')+crypto.randomUUID()});
+  if(error)throw error;say(pickup?'تم تسجيل استلام الشحنة.':'تم تسجيل بدء التوصيل.');await refreshActiveDelivery();
+ }catch(e){say('تعذر تحديث حالة الطلب: '+e.message,'error');}
+ finally{busy=false;}
 }
 async function refreshOffers(){
  if(!profile||profile.approval_status!=='approved')return;
