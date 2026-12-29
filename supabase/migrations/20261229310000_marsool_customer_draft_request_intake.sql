@@ -279,8 +279,7 @@ begin
  select * into v_presence from public.marsool_presence
  where courier_user_id=v_assignment.courier_user_id;
  if found then
-  v_fresh:=v_presence.is_available
-    and v_presence.heartbeat_at>=now()-interval '2 minutes'
+  v_fresh:=v_presence.heartbeat_at>=now()-interval '2 minutes'
     and v_presence.last_location_at>=now()-interval '2 minutes'
     and v_presence.last_latitude is not null and v_presence.last_longitude is not null;
  end if;
