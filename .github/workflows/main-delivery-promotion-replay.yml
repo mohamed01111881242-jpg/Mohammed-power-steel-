@@ -39,6 +39,7 @@ on:
       - "supabase/proposals/marsool-*.md"
       - "supabase/tests/marsool-*.sql"
       - "supabase/tests/marsool-*.mjs"
+      - "supabase/tests/marsool-*.sh"
       - "marsool-*.html"
       - "mobile-home.html"
       - "customer.html"
@@ -746,6 +747,8 @@ jobs:
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-freelance-dispatch-scheduler-security.sql
       - name: Verify Marsool freelance scheduler executes under PostgreSQL and its cron job is installed
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-freelance-dispatch-scheduler-runtime.sql
+      - name: Stress two concurrent Marsool scheduler runs against one courier
+        run: bash supabase/tests/marsool-freelance-dispatch-concurrency.sh
       - name: Verify customer-owned Marsool draft request intake and idempotency
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsool-customer-draft-request-intake-runtime.sql
       - name: Verify Marsool pricing policy, quote consent and customer cancellation
