@@ -105,3 +105,10 @@
 - لا يوجد مفتاح صالونات منشور؛ الصالونات تظل غير قابلة للحجز.
 
 هذه قراءة لحالة المفاتيح فقط، وليست فحصًا لتوافر كل رحلة أو طلب أو مقدم خدمة.
+
+
+## Updated validation evidence — 2026-12-29
+
+- PR #57 head `b5b14912194ffd9c26e0dba1cf0c45b877ea6437`: full disposable PostgreSQL migration replay passed in run [52539148163](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52539148163). The run replayed the 230 main-plus-promotion migrations and 47 disposable bootstraps, and the dedicated temporary-courier admin permission runtime test passed, including delegated access boundaries and rollback checks. Owner login-first Playwright passed on the same head in run [52539147966](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52539147966); JavaScript and Cloudflare static checks passed in runs `52539147932` and `52539147948`.
+- PR #80 current head `67be7ceddd52de1e616f3a2328ab89826767df00`: bookings-hub browser acceptance passed in run [52538353971](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52538353971). This remains a static preview/browser acceptance test, not a production-backed user journey.
+- The successful PR #57 checks validate proposed code and disposable database behavior only. The migration remains unmerged and unapplied to production; there has been no production permission grant, feature activation, merge, or deployment.
