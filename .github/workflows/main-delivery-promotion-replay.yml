@@ -1,4 +1,5 @@
 name: Full production migration chain — disposable Supabase PostgreSQL
+# Atomic checkout guard now asserts the trusted v3 route-quote RPC and remains fail-closed.
 
 on:
   push:
@@ -18,6 +19,7 @@ on:
       - "supabase/proposals/restaurant-delivery-quote-snapshots-2026-12-27.sql"
       - "supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql"
       - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
+      - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
       - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
       - "supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql"
       - "supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs"
