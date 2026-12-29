@@ -401,6 +401,6 @@ grant execute on function public.maaref_create_restaurant_delivery_collection_sn
 grant execute on function public.maaref_record_restaurant_order_cash_collection(uuid,text) to authenticated;
 
 comment on table public.restaurant_order_financial_snapshots is
-  'Immutable combined food plus delivery collection snapshot for Maaref platform-courier restaurant deliveries only; excludes delivery-company and Marsool lanes.';
+  'Immutable combined food plus delivery collection snapshot for Maaref platform and accepted restaurant delivery-company couriers; excludes Marsool.';
 comment on table public.restaurant_order_finance_ledger is
-  'Append-only restaurant food payable and gross delivery-fee clearing lines. Does not infer platform net profit or courier pay without an approved platform-courier compensation policy.';
+  'Append-only restaurant food payable and gross delivery-fee clearing lines. Does not infer courier, delivery-company, or platform net allocation.';

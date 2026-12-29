@@ -5,6 +5,7 @@ const html = readFileSync('courier.html', 'utf8');
 const migration = readFileSync(
   'supabase/migrations/20261229400000_restaurant_order_combined_collection_finance.sql', 'utf8'
 );
+assert.match(html, /مطعم\|وجبة\|طعام\|خارجي/, 'company-partner restaurant deliveries use the same collection action');
 assert.match(html, /data-restaurant-collection=/,
   'delivered Maaref platform courier restaurant tasks must expose collection review');
 assert.match(html, /maaref_create_restaurant_delivery_collection_snapshot/,
