@@ -32,8 +32,9 @@ begin
  if position('quoted_fare is null' in v_dispatch_def)=0
     or position('p_batch_size is null' in v_dispatch_def)=0
     or position('v_round >= 4' in v_dispatch_def)=0
-    or position('dispatch_exhausted' in v_dispatch_def)=0 then
-   raise exception 'Dispatch must reject NULL batch sizes and stop after the 80km round';
+    or position('dispatch_exhausted' in v_dispatch_def)=0
+    or position('for update of p skip locked' in lower(v_dispatch_def))=0 then
+   raise exception 'Dispatch must reject NULL batch sizes, stop after 80km and serialize courier claims across requests';
  end if;
  if not exists(select 1 from information_schema.columns
    where table_schema='public' and table_name='marsool_delivery_requests'
