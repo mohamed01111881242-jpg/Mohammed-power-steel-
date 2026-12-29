@@ -57,7 +57,7 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <label for="policyName">اسم السياسة</label><input id="policyName" value="مرسول — سياسة التوصيل">
 <label for="policyScope">نطاق الرحلة</label><select id="policyScope"><option value="within_city">داخل المدينة</option><option value="between_cities">بين المدن</option></select>
 <label for="policyCity">رمز المدينة (مطلوب للرحلات داخل المدينة)</label><input id="policyCity" placeholder="مثال: CAI">
-<label for="policyBase">الأجرة الأساسية بالجنيه</label><input id="policyBase" type="number" min="0" step="0.01">
+
 <label for="policyKm">سعر الكيلومتر بالجنيه</label><input id="policyKm" type="number" min="0" step="0.01">
 <label for="policyMinimum">الحد الأدنى للأجرة بالجنيه</label><input id="policyMinimum" type="number" min="0" step="0.01">
 <label for="policyVersion">رقم الإصدار</label><input id="policyVersion" type="number" min="1" step="1" value="1">
@@ -122,7 +122,7 @@ $('createQuote').addEventListener('click',async()=>{
 });
 $('savePolicy').addEventListener('click',async()=>{
  if(!isOwner||busy)return;
- const values={p_policy_name:$('policyName').value.trim(),p_journey_scope:$('policyScope').value,p_city_code:$('policyCity').value.trim()||null,p_base_fare:Number($('policyBase').value),p_per_km_rate:Number($('policyKm').value),p_minimum_fare:Number($('policyMinimum').value),p_effective_from:new Date().toISOString(),p_effective_until:null,p_policy_version:Number($('policyVersion').value)};
+ const values={p_policy_name:$('policyName').value.trim(),p_journey_scope:$('policyScope').value,p_city_code:$('policyCity').value.trim()||null,p_per_km_rate:Number($('policyKm').value),p_minimum_fare:Number($('policyMinimum').value),p_effective_from:new Date().toISOString(),p_effective_until:null,p_policy_version:Number($('policyVersion').value)};
  if(!values.p_policy_name||!Number.isFinite(values.p_base_fare)||!Number.isFinite(values.p_per_km_rate)||!Number.isFinite(values.p_minimum_fare)||!Number.isInteger(values.p_policy_version)){$('policyResult').textContent='أدخل جميع قيم السياسة بشكل صحيح.';return;}
  busy=true;$('savePolicy').disabled=true;
  try{const {data,error}=await db.rpc('marsool_admin_create_pricing_policy',values);if(error)throw error;savedPolicyId=data;$('quotePolicyId').value=data;$('activatePolicy').disabled=false;$('policyResult').textContent='تم حفظ السياسة غير مفعلة. راجعها ثم فعّلها صراحة.';await loadPolicies();}
