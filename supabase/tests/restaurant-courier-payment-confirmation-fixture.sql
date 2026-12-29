@@ -1,8 +1,16 @@
 -- Disposable PostgreSQL fixture only. Never run against production.
 create schema if not exists auth;
 create schema if not exists private;
-create role anon;
-create role authenticated;
+do $roles$
+begin
+  if not exists(select 1 from pg_roles where rolname='anon') then
+    create role anon nologin;
+  end if;
+  if not exists(select 1 from pg_roles where rolname='authenticated') then
+    create role authenticated nologin;
+  end if;
+end
+$roles$;
 
 create table auth.users(id uuid primary key);
 create or replace function auth.uid() returns uuid
