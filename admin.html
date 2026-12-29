@@ -274,8 +274,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #adminSubnav [data-admin-subgroup="operations"] button[data-page="deliveryCompanies"]{display:inline-flex!important}
 #cloudOrgBox .owner-command-grid>.owner-command-card:nth-child(4),#cloudOrgBox .owner-command-grid>.owner-command-card:nth-child(5){display:block!important}
 </style>
+
+<style id="maaref-owner-login-first-screen">
+/* Keep every owner dashboard section hidden until the server confirms owner access. */
+body.owner-auth-locked{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#e9f2ed 0,#f4f7f5 58%)}
+.owner-auth-locked .app>.side,.owner-auth-locked .main>.top,.owner-auth-locked #adminSubnav,.owner-auth-locked .main>:not(.wrap),.owner-auth-locked .main>.wrap>:not(#cloudAuthCard){display:none!important}
+.owner-auth-locked .app{display:block;min-height:100vh}
+.owner-auth-locked .main>.wrap{min-height:100vh;max-width:100%;display:grid;place-items:center;padding:24px}
+.owner-auth-locked #cloudAuthCard{display:block!important;width:min(100%,520px);margin:0!important}
+.owner-auth-locked #cloudAuthCard h3{font-size:23px;margin:0 0 8px}
+.owner-auth-locked #cloudAuthCard .formgrid{grid-template-columns:1fr}
+.owner-auth-locked #cloudAuthCard .field button{width:100%;min-height:48px}
+@media(max-width:600px){.owner-auth-locked .main>.wrap{padding:16px}.owner-auth-locked #cloudAuthCard{padding:20px}}
+</style>
 </head>
-<body>
+<body class="owner-auth-locked">
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav admin-primary-nav" aria-label="الأقسام الرئيسية">
@@ -1270,7 +1283,10 @@ if($('#financeEntryForm'))$('#financeEntryForm').elements.entry_date.value=new D
 
 function authStatus(msg,isError=false){$('#cloudAuthStatus').textContent=msg;$('#cloudAuthStatus').style.background=isError?'#fff0ed':'#fff7e6';}
 function adminEmailValue(){return $('#adminEmail').value.trim().toLowerCase();}
+function lockOwnerWorkspace(){document.body.classList.add('owner-auth-locked');$('#cloudOrgBox')?.classList.add('hidden');}
+function unlockOwnerWorkspace(){document.body.classList.remove('owner-auth-locked');}
 async function refreshCloudSession(){
+ lockOwnerWorkspace();
  if(!cloud){authStatus('واجهة المنصة تعمل، لكن مكتبة الاتصال السحابي لم تُحمّل. تحقق من الإنترنت ثم حدّث الصفحة.',true);return;}
  const {data,error}=await cloud.auth.getSession();
  if(error){authStatus('تعذر فحص جلسة الدخول: '+error.message,true);return;}
@@ -1280,7 +1296,7 @@ async function refreshCloudSession(){
  authStatus('تم تسجيل الدخول. جارٍ التحقق من صلاحية إدارة المنصة...');
  const {data:adminAccess,error:adminError}=await cloud.rpc('get_platform_subscription_dashboard');
  if(adminError||!adminAccess){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('تم تسجيل الدخول، لكن هذا الحساب غير معتمد كمالك للمنصة. استخدم حساب مالك المنصة المعتمد.',true);return;}
- gate?.classList.add('hidden');$('#adminPassword').value='';
+ unlockOwnerWorkspace();gate?.classList.add('hidden');$('#adminPassword').value='';
  $('#cloudOrgBox').classList.remove('hidden');authStatus('تم التحقق من صلاحية مالك المنصة بنجاح.');
  await loadSubscriptionWorkspace();await loadWorkspaceData();await loadOwnerOrganizationControls();
  await Promise.all([loadExecutiveDashboard(),loadFinanceDashboard(),loadPlatformSubscriptionDashboard(),loadPlatformDeliveryPricing(),loadLiveOperationsMonitor(),loadPlatformFeatureControls().catch(error=>console.warn('Feature controls load:',error))]);
@@ -1291,7 +1307,7 @@ window.addEventListener('online',()=>{if(cloudUser&&document.querySelector('#hom
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations resume refresh:',error));});});
 
 /* Removed obsolete createCloudOrgBtn handler: its form fields are not present in this dashboard. Use the supported organization workflow instead. */
-if(cloud)cloud.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>refreshCloudSession(),0);if(!session?.user){subscriptionOrganizations=[];$('#subscriptionOrgSelect').innerHTML='<option value="">سجّل الدخول أولًا</option>';}});
+if(cloud)cloud.auth.onAuthStateChange((_event,session)=>{if(!session?.user)lockOwnerWorkspace();setTimeout(()=>refreshCloudSession(),0);if(!session?.user){subscriptionOrganizations=[];$('#subscriptionOrgSelect').innerHTML='<option value="">سجّل الدخول أولًا</option>';}});
 refreshCloudSession();
 let cloudOrganizations=[],cloudRequests=[],cloudOffers=[],myOrganizations=[];
 const accountLabels={company:'شركة',contractor:'مقاول',workshop:'ورشة',factory:'مصنع',professional:'مهني / صنايعي',supplier:'مورد',restaurant:'مطعم',delivery_company:'شركة توصيل',customer:'عميل'};
