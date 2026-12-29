@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const browser = await chromium.launch({ headless: true });
 const state = { session:null, listener:null, manage:true, routes:[
 {id:'route-youth-out',fare_rule_id:'fare-youth-out',service_area:'العبور الجديدة',route_name:'الشباب إلى العبور الجديدة',route_group_name:'خط الشباب',direction:'outbound',paired_route_id:'route-youth-back',is_active:false,description:''},
-{id:'route-youth-back',fare_rule_id:'fare-youth-back',service_area:'العبور الجديدة',route_name:'العبور الجديدة إلى الشباب',route_group_name:'خط الشباب',direction:'return',paired_route_id:'route-youth-out',is_active:false,description:''}
+{id:'route-youth-back',fare_rule_id:'fare-youth-back',service_area:'العبور الجديدة',route_name:'العبور الجديدة إلى الشباب',route_group_name:'خط الشباب',direction:'return',paired_route_id:'route-youth-out',is_active:true,description:''}
 ], stops:[], segmentFares:[], rpcCalls:[] };
 const fares=[{"id":"fare-youth-out","service_area":"العبور الجديدة","vehicle_type":"ميكروباص","route_label":"الشباب ذهاب","fare_per_seat":20,"booking_fee":0},{"id":"fare-youth-back","service_area":"العبور الجديدة","vehicle_type":"ميكروباص","route_label":"الشباب عودة","fare_per_seat":20,"booking_fee":0},{"id":"fare-new","service_area":"العبور الجديدة","vehicle_type":"أتوبيس","route_label":"خط جديد","fare_per_seat":25,"booking_fee":0}];
 const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -25,6 +25,10 @@ assert.equal(await page.locator('#dashboard').isHidden(),true);
 await page.locator('#password').fill('mock-password');await page.locator('#login button').click();
 await page.waitForFunction(()=>document.querySelector('#dashboard')?.classList.contains('hidden')===false);
 await page.waitForFunction(()=>document.querySelectorAll('#routeSelect option').length===3);
+await page.locator('#routeSelect').selectOption('route-youth-back');
+await page.waitForFunction(()=>document.querySelector('#routeName')?.value==='العبور الجديدة إلى الشباب');
+assert.equal(await page.locator('#saveStop').isDisabled(),true,'active routes must lock stop editing');
+assert.equal(await page.locator('#saveSegmentFare').isDisabled(),true,'active routes must lock segment fare editing');
 await page.locator('#routeSelect').selectOption('route-youth-out');
 await page.waitForFunction(()=>document.querySelector('#routeName')?.value==='الشباب إلى العبور الجديدة');
 assert.equal(await page.locator('#routeDirection').inputValue(),'outbound');
@@ -35,6 +39,7 @@ assert.equal(await page.locator('#fareRule option').count(),2);
 assert.equal(await page.locator('#fareRule option').nth(1).getAttribute('value'),'fare-new');
 await page.locator('#routeName').fill('خط تجريبي جديد');await page.locator('#routeGroupName').fill('خط تجريبي جديد');await page.locator('#fareRule').selectOption('fare-new');await page.locator('#saveRoute').click();
 await page.waitForFunction(()=>document.querySelector('#routeSelect option')?.textContent.includes('خط تجريبي جديد'));
+assert.equal(await page.evaluate(()=>window.__busTestState.routes.find(x=>x.id==='route-created').is_active),false,'new routes must remain inactive until reviewed and activated');
 assert.ok(await page.evaluate(()=>window.__busTestState.rpcCalls.some(x=>x.name==='bus_admin_save_route')));
 assert.ok(await page.evaluate(()=>window.__busTestState.rpcCalls.some(x=>x.name==='bus_admin_set_route_direction')));
 await page.locator('#stopName').fill('بوابة الشباب');
