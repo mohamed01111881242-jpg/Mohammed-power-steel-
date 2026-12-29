@@ -29,7 +29,9 @@ assert.match(migration, /reject_restaurant_order_finance_mutation/i);
 assert.match(migration, /maaref_platform_courier/i);
 assert.match(migration, /marsool_lane_included',false/i);
 assert.match(migration, /delivery_company_lane_included',v_courier_lane='delivery_company'/i);
-assert.match(migration, /Does not infer platform net profit or courier pay/i);
+assert.match(migration, /Does not infer courier, delivery-company, or platform net allocation/i);
+assert.match(migration, /courier_lane='delivery_company'/i);
+assert.match(migration, /delivery_company_assignment_id/i);
 assert.doesNotMatch(migration, /marsool_finance_ledger/i,
   'restaurant direct-courier accounting must never write to Marsool ledger');
 assert.doesNotMatch(migration, /marsool_finance_ledger/i,
