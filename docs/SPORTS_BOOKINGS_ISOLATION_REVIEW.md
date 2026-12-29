@@ -60,6 +60,12 @@ The deterministic SLA regression pauses the 15-second partner SLA cron job only 
 - The browser test uses disposable local Supabase and test accounts; it does not validate production accounts or production notification providers.
 - No production database was contacted for writes. A branch Preview is not a production release.
 
+## CI log observations
+
+- The successful workflow log contains a transient container-registry `Rate exceeded` message; the job recovered and all required steps completed successfully.
+- Non-blocking maintenance warnings remain: GitHub Actions dependencies still target Node.js 20, and test dependencies emit Node deprecation notices for `punycode` and legacy `url.parse()` behavior.
+- These warnings did not fail the recorded run, but the workflow actions and affected dependency chain should be upgraded in a separate maintenance pass.
+
 ## Current release status
 
 PR #75 was previously recorded as open, Draft, and unmerged; its live state was not re-queried in this pass. CI passed for the latest verified sports commit, but the branch divergence, Android/field checks, and real Push/WhatsApp delivery checks remain release gates. Keep the feature disabled and do not apply migrations to production.
