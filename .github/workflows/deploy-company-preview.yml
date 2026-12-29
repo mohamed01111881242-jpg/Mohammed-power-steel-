@@ -72,6 +72,19 @@ jobs:
           <a href="./commercial-company-support.html">دعم الشركة</a>
           <p class="note">تنبيه: معاينة الواجهة لا تعني أن كل خطوات التأسيس أو كل الأنشطة متصلة بخدمات خلفية مكتملة. لا توجد كتابة إلى main أو تنفيذ ترحيلات قاعدة بيانات في هذا النشر.</p></main></body></html>
           HTML
+          python3 - <<'PY'
+          from pathlib import Path
+          guard = """<div style="position:sticky;top:0;z-index:99999;background:#fff4d8;color:#694b0a;padding:9px 14px;text-align:center;font:13px Tahoma,Arial,sans-serif;border-bottom:1px solid #e6cf91">وضع المعاينة الآمنة: عرض الواجهات فقط — تسجيل الدخول والحفظ والإنشاء والتعديل معطّلة لمنع أي كتابة على قاعدة البيانات.</div><script>(function(){function blocked(e){var t=e.target;if(t&&t.closest&&t.closest('button,input[type=submit],input[type=button],[role=button]')){e.preventDefault();e.stopImmediatePropagation();alert('هذه معاينة مرئية فقط. تم تعطيل العمليات لحماية بيانات الشركات.');}}document.addEventListener('click',blocked,true);document.addEventListener('submit',function(e){e.preventDefault();e.stopImmediatePropagation();alert('الحفظ غير متاح في المعاينة الآمنة.');},true);})();</script>"""
+          for path in Path("_site/company-preview").rglob("*.html"):
+              if path.name == "index.html":
+                  continue
+              source = path.read_text(encoding="utf-8")
+              if "</body>" in source.lower():
+                  import re
+                  source = re.sub(r"</body>", guard + "</body>", source, count=1, flags=re.I)
+                  path.write_text(source, encoding="utf-8")
+          print("Safe visual-only guard injected into company preview pages")
+          PY
           node --check company-source/company.js
           node --check company-source/tenant-team.js
           node --check company-source/tenant-invite.js
