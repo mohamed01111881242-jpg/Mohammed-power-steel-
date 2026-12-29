@@ -72,27 +72,61 @@ function initMap(){if(map)return;map=L.map('adminBusMap').setView([30.206,31.481
 $('login').onsubmit=async e=>{e.preventDefault();try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)throw error;await boot(data.user);}catch(e){say(e.message,true);}};
 async function boot(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data:canRead,error:readError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.read'});if(readError||!canRead){say('هذا الحساب لا يملك صلاحية عرض إدارة الباصات.',true);await db.auth.signOut();return;}const {data:canManage,error:manageError}=await db.rpc('admin_check_platform_permission',{p_permission:'transport.manage'});window.canManageBus=!manageError&&!!canManage;if(!window.canManageBus){$('fareForm').classList.add('hidden');$('fareReset').classList.add('hidden');$('busWalletPaymentForm').classList.add('hidden');$('saveBusWalletCommission').classList.add('hidden');$('busWalletCommission').disabled=true;$('saveBusDriverRewards').classList.add('hidden');$('busPointsPerTrip').disabled=true;$('busSilverPoints').disabled=true;$('busGoldPoints').disabled=true;say('وضع المشاهدة فقط: لا تملك صلاحية تعديل السائقين أو الأسعار أو البلاغات.');}$('auth').classList.add('hidden');$('dashboard').classList.remove('hidden');initMap();await refresh();if(channel)db.removeChannel(channel);channel=db.channel('bus-admin-live').on('postgres_changes',{event:'*',schema:'public',table:'bus_trips'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_bookings'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_driver_profiles'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_trip_cases'},refresh).on('postgres_changes',{event:'*',schema:'public',table:'bus_fare_rules'},refresh).subscribe();}
 async function refreshBusReadiness(drivers,trips){
- const tasks=await Promise.all([
-  db.from('bus_routes').select('id',{count:'exact',head:true}).eq('is_active',true),
-  db.from('bus_route_stops').select('id',{count:'exact',head:true}).eq('is_active',true),
-  db.from('bus_route_segment_fares').select('id',{count:'exact',head:true}),
-  db.from('bus_fare_rules').select('id',{count:'exact',head:true}).eq('is_active',true)
+ const [routeResult,stopResult,fareResult,ruleResult]=await Promise.all([
+  db.from('bus_routes').select('id,route_name,route_group_name,service_area,direction,paired_route_id,is_active,fare_rule_id'),
+  db.from('bus_route_stops').select('id,route_id,stop_order,stop_type,expected_minutes_from_start,is_active'),
+  db.from('bus_route_segment_fares').select('route_id,from_stop_id,to_stop_id,fare_per_seat'),
+  db.from('bus_fare_rules').select('id,is_active')
  ]);
- const labels=['الخطوط النشطة','المحطات النشطة','أسعار المحطات المعتمدة','التعريفات المرجعية'];
- const values=tasks.map(x=>x.count??0);
- const errors=tasks.filter(x=>x.error);
+ const errors=[routeResult.error,stopResult.error,fareResult.error,ruleResult.error].filter(Boolean);
+ const routes=routeResult.data||[],stops=stopResult.data||[],fares=fareResult.data||[],rules=ruleResult.data||[];
+ const activeRoutes=routes.filter(r=>r.is_active);
+ const activeStops=stops.filter(s=>s.is_active);
+ const activeFares=fares.filter(f=>Number(f.fare_per_seat)>0);
+ const activeRuleIds=new Set(rules.filter(r=>r.is_active).map(r=>r.id));
+ const routeChecks=activeRoutes.map(route=>{
+  const routeStops=activeStops.filter(s=>s.route_id===route.id).sort((a,b)=>a.stop_order-b.stop_order);
+  const first=routeStops[0],last=routeStops[routeStops.length-1];
+  let possiblePairs=0,missingFares=0;
+  for(const from of routeStops.filter(s=>['boarding','both'].includes(s.stop_type))){
+   for(const to of routeStops.filter(s=>s.stop_order>from.stop_order&&['alighting','both'].includes(s.stop_type))){
+    possiblePairs++;
+    if(!activeFares.some(f=>f.route_id===route.id&&f.from_stop_id===from.id&&f.to_stop_id===to.id))missingFares++;
+   }
+  }
+  const timeOrder=routeStops.every((stop,i)=>i===0||Number(stop.expected_minutes_from_start)>=Number(routeStops[i-1].expected_minutes_from_start));
+  const reasons=[];
+  if(routeStops.length<2)reasons.push('أقل من محطتين نشطتين');
+  if(first&&!['boarding','both'].includes(first.stop_type))reasons.push('أول محطة لا تسمح بالركوب');
+  if(last&&!['alighting','both'].includes(last.stop_type))reasons.push('آخر محطة لا تسمح بالنزول');
+  if(!timeOrder)reasons.push('ترتيب أزمنة المحطات غير صحيح');
+  if(!possiblePairs)reasons.push('لا يوجد زوج ركوب ونزول صالح');
+  if(missingFares)reasons.push('أسعار ناقصة لعدد '+missingFares+' من المقاطع');
+  if(!activeRuleIds.has(route.fare_rule_id))reasons.push('التعريفة المرجعية غير نشطة');
+  return {route,ok:reasons.length===0,reasons};
+ });
+ const validPairs=activeRoutes.filter(route=>route.paired_route_id&&activeRoutes.some(other=>
+  other.id===route.paired_route_id&&other.paired_route_id===route.id&&
+  other.service_area===route.service_area&&
+  (other.route_group_name||other.route_name)===(route.route_group_name||route.route_name)&&
+  other.direction!==route.direction
+ ));
+ const uniquePairIds=new Set(validPairs.map(route=>[route.id,route.paired_route_id].sort().join(':')));
  const checks=[
-  {ok:values[0]>0,label:'إضافة خط سير ذهاب وعودة واعتماده'},
-  {ok:values[1]>=2,label:'تسجيل محطتين نشطتين على الأقل'},
-  {ok:values[2]>0,label:'اعتماد سعر واحد على الأقل بين محطتين'},
-  {ok:values[3]>0,label:'إعداد تعريفة مرجعية نشطة'}
+  {ok:activeRoutes.length>0,label:'وجود خط نشط واحد على الأقل'},
+  {ok:routeChecks.length>0&&routeChecks.every(x=>x.ok),label:'اكتمال المحطات والأزمنة وأسعار كل المقاطع لكل خط نشط'},
+  {ok:uniquePairIds.size>0,label:'ربط ذهاب وعودة بصورة متبادلة داخل نفس المنطقة والمجموعة'},
+  {ok:activeRuleIds.size>0,label:'وجود تعريف أجرة مرجعي نشط'}
  ];
- const ready=checks.every(x=>x.ok);
- $('busReadinessBadge').textContent=errors.length?'تعذر إكمال الفحص':ready?'البيانات الأساسية جاهزة':'الإعداد مطلوب قبل التشغيل';
+ const ready=!errors.length&&checks.every(x=>x.ok);
+ const labels=['الخطوط النشطة','المحطات النشطة','أسعار المقاطع المسجلة','التعريفات المرجعية النشطة'];
+ const values=[activeRoutes.length,activeStops.length,activeFares.length,activeRuleIds.size];
+ $('busReadinessBadge').textContent=errors.length?'تعذر إكمال الفحص':ready?'البيانات الأساسية مكتملة':'نواقص تمنع اعتماد التشغيل';
  $('busReadinessBadge').style.background=ready?'#e4f4e9':'#fff1d9';
- $('busReadinessSummary').textContent=errors.length?'تعذر قراءة بعض بيانات الجاهزية. راجع صلاحيات قاعدة البيانات ثم أعد التحديث.':ready?'تم إعداد أساسيات الخطوط والتسعير. يلزم بعدها اختبار حجز حقيقي مع سائق وإدارة قبل استقبال الجمهور.':'لا تبدأ استقبال حجوزات عامة قبل استكمال البيانات الناقصة. الأسعار والمحطات لا تُنشأ تلقائيًا حتى لا يظهر للعميل سعر أو موقع غير معتمد.';
+ $('busReadinessSummary').textContent=errors.length?'تعذر قراءة بعض بيانات جاهزية الخطوط. راجع صلاحية transport.read ثم أعد الفحص.':ready?'اجتازت الخطوط النشطة فحوص المحطات والأزمنة والأسعار وربط الاتجاهين. يلزم بعدها اختبار حجز حقيقي بحسابات عميل وسائق وإدارة قبل استقبال الجمهور.':'لا تبدأ استقبال حجوزات عامة: يتم فحص كل خط نشط وكل زوج ركوب/نزول وربط الذهاب والعودة، وليس مجرد إجمالي عدد المحطات والأسعار.';
  $('busReadinessItems').innerHTML=labels.map((label,i)=>'<div class="item"><div class="muted">'+label+'</div><div class="stat">'+values[i]+'</div></div>').join('')+
   checks.map(x=>'<div class="item"><strong>'+(x.ok?'✓ ':'○ ')+safe(x.label)+'</strong><div class="muted">'+(x.ok?'مكتمل':'مطلوب')+'</div></div>').join('')+
+  routeChecks.map(x=>'<div class="item"><strong>'+(x.ok?'✓ ':'○ ')+safe(x.route.route_name)+'</strong><div class="muted">'+(x.ok?'المحطات والأسعار مكتملة':safe(x.reasons.join(' · ')))+'</div></div>').join('')+
   '<div class="item"><div class="muted">السائقون المسجلون</div><div class="stat">'+drivers.length+'</div></div><div class="item"><div class="muted">الرحلات النشطة</div><div class="stat">'+trips.length+'</div></div>';
 }
 
