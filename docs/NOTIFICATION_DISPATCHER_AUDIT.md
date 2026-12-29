@@ -113,3 +113,11 @@ A read-only production schema check found only the existing notification jobs, n
 - Added fake-transport tests for recipient normalization, approved template/language/body parameters, path construction, provider rejection (429), and missing configuration fail-closed behavior.
 - CI uses only fake credentials and an in-memory fake response; it does not call Meta or send a message.
 - Provider HTTP success in these tests means only that the fake transport accepted the request shape; it is not evidence of a real WhatsApp delivery.
+
+
+## Final CI verification for fake provider boundaries — 2026-12-29
+
+- GitHub Actions run #43, ID `52564627300`, completed successfully.
+- Node test suite: **31 passed, 0 failed, 0 skipped**. This includes the existing 24 dispatcher/ledger contract tests, four fake Push provider tests, and three fake WhatsApp provider tests.
+- The disposable PostgreSQL ledger fixture and concurrency test also completed successfully in the same run (`POSTGRES_LEDGER_ASSERTIONS_OK`, `CONCURRENT_CLAIM_OK winner_count=1`).
+- These checks validate the test fixture, provider request boundaries, and current static contracts. They do not apply the proposed ledger to production, do not exercise a real Supabase Edge Function deployment, and do not establish real Push/WhatsApp delivery.
