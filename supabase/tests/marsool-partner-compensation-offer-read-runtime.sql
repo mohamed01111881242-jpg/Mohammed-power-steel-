@@ -51,7 +51,7 @@ declare v jsonb;
 begin
  v:=public.marsool_partner_get_compensation_offer('98110000-0000-4000-8000-000000000001');
  if v->>'offer_id'<>'99110000-0000-4000-8000-000000000001'
- or v->>'offer_version'<>'1' or v->>'amount'<>'85'
+ or v->>'offer_version'<>'1' or (v->>'amount')::numeric<>85
  or v->>'currency_code'<>'EGP' or v->'terms'->>'task'<>'carry heavy parcel' then
   raise exception 'Invited partner did not receive the exact offer terms';
  end if;
