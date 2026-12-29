@@ -128,6 +128,62 @@ try {
     await context.close();
   }
 
+
+  // An authenticated owner must pass the server RPC before the dashboard becomes visible.
+  {
+    const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `window.supabase = {
+        createClient() {
+          const query = new Proxy({}, {
+            get(_target, property) {
+              if (property === 'then') return (resolve, reject) =>
+                Promise.resolve({ data: [], error: null, count: 0 }).then(resolve, reject);
+              return () => query;
+            }
+          });
+          return {
+            auth: {
+              getSession: async () => ({ data: { session: { user: { id: 'synthetic-owner-user' } } }, error: null }),
+              getUser: async () => ({ data: { user: { id: 'synthetic-owner-user' } }, error: null }),
+              onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+            },
+            rpc: async (name) => name === 'get_platform_subscription_dashboard'
+              ? ({ data: { authorized: true }, error: null })
+              : ({ data: [], error: null }),
+            from: () => query
+          };
+        }
+      };`
+    }));
+    await page.route('https://*.supabase.co/**', route => route.abort());
+    const response = await page.goto(base + '/admin.html?scenario=authorized-owner', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    assert.equal(response?.status(), 200);
+    await page.waitForFunction(() => !document.body.classList.contains('owner-auth-locked'));
+    const state = await page.evaluate(() => ({
+      locked: document.body.classList.contains('owner-auth-locked'),
+      loginCardHidden: document.querySelector('#cloudAuthCard').classList.contains('hidden'),
+      sidebarVisible: document.querySelector('.app > .side').getClientRects().length > 0,
+      topbarVisible: document.querySelector('.main > .top').getClientRects().length > 0,
+      homeVisible: document.querySelector('#home').getClientRects().length > 0,
+      status: document.querySelector('#cloudAuthStatus').textContent
+    }));
+    assert.equal(state.locked, false);
+    assert.equal(state.loginCardHidden, true);
+    assert.equal(state.sidebarVisible, true);
+    assert.equal(state.topbarVisible, true);
+    assert.equal(state.homeVisible, true);
+    assert.match(state.status, /تم التحقق من صلاحية مالك المنصة بنجاح/);
+    assert.deepEqual(errors, [], 'authorized owner preview must not throw browser errors');
+    checks.push({ viewport: 'desktop', session: 'authenticated-owner', loginOnly: false, dashboardVisible: true });
+    await context.close();
+  }
+
   console.log(JSON.stringify({
     result: 'PASS',
     scope: 'read-only owner login gate; mocked Supabase client; hosted Supabase requests blocked; no credentials or production writes',
