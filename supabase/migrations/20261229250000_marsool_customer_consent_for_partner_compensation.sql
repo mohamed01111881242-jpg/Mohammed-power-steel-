@@ -38,7 +38,8 @@ begin
     if e.actor_user_id is distinct from v_partner
       or e.event_type not in ('partner_accepted','partner_declined','offer_expired')
       or e.event_details->>'offer_id' is distinct from p_offer_id::text
-      or e.event_details->>'offer_version' is distinct from p_offer_version::text then
+      or e.event_details->>'offer_version' is distinct from p_offer_version::text
+      or e.event_details->>'requested_accept' is distinct from p_accept::text then
       raise exception 'Idempotency key belongs to another response or offer';
     end if;
     return jsonb_build_object('assistance_id',e.assistance_id,'offer_id',p_offer_id,
@@ -62,7 +63,7 @@ begin
     insert into public.marsool_partner_assistance_events(
       assistance_id,request_id,actor_user_id,event_type,previous_status,resulting_status,event_details,idempotency_key
     ) values(a.id,a.request_id,v_partner,'offer_expired','offered','expired',
-      jsonb_build_object('offer_id',o.id,'offer_version',o.offer_version),trim(p_idempotency_key));
+      jsonb_build_object('offer_id',o.id,'offer_version',o.offer_version,'requested_accept',p_accept),trim(p_idempotency_key));
     return jsonb_build_object('assistance_id',a.id,'offer_id',o.id,'status','expired','replayed',false);
   end if;
   v_status:=case when p_accept then 'customer_approval_pending' else 'declined' end;
@@ -80,8 +81,8 @@ begin
   insert into public.marsool_partner_assistance_events(
     assistance_id,request_id,actor_user_id,event_type,previous_status,resulting_status,event_details,idempotency_key
   ) values(a.id,a.request_id,v_partner,v_event,'offered',v_status,
-    jsonb_build_object('offer_id',o.id,'offer_version',o.offer_version,'amount',o.amount,
-      'currency_code',o.currency_code,'awaiting_customer_consent',p_accept),trim(p_idempotency_key));
+    jsonb_build_object('offer_id',o.id,'offer_version',o.offer_version,'requested_accept',p_accept,
+      'amount',o.amount,'currency_code',o.currency_code,'awaiting_customer_consent',p_accept),trim(p_idempotency_key));
   if p_accept then
     insert into public.marsool_partner_assistance_events(
       assistance_id,request_id,actor_user_id,event_type,previous_status,resulting_status,event_details,idempotency_key
