@@ -48,6 +48,9 @@ begin
  if r->>'status'<>'customer_approval_pending' or r->>'customer_consent_required'<>'true' then
   raise exception 'Partner acceptance must wait for explicit customer consent before address release';
  end if;
+ if (r->>'agreed_compensation')::numeric is distinct from 95::numeric then
+  raise exception 'Agreed amount differs from the exact accepted offer';
+ end if;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000001',1,true,'exact-accept-key-0001');
  if r->>'replayed'<>'true' then raise exception 'Exact response retry was not idempotent'; end if;
  begin
@@ -56,9 +59,6 @@ begin
  exception when others then
   if sqlerrm='Opposite decision reused the same idempotency key' then raise; end if;
  end;
- if (r->>'agreed_compensation')::numeric<>95 then
-  raise exception 'Agreed amount differs from accepted offer';
- end if;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000004',1,true,'expired-offer-key-0001');
  if r->>'status'<>'expired' then raise exception 'Expired offer was not rejected/expired'; end if;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000002',2,false,'exact-decline-key-0001');
