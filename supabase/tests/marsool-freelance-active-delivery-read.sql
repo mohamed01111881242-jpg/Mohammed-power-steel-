@@ -74,7 +74,7 @@ begin
  if n<>0 then raise exception 'Another courier must not see this assignment'; end if;
  v:=public.marsool_customer_get_my_delivery_tracking('96500000-0000-4000-8000-000000000001');
  if v->>'request_status'<>'in_transit' or v->>'location_available'<>'true'
-   or v->>'latitude'<>'30.05' or v->>'longitude'<>'31.25' then
+   or (v->>'latitude')::numeric<>30.05 or (v->>'longitude')::numeric<>31.25 then
   raise exception 'Only the order customer should receive fresh assigned courier location after acceptance';
  end if;
 end
