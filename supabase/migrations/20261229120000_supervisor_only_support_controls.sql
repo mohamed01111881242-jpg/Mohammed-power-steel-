@@ -83,7 +83,7 @@ begin
     raise exception 'Agents may only send public replies; supervisors control notes and status' using errcode = '42501';
   end if;
 
-  if v_role = 'requester' and p_status is not null and p_status <> 'open' then
+  if v_role = 'requester' and p_status is not null then
     raise exception 'Requesters cannot change support status' using errcode = '42501';
   end if;
 
