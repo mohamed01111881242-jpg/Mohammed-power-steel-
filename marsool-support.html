@@ -52,6 +52,12 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <button id="createQuote" type="button">حساب وعرض الأجرة للعميل</button>
 <div id="quoteResult" aria-live="polite"></div>
 </section>
+<section class="panel" id="partnerAssistancePanel" style="display:none">
+<h2>إدارة طلبات مساعدة الشريك</h2>
+<p class="muted">راجع طلب المندوب الأساسي، اختر شريكًا مؤهلًا، ثم أرسل عرض التعويض المحدد. لا تُعرض العناوين هنا، ولا يبدأ الشريك قبل موافقة العميل على المبلغ والشروط.</p>
+<button id="refreshPartnerAssistance" type="button" class="secondary">تحديث طلبات المساعدة</button>
+<div id="partnerAssistanceQueue" aria-live="polite">لم يتم تحميل الطلبات.</div>
+</section>
 <section class="panel" id="policyPanel" style="display:none">
 <h2>سياسات تسعير مرسول — للمالك فقط</h2>
 <p class="muted">أنشئ نسخة جديدة من السياسة، ثم فعّلها صراحة. لا توجد أسعار افتراضية مفروضة.</p>
@@ -145,12 +151,66 @@ async function init(){
  const {data,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!data||!(data.status==='owner'||(data.permissions||[]).includes('support.manage'))){$('auth').className='notice error';$('auth').textContent='هذه الصفحة تتطلب صلاحية support.manage.';return;}
  allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';$('freelanceSettlementPanel').style.display='block';$('freelancePayoutPanel').style.display='block';
- $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';$('commissionPanel').style.display='block';await loadPolicies();await loadCommissionPolicies();}await loadPending();await loadActivePolicies();await loadFreelancePayoutQueue();
+ $('quotePanel').style.display='block';$('partnerAssistancePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';$('commissionPanel').style.display='block';await loadPolicies();await loadCommissionPolicies();}await loadPending();await loadActivePolicies();await loadFreelancePayoutQueue();await loadPartnerAssistanceQueue();
 }
 
 const escText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('previewFreelanceSettlement').addEventListener('click',previewFreelanceSettlement);
 $('approveFreelanceSettlement').addEventListener('click',approveFreelanceSettlement);
+async function loadPartnerAssistanceQueue(){
+ if(!allowed)return;
+ const target=$('partnerAssistanceQueue');
+ const {data,error}=await db.rpc('marsool_support_get_partner_assistance_queue');
+ if(error){target.textContent='تعذر تحميل طلبات مساعدة الشريك: '+error.message;return;}
+ const rows=data||[];
+ if(!rows.length){target.textContent='لا توجد طلبات مساعدة حاليًا.';return;}
+ const labels={requested:'طلب جديد من المندوب الأساسي',offered:'تم إرسال دعوة للشريك',customer_approval_pending:'في انتظار موافقة العميل',accepted:'وافق العميل — في انتظار بدء الشريك',active:'المساعدة جارية',ended:'انتهت المساعدة',customer_declined:'رفض العميل التعويض',declined:'رفض الشريك',expired:'انتهت صلاحية الدعوة',cancelled:'ملغي'};
+ target.innerHTML=rows.map(x=>{
+  const invite=['requested','declined','expired'].includes(x.assistance_status)
+   ?'<div><label>معرّف المندوب الشريك (UUID)</label><input id="partner-user-'+escText(x.assistance_id)+'" placeholder="UUID"><button type="button" data-partner-invite="'+escText(x.assistance_id)+'">إرسال دعوة للشريك</button></div>':'';
+  const comp=x.assistance_status==='offered'&&!x.current_offer_id
+   ?'<div><label>تعويض الشريك بالجنيه</label><input id="partner-amount-'+escText(x.assistance_id)+'" type="number" min="0" step="0.01" placeholder="المبلغ المتفق عليه"><label>سبب التعويض / شروط المساعدة</label><input id="partner-terms-'+escText(x.assistance_id)+'" maxlength="500" placeholder="اشرح العمل الإضافي المطلوب"><button type="button" data-partner-comp="'+escText(x.assistance_id)+'">إرسال عرض التعويض المحدد</button></div>':'';
+  const offer=x.current_offer_id?'<div>العرض: '+escText(x.current_offer_amount)+' EGP · الإصدار '+escText(x.current_offer_version)+' · '+escText(x.current_offer_status)+'</div>':'';
+  const state=x.assistance_status==='customer_approval_pending'?'قرار الشريك وصل؛ ينتظر موافقة العميل الصريحة.':x.assistance_status==='customer_declined'?'رفض العميل؛ لا يجوز بدء المساعدة أو مشاركة العناوين.':x.current_offer_status==='offered'?'تم إرسال مبلغ التعويض؛ في انتظار رد الشريك.':'';
+  return '<article class="notice"><b>مهمة المساعدة: '+escText(x.assistance_id)+'</b><div>طلب مرسول: '+escText(x.request_id)+'</div><div>المندوب الأساسي: '+escText(x.primary_courier_user_id)+'</div><div>سبب الطلب: '+escText(x.requested_reason)+'</div><div>الحالة: '+escText(labels[x.assistance_status]||x.assistance_status)+'</div><div>الشريك المختار: '+escText(x.selected_partner_user_id||'لم يُحدد بعد')+'</div>'+offer+(state?'<div>'+escText(state)+'</div>':'')+invite+comp+'</article>';
+ }).join('');
+ target.querySelectorAll('[data-partner-invite]').forEach(b=>b.addEventListener('click',()=>invitePartner(b.dataset.partnerInvite,b)));
+ target.querySelectorAll('[data-partner-comp]').forEach(b=>b.addEventListener('click',()=>createPartnerCompensation(b.dataset.partnerComp,b)));
+}
+async function invitePartner(id,button){
+ if(!allowed||busy)return;
+ const partner=$('partner-user-'+id).value.trim();
+ if(!uuid(partner)){show('أدخل UUID صحيحًا للمندوب الشريك.','notice error');return;}
+ if(!confirm('إرسال دعوة مساعدة إلى هذا المندوب؟ لن يرى العناوين قبل موافقة العميل على التعويض.'))return;
+ busy=true;button.disabled=true;
+ try{
+  const {error}=await db.rpc('marsool_support_offer_partner',{p_assistance_id:id,p_partner_user_id:partner,p_offer_expires_at:new Date(Date.now()+15*60*1000).toISOString(),p_idempotency_key:'support-partner-'+crypto.randomUUID()});
+  if(error)throw error;
+  show('تم إرسال دعوة الشريك. الخطوة التالية تحديد مبلغ التعويض وشروطه.','notice');
+  await loadPartnerAssistanceQueue();
+ }catch(e){show('تعذر إرسال الدعوة: '+e.message,'notice error');button.disabled=false;}
+ finally{busy=false;}
+}
+async function createPartnerCompensation(id,button){
+ if(!allowed||busy)return;
+ const amount=Number($('partner-amount-'+id).value);
+ const reason=$('partner-terms-'+id).value.trim();
+ if(!Number.isFinite(amount)||amount<0||!reason){show('أدخل مبلغًا صحيحًا وسببًا واضحًا للمساعدة.','notice error');return;}
+ if(!confirm('إرسال عرض تعويض '+amount+' جنيه للشريك بهذه الشروط؟ لن يُحمّل العميل بالمبلغ إلا بعد موافقته الصريحة.'))return;
+ busy=true;button.disabled=true;
+ try{
+  const {error}=await db.rpc('marsool_support_set_partner_compensation_offer',{
+   p_assistance_id:id,p_amount:amount,p_currency_code:'EGP',
+   p_terms_snapshot:{reason:reason},p_expires_at:new Date(Date.now()+15*60*1000).toISOString(),
+   p_idempotency_key:'support-compensation-'+crypto.randomUUID()
+  });
+  if(error)throw error;
+  show('تم إرسال عرض التعويض المحدد للشريك.','notice');
+  await loadPartnerAssistanceQueue();
+ }catch(e){show('تعذر إرسال عرض التعويض: '+e.message,'notice error');button.disabled=false;}
+ finally{busy=false;}
+}
+$('refreshPartnerAssistance').addEventListener('click',loadPartnerAssistanceQueue);
 async function loadFreelancePayoutQueue(){
  if(!allowed)return;
  const {data,error}=await db.rpc('marsool_support_get_freelance_payout_queue');
