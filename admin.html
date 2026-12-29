@@ -1306,29 +1306,51 @@ if($('#financeEntryForm'))$('#financeEntryForm').elements.entry_date.value=new D
 
 function authStatus(msg,isError=false){$('#cloudAuthStatus').textContent=msg;$('#cloudAuthStatus').style.background=isError?'#fff0ed':'#fff7e6';}
 function adminEmailValue(){return $('#adminEmail').value.trim().toLowerCase();}
-function lockOwnerWorkspace(){document.body.classList.add('owner-auth-locked');$('#cloudOrgBox')?.classList.add('hidden');}
-function unlockOwnerWorkspace(){document.body.classList.remove('owner-auth-locked');}
+let ownerAuthCheckSequence=0,ownerLiveRefreshTimer=null,ownerRefreshListenersInstalled=false,ownerWorkspaceAuthorized=false;
+function stopOwnerLiveRefresh(){if(ownerLiveRefreshTimer!==null){clearInterval(ownerLiveRefreshTimer);ownerLiveRefreshTimer=null;}}
+function refreshOwnerLiveOperations(){if(ownerWorkspaceAuthorized&&cloudUser&&document.visibilityState==='visible'&&navigator.onLine&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations refresh:',error));}
+function startOwnerLiveRefresh(){
+ if(!ownerWorkspaceAuthorized||!cloudUser)return;
+ if(ownerLiveRefreshTimer===null)ownerLiveRefreshTimer=setInterval(refreshOwnerLiveOperations,10000);
+ if(!ownerRefreshListenersInstalled){
+  window.addEventListener('online',refreshOwnerLiveOperations);
+  document.addEventListener('visibilitychange',refreshOwnerLiveOperations);
+  ownerRefreshListenersInstalled=true;
+ }
+ refreshOwnerLiveOperations();
+}
+function lockOwnerWorkspace(){ownerWorkspaceAuthorized=false;stopOwnerLiveRefresh();document.body.classList.add('owner-auth-locked');$('#cloudOrgBox')?.classList.add('hidden');}
+function unlockOwnerWorkspace(){ownerWorkspaceAuthorized=true;document.body.classList.remove('owner-auth-locked');}
 async function refreshCloudSession(){
+ const sequence=++ownerAuthCheckSequence;
  lockOwnerWorkspace();
  if(!cloud){authStatus('واجهة المنصة تعمل، لكن مكتبة الاتصال السحابي لم تُحمّل. تحقق من الإنترنت ثم حدّث الصفحة.',true);return;}
  const {data,error}=await cloud.auth.getSession();
- if(error){authStatus('تعذر فحص جلسة الدخول: '+error.message,true);return;}
+ if(sequence!==ownerAuthCheckSequence)return;
+ if(error){cloudUser=null;authStatus('تعذر فحص جلسة الدخول: '+error.message,true);return;}
  cloudUser=data.session?.user||null;
  const gate=$('#cloudAuthCard');
- if(!cloudUser){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('الاتصال بالخدمة جاهز. أدخل بريد المالك وكلمة المرور للدخول.');return;}
+ if(!cloudUser){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');subscriptionOrganizations=[];$('#subscriptionOrgSelect').innerHTML='<option value="">سجّل الدخول أولًا</option>';authStatus('الاتصال بالخدمة جاهز. أدخل بريد المالك وكلمة المرور للدخول.');return;}
  authStatus('تم تسجيل الدخول. جارٍ التحقق من صلاحية إدارة المنصة...');
  const {data:adminAccess,error:adminError}=await cloud.rpc('get_platform_subscription_dashboard');
- if(adminError||!adminAccess){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('تم تسجيل الدخول، لكن هذا الحساب غير معتمد كمالك للمنصة. استخدم حساب مالك المنصة المعتمد.',true);return;}
+ if(sequence!==ownerAuthCheckSequence)return;
+ if(adminError||!adminAccess){cloudUser=null;gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('تم تسجيل الدخول، لكن هذا الحساب غير معتمد كمالك للمنصة. استخدم حساب مالك المنصة المعتمد.',true);return;}
  unlockOwnerWorkspace();gate?.classList.add('hidden');$('#adminPassword').value='';
  $('#cloudOrgBox').classList.remove('hidden');authStatus('تم التحقق من صلاحية مالك المنصة بنجاح.');
+ startOwnerLiveRefresh();
  await loadSubscriptionWorkspace();await loadWorkspaceData();await loadOwnerOrganizationControls();
  await Promise.all([loadExecutiveDashboard(),loadFinanceDashboard(),loadPlatformSubscriptionDashboard(),loadPlatformDeliveryPricing(),loadLiveOperationsMonitor(),loadPlatformFeatureControls().catch(error=>console.warn('Feature controls load:',error))]);
 }
-$('#adminSignInBtn').addEventListener('click',async()=>{if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}const email=adminEmailValue(),password=$('#adminPassword').value;if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');const {data,error}=await cloud.auth.signInWithPassword({email,password});if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}cloudUser=data.user;await refreshCloudSession();
-setInterval(()=>{if(cloudUser&&document.visibilityState==='visible'&&navigator.onLine&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations refresh:',error));},10000);
-window.addEventListener('online',()=>{if(cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations reconnect:',error));});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudUser&&document.querySelector('#home.page.active'))loadLiveOperationsMonitor().catch(error=>console.warn('Live operations resume refresh:',error));});});
-
+$('#adminSignInBtn').addEventListener('click',async()=>{
+ if(!cloud){authStatus('الاتصال السحابي غير جاهز. حدّث الصفحة بعد التأكد من الإنترنت.',true);return;}
+ const email=adminEmailValue(),password=$('#adminPassword').value;
+ if(!email||!password){authStatus('أدخل بريد المالك وكلمة المرور.',true);return;}
+ authStatus('جارٍ تسجيل الدخول والتحقق من صلاحية المالك...');
+ const {data,error}=await cloud.auth.signInWithPassword({email,password});
+ if(error){authStatus('تعذر تسجيل الدخول: '+error.message,true);return;}
+ cloudUser=data.user;
+ await refreshCloudSession();
+});
 /* Removed obsolete createCloudOrgBtn handler: its form fields are not present in this dashboard. Use the supported organization workflow instead. */
 if(cloud)cloud.auth.onAuthStateChange((_event,session)=>{if(!session?.user)lockOwnerWorkspace();setTimeout(()=>refreshCloudSession(),0);if(!session?.user){subscriptionOrganizations=[];$('#subscriptionOrgSelect').innerHTML='<option value="">سجّل الدخول أولًا</option>';}});
 refreshCloudSession();
