@@ -63,6 +63,27 @@ VALUES (
 ) ON CONFLICT(request_id,provider_organization_id) DO UPDATE SET status='accepted';
 
 SELECT set_config('request.jwt.claim.sub','94000000-0000-4000-8000-000000000001',false);
+
+-- The client cannot substitute a different city from the persisted customer handoff.
+DO $reject_mismatched_dropoff_city$
+DECLARE v_rejected boolean:=false;
+BEGIN
+ BEGIN
+  PERFORM public.create_restaurant_food_order_delivery_request(
+   '94100000-0000-4000-8000-000000000001',
+   '94200000-0000-4000-8000-000000000001',
+   'وجبة اختبار','عنوان استلام المطعم',30.0444,31.2357,12.5,
+   now()+interval '15 minutes','الجيزة','يجب رفض مدينة مختلفة عن بيانات العميل'
+  );
+ EXCEPTION WHEN raise_exception THEN
+  v_rejected:=true;
+ END;
+ IF NOT v_rejected THEN
+  RAISE EXCEPTION 'mismatched client dropoff city was accepted';
+ END IF;
+END
+$reject_mismatched_dropoff_city$;
+
 CREATE TEMP TABLE handoff_result AS
 SELECT public.create_restaurant_food_order_delivery_request(
  '94100000-0000-4000-8000-000000000001',
