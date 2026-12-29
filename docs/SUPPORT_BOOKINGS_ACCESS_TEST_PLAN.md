@@ -117,3 +117,13 @@ CI history after expanding the policy tests exposed and corrected two test-fixtu
 Both were corrected in commit `1cf47c1ca32c7f08d772a4c743b90d660cafbbc1`. CI run `52422070603` is the current disposable-database and browser validation for that commit. Its final result has not yet been confirmed at the time of this document update.
 
 All live acceptance and production-release gates remain open. The historical successful CI runs listed earlier validate earlier commits and do not prove the newly approved supervisor-only policy.
+
+
+## Cross-domain least-privilege regression added
+A disposable regression case now provisions a synthetic staff account with `finance.manage` but no `support.read` or `support.manage`. It asserts that the account cannot:
+- Read the support queue.
+- Read a support case's messages.
+- Reply or change ticket status.
+- Cause a message insert or ticket status mutation through a denied request.
+
+This verifies that an unrelated high-privilege finance permission does not imply support access. It does not establish that the finance RPC surface is fully audited; that remains a separate review item. The new case was added to `supabase/tests/support-department-access-regression.sql` and awaits the next CI result on commit `538b1b756f5488350bfc86ee964432e47aeebcfe`.
