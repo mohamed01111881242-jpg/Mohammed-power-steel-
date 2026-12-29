@@ -92,3 +92,28 @@ Do not apply the migration to production or merge PR #79 until the release gates
 - The first browser run after adding these tests exposed a syntax error in the test route mocks. That syntax was corrected in the branch; the expanded browser suite subsequently passed in CI run `52419463819` on commit `e6524aa634a97479de7f1ceb95a24ac811c00b10`.
 - The workflow path filters now include `supervisor.html`; a malformed newline in the filter was corrected. The owner-console browser tests are included in the successful expanded Playwright/Chromium run `52419463819`.
 - No production RPC or table was modified. No migration was applied to production, no employee was added/disabled, and no PR was merged.
+
+
+## Owner-approved least-privilege policy and current candidate (2026-12-29)
+
+This section supersedes the earlier "current behavior retained" statements above for the candidate PR #79 only. The owner approved the following target:
+- Ordinary agent: assigned/current-department tickets only; public replies only.
+- Ordinary agent: no internal-note read/write, no status changes (including reopen), no resolve/close, no claim, no transfer/release.
+- Supervisor/manager: retain internal notes, queue oversight, status changes, transfer/release, and team operations.
+- Platform owner: manage staff permissions and department scopes.
+
+Candidate implementation:
+- `support_reply_case` rejects requester status changes and ordinary-agent internal-note/status changes; an ordinary-agent public reply preserves the current ticket status.
+- `support_transfer_case` rejects ordinary-agent transfer/release.
+- `support_get_case_messages` returns no internal notes to ordinary agents.
+- `support.html` hides supervisor-only controls for ordinary agents and submits public replies with `p_status = null` and `p_is_internal = false`.
+- `admin_set_platform_staff_with_departments` saves permissions and support departments atomically; `supervisor.html` uses this single RPC to avoid partial updates.
+- Regression tests include positive supervisor actions and negative agent/requester attempts, as well as invalid scope and atomic rollback checks.
+
+CI history after expanding the policy tests exposed and corrected two test-fixture issues:
+1. An invalid-scope test did not reset its expected-denial flag and used a permission set that intentionally clears scopes.
+2. The atomic permission test removed the ordinary agent's `support.read` permission, but later privacy tests reused that same fixture without restoring it.
+
+Both were corrected in commit `1cf47c1ca32c7f08d772a4c743b90d660cafbbc1`. CI run `52422070603` is the current disposable-database and browser validation for that commit. Its final result has not yet been confirmed at the time of this document update.
+
+All live acceptance and production-release gates remain open. The historical successful CI runs listed earlier validate earlier commits and do not prove the newly approved supervisor-only policy.
