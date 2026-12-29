@@ -252,3 +252,14 @@
 - PostgreSQL regression: نجاح على commit `9d8f9e6daae48a1989d4656a6d6f498992e6082a`، التشغيل [52557416149](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52557416149). سجل الاختبار: رحلة 89 دقيقة بقيت مفتوحة، ورحلات 90+ دقيقة بحالتي open/full أُغلقت، والحجز وقائمة الانتظار بعد الانتهاء رُفضا.
 - Playwright/Chromium: نجاح على commit `5576033b720feff278c35aa59f0cd79517b25fa7`، التشغيل [52557326257](https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/actions/runs/52557326257).
 - دقة المجدول: يفحص كل دقيقة، لذا يحدث الإغلاق في أول دورة بعد بلوغ 90 دقيقة (بحد أقصى يقارب دقيقة إضافية).
+
+
+### تفعيل قاعدة الـ90 دقيقة على Supabase Production — تم التحقق
+
+- طُبقت migration على مشروع Supabase الإنتاجي عبر `apply_migration` وسُجلت رسميًا باسم `auto_close_bus_trips_after_90_minutes`، الإصدار `20261229155509`.
+- تم التحقق من وجود وظيفة `private.bus_close_expired_trips()` في الإنتاج.
+- تم التحقق من وجود مشغل pg_cron نشط: `maaref-bus-auto-close-trips`، job ID `9`، الجدولة `* * * * *` (كل دقيقة).
+- تم التحقق من وجود مشغلي INSERT على `bus_bookings` و`bus_waitlist` لرفض أي طلب بعد انتهاء 90 دقيقة.
+- لا توجد رحلات `open/full` متبقية في الإنتاج وقت التحقق.
+- رحلة 14 ديسمبر المحددة أصبحت `completed`، وتم التحقق من تسجيل وقتي الإغلاق والنهاية.
+- ملاحظة تشغيلية: الإغلاق التلقائي يتم في أول دورة مجدولة بعد بلوغ 90 دقيقة، أي في حدود دقيقة إضافية كحد أقصى.
