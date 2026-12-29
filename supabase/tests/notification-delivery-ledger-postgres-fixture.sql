@@ -132,7 +132,7 @@ BEGIN
   SELECT p_notification_id,p_channel,item->>'destination_hash'
     FROM jsonb_array_elements(p_destinations) AS item
    WHERE (item->>'destination_hash') ~ '^[0-9a-f]{64}$'
-  ON CONFLICT (notification_id,channel,destination_hash) DO NOTHING;
+  ON CONFLICT DO NOTHING;
 
   RETURN QUERY
   SELECT ledger.id,ledger.destination_hash,ledger.status,ledger.attempts
