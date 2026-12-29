@@ -1252,11 +1252,15 @@ async function loadCourierOrderEarnings(){
  const isCompany=orgs.length>0,host=document.getElementById(isCompany?'courierOrderEarnings':'freeCourierOrderEarnings');
  if(!host||!user)return;
  if(!isCompany&&!freeCourierProfile){host.innerHTML='<p class="muted">يظهر تفصيل الأرباح بعد اعتماد ملف المندوب الحر أو ربط حسابك بشركة.</p>';return;}
- host.innerHTML='<p class="muted">جارٍ حساب صافي المستحقات لكل طلب...</p>';
+ host.innerHTML='<p class="muted">جارٍ تحميل ملخص أرباح اليوم...</p>';
+ const {data:daily,error:dailyError}=await db.rpc('get_my_courier_daily_earnings',{p_organization_id:isCompany?activeCourierOrgId():null});
+ const dailyHtml=dailyError
+  ? '<article class="courier-daily-earnings"><strong>أرباح اليوم</strong><p class="muted">تعذر تحميل الملخص اليومي: '+esc(dailyError.message)+'</p></article>'
+  : '<article class="courier-daily-earnings"><div class="courier-daily-top"><strong>أرباح اليوم</strong><span>'+esc(daily.local_date||'')+' · توقيت القاهرة</span></div><div class="courier-daily-total">'+Number(daily.net||0).toFixed(2)+' جنيه</div><div class="courier-daily-grid"><span>المكتسب: '+Number(daily.earned||0).toFixed(2)+' ج</span><span>الخصومات: '+Number(daily.deductions||0).toFixed(2)+' ج</span><span>معلق للمراجعة: '+Number(daily.pending||0).toFixed(2)+' ج</span></div></article>';
  const {data,error}=await db.rpc('get_my_courier_earnings_by_order',{p_organization_id:isCompany?activeCourierOrgId():null});
- if(error){host.innerHTML='<div class="notice">تعذر تحميل صافي الأرباح: '+esc(error.message)+'</div>';return;}
+ if(error){host.innerHTML=dailyHtml+'<div class="notice">تعذر تحميل صافي الأرباح لكل طلب: '+esc(error.message)+'</div>';return;}
  const rows=data?.orders||[];
- host.innerHTML='<h4>صافي ربح كل طلب</h4>'+(rows.length?rows.map(x=>'<article class="task"><strong>'+esc(x.title||'طلب توصيل')+'</strong><p class="muted">'+esc(x.city||'منطقة غير محددة')+' · '+(x.last_entry_at?esc(new Date(x.last_entry_at).toLocaleDateString('ar-EG')):'')+'</p><div class="grid"><span>المستحق: '+Number(x.earned||0).toFixed(2)+' ج</span><span>الخصومات: '+Number(x.deductions||0).toFixed(2)+' ج</span><strong>الصافي: '+Number(x.net||0).toFixed(2)+' ج</strong><span>معلق للمراجعة: '+Number(x.pending||0).toFixed(2)+' ج</span></div></article>').join(''):'<p class="muted">لا توجد حركات مالية مرتبطة بطلبات مكتملة حتى الآن.</p>')+'<p class="muted">'+esc(data?.note||'الصافي محسوب من الحركات المسجلة فقط.')+'</p>';
+ host.innerHTML=dailyHtml+'<h4>صافي ربح كل طلب</h4>'+(rows.length?rows.map(x=>'<article class="task"><strong>'+esc(x.title||'طلب توصيل')+'</strong><p class="muted">'+esc(x.city||'منطقة غير محددة')+' · '+(x.last_entry_at?esc(new Date(x.last_entry_at).toLocaleDateString('ar-EG')):'')+'</p><div class="grid"><span>المستحق: '+Number(x.earned||0).toFixed(2)+' ج</span><span>الخصومات: '+Number(x.deductions||0).toFixed(2)+' ج</span><strong>الصافي: '+Number(x.net||0).toFixed(2)+' ج</strong><span>معلق للمراجعة: '+Number(x.pending||0).toFixed(2)+' ج</span></div></article>').join(''):'<p class="muted">لا توجد حركات مالية مرتبطة بطلبات مكتملة حتى الآن.</p>')+'<p class="muted">'+esc(data?.note||'الصافي محسوب من الحركات المسجلة فقط.')+'</p>';
 }
 async function loadCourierDemandInsights(){
  const host=$('#courierDemandInsights');if(!host||!user)return;
@@ -3495,8 +3499,8 @@ companyLane.appendChild(tasks);
 const freeHost=document.getElementById('freeCourierTasks');if(freeHost)freeLane.appendChild(freeHost);
 let wallet=document.getElementById('courierUnifiedWalletView');
 if(!wallet){wallet=document.createElement('section');wallet.id='courierUnifiedWalletView';wallet.className='courier-unified-view';wallet.innerHTML='<header class="courier-unified-heading"><strong>المحفظة والأرباح</strong><p>كل مسار مالي مستقل ولا يتم دمج الأرصدة.</p></header><div class="courier-lane-card" id="courierCompanyWalletLane"><h3>🍽️ مستحقات المطاعم المباشرة</h3></div><div class="courier-lane-card" id="courierFreeWalletLane"><h3>📦 مستحقات مرسول الحر</h3></div>';sections.prepend(wallet);}
-const companyWallet=document.getElementById('courier-wallet')?.closest('details');if(companyWallet)wallet.querySelector('#courierCompanyWalletLane').appendChild(companyWallet);
-const freeControls=document.getElementById('freeCourierControls');if(freeControls)wallet.querySelector('#courierFreeWalletLane').appendChild(freeControls);
+const companyWallet=document.getElementById('courier-wallet')?.closest('details');if(companyWallet){wallet.querySelector('#courierCompanyWalletLane').appendChild(companyWallet);const earnings=document.getElementById('courierOrderEarnings'),summary=document.getElementById('walletSummary');if(earnings&&summary)summary.before(earnings);}
+const freeControls=document.getElementById('freeCourierControls');if(freeControls){wallet.querySelector('#courierFreeWalletLane').appendChild(freeControls);const earnings=document.getElementById('freeCourierOrderEarnings'),summary=document.getElementById('freeCourierWalletSummary');if(earnings&&summary)summary.before(earnings);}
 let account=document.getElementById('courierAccountHome');
 if(!account){account=document.createElement('section');account.id='courierAccountHome';account.className='courier-unified-view';account.innerHTML='<header class="courier-unified-heading"><strong>حسابي</strong><p>إدارة حساب المندوب والمساعدة والتشغيل.</p></header><div class="courier-account-grid"><button type="button" data-account-link="#courier-membership-code">🪪 كود العضوية وحالة الحساب</button><button type="button" data-account-link="#courier-hours">🕒 ساعات العمل والورديات</button><button type="button" data-account-link="#courier-reliability">⭐ التقييمات والالتزام</button><button type="button" data-account-link="#courier-why-not-working">❓ لماذا أنا لا أعمل؟</button><button type="button" data-account-link="#courier-support">🎧 الدعم والتذاكر</button><button type="button" data-account-menu>☰ القائمة الجانبية</button></div>';sections.prepend(account);}
 const modes=['map','orders','wallet','account'];
@@ -4026,4 +4030,14 @@ body>main.wrap>.top button{background:#fff!important;color:var(--courier-blue)!i
 #workspace.courier-view-map,#workspace.courier-view-orders,#workspace.courier-view-wallet,#workspace.courier-view-account{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
 @media(min-width:761px){#courierThreeViewNav{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(560px,calc(100vw - 32px))!important}#workspace.courier-view-map #courierOperations>#courierMapPanel{bottom:78px!important}#courierAccountHome .courier-account-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:380px){#courierThreeViewNav button{font-size:10px!important;min-height:45px!important}#courierAccountHome .courier-account-grid{grid-template-columns:1fr}}
+</style>
+<style id="maaref-courier-daily-earnings-v1">
+.courier-daily-earnings{display:block!important;margin:8px 0 14px;padding:15px;border-radius:16px;background:linear-gradient(135deg,#123b63,#1b6b62);color:#fff;box-shadow:0 8px 24px #153b6320}
+.courier-daily-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.courier-daily-top strong{font-size:16px}.courier-daily-top span{font-size:11px;opacity:.8}
+.courier-daily-total{font-size:30px;font-weight:900;margin:8px 0}
+.courier-daily-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:11px;line-height:1.5}
+#courierUnifiedWalletView #courierCompanyWalletLane #courierOrderEarnings,#courierUnifiedWalletView #courierFreeWalletLane #freeCourierOrderEarnings{display:block!important;position:static!important;max-height:none!important;overflow:visible!important;width:100%!important}
+#courierUnifiedWalletView #courierCompanyWalletLane #courierOrderEarnings>h4,#courierUnifiedWalletView #courierFreeWalletLane #freeCourierOrderEarnings>h4{margin:12px 0 8px;color:#183f67}
+@media(max-width:380px){.courier-daily-grid{grid-template-columns:1fr}.courier-daily-total{font-size:26px}}
 </style>
