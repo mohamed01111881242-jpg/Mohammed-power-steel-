@@ -36,7 +36,7 @@ export async function sendWhatsAppTemplate({
     throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
   }
   const url = new URL(
-    String(targetPath || "").replace(/^\\/+/, ""),
+    String(targetPath || "").replace(/^\/+/, ""),
     baseUrl.endsWith("/") ? baseUrl : baseUrl + "/",
   ).toString();
   const response = await fetchImpl(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
@@ -45,7 +45,7 @@ export async function sendWhatsAppTemplate({
     body: JSON.stringify({
       messaging_product: "whatsapp",
       recipient_type: "individual",
-      to: String(phone || "").replace(/\\D/g, ""),
+      to: String(phone || "").replace(/\D/g, ""),
       type: "template",
       template: {
         name: template,
