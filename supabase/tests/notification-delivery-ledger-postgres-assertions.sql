@@ -87,6 +87,6 @@ END $$;
 
 -- Claim RPC is an atomic conditional update. Concurrency is exercised by the shell
 -- harness with two independent PostgreSQL sessions holding the same row race.
-INSERT INTO private.notification_delivery_ledger(notification_id,channel,destination_hash)
+INSERT INTO private.notification_delivery_ledger(id,notification_id,channel,destination_hash)
 VALUES ('00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000002','whatsapp',encode(digest('phone-test-only','sha256'),'hex'));
 \echo POSTGRES_LEDGER_ASSERTIONS_OK
