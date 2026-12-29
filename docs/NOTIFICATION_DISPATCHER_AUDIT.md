@@ -96,3 +96,12 @@ A read-only production schema check found only the existing notification jobs, n
 - GitHub Actions run #14, ID `52562872953`, completed successfully after the workflow was expanded.
 - The workflow ran both Node test files: **24 tests passed, 0 failed** (10 dispatcher source-contract tests + 14 delivery-ledger reference-model tests).
 - This is CI validation of static contracts and an in-memory reference model. It is not a PostgreSQL integration test, a real provider test, or proof of exactly-once delivery.
+
+
+## Fake-provider boundary tests — 2026-12-29
+
+- Extracted the Push fan-out provider boundary into `supabase/functions/maaref-notification-dispatcher/delivery-runtime.mjs`. The Edge Function uses this same module, while CI injects fake send/cleanup callbacks; no network request or real push provider is used by these tests.
+- Added `tests/notification-provider-fake.test.mjs` covering successful multi-device fan-out, expired 404/410 cleanup, transient provider failure after a prior accepted destination, and database cleanup failure.
+- Partial fan-out failures expose the number of accepted destinations on the thrown error for diagnostics. This does **not** prevent the already-accepted destination from being resent when the existing notification job retries; the per-destination ledger remains a separate, unimplemented integration requirement.
+- The workflow already watches `tests/notification-*.test.mjs` and dispatcher source paths, so these tests run in the existing notification CI job.
+- No real Push/WhatsApp provider, production Supabase project, migration, cron, or queue row was touched.
