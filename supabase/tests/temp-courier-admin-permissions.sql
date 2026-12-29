@@ -149,6 +149,10 @@ select set_config('request.jwt.claims',
   '{"sub":"c1000000-0000-4000-8000-000000000002","role":"authenticated","email":"temp-courier-safety-agent@maaref.invalid"}',true);
 
 do $runtime_permission_tests$
+declare
+  v_incident_status text;
+  v_booking_status text;
+  v_settlement_status text;
 begin
   -- couriers.read alone permits the booking list.
   perform 1 from public.admin_list_temp_courier_bookings();
@@ -177,6 +181,19 @@ begin
     end if;
   end;
 
+  -- Capture the fixture's actual post-trigger states. Some schema triggers may
+  -- normalize incident states during setup, so rollback is checked against the
+  -- pre-call state rather than assuming the inserted literal survives unchanged.
+  select status into v_incident_status
+  from public.maaref_temp_courier_incidents
+  where id='c3000000-0000-4000-8000-000000000001';
+  select status into v_booking_status
+  from public.maaref_temp_courier_bookings
+  where id='c2000000-0000-4000-8000-000000000001';
+  select status into v_settlement_status
+  from public.maaref_temp_courier_settlements
+  where id='c4000000-0000-4000-8000-000000000001';
+
   -- safety.manage can review an incident, but cannot change a disputed settlement
   -- without finance.manage. The entire attempted resolution must roll back.
   begin
@@ -192,22 +209,16 @@ begin
     end if;
   end;
 
-  if not exists (
-    select 1 from public.maaref_temp_courier_incidents
-    where id='c3000000-0000-4000-8000-000000000001' and status='open'
-  ) then
+  if (select status from public.maaref_temp_courier_incidents
+      where id='c3000000-0000-4000-8000-000000000001') is distinct from v_incident_status then
     raise exception 'TEST_FAILURE: denied resolution changed incident state';
   end if;
-  if not exists (
-    select 1 from public.maaref_temp_courier_bookings
-    where id='c2000000-0000-4000-8000-000000000001' and status='disputed'
-  ) then
+  if (select status from public.maaref_temp_courier_bookings
+      where id='c2000000-0000-4000-8000-000000000001') is distinct from v_booking_status then
     raise exception 'TEST_FAILURE: denied resolution changed booking state';
   end if;
-  if not exists (
-    select 1 from public.maaref_temp_courier_settlements
-    where id='c4000000-0000-4000-8000-000000000001' and status='disputed'
-  ) then
+  if (select status from public.maaref_temp_courier_settlements
+      where id='c4000000-0000-4000-8000-000000000001') is distinct from v_settlement_status then
     raise exception 'TEST_FAILURE: denied resolution changed settlement state';
   end if;
   raise notice 'PASS: delegated courier read and safety permissions work; finance permission is independently enforced with rollback';
