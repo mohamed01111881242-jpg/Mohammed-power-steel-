@@ -736,6 +736,9 @@ jobs:
       - name: Verify delegated platform support permissions on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-support-staff-permissions.sql
 
+      - name: Verify temporary-courier admin permission boundaries on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/temp-courier-admin-permissions.sql
+
       - name: Verify unified support ticket lifecycle on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/unified-support-ticket-lifecycle.sql
 
