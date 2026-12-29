@@ -45,6 +45,18 @@ on conflict(courier_user_id) do update set is_available=true,last_latitude=30.05
 insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_fare,quoted_distance_km) values
  ('96500000-0000-4000-8000-000000000001','95500000-0000-4000-8000-000000000002','accepted','parcel','{"address":"Exact pickup"}','{"address":"Exact dropoff"}','{"category":"parcel"}','active-read-request',35,4)
 on conflict(id) do nothing;
+-- Runtime fixture must carry the same immutable commission snapshot required
+-- of every real quoted request before it can enter an execution state.
+insert into public.marsool_commission_policies(
+ id,policy_name,policy_version,commission_rate_percent,currency_code,is_active,created_by
+) values (
+ '98500000-0000-4000-8000-000000000001','runtime-fixture',1,10,'EGP',false,
+ '95500000-0000-4000-8000-000000000002'
+) on conflict(id) do nothing;
+update public.marsool_delivery_requests
+set commission_policy_id='98500000-0000-4000-8000-000000000001',
+ commission_rate_percent=10,commission_amount=3.50,courier_net_amount=31.50
+where id='96500000-0000-4000-8000-000000000001';
 insert into public.marsool_dispatch_assignments(id,request_id,courier_user_id,courier_kind,assignment_status,offered_at,expires_at,responded_at,idempotency_key) values
  ('97500000-0000-4000-8000-000000000001','96500000-0000-4000-8000-000000000001','95500000-0000-4000-8000-000000000001','freelance','accepted',now()-interval '1 minute',now()+interval '1 hour',now(),'active-read-assignment')
 on conflict(id) do nothing;
