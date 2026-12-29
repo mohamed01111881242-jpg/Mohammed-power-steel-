@@ -39,6 +39,10 @@ begin
  if v_request.request_status <> 'in_transit' then
   raise exception 'Delivery code is available only after the courier starts transit';
  end if;
+ if not exists(select 1 from public.marsool_dispatch_assignments
+  where request_id=p_request_id and courier_kind='freelance' and assignment_status='accepted') then
+  raise exception 'An accepted freelance Marsool courier assignment is required before issuing a delivery code';
+ end if;
  select * into v_row from private.marsool_delivery_verification
  where request_id=p_request_id for update;
  if found then
