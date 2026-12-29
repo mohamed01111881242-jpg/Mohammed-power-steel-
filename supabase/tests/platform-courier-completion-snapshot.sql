@@ -64,6 +64,14 @@ declare
   v_distance numeric;
   v_denied boolean:=false;
 begin
+  update public.platform_delivery_assignments
+  set status='delivered',delivered_at=now()
+  where id in (
+   'b6000000-0000-4000-8000-000000000011',
+   'b6000000-0000-4000-8000-000000000012',
+   'b6000000-0000-4000-8000-000000000013'
+  );
+
   select snapshot_status,gross_delivery_fee_egp,road_distance_km
     into v_status,v_fee,v_distance
   from public.platform_courier_delivery_completion_facts
@@ -86,14 +94,6 @@ begin
   if v_status is distinct from 'quote_expired_at_assignment' then
     raise exception 'Expired quote must be flagged for review';
   end if;
-
-  update public.platform_delivery_assignments
-  set status='delivered',delivered_at=now()
-  where id in (
-   'b6000000-0000-4000-8000-000000000011',
-   'b6000000-0000-4000-8000-000000000012',
-   'b6000000-0000-4000-8000-000000000013'
-  );
 
   update public.platform_delivery_assignments
   set status='delivered'
