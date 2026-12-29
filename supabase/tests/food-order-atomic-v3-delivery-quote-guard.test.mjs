@@ -31,4 +31,5 @@ assert.match(checkout, /طريقة الدفع الحالية: نقدًا عند 
 assert.match(sql, /revoke all on function public\.create_food_order_atomic_v2[\s\S]*from public,anon,authenticated/);
 assert.match(checkout, /ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/);
 assert.match(checkout, /create_food_order_atomic_v3/);
+assert.match(checkout, /p_delivery_quote_id:deliveryQuote\.quote_id/);
 console.log("Atomic v3 trusted quote and immutable COD snapshot contract passed; checkout remains deliberately fail-closed pending release approval.");
