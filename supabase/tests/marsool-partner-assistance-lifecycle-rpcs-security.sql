@@ -23,7 +23,14 @@ begin
       raise exception 'Marsool lifecycle RPC must pin an empty search_path: %', v_signature;
     end if;
     if has_function_privilege('anon', v_oid, 'EXECUTE')
-       or has_function_privilege('public', v_oid, 'EXECUTE') then
+       or exists (
+         select 1
+         from pg_proc p,
+              lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+         where p.oid = v_oid
+           and a.grantee = 0
+           and a.privilege_type = 'EXECUTE'
+       ) then
       raise exception 'Anonymous or PUBLIC execution remains enabled: %', v_signature;
     end if;
     if not has_function_privilege('authenticated', v_oid, 'EXECUTE') then
