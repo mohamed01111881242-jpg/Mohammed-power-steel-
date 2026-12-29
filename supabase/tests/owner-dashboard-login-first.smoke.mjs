@@ -110,7 +110,7 @@ try {
     const response = await page.goto(base + '/admin.html?scenario=unauthorized', { waitUntil: 'domcontentloaded', timeout: 30000 });
     assert.equal(response?.status(), 200);
     await page.waitForFunction(() => document.body.classList.contains('owner-auth-locked'));
-    await page.locator('#cloudAuthStatus').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#cloudAuthStatus')?.textContent.includes('غير معتمد كمالك'));
     const state = await page.evaluate(() => ({
       locked: document.body.classList.contains('owner-auth-locked'),
       loginCardVisible: document.querySelector('#cloudAuthCard').getClientRects().length > 0,
