@@ -97,15 +97,17 @@ Deno.serve(async (req) => {
   let sent = 0, skipped = 0, failed = 0, claimed = 0;
 
   for (const job of jobs || []) {
-    const { data: lock } = await admin.from("maaref_notification_jobs")
+    const { data: lock, error: claimError } = await admin.from("maaref_notification_jobs")
       .update({ status: "processing", attempts: Number(job.attempts || 0) + 1, next_attempt_at: new Date(Date.now() + 5 * 60_000).toISOString(), last_error: null })
       .eq("id", job.id).eq("status", "pending").select("id").maybeSingle();
+    if (claimError) return json({ error: "Could not claim notification job" }, 500);
     if (!lock) continue;
     claimed++;
     const notification = Array.isArray(job.maaref_notifications) ? job.maaref_notifications[0] : job.maaref_notifications;
     try {
       if (!notification) throw new Error("Notification record missing");
-      const { data: prefs } = await admin.from("maaref_notification_preferences").select("*").eq("user_id", job.user_id).maybeSingle();
+      const { data: prefs, error: prefsError } = await admin.from("maaref_notification_preferences").select("*").eq("user_id", job.user_id).maybeSingle();
+      if (prefsError) throw new Error("Could not load notification preferences");
       if (job.channel === "push") {
         if (prefs?.push_enabled === false) {
           const { error: skipError } = await admin.from("maaref_notification_jobs").update({ status: "skipped" }).eq("id", job.id);
@@ -125,8 +127,10 @@ Deno.serve(async (req) => {
           try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth_secret } }, payload); }
           catch (error) {
             const statusCode = Number((error as { statusCode?: number }).statusCode || 0);
-            if (statusCode === 404 || statusCode === 410) await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
-            else throw error;
+            if (statusCode === 404 || statusCode === 410) {
+              const { error: deleteError } = await admin.from("maaref_push_subscriptions").delete().eq("id", sub.id);
+              if (deleteError) throw new Error("Could not remove expired push subscription");
+            } else throw error;
           }
         }
       } else if (job.channel === "whatsapp") {
