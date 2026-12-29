@@ -51,7 +51,7 @@ on conflict(id) do nothing;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','95500000-0000-4000-8000-000000000001',true);
 do $runtime$
-declare n integer; v_origin jsonb;
+declare n integer; v_origin jsonb; v_status text;
 begin
  select count(*),(array_agg(origin_snapshot))[1] into n,v_origin
  from public.marsool_get_my_freelance_active_delivery();
@@ -61,7 +61,9 @@ begin
  perform public.marsool_freelance_mark_picked_up('96500000-0000-4000-8000-000000000001','pickup-runtime-key-001');
  perform public.marsool_freelance_mark_picked_up('96500000-0000-4000-8000-000000000001','pickup-runtime-key-001');
  perform public.marsool_freelance_mark_in_transit('96500000-0000-4000-8000-000000000001','transit-runtime-key-001');
- if (select request_status from public.marsool_delivery_requests where id='96500000-0000-4000-8000-000000000001')<>'in_transit' then
+ select request_status into v_status from public.marsool_get_my_freelance_active_delivery()
+ where request_id='96500000-0000-4000-8000-000000000001';
+ if v_status<>'in_transit' then
   raise exception 'Courier pickup and transit state transitions failed';
  end if;
 end
