@@ -50,6 +50,10 @@ a{color:var(--green)}pre{white-space:pre-wrap;word-break:break-word;font-size:12
 <h2>العروض المتاحة لك</h2><p class="muted">العرض صالح لمدة 45 ثانية. السعر المعروض هو السعر المحدد للطلب حاليًا؛ قبولك يعني موافقتك على هذا السعر، ولا توجد مفاوضة سعرية مفعّلة في هذه النسخة.</p>
 <div id="offers" aria-live="polite"><div class="notice">لا توجد عروض حالية.</div></div>
 </section>
+<section id="activeDeliveryCard" class="card hidden">
+<h2>الطلب المسند إليك</h2><div id="activeDelivery" class="notice">لا يوجد طلب مسند حاليًا.</div>
+<p class="muted">تظهر تفاصيل الاستلام والتسليم الدقيقة هنا بعد قبول العرض وإسناد الطلب لك.</p>
+</section>
 <section class="card">
 <strong>ضوابط الخصوصية والتشغيل</strong>
 <ul class="muted">
@@ -100,6 +104,16 @@ async function updatePresence(isOnline){
 }
 function startLocationHeartbeat(){stopLocationHeartbeat();locationTimer=setInterval(async()=>{if(!online||document.hidden)return;try{const p=await getPosition();const {error}=await db.rpc('marsool_set_presence',{p_is_available:true,p_latitude:p.latitude,p_longitude:p.longitude});if(error)throw error;}catch(e){say('auth','تعذر تحديث الموقع؛ أوقفنا استقبال العروض لحمايتك. '+e.message,'error');online=false;stopLocationHeartbeat();await db.rpc('marsool_set_presence',{p_is_available:false,p_latitude:null,p_longitude:null});}},30000);}
 function stopLocationHeartbeat(){if(locationTimer)clearInterval(locationTimer);locationTimer=null;}
+async function refreshActiveDelivery(){
+ if(!profile||profile.courier_kind!=='freelance'||profile.approval_status!=='approved')return;
+ const {data,error}=await db.rpc('marsool_get_my_freelance_active_delivery');
+ if(error){say('auth','تعذر تحميل الطلب المسند: '+error.message,'error');return;}
+ const row=Array.isArray(data)?data[0]:data;
+ if(!row){$('activeDeliveryCard').classList.add('hidden');return;}
+ $('activeDeliveryCard').classList.remove('hidden');
+ const statuses={accepted:'تم قبول الطلب وإسناده إليك',picked_up:'تم استلام الشحنة',in_transit:'الشحنة في الطريق',delivered:'تم التسليم'};
+ $('activeDelivery').innerHTML='<b>'+esc(statuses[row.request_status]||row.request_status)+'</b><div>رقم الطلب: '+esc(row.request_id)+'</div><div>الاستلام: '+esc(row.origin_snapshot?.address||'')+' — '+esc(row.origin_snapshot?.city||'')+'</div><div>التسليم: '+esc(row.destination_snapshot?.address||'')+' — '+esc(row.destination_snapshot?.city||'')+'</div><div>الأجرة: '+(row.quoted_fare==null?'غير متاحة':esc(row.quoted_fare)+' '+esc(row.currency_code||'EGP'))+'</div><div>المسافة: '+(row.quoted_distance_km==null?'غير متاحة':esc(row.quoted_distance_km)+' كم')+'</div><div>ملخص الشحنة: '+esc(JSON.stringify(row.shipment_details||{}))+'</div>';
+}
 async function refreshOffers(){
  if(!profile||profile.approval_status!=='approved')return;
  const {data,error}=await db.rpc('marsool_get_my_freelance_offers');if(error){say('auth','تعذر جلب العروض: '+error.message,'error');return;}
@@ -113,7 +127,7 @@ async function acceptOffer(id,button){
  busy=true;button.disabled=true;
  try{const key='mrf-'+crypto.randomUUID();const {data,error}=await db.rpc('marsool_freelance_accept_offer',{p_assignment_id:id,p_idempotency_key:key});if(error)throw error;
  say('auth',data?.status==='accepted'?'تم قبول العرض وإسناد الطلب إليك.':'تم تسجيل ردك: '+(data?.status||'تمت المعالجة')+'.');
- await refreshOffers();
+ await refreshOffers();await refreshActiveDelivery();
  }catch(e){say('auth','لم يتم قبول العرض: '+e.message,'error');button.disabled=false;await refreshOffers();}
  finally{busy=false;}
 }
@@ -135,7 +149,7 @@ $('refreshBtn').addEventListener('click',refreshOffers);
 async function init(){
  const {data,error}=await db.auth.getUser();if(error||!data?.user){say('auth','يجب تسجيل الدخول أولًا من حساب المعارف.','warn');return;}
  user=data.user;
- try{await loadProfile();if(profile?.approval_status==='approved'){await refreshOffers();offerTimer=setInterval(refreshOffers,12000);}}
+ try{await loadProfile();if(profile?.approval_status==='approved'){await refreshOffers();await refreshActiveDelivery();offerTimer=setInterval(()=>{refreshOffers();refreshActiveDelivery();},12000);}}
  catch(e){say('auth','تعذر تحميل ملف المندوب: '+e.message,'error');}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)refreshOffers();});
