@@ -8,7 +8,8 @@ on:
       - "supabase/tests/support-department-access-regression.sql"
       - "supabase/tests/support-ui.spec.cjs"
       - "playwright.config.cjs"
-      - "support.html"\n      - "supervisor.html"
+      - "support.html"
+      - "supervisor.html"
       - ".github/workflows/support-department-access-isolated.yml"
   pull_request:
     branches: [main]
@@ -18,7 +19,8 @@ on:
       - "supabase/tests/support-department-access-regression.sql"
       - "supabase/tests/support-ui.spec.cjs"
       - "playwright.config.cjs"
-      - "support.html"\n      - "supervisor.html"
+      - "support.html"
+      - "supervisor.html"
       - ".github/workflows/support-department-access-isolated.yml"
   workflow_dispatch:
 permissions:
