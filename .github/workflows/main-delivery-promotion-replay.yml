@@ -37,6 +37,10 @@ on:
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - "supabase/tests/fixtures/main-replay-bootstrap/**"
       - "supabase/proposals/marsool-*.md"
+      - "supabase/tests/marsool-*.sql"
+      - "supabase/tests/marsool-*.mjs"
+      - "marsool-*.html"
+      - "mobile-home.html"
   pull_request:
     branches:
       - main
