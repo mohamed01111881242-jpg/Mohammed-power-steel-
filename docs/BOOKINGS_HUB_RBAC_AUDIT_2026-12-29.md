@@ -51,3 +51,11 @@ No production migrations, account changes, data writes, PR merges, or deployment
 - The project security advisor reported 73 informational `RLS enabled without policies` findings (these tables are deny-by-default for API roles, but each should be reviewed for intended access); one anonymous-executable `SECURITY DEFINER` public storefront RPC; and leaked-password protection disabled.
 - The advisor also listed numerous authenticated-executable `SECURITY DEFINER` RPCs. That warning alone is not proof of a vulnerability; each function needs a body-level authorization review. This bookings audit reviewed only the named booking/bus/support functions above, not every application RPC.
 - No global advisor remediation was applied as part of this bookings/support scope.
+
+
+## Extended live SECURITY DEFINER catalog snapshot (read-only, 2026-12-29)
+- Queried the live catalog for `public` and `private` SECURITY DEFINER functions. Every returned function had an explicit `search_path` setting; no SECURITY DEFINER function was found with an unset search path in this snapshot.
+- The `private` schema has no `USAGE` grant for `anon`, while `authenticated` has schema usage. Therefore the small set of private trigger helpers with default EXECUTE grants to anon is not directly callable by anon through schema resolution. Trigger-returning functions are not RPC endpoints.
+- The public storefront RPC `commercial_public_tenant_storefront(text,text)` is intentionally executable by anon and is `SECURITY DEFINER` with an empty search path. It returns only the active tenant's public branding and listed restaurant/menu fields after checking public-enabled branding, verified domain or slug, active license and entitlements. This remains a public-surface endpoint and should receive dedicated slug/domain enumeration, payload-size, and rate-limit review; no grant or function changes were made.
+- `private.record_platform_ad_event(uuid,text,uuid)` is also anon-executable but the private schema is not exposed to anon, so it is not directly invocable via PostgREST under the current schema privileges.
+- This was a read-only catalog review. No function ACLs, schema grants, rows, or production configuration were changed.
