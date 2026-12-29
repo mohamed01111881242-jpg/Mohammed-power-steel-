@@ -41,7 +41,7 @@ select set_config('request.jwt.claim.sub','95500000-0000-4000-8000-000000000001'
 do $runtime$
 declare n integer; v_origin jsonb;
 begin
- select count(*),max(origin_snapshot) into n,v_origin
+ select count(*),(array_agg(origin_snapshot))[1] into n,v_origin
  from public.marsool_get_my_freelance_active_delivery();
  if n<>1 or v_origin->>'address'<>'Exact pickup' then
   raise exception 'Accepted courier must see own exact pickup and delivery details';
