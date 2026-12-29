@@ -42,7 +42,7 @@ export async function sendWhatsAppTemplate({
     throw new Error("WhatsApp Cloud API secrets or approved template are not configured");
   }
   const url = new URL(
-    String(targetPath || "").replace(/^\/+/, ""),
+    String(targetPath || "").replace(/^\\/+/, ""),
     baseUrl.endsWith("/") ? baseUrl : baseUrl + "/",
   ).toString();
   const response = await fetchImpl(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
@@ -51,7 +51,7 @@ export async function sendWhatsAppTemplate({
     body: JSON.stringify({
       messaging_product: "whatsapp",
       recipient_type: "individual",
-      to: String(phone || "").replace(/\D/g, ""),
+      to: String(phone || "").replace(/\\D/g, ""),
       type: "template",
       template: {
         name: template,
@@ -64,13 +64,25 @@ export async function sendWhatsAppTemplate({
       },
     }),
   });
+  const responseBody = await response.text();
   if (!response.ok) {
-    const error = new Error(`WhatsApp API returned HTTP ${response.status}: ${(await response.text()).slice(0, 400)}`);
+    const error = new Error(`WhatsApp API returned HTTP ${response.status}: ${responseBody.slice(0, 400)}`);
     error.statusCode = response.status;
     error.definitelyRejected =
       response.status >= 400 && response.status < 500 &&
       ![408, 409, 425].includes(response.status);
     throw error;
   }
-  return { accepted: true, status: response.status };
+
+  // WhatsApp returns a provider message ID in messages[0].id. Keep successful
+  // acceptance even if a proxy/provider omits or malforms the optional JSON body.
+  let messageId = null;
+  try {
+    const parsed = JSON.parse(responseBody);
+    const candidate = parsed?.messages?.[0]?.id;
+    if (typeof candidate === "string" && candidate.trim()) messageId = candidate.trim();
+  } catch {
+    // A successful HTTP response remains accepted; reconciliation can use status/time.
+  }
+  return { accepted: true, status: response.status, messageId };
 }
