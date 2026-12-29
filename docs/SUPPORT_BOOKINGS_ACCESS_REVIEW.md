@@ -78,3 +78,27 @@ Department membership is checked when selecting a transfer target, and automatic
 - Live function definition comparison: completed for the core support RPCs listed above.
 - No production writes, migrations, staff permission changes, or test fixtures were performed.
 - Isolated PostgreSQL regression and Playwright/Chromium smoke tests have since passed on commit `e6524aa634a97479de7f1ceb95a24ac811c00b10` (GitHub Actions run `52419463819`). Live signed-in browser acceptance has not run.
+
+
+## Owner-approved support role policy (2026-12-29)
+
+The owner approved the least-privilege split for ordinary agents:
+
+- Ordinary support agent: can read only assigned tickets within their current authorized department and send public replies.
+- Ordinary support agent cannot read internal notes, add internal notes, change ticket status (including setting it to open), resolve, close, claim unassigned work, transfer, or release a ticket.
+- Support supervisor/manager: retains queue oversight, internal notes, status management, transfer/release, and escalation actions subject to the existing manager checks.
+- Platform owner: manages staff permissions and department assignments.
+
+### Candidate implementation added to PR #79
+
+- The new candidate migration `20261229120000_supervisor_only_support_controls.sql` adds `admin_set_platform_staff_with_departments`, so staff permissions and department scope are saved in one database transaction. The owner-only RPC calls the existing staff permission writer and updates department scopes in the same transaction; invalid input or a later failure rolls back the whole operation.
+- `supervisor.html` now uses this single RPC instead of two independent writes, avoiding a half-saved staff record.
+- `support.html` hides supervisor-only controls for ordinary agents and submits only public replies with no status change.
+- The SQL regression suite now includes negative tests for internal notes, status changes, transfer, invalid department scopes, and positive tests for public replies and supervisor actions.
+- The isolated CI workflow applies the candidate migration only to its disposable PostgreSQL database.
+
+### Current verification state
+
+The latest regression run before the most recent test correction failed because the test retained a previous `v_denied=true` value and tested an invalid department with a permission set that intentionally clears department scopes. The test was corrected to reset the flag and submit an invalid department while `support.read` is present. A new CI run was queued on commit `7809ea64f53f875e96d7795fb7e77efe039e63aa`; its final result must be checked before this candidate can be called passing.
+
+No production migration has been applied. Live signed-in acceptance, cross-module authorization review, and audit-log verification remain release gates.
