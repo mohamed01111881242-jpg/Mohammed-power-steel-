@@ -32,6 +32,33 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <div id="result" aria-live="polite"></div>
 </div>
 </section>
+<section class="panel" id="quotePanel" style="display:none">
+<h2>تسعير طلبات مرسول قبل التوزيع</h2>
+<p class="muted">تظهر هنا المسودات والطلبات التي تنتظر التسعير. راجع المسار في أداة خرائط موثوقة ثم أدخل المسافة ومرجع المسار. الأجرة تُحسب من سياسة نشطة، ولا يرسل الطلب للمندوبين إلا بعد موافقة العميل.</p>
+<button id="loadPending" type="button" class="secondary">تحميل الطلبات المنتظرة</button>
+<div id="pendingRequests"></div>
+<label for="quoteRequestId">رقم الطلب</label><input id="quoteRequestId" placeholder="UUID">
+<label for="quotePolicyId">رقم سياسة التسعير النشطة</label><input id="quotePolicyId" placeholder="UUID">
+<label for="routeDistance">مسافة الطريق بالكيلومتر</label><input id="routeDistance" type="number" min="0.1" max="5000" step="0.001">
+<label for="routeProvider">مصدر/مزود حساب المسار</label><input id="routeProvider" placeholder="اسم أداة الخرائط أو مزود المسار">
+<label for="routeReference">مرجع المسار أو رقم الرحلة</label><input id="routeReference" placeholder="مرجع يمكن مراجعته">
+<button id="createQuote" type="button">حساب وعرض الأجرة للعميل</button>
+<div id="quoteResult" aria-live="polite"></div>
+</section>
+<section class="panel" id="policyPanel" style="display:none">
+<h2>سياسات تسعير مرسول — للمالك فقط</h2>
+<p class="muted">أنشئ نسخة جديدة من السياسة، ثم فعّلها صراحة. لا توجد أسعار افتراضية مفروضة.</p>
+<label for="policyName">اسم السياسة</label><input id="policyName" value="مرسول — سياسة التوصيل">
+<label for="policyScope">نطاق الرحلة</label><select id="policyScope"><option value="within_city">داخل المدينة</option><option value="between_cities">بين المدن</option></select>
+<label for="policyCity">رمز المدينة (مطلوب للرحلات داخل المدينة)</label><input id="policyCity" placeholder="مثال: CAI">
+<label for="policyBase">الأجرة الأساسية بالجنيه</label><input id="policyBase" type="number" min="0" step="0.01">
+<label for="policyKm">سعر الكيلومتر بالجنيه</label><input id="policyKm" type="number" min="0" step="0.01">
+<label for="policyMinimum">الحد الأدنى للأجرة بالجنيه</label><input id="policyMinimum" type="number" min="0" step="0.01">
+<label for="policyVersion">رقم الإصدار</label><input id="policyVersion" type="number" min="1" step="1" value="1">
+<button id="savePolicy" type="button">حفظ سياسة غير مفعلة</button>
+<button id="activatePolicy" type="button" class="secondary" disabled>تفعيل السياسة المحفوظة</button>
+<div id="policyResult" aria-live="polite"></div><div id="policyList"></div>
+</section>
 <section class="panel">
 <strong>قاعدة مالية واضحة</strong>
 <ul>
@@ -46,7 +73,7 @@ pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;bac
 <script>
 (()=>{'use strict';
 const db=window.supabase.createClient('https://llkxjglbxxsrhagjfhqx.supabase.co','sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY');
-const $=id=>document.getElementById(id);let allowed=false,lastPreview=null,busy=false;
+const $=id=>document.getElementById(id);let allowed=false,lastPreview=null,busy=false,isOwner=false,savedPolicyId=null;
 const uuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 function show(message,kind='notice',data=null){const el=$('result');el.innerHTML='';const box=document.createElement('div');box.className=kind;box.textContent=message;el.appendChild(box);if(data){const pre=document.createElement('pre');pre.textContent=JSON.stringify(data,null,2);el.appendChild(pre);}}
 async function init(){
@@ -54,8 +81,56 @@ async function init(){
  if(!user){$('auth').textContent='يجب تسجيل الدخول أولًا من تطبيق المشرف.';return;}
  const {data,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!data||!(data.status==='owner'||(data.permissions||[]).includes('support.manage'))){$('auth').className='notice error';$('auth').textContent='هذه الصفحة تتطلب صلاحية support.manage.';return;}
- allowed=true;$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';
+ allowed=true;isOwner=data.status==='owner';$('auth').textContent='تم التحقق من صلاحية إدارة الدعم.';$('workspace').style.display='block';
+ $('quotePanel').style.display='block';if(isOwner){$('policyPanel').style.display='block';await loadPolicies();}await loadPending();
 }
+
+const escText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function loadPending(){
+ if(!allowed)return;
+ const {data,error}=await db.rpc('marsool_support_get_pending_customer_requests');
+ if(error){$('pendingRequests').textContent='تعذر تحميل الطلبات: '+error.message;return;}
+ $('pendingRequests').innerHTML=(data||[]).map(r=>'<div class="notice"><b>'+escText(r.request_id)+'</b> — '+escText(r.request_status)+'<br>استلام: '+escText(r.origin_snapshot?.address)+' — '+escText(r.origin_snapshot?.city)+'<br>تسليم: '+escText(r.destination_snapshot?.address)+' — '+escText(r.destination_snapshot?.city)+'<br><button type="button" data-request="'+escText(r.request_id)+'">اختيار الطلب</button></div>').join('')||'لا توجد طلبات تنتظر التسعير.';
+ $('pendingRequests').querySelectorAll('[data-request]').forEach(b=>b.addEventListener('click',()=>{$('quoteRequestId').value=b.dataset.request;}));
+}
+async function loadPolicies(){
+ if(!isOwner)return;
+ const {data,error}=await db.rpc('marsool_admin_get_pricing_policies');
+ if(error){$('policyList').textContent='تعذر تحميل السياسات: '+error.message;return;}
+ $('policyList').innerHTML=(data||[]).map(p=>'<div class="notice"><b>'+escText(p.policy_name)+'</b> · الإصدار '+escText(p.policy_version)+' · '+(p.is_active?'مفعلة':'غير مفعلة')+'<br>أساسي '+escText(p.base_fare)+' + '+escText(p.per_km_rate)+' لكل كم · حد أدنى '+escText(p.minimum_fare)+' EGP<br><button type="button" data-policy="'+escText(p.policy_id)+'">اختيار السياسة</button></div>').join('')||'لا توجد سياسات محفوظة.';
+ $('policyList').querySelectorAll('[data-policy]').forEach(b=>b.addEventListener('click',()=>{$('quotePolicyId').value=b.dataset.policy;}));
+}
+$('loadPending').addEventListener('click',loadPending);
+$('createQuote').addEventListener('click',async()=>{
+ if(!allowed||busy)return;
+ const id=$('quoteRequestId').value.trim(),policy=$('quotePolicyId').value.trim(),distance=Number($('routeDistance').value);
+ if(!id||!policy||!Number.isFinite(distance)||distance<=0||!$('routeProvider').value.trim()||!$('routeReference').value.trim()){$('quoteResult').textContent='أكمل رقم الطلب والسياسة والمسافة ومصدر ومرجع المسار.';return;}
+ if(!confirm('سيتم حفظ عرض سعر محسوب من السياسة النشطة وإظهاره للعميل. لن يبدأ التوزيع قبل موافقة العميل.'))return;
+ busy=true;$('createQuote').disabled=true;
+ try{
+  const {data,error}=await db.rpc('marsool_support_quote_customer_request',{p_request_id:id,p_pricing_policy_id:policy,p_route_distance_km:distance,p_route_snapshot:{provider:$('routeProvider').value.trim(),route_reference:$('routeReference').value.trim(),reviewed_by:'support',reviewed_at:new Date().toISOString()},p_idempotency_key:'quote-'+crypto.randomUUID()});
+  if(error)throw error;$('quoteResult').textContent='تم إعداد عرض السعر: '+data.fare+' EGP لمسافة '+data.distance_km+' كم. ينتظر موافقة العميل.';await loadPending();
+ }catch(e){$('quoteResult').textContent='تعذر إعداد السعر: '+e.message;}
+ finally{busy=false;$('createQuote').disabled=false;}
+});
+$('savePolicy').addEventListener('click',async()=>{
+ if(!isOwner||busy)return;
+ const values={p_policy_name:$('policyName').value.trim(),p_journey_scope:$('policyScope').value,p_city_code:$('policyCity').value.trim()||null,p_base_fare:Number($('policyBase').value),p_per_km_rate:Number($('policyKm').value),p_minimum_fare:Number($('policyMinimum').value),p_effective_from:new Date().toISOString(),p_effective_until:null,p_policy_version:Number($('policyVersion').value)};
+ if(!values.p_policy_name||!Number.isFinite(values.p_base_fare)||!Number.isFinite(values.p_per_km_rate)||!Number.isFinite(values.p_minimum_fare)||!Number.isInteger(values.p_policy_version)){$('policyResult').textContent='أدخل جميع قيم السياسة بشكل صحيح.';return;}
+ busy=true;$('savePolicy').disabled=true;
+ try{const {data,error}=await db.rpc('marsool_admin_create_pricing_policy',values);if(error)throw error;savedPolicyId=data;$('quotePolicyId').value=data;$('activatePolicy').disabled=false;$('policyResult').textContent='تم حفظ السياسة غير مفعلة. راجعها ثم فعّلها صراحة.';await loadPolicies();}
+ catch(e){$('policyResult').textContent='تعذر حفظ السياسة: '+e.message;}
+ finally{busy=false;$('savePolicy').disabled=false;}
+});
+$('activatePolicy').addEventListener('click',async()=>{
+ if(!isOwner||!savedPolicyId||busy)return;
+ if(!confirm('تفعيل هذه السياسة سيجعلها مستخدمة في عروض الأسعار للنطاق المطابق. هل تؤكد؟'))return;
+ busy=true;$('activatePolicy').disabled=true;
+ try{const {data,error}=await db.rpc('marsool_admin_activate_pricing_policy',{p_policy_id:savedPolicyId});if(error)throw error;$('policyResult').textContent='تم تفعيل سياسة التسعير.';await loadPolicies();}
+ catch(e){$('policyResult').textContent='تعذر تفعيل السياسة: '+e.message;$('activatePolicy').disabled=false;}
+ finally{busy=false;}
+});
+
 $('assistance').addEventListener('input',()=>{lastPreview=null;$('approve').disabled=true;$('result').textContent='';});
 $('preview').addEventListener('click',async()=>{
  if(!allowed||busy)return;const id=$('assistance').value.trim();if(!uuid(id)){show('أدخل رقم مهمة صحيحًا.','notice error');return;}
