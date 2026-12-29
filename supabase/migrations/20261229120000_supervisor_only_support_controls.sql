@@ -229,3 +229,66 @@ revoke all on function public.support_transfer_case(uuid, uuid, text) from publi
 grant execute on function public.support_get_case_messages(uuid) to authenticated;
 grant execute on function public.support_reply_case(uuid, text, text, boolean) to authenticated;
 grant execute on function public.support_transfer_case(uuid, uuid, text) to authenticated;
+
+
+-- Save platform permissions and support departments as one atomic owner action.
+create or replace function public.admin_set_platform_staff_with_departments(
+  p_user_id uuid,
+  p_permissions text[],
+  p_is_active boolean,
+  p_departments text[]
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_permissions text[] := coalesce(p_permissions, array[]::text[]);
+  v_departments text[] := array[]::text[];
+  v_result jsonb;
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'Platform owner access required' using errcode = '42501';
+  end if;
+
+  if 'support.read' = any(v_permissions) then
+    if p_departments is null or cardinality(p_departments) = 0
+       or exists (
+         select 1 from unnest(p_departments) d
+         where d not in ('all','restaurants','delivery','transport','marketplace','general')
+       )
+       or cardinality(p_departments) <> cardinality(array(select distinct unnest(p_departments))) then
+      raise exception 'Valid support departments are required' using errcode = '22023';
+    end if;
+    if 'all' = any(p_departments) and cardinality(p_departments) > 1 then
+      raise exception 'Select all departments alone or choose specific departments' using errcode = '22023';
+    end if;
+    v_departments := p_departments;
+  end if;
+
+  -- This call validates the staff UUID and permission allowlist, writes the staff row,
+  -- and records the permission change. Any later error rolls the whole RPC back.
+  v_result := public.admin_set_platform_staff(p_user_id, v_permissions, p_is_active);
+
+  update public.platform_admin_staff
+  set support_departments = v_departments,
+      updated_at = now()
+  where user_id = p_user_id;
+
+  if not found then
+    raise exception 'Platform staff row was not created' using errcode = 'P0002';
+  end if;
+
+  insert into public.platform_admin_audit_log(
+    actor_user_id, action, entity_type, entity_id, details
+  ) values (
+    auth.uid(), 'support.departments.update', 'platform_admin_staff', p_user_id,
+    jsonb_build_object('departments', v_departments)
+  );
+
+  return v_result || jsonb_build_object('support_departments', v_departments);
+end;
+$$;
+
+revoke all on function public.admin_set_platform_staff_with_departments(uuid, text[], boolean, text[]) from public, anon;
+grant execute on function public.admin_set_platform_staff_with_departments(uuid, text[], boolean, text[]) to authenticated;
