@@ -28,7 +28,7 @@ begin
      and (v_actor is null or not public.admin_check_platform_permission('support.manage')) then
     raise exception 'Marsool dispatch permission required' using errcode='42501';
   end if;
-  if p_request_id is null or p_batch_size not between 1 and 20
+  if p_request_id is null or p_batch_size is null or p_batch_size not between 1 and 20
      or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 80 then
     raise exception 'Request, batch size and idempotency key are required' using errcode='22023';
   end if;
