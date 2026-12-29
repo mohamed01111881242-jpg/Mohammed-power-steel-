@@ -46,7 +46,8 @@ begin
      or position('assignment_status' in v_def)=0
      or position('request_status' in v_def)=0
      or position('cancelled' in v_def)=0
-     or position('freelance' in v_def)=0 then
+     or position('freelance' in v_def)=0
+     or position('another active offer or assignment' in lower(v_def))=0 then
     raise exception 'Acceptance must lock the request, claim one assignment and cancel competing offers';
   end if;
   if position('platform_courier' in v_def)>0 or position('delivery_courier' in v_def)>0 then
