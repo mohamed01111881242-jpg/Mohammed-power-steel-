@@ -323,3 +323,15 @@ test('owner dashboard relocks immediately on sign-out or missing session', () =>
   assert.match(html, /onAuthStateChange\(\(_event,session\)=>\{if\(!session\?\.user\)lockOwnerWorkspace\(\)/);
   assert.match(html, /function lockOwnerWorkspace\(\)\{document\.body\.classList\.add\('owner-auth-locked'\)/);
 });
+
+
+test('SLA sound preference survives restricted storage through guarded localStorage and cookie fallback', () => {
+  assert.match(html, /function readMaarefSlaSoundPreference\(\)/);
+  assert.match(html, /window\.localStorage\?\.getItem\('maaref_sla_sound'\)/);
+  assert.match(html, /document\.cookie\.match/);
+  assert.match(html, /function writeMaarefSlaSoundPreference\(enabled\)/);
+  assert.match(html, /window\.localStorage\?\.setItem\('maaref_sla_sound',value\)/);
+  assert.match(html, /Max-Age=31536000; Path=\/; SameSite=Lax/);
+  assert.match(html, /__mrfSlaSoundEnabled=readMaarefSlaSoundPreference\(\)/);
+  assert.match(html, /writeMaarefSlaSoundPreference\(window\.__mrfSlaSoundEnabled\)/);
+});
