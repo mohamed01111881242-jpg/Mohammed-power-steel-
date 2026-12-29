@@ -103,7 +103,7 @@ async function loadPolicies(){
  if(!isOwner)return;
  const {data,error}=await db.rpc('marsool_admin_get_pricing_policies');
  if(error){$('policyList').textContent='تعذر تحميل السياسات: '+error.message;return;}
- $('policyList').innerHTML=(data||[]).map(p=>'<div class="notice"><b>'+escText(p.policy_name)+'</b> · الإصدار '+escText(p.policy_version)+' · '+(p.is_active?'مفعلة':'غير مفعلة')+'<br>أساسي '+escText(p.per_km_rate)+' لكل كم · حد أدنى '+escText(p.minimum_fare)+' EGP<br><button type="button" data-policy="'+escText(p.policy_id)+'">اختيار السياسة</button></div>').join('')||'لا توجد سياسات محفوظة.';
+ $('policyList').innerHTML=(data||[]).map(p=>'<div class="notice"><b>'+escText(p.policy_name)+'</b> · الإصدار '+escText(p.policy_version)+' · '+(p.is_active?'مفعلة':'غير مفعلة')+'<br>سعر الكيلومتر '+escText(p.per_km_rate)+' لكل كم · حد أدنى '+escText(p.minimum_fare)+' EGP<br><button type="button" data-policy="'+escText(p.policy_id)+'">اختيار السياسة</button></div>').join('')||'لا توجد سياسات محفوظة.';
  $('policyList').querySelectorAll('[data-policy]').forEach(b=>b.addEventListener('click',()=>{$('quotePolicyId').value=b.dataset.policy;}));
 }
 $('loadPending').addEventListener('click',loadPending);
