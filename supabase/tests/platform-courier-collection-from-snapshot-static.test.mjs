@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const sql = readFileSync('supabase/proposals/platform-courier-collection-from-snapshot-proposal.sql','utf8');
 const courier = readFileSync('courier.html','utf8');
+const destinationChanges = readFileSync('supabase/proposals/food-order-destination-change-proposal-2026-12-27.sql','utf8');
 const lower = sql.toLowerCase();
 
 for (const token of [
@@ -15,6 +16,8 @@ for (const token of [
   'v_expected_customer_amount_piasters :=',
   'v_expected_delivery_fee_piasters :=',
   'v_destination_delta_piasters',
+  'sum(e.incremental_fee_piasters)',
+  'from public.restaurant_order_destination_change_events e',
   "v_snapshot.payment_method='cash_on_delivery'",
   "v_snapshot.payment_method='online'",
   'p_cash_collected_piasters>v_expected_customer_amount_piasters',
@@ -26,6 +29,8 @@ for (const token of [
   'grant execute on function public.record_my_platform_courier_collection_from_snapshot'
 ]) assert.ok(lower.includes(token.toLowerCase()), `missing server-side collection safeguard: ${token}`);
 
+assert.match(destinationChanges, /decision text not null default 'accepted' check \(decision='accepted'\)/);
+assert.match(destinationChanges, /incremental_fee_piasters bigint not null check \(incremental_fee_piasters >= 0\)/);
 assert.doesNotMatch(sql,/p_expected_customer_amount_piasters\s+bigint/i,
   'The caller must not supply the expected customer total.');
 assert.doesNotMatch(sql,/insert into public\.platform_courier_remittance_obligations/i,
