@@ -48,8 +48,11 @@ begin
  if r->>'status'<>'customer_approval_pending' or r->>'customer_consent_required'<>'true' then
   raise exception 'Partner acceptance must wait for explicit customer consent before address release';
  end if;
- if (r->>'agreed_compensation')::numeric is distinct from 95::numeric then
-  raise exception 'Agreed amount differs from the exact accepted offer';
+ r:=public.marsool_partner_get_compensation_offer('98200000-0000-4000-8000-000000000001');
+ if (r->>'amount')::numeric is distinct from 95::numeric
+   or r->>'offer_id'<>'99200000-0000-4000-8000-000000000001'
+   or r->>'status'<>'accepted' then
+  raise exception 'Partner read RPC did not return the exact accepted amount/version';
  end if;
  r:=public.marsool_partner_respond_compensation_offer('99200000-0000-4000-8000-000000000001',1,true,'exact-accept-key-0001');
  if r->>'replayed'<>'true' then raise exception 'Exact response retry was not idempotent'; end if;
