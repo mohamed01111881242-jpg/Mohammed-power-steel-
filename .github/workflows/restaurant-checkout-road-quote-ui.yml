@@ -1,0 +1,30 @@
+name: Restaurant checkout road quote UI safeguards
+
+on:
+  push:
+    branches:
+      - feature/restaurant-checkout-road-quote-ui-2026-12-27
+    paths:
+      - "restaurant-checkout.html"
+      - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
+      - ".github/workflows/restaurant-checkout-road-quote-ui.yml"
+  pull_request:
+    branches:
+      - feature/atomic-order-delivery-quote-2026-12-27
+    paths:
+      - "restaurant-checkout.html"
+      - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  checkout-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse checkout application script and verify quote safeguards
+        run: node supabase/tests/restaurant-checkout-road-quote-ui.test.mjs

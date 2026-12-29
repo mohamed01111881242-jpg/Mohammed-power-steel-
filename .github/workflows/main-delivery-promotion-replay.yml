@@ -1,4 +1,5 @@
 name: Full production migration chain — disposable Supabase PostgreSQL
+# Atomic checkout guard now asserts the trusted v3 route-quote RPC and remains fail-closed.
 
 on:
   push:
@@ -8,6 +9,7 @@ on:
       - feature/org-delivery-pricing-policy-2026-12-27
       - feature/restaurant-delivery-quote-snapshots-2026-12-27
       - feature/atomic-order-delivery-quote-2026-12-27
+      - feature/restaurant-checkout-road-quote-ui-2026-12-27
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -17,6 +19,8 @@ on:
       - "supabase/proposals/restaurant-delivery-quote-snapshots-2026-12-27.sql"
       - "supabase/proposals/food-order-atomic-v3-delivery-quote-proposal-2026-12-27.sql"
       - "supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs"
+      - "supabase/tests/food-order-atomic-v2-client-static.test.mjs"
+      - "supabase/tests/restaurant-checkout-road-quote-ui.test.mjs"
       - "supabase/tests/restaurant-delivery-quote-snapshot-tenant.sql"
       - "supabase/tests/restaurant-delivery-quote-edge-guard.test.mjs"
       - "supabase/functions/restaurant-delivery-quote/**"
@@ -709,6 +713,9 @@ jobs:
 
       - name: Verify atomic food-order v3 trusted quote guards
         run: node supabase/tests/food-order-atomic-v3-delivery-quote-guard.test.mjs
+
+      - name: Verify restaurant checkout road quote and COD price breakdown
+        run: node supabase/tests/restaurant-checkout-road-quote-ui.test.mjs
 
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
