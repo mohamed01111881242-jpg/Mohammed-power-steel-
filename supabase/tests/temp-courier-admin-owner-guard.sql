@@ -1,10 +1,10 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 CREATE ROLE anon;
 CREATE ROLE authenticated;
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
-GRANT USAGE ON SCHEMA private TO authenticated;
+GRANT USAGE ON SCHEMA private, auth TO authenticated;
 
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid
 LANGUAGE sql STABLE AS $$
@@ -79,4 +79,4 @@ END
 $test$;
 RESET ROLE;
 
-\\echo 'Temporary courier admin owner-guard regression checks passed.'
+\echo 'Temporary courier admin owner-guard regression checks passed.'
