@@ -193,7 +193,7 @@ begin
   if exists (
     select 1 from public.support_get_case_messages(v_case) where is_internal
   ) then raise exception 'requester unexpectedly saw an internal note'; end if;
-end $rbac$$;
+end $rbac$;
 RESET ROLE;
 
 \echo 'Support department access regression checks passed.'
