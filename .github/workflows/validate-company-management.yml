@@ -1,0 +1,40 @@
+name: Validate company management portal
+
+on:
+  push:
+    branches:
+      - work/company-management-completion-2026-12-29
+    paths:
+      - "company.js"
+      - "company.html"
+      - "commercial-companies.html"
+      - ".github/workflows/validate-company-management.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "company.js"
+      - "company.html"
+      - "commercial-companies.html"
+
+permissions:
+  contents: read
+
+jobs:
+  company-portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check company portal JavaScript syntax
+        run: node --check company.js
+      - name: Check tenant deep-link and browser URL contract
+        shell: bash
+        run: |
+          grep -q "const SUPABASE_URL=" company.js
+          grep -q "URL.createObjectURL(file)" company.js
+          grep -q "requestedTenantId" company.js
+          grep -q "commercial_tenant_my_companies" company.js
+          grep -q "commercial_tenant_dashboard" company.js
+          grep -q "company.html?tenant_id=" commercial-companies.html
