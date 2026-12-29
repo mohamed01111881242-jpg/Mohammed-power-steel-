@@ -196,7 +196,7 @@ try{
  await customerPage.locator('#password').fill(password);
  await customerPage.locator('#authForm button[type="submit"]').click();
  await customerPage.locator('#authState').getByText(customer.email,{exact:false}).waitFor({timeout:15000});
- await customerPage.locator('#facilityList').getByText(tag+' Test Sports Center',{exact:false}).waitFor({timeout:15000});
+ await customerPage.locator('#facilityList').getByText(tag+' Edited Sports Center',{exact:false}).waitFor({timeout:15000});
  await customerPage.locator('[data-facility]').first().click();
  await customerPage.locator('[data-court]').first().waitFor({timeout:15000});
  await customerPage.locator('[data-court]').first().click();
