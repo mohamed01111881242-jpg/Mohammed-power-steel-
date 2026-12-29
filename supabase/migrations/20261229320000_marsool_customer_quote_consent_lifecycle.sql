@@ -32,7 +32,7 @@ for each row execute function private.reject_marsool_delivery_quote_event_mutati
 
 create or replace function public.marsool_admin_create_pricing_policy(
   p_policy_name text,p_journey_scope text,p_city_code text,
-  p_base_fare numeric,p_per_km_rate numeric,p_minimum_fare numeric,
+  p_per_km_rate numeric,p_minimum_fare numeric,
   p_effective_from timestamptz,p_effective_until timestamptz,p_policy_version integer
 ) returns uuid
 language plpgsql security definer set search_path=''
@@ -45,7 +45,7 @@ begin
  if char_length(trim(coalesce(p_policy_name,''))) not between 3 and 100
    or p_journey_scope not in ('within_city','between_cities')
    or (p_journey_scope='within_city' and nullif(trim(coalesce(p_city_code,'')),'') is null)
-   or p_base_fare is null or p_base_fare<0 or p_per_km_rate is null or p_per_km_rate<0
+   or p_per_km_rate is null or p_per_km_rate<0
    or p_minimum_fare is null or p_minimum_fare<0
    or p_effective_from is null or (p_effective_until is not null and p_effective_until<=p_effective_from)
    or p_policy_version is null or p_policy_version<1 then
@@ -56,7 +56,7 @@ begin
   currency_code,effective_from,effective_until,policy_version,is_active,created_by
  ) values (
   trim(p_policy_name),p_journey_scope,nullif(trim(coalesce(p_city_code,'')),''),
-  p_base_fare,p_per_km_rate,p_minimum_fare,'EGP',p_effective_from,p_effective_until,
+  0,p_per_km_rate,p_minimum_fare,'EGP',p_effective_from,p_effective_until,
   p_policy_version,false,(select auth.uid())
  ) returning id into v_id;
  return v_id;
@@ -142,9 +142,9 @@ begin
  end if;
  v_fare:=round(greatest(v_policy.minimum_fare,v_policy.base_fare+(v_policy.per_km_rate*p_route_distance_km)),2);
  v_pricing:=jsonb_build_object('policy_id',v_policy.id,'policy_name',v_policy.policy_name,
-  'policy_version',v_policy.policy_version,'base_fare',v_policy.base_fare,
-  'per_km_rate',v_policy.per_km_rate,'minimum_fare',v_policy.minimum_fare,
-  'formula','greatest(minimum_fare, base_fare + per_km_rate * route_distance_km)');
+  'policy_version',v_policy.policy_version,'per_km_rate',v_policy.per_km_rate,
+  'minimum_fare',v_policy.minimum_fare,
+  'formula','greatest(minimum_fare, per_km_rate * route_distance_km)');
  insert into public.marsool_delivery_quote_events(
   request_id,actor_user_id,pricing_policy_id,quoted_distance_km,quoted_fare,
   route_snapshot,pricing_snapshot,idempotency_key
@@ -236,8 +236,8 @@ begin
 end;
 $function$;
 
-revoke all on function public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,numeric,timestamptz,timestamptz,integer) from public,anon;
-grant execute on function public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,numeric,timestamptz,timestamptz,integer) to authenticated;
+revoke all on function public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,timestamptz,timestamptz,integer) from public,anon;
+grant execute on function public.marsool_admin_create_pricing_policy(text,text,text,numeric,numeric,timestamptz,timestamptz,integer) to authenticated;
 revoke all on function public.marsool_admin_activate_pricing_policy(uuid) from public,anon;
 grant execute on function public.marsool_admin_activate_pricing_policy(uuid) to authenticated;
 revoke all on function public.marsool_support_quote_customer_request(uuid,uuid,numeric,jsonb,text) from public,anon;
