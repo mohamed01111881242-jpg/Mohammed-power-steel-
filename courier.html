@@ -3091,11 +3091,10 @@ const companyTasks=document.getElementById('tasks'),taskOverlay=document.getElem
 const syncFreeTask=()=>{
  const companyActive=!!companyTasks?.querySelector('.courier-task-card');
  if(companyActive||workspace.classList.contains('courier-secondary-open')||workspace.classList.contains('courier-view-orders')){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
- const active=freeHost?.querySelector('.task [data-free-decision],.task [data-free-next]')?.closest('.task');
- if(!active){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
- const clone=active.cloneNode(true);
- clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
- freeOverlay.replaceChildren(clone);freeOverlay.classList.add('visible');
+ const active=[...(freeHost?.querySelectorAll('.task')||[])].filter(card=>card.querySelector('[data-free-decision],.task [data-free-next], [data-free-next]'));
+ if(!active.length){freeOverlay.classList.remove('visible');freeOverlay.innerHTML='';return;}
+ const clones=active.map(card=>{const clone=card.cloneNode(true);clone.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));return clone;});
+ freeOverlay.replaceChildren(...clones);freeOverlay.classList.add('visible');
 };
 if(freeHost)new MutationObserver(syncFreeTask).observe(freeHost,{childList:true,subtree:true});
 if(companyTasks)new MutationObserver(syncFreeTask).observe(companyTasks,{childList:true,subtree:true});
