@@ -11,7 +11,8 @@ on:
   pull_request:
     paths:
       - "supabase/functions/maaref-notification-dispatcher/**"
-      - "tests/notification-dispatcher.test.mjs"
+      - "tests/notification-*.test.mjs"
+      - "docs/NOTIFICATION_DELIVERY_LEDGER_DESIGN.md"
       - ".github/workflows/notification-dispatcher-guard.yml"
   workflow_dispatch:
 
