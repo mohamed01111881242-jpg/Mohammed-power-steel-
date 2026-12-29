@@ -1317,7 +1317,6 @@ function startOwnerLiveRefresh(){
   document.addEventListener('visibilitychange',refreshOwnerLiveOperations);
   ownerRefreshListenersInstalled=true;
  }
- refreshOwnerLiveOperations();
 }
 function lockOwnerWorkspace(){ownerWorkspaceAuthorized=false;stopOwnerLiveRefresh();document.body.classList.add('owner-auth-locked');$('#cloudOrgBox')?.classList.add('hidden');}
 function unlockOwnerWorkspace(){ownerWorkspaceAuthorized=true;document.body.classList.remove('owner-auth-locked');}
