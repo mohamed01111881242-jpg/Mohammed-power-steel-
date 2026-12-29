@@ -72,7 +72,7 @@ Commits:
 - GitHub Actions run #5 for `Notification dispatcher safety contract` completed successfully: run ID `52560984052`.
 - Added three more static regression checks for atomic compare-and-set claims (only pending rows can be claimed), bounded FIFO scanning (maximum 80 due jobs), and WhatsApp deferral without consuming a retry attempt.
 - Read-only production schema inspection confirmed `next_attempt_at` is `NOT NULL` with default `now()`, and `attempts` is `NOT NULL` with default `0`. This closes the null-lease concern for existing rows at the schema level.
-- The expanded test run #6 (commit `a175ffa26b479200f4423daad6615d88bd01cacf`) completed successfully: run ID `52561390412`. All nine static contract tests passed.
+- The expanded test run #6 (commit `a175ffa26b479200f4423daad6615d88bd01cacf`) completed successfully: run ID `52561390412`. All ten static contract tests passed.
 - No production data, schema, function, cron, secrets, or provider settings were changed.
 
 
