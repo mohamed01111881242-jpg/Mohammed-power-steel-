@@ -97,7 +97,7 @@ begin
   returning id into v_message_id;
 
   update public.support_cases set
-    status = coalesce(p_status, case when v_role = 'requester' then 'open' else 'in_progress' end),
+    status = case when v_role = 'agent' then v_case.status else coalesce(p_status, case when v_role = 'requester' then 'open' else 'in_progress' end) end,
     updated_at = now(),
     first_response_at = case when v_role in ('agent', 'supervisor') then coalesce(first_response_at, now()) else first_response_at end,
     last_agent_activity_at = case when v_role in ('agent', 'supervisor') then now() else last_agent_activity_at end,
