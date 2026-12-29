@@ -127,3 +127,11 @@ The disposable PostgreSQL fixture now mirrors the planned service-role-only RPC 
 
 
 The RPC contract also includes `maaref_notification_delivery_reconcile_expired(p_limit)`. It uses `FOR UPDATE SKIP LOCKED` to quarantine expired `sending` leases as `unknown`, never as `pending`; the adapter clamps the requested batch to 1–500 rows. The disposable PostgreSQL fixture verifies that an expired lease is changed to `unknown` and that only service_role can execute this RPC. This is required to handle worker crashes after provider handoff without replaying a potentially accepted delivery.
+
+
+## Latest disposable validation result
+
+The expanded adapter/RPC fixture completed successfully in GitHub Actions run `52583472834`:
+- Node notification contract tests passed.
+- PostgreSQL 16 fixture and SQL assertions passed, including service-role-only RPC grants, idempotent enqueue, atomic claim, max-attempt refusal, retry-after-due, sent acknowledgement, unknown quarantine, expired lease reconciliation, and concurrent claim single-winner.
+- This validates the adapter contract against disposable PostgreSQL only. It does not validate a real Supabase migration or the live dispatcher integration.
