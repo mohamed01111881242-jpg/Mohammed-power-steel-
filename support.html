@@ -59,6 +59,7 @@ async function init(){
  const {data:access,error}=await db.rpc('get_my_platform_staff_access');
  if(error||!access||access.status==='none'||!(access.status==='owner'||(access.permissions||[]).includes('support.read')||(access.permissions||[]).includes('support.manage'))){$('authNotice').textContent='حسابك لا يملك صلاحية عرض الدعم. اطلب من مالك المنصة تفعيل support.read.';return;}
  manager=access.status==='owner'||(access.permissions||[]).includes('support.manage');
+ if(!manager){$('transferTools').style.display='none';$('nextStatus').closest('div').style.display='none';$('internal').closest('label').style.display='none';}
  $('authNotice').style.display='none';$('workspace').style.display='block';
  loadAgents();
  await loadQueue();await loadQuality();
@@ -120,7 +121,7 @@ $('refresh').addEventListener('click',loadQueue);$('filterStatus').addEventListe
 $('closeThread').addEventListener('click',()=>{$('thread').style.display='none';active=null;});
 $('replyForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!active)return;const b=e.currentTarget.querySelector('button[type=submit]');b.disabled=true;
- try{const {error}=await db.rpc('support_reply_case',{p_case_id:active,p_body:$('reply').value.trim(),p_status:$('nextStatus').value,p_is_internal:$('internal').checked});if(error)throw error;$('reply').value='';$('internal').checked=false;await openCase(active);await loadQueue();}
+ try{const {error}=await db.rpc('support_reply_case',{p_case_id:active,p_body:$('reply').value.trim(),p_status:manager?$('nextStatus').value:null,p_is_internal:manager&&$('internal').checked});if(error)throw error;$('reply').value='';$('internal').checked=false;await openCase(active);await loadQueue();}
  catch(err){alert('تعذر إرسال الرد: '+err.message);}finally{b.disabled=false;}
 });
 $('teamAgents')?.addEventListener('click',async e=>{
