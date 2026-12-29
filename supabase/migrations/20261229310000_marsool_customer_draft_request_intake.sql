@@ -1,0 +1,137 @@
+-- Customer-owned Marsool request intake. Drafts are never dispatched or priced here.
+create or replace function public.marsool_customer_create_draft_request(
+  p_request_kind text,
+  p_origin_snapshot jsonb,
+  p_destination_snapshot jsonb,
+  p_shipment_details jsonb,
+  p_idempotency_key text
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := (select auth.uid());
+  v_existing public.marsool_delivery_requests%rowtype;
+  v_id uuid;
+  v_lat numeric;
+  v_lon numeric;
+  v_dest_lat numeric;
+  v_dest_lon numeric;
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if char_length(trim(coalesce(p_request_kind,''))) not between 2 and 40
+     or p_origin_snapshot is null or jsonb_typeof(p_origin_snapshot)<>'object'
+     or p_destination_snapshot is null or jsonb_typeof(p_destination_snapshot)<>'object'
+     or p_shipment_details is null or jsonb_typeof(p_shipment_details)<>'object'
+     or char_length(trim(coalesce(p_idempotency_key,''))) not between 8 and 128 then
+    raise exception 'Request type, pickup, destination, shipment details and idempotency key are required' using errcode='22023';
+  end if;
+
+  v_lat:=coalesce(nullif(p_origin_snapshot->>'latitude','')::numeric,
+    nullif(p_origin_snapshot->>'lat','')::numeric,
+    nullif(p_origin_snapshot->'coordinates'->>'latitude','')::numeric,
+    nullif(p_origin_snapshot->'coordinates'->>'lat','')::numeric);
+  v_lon:=coalesce(nullif(p_origin_snapshot->>'longitude','')::numeric,
+    nullif(p_origin_snapshot->>'lng','')::numeric,
+    nullif(p_origin_snapshot->>'lon','')::numeric,
+    nullif(p_origin_snapshot->'coordinates'->>'longitude','')::numeric,
+    nullif(p_origin_snapshot->'coordinates'->>'lng','')::numeric,
+    nullif(p_origin_snapshot->'coordinates'->>'lon','')::numeric);
+  v_dest_lat:=coalesce(nullif(p_destination_snapshot->>'latitude','')::numeric,
+    nullif(p_destination_snapshot->>'lat','')::numeric,
+    nullif(p_destination_snapshot->'coordinates'->>'latitude','')::numeric,
+    nullif(p_destination_snapshot->'coordinates'->>'lat','')::numeric);
+  v_dest_lon:=coalesce(nullif(p_destination_snapshot->>'longitude','')::numeric,
+    nullif(p_destination_snapshot->>'lng','')::numeric,
+    nullif(p_destination_snapshot->>'lon','')::numeric,
+    nullif(p_destination_snapshot->'coordinates'->>'longitude','')::numeric,
+    nullif(p_destination_snapshot->'coordinates'->>'lng','')::numeric,
+    nullif(p_destination_snapshot->'coordinates'->>'lon','')::numeric);
+
+  if v_lat is null or v_lon is null or v_lat not between -90 and 90 or v_lon not between -180 and 180
+     or v_dest_lat is null or v_dest_lon is null
+     or v_dest_lat not between -90 and 90 or v_dest_lon not between -180 and 180 then
+    raise exception 'Pickup and destination must contain valid map coordinates' using errcode='22023';
+  end if;
+  if coalesce(nullif(trim(p_origin_snapshot->>'address'),''),nullif(trim(p_origin_snapshot->>'formatted_address'),'')) is null
+     or coalesce(nullif(trim(p_destination_snapshot->>'address'),''),nullif(trim(p_destination_snapshot->>'formatted_address'),'')) is null then
+    raise exception 'Pickup and destination address descriptions are required' using errcode='22023';
+  end if;
+
+  select * into v_existing
+  from public.marsool_delivery_requests
+  where customer_user_id=v_actor and idempotency_key=trim(p_idempotency_key)
+  for update;
+  if found then
+    if v_existing.request_kind<>trim(p_request_kind)
+       or v_existing.origin_snapshot<>p_origin_snapshot
+       or v_existing.destination_snapshot<>p_destination_snapshot
+       or v_existing.shipment_details<>p_shipment_details then
+      raise exception 'Idempotency key was already used for a different request';
+    end if;
+    return jsonb_build_object('request_id',v_existing.id,'status',v_existing.request_status,
+      'quoted_fare',v_existing.quoted_fare,'quoted_distance_km',v_existing.quoted_distance_km,
+      'replayed',true);
+  end if;
+
+  insert into public.marsool_delivery_requests(
+    customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,
+    shipment_details,idempotency_key
+  ) values (
+    v_actor,'draft',trim(p_request_kind),p_origin_snapshot,p_destination_snapshot,
+    p_shipment_details,trim(p_idempotency_key)
+  ) returning id into v_id;
+
+  return jsonb_build_object('request_id',v_id,'status','draft',
+    'quoted_fare',null,'quoted_distance_km',null,'replayed',false,
+    'next_step','awaiting_trusted_route_quote_and_customer_confirmation');
+end;
+$function$;
+
+create or replace function public.marsool_customer_get_my_requests()
+returns table(
+  request_id uuid,
+  request_status text,
+  request_kind text,
+  origin_snapshot jsonb,
+  destination_snapshot jsonb,
+  shipment_details jsonb,
+  quoted_distance_km numeric,
+  quoted_fare numeric,
+  currency_code text,
+  created_at timestamptz,
+  updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := (select auth.uid());
+begin
+  if v_actor is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  return query
+  select r.id,r.request_status,r.request_kind,r.origin_snapshot,r.destination_snapshot,
+    r.shipment_details,r.quoted_distance_km,r.quoted_fare,r.currency_code,r.created_at,r.updated_at
+  from public.marsool_delivery_requests r
+  where r.customer_user_id=v_actor
+  order by r.created_at desc
+  limit 100;
+end;
+$function$;
+
+revoke all on function public.marsool_customer_create_draft_request(text,jsonb,jsonb,jsonb,text) from public,anon;
+grant execute on function public.marsool_customer_create_draft_request(text,jsonb,jsonb,jsonb,text) to authenticated;
+revoke all on function public.marsool_customer_get_my_requests() from public,anon;
+grant execute on function public.marsool_customer_get_my_requests() to authenticated;
+
+comment on function public.marsool_customer_create_draft_request(text,jsonb,jsonb,jsonb,text) is
+  'Creates an owner-scoped Marsool draft only. It never accepts client-supplied fare/distance and never dispatches before trusted routing, pricing and explicit customer confirmation.';
+comment on function public.marsool_customer_get_my_requests() is
+  'Returns only the authenticated customer own Marsool requests and address snapshots.';
