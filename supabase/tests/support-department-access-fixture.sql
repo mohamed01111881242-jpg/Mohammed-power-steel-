@@ -50,6 +50,31 @@ returns boolean language sql stable as $$
     where s.user_id=auth.uid() and s.is_active and p_permission=any(s.permissions)
   ) or (p_permission='support.manage' and exists(select 1 from public.platform_admins a where a.user_id=auth.uid()));
 $$;
+create or replace function public.support_claim_case(p_case_id uuid) returns boolean
+language plpgsql security definer set search_path=''
+as $claim$
+declare v_rows integer;
+begin
+  if auth.uid() is null or not public.admin_check_platform_permission('support.manage') then
+    raise exception 'Only a support supervisor can claim an unassigned ticket' using errcode='42501';
+  end if;
+  update public.support_cases
+  set assigned_to=auth.uid(),assigned_at=now(),
+      status=case when status='open' then 'assigned' else status end,
+      updated_at=now()
+  where id=p_case_id and assigned_to is null and status not in ('resolved','closed');
+  get diagnostics v_rows=row_count;
+  if v_rows=1 then
+    insert into public.support_case_assignment_history(case_id,from_user_id,to_user_id,actor_user_id,action)
+    values(p_case_id,null,auth.uid(),auth.uid(),'claimed');
+    return true;
+  end if;
+  return false;
+end
+$claim$;
+revoke all on function public.support_claim_case(uuid) from public,anon;
+grant execute on function public.support_claim_case(uuid) to authenticated;
+
 create or replace function private.test_message_count(p_case_id uuid)
 returns integer language sql stable security definer set search_path=public,pg_temp as $test$
   select count(*)::integer from public.support_case_messages where case_id=p_case_id
