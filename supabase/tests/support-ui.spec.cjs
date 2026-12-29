@@ -149,3 +149,5 @@ test('ordinary support staff cannot see platform staff permissions console', asy
   await expect(page.locator('#appPanel')).toBeVisible();
   await expect(page.locator('#moduleCards [data-module="staff"]')).toHaveCount(0);
 });
+
+// Keep the supervisor owner-console checks in the same isolated browser suite.
