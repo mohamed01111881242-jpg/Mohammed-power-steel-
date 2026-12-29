@@ -14,6 +14,8 @@ assert.match(html, /marsool_set_presence/, 'presence RPC must be wired');
 assert.match(html, /marsool_get_my_freelance_offers/, 'freelance offer inbox RPC must be wired');
 assert.match(html, /marsool_get_my_freelance_active_delivery/, 'accepted courier must be able to read their assigned delivery');
 assert.match(html, /activeDeliveryCard/, 'freelance portal must show the assigned delivery details after acceptance');
+assert.match(html, /marsool_freelance_mark_picked_up/, 'assigned courier must be able to confirm pickup');
+assert.match(html, /marsool_freelance_mark_in_transit/, 'assigned courier must be able to start transit');
 assert.match(html, /marsool_freelance_accept_offer/, 'acceptance RPC must be wired');
 assert.match(html, /o\.quoted_fare==null\?'disabled'/, 'unpriced offers must not be accepted');
 assert.match(html, /confirm\(/, 'courier acceptance must require explicit confirmation');
