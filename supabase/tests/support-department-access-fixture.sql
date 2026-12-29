@@ -145,9 +145,9 @@ insert into public.profiles(id,full_name) values
 ('10000000-0000-4000-8000-000000000005','Platform Owner');
 insert into public.platform_admin_staff(user_id,permissions,support_departments) values
 ('10000000-0000-4000-8000-000000000002',array['support.read'],array['transport']),
+('10000000-0000-4000-8000-000000000003',array['support.manage'],array['all']),
 ('10000000-0000-4000-8000-000000000004',array['support.read'],array['transport']);
 insert into public.platform_admins(user_id) values
-('10000000-0000-4000-8000-000000000003'),
 ('10000000-0000-4000-8000-000000000005');
 insert into public.service_requests(id,title,status) values
 ('20000000-0000-4000-8000-000000000001','Test service request','open');
