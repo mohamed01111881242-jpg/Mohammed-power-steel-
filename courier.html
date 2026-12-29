@@ -3497,7 +3497,7 @@ const freeHost=document.getElementById('freeCourierTasks');if(freeHost)freeLane.
 let wallet=document.getElementById('courierUnifiedWalletView');
 if(!wallet){wallet=document.createElement('section');wallet.id='courierUnifiedWalletView';wallet.className='courier-unified-view';wallet.innerHTML='<header class="courier-unified-heading"><strong>المحفظة والأرباح</strong><p>كل مسار مالي مستقل ولا يتم دمج الأرصدة.</p></header><div class="courier-lane-card" id="courierCompanyWalletLane"><h3>🍽️ مستحقات المطاعم المباشرة</h3></div><div class="courier-lane-card" id="courierFreeWalletLane"><h3>📦 مستحقات مرسول الحر</h3></div>';sections.prepend(wallet);}
 const companyWallet=document.getElementById('courier-wallet')?.closest('details');if(companyWallet)wallet.querySelector('#courierCompanyWalletLane').appendChild(companyWallet);
-const freeWallet=document.getElementById('freeCourierWallet');if(freeWallet)wallet.querySelector('#courierFreeWalletLane').appendChild(freeWallet);
+const freeControls=document.getElementById('freeCourierControls');if(freeControls)wallet.querySelector('#courierFreeWalletLane').appendChild(freeControls);
 let account=document.getElementById('courierAccountHome');
 if(!account){account=document.createElement('section');account.id='courierAccountHome';account.className='courier-unified-view';account.innerHTML='<header class="courier-unified-heading"><strong>حسابي</strong><p>إدارة حساب المندوب والمساعدة والتشغيل.</p></header><div class="courier-account-grid"><button type="button" data-account-link="#courier-membership-code">🪪 كود العضوية وحالة الحساب</button><button type="button" data-account-link="#courier-hours">🕒 ساعات العمل والورديات</button><button type="button" data-account-link="#courier-reliability">⭐ التقييمات والالتزام</button><button type="button" data-account-link="#courier-why-not-working">❓ لماذا أنا لا أعمل؟</button><button type="button" data-account-link="#courier-support">🎧 الدعم والتذاكر</button><button type="button" data-account-menu>☰ القائمة الجانبية</button></div>';sections.prepend(account);}
 const modes=['map','orders','wallet','account'];
@@ -4017,6 +4017,9 @@ body>main.wrap>.top button{background:#fff!important;color:var(--courier-blue)!i
 #courierUnifiedWalletView .courier-lane-card details{display:block!important;border:0!important}
 #courierUnifiedWalletView #courier-wallet{display:block!important;position:static!important;max-height:none!important;overflow:visible!important;background:transparent!important;border:0!important;padding:0!important}
 #courierUnifiedWalletView #courier-wallet>h3{display:none!important}
+#courierUnifiedWalletView #courierFreeWalletLane #freeCourierControls{display:block!important}
+#courierUnifiedWalletView #courierFreeWalletLane #freeCourierControls.hidden{display:none!important}
+#courierUnifiedWalletView #courierFreeWalletLane #freeCourierControls>*:not(#freeCourierWallet){display:none!important}
 #courierUnifiedWalletView #freeCourierWallet{display:block!important;margin-top:10px!important}
 #courierUnifiedWalletView #walletSummary,#courierUnifiedWalletView #courierThreeBalances,#courierUnifiedWalletView #courierOrderEarnings,#courierUnifiedWalletView #freeCourierWalletSummary,#courierUnifiedWalletView #freeCourierOrderEarnings{margin:10px 0}
 #courierAccountHome .courier-account-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
