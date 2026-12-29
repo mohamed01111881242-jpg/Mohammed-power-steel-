@@ -28,8 +28,14 @@ begin
   if not (select relrowsecurity from pg_class where oid='public.platform_courier_collection_events'::regclass) then
     raise exception 'collection events RLS must be enabled';
   end if;
+  if not (select relrowsecurity from pg_class where oid='public.platform_courier_remittance_obligations'::regclass) then
+    raise exception 'obligation RLS must be enabled';
+  end if;
   if not (select relrowsecurity from pg_class where oid='public.platform_courier_remittance_receipts'::regclass) then
     raise exception 'receipt RLS must be enabled';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.platform_courier_remittance_allocations'::regclass) then
+    raise exception 'allocation RLS must be enabled';
   end if;
   if not (select relrowsecurity from pg_class where oid='public.platform_courier_remittance_reversals'::regclass) then
     raise exception 'reversal RLS must be enabled';
