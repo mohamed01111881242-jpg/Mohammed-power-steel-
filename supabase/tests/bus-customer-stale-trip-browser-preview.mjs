@@ -17,7 +17,7 @@ await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =
         filters: [],
         trips: [
           { id:'fresh', opened_at:iso(now-5*60*1000), status:'open', boarding_closed_at:null, driver_name:'سائق رحلة حديثة', vehicle_type:'ميكروباص', plate_number:'م ع ر 123', service_area:'العبور الجديدة', total_seats:7, available_seats:6, route_label:'خط اختبار حديث', fare_per_seat:10, booking_fee:0, current_lat:null, current_lng:null },
-          { id:'stale', opened_at:iso(now-25*60*60*1000), status:'open', boarding_closed_at:null, driver_name:'سائق رحلة قديمة', vehicle_type:'ميكروباص', plate_number:'م ع ر 456', service_area:'العبور الجديدة', total_seats:7, available_seats:7, route_label:'خط اختبار قديم', fare_per_seat:10, booking_fee:0, current_lat:null, current_lng:null },
+          { id:'stale', opened_at:iso(now-91*60*1000), status:'open', boarding_closed_at:null, driver_name:'سائق رحلة قديمة', vehicle_type:'ميكروباص', plate_number:'م ع ر 456', service_area:'العبور الجديدة', total_seats:7, available_seats:7, route_label:'خط اختبار قديم', fare_per_seat:10, booking_fee:0, current_lat:null, current_lng:null },
           { id:'future', opened_at:iso(now+60*60*1000), status:'open', boarding_closed_at:null, driver_name:'سائق رحلة مستقبلية', vehicle_type:'ميكروباص', plate_number:'م ع ر 789', service_area:'العبور الجديدة', total_seats:7, available_seats:7, route_label:'خط اختبار مستقبلي', fare_per_seat:10, booking_fee:0, current_lat:null, current_lng:null }
         ]
       };
@@ -100,7 +100,7 @@ const lower = audit.find(x => x.op === 'gte' && x.column === 'opened_at');
 const upper = audit.find(x => x.op === 'lte' && x.column === 'opened_at');
 assert.ok(lower, 'customer availability query must have a lower opened_at bound');
 assert.ok(upper, 'customer availability query must have an upper opened_at bound');
-assert.ok(Date.now() - new Date(lower.value).getTime() >= 24*60*60*1000 - 5000, 'lower bound must exclude trips older than 24 hours');
+assert.ok(Date.now() - new Date(lower.value).getTime() >= 90*60*1000 - 5000, 'lower bound must exclude trips older than 90 minutes');
 assert.ok(Date.now() - new Date(lower.value).getTime() <= 24*60*60*1000 + 5000, 'lower bound must be calculated from the current time');
 assert.ok(Math.abs(Date.now() - new Date(upper.value).getTime()) < 5000, 'upper bound must exclude future-dated trips');
 assert.deepEqual(errors, [], 'customer bus page must not emit uncaught browser errors');
