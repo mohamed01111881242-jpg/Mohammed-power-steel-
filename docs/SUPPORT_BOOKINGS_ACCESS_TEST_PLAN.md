@@ -124,6 +124,7 @@ A disposable regression case now provisions a synthetic staff account with `fina
 - Read the support queue.
 - Read a support case's messages.
 - Reply or change ticket status.
+- Claim an unassigned support case or transfer/release an assigned case.
 - Cause a message insert or ticket status mutation through a denied request.
 
-This verifies that an unrelated high-privilege finance permission does not imply support access. It does not establish that the finance RPC surface is fully audited; that remains a separate review item. The new case was added to `supabase/tests/support-department-access-regression.sql` and awaits the next CI result on commit `538b1b756f5488350bfc86ee964432e47aeebcfe`.
+This verifies that an unrelated high-privilege finance permission does not imply support access. It does not establish that the finance RPC surface is fully audited; that remains a separate review item. The new case was added to `supabase/tests/support-department-access-regression.sql` and expanded to include claim and transfer/release denial; latest CI is pending on commit `f994551caa9825200df003b7f5ed98dbc7fc1644`.
