@@ -48,6 +48,7 @@ assert.match(customer, /destinationCityCode/, 'destination city code must be ret
 assert.match(customer, /data-track/, 'customer portal must expose tracking for assigned deliveries');
 assert.match(customer, /marsool_customer_issue_delivery_code/, 'customer must issue their own delivery code');
 assert.match(customer, /data-code/, 'customer portal must expose delivery-code issuance during transit');
+assert.match(customer, /delivery-code-/, 'delivery code output must remain separate from live tracking updates');
 assert.match(customer, /لا تعطِ الرمز للمندوب إلا بعد وصول الشحنة إليك واستلامها فعليًا/, 'customer must be warned to share the code only after physical receipt');
 assert.match(customer, /هل توافق على الأجرة والمسافة المعروضتين/, 'quote confirmation must be explicit');
 assert.match(customer, /لم يتم تحديد أجرة أو إرسال الطلب للمندوبين بعد/, 'customer must see draft-only and no-price disclosure');
