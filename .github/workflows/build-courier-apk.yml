@@ -38,6 +38,33 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate courier inline JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.inline = False
+                  self.parts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      self.inline = not any(k.lower() == "src" for k, _ in attrs)
+              def handle_data(self, data):
+                  if self.inline:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script":
+                      self.inline = False
+          parser = Scripts()
+          parser.feed(Path("courier-app.html").read_text(encoding="utf-8"))
+          Path("/tmp/courier-inline.js").write_text("\\n".join(parser.parts), encoding="utf-8")
+          if not parser.parts:
+              raise SystemExit("No inline courier JavaScript was found")
+          PY
+          node --check /tmp/courier-inline.js
+
       - name: Prepare standalone courier Android app
         run: |
           mkdir -p courier-app/www
