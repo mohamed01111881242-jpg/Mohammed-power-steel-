@@ -41,3 +41,31 @@ test('support console layout has no horizontal overflow on a narrow Android-size
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport);
   await expect(page.locator('#workspace')).toBeHidden();
 });
+
+test('ordinary support agents never receive the unassigned-ticket claim action', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: `
+      window.supabase = { createClient: () => ({
+        auth: {
+          getUser: async () => ({ data: { user: { id: 'agent-1' } }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+        },
+        rpc: async (name) => {
+          if (name === 'get_my_platform_staff_access') return { data: { status: 'staff', permissions: ['support.read'] }, error: null };
+          if (name === 'support_list_agents') return { data: [], error: null };
+          if (name === 'support_list_queue') return { data: [{
+            case_id: 'case-unassigned', subject: 'تذكرة اختبار', sector: 'customer',
+            requester_name: 'عميل اختبار', requester_email: null, status: 'open',
+            assigned_to: null, assigned_name: null, priority: 'normal',
+            updated_at: '2026-12-29T10:00:00Z', last_message: 'رسالة اختبار', department: 'general'
+          }], error: null };
+          return { data: [], error: null };
+        }
+      }) };
+    ` })
+  );
+  await page.goto(`${baseURL}/support.html`);
+  await expect(page.locator('#workspace')).toBeVisible();
+  await expect(page.locator('#cases')).toContainText('تذكرة اختبار');
+  await expect(page.locator('#cases [data-claim]')).toHaveCount(0);
+});
