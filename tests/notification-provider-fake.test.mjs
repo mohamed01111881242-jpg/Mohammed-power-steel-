@@ -79,7 +79,7 @@ test("fake WhatsApp provider receives a normalized recipient and approved templa
   assert.equal(request.url, "https://graph.facebook.com/v99.0/fake-phone-id/messages");
   assert.equal(request.options.headers.Authorization, "Bearer fake-token");
   const payload = JSON.parse(request.options.body);
-  assert.equal(payload.to, "201001001234567".replace("201001001234567","201001234567"));
+  assert.equal(payload.to, "201001234567");
   assert.equal(payload.template.name, "maaref_notice");
   assert.equal(payload.template.language.code, "ar");
   assert.equal(payload.template.components[0].parameters[2].text, "https://maaref.invalid/bookings/42");
