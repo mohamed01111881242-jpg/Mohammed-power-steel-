@@ -285,6 +285,18 @@ begin
     raise exception 'Courier is no longer eligible to accept offers' using errcode='42501';
   end if;
 
+  -- A dispatch on another request may have claimed this courier immediately
+  -- before this acceptance obtained the profile lock. Recheck after the lock.
+  if exists (
+    select 1 from public.marsool_dispatch_assignments a
+    where a.courier_user_id=v_actor
+      and a.id<>p_assignment_id
+      and (a.assignment_status='accepted'
+        or (a.assignment_status='offered' and a.expires_at>now()))
+  ) then
+    raise exception 'Courier already has another active offer or assignment';
+  end if;
+
   update public.marsool_dispatch_assignments
   set assignment_status='accepted',responded_at=now()
   where id=p_assignment_id and assignment_status='offered';
