@@ -44,7 +44,6 @@ begin
  end if;
  if char_length(trim(coalesce(p_policy_name,''))) not between 3 and 100
    or p_journey_scope not in ('within_city','between_cities')
-   or (p_journey_scope='within_city' and nullif(trim(coalesce(p_city_code,'')),'') is null)
    or p_per_km_rate is null or p_per_km_rate<0
    or p_minimum_fare is null or p_minimum_fare<0
    or p_effective_from is null or (p_effective_until is not null and p_effective_until<=p_effective_from)
@@ -130,6 +129,10 @@ begin
  where id=p_pricing_policy_id and is_active and effective_from<=now()
    and (effective_until is null or effective_until>now()) for share;
  if not found then raise exception 'An active effective pricing policy is required'; end if;
+ if v_policy.city_code is not null
+   and v_policy.city_code is distinct from nullif(trim(coalesce(v_request.origin_snapshot->>'city_code','')),'') then
+  raise exception 'Selected pricing policy does not match the request city';
+ end if;
  select * into v_existing from public.marsool_delivery_quote_events where idempotency_key=trim(p_idempotency_key);
  if found then
   if v_existing.request_id<>p_request_id or v_existing.pricing_policy_id<>p_pricing_policy_id
