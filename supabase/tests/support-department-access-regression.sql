@@ -183,7 +183,7 @@ SET ROLE authenticated;
 DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
 begin
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
   v_denied:=false;
   begin
     perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','Wrong department target');
@@ -202,7 +202,7 @@ SET ROLE authenticated;
 DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
 begin
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
   v_denied:=false;
   begin
     perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','Inactive target must fail');
@@ -219,7 +219,7 @@ SET ROLE authenticated;
 DO $rbac$
 declare v_case uuid := '30000000-0000-4000-8000-000000000001'; v_denied boolean;
 begin
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
   v_denied:=false;
   begin
     perform public.support_transfer_case(v_case,'10000000-0000-4000-8000-000000000004','Missing permission must fail');
@@ -281,7 +281,13 @@ begin
   begin perform public.support_reply_case(v_case,'Status change denied','resolved',false); exception when insufficient_privilege then v_denied:=true; end;
   if not v_denied then raise exception 'regular agent unexpectedly changed case status'; end if;
   if private.test_message_count(v_case)<>v_before then raise exception 'denied status change inserted a message'; end if;
-  if public.support_reply_case(v_case,'Public reply allowed',null,false) is null then raise exception 'regular public reply should succeed'; end if;
+  declare v_status_before text; v_status_after text;
+  begin
+    select status into v_status_before from public.support_cases where id=v_case;
+    if public.support_reply_case(v_case,'Public reply allowed',null,false) is null then raise exception 'regular public reply should succeed'; end if;
+    select status into v_status_after from public.support_cases where id=v_case;
+    if v_status_after is distinct from v_status_before then raise exception 'agent public reply unexpectedly changed case status'; end if;
+  end;
 end $rbac$;
 RESET ROLE;
 
@@ -295,10 +301,16 @@ begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
   select count(*) into v_count from public.support_list_queue(null,null);
   if v_count<>1 then raise exception 'support manager lost queue-wide oversight'; end if;
+  if public.support_reply_case(v_case,'Supervisor internal note',null,true) is null then
+    raise exception 'supervisor should be able to add internal notes';
+  end if;
+  if not exists(select 1 from public.support_get_case_messages(v_case) where body='Supervisor internal note' and is_internal) then
+    raise exception 'supervisor should be able to read internal notes';
+  end if;
 
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
   select count(*) into v_count from public.support_get_case_messages(v_case);
-  if v_count<>1 then raise exception 'requester should see the public message only'; end if;
+  if v_count<>3 then raise exception 'requester should see all three public messages and no internal notes'; end if;
   if exists (
     select 1 from public.support_get_case_messages(v_case) where is_internal
   ) then raise exception 'requester unexpectedly saw an internal note'; end if;
@@ -365,7 +377,7 @@ declare
   v_owner uuid := '10000000-0000-4000-8000-000000000005';
   v_found boolean;
 begin
-  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',false);
   select exists(
     select 1 from public.support_list_agents()
     where user_id=v_owner and is_supervisor and departments @> array['all']::text[]
