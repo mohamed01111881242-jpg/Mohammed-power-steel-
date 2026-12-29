@@ -7,6 +7,7 @@ const RPC = Object.freeze({
   sent: "maaref_notification_delivery_mark_sent",
   failed: "maaref_notification_delivery_mark_failed",
   unknown: "maaref_notification_delivery_mark_unknown",
+  reconcile: "maaref_notification_delivery_reconcile_expired",
 });
 
 function assertChannel(channel) {
@@ -106,6 +107,13 @@ export function createNotificationDeliveryLedgerAdapter(admin, { cryptoImpl = gl
       });
       if (result !== true) throw new Error("Notification ledger did not acknowledge unknown state");
       return true;
+    },
+
+    async reconcileExpired(limit = 100) {
+      const result = await rpc(admin, RPC.reconcile, { p_limit: Math.max(1, Math.min(500, Number(limit) || 100)) });
+      const count = Number(result);
+      if (!Number.isInteger(count) || count < 0) throw new Error("Notification ledger reconciliation returned an invalid count");
+      return count;
     },
   };
 }
