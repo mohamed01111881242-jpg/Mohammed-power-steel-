@@ -58,6 +58,7 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency-fixture.sql"
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
+      - "supabase/tests/courier-unified-support-static.test.mjs"
       - "supabase/tests/platform-feature-controls-fail-closed.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
@@ -740,6 +741,8 @@ jobs:
 
       - name: Verify high-value delivery support partner request guards
         run: node supabase/tests/high-value-delivery-support-partner-guard.test.mjs
+      - name: Verify courier unified support UI and preserve legacy conversations
+        run: node --test supabase/tests/courier-unified-support-static.test.mjs
 
       - name: Verify restaurant checkout road quote and COD price breakdown
         run: node supabase/tests/restaurant-checkout-road-quote-ui.test.mjs
