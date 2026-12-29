@@ -113,7 +113,7 @@ test('only platform owner can open staff permissions console and save scoped sup
           return { data: true, error: null };
         }
       }) };
-    `)
+    ` })
   );
   await page.goto(`${baseURL}/supervisor.html`);
   await expect(page.locator('#appPanel')).toBeVisible();
@@ -143,7 +143,7 @@ test('ordinary support staff cannot see platform staff permissions console', asy
           return { data: [], error: null };
         }
       }) };
-    `)
+    ` })
   );
   await page.goto(`${baseURL}/supervisor.html`);
   await expect(page.locator('#appPanel')).toBeVisible();
