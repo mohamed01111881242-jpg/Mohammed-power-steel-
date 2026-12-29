@@ -824,3 +824,4 @@ jobs:
 # No renamed files or bootstrap migrations are committed to the repository.
 
 # Marsool assistance lifecycle gate includes the post-acceptance address-release ACL regression.
+# Freelance dispatch runtime test runs only inside the disposable local PostgreSQL stack.
