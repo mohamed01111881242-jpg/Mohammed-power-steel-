@@ -12,7 +12,7 @@ on:
       - "supervisor.html"
       - ".github/workflows/support-department-access-isolated.yml"
   pull_request:
-    branches: [main]
+    branches: [main, feat/unified-bookings-hub-2026-12-29]
     paths:
       - "supabase/migrations/20261229100000_enforce_current_support_department_access.sql"
       - "supabase/tests/support-department-access-fixture.sql"
