@@ -3940,3 +3940,58 @@ body>main.wrap>.top button{background:#fff!important;color:var(--courier-blue)!i
 </style>
 
 <!-- Trigger standalone courier APK build for current feature branch. -->
+
+
+<style id="maaref-courier-nav-repair-v1">
+#courierOperations>#courierMenuToggle{display:flex!important;position:fixed!important;z-index:14010!important;top:calc(12px + env(safe-area-inset-top))!important;right:12px!important;left:auto!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;padding:0!important;align-items:center!important;justify-content:center!important;font-size:0!important;background:#073b82!important;color:#fff!important}
+#courierOperations>#courierMenuToggle:before{content:"☰";font-size:23px!important}
+#courierOperations>#courierSidebar{display:none!important;position:fixed!important;inset:0 0 0 auto!important;z-index:14020!important;width:min(86vw,340px)!important;max-height:100dvh!important;min-height:0!important;overflow:auto!important;padding:calc(76px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,#103b68,#092947)!important;border-radius:0 0 0 18px!important}
+#courierOperations>#courierSidebar.open{display:flex!important}
+#courierOperations .courier-sections>section.courier-section-active{display:block!important}
+#courierWhyNotWorking{border:1px solid #d7e3f1;border-radius:16px;background:#fff;padding:15px;margin:10px 0}
+#courierWhyNotWorking .why-row{display:flex;gap:9px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #edf1f6}
+#courierWhyNotWorking .why-row:last-child{border-bottom:0}
+#courierWhyNotWorking .why-state{font-weight:800;min-width:76px}
+#courierWhyNotWorking .why-state.warn{color:#a15c00}
+#courierWhyNotWorking .why-state.ok{color:#087b3c}
+</style>
+<script id="maaref-courier-nav-repair-v1">
+(()=>{
+ 'use strict';
+ const root=document.getElementById('courierOperations'),toggle=document.getElementById('courierMenuToggle'),sidebar=document.getElementById('courierSidebar'),workspace=document.getElementById('workspace'),map=document.getElementById('courierMapPanel'),sections=root?.querySelector('.courier-sections');
+ if(!root||!toggle||!sidebar||!workspace||!map||!sections)return;
+ let backdrop=root.querySelector('.courier-sidebar-backdrop');
+ if(!backdrop){backdrop=document.createElement('div');backdrop.className='courier-sidebar-backdrop';root.appendChild(backdrop);}
+ const close=()=>{sidebar.classList.remove('open');backdrop.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','فتح القائمة');};
+ const open=()=>{sidebar.classList.add('open');backdrop.classList.add('open');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','إغلاق القائمة');};
+ toggle.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();sidebar.classList.contains('open')?close():open();},true);
+ backdrop.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ let why=document.getElementById('courier-why-not-working');
+ if(!why){why=document.createElement('section');why.id='courier-why-not-working';why.className='card';why.innerHTML='<h3>لماذا أنا لا أعمل؟</h3><p class="muted">افحص الأسباب التي قد تمنع ظهور المهام أو استقبالها. هذه قراءة لحالة التطبيق الحالية وليست تغييرًا لحالة حسابك.</p><div id="courierWhyNotWorking" aria-live="polite"></div><div class="actions"><button type="button" id="courierWhyRefresh">إعادة الفحص</button><button type="button" class="light" id="courierWhyBack">العودة للخريطة</button></div>';sections.appendChild(why);}
+ let group=[...sidebar.querySelectorAll('details')].find(d=>/التشغيل والمهام/.test(d.querySelector('summary')?.textContent||''));
+ if(!group){group=document.createElement('details');group.className='courier-nav-group';group.innerHTML='<summary>🚦 التشغيل والمهام</summary>';sidebar.insertBefore(group,sidebar.querySelector('button'));}
+ if(!group.querySelector('a[href="#courier-why-not-working"]')){const a=document.createElement('a');a.href='#courier-why-not-working';a.textContent='لماذا أنا لا أعمل؟';group.appendChild(a);}
+ const diagnose=()=>{
+  const host=document.getElementById('courierWhyNotWorking');if(!host)return;
+  const rows=[],ws=document.getElementById('workspace');
+  const logged=!!(window.user||window.currentUser||(ws&&!ws.classList.contains('hidden')));
+  rows.push([logged,'تسجيل الدخول','افتح حساب المندوب أولًا إذا لم تكن داخل مساحة العمل.']);
+  rows.push([navigator.onLine,'الاتصال بالإنترنت','تأكد من اتصال الإنترنت ثم أعد تحميل المهام.']);
+  const loc=(document.getElementById('courierCommandLocation')?.textContent||document.getElementById('courierPrimaryRouteInfo')?.textContent||'').trim();
+  const locOk=/محدد|يعمل|متصل|تم التحديد|GPS/i.test(loc)&&!/لم يتم|جارٍ|غير متاح|مغلق/.test(loc);
+  rows.push([locOk,'الموقع وGPS',locOk?'يظهر أن التطبيق استلم حالة موقع.':'فعّل GPS واسمح بإذن الموقع، ثم اضغط «موقعي الآن».']);
+  const av=(document.getElementById('availabilityText')?.textContent||'').trim(),avOk=/متاح|يعمل|نشط/.test(av)&&!/غير متاح|غير نشط/.test(av);
+  rows.push([avOk,'حالة التوفر',avOk?'حالة التوفر ظاهرة كمفعّلة.':'اضغط «تفعيل التوفر ومشاركة موقعي» بعد التأكد من إذن الموقع.']);
+  const org=document.getElementById('orgSelect'),orgOk=!!(org&&org.value);
+  rows.push([orgOk,'شركة التوصيل',orgOk?'تم اختيار شركة.':'اختر شركة مقبولًا لديك، أو استخدم مسار المندوب الحر إذا كان حسابك مؤهلًا.']);
+  const taskText=document.getElementById('courierCommandTasks')?.textContent||'',count=Number((taskText.match(/\d+/)||[])[0]||0);
+  rows.push([count<2,'السعة المتاحة',count>=2?'لديك مهمتان نشطتان؛ لا يمكن استقبال مهمة ثالثة.':'يوجد مجال لمهمة إضافية وفق حد المهمتين.']);
+  host.innerHTML=rows.map(([ok,title,detail])=>'<div class="why-row"><span class="why-state '+(ok?'ok':'warn')+'">'+(ok?'✓ سليم':'! راجع')+'</span><div><strong>'+title+'</strong><div class="muted">'+detail+'</div></div></div>').join('');
+ };
+ const show=()=>{close();map.style.display='none';sections.style.display='block';sections.querySelectorAll(':scope > section').forEach(s=>s.classList.remove('courier-section-active'));why.classList.add('courier-section-active');workspace.classList.add('courier-secondary-open');diagnose();};
+ sidebar.addEventListener('click',e=>{const a=e.target.closest('a[href="#courier-why-not-working"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();show();},true);
+ document.getElementById('courierWhyRefresh')?.addEventListener('click',diagnose);
+ document.getElementById('courierWhyBack')?.addEventListener('click',()=>{why.classList.remove('courier-section-active');workspace.classList.remove('courier-secondary-open');map.style.display='block';sections.style.display='none';});
+})();
+</script>
+
