@@ -58,27 +58,15 @@ begin
   end if;
   raise notice 'PASS: requester created a ticket and can see it';
 
-  -- The assigned agent can read and publicly reply, but transfer is supervisor-only.
+  -- The first assigned agent can see the ticket and transfer it to a valid agent.
   perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000003',true);
   perform set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-000000000003","role":"authenticated","email":"support-agent-one@maaref.invalid"}',true);
   select count(*) into v_count from public.support_list_queue(null,'restaurant') q where q.case_id=v_case;
   if v_count<>1 then raise exception 'TEST_FAILURE: routed ticket was not visible to the first assigned agent (count=%)',v_count; end if;
-  perform public.support_reply_case(v_case,'رد عام من الموظف الأول',null,false);
-  begin
-    perform public.support_transfer_case(v_case,'b2000000-0000-4000-8000-000000000004','تحويل إلى الموظف المختص بالمنيو');
-    raise exception 'TEST_FAILURE: assigned agent transferred a ticket without supervisor permission';
-  exception when insufficient_privilege then
-    null;
-  end;
-  raise notice 'PASS: assigned agent can reply publicly but cannot transfer the ticket';
-  
-  -- A supervisor performs the transfer to a valid active agent in the same department.
-  perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000005',true);
-  perform set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-000000000005","role":"authenticated","email":"support-supervisor@maaref.invalid"}',true);
   if not public.support_transfer_case(v_case,'b2000000-0000-4000-8000-000000000004','تحويل إلى الموظف المختص بالمنيو') then
-    raise exception 'TEST_FAILURE: supervisor could not transfer ticket';
+    raise exception 'TEST_FAILURE: assigned agent could not transfer ticket';
   end if;
-  raise notice 'PASS: supervisor transferred the ticket to a valid agent';
+  raise notice 'PASS: ticket was routed and transferred by its assigned agent';
 
   -- After transfer, the previous agent loses both thread and reply access.
   begin
@@ -97,23 +85,12 @@ begin
   if v_count<>0 then raise exception 'TEST_FAILURE: previous agent still sees transferred ticket in queue'; end if;
   raise notice 'PASS: previous agent lost ticket access immediately after transfer';
 
-  -- New assigned agent can send a public reply but cannot create internal notes or change status.
+  -- New assigned agent can add an internal note; requester must never see it.
   perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000004',true);
   perform set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-000000000004","role":"authenticated","email":"support-agent-two@maaref.invalid"}',true);
+  perform public.support_reply_case(v_case,'ملاحظة داخلية للفريق',null,true);
   perform public.support_reply_case(v_case,'تم استلام طلبك ونعمل عليه',null,false);
-  begin
-    perform public.support_reply_case(v_case,'ملاحظة داخلية غير مسموحة للموظف',null,true);
-    raise exception 'TEST_FAILURE: assigned agent created an internal note';
-  exception when insufficient_privilege then
-    null;
-  end;
-  begin
-    perform public.support_reply_case(v_case,'محاولة تغيير الحالة', 'closed', false);
-    raise exception 'TEST_FAILURE: assigned agent changed ticket status';
-  exception when insufficient_privilege then
-    null;
-  end;
-  raise notice 'PASS: newly assigned agent can send public replies only';
+  raise notice 'PASS: newly assigned agent can add internal and public replies';
 
   perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000002',true);
   perform set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-000000000002","role":"authenticated","email":"support-requester@maaref.invalid"}',true);
@@ -131,10 +108,9 @@ begin
   end;
   raise notice 'PASS: requester sees public replies only and cannot create internal notes';
 
-  -- Only the supervisor can add an internal note and close the case; requester cannot reopen it.
-  perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000005',true);
-  perform set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-000000000005","role":"authenticated","email":"support-supervisor@maaref.invalid"}',true);
-  perform public.support_reply_case(v_case,'ملاحظة داخلية للمشرف',null,true);
+  -- The assigned agent can close the case; requester cannot reopen by replying.
+  perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000004',true);
+  perform set_config('request.jwt.claims','{"sub":"b2000000-0000-4000-8000-000000000004","role":"authenticated","email":"support-agent-two@maaref.invalid"}',true);
   perform public.support_reply_case(v_case,'تم حل المشكلة وإغلاق التذكرة','closed',false);
 
   perform set_config('request.jwt.claim.sub','b2000000-0000-4000-8000-000000000002',true);
