@@ -6,6 +6,7 @@ DO $$
 declare
   v_case uuid := '30000000-0000-4000-8000-000000000001';
   v_count integer;
+  v_failed boolean;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
   select count(*) into v_count from public.support_list_queue(null,null);
