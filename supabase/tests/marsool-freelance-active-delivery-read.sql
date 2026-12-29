@@ -1,0 +1,59 @@
+\set ON_ERROR_STOP on
+begin;
+do $security$
+declare x oid; d text;
+begin
+ x:=to_regprocedure('public.marsool_get_my_freelance_active_delivery()');
+ if x is null or not (select prosecdef from pg_proc where oid=x)
+  or not coalesce((select proconfig @> array['search_path=""'] from pg_proc where oid=x),false)
+  or has_function_privilege('anon',x,'EXECUTE')
+  or not has_function_privilege('authenticated',x,'EXECUTE') then
+  raise exception 'Freelance active-delivery read RPC ACL failed';
+ end if;
+ if has_table_privilege('authenticated','public.marsool_dispatch_assignments','SELECT')
+  or has_table_privilege('authenticated','public.marsool_delivery_requests','SELECT') then
+  raise exception 'Courier direct access to request/assignment tables must remain closed';
+ end if;
+ d:=pg_get_functiondef(x);
+ if position('courier_user_id=v_actor' in d)=0
+  or position('assignment_status=''accepted''' in d)=0
+  or position('request_status' in d)=0 then
+  raise exception 'Active-delivery RPC must be restricted to own accepted freelance assignments';
+ end if;
+end
+$security$;
+insert into auth.users(id) values
+ ('95500000-0000-4000-8000-000000000001'),
+ ('95500000-0000-4000-8000-000000000002')
+on conflict(id) do nothing;
+insert into public.marsool_courier_profiles(user_id,courier_kind,approval_status,account_status) values
+ ('95500000-0000-4000-8000-000000000001','freelance','approved','active'),
+ ('95500000-0000-4000-8000-000000000002','freelance','approved','active')
+on conflict(user_id) do nothing;
+insert into public.marsool_delivery_requests(id,customer_user_id,request_status,request_kind,origin_snapshot,destination_snapshot,shipment_details,idempotency_key,quoted_fare,quoted_distance_km) values
+ ('96500000-0000-4000-8000-000000000001','95500000-0000-4000-8000-000000000002','accepted','parcel','{"address":"Exact pickup"}','{"address":"Exact dropoff"}','{"category":"parcel"}','active-read-request',35,4)
+on conflict(id) do nothing;
+insert into public.marsool_dispatch_assignments(id,request_id,courier_user_id,courier_kind,assignment_status,offered_at,expires_at,responded_at,idempotency_key) values
+ ('97500000-0000-4000-8000-000000000001','96500000-0000-4000-8000-000000000001','95500000-0000-4000-8000-000000000001','freelance','accepted',now()-interval '1 minute',now()+interval '1 hour',now(),'active-read-assignment')
+on conflict(id) do nothing;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','95500000-0000-4000-8000-000000000001',true);
+do $runtime$
+declare n integer; v_origin jsonb;
+begin
+ select count(*),max(origin_snapshot) into n,v_origin
+ from public.marsool_get_my_freelance_active_delivery();
+ if n<>1 or v_origin->>'address'<>'Exact pickup' then
+  raise exception 'Accepted courier must see own exact pickup and delivery details';
+ end if;
+end
+$runtime$;
+select set_config('request.jwt.claim.sub','95500000-0000-4000-8000-000000000002',true);
+do $runtime$
+declare n integer;
+begin
+ select count(*) into n from public.marsool_get_my_freelance_active_delivery();
+ if n<>0 then raise exception 'Another courier must not see this assignment'; end if;
+end
+$runtime$;
+rollback;
