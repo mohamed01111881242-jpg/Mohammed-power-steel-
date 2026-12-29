@@ -74,7 +74,9 @@ begin
  select o.city into v_restaurant_city from public.organizations o where o.id=p_restaurant_organization_id;
 
  if nullif(trim(p_title),'') is null or nullif(trim(p_pickup_address),'') is null
-  or nullif(trim(p_dropoff_city),'') is null or nullif(trim(v_restaurant_city),'') is null
+  or nullif(trim(p_dropoff_city),'') is null or nullif(trim(v_handoff.dropoff_city),'') is null
+  or lower(trim(p_dropoff_city)) is distinct from lower(trim(v_handoff.dropoff_city))
+  or nullif(trim(v_restaurant_city),'') is null
   or p_pickup_latitude is null or p_pickup_latitude not between -90 and 90
   or p_pickup_longitude is null or p_pickup_longitude not between -180 and 180
   or p_pickup_accuracy_m is null or p_pickup_accuracy_m<0 or p_pickup_accuracy_m>100
@@ -82,7 +84,7 @@ begin
   raise exception 'Complete pickup address, accurate GPS (100m or better), ready time and delivery city are required';
  end if;
 
- v_trip_type:=case when lower(trim(v_restaurant_city))=lower(trim(p_dropoff_city)) then 'in_city' else 'intercity' end;
+ v_trip_type:=case when lower(trim(v_restaurant_city))=lower(trim(v_handoff.dropoff_city)) then 'in_city' else 'intercity' end;
 
  -- The food-order trigger already created this child. Reuse it and promote it
  -- into the restaurant's external-delivery request instead of returning early.
@@ -146,7 +148,7 @@ begin
      pickup_address=trim(p_pickup_address),pickup_latitude=p_pickup_latitude,
      pickup_longitude=p_pickup_longitude,dropoff_address=v_handoff.dropoff_address,
      dropoff_latitude=v_handoff.dropoff_latitude,dropoff_longitude=v_handoff.dropoff_longitude,
-     dropoff_city=trim(p_dropoff_city)
+     dropoff_city=trim(v_handoff.dropoff_city)
  where delivery_request_id=v_delivery_request_id;
  if not found then
   insert into public.delivery_route_details(
@@ -155,7 +157,7 @@ begin
   ) values(
    v_delivery_request_id,(select auth.uid()),v_trip_type,trim(p_pickup_address),
    p_pickup_latitude,p_pickup_longitude,v_handoff.dropoff_address,
-   v_handoff.dropoff_latitude,v_handoff.dropoff_longitude,trim(p_dropoff_city)
+   v_handoff.dropoff_latitude,v_handoff.dropoff_longitude,trim(v_handoff.dropoff_city)
   );
  end if;
 
