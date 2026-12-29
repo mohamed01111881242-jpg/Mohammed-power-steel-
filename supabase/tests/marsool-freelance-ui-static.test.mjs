@@ -28,6 +28,7 @@ for (const [index, source] of scripts.entries()) {
   new vm.Script(source, { filename: `marsool-freelance-inline-${index}.js` });
 }
 assert.match(home, /href="marsool-customer\.html"/, 'mobile home must link to customer Marsool intake');
+assert.match(customer, /supabase-js@2/, 'customer portal must load the Supabase browser client');
 assert.match(customer, /marsool_customer_create_draft_request/, 'customer draft request RPC must be wired');
 assert.match(customer, /marsool_customer_get_my_requests/, 'customer own-request read RPC must be wired');
 assert.match(customer, /marsool_customer_confirm_quote/, 'customer must explicitly approve a quote before dispatch');
