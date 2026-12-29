@@ -54,6 +54,12 @@ a{color:var(--green)}pre{white-space:pre-wrap;word-break:break-word;font-size:12
 <h2>الطلب المسند إليك</h2><div id="activeDelivery" class="notice">لا يوجد طلب مسند حاليًا.</div>
 <p class="muted">تظهر تفاصيل الاستلام والتسليم الدقيقة هنا بعد قبول العرض وإسناد الطلب لك.</p>
 </section>
+<section id="payablesCard" class="card hidden">
+<h2>مستحقاتي المعتمدة</h2>
+<p class="muted">هذه مبالغ مستحقة مسجلة بعد اعتماد التسوية. ظهورها لا يعني أن المبلغ دُفع نقدًا أو حُوّل إلى حسابك.</p>
+<div id="payablesList" class="notice">لا توجد مستحقات معتمدة حتى الآن.</div>
+<button id="refreshPayablesBtn" class="secondary" type="button">تحديث المستحقات</button>
+</section>
 <section class="card">
 <strong>ضوابط الخصوصية والتشغيل</strong>
 <ul class="muted">
@@ -78,7 +84,8 @@ async function loadProfile(){
  $('registerCard').classList.toggle('hidden',!!profile);
  $('statusCard').classList.toggle('hidden',!profile);
  $('offersCard').classList.toggle('hidden',!profile||profile.courier_kind!=='freelance'||profile.approval_status!=='approved');
- if(!profile)return;
+ if(!profile){$('payablesCard').classList.add('hidden');return;}
+ $('payablesCard').classList.toggle('hidden',profile.courier_kind!=='freelance');
  if(profile.courier_kind!=='freelance'){say('auth','هذا الحساب مرتبط بمسار مندوب شركة، ولن يتم تحويله إلى مندوب حر.','warn');return;}
  say('profileStatus',labelStatus(profile.approval_status)+(profile.account_status!=='active'?' — الحساب غير نشط':''),profile.approval_status==='approved'?'notice':'warn');
  const can=profile.approval_status==='approved'&&profile.account_status==='active';
@@ -143,6 +150,14 @@ async function advanceDelivery(id,stage){
  }catch(e){say('تعذر تحديث حالة الطلب: '+e.message,'error');}
  finally{busy=false;}
 }
+async function refreshPayables(){
+ if(!profile||profile.courier_kind!=='freelance')return;
+ const {data,error}=await db.rpc('marsool_freelance_get_my_payables');
+ if(error){say('payablesList','تعذر تحميل المستحقات: '+error.message,'error');return;}
+ const rows=data||[];
+ if(!rows.length){$('payablesList').textContent='لا توجد مستحقات معتمدة حتى الآن.';return;}
+ $('payablesList').innerHTML=rows.map(x=>'<article class="offer"><b>'+esc(x.amount)+' '+esc(x.currency_code||'EGP')+'</b><div>طلب: '+esc(x.request_id)+'</div><div>الحالة: '+esc(x.payable_status==='unpaid'?'مستحق غير مدفوع':x.payable_status)+'</div><small class="muted">'+new Date(x.created_at).toLocaleString('ar-EG')+'</small></article>').join('');
+}
 async function refreshOffers(){
  if(!profile||profile.approval_status!=='approved')return;
  const {data,error}=await db.rpc('marsool_get_my_freelance_offers');if(error){say('auth','تعذر جلب العروض: '+error.message,'error');return;}
@@ -175,10 +190,11 @@ $('registerBtn').addEventListener('click',async()=>{
 $('onlineBtn').addEventListener('click',()=>updatePresence(true));
 $('offlineBtn').addEventListener('click',()=>updatePresence(false));
 $('refreshBtn').addEventListener('click',refreshOffers);
+$('refreshPayablesBtn').addEventListener('click',refreshPayables);
 async function init(){
  const {data,error}=await db.auth.getUser();if(error||!data?.user){say('auth','يجب تسجيل الدخول أولًا من حساب المعارف.','warn');return;}
  user=data.user;
- try{await loadProfile();if(profile?.approval_status==='approved'){await refreshOffers();await refreshActiveDelivery();offerTimer=setInterval(()=>{refreshOffers();refreshActiveDelivery();},12000);}}
+ try{await loadProfile();if(profile?.approval_status==='approved'){await refreshOffers();await refreshActiveDelivery();await refreshPayables();offerTimer=setInterval(()=>{refreshOffers();refreshActiveDelivery();refreshPayables();},12000);}}
  catch(e){say('auth','تعذر تحميل ملف المندوب: '+e.message,'error');}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)refreshOffers();});
