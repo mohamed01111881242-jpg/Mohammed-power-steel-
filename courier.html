@@ -1352,8 +1352,11 @@ function setCourierAuthenticated(authUser){
  $('#workspace').classList.toggle('hidden',!logged);
  if(!logged){const notice=$('#workspaceAuthNotice');if(notice)notice.classList.add('hidden');}
 }
+let courierWorkspaceLoadPromise=null;
 async function loadOrgs(){
  if(!user)return;
+ if(courierWorkspaceLoadPromise)return courierWorkspaceLoadPromise;
+ courierWorkspaceLoadPromise=(async()=>{
  setCourierAuthenticated(user);
  const {data,error}=await db.rpc('list_my_delivery_company_memberships');
  let memberships=(data||[]).map(x=>({id:x.organization_id,name:x.organization_name,account_type:'delivery_company',member_code:x.member_code}));
@@ -1389,6 +1392,8 @@ async function loadOrgs(){
  $('#authMsg')?.classList.add('hidden');
  await Promise.all([syncCourierPresenceState(),loadCourierMembershipCode(),loadCourierHours(),loadTasks(),loadCourierAiReport()]);
  await courierHeartbeat();
+ })();
+ try{return await courierWorkspaceLoadPromise;}finally{courierWorkspaceLoadPromise=null;}
 }
 $('#courierCommandGoTasks')?.addEventListener('click',()=>document.getElementById('courier-tasks')?.scrollIntoView({behavior:'smooth',block:'start'}));
 $('#courierCommandGoWallet')?.addEventListener('click',()=>document.querySelector('#courierSidebar a[href="#courier-wallet"]')?.click());
@@ -1682,7 +1687,7 @@ async function signInCourier(){
  if(!email||!password){authMsg('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}
  const button=$('#signInCourier');button.disabled=true;button.textContent='جارٍ الدخول...';
  authMsg('جارٍ تسجيل الدخول...');
- try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error){authMsg('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user||null;setCourierAuthenticated(user);await loadOrgs();}
+ try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error){authMsg('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user||null;setCourierAuthenticated(user);authMsg('تم تسجيل الدخول بنجاح. جارٍ تحميل مساحة العمل...');}
  catch(e){authMsg('حدث خطأ أثناء الدخول: '+(e?.message||String(e)),true);}
  finally{button.disabled=false;button.textContent='دخول المندوب';}
 }
@@ -2071,7 +2076,7 @@ $('#signOut').addEventListener('click',async()=>{
  await db.auth.signOut();location.reload();
 });
 if(!db){authMsg('تعذر تحميل مكتبة الاتصال الآمن. تأكد من اتصال الإنترنت ثم أعد تحميل التطبيق.',true);$('#signInCourier').disabled=true;}else{db.auth.getSession().then(({data,error})=>{if(error){authMsg('تعذر استعادة جلسة الدخول: '+error.message,true);return;}user=data.session?.user||null;setCourierAuthenticated(user);if(user)loadOrgs();}).catch(e=>authMsg('تعذر بدء تسجيل الدخول: '+(e?.message||String(e)),true));}
-db?.auth.onAuthStateChange((event,session)=>{setCourierAuthenticated(session?.user||null);if(event==='PASSWORD_RECOVERY'){$('#courierRecoveryCard').classList.remove('hidden');$('#authCard').classList.add('hidden');$('#workspace').classList.add('hidden');$('#recoveryStatus').textContent='تم التحقق من رابط الاستعادة. اكتب كلمة مرور جديدة ثم احفظها.';$('#courierRecoveryCard').scrollIntoView({behavior:'smooth',block:'center'});}if(user&&event!=='PASSWORD_RECOVERY')loadOrgs();else if(!user&&event!=='PASSWORD_RECOVERY'){$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+db?.auth.onAuthStateChange((event,session)=>{const nextUser=session?.user||null;setCourierAuthenticated(nextUser);if(event==='PASSWORD_RECOVERY'){$('#courierRecoveryCard').classList.remove('hidden');$('#authCard').classList.add('hidden');$('#workspace').classList.add('hidden');$('#recoveryStatus').textContent='تم التحقق من رابط الاستعادة. اكتب كلمة مرور جديدة ثم احفظها.';$('#courierRecoveryCard').scrollIntoView({behavior:'smooth',block:'center'});}else if(nextUser){const expectedUserId=nextUser.id;setTimeout(()=>{if(user?.id===expectedUserId)loadOrgs().catch(e=>authMsg('تم تسجيل الدخول، لكن تعذر تحميل مساحة المندوب: '+(e?.message||String(e)),true));},0);}else{$('#workspace').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
 // Keep the join screen synchronized if the company accepts the courier while this page stays open.
 // Keep live safety heartbeats active, but pause map/list polling in background tabs.
 setInterval(()=>{if(document.visibilityState==='visible'&&user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
