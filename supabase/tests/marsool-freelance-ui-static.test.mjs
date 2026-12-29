@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 const html = fs.readFileSync('marsool-freelance.html', 'utf8');
 const home = fs.readFileSync('mobile-home.html', 'utf8');
 const customer = fs.readFileSync('marsool-customer.html', 'utf8');
+const support = fs.readFileSync('marsool-support.html', 'utf8');
 assert.match(home, /href="marsool-freelance\.html"/, 'mobile home must link to the independent freelance portal');
 assert.match(html, /marsool_register_courier/, 'freelance self-registration RPC must be wired');
 assert.match(html, /marsool_get_courier_profile/, 'own profile RPC must be wired');
@@ -39,4 +40,13 @@ const customerScripts = [...customer.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/
 for (const [index, source] of customerScripts.entries()) {
   new vm.Script(source, { filename: `marsool-customer-inline-${index}.js` });
 }
-console.log(`Marsool freelance and customer portals static checks passed; ${scripts.length + customerScripts.length} inline scripts parsed.`);
+assert.match(support, /marsool_support_get_pending_customer_requests/, 'support portal must load pending customer requests');
+assert.match(support, /marsool_support_quote_customer_request/, 'support portal must prepare a server-priced quote');
+assert.match(support, /marsool_admin_create_pricing_policy/, 'owner portal must create versioned pricing policies');
+assert.match(support, /marsool_admin_activate_pricing_policy/, 'owner portal must explicitly activate pricing policies');
+const supportScripts = [...support.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script\\s*>/gi)]
+  .map(match => match[1]).filter(source => source.trim());
+for (const [index, source] of supportScripts.entries()) {
+  new vm.Script(source, { filename: `marsool-support-inline-${index}.js` });
+}
+console.log(`Marsool freelance, customer and support portals static checks passed; ${scripts.length + customerScripts.length + supportScripts.length} inline scripts parsed.`);
