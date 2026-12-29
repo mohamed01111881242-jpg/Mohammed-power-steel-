@@ -54,6 +54,12 @@ a{color:var(--green)}pre{white-space:pre-wrap;word-break:break-word;font-size:12
 <h2>الطلب المسند إليك</h2><div id="activeDelivery" class="notice">لا يوجد طلب مسند حاليًا.</div>
 <p class="muted">تظهر تفاصيل الاستلام والتسليم الدقيقة هنا بعد قبول العرض وإسناد الطلب لك.</p>
 </section>
+<section id="partnerAssistanceCard" class="card hidden">
+<h2>دعوات مساعدة الشريك</h2>
+<p class="muted">راجع عرض التعويض المحدد. قبولك لا يكشف العناوين ولا يبدأ المساعدة؛ ينتظر موافقة العميل الصريحة أولًا. بعد الموافقة يمكنك عرض تفاصيل المهمة وبدء المساعدة.</p>
+<button id="refreshPartnerAssistanceBtn" type="button" class="secondary">تحديث دعوات الشريك</button>
+<div id="partnerAssistanceList" aria-live="polite">لا توجد دعوات مساعدة.</div>
+</section>
 <section id="payablesCard" class="card hidden">
 <h2>مستحقاتي المعتمدة</h2>
 <p class="muted">هذه مبالغ مستحقة مسجلة بعد اعتماد التسوية. ظهورها لا يعني أن المبلغ دُفع نقدًا أو حُوّل إلى حسابك.</p>
@@ -88,6 +94,8 @@ async function loadProfile(){
  $('offersCard').classList.toggle('hidden',!profile||profile.courier_kind!=='freelance'||profile.approval_status!=='approved');
  if(!profile){$('payablesCard').classList.add('hidden');return;}
  $('payablesCard').classList.toggle('hidden',profile.courier_kind!=='freelance');
+ $('partnerAssistanceCard').classList.toggle('hidden',profile.courier_kind!=='freelance');
+
  if(profile.courier_kind!=='freelance'){say('auth','هذا الحساب مرتبط بمسار مندوب شركة، ولن يتم تحويله إلى مندوب حر.','warn');return;}
  say('profileStatus',labelStatus(profile.approval_status)+(profile.account_status!=='active'?' — الحساب غير نشط':''),profile.approval_status==='approved'?'notice':'warn');
  const can=profile.approval_status==='approved'&&profile.account_status==='active';
@@ -144,6 +152,87 @@ async function submitPartnerRequest(requestId){
   if(error)throw error;
   $('partner-request-'+requestId).textContent='تم إرسال طلب المساعدة للدعم. رقم المهمة: '+data+'. انتظر اختيار الشريك وعرض التعويض.';
  }catch(e){say('auth','تعذر إرسال طلب المساعدة: '+e.message,'error');}
+ finally{busy=false;}
+}
+async function refreshPartnerAssistance(){
+ if(!profile||profile.courier_kind!=='freelance'||profile.approval_status!=='approved')return;
+ const target=$('partnerAssistanceList');
+ const {data,error}=await db.rpc('marsool_partner_get_my_assistance_invitations');
+ if(error){target.textContent='تعذر تحميل دعوات الشريك: '+error.message;return;}
+ const rows=data||[];
+ if(!rows.length){target.textContent='لا توجد دعوات مساعدة موجهة إليك حاليًا.';return;}
+ const labels={offered:'دعوة جديدة — في انتظار ردك',customer_approval_pending:'وافقت على العرض — في انتظار موافقة العميل',accepted:'وافق العميل — يمكنك متابعة المهمة',active:'المساعدة جارية',ended:'انتهت المساعدة',customer_declined:'رفض العميل التعويض'};
+ const cards=await Promise.all(rows.map(async x=>{
+  let offer=null,offerText='';
+  if(x.assistance_status==='offered'){
+   const result=await db.rpc('marsool_partner_get_compensation_offer',{p_assistance_id:x.assistance_id});
+   if(!result.error){offer=result.data;offerText='<div class="fare">'+esc(offer.amount)+' '+esc(offer.currency_code||'EGP')+'</div><div>الإصدار: '+esc(offer.offer_version)+'</div><div>الشروط: '+esc(JSON.stringify(offer.terms||{}))+'</div>';}
+   else offerText='<div class="muted">لم يرسل الدعم مبلغ التعويض بعد. حدّث الصفحة لاحقًا.</div>';
+  }
+  let actions='';
+  if(offer?.status==='offered'){
+   actions='<button data-partner-offer-accept="'+esc(offer.offer_id)+'" data-assistance="'+esc(x.assistance_id)+'" data-version="'+esc(offer.offer_version)+'">أقبل التعويض والشروط</button><button class="secondary" data-partner-offer-decline="'+esc(offer.offer_id)+'" data-assistance="'+esc(x.assistance_id)+'" data-version="'+esc(offer.offer_version)+'">أعتذر عن المهمة</button>';
+  }else if(x.assistance_status==='customer_approval_pending'){
+   actions='<div class="notice warn">تم تسجيل قبولك. لا تبدأ ولا تطلب العناوين قبل موافقة العميل.</div>';
+  }else if(['accepted','active'].includes(x.assistance_status)&&x.customer_consent_status==='approved'&&x.customer_approved_at){
+   actions='<button data-partner-addresses="'+esc(x.assistance_id)+'">عرض تفاصيل المهمة بعد موافقة العميل</button><div id="partner-addresses-'+esc(x.assistance_id)+'"></div>';
+  }
+  return '<article class="offer" data-partner-card="'+esc(x.assistance_id)+'"><b>مهمة مساعدة '+esc(x.assistance_id)+'</b><div>طلب مرسول: '+esc(x.request_id)+'</div><div>سبب المساعدة: '+esc(x.requested_reason)+'</div><div class="status">'+esc(labels[x.assistance_status]||x.assistance_status)+'</div><div>حالة موافقة العميل: '+esc(x.customer_consent_status||'في انتظار القرار')+'</div>'+offerText+actions+'</article>';
+ }));
+ target.innerHTML=cards.join('');
+ target.querySelectorAll('[data-partner-offer-accept]').forEach(b=>b.addEventListener('click',()=>respondPartnerCompensationOffer(b,true)));
+ target.querySelectorAll('[data-partner-offer-decline]').forEach(b=>b.addEventListener('click',()=>respondPartnerCompensationOffer(b,false)));
+ target.querySelectorAll('[data-partner-addresses]').forEach(b=>b.addEventListener('click',()=>revealPartnerAssistanceAddresses(b.dataset.partnerAddresses,b)));
+}
+async function respondPartnerCompensationOffer(button,accept){
+ if(busy)return;
+ if(!confirm(accept?'هل توافق على مبلغ التعويض والشروط المعروضة؟ ستنتظر موافقة العميل قبل كشف العناوين.':'هل تؤكد الاعتذار عن مهمة المساعدة؟'))return;
+ busy=true;button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('marsool_partner_respond_compensation_offer',{
+   p_offer_id:button.dataset.partnerOfferAccept||button.dataset.partnerOfferDecline,
+   p_offer_version:Number(button.dataset.version),p_accept:accept,
+   p_idempotency_key:'partner-comp-response-'+crypto.randomUUID()
+  });
+  if(error)throw error;
+  say('auth',accept?'تم قبول عرض التعويض. ينتظر النظام موافقة العميل.':'تم تسجيل اعتذارك عن المهمة.');
+  await refreshPartnerAssistance();
+ }catch(e){say('auth','تعذر تسجيل ردك: '+e.message,'error');button.disabled=false;}
+ finally{busy=false;}
+}
+async function revealPartnerAssistanceAddresses(id,button){
+ if(busy)return;busy=true;button.disabled=true;
+ try{
+  const {data,error}=await db.rpc('marsool_partner_get_assistance_addresses',{p_assistance_id:id});
+  if(error)throw error;
+  const target=$('partner-addresses-'+id);
+  target.innerHTML='<div class="notice"><b>الاستلام:</b> '+esc(data.origin?.address||JSON.stringify(data.origin||{}))+'<br><b>التسليم:</b> '+esc(data.destination?.address||JSON.stringify(data.destination||{}))+'<br><b>تفاصيل الشحنة:</b> '+esc(JSON.stringify(data.shipment_details||{}))+'</div>';
+  const row=(await db.rpc('marsool_partner_get_my_assistance_invitations')).data?.find(x=>x.assistance_id===id);
+  if(row?.assistance_status==='accepted'){
+   target.innerHTML+='<button data-start-partner="'+esc(id)+'">بدء المساعدة</button>';
+   target.querySelector('[data-start-partner]').addEventListener('click',()=>startPartnerAssistance(id));
+  }else if(row?.assistance_status==='active'){
+   target.innerHTML+='<label for="partnerEndReason-'+esc(id)+'">سبب إنهاء المساعدة</label><input id="partnerEndReason-'+esc(id)+'" maxlength="1000" placeholder="اكتب ملخص إتمام المهمة"><button class="secondary" data-end-partner="'+esc(id)+'">إنهاء المساعدة</button>';
+   target.querySelector('[data-end-partner]').addEventListener('click',()=>endPartnerAssistance(id));
+  }
+ }catch(e){say('auth','تعذر عرض تفاصيل مهمة الشريك: '+e.message,'error');button.disabled=false;}
+ finally{busy=false;}
+}
+async function startPartnerAssistance(id){
+ if(busy||!confirm('هل أنت مستعد لبدء المساعدة بعد موافقة العميل؟'))return;
+ busy=true;
+ try{const {error}=await db.rpc('marsool_partner_start_assistance',{p_assistance_id:id,p_idempotency_key:'partner-start-'+crypto.randomUUID()});if(error)throw error;say('auth','بدأت مهمة المساعدة.');await refreshPartnerAssistance();}
+ catch(e){say('auth','تعذر بدء المساعدة: '+e.message,'error');}
+ finally{busy=false;}
+}
+async function endPartnerAssistance(id){
+ if(busy)return;
+ const reason=$('partnerEndReason-'+id)?.value.trim()||'';
+ if(reason.length<5){say('auth','اكتب سببًا واضحًا لإنهاء المساعدة.','error');return;}
+ if(!confirm('إنهاء مشاركتك في مهمة المساعدة؟'))return;
+ busy=true;
+ try{const {error}=await db.rpc('marsool_partner_end_assistance',{p_assistance_id:id,p_end_reason:reason,p_idempotency_key:'partner-end-'+crypto.randomUUID()});if(error)throw error;say('auth','تم إنهاء المساعدة وتسجيل السبب.');await refreshPartnerAssistance();}
+ catch(e){say('auth','تعذر إنهاء المساعدة: '+e.message,'error');}
  finally{busy=false;}
 }
 async function confirmDelivery(id,button){
@@ -256,10 +345,11 @@ $('onlineBtn').addEventListener('click',()=>updatePresence(true));
 $('offlineBtn').addEventListener('click',()=>updatePresence(false));
 $('refreshBtn').addEventListener('click',refreshOffers);
 $('refreshPayablesBtn').addEventListener('click',refreshPayables);
+$('refreshPartnerAssistanceBtn').addEventListener('click',refreshPartnerAssistance);
 async function init(){
  const {data,error}=await db.auth.getUser();if(error||!data?.user){say('auth','يجب تسجيل الدخول أولًا من حساب المعارف.','warn');return;}
  user=data.user;
- try{await loadProfile();if(profile?.approval_status==='approved'){await refreshOffers();await refreshActiveDelivery();await refreshPayables();offerTimer=setInterval(()=>{refreshOffers();refreshActiveDelivery();refreshPayables();},12000);}}
+ try{await loadProfile();if(profile?.approval_status==='approved'){await refreshOffers();await refreshActiveDelivery();await refreshPayables();await refreshPartnerAssistance();offerTimer=setInterval(()=>{refreshOffers();refreshActiveDelivery();refreshPayables();refreshPartnerAssistance();},12000);}}
  catch(e){say('auth','تعذر تحميل ملف المندوب: '+e.message,'error');}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&online)refreshOffers();});
