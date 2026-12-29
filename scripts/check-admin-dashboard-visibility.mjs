@@ -303,3 +303,23 @@ test('owner staff management RPC accepts the same support permissions as the tab
   assert.match(fn, /Unsupported platform permission/);
   assert.match(migration, /add constraint platform_admin_staff_permissions_allowed check/);
 });
+
+
+test('owner dashboard is locked to the credential form before server authorization', () => {
+  assert.match(html, /<body class="owner-auth-locked">/);
+  assert.match(html, /id="maaref-owner-login-first-screen"/);
+  assert.match(html, /owner-auth-locked \.app>\.side[\s\S]*display:none!important/);
+  assert.match(html, /owner-auth-locked \.main>\.wrap>:not\(#cloudAuthCard\)/);
+  const start = html.indexOf('async function refreshCloudSession');
+  const end = html.indexOf("if(cloud)cloud.auth.onAuthStateChange", start);
+  const flow = html.slice(start, end);
+  assert.match(flow, /async function refreshCloudSession\(\)\{\s*lockOwnerWorkspace\(\)/);
+  assert.match(flow, /get_platform_subscription_dashboard/);
+  assert.match(flow, /unlockOwnerWorkspace\(\);gate\?\.classList\.add\('hidden'\)/);
+  assert.ok(flow.indexOf('get_platform_subscription_dashboard') < flow.indexOf('unlockOwnerWorkspace()'),
+    'workspace unlock must happen only after server-side owner authorization');
+});
+test('owner dashboard relocks immediately on sign-out or missing session', () => {
+  assert.match(html, /onAuthStateChange\(\(_event,session\)=>\{if\(!session\?\.user\)lockOwnerWorkspace\(\)/);
+  assert.match(html, /function lockOwnerWorkspace\(\)\{document\.body\.classList\.add\('owner-auth-locked'\)/);
+});
