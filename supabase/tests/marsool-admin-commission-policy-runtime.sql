@@ -99,15 +99,13 @@ begin
   or v.courier_net_amount<>87.50 then
   raise exception 'Activating a newer policy changed an existing request snapshot';
  end if;
- update public.marsool_commission_policies set is_active=true
- where id='97330000-0000-4000-8000-000000000001';
- update public.marsool_commission_policies set is_active=false
- where id='97330000-0000-4000-8000-000000000001';
- update public.marsool_commission_policies set commission_rate_percent=20
- where id='97330000-0000-4000-8000-000000000001';
- raise exception 'Immutable commission policy terms unexpectedly changed';
-exception when others then
- if sqlerrm='Immutable commission policy terms unexpectedly changed' then raise; end if;
+ begin
+  update public.marsool_commission_policies set commission_rate_percent=20
+  where id='97330000-0000-4000-8000-000000000001';
+  raise exception 'Immutable commission policy terms unexpectedly changed';
+ exception when others then
+  if position('Commission policy terms are immutable' in sqlerrm)=0 then raise; end if;
+ end;
 end
 $runtime$;
 rollback;
