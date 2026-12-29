@@ -160,13 +160,12 @@ RESET ROLE;
 UPDATE public.support_cases SET department='transport' WHERE id='30000000-0000-4000-8000-000000000001';
 SET ROLE authenticated;
 DO $rbac$
-declare v_count integer; v_context_count integer;
+declare v_count integer;
 begin
   perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
   select count(*) into v_count from public.support_list_queue(null,null);
   if v_count<>1 then raise exception 'general fallback agent should see transport case per existing routing rules'; end if;
-  select count(*) into v_context_count from public.support_get_case_context('30000000-0000-4000-8000-000000000001');
-  if v_context_count<0 then raise exception 'unreachable assertion'; end if;
+  perform 1 from public.support_get_case_context('30000000-0000-4000-8000-000000000001');
 END $rbac$;
 RESET ROLE;
 
