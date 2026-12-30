@@ -43,6 +43,8 @@ on:
       - "supabase/tests/pages-artifact-source-isolation-static.test.mjs"
       - "supabase/tests/support-scope-runtime.test.sql"
       - "supabase/tests/courier-schedule-scope-runtime.test.sql"
+      - "supabase/tests/courier-universal-approval-static.test.mjs"
+      - "supabase/migrations/20261230190000_universal_courier_approval_and_private_documents.sql"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -108,6 +110,8 @@ jobs:
         run: node supabase/tests/production-deploy-guard-static.test.mjs
       - name: Verify Pages artifact source isolation
         run: node supabase/tests/pages-artifact-source-isolation-static.test.mjs
+      - name: Verify universal courier approval and private document safeguards
+        run: node supabase/tests/courier-universal-approval-static.test.mjs
 
   support-scope-runtime:
     runs-on: ubuntu-latest
