@@ -52,7 +52,7 @@ assert.match(transfer, /is_support_agent_for_department\(p_new_assignee,v_depart
 console.log('Support department-scope regression safeguards OK.');
 
 
-const rosterContextPath = 'supabase/migrations/20261231001000_scope_support_roster_and_case_context.sql';
+const rosterContextPath = 'supabase/migrations/20261230235930_scope_support_roster_and_case_context.sql';
 const rosterContextSql = readFileSync(rosterContextPath, 'utf8');
 const roster = functionBody(rosterContextSql, rosterContextPath, 'support_list_agents');
 
