@@ -280,9 +280,14 @@ begin
     raise exception 'Customer approval did not automatically dispatch the generic Marsoul job: %',v_result;
   end if;
   select count(*) into v_rows from public.marsoul_delivery_assignments
-  where job_id=v_generic_job and courier_user_id=v_courier2 and status='offered'
-    and expires_at>now() and pickup_distance_km is not null and pickup_eta_minutes is not null;
-  if v_rows<>1 then raise exception 'Automatic geo dispatch did not create one nearby courier offer with ETA'; end if;
+  where job_id=v_generic_job
+    and courier_user_id in (v_courier,v_courier2,v_courier3,v_courier4)
+    and status='offered' and expires_at>now()
+    and pickup_distance_km is not null and pickup_eta_minutes is not null
+    and pickup_eta_minutes>=1;
+  if v_rows<>3 then
+    raise exception 'Automatic geo dispatch must create three offers for the nearest eligible couriers with distance and ETA; got %',v_rows;
+  end if;
 
   -- Retry regression: first wave is limited to three couriers; after their 45-second
   -- offers expire, the scheduler must advance to the fourth courier, never recycle the first three.
