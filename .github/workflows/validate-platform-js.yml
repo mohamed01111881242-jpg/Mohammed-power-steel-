@@ -2,7 +2,7 @@ name: Validate Maaref web JavaScript
 
 on:
   push:
-    branches: [main, integration/maaref-release]
+    branches: [main, integration/maaref-release, fix/main-safe-release-polish-20261226]
     paths:
       - "index.html"
       - "customer.html"
@@ -24,6 +24,8 @@ on:
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
+      - "supabase/tests/pages-artifact-source-isolation-static.test.mjs"
+      - "supabase/tests/provider-offer-submission-static.test.mjs"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -73,5 +75,9 @@ jobs:
         run: node supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
+      - name: Verify Pages artifact source isolation
+        run: node supabase/tests/pages-artifact-source-isolation-static.test.mjs
+      - name: Verify provider offer duplicate-submission guard
+        run: node --test supabase/tests/provider-offer-submission-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs

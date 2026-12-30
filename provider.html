@@ -593,6 +593,23 @@ $('#restaurantDeliveryPrep')?.addEventListener('click',async e=>{
   await loadRestaurantDeliveryPrep(orgId);
  }catch(err){alert('لم يتم إنشاء طلب المندوب: '+(err?.message||'تعذر تحديد الموقع'));btn.disabled=false;}
 });
+const activeOfferSubmissionKeys=new Set();
+async function runCreateOfferGuarded(requestId,triggerButton){
+ const orgId=$('#requestOrg')?.value||$('#homeOrg')?.value||'';
+ if(!orgId)return createOffer(requestId);
+ const lockKey=orgId+':'+requestId;
+ if(activeOfferSubmissionKeys.has(lockKey))return;
+ activeOfferSubmissionKeys.add(lockKey);
+ const buttons=Array.from(document.querySelectorAll('[data-create-offer]')).filter(button=>button.dataset.createOffer===requestId);
+ if(triggerButton&&!buttons.includes(triggerButton))buttons.push(triggerButton);
+ buttons.forEach(button=>{if(!button.dataset.originalLabel)button.dataset.originalLabel=button.textContent.trim();button.disabled=true;button.textContent='جارٍ تجهيز العرض...';});
+ try{return await createOffer(requestId);}
+ catch(error){alert('تعذر إتمام إرسال العرض: '+(error?.message||String(error)));return false;}
+ finally{
+  activeOfferSubmissionKeys.delete(lockKey);
+  buttons.forEach(button=>{if(button.isConnected){button.disabled=false;button.textContent=button.dataset.originalLabel||'قدّم عرض سعر';}});
+ }
+}
 async function createOffer(requestId){
  const orgId=$('#requestOrg').value||$('#homeOrg').value;
  const req=matches.find(x=>x.request_id===requestId);if(!orgId||!req){alert('اختر نشاطك وحدّث الطلبات أولًا.');return;}
@@ -1110,7 +1127,7 @@ document.addEventListener('click',async e=>{
  }
 
  const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);
- const offer=e.target.closest('[data-create-offer]');if(offer)createOffer(offer.dataset.createOffer);
+ const offer=e.target.closest('[data-create-offer]');if(offer)runCreateOfferGuarded(offer.dataset.createOffer,offer);
  const companyDeliveryOffer=e.target.closest('[data-company-delivery-offer]');
  if(companyDeliveryOffer){
   const requestId=companyDeliveryOffer.dataset.companyDeliveryOffer,orgId=companyDeliveryOffer.dataset.companyOrg;
@@ -1120,7 +1137,7 @@ document.addEventListener('click',async e=>{
   const requestSelect=$('#requestOrg'),homeSelect=$('#homeOrg');
   if(requestSelect){if(![...requestSelect.options].some(option=>option.value===orgId))requestSelect.add(new Option(row.company_name,orgId));requestSelect.value=orgId;}
   if(homeSelect){if(![...homeSelect.options].some(option=>option.value===orgId))homeSelect.add(new Option(row.company_name,orgId));homeSelect.value=orgId;}
-  await createOffer(requestId);
+  await runCreateOfferGuarded(requestId,companyDeliveryOffer);
   await loadDeliveryDispatch();
   return;
  }
