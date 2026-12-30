@@ -47,19 +47,19 @@ assert.match(admin, /id="refreshAdminRequestTimeline"/,
  // Timeline access is intentionally read-only and limited to authenticated request parties or the platform owner.
 assert.match(timelineMigration, /enable row level security/i,
   'request timeline must have RLS enabled');
-assert.match(timelineMigration, /create policy service_request_timeline_select_parties[\\s\\S]*?to authenticated[\\s\\S]*?private\\.is_platform_admin\\(\\)/i,
+assert.match(timelineMigration, /create policy service_request_timeline_select_parties[\s\S]*?to authenticated[\s\S]*?private\.is_platform_admin\(\)/i,
   'timeline select policy must be restricted to authenticated platform admins and request parties');
-assert.match(timelineMigration, /join public\\.memberships m on m\\.organization_id = r\\.organization_id[\\s\\S]*?m\\.user_id = \\(select auth\\.uid\\(\\)\\)/,
+assert.match(timelineMigration, /join public\.memberships m on m\.organization_id = r\.organization_id[\s\S]*?m\.user_id = \(select auth\.uid\(\)\)/,
   'customer-side timeline visibility must require organization membership');
-assert.match(timelineMigration, /join public\\.memberships m on m\\.organization_id = o\\.provider_organization_id[\\s\\S]*?m\\.user_id = \\(select auth\\.uid\\(\\)\\)/,
+assert.match(timelineMigration, /join public\.memberships m on m\.organization_id = o\.provider_organization_id[\s\S]*?m\.user_id = \(select auth\.uid\(\)\)/,
   'provider-side timeline visibility must require provider organization membership');
-assert.match(timelineMigration, /revoke all on public\\.service_request_timeline from anon, public/i,
+assert.match(timelineMigration, /revoke all on public\.service_request_timeline from anon, public/i,
   'anonymous and public roles must not read the request timeline');
-assert.match(timelineHardeningMigration, /revoke all on function public\\.capture_service_request_timeline\\(\\) from public, anon, authenticated/i,
+assert.match(timelineHardeningMigration, /revoke all on function public\.capture_service_request_timeline\(\) from public, anon, authenticated/i,
   'timeline trigger function must not be callable directly through the Data API');
-assert.doesNotMatch(customer.match(/from\\('service_request_timeline'\\)[\\s\\S]{0,220}/)?.[0]||'', /event_details|actor_user_id|dropoff|gps|latitude|longitude/i,
+assert.doesNotMatch(customer.match(/from\('service_request_timeline'\)[\s\S]{0,220}/)?.[0]||'', /event_details|actor_user_id|dropoff|gps|latitude|longitude/i,
   'customer timeline query must not request private event details or location fields');
-assert.doesNotMatch(admin.match(/from\\('service_request_timeline'\\)[\\s\\S]{0,220}/)?.[0]||'', /event_details|actor_user_id|dropoff|gps|latitude|longitude/i,
+assert.doesNotMatch(admin.match(/from\('service_request_timeline'\)[\s\S]{0,220}/)?.[0]||'', /event_details|actor_user_id|dropoff|gps|latitude|longitude/i,
   'admin timeline query must not request raw event details or customer location fields');
 
 // Both customer and provider decisions must use the same server-side decision RPC.
