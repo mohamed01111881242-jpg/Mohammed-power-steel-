@@ -14,6 +14,8 @@ declare
   v_food_assignment uuid;
   v_delivery_request uuid:=gen_random_uuid();
   v_job uuid;
+  v_generic_job uuid;
+  v_pricing_rule uuid;
   v_assignment uuid;
   v_result jsonb;
   v_rows integer;
@@ -210,6 +212,37 @@ begin
      or (select status from public.marsoul_delivery_assignments where id=v_food_assignment)<>'accepted' then
     raise exception 'Food courier was not released after customer approved the increase: %',v_result;
   end if;
+
+  -- Generic Marsoul deliveries should automatically offer to the nearest eligible couriers after customer approval.
+  insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,is_public)
+  values(v_delivery_request,null,v_customer,'delivery','طلب توصيل عام للاختبار','اختبار التوزيع الجغرافي التلقائي','العبور','open',true);
+  insert into public.delivery_route_details(
+    delivery_request_id,created_by,trip_type,pickup_address,pickup_latitude,pickup_longitude,
+    dropoff_address,dropoff_latitude,dropoff_longitude,road_distance_meters,road_duration_seconds,dropoff_city
+  ) values(
+    v_delivery_request,v_customer,'in_city','موقع الاستلام العام',30.149,31.469,
+    'موقع التسليم العام',30.151,31.471,1800,420,'العبور'
+  );
+  select pricing_rule_id into v_pricing_rule from public.marsoul_jobs where id=v_job;
+  insert into public.marsoul_jobs(
+    source_request_id,trip_type,road_distance_km,pricing_rule_id,delivery_fee_egp,
+    customer_user_id,route_change_delta_fee_egp,quote_valid,pickup_city,pickup_address,
+    pickup_latitude,pickup_longitude,dropoff_city,dropoff_address,dropoff_latitude,
+    dropoff_longitude,created_by,status
+  ) values(
+    v_delivery_request,'intra_city',1.8,v_pricing_rule,10,v_customer,10,true,
+    'العبور','موقع الاستلام العام',30.149,31.469,'العبور','موقع التسليم العام',
+    30.151,31.471,v_customer,'awaiting_customer_approval'
+  ) returning id into v_generic_job;
+
+  v_result:=public.marsoul_customer_approve_fee(v_generic_job,10);
+  if v_result->>'status'<>'dispatching' or (v_result->>'offers_created')::integer<>1 then
+    raise exception 'Customer approval did not automatically dispatch the generic Marsoul job: %',v_result;
+  end if;
+  select count(*) into v_rows from public.marsoul_delivery_assignments
+  where job_id=v_generic_job and courier_user_id=v_courier and status='offered'
+    and expires_at>now() and pickup_distance_km is not null and pickup_eta_minutes is not null;
+  if v_rows<>1 then raise exception 'Automatic geo dispatch did not create one nearby courier offer with ETA'; end if;
 
 end;
 $test$;
