@@ -129,7 +129,7 @@ begin
   if v_j.delivery_proof_attempts>=5 then raise exception 'تم إيقاف المحاولات؛ اطلب من العميل إصدار رمز جديد'; end if;
   if md5(v_j.id::text||':'||p_customer_code||':'||v_j.customer_user_id::text)<>v_j.delivery_proof_code_hash then
     update public.marsoul_jobs set delivery_proof_attempts=delivery_proof_attempts+1,updated_at=now() where id=v_j.id;
-    raise exception 'رمز التسليم غير صحيح';
+    return jsonb_build_object('status','invalid_code','attempts_remaining',greatest(0,4-v_j.delivery_proof_attempts));
   end if;
   if p_collected_delivery_fee_egp<0 or p_collected_delivery_fee_egp>v_j.delivery_fee_egp then
     raise exception 'قيمة التحصيل يجب أن تكون بين صفر وأجرة التوصيل المعتمدة';
@@ -146,9 +146,15 @@ begin
     (courier_user_id,job_id,account_type,entry_type,amount_egp,idempotency_key,description)
   values
     (v_user,v_j.id,'earnings','delivery_earning',v_net,'marsoul:job:'||v_j.id::text||':courier-earning','85% courier share'),
-    (v_user,v_j.id,'earnings','incentive',coalesce(v_incentive,4),'marsoul:job:'||v_j.id::text||':incentive','Admin-controlled completion incentive'),
-    (v_user,v_j.id,'custody','custody_received',p_collected_delivery_fee_egp,'marsoul:job:'||v_j.id::text||':delivery-fee-cash','Delivery fee cash recorded at customer handoff')
+    (v_user,v_j.id,'earnings','incentive',coalesce(v_incentive,4),'marsoul:job:'||v_j.id::text||':incentive','Admin-controlled completion incentive')
   on conflict(idempotency_key) do nothing;
+  if p_collected_delivery_fee_egp>0 then
+    insert into public.marsoul_courier_wallet_ledger
+      (courier_user_id,job_id,account_type,entry_type,amount_egp,idempotency_key,description)
+    values(v_user,v_j.id,'custody','custody_received',p_collected_delivery_fee_egp,
+      'marsoul:job:'||v_j.id::text||':delivery-fee-cash','Delivery fee cash recorded at customer handoff')
+    on conflict(idempotency_key) do nothing;
+  end if;
   insert into public.marsoul_platform_wallet_ledger(job_id,entry_type,amount_egp,idempotency_key,description)
   values(v_j.id,'delivery_share',round(v_j.delivery_fee_egp*0.15,2),
     'marsoul:job:'||v_j.id::text||':platform-share','15% Maaref share')
