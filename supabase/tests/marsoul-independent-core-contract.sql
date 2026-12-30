@@ -192,7 +192,7 @@ begin
     raise exception 'Delivery proof expiry or attempt limit is missing';
   end if;
 
-  if position('p_collected_delivery_fee_egp>v_j.delivery_fee_egp' in lower(pg_get_functiondef(
+  if position('p_collected_delivery_fee_egp>v_job.delivery_fee_egp' in lower(pg_get_functiondef(
     'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric,numeric)'::regprocedure
   )))=0 then
     raise exception 'Cash delivery-fee collection must not exceed the approved delivery fee';
