@@ -134,7 +134,7 @@ try {
     [/locked_until timestamptz/, "OTP lockout timestamp"],
     [/failed_attempts=v_attempts/, "atomic failed-attempt persistence"],
     [/interval '15 minutes'/, "temporary OTP lockout"],
-    [/locked_until=null/, "OTP lockout clears after expiry"],
+    [/locked_until=case[\s\S]*?then null/, "OTP lockout clears only after expiry"],
     [/else public\.delivery_handoff_codes\.failed_attempts end/, "failed OTP attempts persist across code reissues"],
     [/v_old\.locked_until>now\(\)/, "lockout cannot be bypassed by immediate reissue"],
     [/invalid_code/, "structured invalid-code result"],
