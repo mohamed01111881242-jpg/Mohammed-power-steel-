@@ -10,9 +10,10 @@ assert.match(sql, /destination_latitude double precision/);
 assert.match(sql, /check \(\(destination_latitude is null\) = \(destination_longitude is null\)\)/,
   'Destination GPS must be optional but latitude/longitude must be supplied as a pair');
 assert.match(sql, /create or replace function public\.create_restaurant_standalone_courier_request/);
-const createRequestDefinitions = [...sql.matchAll(/create or replace function public\\.create_restaurant_standalone_courier_request\\(([\\s\\S]*?)\\) returns uuid/g)];
+const createRequestDefinitions = sql.split('create or replace function public.create_restaurant_standalone_courier_request(').slice(1)
+  .map(definition => definition.slice(0, definition.indexOf(') returns uuid')));
 assert.ok(createRequestDefinitions.length >= 1, 'The standalone request RPC must be defined');
-assert.ok(createRequestDefinitions.every(match => match[1].includes('p_pickup_longitude double precision')),
+assert.ok(createRequestDefinitions.every(signature => signature.includes('p_pickup_longitude double precision')),
   'Only the authoritative pickup-location RPC signature may remain; stale overloads can make PostgREST calls ambiguous');
 assert.ok(!sql.includes('create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text)'),
   'The stale nine-argument RPC overload and its public grant must be removed');
