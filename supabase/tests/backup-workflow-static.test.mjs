@@ -53,4 +53,25 @@ for (const required of [
   "no credit card required"
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
+
+assert.match(exporter, /s === "\\." \|\| s === "\.\." \|\| s\.includes\("\/"\) \|\| s\.includes\("\\\\\\"\)/,
+  "Storage object path segments reject traversal and embedded separators");
+assert.match(exporter, /perPage = 1000[\s\S]*?page >= 1000/,
+  "Auth user export is paginated and has a hard safety limit");
+assert.match(exporter, /passwords, sessions, MFA secrets, or Auth provider settings/,
+  "Auth export explicitly excludes credential and session secrets");
+assert.match(exporter, /writeFile\(path\.join\(authDir, "users\.json"\), JSON\.stringify\(users, null, 2\), \{ mode: 0o600 \}\)/,
+  "Auth export files are written with owner-only permissions");
+assert.match(exporter, /writeFile\(path\.join\(root, "export-manifest\.json"\), JSON\.stringify\(manifest, null, 2\), \{ mode: 0o600 \}\)/,
+  "export manifest is written with owner-only permissions");
+
+const encryptAt = workflow.indexOf("Encrypt archive before upload");
+const uploadAt = workflow.indexOf("Upload encrypted archive to private Backblaze B2");
+assert.ok(encryptAt >= 0 && uploadAt > encryptAt,
+  "encrypted archive must be created before the B2 upload step");
+assert.ok(!workflow.includes('aws s3 cp "$RUNNER_TEMP/maaref-backup.tar.gz"'),
+  "plaintext tar archive must never be uploaded to B2");
+assert.match(workflow, /head-object[\s\S]*?ContentLength/,
+  "uploaded encrypted archive size is verified against the local archive");
+
 console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, read-only, B2-backed, Storage metadata inventoried, and restore-gated.");
