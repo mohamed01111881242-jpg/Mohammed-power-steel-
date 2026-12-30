@@ -48,3 +48,22 @@ Static review of the repository's current `main` branch only. No production data
 
 ## Non-actions
 No migration was applied, no production settings or secrets were changed, no real notifications/payments/orders were initiated, and no existing pull request was merged.
+
+
+## Additional source-level verification
+
+### Existing isolated checkout test pipeline
+- `.github/workflows/food-order-atomic-v2-isolated-check.yml` provisions a disposable PostgreSQL 17 service and runs the static client guard, fixture, trigger-closure setup, proposal migration, authenticated regression suite, anonymous-denial script, RLS boundary test, and concurrent idempotency script.
+- The workflow is scoped to explicit checkout proposal/test/client paths and selected branches. Its presence proves a test pipeline is defined; it does not prove that a run passed for the current commit. No live workflow run was verified during this review.
+- The tests cover forged client prices, license/pilot gates, expired license, development-only product denial, idempotent retries, notification/timeline trigger side effects, quota enforcement, pause behavior, rollback after late handoff failure, anonymous execute denial, direct private-handoff access denial, and concurrent same-key retries.
+- The static checkout guard and SQL tests remain intentionally compatible with `ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false`. Keep the page closed until the pipeline passes on the intended candidate and the schema/RPC is separately approved for the target environment.
+
+### Bus 90-minute closure: safe implementation boundary
+- `bus_trips.opened_at` is the authoritative trip start timestamp and `bus_end_trip` currently refuses to end a trip while confirmed bookings remain.
+- A naive timer calling `bus_end_trip` at 90 minutes would fail for trips with unresolved confirmed bookings; bypassing that guard could strand passengers or incorrectly close a trip. The release design must define a safe policy for outstanding bookings (e.g. notify and reconcile/mark no-show only when supported by an approved boarding workflow) before implementing auto-close.
+- No scheduler/cron configuration or tested privileged worker was established by this source review. Therefore no auto-close migration or scheduler secret was added. A browser-only interval is not an acceptable substitute.
+- Recommended next engineering unit: write a separate proposal for an idempotent server-side expiry worker with a dry-run/report mode, explicit booking reconciliation, bounded batch size, audit event, and a test clock; then test it against disposable PostgreSQL and a scheduled-worker staging environment.
+
+### Qafla tenant approval boundary
+- The page inserts into `public.tenants` and then upserts `public.ai_agent_settings` as the authenticated user. This review did not establish the full RLS policy/membership trigger chain for those tables, so it cannot certify who may create a tenant or whether a newly created space is always reviewed.
+- Treat Qafla CRM workspaces as a separate concept from Maaref platform company/application provisioning. Before changing the flow, inspect the exact table policies and membership-creation trigger/RPC on a disposable database. Do not simply block all Qafla workspace creation or silently grant platform activation rights.
