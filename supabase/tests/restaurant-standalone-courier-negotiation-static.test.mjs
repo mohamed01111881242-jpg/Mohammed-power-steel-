@@ -24,7 +24,7 @@ assert.ok(sql.includes("insert into public.restaurant_courier_assignments(reques
   'Assignment must be created in the accepted-price branch');
 assert.ok(sql.includes("values(p_request_id,v_offer.courier_user_id,'assigned')"),
   'Assignment must target the courier whose price the restaurant accepted');
-assert.match(sql, /create or replace function public\\.update_my_restaurant_courier_assignment/,
+assert.ok(sql.includes('create or replace function public.update_my_restaurant_courier_assignment'),
   'The assigned courier must update delivery progress through a secure RPC');
 assert.match(sql, /A saved and accurate restaurant pickup location is required/,
   'Standalone requests must use the saved restaurant pickup location');
