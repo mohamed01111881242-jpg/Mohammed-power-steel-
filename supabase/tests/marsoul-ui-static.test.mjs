@@ -6,9 +6,11 @@ const admin = fs.readFileSync('marsoul-admin.html','utf8');
 const customer = fs.readFileSync('marsoul-approval.html','utf8');
 const owner = fs.readFileSync('admin.html','utf8');
 const restaurant = fs.readFileSync('restaurant.html','utf8');
+const onboardingMigration = fs.readFileSync('supabase/migrations/20261230203000_marsoul_verified_onboarding_documents.sql','utf8');
+const documentReviewMigration = fs.readFileSync('supabase/migrations/20261230204500_marsoul_admin_document_review.sql','utf8');
 
 for (const rpc of [
-  'marsoul_get_my_profile','marsoul_register_courier','marsoul_set_presence',
+  'marsoul_get_my_profile','marsoul_submit_courier_application','marsoul_set_presence',
   'marsoul_list_my_offers','marsoul_respond_to_offer','marsoul_get_my_job_route',
   'marsoul_update_job_status','marsoul_courier_pay_restaurant','marsoul_courier_submit_delivery_proof','marsoul_get_my_wallet_summary','marsoul_request_payout'
 ]) assert.ok(courier.includes(rpc), 'Courier portal missing RPC: '+rpc);
@@ -27,6 +29,11 @@ assert.ok(!admin.includes("platform_courier_"), 'Marsoul admin must not use dire
 assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/password');
 assert.ok(courier.includes("db.auth.signUp") && courier.includes('إنشاء حساب مندوب جديد'), 'Courier portal must expose a working new-account signup path');
 assert.ok(courier.includes('registerEmail') && courier.includes('registerPassword'), 'Courier signup must collect email and password before profile registration');
+assert.ok(courier.includes('sendPhoneOtp') && courier.includes('verifyPhoneOtp') && courier.includes("type:'phone_change'"), 'Courier signup must verify the phone using Supabase Auth OTP');
+assert.ok(courier.includes('marsoul-courier-documents') && courier.includes('marsoul_submit_courier_application') && courier.includes('registrationConsent'), 'Courier signup must upload private documents and submit an explicit consent-backed application');
+assert.ok(onboardingMigration.includes('phone_confirmed_at') && onboardingMigration.includes('marsoul_courier_documents') && onboardingMigration.includes('public=false'), 'Server must require a confirmed phone and private document objects');
+assert.ok(onboardingMigration.includes('revoke all on function public.marsoul_register_courier'), 'Legacy profile-only registration RPC must be revoked to prevent bypassing the new onboarding checks');
+assert.ok(documentReviewMigration.includes('marsoul_admin_list_courier_documents') && documentReviewMigration.includes('private.is_platform_admin'), 'Only platform administrators may list courier document paths for review');
 assert.ok(courier.includes('normalizeAuthEmail') && courier.includes('NFKC') && courier.includes('\\p{Cf}'), 'Courier auth must normalize hidden Unicode direction/zero-width characters in email input');
 assert.ok(courier.includes("test(email)"), 'Courier signup must reject malformed email before calling Supabase Auth');
 assert.ok(courier.includes('user_already_exists') && courier.includes('signInWithPassword({email,password})'), 'Existing Maaref Auth accounts must be reused for Marsoul courier profile registration instead of creating duplicate Auth users');
