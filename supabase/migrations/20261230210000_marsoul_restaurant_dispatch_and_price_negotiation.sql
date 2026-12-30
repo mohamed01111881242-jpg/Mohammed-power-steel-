@@ -270,8 +270,11 @@ declare
 begin
   select * into v_job from public.marsoul_jobs where id=p_job_id for update;
   if v_job.id is null or v_job.restaurant_organization_id is null
-     or not private.has_org_role(v_job.restaurant_organization_id,array['owner','admin','manager']) then
-    raise exception 'Restaurant manager access required' using errcode='42501';
+     or not (private.has_org_role(v_job.restaurant_organization_id,array['owner','admin','manager'])
+       or (v_job.customer_user_id=(select auth.uid())
+         and v_job.customer_approved_fee_egp is not null
+         and v_job.customer_approved_fee_egp=v_job.delivery_fee_egp)) then
+    raise exception 'Restaurant manager or approved delivery customer access required' using errcode='42501';
   end if;
   if v_job.status not in ('ready','dispatching') or v_job.restaurant_approved_fee_egp is null
      or v_job.customer_approved_fee_egp is distinct from v_job.delivery_fee_egp then
