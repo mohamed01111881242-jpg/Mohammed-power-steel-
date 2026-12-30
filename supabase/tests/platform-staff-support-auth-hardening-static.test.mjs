@@ -25,3 +25,6 @@ assert.match(regression, /empty search_path/);
 assert.match(regression, /has_function_privilege/);
 
 console.log('Platform staff/support authorization hardening static contract: PASS');
+
+// Keep runtime catalog assertions aligned with PostgreSQL's empty search_path representation.
+assert.match(regression, /search_path=""/);
