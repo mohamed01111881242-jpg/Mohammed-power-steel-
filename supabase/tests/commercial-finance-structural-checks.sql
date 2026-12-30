@@ -6,6 +6,9 @@ declare
   v_name text;
   v_oid regprocedure;
   v_def text;
+  v_inner_oid regprocedure;
+  v_inner_def text;
+  v_inner_config text[];
 begin
   foreach v_name in array array[
     'commercial_owner_set_reseller_financial_terms(uuid,text,numeric,text)',
@@ -93,12 +96,50 @@ begin
     raise exception 'remittance must be separately confirmed by platform owner';
   end if;
 
+  -- The reseller dashboard may either contain its scoped queries directly or
+  -- delegate to a private SECURITY DEFINER helper. In the delegated design,
+  -- verify both the public identity gate and every reseller-owned data filter.
   v_oid:=to_regprocedure('public.commercial_reseller_financial_dashboard()');
+  if v_oid is null then
+    raise exception 'reseller finance dashboard RPC is missing';
+  end if;
   v_def:=pg_get_functiondef(v_oid);
-  if position('r.owner_user_id=auth.uid()' in v_def)=0
-     or position('i.reseller_id=v_reseller_id' in v_def)=0
-     or position('fl.reseller_id=v_reseller_id' in v_def)=0 then
-    raise exception 'reseller finance dashboard must filter invoices and ledger by authenticated reseller';
+
+  if position('commercial_reseller_financial_dashboard_unfiltered()' in v_def)>0 then
+    v_inner_oid:=to_regprocedure('public.commercial_reseller_financial_dashboard_unfiltered()');
+    if v_inner_oid is null then
+      raise exception 'reseller finance dashboard private helper is missing';
+    end if;
+
+    select pg_get_functiondef(p.oid),p.proconfig
+      into v_inner_def,v_inner_config
+    from pg_proc p where p.oid=v_inner_oid;
+
+    if not coalesce(v_inner_config @> array['search_path=""']::text[],false)
+       or position('auth.uid()' in v_inner_def)=0
+       or position('r.owner_user_id=auth.uid()' in v_inner_def)=0
+       or position('i.reseller_id=v_reseller_id' in v_inner_def)=0
+       or position('cr.reseller_id=v_reseller_id' in v_inner_def)=0
+       or position('s.reseller_id=v_reseller_id' in v_inner_def)=0
+       or position('fl.reseller_id=v_reseller_id' in v_inner_def)=0 then
+      raise exception 'private reseller finance helper must authenticate identity and scope every financial collection';
+    end if;
+
+    if has_function_privilege('authenticated',v_inner_oid,'EXECUTE')
+       or has_function_privilege('anon',v_inner_oid,'EXECUTE')
+       or exists(
+         select 1 from pg_proc p
+         cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+         where p.oid=v_inner_oid and a.grantee=0 and a.privilege_type='EXECUTE'
+       ) then
+      raise exception 'private reseller finance helper must not be directly executable by clients';
+    end if;
+  else
+    if position('r.owner_user_id=auth.uid()' in v_def)=0
+       or position('i.reseller_id=v_reseller_id' in v_def)=0
+       or position('fl.reseller_id=v_reseller_id' in v_def)=0 then
+      raise exception 'reseller finance dashboard must filter invoices and ledger by authenticated reseller';
+    end if;
   end if;
 end;
 $$;
