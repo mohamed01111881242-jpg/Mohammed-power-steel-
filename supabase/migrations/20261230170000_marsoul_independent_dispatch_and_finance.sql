@@ -558,6 +558,21 @@ begin
 end;
 $;
 
+create or replace function public.marsoul_admin_list_unassigned_requests()
+returns table(request_id uuid,title text,request_type text,city text,status text,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $
+begin
+  if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
+  return query
+  select r.id,r.title,r.request_type,r.city,r.status,r.created_at
+  from public.service_requests r
+  where r.status in ('open','in_progress')
+    and not exists(select 1 from public.marsoul_jobs j where j.source_request_id=r.id)
+  order by r.created_at desc limit 200;
+end;
+$;
+
 create or replace function public.marsoul_admin_list_couriers()
 returns table(
   courier_user_id uuid,display_name text,phone text,vehicle_type text,service_cities text[],
@@ -633,6 +648,7 @@ revoke all on function public.marsoul_get_my_wallet_summary() from public,anon;
 revoke all on function public.marsoul_request_payout(numeric,text,text,text) from public,anon;
 revoke all on function public.marsoul_admin_review_payout(uuid,text,text) from public,anon;
 revoke all on function public.marsoul_admin_list_jobs() from public,anon;
+revoke all on function public.marsoul_admin_list_unassigned_requests() from public,anon;
 revoke all on function public.marsoul_admin_list_couriers() from public,anon;
 revoke all on function public.marsoul_admin_list_payouts() from public,anon;
 revoke all on function public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text) from public,anon;
@@ -653,6 +669,7 @@ grant execute on function public.marsoul_get_my_wallet_summary() to authenticate
 grant execute on function public.marsoul_request_payout(numeric,text,text,text) to authenticated;
 grant execute on function public.marsoul_admin_review_payout(uuid,text,text) to authenticated;
 grant execute on function public.marsoul_admin_list_jobs() to authenticated;
+grant execute on function public.marsoul_admin_list_unassigned_requests() to authenticated;
 grant execute on function public.marsoul_admin_list_couriers() to authenticated;
 grant execute on function public.marsoul_admin_list_payouts() to authenticated;
 grant execute on function public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text) to authenticated;
