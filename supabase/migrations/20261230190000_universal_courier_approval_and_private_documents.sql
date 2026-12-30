@@ -24,7 +24,8 @@ set courier_platform_approval_status = 'pending',
     courier_platform_review_note = ''
 from public.organizations o
 where o.id = m.organization_id
-  and o.account_type = 'delivery_company';
+  and o.account_type = 'delivery_company'
+  and m.member_role = 'staff';
 
 create table if not exists public.courier_application_documents (
   id uuid primary key default gen_random_uuid(),
