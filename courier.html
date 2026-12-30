@@ -2046,8 +2046,9 @@ document.getElementById('courierProofForm')?.addEventListener('submit',async e=>
   document.getElementById('courierProofDialog').close();courierProofPending=null;pending.resolve(true);
   alert('تم اعتماد التسليم وحفظ إثباته.');
  }catch(err){
-  if(uploadedPath){try{await db.storage.from('courier-handoff-proofs').remove([uploadedPath]);}catch(_){}}
-  status.textContent='لم يتم اعتماد التسليم: '+(err?.message||'تعذر رفع الإثبات أو التحقق من الرمز');
+  let cleanupWarning='';
+  if(uploadedPath){try{const {error:cleanupError}=await db.storage.from('courier-handoff-proofs').remove([uploadedPath]);if(cleanupError){cleanupWarning=' تعذر حذف صورة الإثبات المؤقتة تلقائيًا؛ أبلغ الدعم بهذا المرجع: '+uploadedPath;console.error('Courier proof cleanup failed',uploadedPath,cleanupError);}}catch(cleanupError){cleanupWarning=' تعذر حذف صورة الإثبات المؤقتة تلقائيًا؛ أبلغ الدعم بهذا المرجع: '+uploadedPath;console.error('Courier proof cleanup threw',uploadedPath,cleanupError);}}
+  status.textContent='لم يتم اعتماد التسليم: '+(err?.message||'تعذر رفع الإثبات أو التحقق من الرمز')+cleanupWarning;
  }finally{button.disabled=false;button.textContent='تأكيد التسليم';}
 });
 document.addEventListener('click',async e=>{
