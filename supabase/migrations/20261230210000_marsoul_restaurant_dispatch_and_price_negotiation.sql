@@ -239,10 +239,10 @@ begin
     job_kind,restaurant_organization_id,restaurant_requested_by,restaurant_approved_fee_egp,
     pickup_area,dropoff_area,recipient_name,recipient_phone,ready_at,pricing_mode,zone_tariff_id
   ) values(
-    v_request,v_trip,0,v_rule.id,v_fee,v_customer,v_fee,true,v_fee,
+    v_request,v_trip,0,v_rule.id,v_fee,v_customer,v_fee,true,case when p_job_kind='food_order' then null else v_fee end,
     v_city,trim(p_pickup_address),p_pickup_latitude,p_pickup_longitude,
     trim(p_dropoff_city),trim(p_dropoff_address),p_dropoff_latitude,p_dropoff_longitude,
-    v_user,'ready',p_job_kind,p_restaurant_organization_id,v_user,v_fee,
+    v_user,case when p_job_kind='food_order' then 'awaiting_customer_approval' else 'ready' end,p_job_kind,p_restaurant_organization_id,v_user,v_fee,
     trim(p_pickup_area),trim(p_dropoff_area),coalesce(p_recipient_name,''),coalesce(p_recipient_phone,''),
     coalesce(p_ready_at,now()),'zone_tariff',v_tariff.id
   ) returning id into v_job;
@@ -251,7 +251,8 @@ begin
     'restaurant_organization_id',p_restaurant_organization_id,'job_kind',p_job_kind,
     'zone_tariff_id',v_tariff.id,'fee_egp',v_fee,'food_total_egp',v_food_total
   ));
-  return jsonb_build_object('job_id',v_job,'source_request_id',v_request,'fee_egp',v_fee,'status','ready');
+  return jsonb_build_object('job_id',v_job,'source_request_id',v_request,'fee_egp',v_fee,
+    'status',case when p_job_kind='food_order' then 'awaiting_customer_approval' else 'ready' end);
 end;
 $$;
 
@@ -269,8 +270,9 @@ begin
      or not private.has_org_role(v_job.restaurant_organization_id,array['owner','admin','manager']) then
     raise exception 'Restaurant manager access required' using errcode='42501';
   end if;
-  if v_job.status not in ('ready','dispatching') or v_job.restaurant_approved_fee_egp is null then
-    raise exception 'يجب اعتماد سعر التوصيل قبل الإرسال للمندوبين';
+  if v_job.status not in ('ready','dispatching') or v_job.restaurant_approved_fee_egp is null
+     or v_job.customer_approved_fee_egp is distinct from v_job.delivery_fee_egp then
+    raise exception 'يجب اعتماد المطعم والعميل لسعر التوصيل قبل الإرسال للمندوبين';
   end if;
   update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now()
   where job_id=p_job_id and status='offered' and expires_at<=now();
