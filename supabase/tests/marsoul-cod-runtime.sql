@@ -40,6 +40,8 @@ begin
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"COD Test Outsider"}'::jsonb,now(),now());
 
   update public.profiles set phone='01000000001' where id=v_customer;
+  perform set_config('request.jwt.claim.sub',v_customer::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
   insert into public.organizations(id,name,account_type,city,created_by)
   values(v_restaurant,'Marsoul COD Runtime Test Restaurant','restaurant','العبور',v_restaurant_user);
   insert into public.memberships(organization_id,user_id,member_role)
@@ -53,8 +55,15 @@ begin
     (v_food_request,v_restaurant,'وجبة اختبار','كبير',1,100,10,110,'[]'::jsonb),
     (v_food_request,v_restaurant,'مشروب اختبار','أساسي',2,20,0,40,'[]'::jsonb);
 
-  insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,parent_request_id)
-  values(v_delivery_request,v_restaurant,v_customer,'delivery','توصيل طلب طعام للاختبار','COD delivery child','العبور','open',v_food_request);
+  -- Some deployments create the delivery child as part of the food-order flow; reuse it if present.
+  select id into v_delivery_request
+  from public.service_requests
+  where parent_request_id=v_food_request and request_type='delivery'
+  limit 1;
+  if v_delivery_request is null then
+    insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,parent_request_id)
+    values(v_delivery_request,v_restaurant,v_customer,'delivery','توصيل طلب طعام للاختبار','COD delivery child','العبور','open',v_food_request);
+  end if;
 
   insert into public.delivery_route_details(
     delivery_request_id,created_by,trip_type,pickup_address,pickup_latitude,pickup_longitude,
