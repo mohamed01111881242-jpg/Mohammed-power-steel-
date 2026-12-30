@@ -15,7 +15,8 @@ assert.ok(ratingsSql.includes('grant select on public.courier_delivery_ratings t
   'The invoker rating-summary RPC needs SELECT access constrained by RLS');
 assert.ok(ratingsSql.includes('courier_ratings_customer_self_read'),
   'Customer-visible rating summaries must be protected by a self-read RLS policy');
-assert.match(ratingsSql, /get_my_courier_rating_summary\\(\\)[\\s\\S]*?language sql stable set search_path=''/,
+assert.ok(ratingsSql.includes('create or replace function public.get_my_courier_rating_summary()')
+  && ratingsSql.includes('language sql stable set search_path=\'\''),
   'The rating-summary RPC must remain SECURITY INVOKER and respect table RLS');
 assert.match(sql, /create table if not exists public\.restaurant_courier_requests/);
 assert.match(sql, /destination_latitude double precision/);
