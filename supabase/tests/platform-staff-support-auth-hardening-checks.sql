@@ -24,6 +24,11 @@ begin
      or position('public.platform_admin_audit_log' in v_def) = 0 then
     raise exception 'admin_set_platform_staff() is missing owner guard or audit write';
   end if;
+  if position('support.read' in v_def) = 0 or position('support.manage' in v_def) = 0
+     or position('transport.read' in v_def) > 0 or position('city.read' in v_def) > 0
+     or position('safety.read' in v_def) > 0 or position('couriers.read' in v_def) > 0 then
+    raise exception 'staff permission allowlist does not match the active table constraint';
+  end if;
   if not has_function_privilege('authenticated', 'public.admin_set_platform_staff(uuid,text[],boolean)', 'EXECUTE')
      or has_function_privilege('anon', 'public.admin_set_platform_staff(uuid,text[],boolean)', 'EXECUTE') then
     raise exception 'admin_set_platform_staff() execute grants are incorrect';
