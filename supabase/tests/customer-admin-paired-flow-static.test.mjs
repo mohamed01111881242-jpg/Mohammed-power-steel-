@@ -9,6 +9,8 @@ const foodHandoffMigration = readFileSync(
 const admin = readFileSync('admin.html', 'utf8');
 const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
 const supportWidget = readFileSync('maaref-support.js', 'utf8');
+const adminAuditMigration = readFileSync(
+  'supabase/migrations/20261203010000_admin_organization_moderation_and_audit.sql', 'utf8');
 const staffPermissionsMigration = readFileSync(
   'supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql', 'utf8');
 const supportMigration = readFileSync(
@@ -234,6 +236,32 @@ assert.match(supportPermissionRecheckMigration, /s\.is_active[\s\S]*?'support\.r
 assert.match(supportPermissionRecheckMigration, /revoke all on function public\.support_get_case_messages\(uuid\) from public,anon/i,
   'case message RPC must not be executable by anonymous users');
 
+
+// Platform audit records are owner-readable and have no client-side mutation path.
+assert.match(adminAuditMigration,
+  /create table if not exists public\\.platform_admin_audit_log[\\s\\S]*?alter table public\\.platform_admin_audit_log enable row level security/i,
+  'platform audit log must exist with row-level security enabled');
+assert.match(adminAuditMigration,
+  /revoke all on public\\.platform_admin_audit_log from anon, authenticated/i,
+  'anonymous and authenticated roles must start with no direct audit-log privileges');
+assert.match(adminAuditMigration,
+  /grant select on public\\.platform_admin_audit_log to authenticated/i,
+  'authenticated role receives only the explicitly granted read privilege, subject to RLS');
+assert.match(adminAuditMigration,
+  /create policy platform_admin_audit_read on public\\.platform_admin_audit_log[\\s\\S]*?for select to authenticated using \\(private\\.is_platform_admin\\(\\)\\)/i,
+  'only the platform owner may read platform audit records');
+assert.doesNotMatch(adminAuditMigration,
+  /grant\\s+(?:insert|update|delete|all)[\\s\\S]{0,120}platform_admin_audit_log/i,
+  'platform audit migration must not grant client-side mutation privileges');
+assert.match(adminAuditMigration,
+  /insert into public\\.platform_admin_audit_log[\\s\\S]*?auth\\.uid\\(\\)/i,
+  'owner moderation changes must record the authenticated actor');
+assert.match(staffPermissionsMigration,
+  /insert into public\\.platform_admin_audit_log[\\s\\S]*?auth\\.uid\\(\\)[\\s\\S]*?before[\\s\\S]*?permissions[\\s\\S]*?is_active/i,
+  'staff grants and deactivations must be auditable with before and after state');
+assert.match(supportMigration,
+  /insert into public\\.platform_admin_audit_log[\\s\\S]*?support\\.departments\\.update/i,
+  'support department changes must be written to the platform audit log');
 
 // Delegated staff grants and deactivation must remain owner-controlled and auditable.
 const staffGrantFunction = staffPermissionsMigration.match(
