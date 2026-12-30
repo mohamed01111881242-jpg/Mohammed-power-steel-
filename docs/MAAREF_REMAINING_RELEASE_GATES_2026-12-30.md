@@ -116,3 +116,12 @@ The successful CI checks are useful and should be retained, but the following re
 - Latest PR #128 head: `30e2fd1c183abdb4eb633920c218a448f3dbef21`.
 - Latest push run `52858760413` and pull-request run `52858765842` both completed successfully.
 - PR #128 remains draft/open/unmerged. Its mergeable flag was reported true at the latest PR metadata check, but no merge or deployment was performed.
+
+
+### Courier admin review authorization contract — 2026-12-31
+
+- Expanded PR #127 static checks to assert that document review RPCs require `couriers.manage`, document listing requires `couriers.read`, and the admin portal obtains document metadata through the authorized RPC before creating 120-second signed previews.
+- Also asserts that the admin UI routes document and company approval decisions through their dedicated server RPCs.
+- Latest PR #127 test head: `bd2ff4b75629495b17537e358531aa1e5333d109`.
+- Push run `52859449065` and pull-request run `52859458160` both completed successfully.
+- These are source-contract checks only; no authenticated browser session or actual signed-URL authorization test was performed.
