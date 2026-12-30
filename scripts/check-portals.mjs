@@ -149,6 +149,28 @@ try {
   failures++;
 }
 
+const offlineLocationMigrationPath = resolve(process.cwd(), "supabase/migrations/20261230130000_clear_platform_courier_location_when_offline.sql");
+try {
+  const offlineSql = readFileSync(offlineLocationMigrationPath, "utf8");
+  for (const [pattern, label] of [
+    [/public\.is_platform_courier_scheduled_now\(v_user\)/, "server-side platform courier schedule guard"],
+    [/platform_courier_leave_requests/, "server-side approved leave guard"],
+    [/current_latitude=case when excluded\.is_available then excluded\.current_latitude else null end/, "clear latitude when unavailable"],
+    [/current_longitude=case when excluded\.is_available then excluded\.current_longitude else null end/, "clear longitude when unavailable"],
+    [/current_city=case when excluded\.is_available then[\\s\\S]*?else null end/, "clear city when unavailable"],
+    [/set search_path=''/, "empty search_path on security definer RPC"],
+  ]) {
+    if (!pattern.test(offlineSql)) {
+      console.error("FAIL offline-location migration missing", label);
+      failures++;
+    }
+  }
+  console.log("CHECKED offline-location privacy migration - static contract checks only");
+} catch (error) {
+  console.error("FAIL offline-location migration unavailable:", error.message);
+  failures++;
+}
+
 const courierBuildPath = resolve(process.cwd(), ".github/workflows/build-courier-apk.yml");
 try {
   const workflow = readFileSync(courierBuildPath, "utf8");
