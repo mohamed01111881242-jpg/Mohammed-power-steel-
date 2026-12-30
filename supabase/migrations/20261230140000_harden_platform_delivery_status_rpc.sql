@@ -26,6 +26,10 @@ begin
   raise exception 'هذه المهمة ليست مسندة إليك' using errcode='42501';
  end if;
 
+ if p_next_status='picked_up' then
+  raise exception 'يجب تأكيد الاستلام من نقطة الالتقاط عبر GPS';
+ end if;
+
  if p_next_status='delivered' and not exists(
   select 1 from public.delivery_handoff_proofs p
   where p.assignment_source='platform'
@@ -36,7 +40,6 @@ begin
 
  if not (
   (v_a.status='accepted' and p_next_status='heading_to_pickup')
-  or (v_a.status='heading_to_pickup' and p_next_status='picked_up')
   or (v_a.status='picked_up' and p_next_status='heading_to_customer')
   or (v_a.status='heading_to_customer' and p_next_status='delivered')
   or (v_a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
