@@ -38,10 +38,10 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: 2.122.1
-      - name: Install encryption and R2 utilities
+      - name: Install encryption, PostgreSQL and R2 utilities
         run: |
           sudo apt-get update
-          sudo apt-get install -y awscli gnupg
+          sudo apt-get install -y awscli gnupg postgresql-client
       - name: Create private workspace
         id: work
         run: |
@@ -65,6 +65,13 @@ jobs:
           supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/history_data.sql" --use-copy --data-only --schema supabase_migrations
           test -s "$BACKUP_DIR/database/history_schema.sql"
           test -s "$BACKUP_DIR/database/history_data.sql"
+      - name: Export Storage RLS policy inventory (read-only)
+        env:
+          BACKUP_DIR: ${{ steps.work.outputs.dir }}
+        run: |
+          set -euo pipefail
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT COALESCE(json_agg(json_build_object('schemaname', schemaname, 'tablename', tablename, 'policyname', policyname, 'permissive', permissive, 'roles', roles, 'cmd', cmd, 'qual', qual, 'with_check', with_check) ORDER BY tablename, policyname), '[]'::json)::text FROM pg_policies WHERE schemaname = 'storage';" > "$BACKUP_DIR/database/storage-policies.json"
+          test -s "$BACKUP_DIR/database/storage-policies.json"
       - name: Export Storage objects and Auth user inventory (read-only)
         env:
           BACKUP_OUTPUT_DIR: ${{ steps.work.outputs.dir }}/platform
