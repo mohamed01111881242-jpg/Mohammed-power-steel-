@@ -37,7 +37,7 @@ jobs:
           from pathlib import Path
           import re, subprocess, tempfile
           source = Path("commercial-companies.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script\\s*>", source, re.I)
+          scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
           with tempfile.TemporaryDirectory() as directory:
               for index, script in enumerate(scripts):
                   target = Path(directory) / f"commercial-companies-{index}.js"
