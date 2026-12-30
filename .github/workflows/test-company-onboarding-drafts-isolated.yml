@@ -1,0 +1,95 @@
+name: Isolated company onboarding draft security checks
+
+on:
+  push:
+    branches:
+      - feat/company-onboarding-draft-storage-2026-12-30
+    paths:
+      - "supabase/audits/replay_preflight.py"
+      - "supabase/config.toml"
+      - "supabase/schema.sql"
+      - "supabase/subscriptions.sql"
+      - "supabase/migrations/**"
+      - "supabase/tests/commercial-company-onboarding-draft-checks.sql"
+      - "commercial-companies.html"
+      - ".github/workflows/test-company-onboarding-drafts-isolated.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: company-onboarding-drafts-isolated-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-postgres:
+    name: Replay commercial schema on disposable PostgreSQL and verify draft isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out isolated company branch
+        uses: actions/checkout@v4
+
+      - name: Validate company portal inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          source = Path("commercial-companies.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script\s*>", source, re.I)
+          with tempfile.TemporaryDirectory() as directory:
+              for index, script in enumerate(scripts):
+                  target = Path(directory) / f"commercial-companies-{index}.js"
+                  target.write_text(script, encoding="utf-8")
+                  subprocess.run(["node", "--check", str(target)], check=True)
+          print("Commercial companies inline JavaScript: syntax OK")
+          PY
+
+      - name: Run fail-closed migration replay preflight
+        run: python3 supabase/audits/replay_preflight.py
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start isolated local Supabase stack
+        id: start_local_supabase
+        run: supabase start --yes
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply documented legacy bootstrap to disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$|\r/, "", $2); print $2}')"
+          if [ -z "$DB_URL" ]; then
+            echo "Could not resolve local Supabase DB_URL"
+            supabase status
+            exit 1
+          fi
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/subscriptions.sql
+
+      - name: Replay all repository migrations on disposable PostgreSQL
+        run: supabase migration up --local
+
+      - name: Verify company onboarding draft RLS, RPC grants, owner checks and no tenant side effects
+        run: |
+          set -euo pipefail
+          DB_URL="$(supabase status -o env | awk -F= '$1=="DB_URL" {gsub(/^"|"$|\r/, "", $2); print $2}')"
+          if [ -z "$DB_URL" ]; then
+            echo "Could not resolve local Supabase DB_URL"
+            supabase status
+            exit 1
+          fi
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-company-onboarding-draft-checks.sql
+
+      - name: Stop local Supabase stack
+        if: always() && steps.start_local_supabase.outcome == 'success'
+        run: supabase stop --no-backup
