@@ -107,3 +107,12 @@ The successful CI checks are useful and should be retained, but the following re
 - Candidate migration `20261231120000_scope_courier_document_uploads_to_registered_couriers.sql` tightens both document metadata insert and private Storage object insert policies. It preserves the independent-courier path and the authenticated user's UUID folder restriction.
 - Static contract passed on both push run `52858626611` and pull-request run `52858642194`.
 - This is a source-level least-privilege fix only. Disposable SQL runtime replay, role-isolated browser upload tests, and production deployment remain outstanding. PR #128 is draft/open/unmerged.
+
+
+#### PR #128 follow-up validation — 2026-12-31
+
+- Added `supabase/tests/courier-document-upload-role-scope-runtime.test.sql` with catalog assertions for the two tightened policies. This SQL test is present for the eventual complete disposable replay and has not been executed.
+- The static test now verifies the runtime-test source is present and covers both policy scopes.
+- Latest PR #128 head: `30e2fd1c183abdb4eb633920c218a448f3dbef21`.
+- Latest push run `52858760413` and pull-request run `52858765842` both completed successfully.
+- PR #128 remains draft/open/unmerged. Its mergeable flag was reported true at the latest PR metadata check, but no merge or deployment was performed.
