@@ -463,7 +463,7 @@ assert.match(supportUi,
 assert.match(supportWaitAnalyticsMigration,
   /add column if not exists sla_total_paused_seconds bigint not null default 0/i,
   'support cases must accumulate total paused seconds');
-assert.match(supportPauseResumeSlaMigration,
+assert.match(supportWaitAnalyticsMigration,
   /new\.sla_total_paused_seconds := coalesce\(old\.sla_total_paused_seconds,0\)\+v_pause_seconds/i,
   'resuming must add the completed wait interval to cumulative paused time');
 assert.match(supportPauseResumeSlaMigration,
