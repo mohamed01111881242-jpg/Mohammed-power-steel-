@@ -87,7 +87,8 @@ as $function$
 begin
   if old.status is distinct from new.status
      or old.sla_due_at is distinct from new.sla_due_at
-     or old.sla_remaining_seconds is distinct from new.sla_remaining_seconds then
+     or old.sla_remaining_seconds is distinct from new.sla_remaining_seconds
+     or old.sla_total_paused_seconds is distinct from new.sla_total_paused_seconds then
     if auth.uid() is not null then
       insert into public.platform_admin_audit_log(
         actor_user_id,action,entity_type,entity_id,details
@@ -103,6 +104,8 @@ begin
           'sla_due_at',new.sla_due_at,
           'previous_remaining_seconds',old.sla_remaining_seconds,
           'remaining_seconds',new.sla_remaining_seconds,
+          'previous_total_paused_seconds',old.sla_total_paused_seconds,
+          'total_paused_seconds',new.sla_total_paused_seconds,
           'paused_at',new.sla_paused_at
         )
       );
@@ -116,5 +119,5 @@ revoke all on function private.audit_support_case_sla_state()
   from public, anon, authenticated;
 drop trigger if exists support_case_sla_state_audit on public.support_cases;
 create trigger support_case_sla_state_audit
-after update of status, sla_due_at, sla_remaining_seconds on public.support_cases
+after update of status, sla_due_at, sla_remaining_seconds, sla_total_paused_seconds on public.support_cases
 for each row execute function private.audit_support_case_sla_state();
