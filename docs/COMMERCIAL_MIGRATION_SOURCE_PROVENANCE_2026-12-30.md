@@ -123,3 +123,29 @@ The feature branch currently contains 39 commercial-named migration files:
 Therefore, even if the isolated commercial workflow passes, its current migration loop is not a complete replay of the 39-file commercial source set. In particular, the seven support-desk migrations are absent from that loop. The workflow also uses a hand-selected baseline and does not establish a verified byte-for-byte production history. Treat its scope as a focused branch/license test slice, not full commercial-chain acceptance.
 
 The safe remediation is to build a separate candidate workflow that explicitly enumerates the approved commercial migration set in dependency order, includes all seven support migrations and the two intermediate commercial deltas where appropriate, and fails closed if any expected file is missing. It must run only against disposable local Supabase. Do not silently broaden the existing feature workflow or run this candidate against production.
+
+
+## Commit-time blob provenance follow-up (2026-12-30)
+
+A read-only Git history comparison was completed for all 33 hosted commercial ledger rows. For each source file, the last Git commit at or before the hosted migration version timestamp was identified, and the file blob at that commit was compared with the current feature-branch blob.
+
+- **28/33** current source blobs match the blob at the last pre-ledger commit.
+- **5/33** differ because the source file was changed after the corresponding hosted ledger version timestamp.
+- This is stronger than filename matching, but it is still not proof that the exact Git blob was the SQL payload sent to Supabase. The migration ledger stores no source digest and the original deployment artifact has not been recovered.
+
+| Hosted version | Source file | Blob at last commit no later than ledger version | Current source blob | Later source change |
+|---|---|---|---|---|
+| 20261219194936 | `20261217260000_commercial_financial_ledger_and_settlements.sql` | `aa065a6d4c8ea8c929188125b899917cdd9d79c4` | `9d3694faaf229fa50d486e51f645b446429213b9` | `75a00009c753ef0ec492acccbc49bb851f851837`, 2026-12-19 19:52:35Z |
+| 20261219195005 | `20261217350000_commercial_invoice_billing_periods.sql` | `15af7ec92c28f1c656f55412fc2f7ef58b0bd295` | `8b791ca3ff880c0d872f556d362a1bc2f8be6306` | `ff945c656be37ac6bcab5328998057de120cf6b7`, 2026-12-19 19:52:38Z |
+| 20261219195011 | `20261217370000_commercial_tenant_operating_units.sql` | `cfdebb6f585a66355bbb5f120482afa88baaaae3` | `c08a54048624caafcf3050c112deb2362dae3225` | `6ed871a1475503a3b78d87814a215d74ccd7eefa`, 2026-12-22 22:47:09Z |
+| 20261219195018 | `20261217400000_commercial_tenant_restaurant_branches.sql` | `c089bc9a9619ba64b51d0726ba0fd01ddb610c01` | `067ecbbe7679dc48fc89b5b0b110c740123d00c2` | `040fa0b4b8f59cabafcbb131c9549181ada89213`, 2026-12-22 22:06:26Z |
+| 20261219195107 | `20261218100000_commercial_company_support_desk.sql` | `cf775689e9ba34c805172d3473dac1651cbb3ae9` | `82adb47d9512462c06661106b138f127d43ecac2` | `9cfa09d8d845c9a088dc9c6e61900594e518f926`, 2026-12-19 19:52:40Z |
+
+The other 28 rows had current blob SHA equal to the blob retrieved at the last pre-ledger commit. Their individual mappings remain in the table above.
+
+### Implications
+
+1. Preserve the five pre-ledger blobs as historical candidates; do not overwrite current source files or retimestamp migrations.
+2. The full current-source commercial replay passed in disposable Supabase CI run `52841706503`; it applied 42 dated migration files across the selected source slices and passed the branch, license issuance and add-on request runtime matrices.
+3. A broader structural suite then exposed an ACL gap: `commercial_owner_issue_invoice(uuid,numeric,timestamptz)` lacked authenticated execute in the disposable replay and also lacks it in the read-only live catalog. A candidate follow-up grant migration was added on the feature branch as `20261223160000_restore_commercial_invoice_owner_rpc_grant.sql`; its validation is pending in run `52842493897`.
+4. The five historical blobs have not yet been replayed as a historical snapshot. The current-source replay success must not be described as proof of byte-for-byte historical provenance.
