@@ -531,6 +531,10 @@ begin
   if v_a.status <> 'offered' then return jsonb_build_object('status',v_a.status); end if;
   if v_a.expires_at <= now() then
     update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now() where id=v_a.id;
+    update public.marsoul_jobs set status=case when exists(
+      select 1 from public.marsoul_delivery_assignments x where x.job_id=v_a.job_id and x.id<>v_a.id
+        and x.status='offered' and x.expires_at>now()
+    ) then 'dispatching' else 'ready' end,updated_at=now() where id=v_a.job_id;
     return jsonb_build_object('status','expired');
   end if;
   if p_accept then
@@ -551,7 +555,10 @@ begin
     update public.marsoul_delivery_assignments set status='declined',responded_at=now(),updated_at=now() where id=v_a.id;
     insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type)
     values(v_a.job_id,v_a.id,v_user,'offer_declined');
-    update public.marsoul_jobs set status='ready',updated_at=now() where id=v_a.job_id;
+    update public.marsoul_jobs set status=case when exists(
+      select 1 from public.marsoul_delivery_assignments x where x.job_id=v_a.job_id and x.id<>v_a.id
+        and x.status='offered' and x.expires_at>now()
+    ) then 'dispatching' else 'ready' end,updated_at=now() where id=v_a.job_id;
   end if;
   return jsonb_build_object('status',case when p_accept then 'accepted' else 'declined' end);
 end;
