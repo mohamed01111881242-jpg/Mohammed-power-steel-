@@ -217,13 +217,13 @@ $$;
 create or replace function public.marsoul_get_my_profile()
 returns table(display_name text,phone text,vehicle_type text,service_cities text[],approval_status text,is_available boolean)
 language sql stable security definer set search_path=''
-as $
+as $$
   select p.display_name,p.phone,p.vehicle_type,p.service_cities,p.approval_status,
     coalesce(s.is_available,false)
   from public.marsoul_courier_profiles p
   left join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
   where p.user_id=(select auth.uid());
-$;
+$$;
 
 create or replace function public.marsoul_admin_review_courier(
   p_courier_user_id uuid,p_decision text,p_note text default ''
@@ -310,17 +310,17 @@ create or replace function public.marsoul_customer_list_pending_fees()
 returns table(job_id uuid,source_request_id uuid,trip_type text,road_distance_km numeric,
   delivery_fee_egp numeric,pickup_city text,dropoff_city text,created_at timestamptz)
 language sql stable security definer set search_path=''
-as $
+as $$
   select j.id,j.source_request_id,j.trip_type,j.road_distance_km,j.delivery_fee_egp,
     j.pickup_city,j.dropoff_city,j.created_at
   from public.marsoul_jobs j
   where j.customer_user_id=(select auth.uid()) and j.status='awaiting_customer_approval'
   order by j.created_at desc limit 50;
-$;
+$$;
 
 create or replace function public.marsoul_customer_approve_fee(p_job_id uuid,p_approved_fee_egp numeric)
 returns jsonb language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_job public.marsoul_jobs%rowtype; v_user uuid:=(select auth.uid());
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
@@ -336,7 +336,7 @@ begin
   values(p_job_id,v_user,'customer_fee_approved',jsonb_build_object('approved_fee_egp',p_approved_fee_egp));
   return jsonb_build_object('status','ready','approved_fee_egp',p_approved_fee_egp);
 end;
-$;
+$$;
 
 create or replace function public.marsoul_admin_save_pricing_rule(
   p_version integer,p_trip_type text,p_base_fee_egp numeric,p_price_per_km_egp numeric,
@@ -581,7 +581,7 @@ create or replace function public.marsoul_admin_post_courier_ledger_entry(
   p_courier_user_id uuid,p_account_type text,p_entry_type text,p_amount_egp numeric,
   p_idempotency_key text,p_description text
 ) returns uuid language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_id uuid;
 begin
   if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
@@ -597,12 +597,12 @@ begin
   returning id into v_id;
   return v_id;
 end;
-$;
+$$;
 
 create or replace function public.marsoul_admin_list_unassigned_requests()
 returns table(request_id uuid,title text,request_type text,city text,status text,created_at timestamptz)
 language plpgsql stable security definer set search_path=''
-as $
+as $$
 begin
   if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
   return query
@@ -612,14 +612,14 @@ begin
     and not exists(select 1 from public.marsoul_jobs j where j.source_request_id=r.id)
   order by r.created_at desc limit 200;
 end;
-$;
+$$;
 
 create or replace function public.marsoul_admin_list_couriers()
 returns table(
   courier_user_id uuid,display_name text,phone text,vehicle_type text,service_cities text[],
   approval_status text,is_available boolean,last_seen_at timestamptz,active_tasks bigint
 ) language plpgsql stable security definer set search_path=''
-as $
+as $$
 begin
   if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
   return query
@@ -632,14 +632,14 @@ begin
   order by case p.approval_status when 'pending' then 0 when 'approved' then 1 else 2 end,p.created_at desc
   limit 500;
 end;
-$;
+$$;
 
 create or replace function public.marsoul_admin_list_payouts()
 returns table(
   payout_id uuid,courier_user_id uuid,display_name text,amount_egp numeric,
   payout_method text,destination_label text,destination_reference text,status text,review_note text,created_at timestamptz
 ) language plpgsql stable security definer set search_path=''
-as $
+as $$
 begin
   if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
   return query
@@ -650,7 +650,7 @@ begin
   order by case p.status when 'pending' then 0 when 'approved' then 1 else 2 end,p.created_at desc
   limit 500;
 end;
-$;
+$$;
 
 create or replace function public.marsoul_admin_list_jobs()
 returns table(job_id uuid,source_request_id uuid,status text,trip_type text,road_distance_km numeric,
