@@ -653,6 +653,9 @@ jobs:
       - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
 
+      - name: Verify bus 90-minute closure dry-run is read-only and passenger-safe
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/diagnostics/bus-90-minute-closure-dry-run.sql
+
       - name: Apply atomic restaurant checkout candidate against the full disposable production schema
         run: |
           # This is a compatibility/replay check only. The proposal is applied after
