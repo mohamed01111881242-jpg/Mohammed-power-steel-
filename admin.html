@@ -1993,13 +1993,21 @@ async function loadMatchedRequests(){
  host.innerHTML=(data||[]).length?data.map(r=>'<div class="item"><div><strong>'+esc(r.request_title)+'</strong> <span class="pill">'+(r.match_reason==='same_city'?'نفس المنطقة':'تخصص مناسب')+'</span><p>'+esc(r.request_details)+'</p><p class="muted">'+esc(r.request_city||'')+'</p></div><button class="btn-light" data-match-request="'+esc(r.request_id)+'">قدّم عرضًا</button></div>').join(''):'لا توجد طلبات مطابقة حاليًا. حدّث تخصصات نشاطك أو جرّب لاحقًا.';
  host.querySelectorAll('[data-match-request]').forEach(btn=>btn.addEventListener('click',()=>newOfferFor(btn.dataset.matchRequest)));
 }
+const pendingProviderOfferDecisions=new Set();
 async function respondToOffer(offerId,decision){
+ if(!cloud||!cloudUser||!offerId||!['accepted','rejected'].includes(decision))return;
+ const key=String(offerId);if(pendingProviderOfferDecisions.has(key))return;
  const action=decision==='accepted'?'قبول العرض':'رفض العرض';
  if(!confirm('هل تريد '+action+'؟'))return;
- const {error}=await cloud.rpc('respond_to_offer',{p_offer_id:offerId,p_decision:decision});
- if(error){alert('لم يتم تنفيذ القرار: '+error.message);return;}
- await loadWorkspaceData();
+ pendingProviderOfferDecisions.add(key);
+ let rpcError=null;
+ try{const result=await cloud.rpc('respond_to_offer',{p_offer_id:offerId,p_decision:decision});rpcError=result.error||null;}
+ catch(error){rpcError=error;}
+ if(rpcError){pendingProviderOfferDecisions.delete(key);alert('لم يتم تنفيذ القرار: '+(rpcError.message||'تعذر الاتصال. حاول مرة أخرى.'));return;}
  alert(decision==='accepted'?'تم قبول العرض وإيقاف الطلب عن استقبال عروض جديدة.':'تم رفض العرض.');
+ try{await loadWorkspaceData();}
+ catch(error){console.warn('Provider offer decision saved, but workspace refresh failed:',error);}
+ pendingProviderOfferDecisions.delete(key);
 }
 function newOfferFor(id){if(!cloudUser){alert('سجّل الدخول أولًا لإرسال عرض.');return;}go('offers');$('#offerFormBox').classList.remove('hidden');$('#offerRequestSelect').value=id;}
 function exportData(){const data={organizations:cloudOrganizations,requests:cloudRequests,offers:cloudOffers,exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='maaref-platform-export.json';a.click();URL.revokeObjectURL(url)}
