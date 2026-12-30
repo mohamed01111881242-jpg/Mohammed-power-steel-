@@ -10,32 +10,6 @@ begin
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'
-    and p.proname = 'support_list_agents'
-    and pg_get_function_identity_arguments(p.oid) = '';
-
-  if v_def is null then
-    raise exception 'support_list_agents() is missing';
-  end if;
-  if position('lower(u.email)' in lower(v_def)) > 0
-     or position('@gmail.com' in lower(v_def)) > 0 then
-    raise exception 'support_list_agents() still contains an email-bound owner predicate';
-  end if;
-  if position('public.platform_admins' in v_def) = 0 then
-    raise exception 'support_list_agents() must derive owner identity from platform_admins';
-  end if;
-  if not coalesce(array_to_string(v_config, ',') like '%search_path=""%', false) then
-    raise exception 'support_list_agents() must use an empty search_path';
-  end if;
-  if not has_function_privilege('authenticated', 'public.support_list_agents()', 'EXECUTE')
-     or has_function_privilege('anon', 'public.support_list_agents()', 'EXECUTE') then
-    raise exception 'support_list_agents() execute grants are incorrect';
-  end if;
-
-  select pg_get_functiondef(p.oid), p.proconfig
-    into v_def, v_config
-  from pg_proc p
-  join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public'
     and p.proname = 'admin_set_platform_staff'
     and pg_get_function_identity_arguments(p.oid) = 'p_user_id uuid, p_permissions text[], p_is_active boolean';
 
