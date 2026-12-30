@@ -98,9 +98,18 @@ async function loadQueue(){
  const {data,error}=await db.rpc('support_list_queue',{p_status:$('filterStatus').value||null,p_sector:$('filterSector').value||null});
  if(error){$('cases').innerHTML='<div class="empty">تعذر تحميل التذاكر: '+esc(error.message)+'</div>';return;}
  rows=data||[];stats();
+ const {data:slaRows}=await db.rpc('support_get_queue_sla_status');
+ const slaByCase=new Map((slaRows||[]).map(x=>[x.case_id,x]));
  $('cases').innerHTML=rows.map(c=>{
- const unassigned=!c.assigned_to,own=c.assigned_to===user.id;
- return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
+ const unassigned=!c.assigned_to,own=c.assigned_to===user.id,sla=slaByCase.get(c.case_id);
+ let slaLabel='لم تحدد مهلة استجابة',slaTone='';
+ if(sla?.sla_due_at){
+  const delta=new Date(sla.sla_due_at).getTime()-Date.now(),minutes=Math.ceil(Math.abs(delta)/60000);
+  slaLabel=delta<0?'متأخرة منذ '+minutes+' دقيقة':'متبقي '+minutes+' دقيقة';
+  slaTone=delta<0?'color:#b42318;font-weight:700':'color:#176b4a;font-weight:700';
+  if(sla.escalation_notified_at)slaLabel+=' · تم التصعيد';
+ }
+ return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p style="'+slaTone+'">⏱ '+esc(slaLabel)+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
  }).join('')||'<div class="empty">لا توجد تذاكر في هذه القائمة.</div>';
 }
 async function openCase(id){
