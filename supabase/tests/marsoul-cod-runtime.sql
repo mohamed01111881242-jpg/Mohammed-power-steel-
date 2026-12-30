@@ -45,7 +45,7 @@ begin
   insert into public.organizations(id,name,account_type,city,created_by)
   values(v_restaurant,'Marsoul COD Runtime Test Restaurant','restaurant','العبور',v_restaurant_user);
   insert into public.memberships(organization_id,user_id,member_role)
-  values(v_restaurant,v_restaurant_user,'owner');
+  values(v_restaurant,v_restaurant_user,'owner') on conflict do nothing;
 
   perform set_config('request.jwt.claim.sub',v_customer::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
