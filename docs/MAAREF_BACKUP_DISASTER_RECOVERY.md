@@ -1,0 +1,55 @@
+# Maaref backup and disaster-recovery runbook
+
+## Safety boundary
+The workflow is export-only: it does not run migrations, SQL writes, deploys, or change project settings. A successful upload is not proof of recoverability. A restore drill on a separate disposable Supabase project is mandatory before any production change.
+
+## Backup layers
+1. Supabase CLI logical exports: custom roles, schema, and application data.
+2. Supabase Storage API: bucket metadata and object bytes.
+3. Auth recovery inventory: paginated user records and metadata. It is NOT a complete Auth backup: passwords, sessions, MFA secrets, provider configuration, SMTP settings, OAuth secrets, redirect URLs, and project-level Auth settings are not exported.
+4. Versioned migrations and Edge Function source from the checked-out Git commit.
+5. AES-256 encrypted archive uploaded to a private Cloudflare R2 bucket with SHA-256 checksum.
+6. Download an additional encrypted offline copy from R2 to a separate device/account. R2 alone is not an independent second security domain.
+
+## Required GitHub Actions secrets
+Create these as repository Actions secrets. Never put values in source code, PR comments, issues, or chat:
+- `SUPABASE_DB_URL`: connection URI from Supabase Connect. Prefer direct connection; use Session Pooler if runner/network cannot use IPv6.
+- `SUPABASE_URL`: project HTTPS URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: highly privileged key used only for read-only Storage/Auth export.
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`: R2 token limited to Object Read & Write on this one private backup bucket.
+- `R2_BUCKET`: private bucket name.
+- `BACKUP_ENCRYPTION_PASSPHRASE`: random value of at least 24 characters; store a separate offline copy. Losing it makes backups unreadable.
+
+Do not make the bucket public. Do not reuse a website assets bucket. Suggested lifecycle retention: 7 daily, 4 weekly, and 12 monthly archives. Configure lifecycle in R2 separately; this workflow does not set bucket policy or retention.
+
+## Execution
+GitHub Actions workflow `Maaref encrypted Supabase backup` runs daily at 02:15 UTC and supports manual dispatch. It fails closed if any required secret is missing. The first run tests export and upload only.
+
+Database exports follow the official Supabase CLI sequence:
+- `roles.sql` using `--role-only`
+- `schema.sql`
+- `data.sql` using `--data-only --use-copy`
+
+Supabase CLI excludes managed schemas from its schema dump. Auth user inventory and Storage object bytes are exported separately. Storage metadata alone does not preserve the actual files.
+
+## Restore drill — required gate
+1. Create a separate disposable Supabase project; never target production.
+2. Download encrypted R2 archive and checksum; verify SHA-256 before decrypting.
+3. Decrypt using the offline passphrase and verify internal SHA256SUMS.
+4. Restore roles, schema, and data following the current official Supabase CLI guide. Review default privileges, extensions, and managed platform dependencies first.
+5. Restore Storage buckets/objects using a reviewed isolated restore process; never blindly overwrite production objects.
+6. Reconcile Auth user inventory. Recreate/verify test accounts and document that passwords, sessions, MFA, providers, SMTP/OAuth and project settings need separate recovery steps.
+7. Run schema/migration consistency, RLS/tenant isolation, Storage access, Auth login, and application smoke tests against the disposable project.
+8. Record duration, missing data/objects/users/settings, counts, and test results. Fix gaps and repeat until clean.
+
+Do not create an automatic restore workflow with production credentials. Restore remains a deliberate manual operation on an isolated project.
+
+## Limitations and release gate
+- Not point-in-time recovery; changes since the last successful backup may be lost.
+- Auth export is a user inventory, not a credential/session/MFA backup.
+- Auth provider settings, SMTP/OAuth secrets, Edge Function secrets, Cloudflare Worker secrets, and external payment/map provider settings need a separate secure owner-held inventory.
+- R2 and offline copy must be in separate account/security failure domains.
+- A green backup run proves export and upload only. A successful restore drill on a separate project is mandatory before PR #114 merge, production migrations, or live deployment.
+- Never upload plaintext dumps, unencrypted archives, DB passwords, or service-role keys as GitHub artifacts or repository files.
