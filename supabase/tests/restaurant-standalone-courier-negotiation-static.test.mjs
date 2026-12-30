@@ -97,4 +97,38 @@ assert.ok(restaurant.includes("['confirmed','preparing'].includes(x.order_status
   'Restaurant must be able to request a courier immediately after order acceptance');
 assert.ok(restaurant.includes("Number(orders.find(x=>x.request_id===requestId)?.prep_minutes||20)"),
   'Expected pickup time must account for the restaurant preparation estimate');
+
+for (const table of [
+  'restaurant_courier_area_tariffs',
+  'restaurant_courier_requests',
+  'restaurant_courier_price_offers',
+  'restaurant_courier_assignments',
+]) {
+  assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security`),
+    `${table} must have row-level security enabled`);
+  assert.match(sql, new RegExp(`revoke all on public\\.${table} from public,anon,authenticated`),
+    `${table} must deny direct client table access and use guarded RPCs`);
+}
+for (const signature of [
+  'save_restaurant_courier_area_tariff(text,text,numeric)',
+  'create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text,text,double precision,double precision)',
+  'list_available_restaurant_courier_requests()',
+  'counter_restaurant_courier_price(uuid,numeric,text)',
+  'list_restaurant_standalone_courier_requests(uuid)',
+  'decide_restaurant_courier_counter_price(uuid,uuid,text)',
+  'list_my_restaurant_courier_negotiations()',
+  'update_my_restaurant_courier_assignment(uuid,text)',
+]) {
+  assert.ok(sql.includes(`grant execute on function public.${signature} to authenticated`),
+    `Authenticated users need the intended RPC grant: ${signature}`);
+  assert.ok(sql.includes(`revoke all on function public.${signature} from public,anon`),
+    `Anonymous/public execution must be revoked: ${signature}`);
+}
+assert.match(sql, /create or replace function public\\.decide_restaurant_courier_counter_price\\([\\s\\S]*?language plpgsql security definer set search_path=''/,
+  'Restaurant offer acceptance must execute in a locked, empty-search-path security-definer RPC');
+assert.match(sql, /create or replace function public\\.update_my_restaurant_courier_assignment\\([\\s\\S]*?where id=p_assignment_id and courier_user_id=auth\\.uid\\(\)/,
+  'Only the courier assigned to a task may advance its lifecycle');
+assert.ok(sql.includes("if v_pickup.restaurant_organization_id is null or v_pickup.gps_accuracy_m>100"),
+  'Courier pickup must use a persisted accurate GPS location, not browser coordinates');
+
 console.log('Standalone restaurant courier negotiation safeguards OK.');
