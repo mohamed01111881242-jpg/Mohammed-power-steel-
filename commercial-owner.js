@@ -16,11 +16,36 @@ $('resellerList').innerHTML=rs.length?rs.map(r=>'<article class="reseller"><div 
 }
 function renderCompanies(){
  const direct=directoryData?.direct_companies||[],resellerCompanies=directoryData?.reseller_companies||[];
- const statusLabel={pending:'بانتظار التفعيل',active:'نشط',suspended:'موقوف',terminated:'منتهي',trialing:'تجريبي',grace:'فترة سماح',expired:'منتهي'};
- const renderLicense=l=>'<div class="sub"><div class="head"><strong>'+esc(l.product_name||l.product_code||'منتج')+' — '+esc(l.plan_name||'بدون خطة')+'</strong><span class="pill">'+esc(statusLabel[l.license_status]||l.license_status||'غير محدد')+'</span></div><div class="muted">السعر المسجل: '+Number(l.purchased_price||0).toLocaleString('ar-EG')+' '+esc(l.currency||'')+' · التحصيل: '+esc(l.collection_mode_snapshot||'غير محدد')+'</div><div class="muted">بداية: '+(l.starts_at?new Date(l.starts_at).toLocaleDateString('ar-EG'):'غير محددة')+' · نهاية: '+(l.ends_at?new Date(l.ends_at).toLocaleDateString('ar-EG'):'مفتوحة')+(l.grace_ends_at?' · نهاية السماح: '+new Date(l.grace_ends_at).toLocaleDateString('ar-EG'):'')+'</div></div>';
- const renderTenant=(t,isReseller)=>'<article class="reseller"><div class="head"><div><strong>'+esc(t.display_name||'شركة بدون اسم')+'</strong><div class="muted">معرّف السجل: '+esc(t.tenant_id||'')+' · تاريخ الإنشاء: '+(t.created_at?new Date(t.created_at).toLocaleDateString('ar-EG'):'غير محدد')+'</div></div><span class="pill">'+esc(statusLabel[t.status]||t.status||'غير محدد')+'</span></div>'+(isReseller?'<p class="muted">الموزع: '+esc(t.reseller_name||'غير محدد')+' · حالة الموزع: '+esc(statusLabel[t.reseller_status]||t.reseller_status||'غير محدد')+'</p>':'<p class="muted">شركة مباشرة تابعة لإدارة معارف</p>')+'<p class="muted">البريد: '+esc(t.contact_email||'غير مسجل')+' · الهاتف: '+esc(t.contact_phone||'غير مسجل')+'</p><div><strong>التراخيص ('+(t.licenses||[]).length+')</strong>'+((t.licenses||[]).map(renderLicense).join('')||'<p class="muted">لا توجد تراخيص مرتبطة بهذا السجل.</p>') )+'</div></article>';
+ const statusLabel={pending:'بانتظار التفعيل',active:'نشط',suspended:'موقوف',closed:'مغلق',trialing:'تجريبي',grace:'فترة سماح',expired:'منتهي',cancelled:'ملغي'};
+ const dateValue=v=>v?new Date(v).toISOString().slice(0,10):'';
+ const renderLicense=l=>{
+  const terminal=['cancelled','expired'].includes(l.license_status);
+  const options=['pending','trialing','active','grace','suspended','expired','cancelled'].filter(s=>!terminal||s===l.license_status);
+  return '<div class="sub"><div class="head"><strong>'+esc(l.product_name||l.product_code||'منتج')+' — '+esc(l.plan_name||'بدون خطة')+'</strong><span class="pill">'+esc(statusLabel[l.license_status]||l.license_status||'غير محدد')+'</span></div><div class="muted">السعر المسجل: '+Number(l.purchased_price||0).toLocaleString('ar-EG')+' '+esc(l.currency||'')+' · التحصيل: '+esc(l.collection_mode_snapshot||'غير محدد')+'</div><div class="muted">بداية: '+(l.starts_at?new Date(l.starts_at).toLocaleDateString('ar-EG'):'غير محددة')+' · نهاية: '+(l.ends_at?new Date(l.ends_at).toLocaleDateString('ar-EG'):'مفتوحة')+(l.grace_ends_at?' · نهاية السماح: '+new Date(l.grace_ends_at).toLocaleDateString('ar-EG'):'')+'</div><div class="grid"><label class="field">الحالة<select data-license-status="'+esc(l.license_id)+'">'+options.map(s=>'<option value="'+s+'" '+(s===l.license_status?'selected':'')+'>'+esc(statusLabel[s])+'</option>').join('')+'</select></label><label class="field">بداية الترخيص<input type="date" data-license-start="'+esc(l.license_id)+'" value="'+dateValue(l.starts_at)+'"></label><label class="field">نهاية الترخيص<input type="date" data-license-end="'+esc(l.license_id)+'" value="'+dateValue(l.ends_at)+'"></label><label class="field">نهاية السماح<input type="date" data-license-grace="'+esc(l.license_id)+'" value="'+dateValue(l.grace_ends_at)+'"></label></div><div class="actions"><button type="button" class="secondary" data-license-save="'+esc(l.license_id)+'">حفظ حالة الترخيص ومدته</button></div></div>';
+ };
+ const renderTenant=(t,isReseller)=>{
+  const actions=t.status==='closed'?'':'<div class="actions">'+(t.status==='active'?'<button type="button" class="danger" data-tenant-status="suspended" data-tenant-id="'+esc(t.tenant_id)+'">إيقاف الشركة</button>':'<button type="button" data-tenant-status="active" data-tenant-id="'+esc(t.tenant_id)+'">تفعيل الشركة</button>')+'<button type="button" class="danger" data-tenant-status="closed" data-tenant-id="'+esc(t.tenant_id)+'">إغلاق نهائي</button></div>';
+  return '<article class="reseller"><div class="head"><div><strong>'+esc(t.display_name||'شركة بدون اسم')+'</strong><div class="muted">معرّف السجل: '+esc(t.tenant_id||'')+' · تاريخ الإنشاء: '+(t.created_at?new Date(t.created_at).toLocaleDateString('ar-EG'):'غير محدد')+'</div></div><span class="pill">'+esc(statusLabel[t.status]||t.status||'غير محدد')+'</span></div>'+(isReseller?'<p class="muted">الموزع: '+esc(t.reseller_name||'غير محدد')+' · حالة الموزع: '+esc(statusLabel[t.reseller_status]||t.reseller_status||'غير محدد')+'</p>':'<p class="muted">شركة مباشرة تابعة لإدارة معارف</p>')+'<p class="muted">البريد: '+esc(t.contact_email||'غير مسجل')+' · الهاتف: '+esc(t.contact_phone||'غير مسجل')+'</p>'+actions+'<div><strong>التراخيص ('+(t.licenses||[]).length+')</strong>'+((t.licenses||[]).map(renderLicense).join('')||'<p class="muted">لا توجد تراخيص مرتبطة بهذا السجل.</p>') )+'</div></article>';
+ };
  $('directCompanyList').innerHTML=direct.map(t=>renderTenant(t,false)).join('')||'<p class="muted">لا توجد شركات مباشرة مسجلة حاليًا.</p>';
  $('resellerCompanyList').innerHTML=resellerCompanies.map(t=>renderTenant(t,true)).join('')||'<p class="muted">لا توجد شركات تابعة لموزعين حاليًا.</p>';
+ const tenants=[...direct,...resellerCompanies];
+ $('licenseTenant').innerHTML=tenants.map(t=>'<option value="'+esc(t.tenant_id)+'">'+esc(t.display_name)+' — '+esc(statusLabel[t.status]||t.status)+'</option>').join('')||'<option value="">لا توجد شركات</option>';
+ const eligibleProducts=(data.products||[]).filter(p=>['pilot','available'].includes(p.lifecycle_status));
+ $('licenseProduct').innerHTML=eligibleProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')||'<option value="">لا توجد منتجات متاحة أو تجريبية</option>';
+ const fillPlans=()=>{
+  const product=eligibleProducts.find(p=>p.id===$('licenseProduct').value);
+  const plans=(product?.plans||[]).filter(p=>p.is_active);
+  $('licensePlan').innerHTML=plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' — '+Number(p.price).toLocaleString('ar-EG')+' '+esc(p.currency)+'</option>').join('')||'<option value="">لا توجد خطط فعالة لهذا المنتج</option>';
+  if(plans[0])$('licensePrice').value=plans[0].price;
+ };
+ $('licenseProduct').onchange=fillPlans;
+ $('licensePlan').onchange=()=>{
+  const product=eligibleProducts.find(p=>p.id===$('licenseProduct').value);
+  const plan=(product?.plans||[]).find(p=>p.id===$('licensePlan').value);
+  if(plan)$('licensePrice').value=plan.price;
+ };
+ fillPlans();
 }
 function renderFinance(){
 const f=financeData||{},invoices=f.invoices||[],reports=f.collection_reports||[],settlements=f.settlements||[];
