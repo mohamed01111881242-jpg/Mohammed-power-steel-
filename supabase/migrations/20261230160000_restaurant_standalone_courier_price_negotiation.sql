@@ -821,3 +821,53 @@ begin
   r.created_at
  limit 50;
 end; $$;
+
+
+-- Keep restaurant managers informed as the courier advances the assigned task.
+create or replace function public.update_my_restaurant_courier_assignment(
+ p_assignment_id uuid,p_next_status text
+) returns text language plpgsql security definer set search_path=''
+as $$
+declare v_assignment public.restaurant_courier_assignments%rowtype;
+ v_restaurant uuid;v_title text;v_notification_title text;v_notification_body text;
+ v_member record;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ select * into v_assignment from public.restaurant_courier_assignments
+  where id=p_assignment_id and courier_user_id=auth.uid() for update;
+ if v_assignment.id is null then raise exception 'Assignment not found' using errcode='42501'; end if;
+ if (v_assignment.status='assigned' and p_next_status='heading_to_pickup') then
+  update public.restaurant_courier_assignments set status=p_next_status,heading_to_pickup_at=now(),updated_at=now() where id=p_assignment_id;
+ elsif (v_assignment.status='heading_to_pickup' and p_next_status='picked_up') then
+  update public.restaurant_courier_assignments set status=p_next_status,picked_up_at=now(),updated_at=now() where id=p_assignment_id;
+ elsif (v_assignment.status='picked_up' and p_next_status='heading_to_destination') then
+  update public.restaurant_courier_assignments set status=p_next_status,heading_to_destination_at=now(),updated_at=now() where id=p_assignment_id;
+ elsif (v_assignment.status='heading_to_destination' and p_next_status='delivered') then
+  update public.restaurant_courier_assignments set status=p_next_status,delivered_at=now(),updated_at=now() where id=p_assignment_id;
+ else raise exception 'Invalid assignment status transition'; end if;
+ select r.restaurant_organization_id,r.title into v_restaurant,v_title
+  from public.restaurant_courier_requests r where r.id=v_assignment.request_id;
+ if p_next_status='delivered' then
+  update public.restaurant_courier_requests set status='completed',updated_at=now() where id=v_assignment.request_id;
+ end if;
+ v_notification_title:=case p_next_status
+  when 'heading_to_pickup' then 'المندوب في طريقه إلى المطعم'
+  when 'picked_up' then 'تم استلام الطلب من المطعم'
+  when 'heading_to_destination' then 'الطلب في الطريق إلى العميل'
+  when 'delivered' then 'تم تسليم طلب التوصيل'
+  else 'تحديث طلب التوصيل' end;
+ v_notification_body:=case p_next_status
+  when 'heading_to_pickup' then 'بدأ المندوب التوجه إلى نقطة الاستلام.'
+  when 'picked_up' then 'أكد المندوب استلام المهمة من المطعم.'
+  when 'heading_to_destination' then 'استلم المندوب الطلب وبدأ التوجه إلى الوجهة.'
+  when 'delivered' then 'أكد المندوب اكتمال التسليم وإغلاق المهمة.'
+  else 'تم تحديث حالة مهمة التوصيل.' end;
+ for v_member in select m.user_id from public.memberships m
+  where m.organization_id=v_restaurant and m.member_role in ('owner','admin','manager') loop
+  perform private.queue_maaref_notification(v_member.user_id,
+   'restaurant-standalone-status:'||v_assignment.id::text||':'||p_next_status,
+   'delivery',v_notification_title,v_notification_body,'restaurant.html',
+   jsonb_build_object('request_id',v_assignment.request_id,'assignment_id',v_assignment.id,'status',p_next_status,'title',v_title));
+ end loop;
+ return p_next_status;
+end; $$;
