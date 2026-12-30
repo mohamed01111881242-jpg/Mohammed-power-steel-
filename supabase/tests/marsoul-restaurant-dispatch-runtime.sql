@@ -114,7 +114,7 @@ begin
   perform public.marsoul_update_job_status(v_assignment,'heading_to_pickup');
   perform public.marsoul_update_job_status(v_assignment,'picked_up');
   perform public.marsoul_update_job_status(v_assignment,'heading_to_customer');
-  v_result:=public.marsoul_courier_submit_delivery_proof(v_assignment,v_code,0,0);
+  v_result:=public.marsoul_courier_submit_delivery_proof(v_assignment,v_code,0);
   if v_result->>'status'<>'delivered' then raise exception 'Standalone proof-of-delivery failed: %',v_result; end if;
 
   perform set_config('request.jwt.claim.sub',v_outsider::text,true);
