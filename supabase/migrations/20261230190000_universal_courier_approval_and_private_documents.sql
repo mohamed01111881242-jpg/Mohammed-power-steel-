@@ -27,6 +27,35 @@ where o.id = m.organization_id
   and o.account_type = 'delivery_company'
   and m.member_role = 'staff';
 
+-- Re-review the existing independent fleet as well: old approval is not a
+-- substitute for the newly required document set. Disable availability until
+-- documents are submitted and an administrator approves again.
+update public.platform_courier_profiles
+set approval_status = 'pending',
+    reviewed_by = null,
+    reviewed_at = null,
+    review_note = 'إعادة مراجعة مطلوبة بعد اعتماد سياسة مستندات المندوبين',
+    updated_at = now()
+where approval_status = 'approved';
+
+update public.platform_courier_presence pr
+set is_available = false, updated_at = now()
+where pr.user_id in (
+  select p.user_id from public.platform_courier_profiles p
+  where p.approval_status = 'pending'
+);
+
+-- Company couriers who were previously online are also set offline pending
+-- platform review, so dispatch never selects an unapproved courier.
+update public.delivery_courier_presence pr
+set is_available = false, updated_at = now()
+from public.memberships m
+join public.organizations o on o.id = m.organization_id
+where pr.organization_id = m.organization_id
+  and pr.user_id = m.user_id
+  and o.account_type = 'delivery_company'
+  and m.member_role = 'staff';
+
 create table if not exists public.courier_application_documents (
   id uuid primary key default gen_random_uuid(),
   courier_user_id uuid not null,
