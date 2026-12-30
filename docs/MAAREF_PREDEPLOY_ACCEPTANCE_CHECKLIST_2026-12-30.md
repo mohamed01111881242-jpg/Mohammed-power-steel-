@@ -117,3 +117,9 @@ This checklist is a release gate, not evidence that a flow has already passed. M
 **Latest verification:** JavaScript syntax and the courier static safeguards passed on the earlier candidate validation run after the test-regex correction; the latest task-visibility migration has since been added and is awaiting a fresh CI run. The full disposable migration replay for the latest migrations is queued/pending. Do not treat queued or in-progress jobs as passed.
 
 **Remaining unverified release blockers:** real independent and company test accounts have not yet completed end-to-end upload/review/approval/task journeys; wrong-user and wrong-company storage access still need runtime negative tests; direct task-RPC bypass and suspension behavior need runtime acceptance tests; application withdrawal and document replacement/resubmission UX remain to be completed. Do not mark this section complete or enable production dispatch until these tests pass and the re-review pause is operationally planned.
+
+
+## Commercial owner workspace — candidate update (2026-12-30)
+The release candidate now links the main owner dashboard to the separate commercial administration workspace. That workspace reads the owner-only commercial directory and renders direct companies, reseller companies, and nested license details. It also exposes direct-company creation in pending status, company activation/suspension/closure, license issuance, and license status/date changes. A server-side migration prevents trial/active licenses from being issued before the tenant is active.
+
+**Status: WIRED-UNVERIFIED, not LIVE-VERIFIED.** No authorized owner JWT end-to-end test has yet been completed for direct company creation, reseller company visibility, tenant status transitions, license issuance, license updates, invoices, collection review, or tenant isolation. Production database and commercial data have not been changed.
