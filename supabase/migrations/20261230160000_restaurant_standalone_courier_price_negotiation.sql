@@ -624,3 +624,126 @@ begin
  ) returning id into v_id;
  return v_id;
 end; $$;
+
+
+-- Share the existing platform courier workload ceiling with standalone
+-- restaurant assignments. A courier may hold at most two active tasks total,
+-- and only one unaccepted offer at a time across dispatch lanes.
+create or replace function public.counter_restaurant_courier_price(
+ p_request_id uuid,p_proposed_price_egp numeric,p_reason text
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;v_active integer;v_presence public.platform_courier_presence%rowtype;
+begin
+ if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
+ if p_proposed_price_egp is null or p_proposed_price_egp<=0 or nullif(trim(p_reason),'') is null then
+  raise exception 'A positive counter-price and reason are required'; end if;
+ -- Lock the profile row, matching the platform dispatcher lock, to serialize
+ -- acceptance/dispatch decisions for this courier.
+ perform 1 from public.platform_courier_profiles p
+  where p.user_id=auth.uid() and p.approval_status='approved' for update;
+ if not found then raise exception 'Approved platform courier profile is required' using errcode='42501'; end if;
+ select * into v_presence from public.platform_courier_presence pr
+  where pr.user_id=auth.uid() for update;
+ if v_presence.user_id is null or not v_presence.is_available or v_presence.location_permission<>'granted'
+  or v_presence.last_seen_at<=now()-interval '3 minutes'
+  or v_presence.current_latitude is null or v_presence.current_longitude is null then
+  raise exception 'Available courier with fresh granted GPS is required' using errcode='42501'; end if;
+ if exists(select 1 from public.platform_delivery_assignments a
+  where a.courier_user_id=auth.uid() and a.status='offered')
+  or exists(select 1 from public.restaurant_courier_price_offers f
+  where f.courier_user_id=auth.uid() and f.status='pending') then
+  raise exception 'Resolve your existing courier offer before making another offer'; end if;
+ select
+  (select count(*) from public.platform_delivery_assignments a where a.courier_user_id=auth.uid()
+    and a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer'))
+  +(select count(*) from public.restaurant_courier_assignments a where a.courier_user_id=auth.uid()
+    and a.status in ('assigned','heading_to_pickup','picked_up','heading_to_destination'))
+ into v_active;
+ if v_active>=2 then raise exception 'Your active delivery capacity is full'; end if;
+ perform 1 from public.restaurant_courier_requests r where r.id=p_request_id and r.status='open' for update;
+ if not found then raise exception 'This request is no longer open for price offers'; end if;
+ if not exists(select 1 from public.restaurant_courier_requests r
+  join public.platform_courier_profiles p on p.user_id=auth.uid()
+  where r.id=p_request_id and cardinality(coalesce(p.service_areas,'{}'::text[]))>0
+   and exists(select 1 from unnest(p.service_areas) a where
+    private.normalize_maaref_city(a)=private.normalize_maaref_city(r.destination_city)
+    or private.normalize_maaref_city(a) like '%'||private.normalize_maaref_city(r.destination_city)||'%'
+    or private.normalize_maaref_city(r.destination_city) like '%'||private.normalize_maaref_city(a)||'%')) then
+  raise exception 'This request is outside your service area'; end if;
+ insert into public.restaurant_courier_price_offers(request_id,courier_user_id,proposed_price_egp,reason)
+ values(p_request_id,auth.uid(),p_proposed_price_egp,trim(p_reason)) returning id into v_id;
+ update public.restaurant_courier_requests set status='price_countered',updated_at=now() where id=p_request_id;
+ return v_id;
+end; $$;
+
+create or replace function public.decide_restaurant_courier_counter_price(
+ p_request_id uuid,p_offer_id uuid,p_decision text
+) returns text language plpgsql security definer set search_path=''
+as $$
+declare v_offer public.restaurant_courier_price_offers%rowtype;v_restaurant uuid;v_city text;
+ v_active integer;v_presence public.platform_courier_presence%rowtype;
+begin
+ if p_decision not in ('accepted','rejected') then raise exception 'Decision must be accepted or rejected'; end if;
+ select restaurant_organization_id,destination_city into v_restaurant,v_city
+  from public.restaurant_courier_requests where id=p_request_id for update;
+ if v_restaurant is null or not private.has_org_role(v_restaurant,array['owner','admin','manager']) then
+  raise exception 'Restaurant manager access required' using errcode='42501'; end if;
+ select * into v_offer from public.restaurant_courier_price_offers
+  where id=p_offer_id and request_id=p_request_id and status='pending' for update;
+ if v_offer.id is null then raise exception 'Counter-price is no longer pending'; end if;
+ if p_decision='accepted' then
+  perform 1 from public.platform_courier_profiles p where p.user_id=v_offer.courier_user_id
+   and p.approval_status='approved' for update;
+  if not found then raise exception 'Courier is no longer approved'; end if;
+  select * into v_presence from public.platform_courier_presence pr
+   where pr.user_id=v_offer.courier_user_id for update;
+  if v_presence.user_id is null or not v_presence.is_available or v_presence.location_permission<>'granted'
+   or v_presence.last_seen_at<=now()-interval '3 minutes'
+   or v_presence.current_latitude is null or v_presence.current_longitude is null then
+   raise exception 'Courier is no longer available with fresh granted GPS'; end if;
+  if not exists(select 1 from public.platform_courier_profiles p where p.user_id=v_offer.courier_user_id
+   and cardinality(coalesce(p.service_areas,'{}'::text[]))>0
+   and exists(select 1 from unnest(p.service_areas) a where
+    private.normalize_maaref_city(a)=private.normalize_maaref_city(v_city)
+    or private.normalize_maaref_city(a) like '%'||private.normalize_maaref_city(v_city)||'%'
+    or private.normalize_maaref_city(v_city) like '%'||private.normalize_maaref_city(a)||'%')) then
+   raise exception 'Courier no longer covers the destination service area'; end if;
+  if exists(select 1 from public.platform_delivery_assignments a
+   where a.courier_user_id=v_offer.courier_user_id and a.status='offered')
+   or exists(select 1 from public.restaurant_courier_price_offers f
+   where f.courier_user_id=v_offer.courier_user_id and f.status='pending' and f.id<>v_offer.id) then
+   raise exception 'Courier has another pending offer and cannot be assigned'; end if;
+  select
+   (select count(*) from public.platform_delivery_assignments a where a.courier_user_id=v_offer.courier_user_id
+    and a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer'))
+   +(select count(*) from public.restaurant_courier_assignments a where a.courier_user_id=v_offer.courier_user_id
+    and a.status in ('assigned','heading_to_pickup','picked_up','heading_to_destination'))
+  into v_active;
+  if v_active>=2 then raise exception 'Courier active delivery capacity is full'; end if;
+  update public.restaurant_courier_price_offers set status='accepted',decided_at=now() where id=v_offer.id;
+  update public.restaurant_courier_price_offers set status='superseded',decided_at=now()
+   where courier_user_id=v_offer.courier_user_id and status='pending';
+  update public.restaurant_courier_requests r set status='open',updated_at=now()
+   where r.status='price_countered' and r.id<>p_request_id
+    and exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=r.id
+     and f.courier_user_id=v_offer.courier_user_id and f.status='superseded')
+    and not exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=r.id and f.status='pending');
+  update public.restaurant_courier_price_offers set status='superseded',decided_at=now()
+   where request_id=p_request_id and id<>v_offer.id and status='pending';
+  update public.restaurant_courier_requests set status='accepted',selected_courier_user_id=v_offer.courier_user_id,
+   agreed_price_egp=v_offer.proposed_price_egp,accepted_offer_id=v_offer.id,accepted_at=now(),updated_at=now()
+   where id=p_request_id;
+  insert into public.restaurant_courier_assignments(request_id,courier_user_id,status)
+   values(p_request_id,v_offer.courier_user_id,'assigned')
+   on conflict(request_id) do update set courier_user_id=excluded.courier_user_id,status='assigned',
+    assigned_at=now(),heading_to_pickup_at=null,picked_up_at=null,heading_to_destination_at=null,delivered_at=null,updated_at=now();
+  update public.platform_courier_presence set is_available=(v_active+1<2),updated_at=now()
+   where user_id=v_offer.courier_user_id;
+  return 'accepted_and_assigned';
+ end if;
+ update public.restaurant_courier_price_offers set status='rejected',decided_at=now() where id=v_offer.id;
+ update public.restaurant_courier_requests set status='open',updated_at=now() where id=p_request_id
+  and not exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=p_request_id and f.status='pending');
+ return 'rejected';
+end; $$;
