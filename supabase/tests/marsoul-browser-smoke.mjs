@@ -21,9 +21,9 @@ try {
   await page.screenshot({ path: 'artifacts/marsoul-courier-login.png', fullPage: true });
   await page.locator('#showRegister').click();
   assert.equal(await page.locator('#register').isVisible(), true, 'Signup wizard must open from the login screen');
-  assert.equal(await page.locator('#regStep1').isVisible(), true, 'Account and phone step must be visible first');
-  assert.equal(await page.locator('#sendPhoneOtp').isDisabled(), true, 'OTP cannot be sent before authentication');
-  assert.equal(await page.locator('#verifyPhoneOtp').isDisabled(), true, 'OTP cannot be verified before authentication');
+  assert.equal(await page.locator('#regStep1').isVisible(), true, 'Account and email-verification step must be visible first');
+  assert.equal(await page.locator('#sendPhoneOtp').count(), 0, 'Paid phone OTP control must be removed');
+  assert.equal(await page.locator('#verifyPhoneOtp').count(), 0, 'Paid phone OTP verification control must be removed');
   assert.equal(await page.locator('#submitRegistration').isDisabled(), true, 'Application cannot be submitted before verification');
   await page.locator('[data-reg-next="2"]').click();
   assert.match(await page.locator('#registerMessage').textContent(), /أنشئ حساب الدخول أو سجّل الدخول أولًا/, 'Wizard must block personal-data step before account login');
