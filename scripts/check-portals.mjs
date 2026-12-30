@@ -6,14 +6,29 @@ const portals = [
   {
     file: "customer.html",
     required: ["requestForm", "customerRequestList", "requestStatus"],
+    patterns: [
+      [/renderCustomerAuthState\s*\(/, "customer auth state handler"],
+      [/signInWithPassword\s*\(/, "password-based customer sign-in"],
+      [/list_customer_food_order_delivery_progress/, "customer delivery progress integration"],
+    ],
   },
   {
     file: "courier.html",
     required: ["workspace", "refreshTasks", "courierProofForm", "proofPhoto", "submitCourierProof"],
+    patterns: [
+      [/setCourierAuthenticated\s*\(/, "courier authentication gate"],
+      [/submit_delivery_handoff_proof/, "server-validated handoff proof"],
+      [/update_platform_delivery_status/, "platform delivery status RPC"],
+    ],
   },
   {
     file: "admin.html",
     required: ["cloudAuthCard", "adminCourierMetrics", "adminCourierLiveMap", "platformStaffList"],
+    patterns: [
+      [/id=["']cloudOrgBox["'][^>]*class=["'][^"']*\bhidden\b/i, "admin workspace hidden before authorization"],
+      [/get_platform_subscription_dashboard/, "server-side platform owner authorization check"],
+      [/admin_dispatch_restaurant_food_courier/, "guarded admin courier dispatch action"],
+    ],
   },
 ];
 
