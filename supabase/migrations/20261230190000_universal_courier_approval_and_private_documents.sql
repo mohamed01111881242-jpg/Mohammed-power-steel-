@@ -113,6 +113,31 @@ with check (
   )
 );
 
+create or replace function public.verify_courier_application_document_object()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if not exists (
+    select 1 from storage.objects o
+    where o.bucket_id = 'courier-application-documents'
+      and o.name = new.object_path
+  ) then
+    raise exception 'لا يمكن تسجيل مستند قبل اكتمال رفع الملف إلى التخزين الخاص'
+      using errcode = '23503';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists courier_application_document_object_exists
+  on public.courier_application_documents;
+create trigger courier_application_document_object_exists
+before insert on public.courier_application_documents
+for each row execute function public.verify_courier_application_document_object();
+
 -- A private bucket. Each user may write only beneath their own UUID folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
