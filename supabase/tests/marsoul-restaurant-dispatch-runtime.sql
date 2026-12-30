@@ -85,8 +85,8 @@ begin
   if v_eta is null or v_eta<1 then raise exception 'GPS-based ETA was not calculated'; end if;
 
   v_result:=public.marsoul_restaurant_dispatch_job(v_job);
-  if v_result->>'status'<>'offers_sent' or (v_result->>'offers_sent')::integer<>1 then
-    raise exception 'Nearest courier offer was not sent: %',v_result;
+  if v_result->>'status'<>'offers_sent' or (v_result->>'offers_sent')::integer<1 then
+    raise exception 'Nearby courier offers were not sent: %',v_result;
   end if;
   select id into v_assignment from public.marsoul_delivery_assignments
   where job_id=v_job and courier_user_id=v_courier and status='offered';
