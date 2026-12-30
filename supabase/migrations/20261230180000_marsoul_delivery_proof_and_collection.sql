@@ -131,7 +131,7 @@ begin
     update public.marsoul_jobs set delivery_proof_attempts=delivery_proof_attempts+1,updated_at=now() where id=v_j.id;
     return jsonb_build_object('status','invalid_code','attempts_remaining',greatest(0,4-v_j.delivery_proof_attempts));
   end if;
-  if p_collected_delivery_fee_egp<0 or p_collected_delivery_fee_egp>v_j.delivery_fee_egp then
+  if p_collected_delivery_fee_egp is null or p_collected_delivery_fee_egp<0 or p_collected_delivery_fee_egp>v_j.delivery_fee_egp then
     raise exception 'قيمة التحصيل يجب أن تكون بين صفر وأجرة التوصيل المعتمدة';
   end if;
   select numeric_value into v_incentive from public.marsoul_settings
