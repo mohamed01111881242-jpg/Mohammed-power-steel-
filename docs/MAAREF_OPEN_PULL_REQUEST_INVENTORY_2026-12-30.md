@@ -107,7 +107,7 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 6. #109 JavaScript passed, but its full replay was cancelled (run 52736208978). #110 JavaScript passed, but its full replay was cancelled (run 52736806964). Neither cancellation is a runtime pass; handoff state-transition and Qafla recovery tests remain open.
 7. #111 JavaScript and full disposable migration replay passed after its inventory update (runs 52740279824 and 52740279846).
 8. #99 protected-route cache regression test passed (run 52740592528); this does not prove Android real-device behavior or complete login/logout lifecycle.
-9. #89 and #95 received SQL migration corrections and migration timestamp sequencing. Their current head commits have no GitHub Actions runs recorded. Cloudflare reported both builds as Failed / Not deployed. These branches therefore remain unverified; do not treat their SQL changes as passed. The workflow files include workflow_dispatch, but no dispatch action is available in this session.
+9. #89: direct file inspection found eight concatenated copies of the draft migration and a malformed activity_code guard. The migration was reconstructed as one canonical 221-line SQL transaction with a complete regex/type/exception guard and pushed to the branch. The latest branch head has no GitHub Actions run recorded, so this repair is not yet CI/replay verified. #95's review migration is a single 115-line transaction with a rollback-based test, but its current branch head also has no GitHub Actions run recorded. Cloudflare previously reported both previews as Failed / Not deployed. Both branches remain unverified; do not treat their SQL changes as passed. No workflow-dispatch action is available in this session.
 10. Supabase production access was unavailable to this session; no production database query or trip mutation was performed. The exact test trip ID was not established from repository data. A zero-row dry-run in disposable CI is not evidence that production has no open trips.
 
 ## Recommended completion sequence
@@ -120,7 +120,7 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 7. Promote production only after full checks, human review, and explicit release approval.
 
 ## Latest verification snapshot (2026-12-30)
-- #89: SQL correction committed; current-head Actions runs not found; Cloudflare preview build FAILED / not deployed.
+- #89: migration rebuilt from eight concatenated copies into one canonical 221-line transaction; activity_code guard repaired; current-head Actions run not found; Cloudflare preview build FAILED / not deployed.
 - #95: review migration sequenced after #89; current-head Actions runs not found; Cloudflare preview build FAILED / not deployed.
 - #99: protected-route cache regression test PASS.
 - #104: JS PASS; disposable PostgreSQL replay PASS.
