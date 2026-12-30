@@ -99,7 +99,7 @@ assert.ok(reportBody.includes('private.is_org_member(p_organization_id)'),
 assert.ok(!reportBody.includes('admin_check_platform_permission'),
   'dashboard report must not consume legacy platform staff permission keys');
 
-const schedulePath = 'supabase/migrations/20261230236000_restrict_courier_schedule_visibility_to_owner.sql';
+const schedulePath = 'supabase/migrations/20261230235900_restrict_courier_schedule_visibility_to_owner.sql';
 const scheduleSql = readFileSync(schedulePath, 'utf8');
 for (const functionName of [
   'is_courier_scheduled_now',
