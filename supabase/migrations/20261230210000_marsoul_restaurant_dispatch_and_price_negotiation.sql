@@ -410,7 +410,29 @@ begin
   end if;
 
   if p_approve then
-    -- Restaurant approval is not customer approval. Re-quote the customer and hold the courier offer.
+    if v_j.job_kind='restaurant_standalone' then
+      update public.marsoul_jobs set delivery_fee_egp=v_a.courier_proposed_fee_egp,
+        previous_approved_fee_egp=v_j.delivery_fee_egp,
+        restaurant_approved_fee_egp=v_a.courier_proposed_fee_egp,
+        customer_approved_fee_egp=v_a.courier_proposed_fee_egp,
+        quote_valid=true,route_change_delta_fee_egp=v_a.courier_proposed_fee_egp-v_j.delivery_fee_egp,
+        status='assigned',updated_at=now()
+      where id=v_j.id;
+      update public.marsoul_delivery_assignments set status='accepted',
+        restaurant_price_decision_at=now(),restaurant_price_decision_by=v_user,
+        accepted_at=now(),responded_at=now(),updated_at=now()
+      where id=v_a.id;
+      update public.marsoul_delivery_assignments set status='expired',
+        responded_at=now(),updated_at=now()
+      where job_id=v_j.id and id<>v_a.id and status in ('offered','price_change_requested');
+      insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
+      values(v_j.id,v_a.id,v_user,'restaurant_approved_standalone_courier_price',
+        jsonb_build_object('previous_fee_egp',v_j.delivery_fee_egp,
+          'approved_fee_egp',v_a.courier_proposed_fee_egp,'customer_approval_required',false));
+      return jsonb_build_object('status','assigned','fee_egp',v_a.courier_proposed_fee_egp,
+        'customer_approval_required',false);
+    end if;
+    -- For a food order, the restaurant cannot increase the customer's approved price alone.
     update public.marsoul_jobs set delivery_fee_egp=v_a.courier_proposed_fee_egp,
       previous_approved_fee_egp=v_j.delivery_fee_egp,
       restaurant_approved_fee_egp=v_a.courier_proposed_fee_egp,
