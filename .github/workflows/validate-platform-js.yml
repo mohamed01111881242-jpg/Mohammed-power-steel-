@@ -41,6 +41,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/platform-staff-legacy-permission-inventory.mjs"
       - "supabase/tests/support-scope-runtime.test.sql"
+      - "supabase/tests/courier-schedule-scope-runtime.test.sql"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -105,7 +106,6 @@ jobs:
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
 
-
   support-scope-runtime:
     runs-on: ubuntu-latest
     services:
@@ -133,3 +133,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql --host 127.0.0.1 --username postgres --dbname maaref_test --set ON_ERROR_STOP=1 --file supabase/tests/support-scope-runtime.test.sql
+      - name: Run isolated courier schedule authorization integration tests
+        env:
+          PGPASSWORD: postgres
+        run: psql --host 127.0.0.1 --username postgres --dbname maaref_test --set ON_ERROR_STOP=1 --file supabase/tests/courier-schedule-scope-runtime.test.sql
