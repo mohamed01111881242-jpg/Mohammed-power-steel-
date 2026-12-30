@@ -64,4 +64,6 @@ assert.ok(sql.includes("l.status='approved' and l.starts_at<=now() and l.ends_at
   'Courier availability must exclude approved leave windows');
 assert.ok(sql.includes("update public.platform_courier_presence set is_available=(v_active+1<2)"),
   'Accepting a standalone task must synchronize courier availability with shared capacity');
+assert.ok(sql.includes("r.status in ('open','price_countered')"),
+  'Multiple eligible couriers may submit independent counter-prices while a request is being negotiated');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
