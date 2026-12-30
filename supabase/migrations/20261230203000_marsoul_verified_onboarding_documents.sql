@@ -90,7 +90,7 @@ begin
   end if;
   if length(trim(coalesce(p_display_name,''))) < 3
      or length(regexp_replace(coalesce(p_phone,''),'[^0-9]','','g')) < 10
-     or p_vehicle_type not in ('دراجة نارية','سيارة','دراجة','أخرى')
+     or coalesce(p_vehicle_type,'') not in ('دراجة نارية','سيارة','دراجة','أخرى')
      or coalesce(array_length(p_service_cities,1),0) < 1
      or coalesce(array_length(p_service_cities,1),0) > 10 then
     raise exception 'راجع الاسم والهاتف ونوع المركبة ومناطق العمل';
@@ -101,6 +101,10 @@ begin
   if v_auth_phone is null or v_verified_at is null
      or regexp_replace(v_auth_phone,'[^0-9]','','g') <> regexp_replace(p_phone,'[^0-9]','','g') then
     raise exception 'يجب تأكيد رقم الهاتف بهذا الحساب قبل إرسال الطلب' using errcode='42501';
+  end if;
+
+  if not exists(select 1 from unnest(p_service_cities) c where length(trim(c)) between 2 and 60) then
+    raise exception 'أدخل منطقة عمل صحيحة واحدة على الأقل';
   end if;
 
   v_required := array['id_front','id_back','personal_photo'];
@@ -124,7 +128,7 @@ begin
     if not (v_type = any(v_required))
        or v_path is null
        or split_part(v_path,'/',1) <> v_user::text
-       or v_mime not in ('image/jpeg','image/png','application/pdf')
+       or coalesce(v_mime,'') not in ('image/jpeg','image/png','application/pdf')
        or v_size is null or v_size < 1 or v_size > 5242880
        or length(v_name) < 1 then
       raise exception 'بيانات أحد المستندات غير صالحة';
@@ -132,6 +136,8 @@ begin
     if not exists (
       select 1 from storage.objects o
       where o.bucket_id='marsoul-courier-documents' and o.name=v_path
+        and coalesce((o.metadata->>'size')::bigint,-1)=v_size
+        and coalesce(o.metadata->>'mimetype','')=v_mime
     ) then
       raise exception 'تعذر العثور على ملف مرفوع بأمان؛ أعد رفع المستند';
     end if;
