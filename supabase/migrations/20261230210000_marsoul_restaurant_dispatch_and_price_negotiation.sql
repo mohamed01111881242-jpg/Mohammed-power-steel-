@@ -90,8 +90,11 @@ declare v_job public.marsoul_jobs%rowtype; v_speed numeric;
 begin
   select * into v_job from public.marsoul_jobs where id=p_job_id;
   if v_job.id is null or v_job.restaurant_organization_id is null
-     or not private.has_org_role(v_job.restaurant_organization_id,array['owner','admin','manager']) then
-    raise exception 'Restaurant manager access required' using errcode='42501';
+     or not (private.has_org_role(v_job.restaurant_organization_id,array['owner','admin','manager'])
+       or (v_job.customer_user_id=(select auth.uid())
+         and v_job.customer_approved_fee_egp is not null
+         and v_job.customer_approved_fee_egp=v_job.delivery_fee_egp)) then
+    raise exception 'Restaurant manager or approved delivery customer access required' using errcode='42501';
   end if;
   select numeric_value into v_speed from public.marsoul_settings where setting_key='courier_eta_average_speed_kmh';
   v_speed:=greatest(5,coalesce(v_speed,20));
@@ -530,6 +533,7 @@ declare
   v_job public.marsoul_jobs%rowtype;
   v_user uuid := (select auth.uid());
   v_assignment public.marsoul_delivery_assignments%rowtype;
+  v_dispatch jsonb;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   select * into v_job from public.marsoul_jobs
@@ -569,7 +573,13 @@ begin
     status='ready',updated_at=now() where id=p_job_id;
   insert into public.marsoul_delivery_events(job_id,actor_user_id,event_type,details)
   values(p_job_id,v_user,'customer_fee_approved',jsonb_build_object('approved_fee_egp',p_approved_fee_egp));
-  return jsonb_build_object('status','ready','approved_fee_egp',p_approved_fee_egp);
+  if v_job.restaurant_organization_id is not null then
+    v_dispatch:=public.marsoul_restaurant_dispatch_job(p_job_id);
+  else
+    v_dispatch:=jsonb_build_object('status','ready');
+  end if;
+  return jsonb_build_object('status',coalesce(v_dispatch->>'status','ready'),
+    'approved_fee_egp',p_approved_fee_egp,'dispatch',v_dispatch);
 end;
 $$;
 
