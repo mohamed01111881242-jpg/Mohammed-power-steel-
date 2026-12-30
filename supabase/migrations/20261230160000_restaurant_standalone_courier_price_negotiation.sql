@@ -989,7 +989,7 @@ begin
  from public.service_requests parent join public.restaurant_order_operations op on op.request_id=parent.id
  where parent.id=v_req.parent_request_id and parent.request_type='food_order'
   and parent.targeted_provider_organization_id=v_req.organization_id and op.restaurant_organization_id=v_req.organization_id;
- if v_parent_stage not in ('confirmed','preparing','ready') then return jsonb_build_object('state','food_order_not_confirmed'); end if;
+ if v_parent_stage is null or v_parent_stage not in ('confirmed','preparing','ready') then return jsonb_build_object('state','food_order_not_confirmed'); end if;
  if exists(select 1 from public.restaurant_external_delivery_dispatch x where x.delivery_request_id=v_req.id and x.status='accepted') then
   return jsonb_build_object('state','company_partner_lane'); end if;
  select rd.pickup_latitude,rd.pickup_longitude,rd.trip_type,rd.dropoff_city
