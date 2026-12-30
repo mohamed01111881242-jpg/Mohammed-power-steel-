@@ -6,10 +6,11 @@ The workflow is export-only: it does not run migrations, SQL writes, deploys, or
 ## Backup layers
 1. Supabase CLI logical exports: custom roles, schema, and application data.
 2. Supabase Storage API: bucket metadata and object bytes.
-3. Auth recovery inventory: paginated user records and metadata. It is NOT a complete Auth backup: passwords, sessions, MFA secrets, provider configuration, SMTP settings, OAuth secrets, redirect URLs, and project-level Auth settings are not exported.
-4. Versioned migrations and Edge Function source from the checked-out Git commit.
-5. AES-256 encrypted archive uploaded to a private Cloudflare R2 bucket with SHA-256 checksum.
-6. Download an additional encrypted offline copy from R2 to a separate device/account. R2 alone is not an independent second security domain.
+3. Storage RLS policy inventory: read-only snapshot of policies on managed Storage tables, captured separately because managed schemas are excluded from the normal schema dump. Treat this as a recovery reference; review and recreate policies deliberately on the disposable target.
+4. Auth recovery inventory: paginated user records and metadata. It is NOT a complete Auth backup: passwords, sessions, MFA secrets, provider configuration, SMTP settings, OAuth secrets, redirect URLs, and project-level Auth settings are not exported.
+5. Versioned migrations and Edge Function source from the checked-out Git commit.
+6. AES-256 encrypted archive uploaded to a private Cloudflare R2 bucket with SHA-256 checksum.
+7. Download an additional encrypted offline copy from R2 to a separate device/account. R2 alone is not an independent second security domain.
 
 ## Required GitHub Actions secrets
 Create these as repository Actions secrets. Never put values in source code, PR comments, issues, or chat:
@@ -32,6 +33,7 @@ Database exports follow the official Supabase CLI sequence:
 - `schema.sql`
 - `data.sql` using `--data-only --use-copy`
 - `history_schema.sql` and `history_data.sql` for the Supabase migration ledger schema and rows
+- `storage-policies.json` with Storage RLS policy definitions from `pg_policies`
 
 Supabase CLI excludes managed schemas from its schema dump. Auth user inventory and Storage object bytes are exported separately. Storage metadata alone does not preserve the actual files.
 
@@ -40,7 +42,7 @@ Supabase CLI excludes managed schemas from its schema dump. Auth user inventory 
 2. Download encrypted R2 archive and checksum; verify SHA-256 before decrypting.
 3. Decrypt using the offline passphrase and verify internal SHA256SUMS.
 4. Restore roles, schema, and data following the current official Supabase CLI guide. Review default privileges, extensions, and managed platform dependencies first. Restore migration-ledger schema/data separately only after verifying the target migration history is empty and the ledger contents match the archived source.
-5. Restore Storage buckets/objects using a reviewed isolated restore process; never blindly overwrite production objects.
+5. Restore Storage buckets/objects using a reviewed isolated restore process; use the policy inventory as a reference to recreate and test Storage RLS policies. Never blindly overwrite production objects or policies.
 6. Reconcile Auth user inventory. Recreate/verify test accounts and document that passwords, sessions, MFA, providers, SMTP/OAuth and project settings need separate recovery steps.
 7. Run schema/migration consistency, RLS/tenant isolation, Storage access, Auth login, and application smoke tests against the disposable project.
 8. Record duration, missing data/objects/users/settings, counts, and test results. Fix gaps and repeat until clean.
