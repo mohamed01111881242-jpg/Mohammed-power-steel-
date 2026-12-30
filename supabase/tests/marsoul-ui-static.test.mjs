@@ -8,6 +8,7 @@ const owner = fs.readFileSync('admin.html','utf8');
 const restaurant = fs.readFileSync('restaurant.html','utf8');
 const onboardingMigration = fs.readFileSync('supabase/migrations/20261230203000_marsoul_verified_onboarding_documents.sql','utf8');
 const documentReviewMigration = fs.readFileSync('supabase/migrations/20261230204500_marsoul_admin_document_review.sql','utf8');
+const partnerAssistMigration = fs.readFileSync('supabase/migrations/20261230233000_marsoul_partner_assistance_workflow.sql','utf8');
 
 for (const rpc of [
   'marsoul_get_my_profile','marsoul_submit_courier_application','marsoul_set_presence',
@@ -67,5 +68,13 @@ assert.ok(restaurant.includes('marsoul-approval.html'), 'Restaurant must direct 
 assert.ok(courier.includes('pickup_eta_minutes') && courier.includes('ready_at'), 'Courier offer must include pickup GPS ETA and restaurant ready time');
 
 
+
+assert.ok(admin.includes('marsoul_admin_create_partner_assist') && admin.includes('marsoul_admin_confirm_partner_assist_payment'), 'Admin must select partner helpers and verify external compensation payment');
+assert.ok(customer.includes('marsoul_customer_list_partner_assists') && customer.includes('marsoul_customer_review_partner_assist'), 'Customer must approve or reject partner compensation before invitation');
+assert.ok(courier.includes('marsoul_partner_list_assists') && courier.includes('marsoul_partner_respond_to_assist'), 'Partner courier must receive and answer assistance invitations');
+assert.ok(courier.includes('marsoul_partner_get_assist_details') && courier.includes('marsoul_partner_complete_assist'), 'Partner courier must only open gated addresses and complete assistance independently');
+assert.ok(partnerAssistMigration.includes("status='payment_required'") && partnerAssistMigration.includes("payment_status<>'paid'"), 'Partner addresses must remain hidden until payment is verified');
+assert.ok(partnerAssistMigration.includes('primary_assignment_unchanged') && partnerAssistMigration.includes('assistant_only'), 'Partner must assist without replacing the primary courier');
+assert.ok(partnerAssistMigration.includes('private.is_platform_admin') && partnerAssistMigration.includes('payment_reference'), 'Partner payment verification must be admin-gated and auditable');
 
 console.log('Marsoul UI static contract passed.');
