@@ -19,4 +19,13 @@ assert.match(migration, /organization_id is null[\s\S]*?platform_courier_profile
 assert.match(migration, /bucket_id = 'courier-application-documents'/,
   'the tightened policy is limited to the private courier application bucket');
 
+const runtime = readFileSync(
+  'supabase/tests/courier-document-upload-role-scope-runtime.test.sql',
+  'utf8'
+);
+assert.match(runtime, /courier_application_documents_owner_insert[\s\S]*?member_role[\s\S]*?delivery_courier_profiles/,
+  'runtime catalog test verifies registered courier staff scope for metadata inserts');
+assert.match(runtime, /courier_application_documents_storage_insert[\s\S]*?member_role[\s\S]*?delivery_courier_profiles[\s\S]*?foldername/,
+  'runtime catalog test verifies registered courier staff and owner-folder scope for storage uploads');
+
 console.log('Courier document upload role-scope static safeguards passed.');
