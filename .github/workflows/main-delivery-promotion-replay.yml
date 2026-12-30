@@ -695,14 +695,15 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Serve provider portal and verify two authenticated tenant sessions
+      - name: Serve Marsoul and provider portals for Chromium acceptance
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-auth-provider-preview.log 2>&1 &
           echo $! > /tmp/maaref-auth-provider-preview.pid
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/provider.html >/dev/null; then break; fi
+            if curl --fail --silent http://127.0.0.1:4173/marsoul.html >/dev/null; then break; fi
             sleep 1
           done
+          node supabase/tests/marsoul-browser-smoke.mjs
           node supabase/tests/provider-authenticated-isolation.browser.mjs
 
       - name: Archive authenticated provider browser evidence
