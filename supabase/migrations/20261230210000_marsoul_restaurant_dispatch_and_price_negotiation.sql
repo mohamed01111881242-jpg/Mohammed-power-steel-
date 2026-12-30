@@ -1004,7 +1004,7 @@ begin
   end if;
   return v_dispatch;
 end;
-$;
+$$;
 
 
 -- Expose the pending courier price proposal to the customer approval screen.
