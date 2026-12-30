@@ -90,8 +90,13 @@ begin
   end loop;
 
   if p_request_details ? 'activity_code'
-     and (jsonb_typeof(p_request_details->'activity_code') <> 'string'
-       or (p_request_details->>'activity_code') !~ '^[a-z][a-z0-9_]{1,63}
+     and (
+       jsonb_typeof(p_request_details->'activity_code') <> 'string'
+       or (p_request_details->>'activity_code') !~ '^[a-z][a-z0-9_]{1,63}$'
+     ) then
+    raise exception 'activity code must use the approved lowercase code format' using errcode = '22023';
+  end if;
+
   if p_product_id is not null and not exists (
     select 1 from commercial.products p where p.id = p_product_id
   ) then
