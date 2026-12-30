@@ -265,3 +265,25 @@ This closes the previously reported missing CREATE TABLE source for the six plat
 ### Qafla source recovery result
 
 Searching the repository's available Qafla-related PRs and code-search results did not expose an authoritative Qafla schema migration or schema archive. `docs/QAFLA_SETUP.md` describes product setup and user-visible behavior but is not a schema source. Qafla database fixture construction therefore remains blocked; no Qafla table definitions have been inferred or fabricated.
+
+
+## Additional recovered platform-courier operating-hours and leave schema
+
+A second source was recovered from the main-replay bootstrap fixture carried by PR #51, branch `promotion/restaurant-delivery-priority-sla-main-2026-12-26`:
+`supabase/tests/fixtures/main-replay-bootstrap/20261203232612_free_courier_hours_and_leave_controls.sql`.
+
+It provides the CREATE TABLE source for the two remaining operating-control relations:
+- `platform_courier_operating_hours`: one row per courier/weekday, weekday 0–6, open/close times, off-day flag, and Cairo timezone.
+- `platform_courier_leave_requests`: planned leave, emergency leave, or temporary pause; start/end timestamps; pending/approved/rejected/cancelled states; reviewer and review reason.
+
+The same fixture defines the operational contract:
+- New courier profiles are seeded with seven default operating-hour rows (09:00–02:00, Africa/Cairo).
+- Saving hours requires an approved courier and exactly seven weekday entries.
+- Availability is rejected outside the configured schedule or during an approved active leave.
+- Dispatch selection excludes couriers outside schedule, on approved leave, and company delivery staff.
+- Admin leave review is platform-admin-only; approving a currently active leave disables courier availability and sends a notification.
+
+This closes the source gap for `platform_courier_operating_hours` and `platform_courier_leave_requests`. It does not close `platform_courier_response_metrics` or `courier_monitoring_events`; no authoritative CREATE TABLE statement for those two relations was found in the inspected PR fixtures.
+
+### Expanded test assertions
+Add disposable fixtures for all seven weekdays; overnight shifts spanning midnight; off days; exact opening/closing boundaries; approved and rejected leave; leave overlap; attempts to activate availability outside schedule; active leave disabling availability; admin-only leave review; and dispatch exclusion for leave/schedule/company-staff conditions. Preserve the Cairo timezone semantics explicitly.
