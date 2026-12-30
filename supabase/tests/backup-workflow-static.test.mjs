@@ -15,6 +15,9 @@ for (const required of [
   "database/schema.sql",
   "--data-only",
   "backup-supabase-assets.mjs",
+  "storage-policies.json",
+  "pg_policies",
+  "postgresql-client",
   "gpg --batch",
   "--cipher-algo AES256",
   "r2.cloudflarestorage.com",
@@ -39,7 +42,9 @@ for (const required of [
   "separate disposable Supabase project",
   "mandatory before any production change",
   "offline copy",
-  "never target production"
+  "never target production",
+  "Storage RLS policy inventory",
+  "storage-policies.json"
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
-console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, R2-verified, read-only, and restore-gated.");
+console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, read-only, Storage-policy inventoried, and restore-gated.");
