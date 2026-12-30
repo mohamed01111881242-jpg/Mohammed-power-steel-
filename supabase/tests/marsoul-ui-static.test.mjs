@@ -9,7 +9,7 @@ const owner = fs.readFileSync('admin.html','utf8');
 for (const rpc of [
   'marsoul_get_my_profile','marsoul_register_courier','marsoul_set_presence',
   'marsoul_list_my_offers','marsoul_respond_to_offer','marsoul_get_my_job_route',
-  'marsoul_update_job_status','marsoul_courier_submit_delivery_proof','marsoul_get_my_wallet_summary','marsoul_request_payout'
+  'marsoul_update_job_status','marsoul_courier_pay_restaurant','marsoul_courier_submit_delivery_proof','marsoul_get_my_wallet_summary','marsoul_request_payout'
 ]) assert.ok(courier.includes(rpc), 'Courier portal missing RPC: '+rpc);
 
 for (const rpc of [
@@ -29,6 +29,8 @@ assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.in
 assert.ok(customer.includes('route_change_delta_fee_egp') && customer.includes('pickup_address') && customer.includes('dropoff_address'), 'Customer must see route addresses and incremental price changes before approval');
 assert.ok(customer.includes('marsoul_customer_list_active_deliveries') && customer.includes('marsoul_customer_issue_delivery_code'), 'Customer must issue one-time delivery proof codes');
 assert.ok(courier.includes('إثبات التسليم برمز العميل') && courier.includes('p_collected_delivery_fee_egp'), 'Courier must complete delivery using customer proof and record cash collection');
+assert.ok(courier.includes('data-pay-restaurant') && courier.includes('marsoul_courier_pay_restaurant'), 'Courier must explicitly pay restaurant before pickup details are revealed');
+assert.ok(courier.includes('p_collected_cod_egp'), 'Courier delivery proof must record the approved food-order COD amount');
 assert.ok(owner.includes('./marsoul-admin.html'), 'Owner dashboard must link to the separate Marsoul admin console');
 
 console.log('Marsoul UI static contract passed.');
