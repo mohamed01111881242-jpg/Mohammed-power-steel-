@@ -33,7 +33,7 @@ begin
   insert into public.organizations(id,name,account_type,city,created_by)
   values(v_org,'Marsoul Dispatch Test Restaurant','restaurant','العبور',v_restaurant_user);
   insert into public.memberships(organization_id,user_id,member_role)
-  values(v_org,v_restaurant_user,'manager');
+  values(v_org,v_restaurant_user,'owner') on conflict do nothing;
 
   insert into public.marsoul_courier_profiles(user_id,display_name,phone,service_cities,approval_status)
   values(v_courier,'مندوب اختبار التوزيع','01000000002',array['العبور'],'approved');
