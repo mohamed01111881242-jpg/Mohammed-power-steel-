@@ -362,7 +362,8 @@ $$;
 create or replace function public.marsoul_restaurant_list_pending_cod_remittances()
 returns table(
   job_id uuid,food_order_request_id uuid,courier_user_id uuid,courier_name text,
-  cod_order_total_egp numeric,delivered_at timestamptz,customer_name text
+  cod_order_total_egp numeric,delivered_at timestamptz,customer_name text,
+  restaurant_organization_id uuid,restaurant_name text
 )
 language plpgsql
 stable
@@ -373,7 +374,8 @@ begin
   if (select auth.uid()) is null then raise exception 'Authentication required' using errcode='42501'; end if;
   return query
   select j.id,j.food_order_request_id,a.courier_user_id,p.display_name,
-         j.cod_order_total_egp,j.customer_delivery_confirmed_at,cp.full_name
+         j.cod_order_total_egp,j.customer_delivery_confirmed_at,cp.full_name,
+         j.restaurant_organization_id,o.name
   from public.marsoul_jobs j
   join public.memberships m
     on m.organization_id=j.restaurant_organization_id
@@ -387,6 +389,7 @@ begin
   ) a on true
   left join public.marsoul_courier_profiles p on p.user_id=a.courier_user_id
   left join public.profiles cp on cp.id=j.customer_user_id
+  left join public.organizations o on o.id=j.restaurant_organization_id
   where j.status='delivered'
     and j.cod_order_total_egp>0
     and j.restaurant_cod_confirmed_at is null
