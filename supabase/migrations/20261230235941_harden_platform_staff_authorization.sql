@@ -22,11 +22,7 @@ declare
     'delivery.read','delivery.manage',
     'ai.read','ai.manage',
     'reports.read','settings.read',
-    'transport.read','transport.manage',
-    'city.read','city.manage',
-    'support.read','support.manage',
-    'safety.read','safety.manage',
-    'couriers.read','couriers.manage'
+    'support.read','support.manage'
   ]::text[];
   v_old jsonb;
 begin
