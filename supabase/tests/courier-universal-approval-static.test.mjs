@@ -29,4 +29,6 @@ assert.match(migration, /admin_list_courier_application_documents[\s\S]*?courier
 assert.match(courier, /approval_status!=='approved'/,
   'existing independent courier portal hides availability before approval');
 
+assert.match(migration, /verify_courier_application_document_object[\\s\\S]*?storage\\.objects[\\s\\S]*?before insert on public\\.courier_application_documents/,
+  'document metadata cannot be forged without a real stored object');
 console.log('Universal courier approval and private-document static safeguards passed.');
