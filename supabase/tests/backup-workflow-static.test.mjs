@@ -16,6 +16,7 @@ for (const required of [
   "--data-only",
   "backup-supabase-assets.mjs",
   "managed-schema-policies.json",
+  "schemaname IN ('auth', 'storage')",
   "pg_policies",
   "postgresql-client",
   "gpg --batch",
