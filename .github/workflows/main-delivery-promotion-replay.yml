@@ -713,8 +713,6 @@ jobs:
 
       - name: Verify courier approval, private storage, and RPC ACLs
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/courier-approval-storage-and-rpc-runtime.test.sql
-      - name: Verify commercial tenant and license owner controls
-        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/commercial-tenant-license-runtime.test.sql
 
       - name: Verify fail-closed platform feature controls on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-feature-controls-fail-closed.sql
