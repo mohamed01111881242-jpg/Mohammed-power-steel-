@@ -55,6 +55,10 @@ console.log('Support department-scope regression safeguards OK.');
 const rosterContextPath = 'supabase/migrations/20261231001000_scope_support_roster_and_case_context.sql';
 const rosterContextSql = readFileSync(rosterContextPath, 'utf8');
 const roster = functionBody(rosterContextSql, rosterContextPath, 'support_list_agents');
+
+assert.match(roster, /'support\.manage'=any\(s\.permissions\)/i,
+  'delegated support supervisors must retain their supervisor roster label');
+
 assert.match(roster, /v_manager/i, 'support roster must distinguish supervisors from agents');
 assert.match(roster, /caller\.support_departments\s*&&\s*s\.support_departments/i,
   'ordinary agents must only see roster members with overlapping departments');
