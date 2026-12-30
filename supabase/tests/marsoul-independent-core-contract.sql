@@ -199,6 +199,16 @@ begin
     raise exception 'Customer delivery code must be restricted to the owning customer';
   end if;
 
+  if position('extensions.crypt' in lower(pg_get_functiondef(
+    'public.marsoul_customer_issue_delivery_code(uuid)'::regprocedure
+  )))=0 or position('extensions.gen_random_bytes' in lower(pg_get_functiondef(
+    'public.marsoul_customer_issue_delivery_code(uuid)'::regprocedure
+  )))=0 or position('extensions.crypt' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric,numeric)'::regprocedure
+  )))=0 then
+    raise exception 'Delivery proof code generation and storage must use cryptographically secure bcrypt hashing';
+  end if;
+
   if position('interval ''10 minutes''' in lower(pg_get_functiondef(
     'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric,numeric)'::regprocedure
   )))=0 or position('delivery_proof_attempts>=5' in lower(pg_get_functiondef(
