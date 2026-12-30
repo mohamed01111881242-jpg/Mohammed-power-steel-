@@ -79,4 +79,12 @@ assert.ok(finalCreate.includes('where restaurant_organization_id=p_restaurant_or
   'Standalone pickup GPS must be loaded for the requesting restaurant');
 assert.ok(finalCreate.includes('v_pickup.pickup_latitude') && finalCreate.includes('v_pickup.pickup_longitude'),
   'Client-provided pickup coordinates must not be trusted for courier dispatch');
+const finalAssignmentUpdateStart = sql.lastIndexOf('create or replace function public.update_my_restaurant_courier_assignment(');
+const finalAssignmentUpdate = sql.slice(finalAssignmentUpdateStart);
+assert.ok(finalAssignmentUpdate.includes('private.queue_maaref_notification'),
+  'Restaurant managers must receive notifications as the courier advances the task');
+assert.ok(finalAssignmentUpdate.includes("'restaurant-standalone-status:'||v_assignment.id::text||':'||p_next_status"),
+  'Courier status notifications must be idempotent per assignment and stage');
+assert.ok(finalAssignmentUpdate.includes("m.member_role in ('owner','admin','manager')"),
+  'Only restaurant management roles should receive operational delivery notifications');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
