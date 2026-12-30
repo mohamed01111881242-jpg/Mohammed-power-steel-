@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const migrationPath = 'supabase/migrations/20261230160000_enforce_support_department_scope.sql';
 const sql = readFileSync(migrationPath, 'utf8');
+const latestSlaPath = 'supabase/migrations/20261230233000_reapply_support_department_scope_to_sla_queue.sql';
+const latestSlaSql = readFileSync(latestSlaPath, 'utf8');
 
 function functionBody(name) {
   const start = sql.search(new RegExp('create\\s+or\\s+replace\\s+function\\s+public\\.' + name + '\\b', 'i'));
@@ -37,6 +39,12 @@ for (const name of [
   assert.match(body, /support\.manage/i,
     `public.${name} must retain the explicit supervisor permission path`);
 }
+
+const slaStart = latestSlaSql.search(/create\\s+or\\s+replace\\s+function\\s+public\\.support_get_queue_sla_status\\b/i);
+assert.notEqual(slaStart, -1, 'latest SLA queue migration must recreate the RPC');
+const latestSlaBody = latestSlaSql.slice(slaStart, latestSlaSql.indexOf('$function$;', slaStart));
+assert.match(latestSlaBody, /private\\.is_support_agent_for_department\\(auth\\.uid\\(\\),c\\.department\\)/i,
+  'latest SLA queue RPC definition must enforce current department membership');
 
 const transfer = functionBody('support_transfer_case');
 assert.match(transfer, /is_support_agent_for_department\(p_new_assignee,v_department\)/i,
