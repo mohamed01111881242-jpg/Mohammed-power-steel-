@@ -18,6 +18,7 @@ const portals = [
     patterns: [
       [/setCourierAuthenticated\s*\(/, "courier authentication gate"],
       [/submit_delivery_handoff_proof/, "server-validated handoff proof"],
+      [/proofResult\.status!=='delivered'/, "structured OTP lockout response handling"],
       [/update_platform_delivery_status/, "platform delivery status RPC"],
       [/async function platformCourierHeartbeat\s*\([\s\S]*?is_platform_courier_scheduled_now[\s\S]*?list_my_platform_courier_leave_requests[\s\S]*?stopNativeCourierTracking\s*\(/, "platform courier shift/leave heartbeat and native tracking stop"],
       [/async function courierHeartbeat\s*\([\s\S]*?stopNativeCourierTracking\s*\(/, "company courier shift-end native tracking stop"],
@@ -122,6 +123,30 @@ for (const portal of portals) {
     }
   }
   console.log((failures ? "CHECKED" : "PASS"), portal.file, "- syntax-checked", checked, "inline scripts");
+}
+
+
+const otpMigrationPath = resolve(process.cwd(), "supabase/migrations/20261230120000_harden_delivery_handoff_otp_attempts.sql");
+try {
+  const otpSql = readFileSync(otpMigrationPath, "utf8");
+  for (const [pattern, label] of [
+    [/failed_attempts integer not null default 0/, "OTP failed-attempt counter"],
+    [/locked_until timestamptz/, "OTP lockout timestamp"],
+    [/failed_attempts=v_attempts/, "atomic failed-attempt persistence"],
+    [/interval '15 minutes'/, "temporary OTP lockout"],
+    [/locked_until=null/, "OTP counter reset on reissue"],
+    [/v_old\.locked_until>now\(\)/, "lockout cannot be bypassed by immediate reissue"],
+    [/status','invalid_code'/, "structured invalid-code result"],
+  ]) {
+    if (!pattern.test(otpSql)) {
+      console.error("FAIL OTP migration draft missing", label);
+      failures++;
+    }
+  }
+  console.log("CHECKED OTP hardening migration draft - static contract checks only");
+} catch (error) {
+  console.error("FAIL OTP hardening migration draft unavailable:", error.message);
+  failures++;
 }
 
 if (failures) {
