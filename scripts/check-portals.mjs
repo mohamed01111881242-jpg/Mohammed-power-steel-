@@ -19,6 +19,10 @@ const portals = [
       [/setCourierAuthenticated\s*\(/, "courier authentication gate"],
       [/submit_delivery_handoff_proof/, "server-validated handoff proof"],
       [/update_platform_delivery_status/, "platform delivery status RPC"],
+      [/async function platformCourierHeartbeat\s*\([\s\S]*?is_platform_courier_scheduled_now[\s\S]*?list_my_platform_courier_leave_requests[\s\S]*?stopNativeCourierTracking\s*\(/, "platform courier shift/leave heartbeat and native tracking stop"],
+      [/async function courierHeartbeat\s*\([\s\S]*?stopNativeCourierTracking\s*\(/, "company courier shift-end native tracking stop"],
+      [/function stopNativeCourierTracking\s*\([\s\S]*?stopTracking/, "native tracking stop wrapper"],
+      [/التتبع الخلفي الأصلي غير متاح في نسخة التطبيق الحالية/, "honest web-only background tracking notice"],
     ],
   },
   {
