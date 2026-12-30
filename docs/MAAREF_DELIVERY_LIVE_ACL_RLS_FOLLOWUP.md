@@ -1,0 +1,96 @@
+# Maaref Delivery Lifecycle — Live Function, ACL, and RLS Follow-up
+
+Date: 2026-12-30
+Scope: read-only inspection of the live Maaref Supabase project and repository call-site discovery.
+Environment: live project metadata only; no writes, test rows, JWT sessions, migrations, or deployments were performed.
+
+## Confirmed live function definitions
+
+The following definitions were read from `pg_get_functiondef`:
+
+- `public.respond_to_delivery_assignment(uuid,text)`
+- `public.confirm_delivery_pickup_location(uuid,double precision,double precision,double precision)`
+- `public.submit_delivery_handoff_proof(...)`
+- `public.respond_to_platform_delivery_offer(uuid,text)`
+- `private.guard_service_request_status()`
+- `private.create_restaurant_food_order_delivery_request(...)`
+- `public.create_restaurant_food_order_delivery_request(...)`
+
+All six SECURITY DEFINER functions inspected have an explicit function-level search_path. The private restaurant creation function uses an empty path and fully-qualified object names. The public courier RPCs also have pinned paths; however, `submit_delivery_handoff_proof` uses `public, auth, private, extensions, storage, pg_temp` rather than an empty path. Its body uses several unqualified references (for example `auth.uid()`, `auth.uid`, `storage.objects`, `extensions.digest`, and `private.queue_maaref_notification`); these currently resolve under the pinned path, but the function should be reviewed for conversion to an empty path with complete qualification in a separately tested change. Do not change it in place without a regression environment.
+
+## ACL results
+
+Exact effective EXECUTE ACLs were expanded with `aclexplode`:
+
+| Function | EXECUTE roles observed |
+|---|---|
+| private.create_restaurant_food_order_delivery_request | postgres, authenticated |
+| public.create_restaurant_food_order_delivery_request | postgres, authenticated, service_role |
+| public.respond_to_delivery_assignment | postgres, authenticated, service_role |
+| public.confirm_delivery_pickup_location | postgres, authenticated, service_role |
+| public.respond_to_platform_delivery_offer | postgres, authenticated, service_role |
+| public.submit_delivery_handoff_proof | postgres, authenticated, service_role |
+
+No `PUBLIC` or `anon` EXECUTE grant appeared for these exact signatures. The private SECURITY DEFINER implementation is not granted to anon/PUBLIC. This is a positive result for the inspected signatures only; it is not a complete project-wide function ACL audit.
+
+## RLS observations
+
+The live policies inspected include:
+
+- `delivery_courier_assignments`: participant read is limited to the assigned courier, provider owner/admin/manager, or platform admin.
+- `delivery_handoff_proofs`: read limited to requester or courier.
+- `platform_delivery_assignments`: admin read uses `admin_check_platform_permission('delivery.read')`.
+- `restaurant_order_operations`: manager read is limited to restaurant owner/admin/manager or platform admin.
+- `restaurant_order_items`: customer insert verifies the parent food order, requester membership/ownership, targeted restaurant, and restaurant account type; select is limited to either party's organization membership.
+- `service_requests`: insert verifies creator and organization membership; member select is organization/platform-admin scoped; provider marketplace select is limited to public open requests visible to that provider; update is limited to organization owner/admin/manager.
+
+The query returned no policy rows for `delivery_handoff_codes`, `delivery_request_pickup_locations`, or `delivery_route_details`. This is not proof that those tables are unprotected: confirm RLS enabled state, grants, schema exposure, and any applicable policies in a dedicated pass before making an access conclusion.
+
+## Lifecycle findings requiring regression tests
+
+### 1. Company-courier acceptance does not advance the request
+`respond_to_delivery_assignment` changes the assignment to `accepted`, records the dispatch attempt/event, and updates courier availability. It does not update `service_requests.status` to `in_progress`.
+
+### 2. Company-courier pickup does not advance the request
+`confirm_delivery_pickup_location` validates courier ownership, assignment state, GPS accuracy, and distance to pickup, then changes only the assignment to `picked_up` and records an event. It does not update the delivery request status.
+
+### 3. Platform-courier acceptance advances the request
+`respond_to_platform_delivery_offer` changes the platform assignment and attempt, then changes an open delivery request to `in_progress`. The status guard permits this only because the accepted platform assignment exists.
+
+### 4. Delivery completion conflicts with the status guard
+`submit_delivery_handoff_proof` changes the assignment to `delivered`, stores the proof and consumes the code, then attempts to change both the delivery request and parent request to `completed` whenever either is `open` or `in_progress`.
+
+The live guard rejects `completed` unless the old request status is exactly `in_progress`. Therefore:
+- A company-courier delivery whose child request remains `open` will fail completion.
+- A parent food order still `open` will also fail completion.
+- Since the operations run in one PostgreSQL transaction, an exception during either status update is expected to roll back the proof/code/assignment changes as well. This rollback behavior must be verified in an isolated database before any fix is designed.
+
+### 5. Restaurant child reopen does not visibly retire stale dispatch state
+The live restaurant RPC reuses the unique delivery child and changes `cancelled` back to `open`, refreshes pickup/handoff/route details, and calls the restaurant dispatch function. The function body does not itself delete or retire old company/platform assignment rows, attempts, offers, or handoff codes. Because assignment tables have one-row-per-delivery unique constraints, the dispatch path may reuse existing state or be blocked by stale state. This must be traced through `private.dispatch_ready_restaurant_food_order` and tested before deciding a safe re-open policy.
+
+## Trigger inventory
+
+Live triggers on the relevant tables include:
+
+- `service_requests`: status guard, timeline capture, updated_at, legacy food-order child trigger, restaurant external partner enqueue, and notification triggers.
+- `delivery_courier_assignments`: schedule eligibility, operating-zone enforcement, assignment notifications, settlement snapshot, and campaign award triggers.
+- `platform_delivery_assignments`: operating-zone enforcement.
+- `delivery_handoff_proofs`: customer geofence enforcement.
+
+The legacy `create_delivery_request_after_food_order` trigger still exists, but its function body was previously inspected as a no-op returning `NEW`. The explicit RPC `create_restaurant_food_order_delivery_request` remains the actual child-creation path found in the live database.
+
+## Frontend call-site status
+
+GitHub code search on the repository default branch returned no indexed matches for the RPC names or likely camelCase call name. This does not establish that no call-site exists: the relevant implementation is on feature branches and GitHub code search here indexes the default branch. A branch-specific tree/file inspection is still required to confirm the restaurant UI calls the explicit RPC after the order is marked ready.
+
+## Required next work (no production changes yet)
+
+1. Inspect `private.dispatch_ready_restaurant_food_order` and every helper it invokes, including reuse behavior for existing assignments and offers.
+2. Inspect branch-specific restaurant UI files and verify the exact RPC call, readiness transition, and error handling.
+3. Audit RLS-enabled flags and grants for handoff codes, pickup locations, and route details.
+4. Add isolated regression cases for company accept → pickup → proof, platform accept → proof, parent open/in_progress combinations, cancelled-child reopen with old assignment/attempt/code, concurrent reopen, and proof rollback.
+5. Only after those results, draft a minimal migration and test it against an isolated database. Do not apply it to production from this audit.
+
+## Safety boundary
+
+No production SQL writes, migration, data mutation, RLS change, grant change, Edge Function deployment, or PR merge was performed during this inspection.
