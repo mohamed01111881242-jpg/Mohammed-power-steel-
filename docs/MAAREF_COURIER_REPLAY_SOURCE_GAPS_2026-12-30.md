@@ -56,3 +56,14 @@ The staff/support authorization branch has a separate successful disposable Post
 ## Release decision
 
 **Replay remains blocked.** Do not enable automatic migration replay, run the historical migrations against production, edit the production migration ledger, or claim clean-room reproducibility until the source-history evidence above is complete.
+
+## Follow-up cross-branch check
+
+A later read-only comparison against the clean pre-deployment candidate branch `release/maaref-clean-predeploy-20261230` found that it resolves the two filename collisions by placing the support-notification files at versions `20261206023001` and `20261206030001`. Both candidate files have byte-identical Git blob hashes to their counterparts on the feature branch:
+
+- `notify_admins_on_courier_support_replies.sql`: `2875d5043696ea454881ccd586f056d05a089442`.
+- `courier_support_chat_reliability_and_notifications.sql`: `751dc1c5597e34f55c645cb70bc44a7680dd3357`.
+
+This is a useful candidate-branch collision resolution, but it is not by itself proof of the historical production migration order or a substitute for ledger-to-source hash reconciliation. The release candidate still contains the unversioned directory bootstrap file and the historical setup warning; it also does not include the audit snapshot or the fail-closed replay preflight script. Do not infer that the courier clean-room replay is now cleared.
+
+The current check-runs attached to release candidate SHA `dc7c99692d5d336dbf894c05ef287838943edd1a` show the existing replay job and support/runtime checks completed successfully. The replay job's scope and bootstrap baseline must still be read alongside the source gaps above; it does not prove the missing original courier CREATE TABLE history has been recovered.
