@@ -332,6 +332,8 @@ assert.match(supportMigration,
   'support claims must persist the claiming actor and new assignee');
 
 
+const supportQueueSlaMigration = readFileSync(
+  'supabase/migrations/20261230220000_support_queue_sla_status_rpc.sql', 'utf8');
 const supportSlaPolicyMigration = readFileSync(
   'supabase/migrations/20261230210000_admin_managed_support_sla_policies.sql', 'utf8');
 const supportUi = readFileSync('support.html', 'utf8');
@@ -401,5 +403,22 @@ assert.match(supportUi,
 assert.match(supportUi,
   /data-save-sla[\s\S]*?10080/i,
   'support SLA controls must validate the supported duration range');
+
+// Queue SLA deadlines must remain scoped to the authenticated support agent.
+assert.match(supportQueueSlaMigration,
+  /support_get_queue_sla_status\(\)[\s\S]*?auth\.uid\(\) is null/i,
+  'queue SLA status must require an authenticated user');
+assert.match(supportQueueSlaMigration,
+  /admin_check_platform_permission\('support\.manage'\)[\s\S]*?admin_check_platform_permission\('support\.read'\)/i,
+  'queue SLA status must require support read or manage permission');
+assert.match(supportQueueSlaMigration,
+  /c\.status not in \('resolved','closed'\)[\s\S]*?c\.assigned_to=auth\.uid\(\)/i,
+  'agents must see only active SLA deadlines assigned to them');
+assert.match(supportQueueSlaMigration,
+  /revoke all on function public\.support_get_queue_sla_status\(\) from public, anon/i,
+  'anonymous callers must not retrieve support queue SLA status');
+assert.match(supportUi,
+  /support_get_queue_sla_status[\s\S]*?متأخرة منذ[\s\S]*?متبقي/i,
+  'support queue must show overdue and remaining SLA time');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
