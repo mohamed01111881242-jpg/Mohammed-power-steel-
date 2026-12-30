@@ -88,4 +88,19 @@ assert.match(taskVisibility, /p\.approval_status='approved'[\s\S]*?a\.status in 
   'independent courier task lists hide new offers from unapproved accounts but preserve active deliveries');
 assert.match(taskVisibility, /لا يمكن عرض مسار مهمة لم يتم قبولها/,
   'couriers cannot open routes for unaccepted offers');
+
+const runtime = readFileSync('supabase/tests/courier-approval-storage-and-rpc-runtime.test.sql', 'utf8');
+assert.match(runtime, /courier_application_documents_required_for_approval[\\s\\S]*?platform_courier_profiles/,
+  'runtime catalog test checks the independent-courier approval trigger');
+assert.match(runtime, /courier_application_documents_required_for_approval[\\s\\S]*?memberships/,
+  'runtime catalog test checks the company-courier approval trigger');
+assert.match(runtime, /courier_application_document_review_events[\\s\\S]*?RLS enabled/,
+  'runtime catalog test verifies review-event RLS');
+assert.match(runtime, /has_function_privilege\\('anon'[\\s\\S]*?admin_review_courier_application_document/,
+  'runtime catalog test verifies anonymous callers cannot invoke review RPCs');
+assert.match(runtime, /courier_application_documents_storage_insert[\\s\\S]*?courier_application_documents_storage_read[\\s\\S]*?courier_application_documents_storage_delete/,
+  'runtime catalog test verifies the private Storage policy set');
+assert.match(runtime, /not t\\.tgisdisabled[\\s\\S]*?Required-document approval guards/,
+  'runtime catalog test rejects missing or disabled approval triggers');
+
 console.log('Universal courier approval and private-document static safeguards passed.');
