@@ -15,6 +15,16 @@ create index if not exists marsoul_jobs_pending_restaurant_cod
   on public.marsoul_jobs(restaurant_organization_id, restaurant_cod_confirmed_at, created_at desc)
   where cod_order_total_egp > 0 and status = 'delivered';
 
+-- Add the explicit restaurant-payment debit type while preserving the existing ledger vocabulary.
+alter table public.marsoul_courier_wallet_ledger
+  drop constraint if exists marsoul_courier_wallet_ledger_entry_type_check;
+alter table public.marsoul_courier_wallet_ledger
+  add constraint marsoul_courier_wallet_ledger_entry_type_check
+  check (entry_type in (
+    'delivery_earning','platform_share','incentive','custody_received','custody_returned',
+    'collection_due','collection_remitted','adjustment','payout','restaurant_payment'
+  ));
+
 -- Freeze the food order total and restaurant identity from immutable line-item snapshots.
 -- Non-food delivery requests retain a zero COD amount.
 create or replace function public.marsoul_capture_cod_snapshot()
@@ -44,7 +54,7 @@ begin
   end if;
 
   select count(distinct restaurant_organization_id),
-         min(restaurant_organization_id),
+         (array_agg(distinct restaurant_organization_id))[1],
          coalesce(sum(line_total_egp),0)::numeric(12,2)
     into v_restaurant_count,v_restaurant_id,v_total
   from public.restaurant_order_items
