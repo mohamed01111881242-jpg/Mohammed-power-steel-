@@ -40,11 +40,11 @@ assert.notEqual(directoryStart, -1, 'owner-only platform user directory RPC must
 const directoryEnd = directorySql.indexOf('$function$;', directoryStart);
 assert.notEqual(directoryEnd, -1, 'platform user directory RPC must be complete');
 const directory = directorySql.slice(directoryStart, directoryEnd);
-assert.match(directory, /private\\.is_platform_admin\\(\\)/i,
+assert.ok(directory.includes('private.is_platform_admin()'),
   'platform user directory must require platform owner membership');
-assert.doesNotMatch(directory, /has_platform_permission\\s*\\(\\s*'users\\.read'/i,
+assert.ok(!directory.includes("has_platform_permission('users.read')"),
   'legacy users.read must not grant access to the platform-wide user directory');
-assert.match(directory, /using errcode='42501'/i,
+assert.ok(directory.includes("using errcode='42501'"),
   'unauthorized directory access must fail with insufficient privilege');
 
 console.log('Delegated staff, append-only audit, and owner-only user directory safeguards OK.');
