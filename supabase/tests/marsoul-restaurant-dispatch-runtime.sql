@@ -11,6 +11,7 @@ declare
   v_tariff uuid:=gen_random_uuid();
   v_food_request uuid:=gen_random_uuid();
   v_food_job uuid;
+  v_food_assignment uuid;
   v_delivery_request uuid:=gen_random_uuid();
   v_job uuid;
   v_assignment uuid;
@@ -92,29 +93,15 @@ begin
   from public.marsoul_restaurant_list_dispatches(v_org) where job_id=v_job;
   if v_eta is null or v_fee<>25 then raise exception 'Restaurant cannot see current courier ETA and price proposal'; end if;
   v_result:=public.marsoul_restaurant_review_price(v_assignment,true);
-  if v_result->>'status'<>'awaiting_customer_approval'
+  if v_result->>'status'<>'assigned'
      or (v_result->>'fee_egp')::numeric<>25
-     or v_result->>'customer_approval_required'<>'true' then
-    raise exception 'Restaurant approval must request a new customer approval: %',v_result;
-  end if;
-  if (select status from public.marsoul_delivery_assignments where id=v_assignment)<>'price_change_requested'
-     or (select customer_approved_fee_egp from public.marsoul_jobs where id=v_job) is not null
-     or (select status from public.marsoul_jobs where id=v_job)<>'awaiting_customer_approval' then
-    raise exception 'Restaurant acceptance incorrectly bypassed customer approval';
-  end if;
-  select courier_price_reason,courier_proposed_fee_egp into v_customer_reason,v_customer_fee
-  from public.marsoul_customer_list_pending_fees() where job_id=v_job;
-  if v_customer_reason<>'المسافة والانتظار عند الاستلام' or v_customer_fee<>25 then
-    raise exception 'Customer approval screen does not disclose courier price reason and proposed fee';
-  end if;
-  -- The standalone restaurant is the customer of this delivery and must explicitly accept the new fee.
-  v_result:=public.marsoul_customer_approve_fee(v_job,25);
-  if v_result->>'status'<>'assigned' or (v_result->>'approved_fee_egp')::numeric<>25 then
-    raise exception 'Customer approval did not release the courier assignment: %',v_result;
+     or v_result->>'customer_approval_required'<>'false' then
+    raise exception 'Restaurant standalone approval should release courier directly: %',v_result;
   end if;
   if (select status from public.marsoul_delivery_assignments where id=v_assignment)<>'accepted'
-     or (select customer_approved_fee_egp from public.marsoul_jobs where id=v_job)<>25 then
-    raise exception 'Courier was not accepted after explicit customer approval';
+     or (select customer_approved_fee_egp from public.marsoul_jobs where id=v_job)<>25
+     or (select status from public.marsoul_jobs where id=v_job)<>'assigned' then
+    raise exception 'Standalone courier did not move after restaurant approved the higher fee';
   end if;
 
   perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
@@ -187,6 +174,39 @@ begin
   select count(*) into v_rows from public.marsoul_delivery_assignments
   where job_id=v_food_job and courier_user_id=v_courier and status='offered';
   if v_rows<>1 then raise exception 'Repeated restaurant dispatch created duplicate courier offers'; end if;
+
+  -- For food orders, restaurant acceptance alone cannot change the customer's approved price.
+  select id into v_food_assignment from public.marsoul_delivery_assignments
+  where job_id=v_food_job and courier_user_id=v_courier and status='offered';
+  if v_food_assignment is null then raise exception 'Approved food-order courier offer is missing'; end if;
+  perform set_config('request.jwt.claim.sub',v_courier::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_courier,'role','authenticated')::text,true);
+  v_result:=public.marsoul_courier_propose_price(v_food_assignment,25,'المسافة والانتظار عند الاستلام');
+  if v_result->>'status'<>'price_change_requested' then raise exception 'Food courier price proposal failed: %',v_result; end if;
+
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
+  v_result:=public.marsoul_restaurant_review_price(v_food_assignment,true);
+  if v_result->>'status'<>'awaiting_customer_approval'
+     or v_result->>'customer_approval_required'<>'true' then
+    raise exception 'Food courier price increase must wait for customer approval: %',v_result;
+  end if;
+  if (select status from public.marsoul_delivery_assignments where id=v_food_assignment)<>'price_change_requested' then
+    raise exception 'Food courier moved before customer approved the increase';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_customer::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
+  select courier_price_reason,courier_proposed_fee_egp into v_customer_reason,v_customer_fee
+  from public.marsoul_customer_list_pending_fees() where job_id=v_food_job;
+  if v_customer_reason<>'المسافة والانتظار عند الاستلام' or v_customer_fee<>25 then
+    raise exception 'Food customer cannot see courier increase reason and proposed fee';
+  end if;
+  v_result:=public.marsoul_customer_approve_fee(v_food_job,25);
+  if v_result->>'status'<>'assigned'
+     or (select status from public.marsoul_delivery_assignments where id=v_food_assignment)<>'accepted' then
+    raise exception 'Food courier was not released after customer approved the increase: %',v_result;
+  end if;
 
 end;
 $test$;
