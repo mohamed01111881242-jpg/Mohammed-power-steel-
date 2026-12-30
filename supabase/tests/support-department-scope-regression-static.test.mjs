@@ -68,6 +68,8 @@ assert.match(roster, /'general'=any\(caller\.support_departments\)/i,
   'general support agents must retain the configured cross-department visibility');
 assert.match(roster, /where v_manager/i,
   'platform owner/supervisor roster entry must not be exposed to ordinary agents');
+assert.match(roster, /not exists\s*\(\s*select 1 from public\.platform_admins owner_row/i,
+  'platform owners already listed as staff must not appear twice in the roster');
 assert.doesNotMatch(roster, /lower\(u\.email\)\s*=|mohamed01111881242@gmail\.com/i,
   'owner identity must not depend on a hard-coded email');
 
@@ -78,5 +80,9 @@ assert.match(caseContext, /v_case\.requester_user_id/i,
   'the requester must retain access to their own related case context');
 assert.match(caseContext, /v_manager/i,
   'support supervisors must retain access to related case context');
+assert.match(caseContext, /Support case not found or access denied/i,
+  'missing and unauthorized case IDs must use the same response to prevent case enumeration');
+assert.equal((caseContext.match(/Support case not found or access denied/gi) || []).length, 2,
+  'both missing-case and unauthorized-case branches must use the same response');
 
 console.log('Support roster and related case-context scope safeguards OK.');
