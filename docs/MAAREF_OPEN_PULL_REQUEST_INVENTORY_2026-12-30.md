@@ -100,11 +100,13 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 
 ## Immediate blockers and safe decisions
 1. The open PR set is too large to merge as a batch. Several PRs depend on other feature branches; merging them directly into main can bypass prerequisites.
-2. #104's latest bus dry-run workflow failed because the passenger-decision assertion had a SQL syntax error. That assertion was corrected in a follow-up commit, but the corrected commit has not yet produced a verified passing workflow run.
-3. #110's latest migration replay was cancelled; its static JavaScript validation passed. Do not treat its contract test as behavioral end-to-end proof.
-4. #109 documents Qafla send recovery and handoff state-transition risks; no unsafe retry/reset or production behavior change should be made without fault-injection and trigger tests.
-5. Supabase project access was unavailable to this session (linked-account selection error). No production database query or trip mutation was performed. The exact test trip ID was not established from repository data.
-6. The bus dry-run SQL returns zero rows in the disposable CI database snapshot; this is not evidence that production has no open trips.
+2. #104's latest full disposable PostgreSQL replay and JavaScript validation both passed (run 52738378224 and 52738378195). The diagnostic remains read-only; a passing dry-run is not a production trip mutation.
+3. #105's JavaScript and Cloudflare static checks passed, but its full replay failed before migration execution: Supabase local stack startup hit Docker registry rate limits and a host port 54322 address-in-use conflict. This is an environment/startup failure, not evidence that the staff UI change failed a SQL assertion. Re-run only after isolating the runner/port and registry availability.
+4. #106's JavaScript and full disposable migration replay passed (run 52734433043 and 52734432959); the platform staff permission contract completed in the replay.
+5. #107 and #108 both have successful JavaScript and full disposable migration replay runs (respectively 52734734165/52734734276 and 52735329748/52735329794).
+6. #109's JavaScript check passed, but its full replay was cancelled (run 52736208978). #110's JavaScript check passed, but its full replay was cancelled (run 52736806964). Neither cancellation is a runtime pass; the handoff state-transition and Qafla recovery tests remain open.
+7. #111's own JavaScript and full disposable migration replay passed (run 52738432404 and 52738432348).
+8. Supabase production access was unavailable to this session; no production database query or trip mutation was performed. The exact test trip ID was not established from repository data. The bus dry-run returning zero rows in disposable CI is not evidence that production has no open trips.
 
 ## Recommended completion sequence
 1. Reconnect Supabase project access and identify the exact test trip using route/date/status and trip ID; close only that explicitly authorized test trip after confirming it is not a real passenger service.
@@ -115,6 +117,18 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 6. Work through delivery/restaurant chain (#64–#72, #56, #61–#62, #100, #109–#110).
 7. Work through bookings/bus/sports and remaining admin/AI/support workstreams.
 8. Promote production only after full checks, human review, and explicit release approval.
+
+## Latest verification snapshot (2026-12-30)
+- #104: JS PASS; disposable PostgreSQL replay PASS.
+- #105: JS PASS; Cloudflare static build PASS; disposable PostgreSQL replay BLOCKED at local Supabase startup by registry rate limiting and host port 54322 already in use.
+- #106: JS PASS; disposable PostgreSQL replay PASS.
+- #107: JS PASS; disposable PostgreSQL replay PASS.
+- #108: JS PASS; disposable PostgreSQL replay PASS.
+- #109: JS PASS; disposable PostgreSQL replay CANCELLED.
+- #110: JS PASS; disposable PostgreSQL replay CANCELLED.
+- #111: JS PASS; disposable PostgreSQL replay PASS.
+
+A green mergeability flag does not override branch dependencies or cancelled/failed runtime checks. Keep these PRs open and draft until each acceptance gate is met.
 
 ## Explicit non-actions
 - No PR was merged or closed by this inventory.
