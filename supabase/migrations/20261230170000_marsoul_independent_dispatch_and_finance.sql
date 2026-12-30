@@ -94,6 +94,39 @@ create table public.marsoul_jobs (
   check (customer_approved_fee_egp is null or customer_approved_fee_egp = delivery_fee_egp)
 );
 
+create or replace function public.marsoul_guard_customer_route_change()
+returns trigger language plpgsql security definer set search_path=''
+as $marsoul$
+begin
+  if old.trip_type is distinct from new.trip_type
+     or old.pickup_address is distinct from new.pickup_address
+     or old.pickup_latitude is distinct from new.pickup_latitude
+     or old.pickup_longitude is distinct from new.pickup_longitude
+     or old.dropoff_address is distinct from new.dropoff_address
+     or old.dropoff_latitude is distinct from new.dropoff_latitude
+     or old.dropoff_longitude is distinct from new.dropoff_longitude then
+    if exists(
+      select 1 from public.marsoul_jobs j
+      where j.source_request_id=new.delivery_request_id
+        and j.status in ('dispatching','assigned','picked_up','delivered')
+    ) then
+      raise exception 'لا يمكن تغيير العنوان بعد إرسال عرض مرسول أو قبول المهمة';
+    end if;
+    update public.marsoul_jobs
+      set customer_approved_fee_egp=null,status='awaiting_customer_approval',updated_at=now()
+    where source_request_id=new.delivery_request_id
+      and status in ('awaiting_customer_approval','ready');
+  end if;
+  return new;
+end;
+$marsoul$;
+
+create trigger marsoul_guard_customer_route_change
+before update on public.delivery_route_details
+for each row execute function public.marsoul_guard_customer_route_change();
+
+revoke all on function public.marsoul_guard_customer_route_change() from public,anon,authenticated;
+
 create table public.marsoul_delivery_assignments (
   id uuid primary key default gen_random_uuid(),
   job_id uuid not null references public.marsoul_jobs(id) on delete restrict,
@@ -344,7 +377,20 @@ begin
     trim(v_pickup_city),trim(v_pickup_address),v_pickup_latitude,v_pickup_longitude,
     trim(v_dropoff_city),trim(v_dropoff_address),v_dropoff_latitude,v_dropoff_longitude,
     (select auth.uid()),'awaiting_customer_approval'
-  ) returning id into v_job;
+  )
+  on conflict(source_request_id) do update set
+    trip_type=excluded.trip_type,road_distance_km=excluded.road_distance_km,
+    pricing_rule_id=excluded.pricing_rule_id,delivery_fee_egp=excluded.delivery_fee_egp,
+    customer_user_id=excluded.customer_user_id,customer_approved_fee_egp=null,
+    pickup_city=excluded.pickup_city,pickup_address=excluded.pickup_address,
+    pickup_latitude=excluded.pickup_latitude,pickup_longitude=excluded.pickup_longitude,
+    dropoff_city=excluded.dropoff_city,dropoff_address=excluded.dropoff_address,
+    dropoff_latitude=excluded.dropoff_latitude,dropoff_longitude=excluded.dropoff_longitude,
+    created_by=excluded.created_by,status='awaiting_customer_approval',updated_at=now()
+  where public.marsoul_jobs.status in ('awaiting_customer_approval','ready')
+  returning id into v_job;
+
+  if v_job is null then raise exception 'لا يمكن إعادة تسعير مهمة بعد بدء التوزيع'; end if;
 
   insert into public.marsoul_delivery_events(job_id,actor_user_id,event_type,details)
   values(v_job,(select auth.uid()),'job_created',
