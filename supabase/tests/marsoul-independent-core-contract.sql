@@ -186,6 +186,8 @@ begin
     'public.marsoul_auto_dispatch_approved_job(uuid)'::regprocedure
   )))=0 or position('limit 10' in lower(pg_get_functiondef(
     'public.marsoul_auto_dispatch_approved_job(uuid)'::regprocedure
+  )))=0 or position('v_live_offers+v_created>=3' in lower(pg_get_functiondef(
+    'public.marsoul_auto_dispatch_approved_job(uuid)'::regprocedure
   )))=0 then
     raise exception 'Customer-approved non-restaurant jobs must automatically offer to nearest eligible couriers';
   end if;
