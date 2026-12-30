@@ -9,6 +9,13 @@ assert.match(nativeWorkflow, /singleton\(TRUSTED_ORIGIN\)/, 'Native bridge must 
 assert.match(nativeWorkflow, /!isMainFrame \|\| !isTrustedOrigin\(sourceOrigin\)/, 'Native bridge must reject untrusted and subframe messages');
 assert.doesNotMatch(nativeWorkflow, /addJavascriptInterface|@JavascriptInterface/, 'Unrestricted JavaScript interfaces are forbidden');
 assert.match(courierHtml, /MaarefMarsoulNative\?\.postMessage/, 'Courier page must use the restricted message bridge');
+assert.match(nativeWorkflow, /TRUSTED_ORIGIN = \"https:\/\/localhost\"/, 'Only the Capacitor local HTTPS origin may access the native bridge');
+assert.match(nativeWorkflow, /\"localhost\"\.equals\(origin\.getHost\(\)\)/, 'Native bridge must validate the exact host');
+assert.match(nativeWorkflow, /origin\.getUserInfo\(\) == null/, 'Native bridge must reject user-info URL tricks');
+assert.match(nativeWorkflow, /accessToken\.length\(\) > 16384/, 'Native bridge must bound access-token input');
+assert.match(nativeWorkflow, /refreshToken\.length\(\) > 4096/, 'Native bridge must bound refresh-token input');
+assert.match(nativeWorkflow, /reply\.postMessage\(response\.toString\(\)\)/, 'Native bridge must return a structured asynchronous response');
+assert.match(nativeWorkflow, /androidx\.webkit:webkit:1\.12\.1/, 'Build must include AndroidX WebKit message-listener support');
 
 const base = process.env.MAAREF_PREVIEW_URL || 'http://127.0.0.1:4173';
 fs.mkdirSync('artifacts', { recursive: true });
