@@ -113,6 +113,9 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 
 11. أُضيف ملف `supabase/audits/platform-courier-schema-export-readonly.sql` في commit `948c80b5307de5056fd0bb1d164f7beaea8efc62`. هو استعلام كتالوج للقراءة فقط يجمع الأعمدة والقيود والفهارس وسياسات RLS والمحفزات وبيانات تعريف الدوال للجداول المستهدفة؛ لم يُشغّل على Supabase ولم يُصدّر أي بيانات إنتاج. الغرض توفير طريقة موحدة لاستعادة الأدلة الناقصة دون إنشاء DDL تخميني.
 
+
+12. أُضيفت وثيقة `docs/MAAREF_MIGRATION_HISTORY_RECOVERY_PLAN_2026-12-30.md` في commit `3e19dab3c011d68e5c9d22468295d256de109193`. توضح أن ملفات كل زوج من الإصدارين 20261206023000 و20261206030000 مختلفة وظيفيًا وليست نسخًا مكررة، وأن إعادة التسمية الموجودة في workflow الكامل مؤقتة داخل CI فقط. كما تسجل الفرق بين إعادة تسمية CI لملف bootstrap ذي 8 أرقام وبين تغيير سجل الإنتاج، وتحدد الأدلة المطلوبة قبل استعادة 12 جدولًا ناقص المصدر.
+
 ## Recommended completion sequence
 1. Resolve the five fail-closed preflight blockers (two duplicate migration versions, one unversioned migration, incomplete SETUP.md historical source record, and 12 missing courier/platform-delivery CREATE TABLE sources), then rerun isolated PostgreSQL replay for #89/#95; diagnose Cloudflare preview build failures separately.
 2. Complete #110 delivery proof runtime tests and #109 Qafla recovery tests on disposable databases/mocked providers.
