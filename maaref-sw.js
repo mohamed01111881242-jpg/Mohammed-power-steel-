@@ -1,7 +1,7 @@
 const CACHE_NAME='maaref-shell-v8';
 // Cache only public app shells. Authenticated operational portals must stay network-only.
 const SHELL=['./','./index.html','./customer.html','./app.html','./maaref.webmanifest','./maaref-icon.svg'];
-const PROTECTED_PORTAL=/\\/(?:admin|provider|courier|business-tools|bus)\\.html$/i;
+const PROTECTED_PORTAL=/\/(?:admin|provider|courier|business-tools|bus)\.html$/i;
 function isProtectedPortal(url){return PROTECTED_PORTAL.test(url.pathname);}
 
 self.addEventListener('install',event=>{
