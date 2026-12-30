@@ -21,6 +21,8 @@ const supportMigration = readFileSync(
   'supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', 'utf8');
 const supportPermissionRecheckMigration = readFileSync(
   'supabase/migrations/20261230153000_revalidate_support_agent_permissions.sql', 'utf8');
+const supportDepartmentScopeMigration = readFileSync(
+  'supabase/migrations/20261230160000_enforce_support_department_scope.sql', 'utf8');
 const timelineMigration = readFileSync(
   'supabase/migrations/20261212180000_service_request_timeline_audit.sql', 'utf8');
 const timelineHardeningMigration = readFileSync(
@@ -125,6 +127,35 @@ assert.match(supportMigration, /admin_check_platform_permission\('support\.read'
   'support queue must enforce support.read on the server');
 assert.match(supportMigration, /admin_check_platform_permission\('support\.manage'\)/,
   'support management actions must enforce support.manage on the server');
+
+// Department changes must immediately remove an agent's access to previously assigned cases.
+assert.match(supportDepartmentScopeMigration,
+  /create or replace function private\.is_support_agent_for_department[\s\S]*?s\.is_active[\s\S]*?'support\.read'=any\(s\.permissions\)[\s\S]*?support_departments[\s\S]*?p_department/i,
+  'department access helper must require an active support.read agent in the current department');
+assert.match(supportDepartmentScopeMigration,
+  /revoke all on function private\.is_support_agent_for_department\(uuid,text\)\s+from public, anon, authenticated/i,
+  'internal department helper must not be callable directly by API roles');
+assert.match(supportDepartmentScopeMigration,
+  /support_list_queue[\s\S]*?c\.assigned_to=auth\.uid\(\)[\s\S]*?is_support_agent_for_department\(auth\.uid\(\),c\.department\)/i,
+  'support queue must hide assigned cases after the agent loses department scope');
+assert.match(supportDepartmentScopeMigration,
+  /support_get_case_messages[\s\S]*?is_support_agent_for_department\(auth\.uid\(\),v_case\.department\)/i,
+  'case messages must revalidate current department scope');
+assert.match(supportDepartmentScopeMigration,
+  /support_get_assignment_history[\s\S]*?is_support_agent_for_department\(auth\.uid\(\),v_department\)/i,
+  'assignment history must revalidate current department scope');
+assert.match(supportDepartmentScopeMigration,
+  /support_transfer_case[\s\S]*?is_support_agent_for_department\(auth\.uid\(\),v_department\)/i,
+  'case transfer must reject agents removed from the case department');
+assert.match(supportDepartmentScopeMigration,
+  /support_reply_case[\s\S]*?is_support_agent_for_department\(auth\.uid\(\),v_case\.department\)/i,
+  'case replies must reject agents removed from the case department');
+assert.match(supportDepartmentScopeMigration,
+  /support_get_queue_sla_status[\s\S]*?is_support_agent_for_department\(auth\.uid\(\),c\.department\)/i,
+  'SLA queue must hide cases outside the agent current department scope');
+assert.match(supportDepartmentScopeMigration,
+  /grant execute on function public\.support_list_queue\(text,text\) to authenticated/i,
+  'scoped support queue must remain available only through authenticated RPC access');
 
 // Staff permission UI stays fail-closed until the matching DB migration is applied.
 assert.match(admin, /value="support\.read" disabled/,
