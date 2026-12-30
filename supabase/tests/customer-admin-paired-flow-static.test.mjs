@@ -332,6 +332,10 @@ assert.match(supportMigration,
   'support claims must persist the claiming actor and new assignee');
 
 
+const supportPauseResumeSlaMigration = readFileSync(
+  'supabase/migrations/20261230230000_pause_resume_support_case_sla.sql', 'utf8');
+const supportPausedQueueMigration = readFileSync(
+  'supabase/migrations/20261230231000_include_paused_sla_in_queue_status.sql', 'utf8');
 const supportQueueSlaMigration = readFileSync(
   'supabase/migrations/20261230220000_support_queue_sla_status_rpc.sql', 'utf8');
 const supportSlaPolicyMigration = readFileSync(
@@ -420,5 +424,37 @@ assert.match(supportQueueSlaMigration,
 assert.match(supportUi,
   /support_get_queue_sla_status[\s\S]*?متأخرة منذ[\s\S]*?متبقي/i,
   'support queue must show overdue and remaining SLA time');
+
+// SLA clock pauses for waiting states and resumes with the exact remaining duration.
+assert.match(supportPauseResumeSlaMigration,
+  /add column if not exists sla_remaining_seconds integer[\s\S]*?add column if not exists sla_paused_at timestamptz/i,
+  'support cases must persist remaining SLA time and pause timestamp');
+assert.match(supportPauseResumeSlaMigration,
+  /new\.status in \('waiting_requester','waiting_internal'\)/i,
+  'requester and internal waiting states must pause the SLA clock');
+assert.match(supportPauseResumeSlaMigration,
+  /old\.sla_due_at-now\(\)/i,
+  'pausing must preserve only the remaining time, not the full elapsed wait');
+assert.match(supportPauseResumeSlaMigration,
+  /new\.sla_due_at := null/i,
+  'waiting tickets must not retain an active SLA deadline');
+assert.match(supportPauseResumeSlaMigration,
+  /now\(\)\+make_interval\(secs=>old\.sla_remaining_seconds\)/i,
+  'resuming must restore the exact remaining SLA duration');
+assert.match(supportPauseResumeSlaMigration,
+  /new\.sla_remaining_seconds := null[\s\S]*?new\.sla_paused_at := null/i,
+  'resuming must clear paused SLA metadata');
+assert.match(supportPauseResumeSlaMigration,
+  /support\.case\.sla_state\.update[\s\S]*?previous_remaining_seconds[\s\S]*?remaining_seconds/i,
+  'SLA pause and resume changes must be recorded in the central audit log');
+assert.match(supportPausedQueueMigration,
+  /sla_remaining_seconds integer,[\s\S]*?sla_paused_at timestamptz/i,
+  'the support queue SLA RPC must expose paused duration metadata');
+assert.match(supportPausedQueueMigration,
+  /c\.sla_remaining_seconds,c\.sla_paused_at/i,
+  'the queue RPC must return each authorized ticket remaining duration and pause timestamp');
+assert.match(supportUi,
+  /موقوف أثناء الانتظار[\s\S]*?متبقٍ/i,
+  'the support queue must distinguish paused SLA tickets from tickets without deadlines');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
