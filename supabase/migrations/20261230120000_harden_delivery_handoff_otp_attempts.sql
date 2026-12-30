@@ -14,7 +14,7 @@ returns jsonb language plpgsql security definer
 set search_path=public,auth,private,extensions,pg_temp as $$
 declare
  v_request uuid;v_courier uuid;v_status text;v_requester uuid;
- v_code text;v_hash text;v_expiry timestamptz;v_old public.delivery_handoff_codes%rowtype;
+ v_code text;v_hash text;v_expiry timestamptz;v_bytes bytea;v_rand bigint;v_old public.delivery_handoff_codes%rowtype;
 begin
  if auth.uid() is null then raise exception 'يجب تسجيل الدخول'; end if;
  if p_source='company' then
@@ -39,10 +39,10 @@ begin
  if found and v_old.sent_at>now()-interval '90 seconds' then
   raise exception 'تم إرسال الرمز مؤخرًا؛ انتظر قليلًا قبل إعادة الإرسال';
  end if;
- v_code:=lpad((100000+((get_byte(extensions.gen_random_bytes(4),0)::bigint*16777216
-  +get_byte(extensions.gen_random_bytes(4),1)::bigint*65536
-  +get_byte(extensions.gen_random_bytes(4),2)::bigint*256
-  +get_byte(extensions.gen_random_bytes(4),3)::bigint)%900000))::text,6,'0');
+ v_bytes:=extensions.gen_random_bytes(4);
+ v_rand:=get_byte(v_bytes,0)::bigint*16777216+get_byte(v_bytes,1)::bigint*65536
+  +get_byte(v_bytes,2)::bigint*256+get_byte(v_bytes,3)::bigint;
+ v_code:=lpad((100000+(v_rand%900000))::text,6,'0');
  v_hash:=encode(extensions.digest(v_code,'sha256'),'hex');
  v_expiry:=now()+interval '30 minutes';
  insert into public.delivery_handoff_codes(
