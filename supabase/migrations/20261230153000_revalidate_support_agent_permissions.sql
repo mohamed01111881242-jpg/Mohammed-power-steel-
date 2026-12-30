@@ -114,10 +114,10 @@ begin
           or s.support_departments @> array[v_department]::text[]
           or s.support_departments @> array['general']::text[])
       union all
+      -- Platform-owner membership is authoritative; do not bind authorization
+      -- to a mutable email address.
       select 1 from public.platform_admins a
-      join auth.users u on u.id=a.user_id
       where a.user_id=p_new_assignee
-        and lower(u.email)='mohamed01111881242@gmail.com'
     ) into v_target_ok;
     if not coalesce(v_target_ok,false) then
       raise exception 'Target user is not an active support agent for this department';
