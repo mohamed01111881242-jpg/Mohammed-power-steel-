@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b2c"><link rel="manifest" href="./maaref.webmanifest">
+<title>مشاريعي | معارف</title>
+<style>
+:root{--green:#176b4a;--dark:#123b2c;--bg:#f4f8f5;--ink:#1c2c23;--muted:#6c7c73;--line:#e1eae4;--gold:#d6ad59}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{border:0;border-radius:11px;padding:11px 16px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.light{background:#e8f2ec;color:var(--green)}.wrap{width:min(1050px,calc(100% - 28px));margin:auto}.top{background:var(--dark);color:#fff;padding:15px 0}.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;font-size:21px}.brand small{display:block;font-size:11px;color:#c9dfd1;font-weight:400}.top a{color:#fff;text-decoration:none}.hero{margin:22px 0;background:linear-gradient(120deg,#123b2c,#267651);color:white;border-radius:20px;padding:25px}.hero h1{margin:0 0 8px;font-size:clamp(24px,4vw,36px)}.hero p{margin:0;color:#d9eade}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}.field{display:flex;flex-direction:column;gap:5px;margin:9px 0}.field label{font-size:13px;font-weight:700}.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;background:#fff}.field textarea{min-height:72px}.muted{color:var(--muted);font-size:13px}.pill{display:inline-block;border-radius:20px;background:#e8f3ec;color:var(--green);padding:3px 9px;font-size:11px}.stage{display:grid;grid-template-columns:1.1fr 1fr .8fr auto;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0}.stage input,.stage select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px}.stage button{padding:7px 10px;background:#fceeee;color:#a33}.project{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#fff}.project-head{display:flex;justify-content:space-between;gap:10px;align-items:start}.stage-list{display:grid;gap:8px;margin-top:12px}.stage-row{border-right:3px solid var(--gold);background:#f8faf8;padding:9px 11px;border-radius:8px}.empty,.notice{padding:16px;border-radius:12px;background:#fff;border:1px dashed var(--line);color:var(--muted)}.notice{background:#fff8e8;border-style:solid;border-color:#f0dfb9;color:#705c2e}.hidden{display:none!important}.status{min-height:22px;font-size:13px;color:var(--muted)}@media(max-width:700px){.grid{grid-template-columns:1fr}.stage{grid-template-columns:1fr 1fr}.toprow{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap toprow"><div class="brand">🌿 معارف<small>إدارة مشروعك من مكان واحد</small></div><div><a href="./customer.html">العودة للسوق ←</a></div></div></header>
+<main class="wrap">
+<section class="hero"><h1>مشروعك… خطوة بخطوة</h1><p>اجمع مراحل التشطيب أو التجهيز أو التصنيع في مشروع واحد، وتابع الطلبات والعروض والتقدم بدل ما تتوه بين طلبات منفصلة.</p></section>
+<div id="authState" class="notice">جارٍ التحقق من تسجيل الدخول...</div>
+<section id="workspace" class="hidden">
+<div class="grid">
+<section class="card">
+<h2>＋ إنشاء مشروع جديد</h2>
+<p class="muted">سيُنشأ سجل رئيسي خاص بك، ثم طلب مستقل لكل مرحلة ليتمكن مقدمو الخدمة المناسبون من تقديم عروضهم.</p>
+<form id="projectForm">
+<div class="field"><label for="projectName">اسم المشروع</label><input id="projectName" required maxlength="100" placeholder="مثال: تجهيز شقة في العبور"></div>
+<div class="field"><label for="projectCity">المدينة / المنطقة</label><input id="projectCity" required maxlength="100" placeholder="العبور"></div>
+<div class="field"><label for="projectBrief">وصف عام للمشروع</label><textarea id="projectBrief" maxlength="1500" placeholder="اكتب النطاق العام والمواصفات المهمة"></textarea></div>
+<div class="field"><label for="projectBudget">الميزانية الإجمالية التقديرية (اختياري - جنيه)</label><input id="projectBudget" type="number" min="0" step="1" placeholder="مثال: 250000"></div>
+<div class="field"><label for="projectDue">موعد التسليم المستهدف (اختياري)</label><input id="projectDue" type="date"></div>
+<h3>مراحل المشروع</h3><p class="muted">كل مرحلة تتحول إلى طلب مستقل قابل لاستقبال عروض.</p>
+<div id="stages">
+<div class="stage"><div><label>اسم المرحلة</label><input name="stage_title" required placeholder="أعمال الكهرباء"></div><div><label>نوع الطلب</label><select name="stage_type"><option value="execution">تنفيذ / صيانة</option><option value="contracting">مقاولة</option><option value="manufacturing">تصنيع</option><option value="materials">توريد خامات</option><option value="worker">صنايعي</option><option value="product">منتج</option></select></div><div><label>ميزانية المرحلة</label><input name="stage_budget" type="number" min="0" placeholder="اختياري"></div><button type="button" class="removeStage" aria-label="حذف المرحلة">×</button></div>
+</div>
+<div class="actions"><button type="button" class="light" id="addStage">＋ إضافة مرحلة</button> <button type="submit" id="createProject">إنشاء المشروع</button></div>
+<div class="status" id="formStatus" role="status"></div>
+</form>
+</section>
+<section class="card">
+<h2>مشاريعي الحالية</h2><p class="muted">تظهر هنا المشاريع التي أنشأتها ومراحلها المرتبطة.</p>
+<div id="projectList"><div class="empty">جارٍ تحميل مشاريعك...</div></div>
+</section>
+</div>
+<div class="notice">تنبيه: المشروع يجمع الطلبات ويتابع حالاتها، لكنه لا يحجز مقدمي الخدمة ولا يضمن موعدًا أو سعرًا. الاتفاق النهائي يظل بينك وبين مقدم الخدمة بعد مراجعة العرض والموافقة عليه.</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let user=null, customerOrgIds=[];
+const typeLabels={execution:'تنفيذ / صيانة',contracting:'مقاولة',manufacturing:'تصنيع',materials:'توريد خامات',worker:'صنايعي',product:'منتج'};
+const statusLabels={draft:'مسودة',open:'بانتظار العروض',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي'};
+function setStatus(message){$('formStatus').textContent=message;}
+function addStage(){
+ const row=document.createElement('div');row.className='stage';
+ row.innerHTML='<div><label>اسم المرحلة</label><input name="stage_title" required maxlength="120" placeholder="اسم المرحلة"></div><div><label>نوع الطلب</label><select name="stage_type"><option value="execution">تنفيذ / صيانة</option><option value="contracting">مقاولة</option><option value="manufacturing">تصنيع</option><option value="materials">توريد خامات</option><option value="worker">صنايعي</option><option value="product">منتج</option></select></div><div><label>ميزانية المرحلة</label><input name="stage_budget" type="number" min="0" placeholder="اختياري"></div><button type="button" class="removeStage" aria-label="حذف المرحلة">×</button>';
+ $('stages').appendChild(row);
+}
+$('addStage').addEventListener('click',()=>{if($('stages').children.length<10)addStage();else setStatus('الحد الأقصى 10 مراحل للمشروع الواحد.');});
+$('stages').addEventListener('click',e=>{if(e.target.closest('.removeStage')){if($('stages').children.length>1)e.target.closest('.stage').remove();else setStatus('المشروع يحتاج مرحلة واحدة على الأقل.');}});
+async function loadProjects(){
+ const {data:rows,error}=await db.from('service_requests').select('id,title,details,city,status,budget_min,budget_max,needed_by,created_at').in('organization_id',customerOrgIds).is('parent_request_id',null).order('created_at',{ascending:false});
+ if(error){$('projectList').innerHTML='<div class="empty">تعذر تحميل المشاريع: '+esc(error.message)+'</div>';return;}
+ const projects=(rows||[]).filter(r=>String(r.details||'').startsWith('MAAREF_PROJECT_V1\n'));
+ if(!projects.length){$('projectList').innerHTML='<div class="empty">لسه ما أنشأتش مشروع. ابدأ بإنشاء أول مشروع من النموذج.</div>';return;}
+ const ids=projects.map(x=>x.id);
+ const {data:children,error:childError}=await db.from('service_requests').select('id,parent_request_id,title,request_type,status,budget_min,budget_max,created_at').in('parent_request_id',ids).order('created_at',{ascending:true});
+ if(childError){$('projectList').innerHTML='<div class="empty">تم تحميل المشاريع، لكن تعذر تحميل مراحلها: '+esc(childError.message)+'</div>';return;}
+ $('projectList').innerHTML=projects.map(p=>{
+  let meta={};try{meta=JSON.parse(String(p.details).split('\n').slice(1).join('\n'));}catch(_){}
+  const stages=(children||[]).filter(s=>s.parent_request_id===p.id);
+  const done=stages.filter(s=>s.status==='completed').length;
+  return '<article class="project"><div class="project-head"><div><strong>'+esc(p.title.replace(/^مشروع:\s*/,''))+'</strong><div class="muted">📍 '+esc(p.city||'غير محدد')+' · '+stages.length+' مراحل</div></div><span class="pill">'+(stages.length?Math.round(done/stages.length*100):0)+'% مكتمل</span></div><p class="muted">'+esc(meta.brief||'')+'</p><p class="muted">'+(meta.budget_egp?'الميزانية: '+Number(meta.budget_egp).toLocaleString('ar-EG')+' جنيه · ':'')+(meta.needed_by?'التسليم المستهدف: '+esc(meta.needed_by):'')+'</p><div class="stage-list">'+(stages.length?stages.map(s=>'<div class="stage-row"><strong>'+esc(s.title)+'</strong><div class="muted">'+esc(typeLabels[s.request_type]||s.request_type)+' · '+esc(statusLabels[s.status]||s.status)+'</div></div>').join(''):'<div class="empty">لا توجد مراحل مرتبطة بعد.</div>')+'</div></article>';
+ }).join('');
+}
+$('projectForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!user||!customerOrgIds.length){setStatus('لم يتم العثور على حساب عميل نشط.');return;}
+ const stageRows=[...$('stages').querySelectorAll('.stage')].map(row=>({title:row.querySelector('[name=stage_title]').value.trim(),request_type:row.querySelector('[name=stage_type]').value,budget:row.querySelector('[name=stage_budget]').value})).filter(x=>x.title);
+ if(!stageRows.length){setStatus('أضف مرحلة واحدة على الأقل.');return;}
+ const btn=$('createProject');btn.disabled=true;btn.textContent='جارٍ إنشاء المشروع...';setStatus('');
+ let parentId=null;
+ try{
+  const name=$('projectName').value.trim(),city=$('projectCity').value.trim(),brief=$('projectBrief').value.trim(),budget=$('projectBudget').value,neededBy=$('projectDue').value;
+  const meta={version:1,brief,budget_egp:budget?Number(budget):null,needed_by:neededBy||null,stage_count:stageRows.length};
+  const parent={organization_id:customerOrgIds[0],created_by:user.id,request_type:'contracting',title:'مشروع: '+name,details:'MAAREF_PROJECT_V1\n'+JSON.stringify(meta),city,needed_by:neededBy||null,status:'open',is_public:false};
+  const {data:created,error}=await db.from('service_requests').insert(parent).select('id').single();
+  if(error)throw error;parentId=created.id;
+  const children=stageRows.map((s,i)=>({organization_id:customerOrgIds[0],created_by:user.id,request_type:s.request_type,title:s.title,details:'مرحلة '+(i+1)+' من مشروع '+name+(brief?'\n'+brief:''),city,status:'open',is_public:true,parent_request_id:parentId,budget_min:s.budget?Number(s.budget):null}));
+  const {error:stageError}=await db.from('service_requests').insert(children);
+  if(stageError)throw stageError;
+  $('projectForm').reset();$('stages').innerHTML='';addStage();setStatus('تم إنشاء المشروع ومراحله. ستظهر طلبات المراحل لمقدمي الخدمة وفق قواعد المطابقة.');
+  await loadProjects();
+ }catch(err){
+  if(parentId){try{await db.from('service_requests').delete().eq('id',parentId);}catch(_){}}
+  setStatus('تعذر إنشاء المشروع: '+(err?.message||'خطأ غير معروف')+'. لم نؤكد حفظ جميع المراحل.');
+ }finally{btn.disabled=false;btn.textContent='إنشاء المشروع';}
+});
+async function boot(){
+ if(!db){$('authState').textContent='تعذر الاتصال بالخدمة.';return;}
+ const {data:{session}}=await db.auth.getSession();user=session?.user||null;
+ if(!user){$('authState').innerHTML='سجّل الدخول بحساب العميل أولًا من <a href="./customer.html">واجهة العميل</a>، ثم افتح مشاريعي.';return;}
+ const {data:members,error}=await db.from('memberships').select('organization_id,organizations!inner(account_type)').eq('user_id',user.id).eq('organizations.account_type','customer');
+ if(error){$('authState').textContent='تعذر التحقق من عضوية العميل: '+error.message;return;}
+ customerOrgIds=(members||[]).map(x=>x.organization_id);
+ if(!customerOrgIds.length){$('authState').textContent='لا يوجد نشاط عميل مرتبط بحسابك. أنشئ/فعّل حساب العميل من واجهة السوق.';return;}
+ $('authState').classList.add('hidden');$('workspace').classList.remove('hidden');await loadProjects();
+}
+db?.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(user)boot();else location.href='./customer.html';});
+boot();
+})();
+</script>
+</body></html>
