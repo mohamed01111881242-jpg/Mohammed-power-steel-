@@ -68,3 +68,16 @@ This is a branch-only documentation update. It does not merge PR #124, deploy a 
 - Production Supabase: read-only during this audit.
 - Commercial source provenance: name mapping complete; exact historical byte provenance unresolved.
 - Official release: blocked.
+
+## Addendum — verified CI updates (2026-12-31)
+
+The following evidence was added after the original audit snapshot. It narrows specific test gaps but does not change the official-release decision.
+
+- **PR #126 staff/support authorization:** latest known candidate head is `a4427bd9835db21eb70337ae7a54ac6c17ce7743`. Run `52846181149` completed successfully for the static contract and disposable PostgreSQL runtime job, including the actual support-transfer RPC behavior test. Browser acceptance with real owner/supervisor/support-agent sessions remains outstanding.
+- **PR #127 courier approval trigger bindings:** after correcting the static test's trigger-name/regex mismatch, commit `f519b140ec77f6378ace1318fc116d3cf9b8e437` passed run `52851889982` (static contract only). This verifies source-level binding of both the independent-courier and company-courier required-document approval triggers. It is not a runtime SQL or browser acceptance result.
+- **PR #125 backup workflow:** run `52844721182` passed the JavaScript syntax and static backup-safeguard checks, including the exporter syntax check. The migration replay run `52844721106` also passed its declared disposable scope. Neither run executed the scheduled backup against the live project, uploaded a real encrypted archive, or performed a restore drill. Required repository secrets and an isolated restore target remain owner-provisioned prerequisites.
+- All referenced PRs remain unmerged; no production migration or deployment is authorized by these test results.
+
+### Updated evidence interpretation
+
+The successful CI checks are useful and should be retained, but the following release gates remain unchanged: exact historical migration provenance, complete commercial and courier source replay, authenticated browser acceptance for each role, real backup plus isolated restore drill, Android physical-device acceptance, and a frozen candidate/artifact-to-SHA verification.
