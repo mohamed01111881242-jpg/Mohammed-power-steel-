@@ -138,8 +138,8 @@ try {
     [/v_old\.locked_until>now\(\)/, "lockout cannot be bypassed by immediate reissue"],
     [/invalid_code/, "structured invalid-code result"],
     [/returns jsonb language plpgsql security definer\s+set search_path=''/, "OTP request RPC uses an empty security-definer search path"],
-    [/returns jsonb language plpgsql security definer\s+set search_path=''[\s\S]*?v_attempts:=least\(5,v_code.failed_attempts\\+1\)/, "OTP proof RPC uses an empty search path and caps attempts"],
-    [/revoke all on function public\\.submit_delivery_handoff_proof\([\s\S]*?from public,anon,authenticated/, "OTP proof RPC privileges are reset before granting authenticated execution"],
+    [/returns jsonb language plpgsql security definer\s+set search_path=''[\s\S]*?v_attempts:=least\(5,v_code.failed_attempts\+1\)/, "OTP proof RPC uses an empty search path and caps attempts"],
+    [/revoke all on function public\.submit_delivery_handoff_proof\([\s\S]*?from public,anon,authenticated/, "OTP proof RPC privileges are reset before granting authenticated execution"],
   ]) {
     if (!pattern.test(otpSql)) {
       console.error("FAIL OTP migration draft missing", label);
