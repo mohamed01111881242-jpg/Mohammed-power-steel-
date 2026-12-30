@@ -122,7 +122,8 @@ insert into public.platform_admin_staff(user_id,is_active,permissions,support_de
  ('00000000-0000-0000-0000-000000000003',true,array['support.read'],array['transport']),
  ('00000000-0000-0000-0000-000000000004',true,array['support.read'],array['restaurants']),
  ('00000000-0000-0000-0000-000000000005',false,array['support.read'],array['transport']),
- ('00000000-0000-0000-0000-000000000006',true,array['support.manage'],array['all']);
+ ('00000000-0000-0000-0000-000000000006',true,array['support.manage'],array['all']),
+ ('00000000-0000-0000-0000-000000000001',true,array['support.read','support.manage'],array['all']);
 
 insert into public.profiles(id,full_name) values
  ('00000000-0000-0000-0000-000000000001','Owner'),
@@ -151,8 +152,8 @@ set local role authenticated;
 
 -- A transport agent sees only active agents with an overlapping support scope.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
-do $$
-declare v_count integer;
+do $
+declare v_count integer; v_missing_message text; v_denied_message text;
 begin
   select count(*) into v_count from public.support_list_agents();
   if v_count<>2 then raise exception 'Expected exactly two transport agents in scoped roster; got %',v_count; end if;
@@ -171,8 +172,18 @@ begin
   begin
     perform * from public.support_get_case_context('20000000-0000-0000-0000-000000000002');
     raise exception 'Wrong-department assignment unexpectedly retained context access';
-  exception when insufficient_privilege then null;
+  exception when insufficient_privilege then
+    get stacked diagnostics v_denied_message = message_text;
   end;
+  begin
+    perform * from public.support_get_case_context('20000000-0000-0000-0000-000000000099');
+    raise exception 'Nonexistent case unexpectedly returned context';
+  exception when insufficient_privilege then
+    get stacked diagnostics v_missing_message = message_text;
+  end;
+  if v_denied_message is distinct from v_missing_message then
+    raise exception 'Case existence is distinguishable: denied=%, missing=%',v_denied_message,v_missing_message;
+  end if;
 end;
 $$;
 
@@ -207,6 +218,9 @@ begin
   end if;
   if not exists(select 1 from public.support_list_agents() where email='owner@example.test' and is_supervisor) then
     raise exception 'Supervisor must see platform owner entry';
+  end if;
+  if (select count(*) from public.support_list_agents() where email='owner@example.test')<>1 then
+    raise exception 'Platform owner duplicated in support roster when also registered as staff';
   end if;
   if not exists(select 1 from public.support_get_case_context('20000000-0000-0000-0000-000000000002')) then
     raise exception 'Supervisor should read case context across departments';
