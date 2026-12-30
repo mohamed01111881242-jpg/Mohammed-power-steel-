@@ -40,4 +40,12 @@ assert.match(courier, /update_my_restaurant_courier_assignment/,
   'Courier UI must update the assigned task lifecycle');
 assert.match(courier, /انتظر الموافقة ولا تتحرك قبل ظهور إسناد رسمي/,
   'Courier UI must explicitly prevent travel before assignment');
+assert.ok(sql.includes('restaurant_courier_one_live_offer_per_courier_uidx'),
+  'A courier must not create duplicate pending or accepted offers for the same request');
+assert.ok(sql.includes("pr.location_permission='granted'"),
+  'Courier offer discovery and acceptance must require granted GPS permission');
+assert.ok(sql.includes('Courier eligibility, fresh GPS or service-area coverage has changed'),
+  'Restaurant acceptance must revalidate courier service-area coverage and eligibility');
+assert.ok(sql.includes("co.account_type='delivery_company'"),
+  'Company-employed couriers must not leak into the independent platform courier lane');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
