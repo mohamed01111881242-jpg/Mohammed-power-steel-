@@ -1,0 +1,185 @@
+name: Build Maaref Android APK
+
+on:
+  push:
+    branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26]
+    paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - '*.svg'
+      - '*.webmanifest'
+      - 'capacitor.config.json'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_B64URL_1: ${{ secrets.ANDROID_KEYSTORE_B64URL_1 }}
+      ANDROID_KEYSTORE_B64URL_2: ${{ secrets.ANDROID_KEYSTORE_B64URL_2 }}
+      ANDROID_KEYSTORE_B64URL_3: ${{ secrets.ANDROID_KEYSTORE_B64URL_3 }}
+      ANDROID_KEYSTORE_B64URL_4: ${{ secrets.ANDROID_KEYSTORE_B64URL_4 }}
+      ANDROID_KEYSTORE_B64URL_5: ${{ secrets.ANDROID_KEYSTORE_B64URL_5 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout latest Maaref source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare complete Maaref web bundle
+        run: |
+          set -euo pipefail
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir -p www
+          cp ./*.html ./*.js ./*.css ./*.svg ./*.webmanifest www/ 2>/dev/null || true
+          test -s www/app.html
+          test -s www/customer.html
+          test -s www/provider.html
+          test -s www/courier.html
+          test -s www/admin.html
+          test -s www/maaref-chat.js
+          test -s www/maaref-notifications.js
+          test -s www/maaref-delivery-routing.js
+          cp www/app.html www/index.html
+          echo "Bundled files:"
+          find www -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Verify debug APK
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Configure Android release signing
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$ANDROID_KEYSTORE_B64URL_1$ANDROID_KEYSTORE_B64URL_2$ANDROID_KEYSTORE_B64URL_3$ANDROID_KEYSTORE_B64URL_4$ANDROID_KEYSTORE_B64URL_5" ]]; then
+            expected_hashes=("18bbc21223bb300d3902f38f748dbec563ca6c45cc3e62b6bc50586a02d4b615" "b0596f9c27f728456d83579f516fb546d9b3c9cc98be64141bad0c3b2bc212da" "a4cd16a98e1fc38fba4c4f3d10db27377749c0ce68485f944041202db7e65c2f" "d8de097c916ed584caaa550fa4e9064238249b2213b671c96c38bdc9983a91f3" "9cb5e5b40f92d5326a20ec5efe2341ff6998c6028f517103772eaa22222503e0")
+            for i in 1 2 3 4 5; do
+              var="ANDROID_KEYSTORE_B64URL_${i}"
+              part="${!var}"
+              part_hash="$(printf '%s' "$part" | sha256sum | awk '{print $1}')"
+              echo "Keystore chunk $i: length=${#part}, sha256=$part_hash"
+              [[ "$part_hash" == "${expected_hashes[$((i-1))]}" ]] || { echo "Keystore chunk $i integrity check failed."; exit 1; }
+            done
+            B64URL="$ANDROID_KEYSTORE_B64URL_1$ANDROID_KEYSTORE_B64URL_2$ANDROID_KEYSTORE_B64URL_3$ANDROID_KEYSTORE_B64URL_4$ANDROID_KEYSTORE_B64URL_5"
+            B64="$(printf '%s' "$B64URL" | tr '_-' '/+')"
+            case $((${#B64} % 4)) in
+              0) ;;
+              2) B64="${B64}==" ;;
+              3) B64="${B64}=" ;;
+              *) echo "Invalid URL-safe Base64 length."; exit 1 ;;
+            esac
+            printf '%s' "$B64" | base64 --decode > android/app/maaref-release.keystore
+            echo "Decoded keystore bytes: $(wc -c < android/app/maaref-release.keystore)"
+            decoded_hash="$(sha256sum android/app/maaref-release.keystore | awk '{print $1}')"
+            echo "Decoded keystore sha256: $decoded_hash"
+            [[ "$decoded_hash" == "142ddf014307daad76bbc6ca609b03db92dd330d518ee357300d4c7ec399258f" ]] || { echo "Decoded keystore checksum mismatch."; exit 1; }
+          else
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/maaref-release.keystore
+          fi
+          test -s android/app/maaref-release.keystore
+          keytool -list -v -keystore android/app/maaref-release.keystore -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          android = re.search(r"(?m)^([ \t]*)android\s*\{", s)
+          if not android:
+              raise SystemExit("Could not locate Android DSL block.")
+          indent = android.group(1)
+          close = re.search(r"(?m)^" + re.escape(indent) + r"\}", s[android.end():])
+          if not close:
+              raise SystemExit("Could not locate end of Android DSL block.")
+          insert_at = android.end() + close.start()
+          signing_and_release = f"""
+          {indent}    signingConfigs {{
+          {indent}        release {{
+          {indent}            storeFile file("maaref-release.keystore")
+          {indent}            storeType "pkcs12"
+          {indent}            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+          {indent}            keyAlias System.getenv("ANDROID_KEY_ALIAS")
+          {indent}            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+          {indent}        }}
+          {indent}    }}
+          {indent}    buildTypes {{
+          {indent}        release {{
+          {indent}            signingConfig signingConfigs.release
+          {indent}        }}
+          {indent}    }}
+          """
+          s = s[:insert_at] + signing_and_release + s[insert_at:]
+          p.write_text(s)
+          PY
+
+      - name: Build signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          cd android
+          ./gradlew assembleRelease
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$SDK_ROOT"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          sha256sum "$APK"
+
+
+      - name: Upload verified signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-android-signed-release
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish stable Android release download
+        if: ${{ github.event_name == 'workflow_dispatch' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maaref-android-v1.0.${{ github.run_number }}
+          name: Maaref Android v1.0.${{ github.run_number }}
+          files: android/app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: true

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10251f"><meta name="maaref-push-sw" content="./supervisor-sw.js"><meta name="description" content="تطبيق مشرفي منصة معارف - صلاحيات حسب الدور المعتمد.">
+<link rel="manifest" href="./supervisor.webmanifest"><link rel="icon" href="./supervisor-icon.svg" type="image/svg+xml">
+<title>معارف | تطبيق المشرفين</title>
+<style>
+:root{--dark:#10251f;--green:#176b4a;--gold:#d5a94e;--bg:#f3f7f4;--ink:#17251f;--muted:#6b7a72;--line:#e1e9e4;--white:#fff;--red:#a43c35}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;background:var(--green);color:#fff;font-weight:800;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.top{background:linear-gradient(115deg,#10251f,#1c6448);color:#fff;padding:17px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:5}.brand{font-size:21px;font-weight:900}.brand small{display:block;color:#d4e8dc;font-size:11px;font-weight:400}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.top-actions button{background:#ffffff18;border:1px solid #ffffff40}.wrap{max-width:1180px;margin:auto;padding:20px}.auth{max-width:480px;margin:32px auto;background:#fff;border:1px solid var(--line);border-radius:20px;padding:23px;box-shadow:0 12px 35px #10251f0d}.auth h1{margin:0 0 5px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;font-weight:700}.field input{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fbfdfb;outline-color:var(--green)}.auth-switch{display:flex;gap:8px;margin:12px 0}.auth-switch button{flex:1;background:#e8f2ec;color:var(--green)}.auth-switch button.active{background:var(--green);color:#fff}.status{margin:12px 0;padding:11px 13px;border-radius:11px;background:#eef5f0;color:#285b42;font-size:13px}.status.error{background:#fff0ed;color:#9b3029}.hero{background:linear-gradient(115deg,#10251f,#1c6448);color:#fff;padding:24px;border-radius:19px;margin-bottom:17px}.hero h1{margin:0 0 4px;font-size:clamp(22px,4vw,31px)}.hero p{margin:0;color:#d4e8dc}.stats,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin:15px 0}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}.stat{font-size:26px;font-weight:900;color:var(--green)}.card h3{margin:0 0 5px;font-size:16px}.module{display:flex;flex-direction:column;gap:8px;min-height:165px}.module .ico{font-size:24px}.module button{margin-top:auto;align-self:flex-start}.pill{display:inline-flex;padding:3px 9px;border-radius:20px;background:#e8f2ec;color:var(--green);font-size:11px;font-weight:800}.pill.gold{background:#fff5df;color:#8a641b}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.permission-list{display:flex;flex-wrap:wrap;gap:7px}.permission-list span{font-size:12px;background:#edf3ef;border-radius:9px;padding:6px 9px}.notice{background:#fff7e7;border:1px solid #f1dfb8;border-radius:13px;padding:14px;color:#75571e}.module-view{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:15px}.module-view a{color:var(--green);font-weight:800}.bottom{padding:20px 0;color:var(--muted);font-size:12px;text-align:center}.danger{background:#fff0ed;color:var(--red)}@media(max-width:650px){.top{padding:13px}.wrap{padding:13px}.top-actions button{padding:8px 10px;font-size:12px}.auth{margin:20px 0;padding:18px}.hero{padding:18px}.cards,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:390px){.cards,.stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">معارف | المشرفين<small>مركز الإدارة حسب الدور والصلاحيات</small></div><div class="top-actions"><button id="installBtn" class="hidden" type="button">تثبيت التطبيق</button><button id="refreshBtn" class="hidden" type="button">تحديث الصلاحيات</button><button id="logoutBtn" class="hidden" type="button">خروج</button></div></header>
+<main class="wrap">
+<section id="authPanel" class="auth">
+<h1>بوابة المشرفين</h1><p class="muted">سجّل حسابك أولًا. لا تختار دورك بنفسك؛ إدارة المنصة تعتمد حسابك وتحدد صلاحياتك.</p>
+<div class="auth-switch"><button id="loginTab" class="active" type="button">تسجيل الدخول</button><button id="registerTab" type="button">إنشاء حساب مشرف</button></div>
+<form id="authForm">
+<div id="nameField" class="field hidden"><label for="fullName">الاسم بالكامل</label><input id="fullName" autocomplete="name" maxlength="100" placeholder="اسم المشرف"></div>
+<div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required placeholder="name@example.com"></div>
+<div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" minlength="8" required placeholder="8 أحرف على الأقل"></div>
+<div id="authStatus" class="status" role="status">الاتصال الآمن جاهز. سجّل الدخول أو أنشئ حسابًا جديدًا.</div>
+<button id="authSubmit" type="submit" style="width:100%">دخول إلى التطبيق</button>
+</form></section>
+<section id="pendingPanel" class="auth hidden"><h1 id="pendingTitle">حسابك قيد المراجعة</h1><p id="pendingText" class="muted">تم تسجيل الحساب. انتظر اعتماد المالك وتحديد دورك.</p><div class="notice">لأمان المنصة، التسجيل لا يمنح أي صلاحيات تلقائيًا. المالك فقط هو من يحدد القسم ومستوى الوصول.</div><button id="pendingRefresh" type="button" style="margin-top:14px">التحقق من الاعتماد</button></section>
+<section id="appPanel" class="hidden">
+<div class="hero"><div class="section-head"><div><h1 id="welcomeTitle">مركز المشرف</h1><p id="roleSubtitle">يتم تحميل دورك وصلاحياتك المعتمدة...</p></div><span id="roleBadge" class="pill gold">التحقق من الدور</span></div></div>
+<div class="stats">
+<div class="card"><div class="muted">حالة الحساب</div><div id="accountState" class="stat">نشط</div></div>
+<div class="card"><div class="muted">الأقسام المتاحة</div><div id="moduleCount" class="stat">0</div></div>
+<div class="card"><div class="muted">الصلاحيات المعتمدة</div><div id="permissionCount" class="stat">0</div></div>
+</div>
+<div class="section-head"><h2>أقسام عملك</h2><span class="muted">الأقسام الظاهرة تتحدد تلقائيًا من حسابك</span></div>
+<div id="moduleCards" class="cards"></div>
+<div id="moduleView" class="module-view hidden"></div>
+<div class="card"><div class="section-head"><h3>صلاحيات الحساب</h3><span class="pill">قراءة من قاعدة البيانات</span></div><div id="permissionList" class="permission-list"></div></div>
+</section>
+<div class="bottom">معارف — صلاحيات الخادم هي المرجع النهائي. إخفاء أي قسم في الواجهة ليس بديلًا عن التحقق الأمني داخل قاعدة البيانات.</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
+const db=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)||null;
+const $=s=>document.querySelector(s);
+const permissionLabels={
+'users.read':'عرض المستخدمين','users.review':'مراجعة المستخدمين','organizations.read':'عرض الأنشطة','organizations.moderate':'إدارة الأنشطة والتوثيق',
+'requests.read':'عرض الطلبات','requests.review':'مراجعة الطلبات','subscriptions.read':'عرض الاشتراكات','subscriptions.manage':'إدارة الاشتراكات',
+'finance.read':'عرض التقارير المالية','finance.manage':'إدارة الحركات المالية','delivery.read':'عرض التوصيل','delivery.manage':'إدارة التوصيل',
+'ai.read':'عرض الذكاء الاصطناعي','ai.manage':'إدارة الذكاء الاصطناعي','reports.read':'عرض التقارير','settings.read':'عرض الإعدادات',
+'transport.read':'عرض المواصلات والباصات','transport.manage':'إدارة المواصلات والباصات','city.read':'عرض نبض المدينة','city.manage':'إدارة خدمات المدينة',
+'support.read':'عرض الدعم والشكاوى','support.manage':'إدارة الدعم والشكاوى','safety.read':'عرض السلامة والاستغاثات','safety.manage':'إدارة السلامة والاستغاثات',
+'couriers.read':'عرض المندوبين','couriers.manage':'إدارة المندوبين'
+};
+const modules=[
+{id:'users',title:'المستخدمون',icon:'👥',read:'users.read',manage:'users.review',desc:'مراجعة حسابات العملاء والمستخدمين'},
+{id:'organizations',title:'الشركات والأنشطة',icon:'🏢',read:'organizations.read',manage:'organizations.moderate',desc:'متابعة الأنشطة والتوثيق والإشراف'},
+{id:'requests',title:'الطلبات والعروض',icon:'📋',read:'requests.read',manage:'requests.review',desc:'متابعة الطلبات ومراجعتها'},
+{id:'subscriptions',title:'الاشتراكات',icon:'🧾',read:'subscriptions.read',manage:'subscriptions.manage',desc:'متابعة الاشتراكات وحالات التجديد'},
+{id:'finance',title:'المالية',icon:'💳',read:'finance.read',manage:'finance.manage',desc:'التقارير المالية ومراجعة الحركات'},
+{id:'delivery',title:'التوصيل',icon:'📦',read:'delivery.read',manage:'delivery.manage',desc:'متابعة عمليات وشركات التوصيل'},
+{id:'couriers',title:'المندوبون',icon:'🛵',read:'couriers.read',manage:'couriers.manage',desc:'متابعة المندوبين والمهام والمحافظ'},
+{id:'transport',title:'المواصلات والباصات',icon:'🚌',read:'transport.read',manage:'transport.manage',desc:'إدارة السائقين والرحلات والشكاوى',href:'./bus-admin.html'},
+{id:'city',title:'نبض المدينة',icon:'🏙️',read:'city.read',manage:'city.manage',desc:'طلبات المدينة ومقدمو الخدمات',href:'./city-admin.html'},
+{id:'support',title:'الدعم والشكاوى',icon:'💬',read:'support.read',manage:'support.manage',desc:'مركز الدعم الموحد: استلام وتحويل التذاكر ومتابعة الشكاوى',href:'./support.html'},
+{id:'safety',title:'السلامة والاستغاثات',icon:'🆘',read:'safety.read',manage:'safety.manage',desc:'متابعة البلاغات والحالات العاجلة'},
+{id:'ai',title:'الذكاء الاصطناعي',icon:'🤖',read:'ai.read',manage:'ai.manage',desc:'مراقبة المساعد والتفاوض الذكي'},
+{id:'reports',title:'التقارير',icon:'📊',read:'reports.read',desc:'مؤشرات الأداء والتقارير'},
+{id:'settings',title:'إعدادات العرض',icon:'⚙️',read:'settings.read',desc:'إعدادات القسم المسموح لك بها'}
+];
+let authMode='login',currentUser=null,currentAccess=null,installPrompt=null,supportChannel=null;
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function status(msg,error=false){const el=$('#authStatus');if(!el)return;el.textContent=msg;el.classList.toggle('error',error);}
+function setMode(mode){authMode=mode;$('#loginTab').classList.toggle('active',mode==='login');$('#registerTab').classList.toggle('active',mode==='register');$('#nameField').classList.toggle('hidden',mode!=='register');$('#authSubmit').textContent=mode==='register'?'إنشاء الحساب':'دخول إلى التطبيق';$('#password').autocomplete=mode==='register'?'new-password':'current-password';status(mode==='register'?'أنشئ حسابك بالبريد الإلكتروني وكلمة مرور. سيتم اعتماد الدور لاحقًا من المالك.':'أدخل بيانات حسابك المعتمد.');}
+async function ensureProfile(user,fullName=''){if(!user||!db)return;const name=fullName||user.user_metadata?.full_name||user.email?.split('@')[0]||'مشرف';const {error}=await db.from('profiles').upsert({id:user.id,full_name:name},{onConflict:'id'});if(error)console.warn('Supervisor profile:',error.message);}
+async function submitAuth(e){e.preventDefault();if(!db){status('الاتصال بقاعدة البيانات غير متاح. حدّث الصفحة وحاول مرة أخرى.',true);return;}const b=$('#authSubmit');b.disabled=true;try{const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(authMode==='register'){const fullName=$('#fullName').value.trim();if(fullName.length<2){status('اكتب الاسم بالكامل.',true);return;}const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});if(error)throw error;if(data.session&&data.user){await ensureProfile(data.user,fullName);await loadAccess(data.user);}else{status('تم إنشاء الحساب. افتح رسالة تأكيد البريد الإلكتروني ثم ارجع وسجّل الدخول. بعد ذلك ينتظر الحساب اعتماد المالك وتحديد الدور.');}}else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;await ensureProfile(data.user);await loadAccess(data.user);}}catch(err){status('تعذر إتمام العملية: '+(err?.message||String(err)),true);}finally{b.disabled=false;}}
+function showOnly(id){['authPanel','pendingPanel','appPanel'].forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));$('#logoutBtn').classList.toggle('hidden',id==='authPanel');$('#refreshBtn').classList.toggle('hidden',id==='authPanel');}
+function roleName(access){const p=access.permissions||[];if(access.status==='owner')return'مالك المنصة';const roles=[];if(p.includes('couriers.read'))roles.push('مشرف المندوبين');if(p.includes('delivery.read'))roles.push('مشرف التوصيل');if(p.includes('transport.read'))roles.push('مشرف المواصلات والباصات');if(p.includes('city.read'))roles.push('مشرف نبض المدينة');if(p.includes('support.read'))roles.push('مشرف الدعم والشكاوى');if(p.includes('safety.read'))roles.push('مسؤول السلامة والاستغاثات');if(p.includes('finance.read'))roles.push('مشرف المالية');if(p.includes('subscriptions.read'))roles.push('مشرف الاشتراكات');if(p.includes('users.read')||p.includes('organizations.read')||p.includes('requests.read'))roles.push('مشرف العمليات');if(p.includes('reports.read'))roles.push('مراقب التقارير');return roles.join(' + ')||'مشرف بصلاحيات مخصصة';}
+function renderModules(access){const p=access.permissions||[];const allowed=modules.filter(m=>access.status==='owner'||p.includes(m.read)||p.includes(m.manage));$('#moduleCount').textContent=allowed.length;$('#permissionCount').textContent=p.length;$('#moduleCards').innerHTML=allowed.map(m=>'<article class="card module"><div class="ico">'+m.icon+'</div><h3>'+esc(m.title)+'</h3><div class="muted">'+esc(m.desc)+'</div><div><span class="pill">'+(access.status==='owner'||(p.includes(m.manage)&&['transport','city','support','safety'].includes(m.id))?'قراءة وإدارة':'قراءة فقط')+'</span></div><button type="button" data-module="'+m.id+'">'+(m.href?'فتح لوحة القسم':'عرض صلاحياتي')+'</button></article>').join('')||'<div class="notice">لم يتم منحك أقسامًا بعد. تواصل مع مالك المنصة لتحديد الدور.</div>';$('#permissionList').innerHTML=p.map(x=>'<span>'+esc(permissionLabels[x]||x)+'</span>').join('')||'<span>لا توجد صلاحيات مضافة</span>';$('#moduleCards').querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>openModule(b.dataset.module)));}
+
+function can(permission){return currentAccess?.status==='owner'||(currentAccess?.permissions||[]).includes(permission);}
+function moduleHeader(title,subtitle,refreshAction){return '<div class="section-head"><div><h3>'+title+'</h3><div class="muted">'+subtitle+'</div></div><button type="button" data-module-refresh="'+refreshAction+'">تحديث</button></div>';}
+
+async function loadCourierTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('🛵 مركز المندوبين','المتابعة والإدارة والمراجعة التشغيلية','couriers')+'<p class="muted">جارٍ تحميل بيانات المندوبين...</p>';
+ const {data,error}=await db.rpc('admin_list_all_couriers');
+ if(error){host.innerHTML=moduleHeader('🛵 مركز المندوبين','تعذر تحميل البيانات','couriers')+'<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[],available=rows.filter(x=>x.is_available).length,active=rows.reduce((n,x)=>n+Number(x.active_tasks||0),0),pending=rows.filter(x=>x.courier_type==='free'&&x.approval_status==='pending').length;
+ const canManage=can('couriers.manage'),canFinance=can('finance.read');
+ host.innerHTML=moduleHeader('🛵 مركز المندوبين','إدارة الحسابات والتشغيل والأداء','couriers')+
+ '<div class="stats"><div class="card"><div class="muted">إجمالي المندوبين</div><div class="stat">'+rows.length+'</div></div><div class="card"><div class="muted">متاحون الآن</div><div class="stat">'+available+'</div></div><div class="card"><div class="muted">مهام نشطة</div><div class="stat">'+active+'</div></div><div class="card"><div class="muted">طلبات اعتماد</div><div class="stat">'+pending+'</div></div></div>'+
+ '<div class="section-head"><h3>قائمة المندوبين</h3><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" data-courier-map>خريطة التواجد</button>'+(canFinance?'<button type="button" data-courier-finance>طلبات السحب والمحافظ</button>':'')+'</div></div>'+
+ '<div class="cards">'+(rows.map(x=>{
+  const state=x.courier_type==='free'?(x.approval_status||'pending'):(x.company_status||'active');
+  const stateLabel=state==='approved'?'معتمد':state==='pending'?'بانتظار الاعتماد':state==='rejected'?'مرفوض':state==='suspended'?'موقوف':state==='active'?'نشط':state;
+  return '<article class="card"><div class="section-head"><h3>'+esc(x.display_name||x.email)+'</h3><span class="pill '+(['pending','suspended','rejected'].includes(state)?'gold':'')+'">'+esc(stateLabel)+'</span></div><p class="muted">'+esc(x.email||'')+' · '+(x.courier_type==='free'?'مندوب حر':'مندوب شركة')+'</p><p>التوفر: <span class="pill">'+(x.is_available?'متاح':'غير متاح')+'</span></p><p class="muted">المدينة: '+esc(x.current_city||'غير محددة')+' · المهام النشطة: '+Number(x.active_tasks||0)+'</p><p class="muted">آخر ظهور: '+(x.last_seen_at?new Date(x.last_seen_at).toLocaleString('ar-EG'):'غير متاح')+'</p><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px"><button type="button" data-courier-detail="'+esc(x.user_id)+'" data-courier-type="'+esc(x.courier_type)+'" data-courier-org="'+esc(x.organization_id||'')+'">ملف المندوب</button>'+(canManage?(x.courier_type==='free'?(state==='pending'?'<button type="button" data-courier-review="'+esc(x.user_id)+'" data-decision="approved">اعتماد</button><button type="button" class="danger" data-courier-review="'+esc(x.user_id)+'" data-decision="rejected">رفض</button>':state==='approved'?'<button type="button" class="danger" data-courier-review="'+esc(x.user_id)+'" data-decision="suspended">إيقاف</button>':'<button type="button" data-courier-review="'+esc(x.user_id)+'" data-decision="approved">إعادة تفعيل</button>'):(state==='active'?'<button type="button" class="danger" data-company-status="'+esc(x.user_id)+'" data-company-org="'+esc(x.organization_id)+'" data-status="suspended">إيقاف</button>':'<button type="button" data-company-status="'+esc(x.user_id)+'" data-company-org="'+esc(x.organization_id)+'" data-status="active">تفعيل</button>')):'')+'</div></article>';
+ }).join('')||'<div class="notice">لا توجد حسابات مناديب مسجلة حتى الآن.</div>')+'</div>'+
+ '<div id="courierSubPanel" class="card hidden"></div>'+
+ '<div class="notice">إيقاف المندوب يمنعه من استقبال مهام جديدة ولا يحذف سجل مهامه أو مستحقاته. كل تعديل إداري يُسجل في سجل المراجعة.</div>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadCourierTools);
+ host.querySelector('[data-courier-map]').addEventListener('click',loadCourierMap);
+ host.querySelector('[data-courier-finance]')?.addEventListener('click',loadCourierFinanceTools);
+ host.querySelectorAll('[data-courier-detail]').forEach(b=>b.addEventListener('click',()=>loadCourierDetail(b.dataset.courierDetail,b.dataset.courierType,b.dataset.courierOrg||null)));
+ host.querySelectorAll('[data-courier-review]').forEach(b=>b.addEventListener('click',async()=>{
+  const decision=b.dataset.decision;if(!confirm('تأكيد '+(decision==='approved'?'اعتماد':decision==='rejected'?'رفض':'إيقاف')+' حساب المندوب؟'))return;
+  b.disabled=true;const note=prompt('ملاحظة للمراجعة (اختياري):')||'';
+  const {error:e}=await db.rpc('admin_review_platform_courier',{p_user_id:b.dataset.courierReview,p_decision:decision,p_note:note});
+  if(e){alert('تعذر تنفيذ القرار: '+e.message);b.disabled=false;return;}await loadCourierTools();
+ }));
+ host.querySelectorAll('[data-company-status]').forEach(b=>b.addEventListener('click',async()=>{
+  const status=b.dataset.status;if(!confirm(status==='suspended'?'تأكيد إيقاف المندوب عن استقبال المهام؟':'تأكيد إعادة تفعيل المندوب؟'))return;
+  b.disabled=true;const reason=prompt('سبب الإجراء (اختياري):')||'';
+  const {error:e}=await db.rpc('admin_set_company_courier_status',{p_organization_id:b.dataset.companyOrg,p_courier_user_id:b.dataset.companyStatus,p_status:status,p_reason:reason});
+  if(e){alert('تعذر تحديث الحالة: '+e.message);b.disabled=false;return;}await loadCourierTools();
+ }));
+}
+async function loadCourierMap(){
+ const panel=$('#courierSubPanel');panel.classList.remove('hidden');panel.innerHTML='<h3>🗺️ خريطة تواجد المندوبين</h3><p class="muted">جارٍ تحميل آخر مواقع شاركها المندوبون...</p>';
+ const {data,error}=await db.rpc('admin_list_courier_live_map_points');
+ if(error){panel.innerHTML+='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ panel.innerHTML='<div class="section-head"><h3>🗺️ خريطة تواجد المندوبين</h3><span class="pill">'+rows.length+' موقع متاح</span></div><div class="cards">'+(rows.map(x=>'<article class="card"><h3>'+esc(x.display_name||x.email)+'</h3><p class="muted">'+esc(x.courier_type==='free'?'مندوب حر':'مندوب شركة')+' · '+esc(x.current_city||'')+'</p><p>التوفر: '+(x.is_available?'متاح':'غير متاح')+' · المهام: '+Number(x.active_tasks||0)+'</p><p class="muted">آخر تحديث: '+(x.last_seen_at?new Date(x.last_seen_at).toLocaleString('ar-EG'):'غير معروف')+'</p><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(x.latitude+','+x.longitude)+'">فتح الموقع على خرائط Google</a></article>').join('')||'<div class="notice">لا توجد مواقع حية متاحة. لا يتم عرض موقع المندوب إلا إذا شاركه التطبيق.</div>')+'</div>';
+}
+async function loadCourierDetail(userId,courierType,organizationId){
+ const panel=$('#courierSubPanel');panel.classList.remove('hidden');panel.innerHTML='<h3>ملف المندوب</h3><p>جارٍ تحميل الأداء والمهام...</p>';
+ const [detail,score]=await Promise.all([
+  db.rpc('admin_get_courier_control_detail',{p_user_id:userId,p_courier_type:courierType,p_organization_id:organizationId}),
+  db.rpc('admin_get_courier_performance_score',{p_user_id:userId,p_courier_type:courierType,p_organization_id:organizationId})
+ ]);
+ if(detail.error||score.error){panel.innerHTML='<div class="notice">'+esc(detail.error?.message||score.error?.message)+'</div>';return;}
+ const d=detail.data||{},p=d.profile||{},presence=d.presence||{},s=score.data||{},tasks=d.tasks||[],wallet=d.wallet||[],events=d.reliability||[];
+ panel.innerHTML='<div class="section-head"><h3>📁 ملف المندوب: '+esc(p.display_name||p.email||userId)+'</h3><button type="button" data-courier-back>رجوع للقائمة</button></div><div class="stats"><div class="card"><div class="muted">تقييم الأداء</div><div class="stat">'+(s.score??'—')+'</div><div class="muted">'+esc(s.label||'بيانات غير كافية')+'</div></div><div class="card"><div class="muted">نسبة إكمال المهام</div><div class="stat">'+Number(s.completion_rate||0)+'%</div></div><div class="card"><div class="muted">متوسط التقييم</div><div class="stat">'+Number(s.average_rating||0)+'/5</div></div><div class="card"><div class="muted">مهام نشطة</div><div class="stat">'+Number(s.active_tasks||0)+'</div></div></div><div class="cards"><article class="card"><h3>بيانات الحساب</h3><p>'+esc(p.email||'')+'</p><p>'+esc(p.phone||'لا يوجد هاتف مسجل')+'</p><p>'+esc(p.vehicle_type||'')+' '+esc(p.vehicle_model||'')+'</p><p>الحالة: '+esc(p.approval_status||p.company_status||'—')+'</p><p>التوفر: '+(presence.is_available?'متاح':'غير متاح')+'</p><p>المدينة: '+esc(presence.current_city||'غير محددة')+'</p></article><article class="card"><h3>مؤشرات الموثوقية</h3><p>مهام مكتملة: '+Number(s.completed_tasks||0)+'</p><p>مرفوضة/منتهية: '+Number(s.declined_tasks||0)+'</p><p>تأخيرات: '+Number(s.late_pickups||0)+'</p><p>رفض أو عدم استجابة: '+Number(s.rejected_or_no_response||0)+'</p><p>ملاحظات مسجلة: '+events.length+'</p></article></div><h3>آخر المهام</h3><div class="cards">'+(tasks.slice(0,12).map(t=>'<article class="card"><b>'+esc(t.title||t.delivery_request_id||'مهمة توصيل')+'</b><p class="muted">'+esc(t.city||'')+' · '+esc(t.status||'')+'</p><p class="muted">'+(t.offered_at?new Date(t.offered_at).toLocaleString('ar-EG'):'')+'</p></article>').join('')||'<div class="notice">لا توجد مهام مسجلة.</div>')+'</div><h3>آخر حركات المحفظة</h3><div class="cards">'+(wallet.slice(0,10).map(w=>'<article class="card"><b>'+esc(w.entry_type)+'</b><p>'+Number(w.amount_egp||0).toFixed(2)+' ج.م</p><p class="muted">'+esc(w.description||'')+' · '+esc(w.status||'')+'</p></article>').join('')||'<div class="notice">لا توجد حركات محفظة.</div>')+'</div>';
+ panel.querySelector('[data-courier-back]').addEventListener('click',loadCourierTools);
+}
+async function loadCourierFinanceTools(){
+ const panel=$('#courierSubPanel');panel.classList.remove('hidden');panel.innerHTML='<h3>💳 المالية ومحافظ المندوبين</h3><p>جارٍ تحميل طلبات السحب...</p>';
+ const {data,error}=await db.rpc('admin_list_platform_courier_payouts');
+ if(error){panel.innerHTML='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[];const {data:courierData,error:courierError}=await db.rpc('admin_list_all_couriers');const freeCouriers=(courierData||[]).filter(x=>x.courier_type==='free'&&x.approval_status==='approved');
+ panel.innerHTML='<div class="section-head"><h3>💳 طلبات سحب المندوبين الأحرار</h3><button type="button" data-finance-back>رجوع</button></div><div class="cards">'+(rows.map(x=>'<article class="card"><h3>'+esc(x.display_name||x.courier_user_id)+'</h3><p class="muted">'+esc(x.phone||'')+' · '+esc(x.status)+'</p><div class="stat">'+Number(x.amount_egp||0).toFixed(2)+' ج.م</div><p class="muted">'+esc(x.note||'')+' · '+new Date(x.created_at).toLocaleString('ar-EG')+'</p>'+(can('finance.manage')?(x.status==='pending'?'<button type="button" data-payout="'+esc(x.id)+'" data-payout-decision="approved">موافقة</button> <button type="button" class="danger" data-payout="'+esc(x.id)+'" data-payout-decision="rejected">رفض</button>':x.status==='approved'?'<button type="button" data-payout="'+esc(x.id)+'" data-payout-decision="paid">تأكيد الصرف</button>':''):'')+'</article>').join('')||'<div class="notice">لا توجد طلبات سحب.</div>')+'</div>'+
+ (can('finance.manage')?'<form id="walletAdjustmentForm" class="card"><h3>إضافة حركة لمحفظة مندوب حر</h3><div class="field"><label for="walletCourier">اختيار المندوب الحر</label><select id="walletCourier" required style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">اختر المندوب</option>'+(freeCouriers.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name||x.email)+' — '+esc(x.email)+'</option>').join('')||'')+'</select>'+(courierError?'<p class="muted">'+esc(courierError.message)+'</p>':'')+'<p class="muted">تظهر هنا حسابات المندوبين الأحرار المعتمدين فقط.</p></div><div class="field"><label for="walletType">نوع الحركة</label><select id="walletType" style="padding:10px;border:1px solid var(--line);border-radius:10px"><option value="bonus">مكافأة</option><option value="earning">مستحقات</option><option value="adjustment">تسوية</option><option value="deduction">خصم</option></select></div><div class="field"><label for="walletAmount">المبلغ بالجنيه</label><input id="walletAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="walletDescription">سبب الحركة</label><input id="walletDescription" maxlength="300" required></div><button type="submit">تسجيل الحركة</button><p id="walletStatus" class="muted"></p></form>':'<div class="notice">لديك صلاحية قراءة فقط في المالية.</div>');
+ panel.querySelector('[data-finance-back]').addEventListener('click',loadCourierTools);
+ panel.querySelectorAll('[data-payout]').forEach(b=>b.addEventListener('click',async()=>{
+  const decision=b.dataset.payoutDecision;if(!confirm(decision==='paid'?'تأكيد تسجيل صرف هذا الطلب؟':decision==='approved'?'الموافقة على طلب السحب؟':'رفض طلب السحب؟'))return;
+  b.disabled=true;const note=prompt('ملاحظة مالية (اختياري):')||'';
+  const {error:e}=await db.rpc('admin_review_platform_courier_payout',{p_payout_id:b.dataset.payout,p_decision:decision,p_note:note});
+  if(e){alert('تعذر تنفيذ العملية: '+e.message);b.disabled=false;return;}await loadCourierFinanceTools();
+ }));
+ panel.querySelector('#walletAdjustmentForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;
+  const {error:e2}=await db.rpc('admin_post_platform_courier_wallet_entry',{p_user_id:$('#walletCourier').value.trim(),p_entry_type:$('#walletType').value,p_amount_egp:Number($('#walletAmount').value),p_description:$('#walletDescription').value.trim()});
+  if(e2){$('#walletStatus').textContent=e2.message;b.disabled=false;return;}$('#walletStatus').textContent='تم تسجيل الحركة وإرسال إشعار للمندوب.';e.currentTarget.reset();b.disabled=false;
+ });
+}
+
+async function loadDeliveryTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('📦 مركز عمليات التوصيل','متابعة الطلبات والشركات وإسناد المندوبين','delivery')+'<p>جارٍ تحميل عمليات التوصيل...</p>';
+ const {data,error}=await db.rpc('admin_list_delivery_operations');
+ if(error){host.innerHTML=moduleHeader('📦 مركز عمليات التوصيل','تعذر تحميل البيانات','delivery')+'<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[],open=rows.filter(x=>x.request_status==='open').length,active=rows.filter(x=>['in_progress','accepted'].includes(x.request_status)).length,urgent=rows.filter(x=>x.delivery_priority==='urgent'&&['open','in_progress'].includes(x.request_status)).length,completed=rows.filter(x=>x.request_status==='completed'||x.assignment_status==='delivered').length;
+ host.innerHTML=moduleHeader('📦 مركز عمليات التوصيل','الطلبات الحديثة ومتابعة الإسناد','delivery')+
+ '<div class="stats"><div class="card"><div class="muted">طلبات مفتوحة</div><div class="stat">'+open+'</div></div><div class="card"><div class="muted">قيد التنفيذ</div><div class="stat">'+active+'</div></div><div class="card"><div class="muted">عاجلة</div><div class="stat">'+urgent+'</div></div><div class="card"><div class="muted">مكتملة</div><div class="stat">'+completed+'</div></div></div>'+
+ '<div class="section-head"><h3>سجل طلبات التوصيل</h3><button type="button" data-module-refresh="delivery">تحديث</button></div>'+
+ '<div class="cards">'+(rows.map(x=>{
+ const status=x.assignment_status||x.request_status||'—';
+ const statusText=({open:'مفتوح',in_progress:'قيد التنفيذ',completed:'مكتمل',cancelled:'ملغي',offered:'مرسل للمندوب',accepted:'قبله المندوب',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',declined:'مرفوض',expired:'انتهت المهلة'})[status]||status;
+ return '<article class="card"><div class="section-head"><h3>'+esc(x.request_title||'طلب توصيل')+'</h3><span class="pill '+(x.delivery_priority==='urgent'?'gold':'')+'">'+(x.delivery_priority==='urgent'?'عاجل':esc(statusText))+'</span></div><p class="muted">'+esc(x.request_city||'مدينة غير محددة')+' · '+new Date(x.created_at).toLocaleString('ar-EG')+'</p><p>حالة الطلب: '+esc(x.request_status)+' · حالة الإسناد: '+esc(statusText)+'</p><p>الشركة: '+esc(x.company_name||'لم تُحدد')+'</p><p>المندوب: '+esc(x.courier_name||'لم يُسند بعد')+(x.courier_email?' · '+esc(x.courier_email):'')+'</p><p class="muted">المسافة: '+(x.road_distance_km??'—')+' كم · سعر التوصيل: '+(x.quoted_delivery_fee_egp??x.delivery_fee_egp??'—')+' ج.م</p>'+(x.attempt_expires_at?'<p class="muted">انتهاء مهلة الرد: '+new Date(x.attempt_expires_at).toLocaleString('ar-EG')+'</p>':'')+(can('delivery.manage')&&['open','in_progress'].includes(x.request_status)&&!['offered','accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'].includes(x.assignment_status||'')?'<button type="button" data-dispatch="'+esc(x.request_id)+'">محاولة إسناد لمندوب معارف</button>':'')+'</article>';
+ }).join('')||'<div class="notice">لا توجد طلبات توصيل حديثة.</div>')+'</div><div class="notice">الإسناد اليدوي لا يتجاوز قواعد النظام: صلاحية الطلب، توفر المندوب، موقعه، نطاق الخدمة، وجدول العمل. إذا لم يكن الطلب مؤهلًا ستظهر لك حالة السبب بدل فرض إسناد غير صالح.</div>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadDeliveryTools);
+ host.querySelectorAll('[data-dispatch]').forEach(b=>b.addEventListener('click',async()=>{
+  if(!confirm('محاولة إرسال الطلب إلى دورة إسناد مندوب معارف؟'))return;b.disabled=true;
+  const {data,error:e}=await db.rpc('admin_dispatch_next_platform_courier',{p_delivery_request_id:b.dataset.dispatch});
+  if(e){alert('تعذر تنفيذ الإسناد: '+e.message);b.disabled=false;return;}
+  const state=data?.state||'unknown',labels={offered:'تم إرسال العرض إلى مندوب مع مهلة 45 ثانية',waiting:'هناك عرض قائم بالفعل وينتظر رد المندوب',not_due:'الطلب لم يصل بعد إلى موعد الإسناد التلقائي',restaurant_lane:'هذا الطلب يتبع مسار توصيل المطاعم',company_assignment_active:'يوجد إسناد نشط لدى شركة توصيل',route_missing:'بيانات المسار غير مكتملة',request_city_missing:'مدينة الطلب غير محددة',not_eligible:'الطلب غير مؤهل للإسناد',no_courier:'لا يوجد مندوب متاح مطابق للشروط'};
+  alert(labels[state]||('نتيجة الإسناد: '+state));await loadDeliveryTools();
+ }));
+}
+
+async function loadFinanceTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('💳 مركز المالية','مراجعة مستحقات التوصيل وطلبات السحب وحركات المحافظ','finance')+'<p>جارٍ تحميل المؤشرات المالية...</p>';
+ const recipientsPromise=can('finance.manage')?db.rpc('admin_list_finance_wallet_recipients'):Promise.resolve({data:[],error:null});
+ const [overview,fees,payouts,couriers]=await Promise.all([
+  db.rpc('admin_get_finance_overview'),db.rpc('list_pending_platform_delivery_fees'),
+  db.rpc('admin_list_platform_courier_payouts'),recipientsPromise
+ ]);
+ const failure=overview.error||fees.error||payouts.error||couriers.error;
+ if(failure){host.innerHTML=moduleHeader('💳 مركز المالية','تعذر تحميل أحد مصادر البيانات','finance')+'<div class="notice">'+esc(failure.message)+'</div>';return;}
+ const o=overview.data||{},f=o.delivery_fees||{},p=o.courier_payouts||{},w=o.courier_wallet||{},feeRows=fees.data||[],payoutRows=payouts.data||[],freeCouriers=(couriers.data||[]);
+ host.innerHTML=moduleHeader('💳 مركز المالية','كل المبالغ بالجنيه المصري — مراجعة قبل اعتماد أي حركة','finance')+
+ '<div class="stats"><div class="card"><div class="muted">رسوم توصيل تنتظر المراجعة</div><div class="stat">'+Number(f.pending_count||0)+'</div><p class="muted">'+Number(f.pending_amount_egp||0).toFixed(2)+' ج.م</p></div><div class="card"><div class="muted">رسوم عليها نزاع</div><div class="stat">'+Number(f.disputed_count||0)+'</div></div><div class="card"><div class="muted">طلبات سحب معلقة/معتمدة</div><div class="stat">'+Number(p.pending_count||0)+Number(p.approved_count||0)+'</div><p class="muted">'+Number(p.pending_amount_egp||0).toFixed(2)+' ج.م</p></div><div class="card"><div class="muted">مكافآت المندوبين</div><div class="stat">'+Number(w.bonus_total_egp||0).toFixed(2)+'</div><p class="muted">إجمالي المسجل: '+Number(w.entries_count||0)+' حركة</p></div></div>'+
+ '<div class="section-head"><h3>مراجعة رسوم المنصة من شركات التوصيل</h3><button type="button" data-module-refresh="finance">تحديث</button></div><div class="cards">'+(feeRows.map(x=>'<article class="card"><h3>'+esc(x.company_name||'شركة توصيل')+'</h3><p class="muted">طلب: '+esc(x.delivery_request_id)+' · '+new Date(x.created_at).toLocaleString('ar-EG')+'</p><div class="stat">'+Number(x.amount_egp||0).toFixed(2)+' ج.م</div><p>'+esc(x.description||'')+'</p><p class="pill gold">'+esc(x.status)+'</p>'+(can('finance.manage')&&x.status==='pending_review'?'<div style="display:flex;gap:7px"><button type="button" data-fee-review="'+esc(x.delivery_request_id)+'" data-decision="approved">اعتماد</button><button type="button" class="danger" data-fee-review="'+esc(x.delivery_request_id)+'" data-decision="rejected">رفض</button></div>':'')+'</article>').join('')||'<div class="notice">لا توجد رسوم منصة تنتظر المراجعة.</div>')+'</div>'+
+ '<div class="section-head"><h3>طلبات سحب المندوبين الأحرار</h3><span class="muted">'+payoutRows.length+' طلب</span></div><div class="cards">'+(payoutRows.map(x=>'<article class="card"><h3>'+esc(x.display_name||x.courier_user_id)+'</h3><p class="muted">'+esc(x.phone||'')+' · '+esc(x.status)+'</p><div class="stat">'+Number(x.amount_egp||0).toFixed(2)+' ج.م</div><p class="muted">'+esc(x.note||'')+'</p>'+(can('finance.manage')?(x.status==='pending'?'<button type="button" data-payout-review="'+esc(x.id)+'" data-decision="approved">موافقة</button> <button type="button" class="danger" data-payout-review="'+esc(x.id)+'" data-decision="rejected">رفض</button>':x.status==='approved'?'<button type="button" data-payout-review="'+esc(x.id)+'" data-decision="paid">تأكيد الصرف</button>':''):'')+'</article>').join('')||'<div class="notice">لا توجد طلبات سحب.</div>')+'</div>'+
+ (can('finance.manage')?'<form id="financeWalletForm" class="card"><h3>إضافة حركة مالية لمحفظة مندوب معتمد</h3><div class="field"><label for="financeCourier">المندوب</label><select id="financeCourier" required style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">اختر المندوب</option>'+(freeCouriers.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name||x.email)+' — '+esc(x.email)+'</option>').join('')||'')+'</select></div><div class="field"><label for="financeWalletType">نوع الحركة</label><select id="financeWalletType" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="bonus">مكافأة</option><option value="earning">مستحقات</option><option value="adjustment">تسوية</option><option value="deduction">خصم</option></select></div><div class="field"><label for="financeWalletAmount">المبلغ بالجنيه</label><input id="financeWalletAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="financeWalletNote">سبب الحركة</label><input id="financeWalletNote" maxlength="300" required></div><button type="submit">تسجيل الحركة وإشعار المندوب</button><p id="financeWalletStatus" class="muted"></p></form>':'<div class="notice">صلاحية قراءة فقط. يمكنك متابعة الأرقام والمراجعات دون اعتماد أو إنشاء حركات مالية.</div>')+
+ '<div class="notice">لا يتم تنفيذ صرف بنكي من داخل التطبيق. زر «تأكيد الصرف» يسجل أن التحويل تم خارج المنصة، مع الاحتفاظ بسجل القرار والمراجع.</div>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadFinanceTools);
+ host.querySelectorAll('[data-fee-review]').forEach(b=>b.addEventListener('click',async()=>{
+  const decision=b.dataset.decision;if(!confirm(decision==='approved'?'اعتماد رسوم المنصة لهذا الطلب؟':'رفض رسوم المنصة لهذا الطلب؟'))return;b.disabled=true;
+  const {error:e}=await db.rpc('review_platform_delivery_fee',{p_delivery_request_id:b.dataset.feeReview,p_decision:decision});
+  if(e){alert('تعذر تنفيذ المراجعة: '+e.message);b.disabled=false;return;}await loadFinanceTools();
+ }));
+ host.querySelectorAll('[data-payout-review]').forEach(b=>b.addEventListener('click',async()=>{
+  const decision=b.dataset.decision;if(!confirm(decision==='paid'?'تأكيد تسجيل صرف المستحق؟':decision==='approved'?'اعتماد طلب السحب؟':'رفض طلب السحب؟'))return;b.disabled=true;const note=prompt('ملاحظة المراجعة (اختياري):')||'';
+  const {error:e}=await db.rpc('admin_review_platform_courier_payout',{p_payout_id:b.dataset.payoutReview,p_decision:decision,p_note:note});
+  if(e){alert('تعذر تنفيذ المراجعة: '+e.message);b.disabled=false;return;}await loadFinanceTools();
+ }));
+ host.querySelector('#financeWalletForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();const b=e.currentTarget.querySelector('button');b.disabled=true;
+  const {error:e2}=await db.rpc('admin_post_platform_courier_wallet_entry',{p_user_id:$('#financeCourier').value,p_entry_type:$('#financeWalletType').value,p_amount_egp:Number($('#financeWalletAmount').value),p_description:$('#financeWalletNote').value.trim()});
+  if(e2){$('#financeWalletStatus').textContent=e2.message;b.disabled=false;return;}$('#financeWalletStatus').textContent='تم تسجيل الحركة وإشعار المندوب.';e.currentTarget.reset();b.disabled=false;
+ });
+}
+
+async function loadSubscriptionsTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('🧾 مركز الاشتراكات','متابعة التجارب المجانية والتجديد وفترات السماح','subscriptions')+'<p>جارٍ تحميل الاشتراكات...</p>';
+ const {data,error}=await db.rpc('admin_get_platform_subscription_dashboard');
+ if(error){host.innerHTML='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const x=data||{},rows=x.latest_subscriptions||[];
+ const label=s=>({active:'نشط',trialing:'تجريبي مجاني',grace:'فترة سماح',expired:'منتهي'})[s]||s;
+ host.innerHTML=moduleHeader('🧾 مركز الاشتراكات','متابعة حالة الحسابات دون تعديل مالي غير مصرح','subscriptions')+
+ '<div class="stats"><div class="card"><div class="muted">اشتراكات نشطة</div><div class="stat">'+Number(x.active_count||0)+'</div></div><div class="card"><div class="muted">فترة مجانية</div><div class="stat">'+Number(x.trial_count||0)+'</div></div><div class="card"><div class="muted">فترة سماح</div><div class="stat">'+Number(x.grace_count||0)+'</div></div><div class="card"><div class="muted">تنتهي خلال 7 أيام</div><div class="stat">'+Number(x.ending_soon_count||0)+'</div></div><div class="card"><div class="muted">منتهية/ملغاة</div><div class="stat">'+Number(x.expired_count||0)+'</div></div><div class="card"><div class="muted">إيراد مدفوع هذا الشهر</div><div class="stat">'+Number(x.paid_revenue_this_month||0).toFixed(2)+'</div><p class="muted">جنيه مصري</p></div></div>'+
+ '<div class="section-head"><h3>آخر الحسابات والاشتراكات</h3><button type="button" data-module-refresh="subscriptions">تحديث</button></div><div class="cards">'+(rows.map(s=>'<article class="card"><div class="section-head"><h3>'+esc(s.organization_name)+'</h3><span class="pill '+(s.status==='grace'||s.status==='expired'?'gold':'')+'">'+label(s.status)+'</span></div><p class="muted">الخطة: '+esc(s.plan_name)+'</p><p>تجديد تلقائي: '+(s.auto_renew?'مفعل':'غير مفعل')+'</p><p class="muted">نهاية الفترة: '+(s.period_end?new Date(s.period_end).toLocaleDateString('ar-EG'):'—')+'</p><p class="muted">نهاية السماح: '+(s.grace_until?new Date(s.grace_until).toLocaleDateString('ar-EG'):'—')+'</p></article>').join('')||'<div class="notice">لا توجد اشتراكات مسجلة.</div>')+'</div><div class="notice">هذه الشاشة للمراقبة. قرارات تمديد الاشتراك أو تغيير الخطة لن تظهر قبل تجهيز صلاحياتها ومسار تدقيقها بشكل مستقل.</div>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadSubscriptionsTools);
+}
+async function loadReportsTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('📊 مركز التقارير','مؤشرات تشغيلية مباشرة من قاعدة البيانات','reports')+'<p>جارٍ تجميع المؤشرات...</p>';
+ const {data,error}=await db.rpc('admin_get_platform_operations_report');
+ if(error){host.innerHTML='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const x=data||{},items=[
+ ['إجمالي المستخدمين',x.users_total],['الأنشطة المسجلة',x.organizations_total],['أنشطة ظاهرة بالسوق',x.organizations_listed],
+ ['إجمالي الطلبات',x.requests_total],['طلبات مفتوحة',x.requests_open],['طلبات قيد التنفيذ',x.requests_in_progress],
+ ['إجمالي العروض',x.offers_total],['عروض مقبولة',x.offers_accepted],['طلبات توصيل مفتوحة',x.delivery_open],
+ ['إجمالي المندوبين',x.couriers_total],['مندوبون متاحون',x.couriers_available],['محادثات دعم مفتوحة',x.support_open],['استغاثات مفتوحة',x.sos_open]
+ ];
+ host.innerHTML=moduleHeader('📊 مركز التقارير','ملخص تشغيلي موحد — لا يعرض بيانات حساسة غير لازمة','reports')+'<div class="cards">'+items.map(([name,value])=>'<article class="card"><div class="muted">'+name+'</div><div class="stat">'+Number(value||0).toLocaleString('ar-EG')+'</div></article>').join('')+'</div><p class="muted">آخر تحديث: '+(x.generated_at?new Date(x.generated_at).toLocaleString('ar-EG'):'—')+'</p><button type="button" data-module-refresh="reports">تحديث المؤشرات</button>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadReportsTools);
+}
+async function loadSupportTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('💬 مركز الدعم والشكاوى','محادثات المندوبين المفتوحة والمغلقة','support')+'<p class="muted">جارٍ تحميل المحادثات...</p>';
+ const {data,error}=await db.rpc('admin_list_courier_support_tickets',{p_status:null});
+ if(error){host.innerHTML+='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ host.innerHTML=moduleHeader('💬 مركز الدعم والشكاوى','افتح أي تذكرة لمشاهدة سجل المحادثة والرد عليها','support')+'<div class="cards">'+(rows.map(x=>'<article class="card"><div class="section-head"><h3>'+esc(x.subject)+'</h3><span class="pill '+(x.priority==='urgent'?'gold':'')+'">'+esc(x.priority)+'</span></div><p class="muted">'+esc(x.courier_email)+' · '+esc(x.category)+' · '+esc(x.courier_source)+'</p><p>'+esc(x.last_message||'لا توجد رسائل')+'</p><p class="muted">الحالة: '+esc(x.status)+' · آخر تحديث: '+new Date(x.updated_at).toLocaleString('ar-EG')+'</p><button type="button" data-open-ticket="'+esc(x.ticket_id)+'">فتح المحادثة</button></article>').join('')||'<div class="notice">لا توجد تذاكر دعم حاليًا.</div>')+'</div>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadSupportTools);
+ host.querySelectorAll('[data-open-ticket]').forEach(b=>b.addEventListener('click',()=>loadSupportThread(b.dataset.openTicket)));
+}
+async function loadSupportThread(ticketId){
+ const host=$('#moduleView');host.innerHTML=moduleHeader('💬 محادثة الدعم','جارٍ تحميل سجل المحادثة','support')+'<p>تحميل...</p>';
+ const {data,error}=await db.rpc('admin_list_courier_support_messages',{p_ticket_id:ticketId});
+ if(error){host.innerHTML='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const messages=data||[];
+ host.innerHTML='<div class="section-head"><div><h3>المحادثة المفتوحة</h3><div class="muted">رقم التذكرة: '+esc(ticketId)+'</div></div><div style="display:flex;gap:7px"><button type="button" data-refresh-thread>تحديث المحادثة</button><button type="button" data-back-support>رجوع للتذاكر</button></div></div><div style="display:grid;gap:9px;margin:16px 0">'+(messages.map(m=>'<div style="max-width:90%;padding:11px 13px;border-radius:13px;background:'+(m.sender_role==='admin'?'#e8f2ec':'#f2f4f3')+';justify-self:'+(m.sender_role==='admin'?'start':'end')+'"><div class="muted">'+(m.sender_role==='admin'?'فريق معارف':'المندوب')+' · '+new Date(m.created_at).toLocaleString('ar-EG')+'</div><div>'+esc(m.body)+'</div></div>').join('')||'<div class="notice">لا توجد رسائل في هذه المحادثة.</div>')+'</div>'+(can('support.manage')?'<form id="supportReplyForm" class="card"><label for="supportReply" style="font-weight:800">اكتب ردك</label><textarea id="supportReply" required maxlength="3000" rows="3" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:8px 0" placeholder="اكتب ردًا واضحًا للمندوب..."></textarea><button type="submit">إرسال الرد داخل المحادثة</button><span id="supportReplyStatus" class="muted"></span></form>':'<div class="notice">صلاحية مشاهدة فقط؛ لا تملك صلاحية الرد على هذه المحادثة.</div>');
+ host.querySelector('[data-back-support]').addEventListener('click',()=>{if(supportChannel){db.removeChannel(supportChannel);supportChannel=null;}loadSupportTools();});
+ host.querySelector('[data-refresh-thread]').addEventListener('click',()=>loadSupportThread(ticketId));
+ if(supportChannel)db.removeChannel(supportChannel);
+ supportChannel=db.channel('supervisor-support-'+ticketId).on('postgres_changes',{event:'INSERT',schema:'public',table:'courier_support_messages',filter:'ticket_id=eq.'+ticketId},()=>loadSupportThread(ticketId)).subscribe();
+ const form=host.querySelector('#supportReplyForm');
+ form?.addEventListener('submit',async e=>{e.preventDefault();const body=$('#supportReply').value.trim();if(!body)return;const btn=form.querySelector('button');btn.disabled=true;const {error:sendError}=await db.rpc('admin_reply_courier_support_ticket',{p_ticket_id:ticketId,p_body:body,p_status:'in_progress'});if(sendError){$('#supportReplyStatus').textContent=sendError.message;btn.disabled=false;return;}await loadSupportThread(ticketId);});
+}
+async function loadSafetyTools(){
+ const host=$('#moduleView');host.classList.remove('hidden');host.innerHTML=moduleHeader('🆘 مركز السلامة والاستغاثات','البلاغات المفتوحة التي تحتاج متابعة','safety')+'<p>جارٍ تحميل البلاغات...</p>';
+ const {data,error}=await db.rpc('admin_list_courier_sos_alerts',{p_open_only:true});
+ if(error){host.innerHTML+='<div class="notice">'+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ host.innerHTML=moduleHeader('🆘 مركز السلامة والاستغاثات','تعامل مع البلاغ ثم سجّل نتيجة الإجراء','safety')+'<div class="cards">'+(rows.map(x=>'<article class="card"><div class="section-head"><h3>'+esc(x.courier_name||x.courier_email)+'</h3><span class="pill gold">'+esc(x.status)+'</span></div><p class="muted">'+esc(x.courier_email)+' · '+esc(x.courier_source)+' · '+new Date(x.created_at).toLocaleString('ar-EG')+'</p><p>'+esc(x.details)+'</p><p><a target="_blank" rel="noopener" href="https://www.google.com/maps?q='+encodeURIComponent(x.latitude+','+x.longitude)+'">فتح موقع البلاغ على الخريطة</a></p>'+(can('safety.manage')?'<label class="muted" for="sos-note-'+esc(x.alert_id)+'">ملاحظة الإجراء</label><input id="sos-note-'+esc(x.alert_id)+'" maxlength="1000" placeholder="اكتب ما تم عمله" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:9px;margin:6px 0"><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" data-sos="'+esc(x.alert_id)+'" data-sos-status="acknowledged">استلام البلاغ</button><button type="button" data-sos="'+esc(x.alert_id)+'" data-sos-status="resolved">إغلاق البلاغ</button></div>':'<div class="notice">مشاهدة فقط — لا تملك صلاحية تغيير حالة البلاغ.</div>')+'</article>').join('')||'<div class="notice">لا توجد استغاثات مفتوحة حاليًا.</div>')+'</div>';
+ host.querySelector('[data-module-refresh]').addEventListener('click',loadSafetyTools);
+ host.querySelectorAll('[data-sos]').forEach(b=>b.addEventListener('click',async()=>{const id=b.dataset.sos,note=host.querySelector('#sos-note-'+CSS.escape(id))?.value||'';b.disabled=true;const {error:saveError}=await db.rpc('admin_resolve_courier_sos_alert',{p_alert_id:id,p_status:b.dataset.sosStatus,p_note:note});if(saveError){alert('تعذر تحديث البلاغ: '+saveError.message);b.disabled=false;return;}await loadSafetyTools();}));
+}
+function openModule(id){const m=modules.find(x=>x.id===id);if(!m)return;if(m.href){window.location.href=m.href;return;}if(id==='support'){loadSupportTools();return;}if(id==='safety'){loadSafetyTools();return;}if(id==='couriers'){loadCourierTools();return;}if(id==='delivery'){loadDeliveryTools();return;}if(id==='finance'){loadFinanceTools();return;}if(id==='subscriptions'){loadSubscriptionsTools();return;}if(id==='reports'){loadReportsTools();return;}const p=currentAccess?.permissions||[];const canManage=currentAccess?.status==='owner'||p.includes(m.manage);$('#moduleView').classList.remove('hidden');$('#moduleView').innerHTML='<div class="section-head"><h3>'+m.icon+' '+esc(m.title)+'</h3><span class="pill">'+(canManage?'صلاحية الإدارة معتمدة':'قراءة فقط')+'</span></div><p>'+esc(m.desc)+'</p><div class="notice">تم التحقق من صلاحية هذا القسم من قاعدة البيانات. أدوات التشغيل التفصيلية لهذا القسم يجري ربطها تدريجيًا؛ لن تظهر أدوات تعديل غير معتمدة.</div>';$('#moduleView').scrollIntoView({behavior:'smooth',block:'start'});}
+async function loadAccess(user){if(!db||!user)return;currentUser=user;status('جارٍ التحقق من الدور والصلاحيات من قاعدة البيانات...');const {data,error}=await db.rpc('get_my_platform_staff_access');if(error){status('تعذر قراءة الصلاحيات: '+error.message,true);showOnly('authPanel');return;}currentAccess=data||{status:'pending',permissions:[]};if(currentAccess.status==='pending'){showOnly('pendingPanel');$('#pendingTitle').textContent='حسابك في انتظار الاعتماد';$('#pendingText').textContent='الحساب مسجل، لكن المالك لم يحدد لك دورًا بعد. لن تظهر أدوات الإدارة قبل الاعتماد.';return;}if(currentAccess.status==='inactive'){showOnly('pendingPanel');$('#pendingTitle').textContent='الحساب موقوف مؤقتًا';$('#pendingText').textContent='تم إيقاف صلاحيات هذا الحساب من إدارة المنصة. تواصل مع المالك.';return;}if(!['active','owner'].includes(currentAccess.status)){showOnly('authPanel');status('تعذر التحقق من حالة الحساب.',true);return;}showOnly('appPanel');$('#welcomeTitle').textContent='أهلًا '+(currentAccess.full_name||'بك');$('#roleSubtitle').textContent=roleName(currentAccess)+' — الأقسام المتاحة تظهر حسب صلاحياتك';$('#roleBadge').textContent=roleName(currentAccess);$('#accountState').textContent='نشط';renderModules(currentAccess);}
+async function refreshAccess(){if(!db)return;const {data,error}=await db.auth.getUser();if(error||!data.user){showOnly('authPanel');return;}await loadAccess(data.user);}
+$('#loginTab').addEventListener('click',()=>setMode('login'));$('#registerTab').addEventListener('click',()=>setMode('register'));$('#authForm').addEventListener('submit',submitAuth);$('#refreshBtn').addEventListener('click',refreshAccess);$('#pendingRefresh').addEventListener('click',refreshAccess);$('#logoutBtn').addEventListener('click',async()=>{await db?.auth.signOut();currentUser=null;currentAccess=null;showOnly('authPanel');setMode('login');});
+db?.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(session?.user)loadAccess(session.user);else if(event==='SIGNED_OUT')showOnly('authPanel');},0);});
+(async()=>{if(!db){status('تعذر تحميل الاتصال السحابي.',true);return;}const {data}=await db.auth.getSession();if(data.session?.user)await loadAccess(data.session.user);else showOnly('authPanel');})();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('#installBtn').classList.remove('hidden');});
+$('#installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#installBtn').classList.add('hidden');});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./supervisor-sw.js').catch(err=>console.warn('PWA worker:',err));
+</script>
+<script src="./maaref-notifications.js?v=20261217-supervisor-bell-1"></script>
+<script src="./maaref-runtime.js?v=20261217-ops-ux-1" defer></script>
+<script src="./maaref-dashboard-tools.js?v=20261217-dashboard-tools-1" defer></script>
+</body></html>

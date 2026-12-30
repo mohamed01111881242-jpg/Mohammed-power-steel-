@@ -1,0 +1,71 @@
+name: Deploy isolated Maaref commercial support preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  deployments: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current production root
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-source
+
+      - name: Checkout current integration preview
+        uses: actions/checkout@v4
+        with:
+          ref: integration/maaref-release
+          path: integration-source
+
+      - name: Checkout commercial feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/maaref-commercial-platform
+          path: commercial-source
+
+      - name: Prepare isolated preview path and preserve existing site areas
+        run: |
+          mkdir -p _site/preview _site/preview-commercial
+          rsync -a production-source/ _site/ --exclude='.git' --exclude='.github' --exclude='_site'
+          rsync -a integration-source/ _site/preview/ --exclude='.git' --exclude='.github' --exclude='_site' --exclude='preview-source' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README*' --exclude='WHATSAPP_LOGIN_SETUP*'
+          rsync -a commercial-source/ _site/preview-commercial/ --exclude='.git' --exclude='.github' --exclude='_site' --exclude='supabase' --exclude='database' --exclude='docs' --exclude='README*' --exclude='WHATSAPP_LOGIN_SETUP*'
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload isolated preview artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-commercial-${{ github.run_id }}
+          path: _site
+
+  deploy-preview:
+    needs: build-preview
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy preview while preserving production root
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-commercial-${{ github.run_id }}
+
+      - name: Publish commercial preview URLs
+        run: |
+          echo "### Maaref commercial support preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Owner and support staff console](${{ steps.deployment.outputs.page_url }}preview-commercial/commercial-support.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Company and reseller support portal](${{ steps.deployment.outputs.page_url }}preview-commercial/commercial-company-support.html)" >> "$GITHUB_STEP_SUMMARY"
