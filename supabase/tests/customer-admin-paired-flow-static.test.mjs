@@ -237,41 +237,41 @@ assert.match(supportPermissionRecheckMigration, /revoke all on function public\.
 
 // Delegated staff grants and deactivation must remain owner-controlled and auditable.
 const staffGrantFunction = staffPermissionsMigration.match(
-  /create or replace function public\\.admin_set_platform_staff[\\s\\S]*?\\$function\\$;/)?.[0] || '';
+  /create or replace function public\.admin_set_platform_staff[\s\S]*?\$function\$;/)?.[0] || '';
 assert.ok(staffGrantFunction, 'platform staff permission RPC definition must exist');
 assert.match(staffGrantFunction,
-  /private\\.is_platform_admin\\(\\)/,
+  /private\.is_platform_admin\(\)/,
   'only the platform owner may grant, revoke, or deactivate delegated staff permissions');
 assert.doesNotMatch(staffGrantFunction,
-  /admin_check_platform_permission\\(/,
+  /admin_check_platform_permission\(/,
   'delegated staff must not grant or change platform staff permissions');
 assert.match(staffGrantFunction,
-  /select to_jsonb\\(s\\) into v_old[\\s\\S]*?jsonb_build_object\\('email',v_email,'before',v_old,[\\s\\S]*?'permissions',v_permissions,'is_active',p_is_active\\)/,
+  /select to_jsonb\(s\) into v_old[\s\S]*?jsonb_build_object\('email',v_email,'before',v_old,[\s\S]*?'permissions',v_permissions,'is_active',p_is_active\)/,
   'staff permission changes must audit the previous and resulting state');
 assert.match(staffPermissionsMigration,
-  /revoke all on function public\\.admin_set_platform_staff\\(uuid,text\\[\\],boolean\\) from public, anon/i,
+  /revoke all on function public\.admin_set_platform_staff\(uuid,text\[\],boolean\) from public, anon/i,
   'anonymous and public callers must not execute staff permission administration');
 
 // Department changes require support management and produce an actor/target audit entry.
 const setSupportDepartments = supportMigration.match(
-  /create or replace function public\\.support_set_agent_departments[\\s\\S]*?end \\$\\$/)?.[0] || '';
+  /create or replace function public\.support_set_agent_departments[\s\S]*?end \$\$/)?.[0] || '';
 assert.ok(setSupportDepartments, 'support department administration RPC must exist');
 assert.match(setSupportDepartments,
-  /admin_check_platform_permission\\('support\\.manage'\\)/,
+  /admin_check_platform_permission\('support\.manage'\)/,
   'only an authorized support manager may change support departments');
 assert.match(setSupportDepartments,
-  /insert into public\\.platform_admin_audit_log\\(actor_user_id,action,entity_type,entity_id,details\\)[\\s\\S]*?auth\\.uid\\(\\)[\\s\\S]*?p_user_id[\\s\\S]*?p_departments/,
+  /insert into public\.platform_admin_audit_log\(actor_user_id,action,entity_type,entity_id,details\)[\s\S]*?auth\.uid\(\)[\s\S]*?p_user_id[\s\S]*?p_departments/,
   'support department changes must record actor, target employee, and selected departments');
 assert.match(supportMigration,
-  /revoke all on function public\\.support_set_agent_departments\\(uuid,text\\[\\]\\) from public,anon/i,
+  /revoke all on function public\.support_set_agent_departments\(uuid,text\[\]\) from public,anon/i,
   'anonymous and public callers must not change support department assignments');
 
 // Ticket assignment and transfer history must retain the actor, source, target, reason, and timestamp.
 assert.match(supportMigration,
-  /insert into public\\.support_case_assignment_history\\(case_id,from_user_id,to_user_id,actor_user_id,action,reason\\)[\\s\\S]*?values\\(p_case_id,v_current,p_new_assignee,auth\\.uid\\(\\)[\\s\\S]*?trim\\(p_reason\\)/,
+  /insert into public\.support_case_assignment_history\(case_id,from_user_id,to_user_id,actor_user_id,action,reason\)[\s\S]*?values\(p_case_id,v_current,p_new_assignee,auth\.uid\(\)[\s\S]*?trim\(p_reason\)/,
   'support transfers must persist the old assignee, new assignee, actor, and reason');
 assert.match(supportMigration,
-  /insert into public\\.support_case_assignment_history\\(case_id,from_user_id,to_user_id,actor_user_id,action\\) values\\(p_case_id,null,auth\\.uid\\(\\),auth\\.uid\\(\\),'claimed'\\)/,
+  /insert into public\.support_case_assignment_history\(case_id,from_user_id,to_user_id,actor_user_id,action\) values\(p_case_id,null,auth\.uid\(\),auth\.uid\(\),'claimed'\)/,
   'support claims must persist the claiming actor and new assignee');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
