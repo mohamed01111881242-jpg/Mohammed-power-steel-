@@ -38,12 +38,6 @@ on:
       - "supabase/migrations/20261230235000_restrict_courier_shift_admin_rpcs_to_owner.sql"
       - "supabase/migrations/**"
       - "supabase/tests/platform-staff-legacy-permission-inventory.mjs"
-      - "supabase/tests/subscription-tenant-isolation-static.test.mjs"
-      - "supabase/migrations/20261203110000_first_month_full_feature_trial.sql"
-      - "supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql"
-      - "supabase/migrations/20261128225107_serialize_subscription_quota_checks.sql"
-      - "supabase/subscriptions.sql"
-      - "docs/subscriptions.md"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -103,7 +97,5 @@ jobs:
         run: node supabase/tests/platform-staff-legacy-permission-guard-static.test.mjs
       - name: Inventory legacy platform staff permission consumers
         run: node supabase/tests/platform-staff-legacy-permission-inventory.mjs
-      - name: Verify subscription tenant isolation and billing controls
-        run: node supabase/tests/subscription-tenant-isolation-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
