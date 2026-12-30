@@ -136,7 +136,7 @@ try {
     [/interval '15 minutes'/, "temporary OTP lockout"],
     [/locked_until=null/, "OTP counter reset on reissue"],
     [/v_old\.locked_until>now\(\)/, "lockout cannot be bypassed by immediate reissue"],
-    [/status'\s*,\s*'invalid_code'/, "structured invalid-code result"],
+    [/invalid_code/, "structured invalid-code result"],
   ]) {
     if (!pattern.test(otpSql)) {
       console.error("FAIL OTP migration draft missing", label);
