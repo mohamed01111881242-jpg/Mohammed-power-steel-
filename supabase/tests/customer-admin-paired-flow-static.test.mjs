@@ -331,4 +331,31 @@ assert.match(supportMigration,
   /insert into public\.support_case_assignment_history\(case_id,from_user_id,to_user_id,actor_user_id,action\) values\(p_case_id,null,auth\.uid\(\),auth\.uid\(\),'claimed'\)/,
   'support claims must persist the claiming actor and new assignee');
 
+
+const supportSlaConsistencyMigration = readFileSync(
+  'supabase/migrations/20261230200000_normalize_support_case_sla_deadlines.sql', 'utf8');
+
+// Ticket creation, transfer, and reply paths must not silently diverge on SLA duration.
+assert.match(supportSlaConsistencyMigration,
+  /create or replace function private\\.normalize_support_case_sla_deadline\\(\\)/i,
+  'support SLA deadline normalization must be enforced in the database');
+assert.match(supportSlaConsistencyMigration,
+  /when 'urgent' then 5[\\s\\S]*?when 'high' then 15[\\s\\S]*?when 'low' then 60[\\s\\S]*?else 30/i,
+  'support SLA durations must consistently follow urgent/high/normal/low priority');
+assert.match(supportSlaConsistencyMigration,
+  /new\\.sla_due_at := now\\(\\) \\+ make_interval\\(mins => v_minutes\\)/i,
+  'newly assigned SLA deadlines must be recalculated from the ticket priority');
+assert.match(supportSlaConsistencyMigration,
+  /if new\\.sla_due_at is null then[\\s\\S]*?return new/i,
+  'closed or unassigned tickets must be able to clear their SLA deadline');
+assert.match(supportSlaConsistencyMigration,
+  /new\\.sla_due_at is not distinct from old\\.sla_due_at/i,
+  'an escalation-only update must not restart the SLA clock');
+assert.match(supportSlaConsistencyMigration,
+  /before insert or update of sla_due_at on public\\.support_cases[\\s\\S]*?execute function private\\.normalize_support_case_sla_deadline\\(\\)/i,
+  'SLA normalization must cover ticket creation and every RPC deadline update');
+assert.match(supportSlaConsistencyMigration,
+  /revoke all on function private\\.normalize_support_case_sla_deadline\\(\\) from public, anon, authenticated/i,
+  'the internal SLA trigger function must not be directly callable through the Data API');
+
 console.log('Customer/admin paired workflow static contract checks passed.');
