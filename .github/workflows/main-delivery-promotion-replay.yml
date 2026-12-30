@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
+      - "supabase/tests/delivery-handoff-proof-contract.sql"
       - "supabase/tests/restaurant-delivery-partner-tenant-boundary.sh"
       - "supabase/tests/restaurant-delivery-partner-sla-runtime.sh"
       - "supabase/tests/restaurant-delivery-partner-priority-rpc.sql"
@@ -719,6 +720,9 @@ jobs:
 
       - name: Verify restaurant delivery partner RPC permissions
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/restaurant-delivery-partner-rpc-permissions.sql
+
+      - name: Verify delivery handoff proof RPC security and state contract
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/delivery-handoff-proof-contract.sql
 
       - name: Verify live restaurant delivery partner tenant isolation
         run: bash supabase/tests/restaurant-delivery-partner-tenant-boundary.sh
