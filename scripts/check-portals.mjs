@@ -184,6 +184,7 @@ try {
     [/v_a\\.courier_user_id is distinct from v_user/, "only the assigned courier may update status"],
     [/for update/, "assignment row is locked during status transition"],
     [/delivery_handoff_proofs[\\s\\S]*?assignment_source='platform'/, "delivery requires platform handoff proof"],
+    [/p_next_status='picked_up' then[\s\S]*?تأكيد الاستلام من نقطة الالتقاط عبر GPS/, "status RPC cannot bypass GPS-verified pickup"],
     [/تسلسل حالة المهمة غير صحيح/, "invalid state transitions are rejected"],
     [/revoke all on function public\\.update_platform_delivery_status\\(uuid,text\\) from public,anon,authenticated/, "platform status RPC grants are reset"],
     [/grant execute on function public\\.update_platform_delivery_status\\(uuid,text\\) to authenticated/, "platform status RPC is granted only to authenticated"],
