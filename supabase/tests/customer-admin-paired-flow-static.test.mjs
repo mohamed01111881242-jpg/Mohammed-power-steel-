@@ -9,6 +9,8 @@ const foodHandoffMigration = readFileSync(
 const admin = readFileSync('admin.html', 'utf8');
 const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
 const supportWidget = readFileSync('maaref-support.js', 'utf8');
+const appendOnlyAuditMigration = readFileSync(
+  'supabase/migrations/20261230170000_make_platform_admin_audit_log_append_only.sql', 'utf8');
 const adminAuditMigration = readFileSync(
   'supabase/migrations/20261203010000_admin_organization_moderation_and_audit.sql', 'utf8');
 const staffPermissionsMigration = readFileSync(
@@ -236,6 +238,17 @@ assert.match(supportPermissionRecheckMigration, /s\.is_active[\s\S]*?'support\.r
 assert.match(supportPermissionRecheckMigration, /revoke all on function public\.support_get_case_messages\(uuid\) from public,anon/i,
   'case message RPC must not be executable by anonymous users');
 
+
+// Audit rows cannot be changed or removed, even through privileged API roles.
+assert.match(appendOnlyAuditMigration,
+  /create or replace function private\\.reject_platform_admin_audit_mutation\\(\\)[\\s\\S]*?raise exception 'platform_admin_audit_log is append-only'/i,
+  'audit mutation guard must reject attempts to alter the audit history');
+assert.match(appendOnlyAuditMigration,
+  /before update or delete on public\\.platform_admin_audit_log[\\s\\S]*?execute function private\\.reject_platform_admin_audit_mutation\\(\\)/i,
+  'audit updates and deletes must be blocked by a database trigger');
+assert.match(appendOnlyAuditMigration,
+  /before truncate on public\\.platform_admin_audit_log[\\s\\S]*?execute function private\\.reject_platform_admin_audit_mutation\\(\\)/i,
+  'audit truncation must be blocked by a database trigger');
 
 // Platform audit records are owner-readable and have no client-side mutation path.
 assert.match(adminAuditMigration,
