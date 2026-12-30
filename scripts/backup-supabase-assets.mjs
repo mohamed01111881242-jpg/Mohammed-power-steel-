@@ -15,7 +15,7 @@ async function call(url, init = {}) {
   return r;
 }
 const segment = s => {
-  if (!s || s === "." || s === ".." || s.includes("/") || s.includes("\\\\")) throw new Error("Unsafe Storage path");
+  if (!s || s === "." || s === ".." || s.includes("/") || s.includes("\\")) throw new Error("Unsafe Storage path");
   return s;
 };
 const encPath = s => s.split("/").map(encodeURIComponent).join("/");
