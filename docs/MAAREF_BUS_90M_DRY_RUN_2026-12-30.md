@@ -26,3 +26,7 @@ Run the SQL in a non-production database that has the reviewed Maaref bus schema
 
 ## Validation status
 The SQL file was added to a Git branch. It has not been executed against PostgreSQL in this work session; no runtime result is claimed. No production database or scheduler was changed.
+
+
+### تحديث سلامة الركاب
+أضيف مانع مستقل لحالة `boarded` بجانب `confirmed`. وجود أي راكب مسجل على أنه صعد إلى المركبة يجعل قرار التقرير `BLOCKED_BOARDED_PASSENGERS`، حتى لو لم تعد هناك حجوزات confirmed. أضيفت assertions حتمية لهذين المانعين داخل تقرير SQL. هذا لا يغيّر أي رحلة؛ التقرير للقراءة فقط.
