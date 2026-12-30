@@ -51,7 +51,14 @@ begin
  ) values(p_source,p_assignment_id,v_request,auth.uid(),v_requester,v_hash,now(),v_expiry,null,0,null)
  on conflict(assignment_source,assignment_id) do update set
   code_hash=excluded.code_hash,sent_at=now(),expires_at=excluded.expires_at,
-  used_at=null,failed_attempts=0,locked_until=null,updated_at=now();
+  used_at=null,
+  failed_attempts=case when public.delivery_handoff_codes.locked_until is not null
+    and public.delivery_handoff_codes.locked_until<=now() then 0
+    else public.delivery_handoff_codes.failed_attempts end,
+  locked_until=case when public.delivery_handoff_codes.locked_until is not null
+    and public.delivery_handoff_codes.locked_until<=now() then null
+    else public.delivery_handoff_codes.locked_until end,
+  updated_at=now();
  perform private.queue_maaref_notification(v_requester,
   'delivery_handoff_code:'||p_source||':'||p_assignment_id::text||':'||to_char(now(),'YYYYMMDDHH24MI'),
   'delivery_handoff','رمز تأكيد تسليم طلبك',
