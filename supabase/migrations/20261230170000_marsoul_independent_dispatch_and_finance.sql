@@ -357,11 +357,11 @@ $marsoul$;
 
 create or replace function public.marsoul_customer_list_pending_fees()
 returns table(job_id uuid,source_request_id uuid,trip_type text,road_distance_km numeric,
-  delivery_fee_egp numeric,pickup_city text,dropoff_city text,created_at timestamptz)
+  delivery_fee_egp numeric,pickup_city text,pickup_address text,dropoff_city text,dropoff_address text,created_at timestamptz)
 language sql stable security definer set search_path=''
 as $$
   select j.id,j.source_request_id,j.trip_type,j.road_distance_km,j.delivery_fee_egp,
-    j.pickup_city,j.dropoff_city,j.created_at
+    j.pickup_city,j.pickup_address,j.dropoff_city,j.dropoff_address,j.created_at
   from public.marsoul_jobs j
   where j.customer_user_id=(select auth.uid()) and j.status='awaiting_customer_approval'
   order by j.created_at desc limit 50;
