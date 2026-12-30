@@ -2,7 +2,8 @@
 -- with the exact remaining time when an agent moves it back to active work.
 alter table public.support_cases
   add column if not exists sla_remaining_seconds integer,
-  add column if not exists sla_paused_at timestamptz;
+  add column if not exists sla_paused_at timestamptz,
+  add column if not exists sla_total_paused_seconds bigint not null default 0;
 
 alter table public.support_cases
   drop constraint if exists support_cases_sla_remaining_seconds_check;
