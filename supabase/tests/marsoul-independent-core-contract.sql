@@ -356,7 +356,7 @@ begin
   )))=0 then
     raise exception 'Partner payment release must require platform-admin verification';
   end if;
-  if position('status=''active''' in lower(pg_get_functiondef(
+  if position('status<>''active''' in lower(pg_get_functiondef(
     'public.marsoul_partner_get_assist_details(uuid)'::regprocedure
   )))=0 or position('payment_status<>''paid''' in lower(pg_get_functiondef(
     'public.marsoul_partner_get_assist_details(uuid)'::regprocedure
