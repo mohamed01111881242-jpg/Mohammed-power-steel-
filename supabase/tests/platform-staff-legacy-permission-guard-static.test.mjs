@@ -87,4 +87,34 @@ for (const [sourcePath, functionName] of ownerGuardCases) {
     `${functionName} must not become accessible through legacy staff permission keys`);
 }
 
-console.log('Delegated staff, audit, user directory, courier shift, finance, organization, and courier admin guards OK.');
+
+const reportSql = readFileSync('supabase/migrations/20261202072000_maaref_courier_reports.sql', 'utf8');
+const reportStart = reportSql.toLowerCase().indexOf('create or replace function public.get_maaref_dashboard_report');
+assert.notEqual(reportStart, -1, 'role-scoped dashboard report RPC must exist');
+const reportBody = reportSql.slice(reportStart);
+assert.ok(reportBody.includes('private.is_platform_admin()'),
+  'platform report scope must explicitly check platform owner membership');
+assert.ok(reportBody.includes('private.is_org_member(p_organization_id)'),
+  'organization report scope must explicitly check organization membership');
+assert.ok(!reportBody.includes('admin_check_platform_permission'),
+  'dashboard report must not consume legacy platform staff permission keys');
+
+const edgeFunctionPaths = [
+  'supabase/functions/ai-negotiator/index.ts',
+  'supabase/functions/delivery-route-quote/index.ts',
+  'supabase/functions/maaref-notification-dispatcher/index.ts',
+  'supabase/functions/platform-assistant/index.ts',
+  'supabase/functions/qafla-ai-draft-reply/index.ts',
+  'supabase/functions/qafla-ai-governor/index.ts',
+  'supabase/functions/qafla-execute-approved-action/index.ts',
+  'supabase/functions/qafla-inbox-webhook/index.ts',
+  'supabase/functions/qafla-send-message/index.ts',
+  'supabase/functions/whatsapp-webhook/index.ts',
+];
+for (const edgePath of edgeFunctionPaths) {
+  const edgeSource = readFileSync(edgePath, 'utf8');
+  assert.ok(!/admin_check_platform_permission|has_platform_permission\s*\(/i.test(edgeSource),
+    `Edge Function ${edgePath} must not bypass platform RPC authorization using legacy staff permissions`);
+}
+
+console.log('Delegated staff, audit, user directory, finance, courier, report, and Edge Function legacy-permission guards OK.');
