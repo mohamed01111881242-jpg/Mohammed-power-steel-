@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const migration = readFileSync('supabase/migrations/20261230220000_harden_platform_staff_support_authorization.sql', 'utf8');
+const lower = migration.toLowerCase();
+
+assert.match(lower, /create or replace function public\.support_list_agents\(\)/);
+assert.match(lower, /create or replace function public\.admin_set_platform_staff\(/);
+assert.equal((migration.match(/set search_path = ''/g) || []).length, 2, 'both SECURITY DEFINER routines must use an empty search_path');
+assert.match(lower, /from public\.platform_admins a\s+join auth\.users u on u\.id = a\.user_id/);
+assert.doesNotMatch(lower, /lower\(u\.email\)\s*=/, 'owner lookup must not depend on a mutable email address');
+assert.doesNotMatch(lower, /mohamed01111881242@gmail\.com/, 'no hard-coded owner email may remain');
+assert.match(lower, /public\.admin_check_platform_permission\('support\.read'\)/);
+assert.match(lower, /'support\.read' = any\(s\.permissions\)/);
+assert.match(lower, /revoke all on function public\.support_list_agents\(\) from public, anon/);
+assert.match(lower, /grant execute on function public\.support_list_agents\(\) to authenticated/);
+assert.match(lower, /revoke all on function public\.admin_set_platform_staff\(uuid, text\[\], boolean\) from public, anon/);
+assert.match(lower, /grant execute on function public\.admin_set_platform_staff\(uuid, text\[\], boolean\) to authenticated/);
+assert.match(lower, /public\.platform_admin_audit_log/);
+assert.match(lower, /private\.is_platform_admin\(\)/);
+
+const regression = readFileSync('supabase/tests/platform-staff-support-auth-hardening-checks.sql', 'utf8').toLowerCase();
+assert.match(regression, /email-bound owner predicate/);
+assert.match(regression, /empty search_path/);
+assert.match(regression, /has_function_privilege/);
+
+console.log('Platform staff/support authorization hardening static contract: PASS');
