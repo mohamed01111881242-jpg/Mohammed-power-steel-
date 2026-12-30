@@ -1,7 +1,7 @@
 -- Secure multi-step Marsoul courier onboarding.
--- Private document storage; application submission requires a verified Auth phone.
+-- Private document storage; application submission requires a confirmed Auth email.
 alter table public.marsoul_courier_profiles
-  add column if not exists phone_verified_at timestamptz,
+  add column if not exists email_verified_at timestamptz,
   add column if not exists application_submitted_at timestamptz;
 
 create table if not exists public.marsoul_courier_documents (
@@ -73,7 +73,7 @@ language plpgsql security definer set search_path=''
 as $$
 declare
   v_user uuid := (select auth.uid());
-  v_auth_phone text;
+  v_auth_email text;
   v_verified_at timestamptz;
   v_required text[];
   v_doc jsonb;
@@ -96,11 +96,10 @@ begin
     raise exception 'راجع الاسم والهاتف ونوع المركبة ومناطق العمل';
   end if;
 
-  select u.phone,u.phone_confirmed_at into v_auth_phone,v_verified_at
+  select u.email,u.email_confirmed_at into v_auth_email,v_verified_at
   from auth.users u where u.id=v_user;
-  if v_auth_phone is null or v_verified_at is null
-     or regexp_replace(v_auth_phone,'[^0-9]','','g') <> regexp_replace(p_phone,'[^0-9]','','g') then
-    raise exception 'يجب تأكيد رقم الهاتف بهذا الحساب قبل إرسال الطلب' using errcode='42501';
+  if v_auth_email is null or v_verified_at is null then
+    raise exception 'يجب تأكيد البريد الإلكتروني المرتبط بالحساب قبل إرسال الطلب' using errcode='42501';
   end if;
 
   if not exists(select 1 from unnest(p_service_cities) c where length(trim(c)) between 2 and 60) then
@@ -152,7 +151,7 @@ begin
   end if;
 
   insert into public.marsoul_courier_profiles(
-    user_id,display_name,phone,vehicle_type,service_cities,phone_verified_at,application_submitted_at
+    user_id,display_name,phone,vehicle_type,service_cities,email_verified_at,application_submitted_at
   ) values (
     v_user,trim(p_display_name),trim(p_phone),p_vehicle_type,
     (select array_agg(distinct trim(c)) from unnest(p_service_cities) c where length(trim(c)) between 2 and 60),
@@ -163,7 +162,7 @@ begin
     phone=excluded.phone,
     vehicle_type=excluded.vehicle_type,
     service_cities=excluded.service_cities,
-    phone_verified_at=excluded.phone_verified_at,
+    email_verified_at=excluded.email_verified_at,
     application_submitted_at=now(),
     approval_status='pending',
     updated_at=now()
