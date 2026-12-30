@@ -86,5 +86,7 @@ jobs:
         run: node supabase/tests/customer-admin-paired-flow-static.test.mjs
       - name: Verify support assignment owner membership safeguards
         run: node supabase/tests/support-assignment-owner-membership-static.test.mjs
+      - name: Verify support SLA pause/resume deadline safeguards
+        run: node supabase/tests/support-sla-pause-deadline-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
