@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const migration = readFileSync('supabase/migrations/20261230235940_harden_platform_staff_authorization.sql', 'utf8');
 const lower = migration.toLowerCase();
@@ -36,3 +36,32 @@ assert.match(adminHtml, /نطاق أقسامه/, 'admin staff UI must explain se
 assert.doesNotMatch(adminHtml, /الدعم والسلامة معطلة مؤقتًا/, 'support permissions must no longer be hidden from platform staff UI');
 
 console.log('Platform admin delegated support UI contract: PASS');
+
+const supportScopeMigration = readFileSync('supabase/migrations/20261230160000_enforce_support_department_scope.sql', 'utf8').toLowerCase();
+const staffScopeMigration = readFileSync('supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql', 'utf8').toLowerCase();
+assert.match(supportScopeMigration, /private\.is_support_agent_for_department\(p_new_assignee,v_department\)/);
+assert.match(supportScopeMigration, /only an active authorized support agent or supervisor can transfer/i);
+assert.match(supportScopeMigration, /auth\.uid\(\)=v_case\.assigned_to/);
+assert.doesNotMatch(supportScopeMigration, /lower\(u\.email\)\s*=|mohamed01111881242@gmail\.com/);
+assert.match(staffScopeMigration, /public\.admin_check_platform_permission\('support\.manage'\)/);
+assert.match(staffScopeMigration, /'support\.read'=any\(permissions\)/);
+assert.match(staffScopeMigration, /public\.platform_admin_audit_log/);
+
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = dir + '/' + entry.name;
+    return entry.isDirectory() ? walk(path) : [path];
+  });
+}
+const versions = new Map();
+for (const path of walk('supabase/migrations').filter(path => path.endsWith('.sql'))) {
+  const match = path.split('/').pop().match(/^(\d{14})_/);
+  if (!match) continue;
+  const list = versions.get(match[1]) || [];
+  list.push(path);
+  versions.set(match[1], list);
+}
+const duplicateVersions = [...versions.entries()].filter(([, paths]) => paths.length > 1);
+assert.deepEqual(duplicateVersions, [], 'migration version prefixes must be unique across the repository');
+
+console.log('Support department scope, assignment, audit, and migration-version safeguards: PASS');
