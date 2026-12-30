@@ -140,3 +140,37 @@ RLS is enabled on all eight tables in this check. FORCE ROW LEVEL SECURITY is fa
 2. Trace company-partner acceptance and reassignment, especially how `restaurant_external_delivery_dispatch` interacts with the unique `delivery_courier_assignments` row.
 3. Inspect whether reopening a cancelled child invalidates stale handoff codes and whether existing proofs/assignments prevent a second delivery attempt.
 4. Build isolated tests for the above plus the completion guard conflict. No safe production fix can be selected until these tests are executed.
+
+
+## Frontend call-site trace (feature branch verified)
+
+The branch tree and full source files were inspected on `feat/maaref-delivery-state-consistency`:
+
+### Restaurant UI — `restaurant.html`
+- The dashboard lists ready food orders and calls `get_restaurant_food_order_delivery_status`.
+- When an order is advanced to `ready`, the UI calls `createRestaurantCourierTask`.
+- That function calls the explicit RPC `create_restaurant_food_order_delivery_request` with the restaurant organization, parent food-order ID, pickup address/GPS/accuracy, ready timestamp, dropoff city, and notes.
+- A manager can also manually request/retry dispatch after readiness.
+- This confirms the explicit RPC is wired into the restaurant ready flow; the legacy trigger is not required for this UI path.
+
+### Courier UI — `courier.html`
+- Company assignment responses call `respond_to_delivery_assignment`.
+- Company pickup confirmation calls `confirm_delivery_pickup_location` with current GPS and accuracy.
+- Handoff code requests call `request_delivery_handoff_code`.
+- Delivery proof submission calls `submit_delivery_handoff_proof` with source, recipient, OTP, GPS, photo path, signature, and note.
+- The company-courier lifecycle therefore reaches the exact RPCs identified in the database audit.
+
+### UI/backend alignment gap
+The UI refreshes task lists after company acceptance and pickup, but neither RPC changes the parent/child `service_requests.status` to `in_progress`. The delivery child can remain `open` until proof submission attempts completion. The completion-guard conflict is therefore a real source-level end-to-end path to test, not just an unused backend concern.
+
+## Additional acceptance tests required
+- UI-REST-01: Mark a restaurant food order ready; verify exactly one delivery child is created through the explicit RPC.
+- UI-REST-02: Repeat manual dispatch; verify idempotent reuse of the same child and no duplicate child.
+- UI-COMP-01: Company courier accepts; verify assignment and request states.
+- UI-COMP-02: Company courier confirms pickup with valid GPS; verify assignment and request lifecycle.
+- UI-COMP-03: Request OTP, submit valid proof, and verify atomic completion of child and parent.
+- UI-COMP-04: Keep parent open and verify completion-guard behavior without consuming OTP or persisting partial proof.
+- UI-PLAT-01: Platform courier acceptance followed by proof; verify child and parent completion.
+- UI-REOPEN-01: Reopen a cancelled child with prior company/platform assignment, handoff code, and/or proof; verify stale state cannot authorize an old courier or code.
+
+No live browser session or authenticated user workflow was run. This is source-level call-site verification only.
