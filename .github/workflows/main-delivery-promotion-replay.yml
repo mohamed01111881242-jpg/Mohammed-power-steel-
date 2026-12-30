@@ -17,6 +17,7 @@ on:
       - "supabase/tests/restaurant-delivery-acceptance-concurrency.sh"
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/platform-feature-controls-fail-closed.sql"
+      - "supabase/tests/platform-staff-permissions-contract.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
@@ -713,6 +714,9 @@ jobs:
 
       - name: Verify fail-closed platform feature controls on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-feature-controls-fail-closed.sql
+
+      - name: Verify delegated platform staff permission contract on disposable PostgreSQL
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/platform-staff-permissions-contract.sql
 
       - name: Verify membership role and identity escalation guards on disposable PostgreSQL
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/membership-role-escalation-diagnostic.sql
