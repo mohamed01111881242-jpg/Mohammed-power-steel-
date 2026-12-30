@@ -1,67 +1,88 @@
 # Commercial migration source provenance — 2026-12-30
 
-## Purpose
+## Scope and method
 
-This record resolves the first source-location question for the 33 commercial and commercial-support migration versions present in the linked Supabase migration ledger. It is a provenance inventory only. It does **not** copy, rename, replay, mark-as-applied, or modify any migration, and it does not change Supabase.
+Read-only reconciliation of hosted Supabase migration ledger against `feature/maaref-commercial-platform`.
 
-## Inspected references
+- Supabase project: `al-maaref-platform`, ref `llkxjglbxxsrhagjfhqx`.
+- Release candidate PR #124 head inspected: `dc7c99692d5d336dbf894c05ef287838943edd1a`.
+- Source branch: `feature/maaref-commercial-platform`.
+- Hosted migration ledger contains **33** rows whose names include `commercial`.
+- The feature branch contains **39** commercial-named SQL files.
+- All 33 hosted rows have exactly one source file whose normalized migration name matches the ledger name.
+- Hosted ledger versions use `2026121919...`; source filenames use earlier `20261217...` and `20261218...` prefixes. Mapping below is by normalized name, not timestamp.
+- Git blob SHA is the identifier of the current source file. **Supabase does not store a SQL source digest in its migration ledger, so this SHA does not prove byte-for-byte identity with the SQL historically executed in production.**
+- No production SQL, migration ledger, schema, data, storage object, or deployment target was changed during this audit.
 
-- Supabase project: `al-maaref-platform` (project ref `llkxjglbxxsrhagjfhqx`), read-only migration inventory.
-- Release candidate: `release/maaref-clean-predeploy-20261230`, inspected head `8ad1f9803061de0410d35e6bf12d03f778e5dcfd`.
-- Candidate source branch: `feature/maaref-commercial-platform`, inspected head `f903210f21431662fb74ec327c51025cb52bfef6`.
-- `main` inspected at `3ce9fd54adcf114554bb84b27f113e2b70300846`.
+## One-to-one name mapping
 
-The 33 ledger entries below have matching migration-name candidates in the feature branch. Their source filenames use earlier 20261217/20261218 prefixes, while the production ledger versions use 20261219 prefixes. None of the 33 matching candidate files were present in the inspected release-candidate tree or main tree. This establishes source-location evidence, **not yet proof that each file is byte-for-byte the exact SQL originally applied in production**.
+| Hosted version | Hosted ledger name | Feature-branch SQL source | Git blob SHA |
+|---|---|---|---|
+| 20261219194850 | `commercial_catalog_licensing_foundation` | `20261217180000_commercial_catalog_licensing_foundation.sql` | `93639758a2e9dcdd81e92c68692690ab6f817a19` |
+| 20261219194856 | `commercial_initial_catalog_entries` | `20261217190000_commercial_initial_catalog_entries.sql` | `aa4bbe6b32c5ee4f460a9e3e2fa1b78f32d15a70` |
+| 20261219194901 | `commercial_tenant_memberships` | `20261217200000_commercial_tenant_memberships.sql` | `93876db70c1d73e3cb6425357994080dc8564456` |
+| 20261219194904 | `commercial_owner_control_rpcs` | `20261217210000_commercial_owner_control_rpcs.sql` | `d2c2addf93e0dfe1391418fbb992aa98376b657f` |
+| 20261219194906 | `commercial_reseller_operations` | `20261217220000_commercial_reseller_operations.sql` | `80d8446c9e726b5a2f5c8109c6e2a784e668e6a7` |
+| 20261219194908 | `commercial_tenant_invitation_acceptance` | `20261217230000_commercial_tenant_invitation_acceptance.sql` | `32e3b521c116ead410b66468dcde265aaa8169ae` |
+| 20261219194911 | `commercial_portal_rpcs` | `20261217240000_commercial_portal_rpcs.sql` | `05fdf47f05ff1a275e6230da9f56b37c690ee89a` |
+| 20261219194913 | `commercial_owner_catalog_controls` | `20261217250000_commercial_owner_catalog_controls.sql` | `22be41877c40c041378ccb818d1da846cf854032` |
+| 20261219194916 | `commercial_reseller_grant_revocation` | `20261217250100_commercial_reseller_grant_revocation.sql` | `e6935beb49cb2ac77e169a75239d2fb080bc1e72` |
+| 20261219194936 | `commercial_financial_ledger_and_settlements` | `20261217260000_commercial_financial_ledger_and_settlements.sql` | `9d3694faaf229fa50d486e51f645b446429213b9` |
+| 20261219194941 | `commercial_finance_history_and_dashboards` | `20261217270000_commercial_finance_history_and_dashboards.sql` | `400771f2fb544026139ebb0b5ed3c4d07386655f` |
+| 20261219194943 | `commercial_owner_admin_directory` | `20261217280000_commercial_owner_admin_directory.sql` | `fc759f22b8d42ec14fa9491effe15947ed96b654` |
+| 20261219194945 | `commercial_owner_company_management` | `20261217290000_commercial_owner_company_management.sql` | `b93bb178f3f3540b26d40a58d70b9181a01180e0` |
+| 20261219194947 | `commercial_owner_catalog_management` | `20261217300000_commercial_owner_catalog_management.sql` | `4d29842ebb3858dc272b9681b37074fa80537f38` |
+| 20261219194949 | `commercial_owner_license_management` | `20261217310000_commercial_owner_license_management.sql` | `8d12167f68c0c5d459174c90adfcb2b207ba5263` |
+| 20261219194951 | `commercial_reseller_permissions_and_audit` | `20261217320000_commercial_reseller_permissions_and_audit.sql` | `09d8b0e80d01f2e1e675cc390397e860c0e7293b` |
+| 20261219194954 | `commercial_owner_access_policies` | `20261217330000_commercial_owner_access_policies.sql` | `ca79b434c2d296e3ae16aeebf29587d3142937b4` |
+| 20261219194958 | `commercial_tenant_team_permissions` | `20261217340000_commercial_tenant_team_permissions.sql` | `c2663c5518fa76f1dd5dd74ffec0c50633b2f3d9` |
+| 20261219195005 | `commercial_invoice_billing_periods` | `20261217350000_commercial_invoice_billing_periods.sql` | `8b791ca3ff880c0d872f556d362a1bc2f8be6306` |
+| 20261219195009 | `commercial_tenant_branding_and_dashboard` | `20261217360000_commercial_tenant_branding_and_dashboard.sql` | `e615ad3e699bdc9ee1f5dab49bab5f246ea7a100` |
+| 20261219195011 | `commercial_tenant_operating_units` | `20261217370000_commercial_tenant_operating_units.sql` | `c08a54048624caafcf3050c112deb2362dae3225` |
+| 20261219195013 | `commercial_plan_entitlement_controls` | `20261217380000_commercial_plan_entitlement_controls.sql` | `3fca7a36209a6685d4bbf52afd05389965d94f5b` |
+| 20261219195015 | `commercial_tenant_delivery_workspace` | `20261217380100_commercial_tenant_delivery_workspace.sql` | `7e7503aa97e4f567feaa0e69a23dae5ba0d8ba72` |
+| 20261219195018 | `commercial_tenant_restaurant_branches` | `20261217400000_commercial_tenant_restaurant_branches.sql` | `067ecbbe7679dc48fc89b5b0b110c740123d00c2` |
+| 20261219195020 | `commercial_public_tenant_storefront` | `20261217400100_commercial_public_tenant_storefront.sql` | `cad29bb018d9ee950ba8afdb34cc08f55a9bd6a1` |
+| 20261219195107 | `commercial_company_support_desk` | `20261218100000_commercial_company_support_desk.sql` | `82adb47d9512462c06661106b138f127d43ecac2` |
+| 20261219195112 | `commercial_support_notifications_and_company_cases` | `20261218110000_commercial_support_notifications_and_company_cases.sql` | `2d550989c64837f27f95d911b3fee9daf625c320` |
+| 20261219195115 | `commercial_support_permission_hardening` | `20261218120000_commercial_support_permission_hardening.sql` | `e9db1ea99961e918ae54ab66050634f19eda073f` |
+| 20261219195117 | `fix_commercial_support_scoped_staff_lookup` | `20261218130000_fix_commercial_support_scoped_staff_lookup.sql` | `2eee0f0e837abef8be9c67824d358ac42614755e` |
+| 20261219195120 | `commercial_support_company_target_directory` | `20261218140000_commercial_support_company_target_directory.sql` | `e30c5ab0e3e696e74b99198043df56e34ed9d56b` |
+| 20261219195122 | `commercial_support_critical_owner_alerts` | `20261218150000_commercial_support_critical_owner_alerts.sql` | `30302768a24d6ae1ca435e7240c1ae344017dbd8` |
+| 20261219195125 | `commercial_support_assist_and_unassigned_alerts` | `20261218160000_commercial_support_assist_and_unassigned_alerts.sql` | `70c69035546558a049dd88821509923d22609378` |
+| 20261219195128 | `commercial_support_l2_scope_and_team_privacy` | `20261218170000_commercial_support_l2_scope_and_team_privacy.sql` | `3a0b32100e75f3234f44e8875ffa42c22a77d56b` |
 
-## Ledger-to-source mapping
+## Six additional commercial source migrations on the feature branch
 
-| Production ledger version | Ledger name | Candidate source path on feature branch |
+These files are not among the 33 hosted commercial ledger rows. Their current source contents and corresponding live catalog objects were inspected read-only.
+
+| Source file | Live catalog evidence | Assessment |
 |---|---|---|
-| 20261219194850 | commercial_catalog_licensing_foundation | supabase/migrations/20261217180000_commercial_catalog_licensing_foundation.sql |
-| 20261219194856 | commercial_initial_catalog_entries | supabase/migrations/20261217190000_commercial_initial_catalog_entries.sql |
-| 20261219194901 | commercial_tenant_memberships | supabase/migrations/20261217200000_commercial_tenant_memberships.sql |
-| 20261219194904 | commercial_owner_control_rpcs | supabase/migrations/20261217210000_commercial_owner_control_rpcs.sql |
-| 20261219194906 | commercial_reseller_operations | supabase/migrations/20261217220000_commercial_reseller_operations.sql |
-| 20261219194908 | commercial_tenant_invitation_acceptance | supabase/migrations/20261217230000_commercial_tenant_invitation_acceptance.sql |
-| 20261219194911 | commercial_portal_rpcs | supabase/migrations/20261217240000_commercial_portal_rpcs.sql |
-| 20261219194913 | commercial_owner_catalog_controls | supabase/migrations/20261217250000_commercial_owner_catalog_controls.sql |
-| 20261219194916 | commercial_reseller_grant_revocation | supabase/migrations/20261217250100_commercial_reseller_grant_revocation.sql |
-| 20261219194936 | commercial_financial_ledger_and_settlements | supabase/migrations/20261217260000_commercial_financial_ledger_and_settlements.sql |
-| 20261219194941 | commercial_finance_history_and_dashboards | supabase/migrations/20261217270000_commercial_finance_history_and_dashboards.sql |
-| 20261219194943 | commercial_owner_admin_directory | supabase/migrations/20261217280000_commercial_owner_admin_directory.sql |
-| 20261219194945 | commercial_owner_company_management | supabase/migrations/20261217290000_commercial_owner_company_management.sql |
-| 20261219194947 | commercial_owner_catalog_management | supabase/migrations/20261217300000_commercial_owner_catalog_management.sql |
-| 20261219194949 | commercial_owner_license_management | supabase/migrations/20261217310000_commercial_owner_license_management.sql |
-| 20261219194951 | commercial_reseller_permissions_and_audit | supabase/migrations/20261217320000_commercial_reseller_permissions_and_audit.sql |
-| 20261219194954 | commercial_owner_access_policies | supabase/migrations/20261217330000_commercial_owner_access_policies.sql |
-| 20261219194958 | commercial_tenant_team_permissions | supabase/migrations/20261217340000_commercial_tenant_team_permissions.sql |
-| 20261219195005 | commercial_invoice_billing_periods | supabase/migrations/20261217350000_commercial_invoice_billing_periods.sql |
-| 20261219195009 | commercial_tenant_branding_and_dashboard | supabase/migrations/20261217360000_commercial_tenant_branding_and_dashboard.sql |
-| 20261219195011 | commercial_tenant_operating_units | supabase/migrations/20261217370000_commercial_tenant_operating_units.sql |
-| 20261219195013 | commercial_plan_entitlement_controls | supabase/migrations/20261217380000_commercial_plan_entitlement_controls.sql |
-| 20261219195015 | commercial_tenant_delivery_workspace | supabase/migrations/20261217380100_commercial_tenant_delivery_workspace.sql |
-| 20261219195018 | commercial_tenant_restaurant_branches | supabase/migrations/20261217400000_commercial_tenant_restaurant_branches.sql |
-| 20261219195020 | commercial_public_tenant_storefront | supabase/migrations/20261217400100_commercial_public_tenant_storefront.sql |
-| 20261219195107 | commercial_company_support_desk | supabase/migrations/20261218100000_commercial_company_support_desk.sql |
-| 20261219195112 | commercial_support_notifications_and_company_cases | supabase/migrations/20261218110000_commercial_support_notifications_and_company_cases.sql |
-| 20261219195115 | commercial_support_permission_hardening | supabase/migrations/20261218120000_commercial_support_permission_hardening.sql |
-| 20261219195117 | fix_commercial_support_scoped_staff_lookup | supabase/migrations/20261218130000_fix_commercial_support_scoped_staff_lookup.sql |
-| 20261219195120 | commercial_support_company_target_directory | supabase/migrations/20261218140000_commercial_support_company_target_directory.sql |
-| 20261219195122 | commercial_support_critical_owner_alerts | supabase/migrations/20261218150000_commercial_support_critical_owner_alerts.sql |
-| 20261219195125 | commercial_support_assist_and_unassigned_alerts | supabase/migrations/20261218160000_commercial_support_assist_and_unassigned_alerts.sql |
-| 20261219195128 | commercial_support_l2_scope_and_team_privacy | supabase/migrations/20261218170000_commercial_support_l2_scope_and_team_privacy.sql |
+| `20261221140000_commercial_owner_audit_corrections.sql` | `commercial.capture_financial_audit_event()` and the three named invoice/collection/settlement audit triggers were not found. | Not evidenced as applied. |
+| `20261222100000_commercial_owner_restaurant_delivery_capabilities.sql` | Live `public.commercial_owner_set_access_policy(text,uuid,text,boolean)` contains the restaurant and delivery capability keys and validation logic present in this source. | Effect appears present; ledger attribution and byte identity are unproven. |
+| `20261223100000_commercial_owner_direct_tenant_contact_email.sql` | Only the legacy three-argument owner-create function exists. The four-argument owner/contact-email signature is absent; live function still uses owner email as contact email. | Not applied in the inspected form. |
+| `20261223120000_commercial_public_menu_unit_visibility_fix.sql` | Live `commercial_tenant_create_branch`, `commercial_tenant_set_publication`, and `commercial_public_tenant_storefront` still contain the older `account_type='restaurant'` and/or `is_listed=true` checks targeted by the patch. | Not applied in the inspected form. |
+| `20261223140000_harden_commercial_license_issuance.sql` | Live license issuance function lacks the pending-tenant status gate, reseller quota serialization, and versioned contract snapshot found in this source. | Not applied in the inspected form; commercial authorization/contract integrity gap. |
+| `20261223150000_commercial_addon_request_lifecycle.sql` | `commercial.addon_requests` and the add-on request RPCs were not found in the live catalog. | Not applied; add-on request lifecycle is unavailable in the inspected live DB. |
 
-## Required next verification gates
+## Release implications
 
-1. Inspect the full SQL content of all 33 candidates and compare their dependency/order assumptions with the production ledger and schema.
-2. Recover commit history and original PR provenance for the source files; compare blob identities where an original production artifact is available.
-3. Confirm there are no duplicate effects or later corrective migrations that change the replay order.
-4. Only after provenance is established, create a branch-only exact-version replay candidate and run a fresh disposable PostgreSQL replay plus commercial RLS/RPC/tenant-isolation tests.
-5. Do not modify the production migration ledger, run migration repair, apply migrations, or deploy without explicit approval.
+1. The 33 original commercial SQL sources are **located** on `feature/maaref-commercial-platform`; the earlier statement that they were absent from the repository altogether was too broad.
+2. They are not present on the clean release candidate under the hosted ledger's version prefixes. Do not copy or rename them into the release migration directory blindly.
+3. The six later feature-branch migrations require individual promotion decisions. Live catalog evidence indicates five are not present in the inspected form; one permission-catalog effect appears present.
+4. Before release, recover original commit/PR provenance for the 33 source files and compare complete live function/table/policy definitions against the candidates. Then run a fresh disposable replay using the exact candidate source chain and commercial RLS/RPC/tenant-isolation tests.
+5. Do not mark versions applied, rewrite hosted migration history, run migration repair, apply migrations, or deploy as part of this reconciliation.
 
-## Current status
+## Evidence limitations
 
-- 33/33 ledger entries have a same-name SQL candidate located in the feature branch.
-- 0/33 have been copied or renamed in this change.
-- No production database, production records, secrets, or deployment targets were changed.
-- The release candidate remains a draft pending full migration provenance and end-to-end release validation.
+- This pass proves a one-to-one **name mapping**, not exact historical SQL byte identity.
+- Catalog checks are point-in-time reads. An absent object name/signature does not rule out equivalent behavior implemented under another name.
+- No real customer, provider, courier, support, or tenant workflow was exercised by this provenance audit.
+
+## Status
+
+- 33/33 hosted commercial ledger entries have one same-name SQL candidate on the feature branch.
+- 0/33 candidate files have been copied, renamed, or replayed in this audit.
+- Six later migrations are separately classified above.
+- No production database, records, secrets, or deployment targets were changed.
+- PR #124 remains draft and unmerged.
