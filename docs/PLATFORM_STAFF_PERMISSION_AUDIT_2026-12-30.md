@@ -119,7 +119,7 @@
 - `public.is_courier_scheduled_now(uuid,uuid)`
 - `public.is_platform_courier_scheduled_now(uuid)`
 
-كان كلا المسارين يسمح لموظف المنصة الذي يحمل `delivery.manage` بتجاوز نطاق المؤسسة وقراءة حالة جدول مندوب آخر. أضيف `20261230236000_restrict_courier_schedule_visibility_to_owner.sql` لإبقاء:
+كان كلا المسارين يسمح لموظف المنصة الذي يحمل `delivery.manage` بتجاوز نطاق المؤسسة وقراءة حالة جدول مندوب آخر. أضيف `20261230235900_restrict_courier_schedule_visibility_to_owner.sql` لإبقاء:
 - رؤية المندوب لجدوله الشخصي.
 - رؤية مالك/مدير المؤسسة لجدول مندوبي مؤسسته.
 - التجاوز على مستوى المنصة لعضوية مالك المنصة فقط.
