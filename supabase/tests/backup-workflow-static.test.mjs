@@ -32,7 +32,7 @@ for (const required of [
 ]) assert.ok(exporter.includes(required), "Missing read-only export feature: " + required);
 
 for (const required of [
-  "not a complete Auth backup",
+  "NOT a complete Auth backup",
   "separate disposable Supabase project",
   "mandatory before any production change",
   "offline copy",
