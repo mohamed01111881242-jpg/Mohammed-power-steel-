@@ -74,13 +74,13 @@ do $$
 declare
   v_start timestamptz := '2026-12-30 10:00:00+02'::timestamptz;
 begin
-  if (v_start + interval '89 minutes 59 seconds') >= (v_start + interval '90 minutes') then
+  if ((v_start + interval '89 minutes 59 seconds') - v_start) >= interval '90 minutes' then
     raise exception 'FAIL: 89m59s must not be eligible';
   end if;
-  if (v_start + interval '90 minutes') < (v_start + interval '90 minutes') then
+  if ((v_start + interval '90 minutes') - v_start) < interval '90 minutes' then
     raise exception 'FAIL: exactly 90m must be eligible';
   end if;
-  if (v_start + interval '91 minutes') < (v_start + interval '90 minutes') then
+  if ((v_start + interval '91 minutes') - v_start) < interval '90 minutes' then
     raise exception 'FAIL: 91m must be eligible';
   end if;
   if case when 1 > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
