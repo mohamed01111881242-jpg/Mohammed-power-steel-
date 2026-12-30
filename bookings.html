@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="مركز حجوزات معارف: الأتوبيسات والمندوب المؤقت والملاعب والخدمات القادمة.">
+<meta name="theme-color" content="#102b46">
+<title>مركز الحجوزات | معارف</title>
+<style>
+:root{color-scheme:light;--ink:#142b40;--muted:#627487;--line:#dce5ec;--paper:#f4f7fa;--blue:#1769aa;--green:#16845b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65}
+header{background:linear-gradient(135deg,#102b46,#185b83);color:#fff;padding:30px max(20px,calc((100% - 1120px)/2)) 34px}
+header a{color:#d7eafa;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:24px 18px}
+.eyebrow{font-size:.86rem;color:#c5e3f7}.hero h1{font-size:clamp(1.8rem,5vw,2.7rem);margin:7px 0}.hero p{max-width:700px;color:#e1edf5;margin:0}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:24px 0 12px}.section-head h2{margin:0;font-size:1.25rem}.section-head p{margin:0;color:var(--muted);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;min-height:190px;box-shadow:0 3px 12px #102b4608}
+.card h3{margin:5px 0;font-size:1.08rem}.card p{color:var(--muted);margin:0 0 14px;font-size:.93rem;flex:1}
+.icon{font-size:1.7rem}.status{display:inline-flex;align-self:flex-start;border-radius:99px;background:#e7f5ee;color:#126443;padding:3px 10px;font-size:.78rem;font-weight:700}
+.status.soon{background:#eef2f6;color:#596a79}.status.dev{background:#fff4df;color:#86530c}
+.action{display:inline-flex;justify-content:center;text-decoration:none;background:var(--blue);color:#fff;border-radius:10px;padding:9px 13px;font-weight:650}
+.action.secondary{background:#edf4f9;color:#174d76}.action.disabled{background:#edf0f3;color:#71808d;pointer-events:none}
+.notice{margin-top:20px;padding:14px 16px;border:1px solid #d5e2ec;background:#edf5fa;border-radius:12px;color:#36536b;font-size:.92rem}
+footer{color:var(--muted);text-align:center;padding:25px;font-size:.85rem}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .15s,box-shadow .15s}.card:hover{transform:translateY(-2px);box-shadow:0 8px 22px #102b4612}}
+</style>
+</head>
+<body>
+<header><div class="hero"><div class="eyebrow">MAAREF • BOOKINGS</div><h1>مركز حجوزات معارف</h1><p>كل خدمات الحجز في مكان واحد. اختار نوع الخدمة، راجع تفاصيلها، وتابع طلبك من نفس حساب معارف.</p><p style="margin-top:14px"><a href="./index.html">العودة إلى الصفحة الرئيسية ←</a></p></div></header>
+<main class="wrap">
+<div class="section-head"><div><h2>الخدمات المتاحة حاليًا</h2><p>روابط إلى الأنظمة الموجودة بالفعل، دون إنشاء حجوزات تجريبية أو وهمية.</p></div></div>
+<section class="grid" aria-label="الخدمات المتاحة">
+<article class="card"><span class="icon" aria-hidden="true">🚌</span><span class="status">متاح للدخول</span><h3>الأتوبيسات والرحلات</h3><p>اختيار خط السير ومحطتي الركوب والنزول، مراجعة الأجرة، وإرسال طلب الحجز للسائق.</p><a class="action" href="./bus.html">افتح حجوزات الأتوبيسات</a></article>
+<article class="card"><span class="icon" aria-hidden="true">🛵</span><span class="status">متاح من الحساب</span><h3>حجز مندوب مؤقت</h3><p>طلب مندوب بالساعة أو اليوم، مراجعة المتقدمين، ومتابعة الحضور والمهام والتسوية.</p><a class="action" href="./customer.html#temp-bookings">افتح حجز المندوب</a></article>
+<article class="card"><span class="icon" aria-hidden="true">🏟️</span><span class="status dev">قيد التطوير والاختبار</span><h3>حجوزات الملاعب</h3><p>إدارة المراكز والملاعب وساعات العمل والأسعار والإغلاقات والحجوزات. لن يتم فتح الحجز العام قبل اجتياز الاختبارات.</p><span class="action disabled" aria-disabled="true">المعاينة بعد اعتماد فرع الملاعب</span></article>
+</section>
+<div class="section-head"><div><h2>أقسام مخطط إضافتها</h2><p>تظهر كأقسام مستقبلية فقط؛ لا يمكن إجراء حجز فيها الآن.</p></div></div>
+<section class="grid" aria-label="أقسام مستقبلية">
+<article class="card"><span class="icon" aria-hidden="true">🩺</span><span class="status soon">ضمن خطة التطوير</span><h3>العيادات والخدمات الطبية</h3><p>مواعيد كشف وتحاليل وأشعة وجلسات علاج، مع ملفات منفصلة لمقدمي الخدمة.</p><span class="action disabled" aria-disabled="true">قريبًا</span></article>
+<article class="card"><span class="icon" aria-hidden="true">🎓</span><span class="status soon">ضمن خطة التطوير</span><h3>الدورات والتعليم</h3><p>حجز مقاعد الدورات والدروس والمجموعات ومراكز التدريب.</p><span class="action disabled" aria-disabled="true">قريبًا</span></article>
+<article class="card"><span class="icon" aria-hidden="true">🎉</span><span class="status soon">ضمن خطة التطوير</span><h3>القاعات والمناسبات</h3><p>حجز القاعات بالساعة أو اليوم، ومراجعة السعة والتجهيزات وسياسة الإلغاء.</p><span class="action disabled" aria-disabled="true">قريبًا</span></article>
+<article class="card"><span class="icon" aria-hidden="true">🚗</span><span class="status soon">ضمن خطة التطوير</span><h3>صيانة السيارات</h3><p>حجز مواعيد مراكز الصيانة والغسيل والفحص حسب نوع الخدمة.</p><span class="action disabled" aria-disabled="true">قريبًا</span></article>
+<article class="card"><span class="icon" aria-hidden="true">🧰</span><span class="status soon">ضمن خطة التطوير</span><h3>الخدمات المنزلية</h3><p>طلب فني أو خدمة منزلية مع تحديد العنوان والموعد ونطاق العمل.</p><span class="action disabled" aria-disabled="true">قريبًا</span></article>
+<article class="card"><span class="icon" aria-hidden="true">🏢</span><span class="status soon">ضمن خطة التطوير</span><h3>المكاتب ومساحات العمل</h3><p>حجز مكاتب وقاعات اجتماعات ومساحات عمل لفترات محددة.</p><span class="action disabled" aria-disabled="true">قريبًا</span></article>
+</section>
+<div class="notice"><strong>مهم:</strong> مركز الحجوزات يجمع مداخل الأنظمة فقط. كل نوع حجز يحتفظ بقواعده وبياناته وصلاحياته الخاصة. حالة القسم «متاح» لا تعني ضمان توافر موعد أو مقعد؛ التوافر الفعلي يظهر داخل الخدمة.</div>
+</main>
+<footer>معارف — مركز الحجوزات · نسخة تطويرية</footer>
+</body></html>
