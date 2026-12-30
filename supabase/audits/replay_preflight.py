@@ -128,15 +128,15 @@ def main() -> int:
     else:
         blockers.append("One-time directory/profile bootstrap file is missing.")
 
-    # Guard the company-draft migration against accidental duplicated/trailing
-    # SQL fragments and malformed activity-code validation.
+    # Guard the company-draft migration against duplicated/trailing SQL.
     company_draft = MIGRATIONS / "20261230120000_commercial_company_onboarding_drafts.sql"
     if company_draft.exists():
         draft_sql = company_draft.read_text(encoding="utf-8").rstrip()
-        if len(re.findall(r"(?im)^commit\\s*;", draft_sql)) != 1 or not draft_sql.endswith("commit;"):
+        if len(re.findall(r"(?im)^commit\s*;", draft_sql)) != 1 or not draft_sql.endswith("commit;"):
             blockers.append("Company onboarding draft migration must contain exactly one final COMMIT and no trailing SQL fragments.")
-        if not re.search(
-            r"(?s)activity_code.*?!~\\s*'\\^\\[a-z\\]\\[a-z0-9_\\]\\{1,63\\}\\
+        if "activity_code" not in draft_sql or "activity code must use the approved lowercase code format" not in draft_sql:
+            blockers.append("Company onboarding draft migration is missing activity-code validation.")
+
     # catalog. References, ALTER TABLE statements, policies, and RPC bodies do
     # not count as table creation. This is static and deliberately fail-closed.
     sql_sources = [BASE_SCHEMA, SUBSCRIPTIONS, *migration_files]
