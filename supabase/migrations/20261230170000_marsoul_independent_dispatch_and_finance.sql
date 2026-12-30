@@ -548,6 +548,10 @@ begin
   end if;
   if p_accept then
     perform 1 from public.marsoul_courier_profiles where user_id=v_user for update;
+    if not exists(select 1 from public.marsoul_courier_profiles p join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
+      where p.user_id=v_user and p.approval_status='approved' and s.is_available and s.last_seen_at>now()-interval '2 minutes') then
+      raise exception 'يجب أن يكون حسابك معتمدًا ومتاحًا وموقعك محدثًا لقبول المهمة';
+    end if;
     perform 1 from public.marsoul_jobs where id=v_a.job_id for update;
     if exists(select 1 from public.marsoul_delivery_assignments where job_id=v_a.job_id and id<>v_a.id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')) then
       raise exception 'تم قبول المهمة بواسطة مندوب آخر';
