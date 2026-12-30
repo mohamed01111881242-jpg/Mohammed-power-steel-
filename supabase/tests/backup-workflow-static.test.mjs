@@ -35,7 +35,7 @@ for (const required of [
   "/storage/v1/object/list/",
   "/storage/v1/object/authenticated/",
   "/auth/v1/admin/users",
-  "mode: 0o600"
+  "mode: 0o600",\n  "object_manifest",\n  "metadata: e.metadata"
 ]) assert.ok(exporter.includes(required), "Missing read-only export feature: " + required);
 
 for (const required of [
