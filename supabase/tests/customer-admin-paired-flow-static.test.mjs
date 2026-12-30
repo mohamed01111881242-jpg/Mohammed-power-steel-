@@ -9,6 +9,8 @@ const foodHandoffMigration = readFileSync(
 const admin = readFileSync('admin.html', 'utf8');
 const tempCourier = readFileSync('maaref-temp-courier.js', 'utf8');
 const supportWidget = readFileSync('maaref-support.js', 'utf8');
+const supportAssignmentAuditMigration = readFileSync(
+  'supabase/migrations/20261230180000_audit_support_case_assignment_changes.sql', 'utf8');
 const appendOnlyAuditMigration = readFileSync(
   'supabase/migrations/20261230170000_make_platform_admin_audit_log_append_only.sql', 'utf8');
 const adminAuditMigration = readFileSync(
@@ -245,6 +247,13 @@ assert.match(appendOnlyAuditMigration,
 assert.match(appendOnlyAuditMigration,
   /grant select on table public\.platform_admin_audit_log to authenticated/i,
   'authenticated reads remain gated by the owner-only RLS policy');
+
+assert.match(supportAssignmentAuditMigration,
+  /after insert on public\\.support_case_assignment_history[\\s\\S]*?execute function private\\.capture_support_assignment_audit\\(\\)/i,
+  'support assignment claims, transfers, and releases must enter the central audit trail');
+assert.match(supportAssignmentAuditMigration,
+  /new\\.actor_user_id[\\s\\S]*?new\\.from_user_id[\\s\\S]*?new\\.to_user_id[\\s\\S]*?new\\.action[\\s\\S]*?new\\.reason/i,
+  'central support assignment audit must retain actor, old/new assignees, action, and reason');
 
 // Audit rows cannot be changed or removed, even through privileged API roles.
 assert.match(appendOnlyAuditMigration,
