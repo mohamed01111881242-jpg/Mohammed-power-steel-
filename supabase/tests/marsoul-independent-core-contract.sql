@@ -270,6 +270,56 @@ begin
   )))=0 then
     raise exception 'Delivery proof financial postings must remain idempotent';
   end if;
+
+  -- Verified onboarding and private document review must be enforced by the database,
+  -- not merely by the browser form.
+  if not exists (
+    select 1 from storage.buckets
+    where id='marsoul-courier-documents' and public=false and file_size_limit=5242880
+      and allowed_mime_types @> array['image/jpeg','image/png','application/pdf']
+  ) then
+    raise exception 'Marsoul document bucket must be private and limited to approved MIME types / 5 MiB';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='marsoul_courier_docs_read_own_or_admin'
+  ) or not exists (
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='marsoul_courier_docs_insert_own'
+  ) then
+    raise exception 'Marsoul private document storage policies are missing';
+  end if;
+  if has_function_privilege(
+    'authenticated','public.marsoul_register_courier(text,text,text,text[])','execute'
+  ) or has_function_privilege(
+    'anon','public.marsoul_register_courier(text,text,text,text[])','execute'
+  ) then
+    raise exception 'Legacy courier registration RPC must not bypass verified onboarding';
+  end if;
+  if position('phone_confirmed_at' in lower(pg_get_functiondef(
+    'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)'::regprocedure
+  )))=0 or position('storage.objects' in lower(pg_get_functiondef(
+    'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)'::regprocedure
+  )))=0 then
+    raise exception 'Application submission must verify Auth phone and uploaded Storage objects';
+  end if;
+  if position('phone_verified_at' in lower(pg_get_functiondef(
+    'public.marsoul_admin_review_courier(uuid,text,text)'::regprocedure
+  )))=0 or position('review_status=''approved''' in lower(pg_get_functiondef(
+    'public.marsoul_admin_review_courier(uuid,text,text)'::regprocedure
+  )))=0 then
+    raise exception 'Courier approval must require verified phone and approved documents';
+  end if;
+  if position('private.is_platform_admin' in lower(pg_get_functiondef(
+    'public.marsoul_admin_list_courier_documents(uuid)'::regprocedure
+  )))=0 or position('private.is_platform_admin' in lower(pg_get_functiondef(
+    'public.marsoul_admin_review_courier_documents(uuid,text,text)'::regprocedure
+  )))=0 then
+    raise exception 'Document review RPCs must enforce platform-admin authorization';
+  end if;
+
 end;
 $test$;
 
