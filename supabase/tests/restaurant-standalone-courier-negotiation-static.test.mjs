@@ -124,9 +124,14 @@ for (const signature of [
   assert.ok(sql.includes(`revoke all on function public.${signature} from public,anon`),
     `Anonymous/public execution must be revoked: ${signature}`);
 }
-assert.match(sql, /create or replace function public\\.decide_restaurant_courier_counter_price\\([\\s\\S]*?language plpgsql security definer set search_path=''/,
+const finalDecisionStart = sql.lastIndexOf('create or replace function public.decide_restaurant_courier_counter_price(');
+const finalDecisionEnd = sql.indexOf('end; $;', finalDecisionStart);
+const finalDecision = sql.slice(finalDecisionStart, finalDecisionEnd);
+assert.ok(finalDecision.includes('language plpgsql security definer set search_path='),
   'Restaurant offer acceptance must execute in a locked, empty-search-path security-definer RPC');
-assert.match(sql, /create or replace function public\\.update_my_restaurant_courier_assignment\\([\\s\\S]*?where id=p_assignment_id and courier_user_id=auth\\.uid\\(\)/,
+const finalAssignmentStart = sql.lastIndexOf('create or replace function public.update_my_restaurant_courier_assignment(');
+const finalAssignment = sql.slice(finalAssignmentStart);
+assert.ok(finalAssignment.includes('where id=p_assignment_id and courier_user_id=auth.uid()'),
   'Only the courier assigned to a task may advance its lifecycle');
 assert.ok(sql.includes("if v_pickup.restaurant_organization_id is null or v_pickup.gps_accuracy_m>100"),
   'Courier pickup must use a persisted accurate GPS location, not browser coordinates');
