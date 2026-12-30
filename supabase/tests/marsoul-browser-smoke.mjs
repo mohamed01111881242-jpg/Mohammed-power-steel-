@@ -1,0 +1,45 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const base = process.env.MAAREF_PREVIEW_URL || 'http://127.0.0.1:4173';
+fs.mkdirSync('artifacts', { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const errors = [];
+try {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signInWithPassword:async()=>({data:null,error:{message:'mock'}}),signOut:async()=>({})},rpc:async()=>({data:[],error:null}),storage:{from:()=>({createSignedUrl:async()=>({data:null,error:null})})}})};`
+  }));
+  await page.goto(base + '/marsoul.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#login').waitFor();
+  assert.equal(await page.locator('#auth').isVisible(), true, 'Courier login must be the initial screen');
+  assert.equal(await page.locator('#register').isVisible(), false, 'Registration wizard must remain hidden until requested');
+  await page.screenshot({ path: 'artifacts/marsoul-courier-login.png', fullPage: true });
+  await page.locator('#showRegister').click();
+  assert.equal(await page.locator('#register').isVisible(), true, 'Signup wizard must open from the login screen');
+  assert.equal(await page.locator('#regStep1').isVisible(), true, 'Account and phone step must be visible first');
+  assert.equal(await page.locator('#sendPhoneOtp').isDisabled(), true, 'OTP cannot be sent before authentication');
+  assert.equal(await page.locator('#verifyPhoneOtp').isDisabled(), true, 'OTP cannot be verified before authentication');
+  assert.equal(await page.locator('#submitRegistration').isDisabled(), true, 'Application cannot be submitted before verification');
+  await page.locator('[data-reg-next="2"]').click();
+  assert.match(await page.locator('#registerMessage').textContent(), /أنشئ حساب الدخول أو سجّل الدخول أولًا/, 'Wizard must block personal-data step before account login');
+  assert.equal(await page.locator('#regStep2').isVisible(), false, 'Blocked step must not open');
+  await page.screenshot({ path: 'artifacts/marsoul-courier-signup-gate.png', fullPage: true });
+
+  await page.goto(base + '/marsoul-admin.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#login').waitFor();
+  assert.equal(await page.locator('#auth').isVisible(), true, 'Marsoul admin must start at login');
+  assert.equal(await page.locator('#panel').isVisible(), false, 'Admin controls must not be visible before login');
+  assert.equal(await page.locator('#courierDocumentReview').isVisible(), false, 'Private document review must remain hidden before login');
+  assert.ok(await page.locator('#email').count(), 'Admin email field must exist');
+  assert.ok(await page.locator('#password').count(), 'Admin password field must exist');
+  await page.screenshot({ path: 'artifacts/marsoul-admin-login.png', fullPage: true });
+  assert.deepEqual(errors, [], 'Browser pages must not throw JavaScript runtime errors');
+  console.log('Marsoul Chromium browser smoke passed: courier login/signup gates and admin pre-login privacy.');
+} finally {
+  await browser.close();
+}
