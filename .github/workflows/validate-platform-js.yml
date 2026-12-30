@@ -23,6 +23,7 @@ on:
       - "*.js"
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
+      - "supabase/tests/restaurant-on-demand-courier-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
       - "supabase/tests/new-organization-platform-review-static.test.mjs"
       - "supabase/tests/company-app-provisioning-request-static.test.mjs"
@@ -85,6 +86,8 @@ jobs:
           PY
       - name: Verify restaurant delivery partner SLA inbox safeguards
         run: node supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs
+      - name: Verify restaurant on-demand courier request safeguards
+        run: node supabase/tests/restaurant-on-demand-courier-static.test.mjs
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
       - name: Verify customer and admin paired request lifecycle safeguards
