@@ -89,4 +89,12 @@ assert.match(caseContext, /Support case not found or access denied/i,
 assert.equal((caseContext.match(/Support case not found or access denied/gi) || []).length, 2,
   'both missing-case and unauthorized-case branches must use the same response');
 
+const transferRuntimePath = 'supabase/tests/support-transfer-rpc-runtime.test.sql';
+const transferRuntime = readFileSync(transferRuntimePath, 'utf8');
+assert.doesNotMatch(transferRuntime, /^do \\$ declare/m,
+  'runtime SQL DO blocks must use a complete dollar quote delimiter');
+assert.equal((transferRuntime.match(/\\bdo \\$\\$/g) || []).length,
+  (transferRuntime.match(/^end \\$\\$;/gm) || []).length,
+  'runtime SQL DO blocks must have matching dollar-quote terminators');
+
 console.log('Support roster and related case-context scope safeguards OK.');
