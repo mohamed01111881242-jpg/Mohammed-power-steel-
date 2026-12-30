@@ -12,6 +12,10 @@ create table if not exists private.food_order_mutation_requests (
   constraint food_order_mutation_payload_hash_len check (octet_length(payload_hash)=32)
 );
 
+-- The idempotency ledger is an internal implementation detail. Only the
+-- SECURITY DEFINER checkout function owner may read or mutate it directly.
+revoke all on table private.food_order_mutation_requests from public, anon, authenticated;
+
 -- Commercial tenant/branch/license gate. Fail closed unless the restaurant is
 -- mapped to an active tenant branch with a live product license and restaurants.max > 0.
 create or replace function private.restaurant_tenant_checkout_is_entitled(p_restaurant_organization_id uuid)
@@ -275,12 +279,15 @@ begin
       if v_variant_name is null then
         raise exception 'Choose a size or price option for %',v_menu.name using errcode='22023';
       end if;
-      select count(*),min((opt->>'price')::numeric(12,2))
+      -- Count every matching name, but cast only values that pass numeric validation.
+      -- This avoids planner-dependent unsafe casts and rejects duplicate catalog names.
+      select count(*),
+        min(case when coalesce(opt->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$'
+          then (opt->>'price')::numeric(12,2) else null end)
         into v_match_count,v_unit_price
       from jsonb_array_elements(v_menu.price_options) opt
       where opt->>'name'=v_variant_name
-        and coalesce(opt->>'name','')<>''
-        and coalesce(opt->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$';
+        and coalesce(opt->>'name','')<>'';
       if v_match_count<>1 or v_unit_price is null or v_unit_price<0 then
         raise exception 'Selected price option is invalid for %',v_menu.name using errcode='22023';
       end if;
@@ -290,6 +297,9 @@ begin
         raise exception 'This item has no selectable price options' using errcode='22023';
       end if;
       v_unit_price := v_menu.price_egp;
+    end if;
+    if v_unit_price is null or v_unit_price<0 then
+      raise exception 'The catalog price is invalid for %',v_menu.name using errcode='22023';
     end if;
 
     v_selected_addons := coalesce(v_item->'addons','[]'::jsonb);
@@ -306,12 +316,14 @@ begin
     v_addon_snapshot := '[]'::jsonb;
     for v_addon_name in select value from jsonb_array_elements_text(v_selected_addons)
     loop
-      select count(*),min((a->>'price')::numeric(12,2))
+      -- Never cast malformed catalog JSON and never accept duplicate names.
+      select count(*),
+        min(case when coalesce(a->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$'
+          then (a->>'price')::numeric(12,2) else null end)
         into v_match_count,v_addon_price
       from jsonb_array_elements(v_menu.addons) a
       where a->>'name'=v_addon_name
-        and coalesce(a->>'name','')<>''
-        and coalesce(a->>'price','') ~ '^[0-9]+([.][0-9]{1,2})?$';
+        and coalesce(a->>'name','')<>'';
       if v_match_count<>1 or v_addon_price is null or v_addon_price<0 then
         raise exception 'An add-on is invalid for %',v_menu.name using errcode='22023';
       end if;

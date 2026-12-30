@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - promotion/restaurant-delivery-priority-sla-main-2026-12-26
+      - test/atomic-checkout-full-schema-runtime-2026-12-26
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/restaurant-delivery-partner-rpc-permissions.sql"
@@ -18,6 +19,8 @@ on:
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/platform-feature-controls-fail-closed.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
+      - "supabase/tests/food-order-atomic-v2-private-idempotency-permissions.sql"
+      - "supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
@@ -31,8 +34,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize push and PR replays into one disposable PostgreSQL runner.
-  group: maaref-main-delivery-promotion
+  # Serialize runs for the same PR/ref, but do not let a long-running main
+  # replay hold the checkout PR's disposable integration test in the queue.
+  group: maaref-main-delivery-promotion-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -653,12 +657,25 @@ jobs:
       - name: Replay all main migrations plus the three candidate migrations on disposable PostgreSQL
         run: supabase db reset --local --debug
 
+      - name: Add test-only empty commercial lookup relations for the unmapped marketplace path
+        run: |
+          docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/fixtures/main-replay-bootstrap/commercial-checkout-lookup-shim.sql
+
+      - name: Match hosted food-order delivery trigger behavior in disposable replay
+        run: |
+          docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/fixtures/main-replay-bootstrap/food-order-delivery-trigger-production-parity.sql
+
       - name: Apply atomic restaurant checkout candidate against the full disposable production schema
         run: |
           # This is a compatibility/replay check only. The proposal is applied after
           # the complete canonical migration chain to the ephemeral local Supabase DB.
           # It is never pushed to the hosted production project from this workflow.
           docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/proposals/food-order-atomic-v2-proposal-2026-12-25.sql
+          # PostgREST must refresh its schema cache before the authenticated RPC integration test.
+          docker exec supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';"
+
+      - name: Verify private atomic checkout idempotency ledger permissions
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/food-order-atomic-v2-private-idempotency-permissions.sql
 
       - name: Verify atomic checkout client remains fail-closed
         run: node supabase/tests/food-order-atomic-v2-client-static.test.mjs
