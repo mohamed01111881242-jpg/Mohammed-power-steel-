@@ -1122,13 +1122,17 @@ $('#customerNegotiationsList')?.addEventListener('submit',async event=>{
  await loadCustomerNegotiations();
 });
 $('#customerNegotiationsList')?.addEventListener('click',async event=>{
- const button=event.target.closest('[data-customer-neg-approve]');if(!button)return;
+ const button=event.target.closest('[data-customer-neg-approve]');if(!button||button.disabled)return;
+ if(!db||!user){alert('سجّل الدخول مرة أخرى قبل اعتماد الاتفاق.');return;}
  if(!confirm('هل توافق على جميع الشروط النهائية؟ لا يكتمل الاتفاق إلا بموافقة مقدم الخدمة أيضًا.'))return;
- button.disabled=true;button.textContent='جارٍ تسجيل الموافقة...';
- const {data,error}=await db.rpc('approve_negotiated_agreement',{p_agreement_id:button.dataset.customerNegApprove});
- if(error){alert('تعذر تسجيل الموافقة: '+error.message);button.disabled=false;button.textContent='أوافق على الشروط النهائية';return;}
- alert(data==='agreed'?'تم الاتفاق النهائي بموافقة الطرفين.':'تم تسجيل موافقتك وننتظر موافقة مقدم الخدمة.');
- await loadCustomerNegotiations();await loadCustomerRequests();
+ const originalText=button.textContent;button.disabled=true;button.textContent='جارٍ تسجيل الموافقة...';
+ let result=null,rpcError=null;
+ try{result=await db.rpc('approve_negotiated_agreement',{p_agreement_id:button.dataset.customerNegApprove});rpcError=result.error||null;}
+ catch(error){rpcError=error;}
+ if(rpcError){alert('تعذر تسجيل الموافقة: '+(rpcError.message||'تعذر الاتصال. حاول مرة أخرى.'));button.disabled=false;button.textContent=originalText||'أوافق على الشروط النهائية';return;}
+ alert(result.data==='agreed'?'تم الاتفاق النهائي بموافقة الطرفين.':'تم تسجيل موافقتك وننتظر موافقة مقدم الخدمة.');
+ const refreshes=await Promise.allSettled([loadCustomerNegotiations(),loadCustomerRequests()]);
+ if(refreshes.some(x=>x.status==='rejected'))console.warn('Agreement approval saved, but one or more customer views could not refresh.',refreshes);
 });
 
 async function loadCustomerReport(){
