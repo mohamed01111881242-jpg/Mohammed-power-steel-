@@ -177,6 +177,7 @@ declare
   v_current uuid;
   v_department text;
   v_target_ok boolean;
+  v_target_department text;
   v_manager boolean;
 begin
   if auth.uid() is null then
@@ -197,15 +198,35 @@ begin
   end if;
 
   if p_new_assignee is not null then
-    select private.is_support_agent_for_department(p_new_assignee,v_department)
-      or exists (
-        -- Platform-owner membership is authoritative; email can change.
-        select 1 from public.platform_admins a
-        where a.user_id=p_new_assignee
-      )
-    into v_target_ok;
+    -- Same-department transfers keep the current department. A supervisor may
+    -- hand a case to an agent in another single, explicit department; the case
+    -- itself moves with the assignment so the recipient's scope remains valid.
+    if private.is_support_agent_for_department(p_new_assignee,v_department) then
+      v_target_department := v_department;
+      v_target_ok := true;
+    elsif v_manager then
+      select s.support_departments[1]
+        into v_target_department
+      from public.platform_admin_staff s
+      where s.user_id=p_new_assignee
+        and s.is_active
+        and 'support.read'=any(s.permissions)
+        and cardinality(s.support_departments)=1
+        and s.support_departments[1] not in ('all','general');
+      v_target_ok := v_target_department is not null;
+    else
+      v_target_ok := false;
+    end if;
+
+    -- Platform-owner membership is authoritative; email can change.
+    if not coalesce(v_target_ok,false) and exists (
+      select 1 from public.platform_admins a where a.user_id=p_new_assignee
+    ) then
+      v_target_department := v_department;
+      v_target_ok := true;
+    end if;
     if not coalesce(v_target_ok,false) then
-      raise exception 'Target user is not an active support agent for this department';
+      raise exception 'Target user is not an active support agent in an eligible department';
     end if;
   end if;
 
@@ -215,6 +236,7 @@ begin
 
   update public.support_cases
   set assigned_to=p_new_assignee,
+    department=coalesce(v_target_department,v_department),
     assigned_at=case when p_new_assignee is null then null else now() end,
     status=case when p_new_assignee is null then 'open' else 'assigned' end,
     escalation_notified_at=null,
