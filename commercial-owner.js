@@ -31,6 +31,8 @@ function renderCompanies(){
  $('resellerCompanyList').innerHTML=resellerCompanies.map(t=>renderTenant(t,true)).join('')||'<p class="muted">لا توجد شركات تابعة لموزعين حاليًا.</p>';
  const tenants=[...direct,...resellerCompanies];
  $('licenseTenant').innerHTML=tenants.map(t=>'<option value="'+esc(t.tenant_id)+'">'+esc(t.display_name)+' — '+esc(statusLabel[t.status]||t.status)+'</option>').join('')||'<option value="">لا توجد شركات</option>';
+ const syncInitialLicenseStatus=()=>{const tenant=tenants.find(t=>t.tenant_id===$('licenseTenant').value);const canGoLive=tenant?.status==='active';const statusSelect=$('licenseInitialStatus');for(const option of statusSelect.options){if(option.value==='active'||option.value==='trialing')option.disabled=!canGoLive;}if(!canGoLive&&['active','trialing'].includes(statusSelect.value))statusSelect.value='pending';};
+ $('licenseTenant').onchange=syncInitialLicenseStatus;syncInitialLicenseStatus();
  const eligibleProducts=(data.products||[]).filter(p=>['pilot','available'].includes(p.lifecycle_status));
  $('licenseProduct').innerHTML=eligibleProducts.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')||'<option value="">لا توجد منتجات متاحة أو تجريبية</option>';
  const fillPlans=()=>{
