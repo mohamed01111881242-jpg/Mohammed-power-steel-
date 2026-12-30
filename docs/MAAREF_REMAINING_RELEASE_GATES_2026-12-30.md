@@ -125,3 +125,12 @@ The successful CI checks are useful and should be retained, but the following re
 - Latest PR #127 test head: `bd2ff4b75629495b17537e358531aa1e5333d109`.
 - Push run `52859449065` and pull-request run `52859458160` both completed successfully.
 - These are source-contract checks only; no authenticated browser session or actual signed-URL authorization test was performed.
+
+
+### Encrypted backup static regression expansion — 2026-12-31
+
+- PR #125 backup static test now additionally checks Storage path traversal rejection, paginated Auth inventory with a hard safety cap, owner-only file permissions, explicit exclusion of Auth credentials/session secrets, encryption-before-upload ordering, no plaintext archive upload, and uploaded encrypted archive size verification.
+- An initial assertion attempt failed because the test regex did not match the exporter source's escaped backslash literal. The assertion was corrected to compare exact source substrings.
+- Latest PR #125 head: `201f768948ed86a8b69f0c275ad96117adf4dd4f`.
+- JavaScript syntax/static workflow run `52859671367` completed successfully, including `supabase/tests/backup-workflow-static.test.mjs`.
+- This does not prove a live encrypted backup upload or a restore drill. No backup secrets were added and no backup was run against the live project.
