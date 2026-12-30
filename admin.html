@@ -3199,11 +3199,25 @@ if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||docume
    const {data:s,error:e}=await db.storage.from('courier-application-documents').createSignedUrl(d.object_path,120);
    return {...d,url:e?null:s?.signedUrl,error:e?.message};
   }));
-  host.innerHTML='<h4>مستندات المندوب — روابط معاينة مؤقتة</h4>'+signed.map(d=>'<article class="item"><div><strong>'+esc(docLabels[d.document_type]||d.document_type)+'</strong><p class="muted">'+esc(d.mime_type)+' · '+Math.ceil(Number(d.file_size_bytes||0)/1024)+' كيلوبايت · '+esc(new Date(d.created_at).toLocaleString('ar-EG'))+'</p></div>'+(d.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(d.url)+'">فتح المستند</a>':'<span class="muted">تعذر إنشاء رابط آمن: '+esc(d.error||'')+'</span>')+'</article>').join('')||'<div class="empty">لم يرفع المندوب مستندات بعد.</div>';
+  const statusLabel={pending:'بانتظار مراجعة المستند',approved:'تم اعتماد المستند',rejected:'تم رفض المستند'};
+  host.innerHTML='<h4>مستندات المندوب — روابط معاينة مؤقتة</h4>'+signed.map(d=>'<article class="item"><div><strong>'+esc(docLabels[d.document_type]||d.document_type)+'</strong><p class="muted">'+esc(d.mime_type)+' · '+Math.ceil(Number(d.file_size_bytes||0)/1024)+' كيلوبايت · '+esc(new Date(d.created_at).toLocaleString('ar-EG'))+'</p><p><span class="pill">'+esc(statusLabel[d.review_status]||d.review_status)+'</span>'+(d.review_note?' · '+esc(d.review_note):'')+'</p></div><div class="actions">'+(d.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(d.url)+'">فتح المستند</a>':'<span class="muted">تعذر إنشاء رابط آمن: '+esc(d.error||'')+'</span>')+'<button type="button" data-courier-document-review="approved" data-document="'+esc(d.id)+'" data-user="'+esc(userId)+'">اعتماد المستند</button><button type="button" class="btn-light" data-courier-document-review="rejected" data-document="'+esc(d.id)+'" data-user="'+esc(userId)+'">رفض المستند</button></div></article>').join('')||'<div class="empty">لم يرفع المندوب مستندات بعد.</div>';
  }
  document.addEventListener('click',async e=>{
   const docs=e.target.closest('[data-company-courier-documents],[data-free-courier-documents]');
   if(docs){await showCourierDocuments(docs.dataset.companyCourierDocuments||docs.dataset.freeCourierDocuments);return;}
+  const documentReview=e.target.closest('[data-courier-document-review]');
+  if(documentReview){
+   const decision=documentReview.dataset.courierDocumentReview;
+   const note=prompt('سبب أو ملاحظة مراجعة المستند (اختياري):')||'';
+   if(!confirm(decision==='approved'?'تأكيد اعتماد هذا المستند؟':'تأكيد رفض هذا المستند؟'))return;
+   documentReview.disabled=true;
+   const {error}=await db.rpc('admin_review_courier_application_document',{
+    p_document_id:documentReview.dataset.document,p_decision:decision,p_note:note
+   });
+   if(error)alert('تعذرت مراجعة المستند: '+error.message);
+   await showCourierDocuments(documentReview.dataset.user);
+   return;
+  }
   const review=e.target.closest('[data-company-courier-review]');
   if(!review)return;
   const decision=review.dataset.companyCourierReview;
