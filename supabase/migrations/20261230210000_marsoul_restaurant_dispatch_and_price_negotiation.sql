@@ -650,13 +650,14 @@ returns table(
   assignment_id uuid,job_id uuid,trip_type text,road_distance_km numeric,
   delivery_fee_egp numeric,courier_estimated_net_egp numeric,
   pickup_city text,dropoff_city text,ready_at timestamptz,offered_at timestamptz,expires_at timestamptz,status text,
-  pickup_distance_km numeric,pickup_eta_minutes integer,courier_proposed_fee_egp numeric,courier_price_reason text
+  pickup_distance_km numeric,pickup_eta_minutes integer,courier_proposed_fee_egp numeric,courier_price_reason text,
+  restaurant_price_decision_at timestamptz
 ) language sql stable security definer set search_path=''
 as $$
   select a.id,j.id,j.trip_type,j.road_distance_km,j.delivery_fee_egp,
     round(j.delivery_fee_egp*0.85,2) + coalesce((select numeric_value from public.marsoul_settings where setting_key='courier_incentive_per_delivered_order_egp'),4),
     j.pickup_city,j.dropoff_city,j.ready_at,a.offered_at,a.expires_at,a.status,
-    a.pickup_distance_km,a.pickup_eta_minutes,a.courier_proposed_fee_egp,a.courier_price_reason
+    a.pickup_distance_km,a.pickup_eta_minutes,a.courier_proposed_fee_egp,a.courier_price_reason,a.restaurant_price_decision_at
   from public.marsoul_delivery_assignments a join public.marsoul_jobs j on j.id=a.job_id
   where a.courier_user_id=(select auth.uid())
     and (a.status <> 'offered' or a.expires_at > now())
