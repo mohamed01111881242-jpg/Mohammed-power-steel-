@@ -56,7 +56,13 @@ jobs:
         run: |
           supabase init --force
           sed -i 's/^project_id = .*/project_id = "maarefledger"/' supabase/config.toml
-          grep '^project_id' supabase/config.toml
+          # Use isolated host ports so the disposable stack cannot collide with
+          # runner services or other local Supabase processes.
+          sed -i '/^\[api\]/,/^\[/s/^port = .*/port = 55431/' supabase/config.toml
+          sed -i '/^\[db\]/,/^\[/s/^port = .*/port = 55432/; /^\[db\]/,/^\[/s/^shadow_port = .*/shadow_port = 55430/' supabase/config.toml
+          sed -i '/^\[studio\]/,/^\[/s/^port = .*/port = 55433/' supabase/config.toml
+          sed -i '/^\[inbucket\]/,/^\[/s/^port = .*/port = 55434/' supabase/config.toml
+          grep -E '^(project_id|port = |shadow_port = )' supabase/config.toml
 
       - name: Restore exact original baseline migrations as disposable replay prerequisites
         run: |
