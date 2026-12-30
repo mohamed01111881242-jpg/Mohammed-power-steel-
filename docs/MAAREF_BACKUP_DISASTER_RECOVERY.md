@@ -6,7 +6,7 @@ The workflow is export-only: it does not run migrations, SQL writes, deploys, or
 ## Backup layers
 1. Supabase CLI logical exports: custom roles, schema, and application data.
 2. Supabase Storage API: bucket metadata and object bytes.
-3. Storage RLS policy inventory: read-only snapshot of policies on managed Storage tables, captured separately because managed schemas are excluded from the normal schema dump. Treat this as a recovery reference; review and recreate policies deliberately on the disposable target.
+3. Managed-schema RLS policy inventory: read-only snapshot of policies on managed Auth and Storage tables, captured separately because managed schemas are excluded from the normal schema dump. Treat this as a recovery reference; review and recreate policies deliberately on the disposable target.
 4. Auth recovery inventory: paginated user records and metadata. It is NOT a complete Auth backup: passwords, sessions, MFA secrets, provider configuration, SMTP settings, OAuth secrets, redirect URLs, and project-level Auth settings are not exported.
 5. Versioned migrations and Edge Function source from the checked-out Git commit.
 6. AES-256 encrypted archive uploaded to a private Cloudflare R2 bucket with SHA-256 checksum.
@@ -33,7 +33,7 @@ Database exports follow the official Supabase CLI sequence:
 - `schema.sql`
 - `data.sql` using `--data-only --use-copy`
 - `history_schema.sql` and `history_data.sql` for the Supabase migration ledger schema and rows
-- `storage-policies.json` with Storage RLS policy definitions from `pg_policies`
+- `managed-schema-policies.json` with Auth and Storage RLS policy definitions from `pg_policies`
 
 Supabase CLI excludes managed schemas from its schema dump. Auth user inventory and Storage object bytes are exported separately. Storage metadata alone does not preserve the actual files.
 
