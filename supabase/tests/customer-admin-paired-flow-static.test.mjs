@@ -7,6 +7,10 @@ const staffPermissionsMigration = readFileSync(
   'supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql', 'utf8');
 const supportMigration = readFileSync(
   'supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', 'utf8');
+const timelineMigration = readFileSync(
+  'supabase/migrations/20261212180000_service_request_timeline_audit.sql', 'utf8');
+const timelineHardeningMigration = readFileSync(
+  'supabase/migrations/20261212171706_revoke_direct_execution_of_internal_timeline_triggers.sql', 'utf8');
 
 // Customer request history must remain scoped to the signed-in customer and tenant.
 assert.match(customer,
@@ -39,6 +43,24 @@ assert.match(admin, /loadPlatformRequestTimeline\];/,
   'full admin refresh must include the customer request timeline');
 assert.match(admin, /id="refreshAdminRequestTimeline"/,
   'admin timeline must have a manual refresh action');
+
+ // Timeline access is intentionally read-only and limited to authenticated request parties or the platform owner.
+assert.match(timelineMigration, /enable row level security/i,
+  'request timeline must have RLS enabled');
+assert.match(timelineMigration, /create policy service_request_timeline_select_parties[\\s\\S]*?to authenticated[\\s\\S]*?private\\.is_platform_admin\\(\\)/i,
+  'timeline select policy must be restricted to authenticated platform admins and request parties');
+assert.match(timelineMigration, /join public\\.memberships m on m\\.organization_id = r\\.organization_id[\\s\\S]*?m\\.user_id = \\(select auth\\.uid\\(\\)\\)/,
+  'customer-side timeline visibility must require organization membership');
+assert.match(timelineMigration, /join public\\.memberships m on m\\.organization_id = o\\.provider_organization_id[\\s\\S]*?m\\.user_id = \\(select auth\\.uid\\(\\)\\)/,
+  'provider-side timeline visibility must require provider organization membership');
+assert.match(timelineMigration, /revoke all on public\\.service_request_timeline from anon, public/i,
+  'anonymous and public roles must not read the request timeline');
+assert.match(timelineHardeningMigration, /revoke all on function public\\.capture_service_request_timeline\\(\\) from public, anon, authenticated/i,
+  'timeline trigger function must not be callable directly through the Data API');
+assert.doesNotMatch(customer.match(/from\\('service_request_timeline'\\)[\\s\\S]{0,220}/)?.[0]||'', /event_details|actor_user_id|dropoff|gps|latitude|longitude/i,
+  'customer timeline query must not request private event details or location fields');
+assert.doesNotMatch(admin.match(/from\\('service_request_timeline'\\)[\\s\\S]{0,220}/)?.[0]||'', /event_details|actor_user_id|dropoff|gps|latitude|longitude/i,
+  'admin timeline query must not request raw event details or customer location fields');
 
 // Both customer and provider decisions must use the same server-side decision RPC.
 assert.match(customer, /rpc\('respond_to_offer',\s*\{p_offer_id:offerId,p_decision:decision\}\)/,
