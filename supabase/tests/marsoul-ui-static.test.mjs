@@ -25,5 +25,6 @@ assert.ok(!admin.includes("platform_courier_"), 'Marsoul admin must not use dire
 assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/password');
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
 assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
+assert.ok(customer.includes('route_change_delta_fee_egp') && customer.includes('pickup_address') && customer.includes('dropoff_address'), 'Customer must see route addresses and incremental price changes before approval');
 
 console.log('Marsoul UI static contract passed.');
