@@ -36,7 +36,10 @@ declare
     'public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text)',
     'public.marsoul_customer_issue_delivery_code(uuid)',
     'public.marsoul_customer_list_active_deliveries()',
-    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric,numeric)',
+    'public.marsoul_courier_pay_restaurant(uuid)',
+    'public.marsoul_restaurant_list_pending_cod_remittances()',
+    'public.marsoul_restaurant_confirm_cod_remittance(uuid)'
   ];
 begin
   foreach v_name in array v_expected loop
@@ -114,6 +117,54 @@ begin
   ) or not exists (
     select 1 from information_schema.columns where table_schema='public' and table_name='marsoul_jobs' and column_name='customer_delivery_confirmed_at'
   ) then raise exception 'Customer delivery proof fields are missing'; end if;
+  -- COD snapshots, prepayment and restaurant remittance must be isolated and callable only by authenticated roles.
+  if not exists (
+    select 1 from information_schema.columns where table_schema='public' and table_name='marsoul_jobs'
+      and column_name='cod_order_total_egp'
+  ) or not exists (
+    select 1 from information_schema.columns where table_schema='public' and table_name='marsoul_jobs'
+      and column_name='restaurant_paid_at'
+  ) or not exists (
+    select 1 from information_schema.columns where table_schema='public' and table_name='marsoul_jobs'
+      and column_name='restaurant_cod_confirmed_at'
+  ) then
+    raise exception 'Marsoul COD snapshot and restaurant confirmation fields are missing';
+  end if;
+  if not exists (
+    select 1 from pg_trigger where tgname='marsoul_capture_cod_snapshot' and not tgisinternal
+  ) then raise exception 'Marsoul immutable COD snapshot trigger is missing'; end if;
+  if position('restaurant_payment' in pg_get_constraintdef((
+    select oid from pg_constraint where conname='marsoul_courier_wallet_ledger_entry_type_check'
+  )))=0 then
+    raise exception 'Restaurant payment ledger entry type is missing';
+  end if;
+  if position('account_type=''custody''' in lower(pg_get_functiondef(
+    'public.marsoul_courier_pay_restaurant(uuid)'::regprocedure
+  )))=0 or position('v_custody<v_job.cod_order_total_egp' in lower(pg_get_functiondef(
+    'public.marsoul_courier_pay_restaurant(uuid)'::regprocedure
+  )))=0 then
+    raise exception 'Restaurant payment must be debited from custody with an insufficient-balance guard';
+  end if;
+  if position('restaurant_paid_at is null' in lower(pg_get_functiondef(
+    'public.marsoul_update_job_status(uuid,text)'::regprocedure
+  )))=0 then
+    raise exception 'Food order pickup must be blocked until restaurant payment';
+  end if;
+  if position('collection_due' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric,numeric)'::regprocedure
+  )))=0 or position('cod_order_total_egp' in lower(pg_get_functiondef(
+    'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric,numeric)'::regprocedure
+  )))=0 then
+    raise exception 'COD delivery proof must book custody and restaurant remittance debt';
+  end if;
+  if position('member_role in (''owner'',''admin'',''manager'')' in lower(pg_get_functiondef(
+    'public.marsoul_restaurant_confirm_cod_remittance(uuid)'::regprocedure
+  )))=0 or position('collection_remitted' in lower(pg_get_functiondef(
+    'public.marsoul_restaurant_confirm_cod_remittance(uuid)'::regprocedure
+  )))=0 then
+    raise exception 'Restaurant remittance confirmation must be tenant-scoped and close collection debt';
+  end if;
+
   if not exists (
     select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_assignment_per_job'
   ) or not exists (
