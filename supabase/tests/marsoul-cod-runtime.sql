@@ -104,7 +104,8 @@ begin
     20,v_customer,true,20,
     'العبور','مطعم الاختبار',30.15,31.47,
     'العبور','عنوان العميل للاختبار',30.16,31.48,v_restaurant_user,'assigned'
-  ) returning id into v_job;
+  );
+  select id into v_job from public.marsoul_jobs where source_request_id=v_delivery_request;
 
   select cod_order_total_egp into v_custody
   from public.marsoul_jobs where id=v_job;
