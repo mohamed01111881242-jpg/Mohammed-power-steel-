@@ -249,10 +249,10 @@ assert.match(appendOnlyAuditMigration,
   'authenticated reads remain gated by the owner-only RLS policy');
 
 assert.match(supportAssignmentAuditMigration,
-  /after insert on public\\.support_case_assignment_history[\\s\\S]*?execute function private\\.capture_support_assignment_audit\\(\\)/i,
+  /after insert on public\.support_case_assignment_history[\s\S]*?execute function private\.capture_support_assignment_audit\(\)/i,
   'support assignment claims, transfers, and releases must enter the central audit trail');
 assert.match(supportAssignmentAuditMigration,
-  /new\\.actor_user_id[\\s\\S]*?new\\.from_user_id[\\s\\S]*?new\\.to_user_id[\\s\\S]*?new\\.action[\\s\\S]*?new\\.reason/i,
+  /new\.actor_user_id[\s\S]*?new\.from_user_id[\s\S]*?new\.to_user_id[\s\S]*?new\.action[\s\S]*?new\.reason/i,
   'central support assignment audit must retain actor, old/new assignees, action, and reason');
 
 // Audit rows cannot be changed or removed, even through privileged API roles.
