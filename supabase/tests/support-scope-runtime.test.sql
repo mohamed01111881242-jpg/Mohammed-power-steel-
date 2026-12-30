@@ -105,7 +105,7 @@ as $$
   );
 $$;
 
-\ir ../migrations/20261231001000_scope_support_roster_and_case_context.sql
+\ir ../migrations/20261230235930_scope_support_roster_and_case_context.sql
 
 insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-000000000001','owner@example.test'),
