@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/company-onboarding-draft-storage-2026-12-30
+      - feat/company-onboarding-review-workflow-2026-12-30
     paths:
       - "supabase/audits/replay_preflight.py"
       - "supabase/config.toml"
@@ -11,6 +12,7 @@ on:
       - "supabase/subscriptions.sql"
       - "supabase/migrations/**"
       - "supabase/tests/commercial-company-onboarding-draft-checks.sql"
+      - "supabase/tests/commercial-company-onboarding-review-checks.sql"
       - "commercial-companies.html"
       - ".github/workflows/test-company-onboarding-drafts-isolated.yml"
   workflow_dispatch:
@@ -89,6 +91,7 @@ jobs:
             exit 1
           fi
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-company-onboarding-draft-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-company-onboarding-review-checks.sql
 
       - name: Stop local Supabase stack
         if: always() && steps.start_local_supabase.outcome == 'success'
