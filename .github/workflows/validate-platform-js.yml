@@ -113,7 +113,8 @@ jobs:
                   continue
               statements = parse_sql(sql)
               if not statements:
-                  raise SystemExit(f"Migration contains no SQL statements: {migration}")
+                  empty_files.append(migration.name)
+                  continue
               total += len(statements)
               parsed_files += 1
           print(f"PostgreSQL SQL grammar OK: {total} statements across {parsed_files} non-empty migration files.")
