@@ -59,7 +59,7 @@ Existing Vercel deployment `dpl_CP1YSRSTTgDY31PM9KSQjibnZA7t` is READY and has n
 - No write RPCs have been invoked.
 - No end-to-end commercial lifecycle test (product → plan → direct company/reseller → license → invoice/settlement).
 - No remediation of advisor warnings.
-- The commercial owner workspace is wired to product/plan/reseller/grant/finance RPCs. The current release candidate also adds direct-company and reseller-company registry panels backed by `commercial_owner_admin_directory()`, including nested license state, plan, purchased-price snapshot, collection mode, and term dates. This remains WIRED-UNVERIFIED until an authorized owner JWT completes real end-to-end tests; do not label it LIVE-VERIFIED.
+- The commercial owner workspace is wired to product/plan/reseller/grant/finance RPCs. The current release candidate adds direct-company and reseller-company registry panels backed by `commercial_owner_admin_directory()`, including nested license state, plan, purchased-price snapshot, collection mode, and term dates. It also adds direct-company creation (pending status), owner-controlled company activation/suspension/closure, license issuance, and license status/date updates. A new candidate migration blocks trial/active licenses until the company itself is active. These actions remain WIRED-UNVERIFIED until an authorized owner JWT completes real end-to-end tests; do not label them LIVE-VERIFIED.
 
 ## Broader SECURITY DEFINER review (public schema)
 
