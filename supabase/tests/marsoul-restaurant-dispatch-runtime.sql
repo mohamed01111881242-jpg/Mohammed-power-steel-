@@ -83,12 +83,24 @@ begin
   from public.marsoul_restaurant_list_dispatches(v_org) where job_id=v_job;
   if v_eta is null or v_fee<>25 then raise exception 'Restaurant cannot see current courier ETA and price proposal'; end if;
   v_result:=public.marsoul_restaurant_review_price(v_assignment,true);
-  if v_result->>'status'<>'approved' or (v_result->>'fee_egp')::numeric<>25 then
-    raise exception 'Restaurant price approval failed: %',v_result;
+  if v_result->>'status'<>'awaiting_customer_approval'
+     or (v_result->>'fee_egp')::numeric<>25
+     or v_result->>'customer_approval_required'<>'true' then
+    raise exception 'Restaurant approval must request a new customer approval: %',v_result;
+  end if;
+  if (select status from public.marsoul_delivery_assignments where id=v_assignment)<>'price_change_requested'
+     or (select customer_approved_fee_egp from public.marsoul_jobs where id=v_job) is not null
+     or (select status from public.marsoul_jobs where id=v_job)<>'awaiting_customer_approval' then
+    raise exception 'Restaurant acceptance incorrectly bypassed customer approval';
+  end if;
+  -- The standalone restaurant is the customer of this delivery and must explicitly accept the new fee.
+  v_result:=public.marsoul_customer_approve_fee(v_job,25);
+  if v_result->>'status'<>'assigned' or (v_result->>'approved_fee_egp')::numeric<>25 then
+    raise exception 'Customer approval did not release the courier assignment: %',v_result;
   end if;
   if (select status from public.marsoul_delivery_assignments where id=v_assignment)<>'accepted'
-     or (select delivery_fee_egp from public.marsoul_jobs where id=v_job)<>25 then
-    raise exception 'Courier was not released toward restaurant after approval';
+     or (select customer_approved_fee_egp from public.marsoul_jobs where id=v_job)<>25 then
+    raise exception 'Courier was not accepted after explicit customer approval';
   end if;
 
   perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
