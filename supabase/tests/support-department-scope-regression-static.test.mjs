@@ -48,6 +48,10 @@ assert.match(latestSlaBody, /support\.manage/i,
 const transfer = functionBody(sql, migrationPath, 'support_transfer_case');
 assert.match(transfer, /is_support_agent_for_department\(p_new_assignee,v_department\)/i,
   'transfer targets must be active support agents in the ticket department');
+assert.match(transfer, /elsif v_manager[\s\S]*?cardinality\(s\.support_departments\)=1[\s\S]*?support_departments\[1\]/i,
+  'supervisors may hand off only to an active agent with one explicit target department');
+assert.match(transfer, /department=coalesce\(v_target_department,v_department\)/i,
+  'cross-department supervisor handoff must move the case department with its assignment');
 
 console.log('Support department-scope regression safeguards OK.');
 
