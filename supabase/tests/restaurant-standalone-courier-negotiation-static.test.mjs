@@ -70,4 +70,13 @@ assert.ok(sql.includes("'restaurant-standalone-assignment:'||p_request_id::text"
   'The selected courier must receive a deduplicated notification after the restaurant accepts the price');
 assert.ok(sql.includes("'تم إسناد مهمة توصيل مطعم إليك'"),
   'Courier assignment notification must clearly identify the new restaurant task');
+const finalCreateStart = sql.lastIndexOf('create or replace function public.create_restaurant_standalone_courier_request(');
+const finalCreateEnd = sql.indexOf('end; $;', finalCreateStart);
+const finalCreate = sql.slice(finalCreateStart, finalCreateEnd);
+assert.ok(finalCreate.includes('public.restaurant_pickup_locations%rowtype'),
+  'Standalone requests must use the persisted restaurant pickup location as the authoritative source');
+assert.ok(finalCreate.includes('where restaurant_organization_id=p_restaurant_organization_id'),
+  'Standalone pickup GPS must be loaded for the requesting restaurant');
+assert.ok(finalCreate.includes('v_pickup.pickup_latitude') && finalCreate.includes('v_pickup.pickup_longitude'),
+  'Client-provided pickup coordinates must not be trusted for courier dispatch');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
