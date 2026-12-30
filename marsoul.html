@@ -125,9 +125,9 @@ let user=null,profile=null,watchId=null,map=null,marker=null,lat=null,lng=null,r
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,t,bad=false)=>{$(id).textContent=t;$(id).className='notice '+(bad?'error':'success');};
 const statusName=s=>({offered:'عرض جديد',accepted:'تم القبول',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',declined:'مرفوض',expired:'انتهى العرض'}[s]||s);
-function showApp(on){$('auth').classList.toggle('hidden',on||signupMode);$('app').classList.toggle('hidden',!on);$('register').classList.toggle('hidden',!(signupMode||(on&&!profile)));$('createAccount').classList.toggle('hidden',!!user);$('submitRegistration').classList.toggle('hidden',!user);$('backToLogin').classList.toggle('hidden',!!user);}
+function showApp(on){$('auth').classList.toggle('hidden',on||signupMode);$('app').classList.toggle('hidden',!on);$('register').classList.toggle('hidden',!(signupMode||(on&&!profile)));$('createAccount').classList.toggle('hidden',!!user);$('submitRegistration').classList.toggle('hidden',!user);$('backToLogin').classList.toggle('hidden',!!user);if($('accountEmailWrap'))$('accountEmailWrap').classList.toggle('hidden',!!user);if($('accountPasswordWrap'))$('accountPasswordWrap').classList.toggle('hidden',!!user);}
 function initMap(){if(map||!window.L)return;map=L.map('map').setView([30.15,31.47],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}
-async function refreshProfile(){const {data,error}=await db.rpc('marsoul_get_my_profile');if(error)throw error;profile=data?.[0]||null;if(!profile){showApp(true);$('register').classList.remove('hidden');$('app').classList.add('hidden');return;}
+async function refreshProfile(){const {data,error}=await db.rpc('marsoul_get_my_profile');if(error)throw error;profile=data?.[0]||null;if(!profile){showApp(true);$('register').classList.remove('hidden');$('app').classList.add('hidden');if(user?.phone&&user?.phone_confirmed_at){verifiedPhone=normalizeEgyptPhone(user.phone);$('phone').value=verifiedPhone;msg('phoneVerificationState','رقم الهاتف مرتبط بالحساب ومؤكد بالفعل.',false);$('sendPhoneOtp').disabled=true;$('verifyPhoneOtp').disabled=true;}setRegistrationStep(1);return;}
 showApp(true);$('welcome').textContent='أهلًا '+profile.display_name;$('approval').textContent='حالة الاعتماد: '+({pending:'بانتظار موافقة الإدارة',approved:'حساب معتمد',suspended:'الحساب موقوف',rejected:'الطلب مرفوض'}[profile.approval_status]||profile.approval_status);
 $('availability').textContent=profile.is_available?'متاح لاستقبال المهام':'غير متاح';$('availability').className='pill '+(profile.is_available?'green':'');$('toggleAvailability').textContent=profile.is_available?'إنهاء الوردية':'بدء الوردية';$('toggleAvailability').disabled=profile.approval_status!=='approved';
 $('profileInfo').innerHTML='<p><b>الاسم:</b> '+esc(profile.display_name)+'</p><p><b>الهاتف:</b> '+esc(profile.phone)+'</p><p><b>المركبة:</b> '+esc(profile.vehicle_type)+'</p><p><b>المدن:</b> '+esc((profile.service_cities||[]).join('، '))+'</p>';
@@ -205,7 +205,7 @@ document.querySelector('#register').addEventListener('click',e=>{
 });
 $('createAccount').onclick=async()=>{
  const email=normalizeAuthEmail($('registerEmail').value),password=$('registerPassword').value;
- if(!$('registerEmail').checkValidity()||!email||/\\s/u.test(email)||password.length<8){msg('registerMessage','راجع البريد الإلكتروني وتأكد أن كلمة المرور لا تقل عن 8 أحرف.',true);return;}
+ if(!$('registerEmail').checkValidity()||!email||/\s/u.test(email)||password.length<8){msg('registerMessage','راجع البريد الإلكتروني وتأكد أن كلمة المرور لا تقل عن 8 أحرف.',true);return;}
  const {data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'marsoul_courier'}}});
  if(error){
   const duplicate=error.code==='user_already_exists'||/already registered|already exists/i.test(error.message||'');
@@ -218,7 +218,7 @@ $('createAccount').onclick=async()=>{
 $('sendPhoneOtp').onclick=async()=>{
  if(!user){msg('phoneVerificationState','سجّل الدخول أولًا.',true);return;}
  const phone=normalizeEgyptPhone($('phone').value);
- if(!/^\\+20(10|11|12|15)\\d{8}$/.test(phone)){msg('phoneVerificationState','أدخل رقم هاتف مصري صحيحًا يبدأ بـ 010 أو 011 أو 012 أو 015.',true);return;}
+ if(!/^\+20(10|11|12|15)\d{8}$/.test(phone)){msg('phoneVerificationState','أدخل رقم هاتف مصري صحيحًا يبدأ بـ 010 أو 011 أو 012 أو 015.',true);return;}
  const {error}=await db.auth.updateUser({phone});
  if(error){msg('phoneVerificationState','تعذر إرسال كود التحقق من مزود الرسائل الحالي: '+error.message+'. لم يتم اعتماد الهاتف.',true);return;}
  $('phone').value=phone;msg('phoneVerificationState','تم طلب كود التحقق من خدمة الرسائل المرتبطة بالحساب. أدخل الكود الذي وصلك.',false);$('verifyPhoneOtp').disabled=false;$('sendPhoneOtp').disabled=true;
@@ -233,7 +233,7 @@ $('verifyPhoneOtp').onclick=async()=>{
  msg('phoneVerificationState','تم تأكيد رقم الهاتف بنجاح من خدمة المصادقة.',false);$('sendPhoneOtp').disabled=true;$('verifyPhoneOtp').disabled=true;setRegistrationStep(2);
 };
 $('vehicle').addEventListener('change',()=>{if(registrationStep===3)setRegistrationStep(3);if(registrationStep===4)setRegistrationStep(4);});
-['displayName','cities','registrationConsent'].forEach(id=>$(id).addEventListener('input',()=>{if(registrationStep===4)setRegistrationStep(4);}));
+['displayName','cities','registrationConsent','docIdFront','docIdBack','docPersonal','docLicense','docVehicle'].forEach(id=>$(id).addEventListener('input',()=>{if(registrationStep===4)setRegistrationStep(4);}));
 $('registrationConsent').addEventListener('change',()=>{if(registrationStep===4)setRegistrationStep(4);});
 $('backToLogin').onclick=()=>{signupMode=false;showApp(false);};
 $('submitRegistration').onclick=async()=>{
