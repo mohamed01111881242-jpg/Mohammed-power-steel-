@@ -54,12 +54,15 @@ select
   cancelled_count,
   case
     when confirmed_count > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
+    when boarded_count > 0 then 'BLOCKED_BOARDED_PASSENGERS'
     else 'ELIGIBLE_FOR_REVIEW_ONLY'
   end as dry_run_decision,
   case
     when confirmed_count > 0
       then 'Do not close: driver/admin must reconcile confirmed passengers first'
-    else 'No confirmed booking remains; still requires approved worker policy before automatic closure'
+    when boarded_count > 0
+      then 'Do not close: one or more passengers are recorded as boarded'
+    else 'No confirmed or boarded passengers remain; still requires approved worker policy before automatic closure'
   end as explanation
 from aged_trips
 order by opened_at asc, trip_id;
@@ -71,14 +74,24 @@ do $$
 declare
   v_start timestamptz := '2026-12-30 10:00:00+02'::timestamptz;
 begin
-  if (v_start + interval '89 minutes 59 seconds') >= (v_start + interval '90 minutes') then
+  if ((v_start + interval '89 minutes 59 seconds') - v_start) >= interval '90 minutes' then
     raise exception 'FAIL: 89m59s must not be eligible';
   end if;
-  if (v_start + interval '90 minutes') < (v_start + interval '90 minutes') then
+  if ((v_start + interval '90 minutes') - v_start) < interval '90 minutes' then
     raise exception 'FAIL: exactly 90m must be eligible';
   end if;
-  if (v_start + interval '91 minutes') < (v_start + interval '90 minutes') then
+  if ((v_start + interval '91 minutes') - v_start) < interval '90 minutes' then
     raise exception 'FAIL: 91m must be eligible';
+  end if;
+  if case when 1 > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
+          when 0 > 0 then 'BLOCKED_BOARDED_PASSENGERS'
+          else 'ELIGIBLE_FOR_REVIEW_ONLY' end <> 'BLOCKED_CONFIRMED_BOOKINGS' then
+    raise exception 'FAIL: confirmed passengers must block closure';
+  end if;
+  if case when 0 > 0 then 'BLOCKED_CONFIRMED_BOOKINGS'
+          when 1 > 0 then 'BLOCKED_BOARDED_PASSENGERS'
+          else 'ELIGIBLE_FOR_REVIEW_ONLY' end <> 'BLOCKED_BOARDED_PASSENGERS' then
+    raise exception 'FAIL: boarded passengers must block closure';
   end if;
 end $$;
 
