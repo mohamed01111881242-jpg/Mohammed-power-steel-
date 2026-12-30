@@ -54,7 +54,7 @@ for (const required of [
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
 
-assert.ok(exporter.includes('s === "."') && exporter.includes('s === ".."') && exporter.includes('s.includes("/")') && exporter.includes('s.includes("\\\\" )'),
+assert.ok(exporter.includes('s === "."') && exporter.includes('s === ".."') && exporter.includes('s.includes("/")') && exporter.includes('s.includes("\\\\")'),
   "Storage object path segments reject traversal and embedded separators");
 assert.match(exporter, /perPage = 1000[\s\S]*?page >= 1000/,
   "Auth user export is paginated and has a hard safety limit");
