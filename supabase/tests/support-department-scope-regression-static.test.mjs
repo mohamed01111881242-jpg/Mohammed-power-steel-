@@ -50,3 +50,29 @@ assert.match(transfer, /is_support_agent_for_department\(p_new_assignee,v_depart
   'transfer targets must be active support agents in the ticket department');
 
 console.log('Support department-scope regression safeguards OK.');
+
+
+const rosterContextPath = 'supabase/migrations/20261231001000_scope_support_roster_and_case_context.sql';
+const rosterContextSql = readFileSync(rosterContextPath, 'utf8');
+const roster = functionBody(rosterContextSql, rosterContextPath, 'support_list_agents');
+assert.match(roster, /v_manager/i, 'support roster must distinguish supervisors from agents');
+assert.match(roster, /caller\.support_departments\s*&&\s*s\.support_departments/i,
+  'ordinary agents must only see roster members with overlapping departments');
+assert.match(roster, /'all'=any\(caller\.support_departments\)/i,
+  'all-department agents must retain full roster visibility');
+assert.match(roster, /'general'=any\(caller\.support_departments\)/i,
+  'general support agents must retain the configured cross-department visibility');
+assert.match(roster, /where v_manager/i,
+  'platform owner/supervisor roster entry must not be exposed to ordinary agents');
+assert.doesNotMatch(roster, /lower\(u\.email\)\s*=|mohamed01111881242@gmail\.com/i,
+  'owner identity must not depend on a hard-coded email');
+
+const caseContext = functionBody(rosterContextSql, rosterContextPath, 'support_get_case_context');
+assert.match(caseContext, /private\.is_support_agent_for_department\(auth\.uid\(\),v_case\.department\)/i,
+  'related case context must re-check the assigned agent current department and active status');
+assert.match(caseContext, /v_case\.requester_user_id/i,
+  'the requester must retain access to their own related case context');
+assert.match(caseContext, /v_manager/i,
+  'support supervisors must retain access to related case context');
+
+console.log('Support roster and related case-context scope safeguards OK.');
