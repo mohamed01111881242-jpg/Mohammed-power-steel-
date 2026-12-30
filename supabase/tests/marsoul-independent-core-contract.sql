@@ -9,10 +9,12 @@ declare
     'marsoul_courier_profiles','marsoul_courier_presence','marsoul_pricing_rules',
     'marsoul_settings','marsoul_jobs','marsoul_delivery_assignments',
     'marsoul_delivery_events','marsoul_courier_wallet_ledger',
-    'marsoul_platform_wallet_ledger','marsoul_courier_payout_requests'
+    'marsoul_platform_wallet_ledger','marsoul_courier_payout_requests','marsoul_courier_documents'
   ];
   v_functions text[] := array[
-    'public.marsoul_register_courier(text,text,text,text[])',
+    'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)',
+    'public.marsoul_admin_list_courier_documents(uuid)',
+    'public.marsoul_admin_review_courier_documents(uuid,text,text)',
     'public.marsoul_get_my_profile()',
     'public.marsoul_customer_list_pending_fees()',
     'public.marsoul_customer_approve_fee(uuid,numeric)',
@@ -72,6 +74,29 @@ begin
       raise exception 'Anonymous or PUBLIC execution remains on %',v_name;
     end if;
   end loop;
+
+  if has_function_privilege('authenticated','public.marsoul_register_courier(text,text,text,text[])','execute') then
+    raise exception 'Legacy profile-only registration RPC must be revoked';
+  end if;
+
+  if not exists(
+    select 1 from storage.buckets
+    where id='marsoul-courier-documents' and public=false and file_size_limit=5242880
+  ) then
+    raise exception 'Marsoul courier document bucket must remain private and capped at 5 MiB';
+  end if;
+  if not exists(
+    select 1 from pg_policies
+    where schemaname='storage' and tablename='objects'
+      and policyname='marsoul_courier_docs_read_own_or_admin'
+  ) then
+    raise exception 'Private courier document read policy is missing';
+  end if;
+  if position('phone_confirmed_at' in lower(pg_get_functiondef(
+    'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)'::regprocedure
+  )))=0 then
+    raise exception 'Courier application must require a verified Auth phone';
+  end if;
 
   if exists (
     select 1 from pg_constraint c
