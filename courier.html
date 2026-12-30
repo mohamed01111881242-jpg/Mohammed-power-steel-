@@ -2095,6 +2095,7 @@ db?.auth.onAuthStateChange((event,session)=>{setCourierAuthenticated(session?.us
 setInterval(()=>{if(document.visibilityState==='visible'&&user&&!orgs.length&&!$('#workspace').classList.contains('hidden'))loadOrgs();},15000);
 setInterval(()=>{if(document.visibilityState==='visible'&&user&&!$('#workspace').classList.contains('hidden'))loadTasks();},10000);
 setInterval(()=>{if(document.visibilityState==='visible'&&user&&!$('#workspace').classList.contains('hidden'))updateCourierPrimaryMap();},20000);
+setInterval(()=>{if(document.visibilityState==='visible'&&user&&!$('#freeCourierControls').classList.contains('hidden'))loadRestaurantStandaloneCourierOffers();},15000);
 setInterval(courierHeartbeat,60000);
 setInterval(()=>{if(user)refreshCourierGeoMonitorNotice();},30000);
 setInterval(platformCourierHeartbeat,45000);
