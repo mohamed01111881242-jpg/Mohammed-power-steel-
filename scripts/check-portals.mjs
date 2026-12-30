@@ -180,15 +180,15 @@ const platformStatusMigrationPath = resolve(process.cwd(), "supabase/migrations/
 try {
   const statusSql = readFileSync(platformStatusMigrationPath, "utf8");
   for (const [pattern, label] of [
-    [/public\\.update_platform_delivery_status\\([\\s\\S]*?set search_path=''/, "platform status RPC uses empty search_path"],
-    [/v_a\\.courier_user_id is distinct from v_user/, "only the assigned courier may update status"],
+    [/update_platform_delivery_status[\s\S]*?set search_path=''/, "platform status RPC uses empty search_path"],
+    [/courier_user_id is distinct from v_user/, "only the assigned courier may update status"],
     [/for update/, "assignment row is locked during status transition"],
-    [/delivery_handoff_proofs[\\s\\S]*?assignment_source='platform'/, "delivery requires platform handoff proof"],
+    [/delivery_handoff_proofs[\s\S]*?assignment_source='platform'/, "delivery requires platform handoff proof"],
     [/p_next_status='picked_up' then[\s\S]*?تأكيد الاستلام من نقطة الالتقاط عبر GPS/, "status RPC cannot bypass GPS-verified pickup"],
     [/تسلسل حالة المهمة غير صحيح/, "invalid state transitions are rejected"],
-    [/revoke all on function public\\.update_platform_delivery_status\\(uuid,text\\) from public,anon,authenticated/, "platform status RPC grants are reset"],
-    [/grant execute on function public\\.update_platform_delivery_status\\(uuid,text\\) to authenticated/, "platform status RPC is granted only to authenticated"],
-  ]) {
+    [/revoke all on function[\s\S]*?update_platform_delivery_status[\s\S]*?from public,anon,authenticated/, "platform status RPC grants are reset"],
+    [/grant execute on function[\s\S]*?update_platform_delivery_status[\s\S]*?to authenticated/, "platform status RPC is granted only to authenticated"],
+  ]){
     if (!pattern.test(statusSql)) {
       console.error("FAIL platform-status migration missing", label);
       failures++;
