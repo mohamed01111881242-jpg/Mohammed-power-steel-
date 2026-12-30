@@ -10,6 +10,12 @@ assert.deepEqual(matchingVersions, [migrationFile],
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
 assert.match(sql, /create table if not exists public\.restaurant_courier_area_tariffs/);
+assert.ok(sql.includes('grant select on public.courier_delivery_ratings to authenticated'),
+  'The invoker rating-summary RPC needs SELECT access constrained by RLS');
+assert.ok(sql.includes('courier_ratings_customer_self_read'),
+  'Customer-visible rating summaries must be protected by a self-read RLS policy');
+assert.match(sql, /get_my_courier_rating_summary\\(\\)[\\s\\S]*?language sql stable set search_path=''/,
+  'The rating-summary RPC must remain SECURITY INVOKER and respect table RLS');
 assert.match(sql, /create table if not exists public\.restaurant_courier_requests/);
 assert.match(sql, /destination_latitude double precision/);
 assert.match(sql, /check \(\(destination_latitude is null\) = \(destination_longitude is null\)\)/,
