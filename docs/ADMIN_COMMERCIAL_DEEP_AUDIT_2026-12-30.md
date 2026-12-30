@@ -69,3 +69,20 @@ Existing Vercel deployment `dpl_CP1YSRSTTgDY31PM9KSQjibnZA7t` is READY and has n
 3. Add audit coverage and reconcile the duplicate revoke overload only after checking triggers, constraints, callers, and migrations.
 4. Build isolated staging test data and run complete lifecycle acceptance tests.
 5. Only then add guarded UI actions and deploy a preview; production remains untouched until separately approved.
+
+
+## Broader SECURITY DEFINER review (public schema)
+
+A second inventory inspected public-schema SECURITY DEFINER routines executable by anon or authenticated:
+- No anon EXECUTE was found for the inspected admin/business functions except the intentionally public `commercial_public_tenant_storefront(text,text)`.
+- The public storefront function accepts exactly one public slug or verified host and filters to active tenants, enabled public branding, active eligible licenses and listed restaurants/menu items. Its public execution is expected for a storefront, but it should remain a narrow data projection and be regression-tested against unpublished/expired tenant data.
+- Functions that did not contain the initial marker set (`auth.uid()`, `is_platform_admin`, `admin_check_platform_permission`, `is_organization_member`) were manually sampled. Several use alternative guards: `private.has_platform_permission(...)` or `private.has_org_role(...)`. Examples include admin notification listing/search/send (reports permission) and delivery-company ledger, courier and restaurant delivery status functions (organization role checks). Therefore, absence of the first marker set is not evidence of missing authorization.
+- A small subset still needs full-body review rather than keyword classification, especially notification recipient search/send and storefront data projection. Do not blanket revoke EXECUTE; that could break customer, company, and public storefront workflows.
+
+## Constraint and audit-trigger verification
+
+- `commercial.product_plans` has a unique constraint on `(product_id, code)`, a restrictive product FK, checks for currency format, billing period, nonnegative price, plan name length, and JSON object terms. Duplicate plan codes are therefore prevented at the database constraint level.
+- `commercial_plans_audit` covers INSERT/UPDATE/DELETE on product_plans.
+- `commercial_reseller_grants_audit` covers INSERT/UPDATE/DELETE on reseller_product_grants. The two revoke overloads remain inconsistent in metadata even though updates are trigger-audited.
+- `commercial_reseller_financial_terms_history` captures INSERT/UPDATE history through a dedicated trigger. The function body itself does not explicitly insert into audit_log; history trigger is the active mechanism.
+- No schema changes were applied.
