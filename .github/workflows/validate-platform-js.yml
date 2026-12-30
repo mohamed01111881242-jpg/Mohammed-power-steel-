@@ -24,10 +24,14 @@ on:
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
+      - "supabase/tests/customer-admin-paired-flow-static.test.mjs"
+      - "supabase/migrations/20261212180000_service_request_timeline_audit.sql"
+      - "supabase/migrations/20261212171706_revoke_direct_execution_of_internal_timeline_triggers.sql"
+      - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
-    branches: [main]
+    branches: [main, recovery/admin-scope-restoration-2026-12-30]
 
 permissions:
   contents: read
@@ -73,5 +77,7 @@ jobs:
         run: node supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
+      - name: Verify customer and admin paired request lifecycle safeguards
+        run: node supabase/tests/customer-admin-paired-flow-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
