@@ -18,10 +18,12 @@ assert.match(sql, /status='accepted',selected_courier_user_id=v_offer\.courier_u
 assert.match(sql, /create or replace function public\.list_available_restaurant_courier_requests/);
 assert.match(sql, /pr\.last_seen_at>now\(\)-interval '3 minutes'/,
   'Courier availability must use a fresh GPS heartbeat');
-assert.match(sql, /create table if not exists public\\.restaurant_courier_assignments/,
+assert.ok(sql.includes('create table if not exists public.restaurant_courier_assignments'),
   'Agreed requests need a dedicated assignment record');
-assert.match(sql, /insert into public\\.restaurant_courier_assignments\\(request_id,courier_user_id,status\\)[\\s\\S]*values\\(p_request_id,v_offer\\.courier_user_id,'assigned'\\)/,
+assert.ok(sql.includes("insert into public.restaurant_courier_assignments(request_id,courier_user_id,status)"),
   'Assignment must be created in the accepted-price branch');
+assert.ok(sql.includes("values(p_request_id,v_offer.courier_user_id,'assigned')"),
+  'Assignment must target the courier whose price the restaurant accepted');
 assert.match(sql, /create or replace function public\\.update_my_restaurant_courier_assignment/,
   'The assigned courier must update delivery progress through a secure RPC');
 assert.match(sql, /A saved and accurate restaurant pickup location is required/,
