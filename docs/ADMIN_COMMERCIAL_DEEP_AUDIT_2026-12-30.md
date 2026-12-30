@@ -101,3 +101,5 @@ Reviewed complete definitions for `admin_list_notification_batches()`, `admin_se
 - No notification was sent and no notification/job rows were inserted.
 - No public storefront request was executed with positive and negative test fixtures.
 - No production permission or function definition was changed.
+
+- A clean replay exposed that the hosted commercial owner directory and company/license lifecycle RPCs were not reproducibly represented in the migration chain. Candidate migration `20261230235970_restore_commercial_owner_company_admin_rpcs.sql` now restores the owner-gated functions and grants, followed by `20261230235980_require_active_tenant_for_live_license.sql` for the active-tenant issuance guard. The disposable runtime replay is being rerun; production remains untouched.
