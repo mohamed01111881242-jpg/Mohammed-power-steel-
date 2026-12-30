@@ -9,18 +9,18 @@ The workflow is export-only: it does not run migrations, SQL writes, deploys, or
 3. Managed-schema RLS policy inventory: read-only snapshot of policies on managed Auth and Storage tables, captured separately because managed schemas are excluded from the normal schema dump. Treat this as a recovery reference; review and recreate policies deliberately on the disposable target.
 4. Auth recovery inventory: paginated user records and metadata. It is NOT a complete Auth backup: passwords, sessions, MFA secrets, provider configuration, SMTP settings, OAuth secrets, redirect URLs, and project-level Auth settings are not exported.
 5. Versioned migrations and Edge Function source from the checked-out Git commit.
-6. AES-256 encrypted archive uploaded to a private Cloudflare R2 bucket with SHA-256 checksum.
-7. Download an additional encrypted offline copy from R2 to a separate device/account. R2 alone is not an independent second security domain.
+6. AES-256 encrypted archive uploaded to a private Backblaze B2 bucket with SHA-256 checksum.
+7. Download an additional encrypted offline copy from R2 to a separate device/account. B2 alone is not an independent second security domain.
 
-## Required GitHub Actions secrets
+## Free storage provider: Backblaze B2\nBackblaze offers 10 GB of always-free B2 storage, S3-compatible access, free transactions, and no credit card required to create an account. Keep the bucket private. Official signup and documentation: https://www.backblaze.com/sign-up/s3 and https://www.backblaze.com/docs/cloud-storage-get-started-with-a-backblaze-integration. The B2 endpoint and region must match the bucket's region.\n\n## Required GitHub Actions secrets
 Create these as repository Actions secrets. Never put values in source code, PR comments, issues, or chat:
 - `SUPABASE_DB_URL`: connection URI from Supabase Connect. Prefer direct connection; use Session Pooler if runner/network cannot use IPv6.
 - `SUPABASE_URL`: project HTTPS URL.
 - `SUPABASE_SERVICE_ROLE_KEY`: highly privileged key used only for read-only Storage/Auth export.
-- `R2_ACCOUNT_ID`
-- `R2_ACCESS_KEY_ID`
-- `R2_SECRET_ACCESS_KEY`: R2 token limited to Object Read & Write on this one private backup bucket.
-- `R2_BUCKET`: private bucket name.
+- `B2_ENDPOINT`: full HTTPS S3 endpoint shown for the bucket, for example `https://s3.us-west-004.backblazeb2.com`.\n- `B2_REGION`: region identifier from the bucket endpoint, for example `us-west-004`.\n- `B2_ENDPOINT`
+- `B2_KEY_ID`
+- `B2_APPLICATION_KEY`: Backblaze application key limited to this private bucket with list/read/write permissions only; do not grant delete or bucket-administration permissions.
+- `B2_BUCKET`: private bucket name.
 - `BACKUP_ENCRYPTION_PASSPHRASE`: random value of at least 24 characters; store a separate offline copy. Losing it makes backups unreadable.
 
 Do not make the bucket public. Do not reuse a website assets bucket. Suggested lifecycle retention: 7 daily, 4 weekly, and 12 monthly archives. Configure lifecycle in R2 separately; this workflow does not set bucket policy or retention.
@@ -53,6 +53,6 @@ Do not create an automatic restore workflow with production credentials. Restore
 - Not point-in-time recovery; changes since the last successful backup may be lost.
 - Auth export is a user inventory, not a credential/session/MFA backup.
 - Auth provider settings, SMTP/OAuth secrets, Edge Function secrets, Cloudflare Worker secrets, and external payment/map provider settings need a separate secure owner-held inventory.
-- R2 and offline copy must be in separate account/security failure domains.
+- B2 and offline copy must be in separate account/security failure domains.
 - A green backup run proves export and upload only. A successful restore drill on a separate project is mandatory before PR #114 merge, production migrations, or live deployment.
 - Never upload plaintext dumps, unencrypted archives, DB passwords, or service-role keys as GitHub artifacts or repository files.
