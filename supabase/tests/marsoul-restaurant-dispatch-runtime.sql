@@ -104,16 +104,19 @@ begin
     raise exception 'Standalone courier did not move after restaurant approved the higher fee';
   end if;
 
-  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
-  v_result:=public.marsoul_customer_issue_delivery_code(v_job);
-  v_code:=v_result->>'delivery_code';
-  if length(coalesce(v_code,''))<>6 then raise exception 'Restaurant could not issue recipient handoff code'; end if;
-
   perform set_config('request.jwt.claim.sub',v_courier::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_courier,'role','authenticated')::text,true);
   perform public.marsoul_update_job_status(v_assignment,'heading_to_pickup');
   perform public.marsoul_update_job_status(v_assignment,'picked_up');
+
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
+  v_result:=public.marsoul_customer_issue_delivery_code(v_job);
+  v_code:=v_result->>'delivery_code';
+  if length(coalesce(v_code,''))<>6 then raise exception 'Restaurant could not issue recipient handoff code after pickup'; end if;
+
+  perform set_config('request.jwt.claim.sub',v_courier::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_courier,'role','authenticated')::text,true);
   perform public.marsoul_update_job_status(v_assignment,'heading_to_customer');
   v_result:=public.marsoul_courier_submit_delivery_proof(v_assignment,v_code,0);
   if v_result->>'status'<>'delivered' then raise exception 'Standalone proof-of-delivery failed: %',v_result; end if;
