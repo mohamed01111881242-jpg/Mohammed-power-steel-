@@ -10,6 +10,9 @@ on:
       - "restaurant.html"
       - "provider.html"
       - "courier.html"
+      - "marsoul.html"
+      - "marsoul-admin.html"
+      - "supabase/tests/marsoul-ui-static.test.mjs"
       - "business-tools.html"
       - "admin.html"
       - "bus-admin.html"
@@ -51,7 +54,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
+          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "marsoul.html", "marsoul-admin.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
@@ -73,5 +76,7 @@ jobs:
         run: node supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
+      - name: Verify isolated Marsoul portal RPC wiring and separation
+        run: node supabase/tests/marsoul-ui-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
