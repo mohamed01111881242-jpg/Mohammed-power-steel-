@@ -1,6 +1,6 @@
 -- Allow only the support permissions that are actually enforced by the
 -- support RPCs to be assigned to delegated platform staff.
--- Other module permissions remain reserved until their server actions enforce them.
+-- The assignment RPC below is deliberately narrower than the legacy table constraint.
 alter table public.platform_admin_staff
   drop constraint if exists platform_admin_staff_permissions_allowed;
 
@@ -31,15 +31,10 @@ as $function$
 declare
   v_email text;
   v_permissions text[] := coalesce(p_permissions, '{}'::text[]);
+  -- This RPC may grant only permissions enforced by the delegated support
+  -- endpoints in this release. Legacy permission values remain accepted by
+  -- the table constraint for existing rows, but cannot be newly assigned here.
   v_allowed constant text[] := array[
-    'users.read','users.review',
-    'organizations.read','organizations.moderate',
-    'requests.read','requests.review',
-    'subscriptions.read','subscriptions.manage',
-    'finance.read','finance.manage',
-    'delivery.read','delivery.manage',
-    'ai.read','ai.manage',
-    'reports.read','settings.read',
     'support.read','support.manage'
   ]::text[];
   v_old jsonb;
