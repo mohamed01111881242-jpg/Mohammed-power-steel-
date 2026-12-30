@@ -105,4 +105,12 @@ for (const required of [
   "Required-document approval guards"
 ]) assert.ok(runtime.includes(required), 'runtime catalog test is missing safeguard: ' + required);
 
+assert.match(courier, /platformApproval!=='approved'[\\s\\S]*?courierOperations[\\s\\S]*?classList\.add\('hidden'\)/,
+  'company courier portal hides operational tasks until platform approval is verified');
+assert.match(courier, /freeCourierControls[\\s\\S]*?approval_status!=='approved'/,
+  'independent courier portal hides availability until platform approval');
+assert.match(courier, /file\.size>10\*1024\*1024[\\s\\S]*?courier-application-documents[\\s\\S]*?\.upload\(/,
+  'courier portal enforces the 10 MiB limit before private document upload');
+assert.match(readFileSync('admin.html', 'utf8'), /createSignedUrl\(d\.object_path,120\)/,
+  'admin document previews use short-lived signed URLs');
 console.log('Universal courier approval and private-document static safeguards passed.');
