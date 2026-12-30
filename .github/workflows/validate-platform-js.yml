@@ -24,6 +24,10 @@ on:
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
+      - "supabase/tests/new-organization-platform-review-static.test.mjs"
+      - "supabase/migrations/20261230235900_require_platform_review_for_new_organizations.sql"
+      - "supabase/migrations/20261203010000_admin_organization_moderation_and_audit.sql"
+      - "admin.html"
       - "supabase/tests/customer-admin-paired-flow-static.test.mjs"
       - "supabase/migrations/20261212180000_service_request_timeline_audit.sql"
       - "supabase/migrations/20261212171706_revoke_direct_execution_of_internal_timeline_triggers.sql"
@@ -86,3 +90,5 @@ jobs:
         run: node supabase/tests/support-assignment-owner-membership-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
+      - name: Verify new organizations require platform review
+        run: node supabase/tests/new-organization-platform-review-static.test.mjs
