@@ -85,6 +85,8 @@ insert into public.support_cases(id,requester_user_id,assigned_to,department) va
  ('10000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000002','transport');
 
 grant usage on schema public,private,auth to authenticated;
+-- Disposable harness only: allow assertions to inspect state after RPC calls.
+grant select on public.support_cases, public.support_case_assignment_history to authenticated;
 -- The migration grants only the intended support RPCs; private helper grants remain revoked.
 set local role authenticated;
 
