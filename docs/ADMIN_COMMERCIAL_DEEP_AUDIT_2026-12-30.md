@@ -25,11 +25,11 @@ Positive controls:
 - Several sensitive reseller lifecycle and grant mutations append `commercial.audit_log` entries.
 
 Gaps requiring a deliberate DB change (not applied):
-1. `commercial_owner_create_product_plan` inserts a plan but does not append an audit_log record.
-2. `commercial_owner_create_reseller` inserts a pending reseller but does not append an audit_log record.
-3. Two overloads of `commercial_owner_revoke_reseller_product_grant` exist. The one-argument overload updates revoked_at without revoked_by, reason, or audit_log; the two-argument overload records those fields and an audit event. This duplicate API is confusing and should be reconciled after dependency review.
-4. `commercial_owner_set_reseller_financial_terms` writes current terms but does not visibly append an audit_log record in its body. Confirm the history trigger/table behavior before changing it.
-5. `commercial_owner_create_product_plan` does not visibly check duplicate code at the function level; confirm table constraints and expected error handling.
+1. `commercial_owner_create_product_plan` does not write an audit row explicitly in its body, but the `commercial_plans_audit` AFTER INSERT/UPDATE/DELETE trigger calls `commercial.capture_audit_event()`. The plan creation audit path therefore exists via trigger.
+2. `commercial_owner_create_reseller` has no matching audit trigger shown in the inspected trigger inventory and no explicit audit insert in its body. Audit coverage for reseller creation remains a gap to review.
+3. Two overloads of `commercial_owner_revoke_reseller_product_grant` exist. The one-argument overload updates revoked_at without revoked_by, reason, or explicit audit fields; the two-argument overload records those fields. Both are covered by the `commercial_reseller_grants_audit` AFTER UPDATE trigger, but the overloads still produce inconsistent metadata and should be reconciled after dependency review.
+4. `commercial_owner_set_reseller_financial_terms` writes current terms without explicit audit_log insertion, but the `commercial_reseller_financial_terms_history` AFTER INSERT/UPDATE trigger calls `commercial.capture_reseller_financial_terms_history()`. Verify that history table captures actor and before/after values before considering a change.
+5. Product-plan duplicate-code enforcement was not confirmed from the returned constraint metadata; inspect the table constraints separately before relying on database rejection.
 
 ## ACL snapshot
 
