@@ -34,6 +34,10 @@ input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;
 <div class="stats"><div class="stat"><span class="muted">غير مستلمة</span><strong id="nOpen">0</strong></div><div class="stat"><span class="muted">مسندة لي</span><strong id="nMine">0</strong></div><div class="stat"><span class="muted">بانتظار العميل</span><strong id="nWaiting">0</strong></div><div class="stat"><span class="muted">تم الحل</span><strong id="nResolved">0</strong></div></div>
 <section id="teamPanel" class="panel" style="display:none;margin-bottom:14px"><h3 style="margin-top:0">توزيع تخصصات فريق الدعم</h3><p class="muted">حدد الأقسام التي يستطيع كل موظف استلام تذاكرها. خيار «كل الأقسام» يلغي التخصصات المحددة.</p><div id="teamAgents" class="list"></div></section>
 <section id="qualityPanel" class="panel" style="display:none;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">جودة الدعم – آخر 30 يومًا</h3><button type="button" class="light" id="refreshQuality">تحديث</button></div><div id="qualityMetrics" class="list" style="margin-top:10px"></div></section>
+<section id="slaPanel" class="panel" style="display:none;margin-bottom:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">سياسات مهلة الاستجابة (SLA)</h3><p class="muted">تُطبّق المدة على التذاكر الجديدة وعند إعادة ضبط مهلة التذكرة. الحد المسموح من دقيقة إلى 7 أيام.</p></div><button type="button" class="light" id="refreshSla">تحديث السياسات</button></div>
+<div id="slaPolicies" class="list" style="margin-top:10px"><div class="empty">جارٍ تحميل السياسات...</div></div>
+</section>
 <section class="panel"><div class="filters">
 <div><label for="filterStatus">الحالة</label><select id="filterStatus"><option value="">كل الحالات المفتوحة</option><option value="open">جديدة</option><option value="assigned">تم الاستلام</option><option value="in_progress">قيد المعالجة</option><option value="waiting_requester">بانتظار العميل</option><option value="waiting_internal">بانتظار قسم آخر</option><option value="resolved">تم الحل</option><option value="closed">مغلقة</option></select></div>
 <div><label for="filterSector">القسم</label><select id="filterSector"><option value="">كل الأقسام</option><option value="customer">العملاء</option><option value="restaurant">المطاعم</option><option value="courier">المندوبون</option><option value="bus">الباصات</option><option value="professional">المهنيون</option><option value="workshop">الورش</option><option value="company">الشركات</option><option value="factory">المصانع</option><option value="supplier">الموردون</option><option value="contractor">المقاولون</option><option value="delivery_company">شركات التوصيل</option><option value="platform">المنصة</option></select></div>
@@ -61,7 +65,7 @@ async function init(){
  manager=access.status==='owner'||(access.permissions||[]).includes('support.manage');
  $('authNotice').style.display='none';$('workspace').style.display='block';
  loadAgents();
- await loadQueue();await loadQuality();
+ await loadQueue();await loadQuality();if(manager)await loadSlaPolicies();
 }
 async function loadAgents(){
  const {data,error}=await db.rpc('support_list_agents');if(error)return;
@@ -94,9 +98,22 @@ async function loadQueue(){
  const {data,error}=await db.rpc('support_list_queue',{p_status:$('filterStatus').value||null,p_sector:$('filterSector').value||null});
  if(error){$('cases').innerHTML='<div class="empty">تعذر تحميل التذاكر: '+esc(error.message)+'</div>';return;}
  rows=data||[];stats();
+ const {data:slaRows}=await db.rpc('support_get_queue_sla_status');
+ const slaByCase=new Map((slaRows||[]).map(x=>[x.case_id,x]));
  $('cases').innerHTML=rows.map(c=>{
- const unassigned=!c.assigned_to,own=c.assigned_to===user.id;
- return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
+ const unassigned=!c.assigned_to,own=c.assigned_to===user.id,sla=slaByCase.get(c.case_id);
+ let slaLabel='لم تحدد مهلة استجابة',slaTone='';
+ if(sla?.sla_paused_at||(['waiting_requester','waiting_internal'].includes(c.status))){
+  const seconds=Number(sla?.sla_remaining_seconds||0),minutes=Math.ceil(seconds/60);
+  slaLabel='موقوف أثناء الانتظار · متبقٍ '+minutes+' دقيقة';
+  slaTone='color:#946200;font-weight:700';
+ }else if(sla?.sla_due_at){
+  const delta=new Date(sla.sla_due_at).getTime()-Date.now(),minutes=Math.ceil(Math.abs(delta)/60000);
+  slaLabel=delta<0?'متأخرة منذ '+minutes+' دقيقة':'متبقي '+minutes+' دقيقة';
+  slaTone=delta<0?'color:#b42318;font-weight:700':'color:#176b4a;font-weight:700';
+  if(sla.escalation_notified_at)slaLabel+=' · تم التصعيد';
+ }
+ return '<article class="case"><div class="case-main"><strong>'+esc(c.subject)+'</strong><p class="muted">'+esc(names[c.sector]||c.sector)+' · '+esc(c.requester_name||c.requester_email)+' · '+esc(statuses[c.status]||c.status)+'</p><p class="muted">المسؤول: '+esc(c.assigned_name||(unassigned?'غير مستلمة':'موظف دعم'))+' · '+esc(c.priority)+' · '+new Date(c.updated_at).toLocaleString('ar-EG')+'</p><p style="'+slaTone+'">⏱ '+esc(slaLabel)+'</p><p>'+esc(c.last_message||'')+'</p></div><div class="actions">'+(unassigned?'<button data-claim="'+esc(c.case_id)+'">استلام</button>':'')+((own||manager)?'<button class="light" data-open="'+esc(c.case_id)+'">فتح</button>':'')+'</div></article>';
  }).join('')||'<div class="empty">لا توجد تذاكر في هذه القائمة.</div>';
 }
 async function openCase(id){
@@ -132,12 +149,31 @@ $('teamAgents')?.addEventListener('click',async e=>{
  try{const {error}=await db.rpc('support_set_agent_departments',{p_user_id:userId,p_departments:departments});if(error)throw error;alert('تم حفظ تخصصات الموظف.');await loadAgents();}
  catch(err){alert('تعذر حفظ التخصصات: '+err.message);}finally{b.disabled=false;}
 });
+const slaPriorityLabels={urgent:'عاجل',high:'مرتفع',normal:'عادي',low:'منخفض'};
+async function loadSlaPolicies(){
+ if(!manager)return;
+ $('slaPanel').style.display='block';
+ $('slaPolicies').innerHTML='<div class="empty">جارٍ تحميل السياسات...</div>';
+ const {data,error}=await db.rpc('support_get_sla_policies');
+ if(error){$('slaPolicies').textContent='تعذر تحميل سياسات SLA: '+error.message;return;}
+ $('slaPolicies').innerHTML=(data||[]).map(p=>'<article class="case"><div class="case-main"><strong>'+esc(slaPriorityLabels[p.priority]||p.priority)+'</strong><p class="muted">المدة الحالية: '+Number(p.response_minutes)+' دقيقة</p><label for="sla-'+esc(p.priority)+'">المدة بالدقائق</label><input id="sla-'+esc(p.priority)+'" data-sla-minutes="'+esc(p.priority)+'" type="number" min="1" max="10080" step="1" value="'+Number(p.response_minutes)+'" inputmode="numeric"></div><button type="button" data-save-sla="'+esc(p.priority)+'">حفظ المدة</button></article>').join('')||'<div class="empty">لا توجد سياسات مسجلة.</div>';
+}
+$('slaPolicies')?.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-save-sla]');if(!b)return;
+ const priority=b.dataset.saveSla,input=$('slaPolicies').querySelector('[data-sla-minutes="'+priority+'"]');
+ const minutes=Number(input?.value);
+ if(!Number.isInteger(minutes)||minutes<1||minutes>10080){alert('أدخل مدة صحيحة من دقيقة إلى 10080 دقيقة.');return;}
+ b.disabled=true;
+ try{const {error}=await db.rpc('support_update_sla_policy',{p_priority:priority,p_response_minutes:minutes});if(error)throw error;alert('تم حفظ مهلة '+(slaPriorityLabels[priority]||priority)+' وتسجيل التغيير في سجل التدقيق.');await loadSlaPolicies();}
+ catch(err){alert('تعذر حفظ سياسة SLA: '+err.message);}finally{b.disabled=false;}
+});
+$('refreshSla')?.addEventListener('click',loadSlaPolicies);
 async function loadQuality(){
  if(!manager)return;
  $('qualityPanel').style.display='block';
  const {data,error}=await db.rpc('support_get_quality_metrics',{p_since:new Date(Date.now()-30*86400000).toISOString()});
  if(error){$('qualityMetrics').textContent=error.message;return;}
- $('qualityMetrics').innerHTML=(data||[]).map(x=>'<article class="case"><strong>'+esc(names[x.sector]||x.sector)+'</strong><div class="muted">التذاكر: '+x.case_count+' · المحلولة: '+x.resolved_count+' · متوسط أول رد: '+(x.avg_first_response_minutes??'—')+' دقيقة · متوسط الحل: '+(x.avg_resolution_minutes??'—')+' دقيقة · التحويلات: '+x.transfer_count+'</div></article>').join('')||'<div class="empty">لا توجد بيانات خلال الفترة.</div>';
+ $('qualityMetrics').innerHTML=(data||[]).map(x=>'<article class="case"><strong>'+esc(names[x.sector]||x.sector)+'</strong><div class="muted">التذاكر: '+x.case_count+' · المحلولة: '+x.resolved_count+' · متوسط أول رد: '+(x.avg_first_response_minutes??'—')+' دقيقة · متوسط الحل الكلي: '+(x.avg_resolution_minutes??'—')+' دقيقة · متوسط وقت الانتظار: '+(x.total_wait_minutes??'—')+' دقيقة · متوسط وقت الحل الفعلي: '+(x.avg_active_resolution_minutes??'—')+' دقيقة · المتأخرة حاليًا: '+x.overdue_open_count+' · التحويلات: '+x.transfer_count+'</div></article>').join('')||'<div class="empty">لا توجد بيانات خلال الفترة.</div>';
 }
 $('refreshQuality')?.addEventListener('click',loadQuality);
 $('transfer').addEventListener('click',async()=>{
