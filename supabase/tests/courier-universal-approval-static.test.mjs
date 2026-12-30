@@ -32,7 +32,7 @@ assert.match(courier, /approval_status!=='approved'/,
 assert.match(migration, /verify_courier_application_document_object[\s\S]*?storage\.objects[\s\S]*?before insert on public\.courier_application_documents/,
   'document metadata cannot be forged without a real stored object');
 const hardening = readFileSync('supabase/migrations/20261230235940_harden_company_courier_approval_scope.sql', 'utf8');
-assert.match(hardening, /new\.courier_user_id[\\s\\S]*?new\.provider_organization_id/,
+assert.match(hardening, /new\.courier_user_id[\s\S]*?new\.provider_organization_id/,
   'assignment approval is checked against the exact delivery company');
 assert.match(hardening, /v_company_status is distinct from 'active'/,
   'company-side suspension blocks courier availability and task execution');
