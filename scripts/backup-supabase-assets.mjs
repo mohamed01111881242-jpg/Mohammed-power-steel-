@@ -47,7 +47,8 @@ for (const b of buckets) {
         const dest = path.join(dir, ...objectPath.split("/").map(segment));
         await mkdir(path.dirname(dest), { recursive: true });
         await writeFile(dest, bytes, { mode: 0o600 });
-        manifest.storage.objects++; manifest.storage.bytes += bytes.length;\n        manifest.storage.object_manifest.push({ bucket, path: objectPath, size: bytes.length, metadata: e.metadata ?? null, created_at: e.created_at ?? null, updated_at: e.updated_at ?? null, last_accessed_at: e.last_accessed_at ?? null, id: e.id ?? null, version: e.version ?? null });
+        manifest.storage.objects++; manifest.storage.bytes += bytes.length;
+        manifest.storage.object_manifest.push({ bucket, path: objectPath, size: bytes.length, metadata: e.metadata ?? null, created_at: e.created_at ?? null, updated_at: e.updated_at ?? null, last_accessed_at: e.last_accessed_at ?? null, id: e.id ?? null, version: e.version ?? null });
       }
       if (entries.length < 100) break;
       offset += entries.length;
