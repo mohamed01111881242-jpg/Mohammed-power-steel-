@@ -89,3 +89,19 @@ This checklist is a release gate, not evidence that a flow has already passed. M
 - Latest support runtime/static CI passed on run #3074.
 - Latest full disposable migration replay after the SLA ordering corrections is pending as run #1192.
 - No production migrations, production data, secrets, or deployment workflows have been changed or run.
+
+
+## 4A. Courier application documents and platform approval — mandatory gate for every courier
+- [ ] Both independent Maaref couriers and delivery-company couriers upload the required document images from the actual courier portal.
+- [ ] Uploads are stored in a private storage bucket; no public object URLs or browser-embedded service-role credentials are used.
+- [ ] Allowed image MIME types and maximum file size are enforced by storage configuration and server-side policy, not only by HTML validation.
+- [ ] Object paths are bound to the authenticated courier and the exact pending application; another courier cannot upload, list, replace, or read the files.
+- [ ] The applicant can read only their own submitted documents; the authorized Maaref reviewer can inspect them using short-lived signed URLs.
+- [ ] Document metadata records the applicant, application type, document type, storage path, upload time, and review state.
+- [ ] Company acceptance alone does not activate a courier or create an operational membership; final activation requires Maaref platform approval.
+- [ ] Independent and company couriers remain unavailable and cannot receive, list, accept, or execute new tasks until platform approval is recorded server-side.
+- [ ] Rejection, suspension, or withdrawal disables new task assignment and availability; active-task handling is explicitly tested.
+- [ ] Approval/rejection records reviewer identity, timestamp, reason, and an immutable audit event.
+- [ ] Tests cover forged storage paths, wrong-user reads, wrong-tenant reads, oversized/unsupported files, pending/rejected accounts, and attempts to call task RPCs directly before approval.
+
+**Current implementation audit (2026-12-30):** the independent platform-courier path already has an approval-status gate in its availability and dispatch logic. However, the courier portal has no actual application-document upload control or dedicated private application-document bucket. Delivery-company applications are currently accepted by a company manager and that function immediately creates a staff membership; a separate Maaref platform approval gate is not yet present. Therefore the universal document-upload + platform-approval requirement is **not implemented and is a hard release blocker**. Do not mark this section complete based on the visual preview.
