@@ -16,7 +16,7 @@ function read(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&
 let state=read(),cart=[],selected=state.restaurants[0].id;
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
 function node(tag,attrs,html){const n=document.createElement(tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,v));n.innerHTML=html||'';return n;}
-const css='#mrfTalabatLauncher{position:fixed;z-index:10020;left:14px;bottom:18px;border:0;border-radius:999px;padding:13px 17px;background:#c62828;color:#fff;font:800 14px system-ui;box-shadow:0 8px 28px #0003;cursor:pointer}'+
+const css='#mrfTalabatLauncher{position:fixed;z-index:100020;right:14px;left:auto;bottom:18px;border:0;border-radius:999px;padding:13px 17px;background:#c62828;color:#fff;font:800 14px system-ui;box-shadow:0 8px 28px #0003;cursor:pointer}'+
 '#mrfTalabatOverlay{position:fixed;inset:0;z-index:10021;background:#101827aa;display:none;align-items:center;justify-content:center;padding:12px;direction:rtl;font-family:system-ui}#mrfTalabatOverlay.open{display:flex}'+
 '#mrfTalabatPanel{background:#f7f8fa;color:#202938;width:min(980px,100%);max-height:94vh;overflow:auto;border-radius:20px;box-shadow:0 25px 80px #0005}#mrfTalabatPanel *{box-sizing:border-box}'+
 '#mrfTalabatPanel .mrf-head{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #e5e7eb;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px}#mrfTalabatPanel .mrf-head h2{margin:0;font-size:18px}'+
