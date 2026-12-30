@@ -113,13 +113,6 @@ jobs:
           # Normalize its version only in this disposable checkout.
           mv supabase/migrations/20261127_directory_and_profiles.sql supabase/migrations/20261127172600_directory_and_profiles.sql
 
-      - name: Normalize duplicate legacy migration timestamps only in this disposable CI checkout
-        run: |
-          # Main contains duplicate version prefixes. Rename one file in each pair
-          # only inside this ephemeral runner so Supabase CLI can replay both SQL files.
-          mv supabase/migrations/20261206023000_notify_admins_on_courier_support_replies.sql supabase/migrations/20261206023001_notify_admins_on_courier_support_replies.sql
-          mv supabase/migrations/20261206030000_courier_support_chat_reliability_and_notifications.sql supabase/migrations/20261206030001_courier_support_chat_reliability_and_notifications.sql
-
       - name: Add disposable bootstrap for the externally provisioned cron job
         run: |
           cat > supabase/migrations/20261202231437_ci_bootstrap_notification_dispatch_job.sql <<'SQL'
