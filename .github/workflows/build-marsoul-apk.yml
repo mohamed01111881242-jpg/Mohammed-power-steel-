@@ -113,6 +113,12 @@ jobs:
               }
             }
             private class MarsoulBridge {
+              @JavascriptInterface public void stopTracking() {
+                Intent i = new Intent(MainActivity.this, MarsoulLocationService.class);
+                i.setAction(MarsoulLocationService.ACTION_STOP);
+                if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(MainActivity.this, i);
+                else startService(i);
+              }
               @JavascriptInterface public String startTracking(String accessToken,String refreshToken,String city,String userId) {
                 if (accessToken == null || accessToken.isEmpty()) return "auth_required";
                 if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
@@ -207,7 +213,7 @@ jobs:
                 EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
             }
             @Override public int onStartCommand(Intent i,int flags,int id){
-              if(i!=null&&ACTION_STOP.equals(i.getAction())){stopTracking();return START_NOT_STICKY;}
+              if(i!=null&&ACTION_STOP.equals(i.getAction())){stopForeground(true);stopTracking();return START_NOT_STICKY;}
               try{
                 SharedPreferences prefs=securePrefs();
                 if(i!=null){
