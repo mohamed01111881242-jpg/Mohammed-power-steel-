@@ -162,7 +162,7 @@ begin
  return jsonb_build_object('status','delivered','proof_id',v_proof,'verified_at',now(),'gps_accuracy_m',p_accuracy_m);
 end $$;
 
-revoke all on function public.request_delivery_handoff_code(uuid,text) from public,anon;
+revoke all on function public.request_delivery_handoff_code(uuid,text) from public,anon,authenticated;
 revoke all on function public.submit_delivery_handoff_proof(uuid,text,text,text,double precision,double precision,double precision,text,text,text) from public,anon,authenticated;
 grant execute on function public.request_delivery_handoff_code(uuid,text) to authenticated;
 grant execute on function public.submit_delivery_handoff_proof(uuid,text,text,text,double precision,double precision,double precision,text,text,text) to authenticated;
