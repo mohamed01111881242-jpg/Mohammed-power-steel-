@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-const migration = readFileSync('supabase/migrations/20261230235940_harden_platform_staff_authorization.sql', 'utf8');
+const migration = readFileSync('supabase/migrations/20261230235941_harden_platform_staff_authorization.sql', 'utf8');
 const lower = migration.toLowerCase();
 
 assert.match(lower, /create or replace function public\.admin_set_platform_staff\(/);
