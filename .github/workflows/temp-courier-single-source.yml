@@ -1,0 +1,55 @@
+name: Temporary courier single-source guard
+
+on:
+  pull_request:
+    paths:
+      - 'courier.html'
+      - 'customer.html'
+      - 'provider.html'
+      - 'admin.html'
+      - 'maaref-temp-courier.js'
+      - 'scripts/validate-temp-courier-single-source.mjs'
+      - 'supabase/tests/temp-courier-browser.smoke.mjs'
+      - '.github/workflows/temp-courier-single-source.yml'
+  push:
+    branches:
+      - fix/temp-courier-single-source-2026-12-29
+      - fix/temp-courier-single-source-main-2026-12-29
+    paths:
+      - 'courier.html'
+      - 'customer.html'
+      - 'provider.html'
+      - 'admin.html'
+      - 'maaref-temp-courier.js'
+      - 'scripts/validate-temp-courier-single-source.mjs'
+      - '.github/workflows/temp-courier-single-source.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  shared-module-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify one shared module is loaded by every role page
+        run: node scripts/validate-temp-courier-single-source.mjs
+      - name: Install Playwright and Chromium for role-page smoke tests
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Start local read-only preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/maaref-temp-courier-preview.log 2>&1 &
+          echo $! >/tmp/maaref-temp-courier-preview.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/customer.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/maaref-temp-courier-preview.log
+          exit 1
+      - name: Verify temporary courier launcher on all four role pages
+        run: node supabase/tests/temp-courier-browser.smoke.mjs
