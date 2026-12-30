@@ -133,7 +133,8 @@ declare
   v_job public.marsoul_jobs%rowtype;
   v_candidate record;
   v_active integer;
-  v_offers integer:=0;
+  v_live_offers integer:=0;
+  v_created integer:=0;
   v_speed numeric;
   v_assignment uuid;
 begin
@@ -155,6 +156,11 @@ begin
 
   update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now()
   where job_id=p_job_id and status='offered' and expires_at<=now();
+  select count(*) into v_live_offers from public.marsoul_delivery_assignments
+  where job_id=p_job_id and status='offered' and expires_at>now();
+  if v_live_offers>=3 then
+    return jsonb_build_object('status','dispatching','offers_created',0,'offer_window_seconds',45);
+  end if;
   select numeric_value into v_speed from public.marsoul_settings where setting_key='courier_eta_average_speed_kmh';
   v_speed:=greatest(5,coalesce(v_speed,20));
 
@@ -196,15 +202,15 @@ begin
     insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
     values(p_job_id,v_assignment,(select auth.uid()),'auto_geo_offer_created',
       jsonb_build_object('distance_km',v_candidate.distance_km,'offer_window_seconds',45));
-    v_offers:=v_offers+1;
-    exit when v_offers>=3;
+    v_created:=v_created+1;
+    exit when v_live_offers+v_created>=3;
   end loop;
 
-  if v_offers>0 then
+  if v_live_offers+v_created>0 then
     update public.marsoul_jobs set status='dispatching',updated_at=now() where id=p_job_id;
   end if;
-  return jsonb_build_object('status',case when v_offers>0 then 'dispatching' else 'ready' end,
-    'offers_created',v_offers,'offer_window_seconds',45);
+  return jsonb_build_object('status',case when v_live_offers+v_created>0 then 'dispatching' else 'ready' end,
+    'offers_created',v_created,'offer_window_seconds',45);
 end;
 $$;
 revoke all on function public.marsoul_auto_dispatch_approved_job(uuid) from public,anon,authenticated;
