@@ -203,7 +203,12 @@ begin
   perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
   v_result:=public.marsoul_restaurant_dispatch_job(v_food_job);
-  if v_result->>'status'<>'offers_sent' then raise exception 'Approved food order did not dispatch: %',v_result; end if;
+  -- Customer approval already dispatched the first wave. A restaurant retry must
+  -- be idempotent: report the existing live wave instead of duplicating offers.
+  if v_result->>'status' not in ('offers_sent','dispatching')
+     or coalesce((v_result->>'live_offers')::integer,coalesce((v_result->>'offers_sent')::integer,0))<1 then
+    raise exception 'Approved food order must retain its existing live dispatch wave: %',v_result;
+  end if;
   perform public.marsoul_restaurant_dispatch_job(v_food_job);
   select count(*) into v_rows from public.marsoul_delivery_assignments
   where job_id=v_food_job and courier_user_id=v_courier and status='offered';
