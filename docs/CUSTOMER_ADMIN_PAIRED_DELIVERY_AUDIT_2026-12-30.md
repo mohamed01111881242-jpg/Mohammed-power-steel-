@@ -81,3 +81,10 @@ Production readiness: not established.
 - Rechecked 20 paired-flow and permission-gating assertions against the branch files: 20/20 passed.
 - This is static source verification only. The Node test file has been added to the repository but has not been executed in CI; no workflow run was returned.
 - Database migration application, staff-account behavior, browser interaction, and customer-to-admin end-to-end tests remain pending.
+
+## Fourth paired batch — shared request timeline
+- Customer request cards now read persisted `service_request_timeline` events scoped to the customer's own request IDs and display up to five recent milestones per request.
+- The customer timeline uses an allowlisted event-label map and does not render raw `event_details`, actor identifiers, GPS, drop-off addresses, or private delivery fields.
+- The owner admin page now has a separate request timeline monitor showing the latest 100 events, request title, organization name, city, and event time. It intentionally omits delivery addresses and customer location details.
+- The admin refresh-all action includes the timeline monitor; a dedicated refresh button is also available.
+- Both views rely on the existing timeline table's RLS policy. This has not yet been verified against live database policies or two isolated accounts.
