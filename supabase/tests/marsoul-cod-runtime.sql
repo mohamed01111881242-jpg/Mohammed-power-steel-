@@ -40,13 +40,15 @@ begin
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"COD Test Outsider"}'::jsonb,now(),now());
 
   update public.profiles set phone='01000000001' where id=v_customer;
-  perform set_config('request.jwt.claim.sub',v_customer::text,true);
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
   insert into public.organizations(id,name,account_type,city,created_by)
   values(v_restaurant,'Marsoul COD Runtime Test Restaurant','restaurant','العبور',v_restaurant_user);
   insert into public.memberships(organization_id,user_id,member_role)
-  values(v_restaurant,v_restaurant_user,'manager');
+  values(v_restaurant,v_restaurant_user,'owner');
 
+  perform set_config('request.jwt.claim.sub',v_customer::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
   insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,targeted_provider_organization_id)
   values(v_food_request,v_restaurant,v_customer,'food_order','طلب طعام للاختبار','COD runtime test','العبور','open',v_restaurant);
   insert into public.restaurant_order_items(
