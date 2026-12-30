@@ -100,18 +100,16 @@ jobs:
           from pathlib import Path
           from pglast import parse_sql
 
-          migrations = [
-              Path("supabase/migrations/20261230160000_restaurant_standalone_courier_price_negotiation.sql"),
-              Path("supabase/migrations/20261231010000_company_app_provisioning_requests.sql"),
-          ]
+          migrations = sorted(Path("supabase/migrations").glob("*.sql"))
+          if not migrations:
+              raise SystemExit("No Supabase migrations found")
           total = 0
           for migration in migrations:
               statements = parse_sql(migration.read_text(encoding="utf-8"))
               if not statements:
                   raise SystemExit(f"Migration contains no SQL statements: {migration}")
-              print(f"PostgreSQL SQL grammar OK: {migration.name} ({len(statements)} statements).")
               total += len(statements)
-          print(f"PostgreSQL SQL grammar OK: {total} statements across {len(migrations)} migrations.")
+          print(f"PostgreSQL SQL grammar OK: {total} statements across {len(migrations)} migration files.")
           PY
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
