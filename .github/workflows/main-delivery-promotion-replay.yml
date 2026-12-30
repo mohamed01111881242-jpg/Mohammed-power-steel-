@@ -22,6 +22,7 @@ on:
       - "provider.html"
       - ".github/workflows/main-delivery-promotion-replay.yml"
       - "supabase/tests/fixtures/main-replay-bootstrap/**"
+      - "supabase/diagnostics/**"
   pull_request:
     branches:
       - main
