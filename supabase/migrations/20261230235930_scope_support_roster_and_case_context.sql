@@ -37,6 +37,10 @@ begin
   left join public.profiles p on p.id=s.user_id
   where s.is_active
     and 'support.read'=any(s.permissions)
+    and not exists (
+      select 1 from public.platform_admins owner_row
+      where owner_row.user_id=s.user_id
+    )
     and (
       v_manager
       or exists (
@@ -89,7 +93,7 @@ begin
   from public.support_cases
   where id=p_case_id;
   if not found then
-    raise exception 'Support case not found';
+    raise exception 'Support case not found or access denied' using errcode='42501';
   end if;
 
   v_manager := private.is_platform_admin()
@@ -99,7 +103,7 @@ begin
 
   if auth.uid() is distinct from v_case.requester_user_id
      and not v_is_assigned_agent and not v_manager then
-    raise exception 'Not authorized to view this support case' using errcode='42501';
+    raise exception 'Support case not found or access denied' using errcode='42501';
   end if;
 
   if v_case.related_entity_type='service_request' then
