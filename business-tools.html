@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إدارة المطعم وطلب المندوب | معارف</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color:#20352b;background:#f4f7f5}*{box-sizing:border-box}body{margin:0}.wrap{max-width:950px;margin:auto;padding:18px}.top,.card{background:#fff;border:1px solid #e1e9e4;border-radius:14px;padding:16px;margin:12px 0}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.muted{color:#68776e;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:8px 0}.field input,.field select,.field textarea{font:inherit;border:1px solid #cfdcd4;border-radius:9px;padding:11px;width:100%;background:#fff}.btn{border:0;border-radius:9px;background:#145c45;color:white;padding:11px 15px;font:inherit;cursor:pointer}.btn.light{background:#e8f1eb;color:#145c45}.btn.danger{background:#fff0ed;color:#a32e20}.btn:disabled{opacity:.5}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.item{border:1px solid #e1e9e4;border-radius:10px;padding:12px;margin:8px 0}.hidden{display:none}.read-only .item .row{display:none}.notice{background:#fff8e8;padding:11px;border-radius:9px;margin:10px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:#145c45;color:#fff}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:10px}}
+</style>
+<style id="restaurant-management-brand">
+#restaurantPanel,#restaurantMenuPanel{border-color:#efd98d;background:linear-gradient(180deg,#fff9e7,#fff 48%);box-shadow:0 8px 24px rgba(133,86,0,.07)}
+#restaurantPanel h2,#restaurantMenuPanel h2{color:#ad2428}
+#restaurantPanel .btn,#restaurantMenuPanel .btn{background:#c9252b;color:#fff}
+#restaurantPanel .btn.light,#restaurantMenuPanel .btn.light{background:#fff0b8;color:#684900;border:1px solid #e9d17c}
+#restaurantPanel input:focus,#restaurantPanel select:focus,#restaurantPanel textarea:focus,#restaurantMenuPanel input:focus,#restaurantMenuPanel select:focus,#restaurantMenuPanel textarea:focus{outline:3px solid #f4c51b55;border-color:#c9252b}
+#restaurantMenuPanel .item{border-color:#efdfb1;background:#fffdf6}
+#restaurantPanel .notice{border:1px solid #efdc91}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><strong>🛠 معارف — إدارة النشاط</strong><div class="muted">إدارة قائمة الطعام وطلب مندوب عند جاهزية الطلب. تعريفة التوصيل تديرها شركة التوصيل.</div></div><div class="row"><a href="./provider.html">العودة لبوابة مقدم الخدمة</a><button class="btn light" id="signOut">خروج</button></div></header>
+<section class="card" id="authCard"><h2>تسجيل الدخول</h2><p class="muted">استخدم بريدك الإلكتروني وكلمة المرور المسجل بهما في معارف.</p><div class="grid"><label class="field">البريد الإلكتروني<input id="email" type="email" autocomplete="username"></label><label class="field">كلمة المرور<input id="password" type="password" autocomplete="current-password"></label></div><div class="row"><button class="btn" id="signIn">دخول</button></div><p id="authStatus" class="notice">أدخل البريد الإلكتروني وكلمة المرور.</p></section>
+<section id="app" class="hidden">
+<section class="card"><h2>اختر النشاط</h2><select id="orgSelect"></select><p id="orgInfo" class="muted"></p><div id="roleNotice" class="notice hidden"></div></section>
+<section id="restaurantPanel" class="card hidden">
+<h2>طلب مندوب عند جاهزية الطلب</h2>
+<p class="muted">عندما يصبح الطلب جاهزًا، أدخل بيانات الاستلام والتسليم واضغط «اطلب مندوب». ستبحث معارف تلقائيًا عن شركات التوصيل التي تغطي خط السير. لا تحتاج لاختيار شركة أو ضبط أي تعريفة؛ كل شركة تحدد أجرتها بنفسها.</p>
+<form id="externalDeliveryForm">
+<div class="notice" style="background:#fff7d6;border:1px solid #f0dc91">
+<strong>طلبات الطعام المقبولة من معارف</strong>
+<p class="muted">اختار طلبًا مقبولًا لتعبئة بيانات العميل والعنوان تلقائيًا وبشكل آمن. لن يظهر هنا إلا الطلب الذي وافق مطعمك على تنفيذه. أو اترك الاختيار فارغًا لطلب مندوب لطلب خارجي.</p>
+<div class="row"><select id="sourceFoodOrder" style="flex:1;min-width:180px"><option value="">طلب خارجي / إدخال يدوي</option></select><button class="btn light" type="button" id="refreshFoodOrders">تحديث الطلبات</button></div>
+<p id="foodOrderLoadStatus" class="muted">جارٍ تحميل طلبات الطعام الجاهزة التي تنتظر مندوبًا...</p>
+</div>
+<div class="grid">
+<label class="field">اسم/رقم الطلب<input id="externalTitle" maxlength="150" required placeholder="مثال: طلب واتساب 125"></label>
+<label class="field">المدينة<input id="externalCity" maxlength="120" required></label>
+<label class="field">مدينة التسليم<input id="dropoffCity" maxlength="120" required placeholder="اكتب مدينة المستلم"></label>
+<label class="field">عنوان استلام الطعام<input id="pickupAddress" maxlength="500" required></label>
+<label class="field">موعد جاهزية الطلب<input id="pickupReadyAt" type="datetime-local"></label>
+<div class="field"><label>موقع الاستلام</label><div class="row"><button class="btn light" type="button" id="pickupGps">استخدم موقعي الحالي</button><span class="muted">أو اضغط على الخريطة لاختيار المكان.</span></div><input id="pickupLat" type="number" step="any" min="-90" max="90" required placeholder="خط العرض"></div>
+<div class="field"><label>موقع التسليم</label><div class="row"><button class="btn light" type="button" id="dropoffGps">استخدم موقعي الحالي</button><span class="muted">أو اضغط على الخريطة لاختيار المكان.</span></div><input id="dropLat" type="number" step="any" min="-90" max="90" required placeholder="خط العرض"></div>
+<label class="field">خط طول الاستلام<input id="pickupLng" type="number" step="any" min="-180" max="180" required placeholder="خط الطول"></label>
+<label class="field">خط طول التسليم<input id="dropLng" type="number" step="any" min="-180" max="180" required placeholder="خط الطول"></label>
+<div class="field full"><label>خريطة اختيار الاستلام</label><div id="externalPickupMap" style="height:230px;border-radius:12px;overflow:hidden"></div></div>
+<div class="field full"><label>خريطة اختيار التسليم</label><div id="externalDropoffMap" style="height:230px;border-radius:12px;overflow:hidden"></div></div>
+<label class="field">اسم المستلم<input id="dropName" maxlength="120" required></label>
+<label class="field">هاتف المستلم<input id="dropPhone" maxlength="30" required></label>
+<label class="field">عنوان التسليم<input id="dropAddress" maxlength="500" required></label>
+<label class="field">ملاحظات للمندوب<input id="externalNotes" maxlength="1000" placeholder="مثال: الطلب جاهز بعد 10 دقائق"></label>
+</div>
+<div class="row"><button class="btn" type="submit" id="externalDeliverySubmit">اطلب مندوب من معارف</button></div>
+<p id="externalDeliveryStatus" class="notice">لن تظهر بيانات العميل للمندوب إلا بعد تأكيد استلام الطعام.</p>
+</form>
+</section>
+
+<section id="restaurantMenuPanel" class="card hidden"><h2>قائمة الطعام والأسعار</h2><p class="muted">أضف الأصناف وعدّل الأسعار أو أوقف الصنف مؤقتًا. التغييرات تخضع لصلاحيات النشاط في قاعدة البيانات.</p>
+<form id="menuForm"><input type="hidden" id="menuId"><div class="grid">
+<label class="field">اسم الصنف<input id="menuName" maxlength="120" required></label>
+<label class="field">القسم<input id="menuCategory" maxlength="80" value="عام" required></label>
+<label class="field">السعر الأساسي بالجنيه<input id="menuPrice" type="number" min="0" step="0.01" required></label>
+<label class="field">الوصف<input id="menuDescription" maxlength="500"></label>
+<label class="field">اختيارات السعر / الحجم<textarea id="menuPriceOptions" rows="3" maxlength="1200" placeholder="صغير: 80\nوسط: 120\nكبير: 150"></textarea><small class="muted">اختيار في كل سطر بالشكل: الاسم: السعر. اتركه فارغًا إذا كان للصنف سعر واحد.</small></label>
+<label class="field">الإضافات وأسعارها<textarea id="menuAddons" rows="3" maxlength="1200" placeholder="جبنة إضافية: 15\nصوص: 10\nبطاطس: 20"></textarea><small class="muted">كل إضافة في سطر مستقل بالشكل: اسم الإضافة: السعر.</small></label>
+</div><div class="row"><button class="btn" type="submit" id="menuSave">حفظ الصنف</button><button class="btn light" type="button" id="menuCancel">إلغاء</button></div></form><div id="menuList"></div></section>
+<section id="deliveryPanel" class="card hidden"><h2>مناطق التوصيل والرسوم</h2><p class="muted">حدد المدينة والمنطقة ونوع الخدمة ورسوم التوصيل والمدة التقريبية.</p>
+<div class="card"><h3>تعريفة الكيلومتر لشركة التوصيل</h3><p class="muted">حدد رسوم البداية وسعر الكيلومتر والحد الأدنى لكل رحلة. إذا لم تضبط تعريفة خاصة، تعرض معارف التعريفة العامة كمرجع ولا يتم اعتمادها بدلًا منك إلا إذا كانت مفعلة.</p>
+<form id="deliveryPricingForm"><div class="grid">
+<label class="field">رسوم البداية داخل المدينة<input id="companyCityBase" type="number" min="0" step="0.01" required></label>
+<label class="field">سعر الكيلومتر داخل المدينة<input id="companyCityKm" type="number" min="0.01" step="0.01" required></label>
+<label class="field">الحد الأدنى داخل المدينة<input id="companyCityMin" type="number" min="0" step="0.01" required></label>
+<label class="field">رسوم البداية بين المدن<input id="companyIntercityBase" type="number" min="0" step="0.01" required></label>
+<label class="field">سعر الكيلومتر بين المدن<input id="companyIntercityKm" type="number" min="0.01" step="0.01" required></label>
+<label class="field">الحد الأدنى بين المدن<input id="companyIntercityMin" type="number" min="0" step="0.01" required></label>
+</div><div class="row"><button class="btn" type="submit" id="saveDeliveryPricing">حفظ تعريفة الشركة</button></div></form>
+<p id="deliveryPricingStatus" class="notice">جارٍ تحميل التعريفة...</p></div>
+<form id="areaForm"><input type="hidden" id="areaId"><div class="grid">
+<label class="field">المدينة<input id="areaCity" maxlength="120" required></label>
+<label class="field">الحي / المنطقة<input id="areaDistrict" maxlength="120"></label>
+<label class="field">نوع الخدمة<select id="areaType"><option value="food">توصيل طعام</option><option value="same_day">في نفس اليوم</option><option value="scheduled">موعد محدد</option><option value="express">سريع</option><option value="parcel">طرود</option></select></label>
+<label class="field">رسوم التوصيل بالجنيه<input id="areaFee" type="number" min="0" step="0.01" value="0" required></label>
+<label class="field">المدة بالدقائق<input id="areaMinutes" type="number" min="1"></label>
+</div><div class="row"><button class="btn" type="submit" id="areaSave">حفظ المنطقة</button><button class="btn light" type="button" id="areaCancel">إلغاء</button></div></form><div id="areaList"></div></section>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./maaref-delivery-routing.js?v=20261212-1"></script>
+<script>
+const URL="https://llkxjglbxxsrhagjfhqx.supabase.co",KEY="sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY";
+const db=window.supabase.createClient(URL,KEY),$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+window.MAAREF_AI_DB=db;
+let user=null,orgs=[],current=null;
+const say=(s,bad=false)=>{$('#authStatus').textContent=s;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';};
+async function signIn(){const email=$('#email').value.trim().toLowerCase(),password=$('#password').value;if(!email||!password){say('أدخل البريد الإلكتروني وكلمة المرور.',true);return;}say('جارٍ تسجيل الدخول...');const {data,error}=await db.auth.signInWithPassword({email,password});if(error){say('تعذر تسجيل الدخول: '+error.message,true);return;}user=data.user;await boot();}
+function roleCanManage(o){return ['owner','admin','manager'].includes(o.member_role);}
+async function boot(){if(!user)return;$('#authCard').classList.add('hidden');$('#app').classList.remove('hidden');const {data,error}=await db.from('memberships').select('organization_id,member_role,organizations(id,name,account_type,city)').eq('user_id',user.id);if(error){$('#orgInfo').textContent='تم تسجيل الدخول، لكن تعذر تحميل الأنشطة: '+error.message+' — أعد المحاولة بعد قليل.';say('تعذر تحميل الأنشطة: '+error.message,true);return;}orgs=(data||[]).filter(x=>x.organizations&&['restaurant','delivery_company'].includes(x.organizations.account_type));if(!orgs.length){$('#orgInfo').textContent='لا يوجد مطعم أو شركة توصيل مرتبط بهذا الحساب.';$('#orgSelect').innerHTML='';$('#restaurantPanel').classList.add('hidden');$('#deliveryPanel').classList.add('hidden');return;}$('#orgSelect').innerHTML=orgs.map((x,i)=>'<option value="'+i+'">'+esc(x.organizations.name)+' — '+(x.organizations.account_type==='restaurant'?'مطعم':'شركة توصيل')+'</option>').join('');await chooseOrg();}
+async function chooseOrg(){
+  const x=orgs[Number($('#orgSelect').value)||0];if(!x)return;
+  current=x;const o=x.organizations,can=roleCanManage(x);
+  $('#orgInfo').textContent=o.name+' — '+o.city+' — '+(can?'صلاحية إدارة':'صلاحية عرض فقط');
+  $('#roleNotice').classList.toggle('hidden',can);
+  $('#roleNotice').textContent=can?'يمكنك إدارة البيانات وطلب مندوب.':'حسابك لا يملك صلاحية تعديل بيانات النشاط؛ اطلب من المالك أو المدير منحك دورًا مناسبًا.';
+  $('#menuForm').classList.toggle('hidden',!can);
+  $('#externalDeliveryForm').classList.toggle('hidden',!can);
+  $('#restaurantPanel').classList.toggle('read-only',!can);
+  $('#deliveryPanel').classList.toggle('read-only',!can);
+  $('#restaurantPanel').classList.toggle('hidden',o.account_type!=='restaurant');
+  $('#restaurantMenuPanel').classList.toggle('hidden',o.account_type!=='restaurant');
+  $('#deliveryPanel').classList.toggle('hidden',o.account_type!=='delivery_company');
+  $('#externalCity').value=o.city||'';
+  if(o.account_type==='restaurant'){
+    $('#dropoffCity').value=o.city||'';
+    await Promise.all([loadMenu(),renderExternalRouteMaps(),loadRestaurantFoodOrders()]);
+  }else{
+    await Promise.all([loadAreas(),loadDeliveryPricing()]);
+  }
+}
+let restaurantFoodOrders=[];
+async function loadRestaurantFoodOrders(){
+ if(!current||current.organizations.account_type!=='restaurant')return;
+ const select=$('#sourceFoodOrder'),status=$('#foodOrderLoadStatus');
+ if(!select||!status)return;
+ status.textContent='جارٍ تحميل طلبات الطعام المقبولة...';
+ const {data,error}=await db.rpc('list_restaurant_ready_food_orders',{p_restaurant_organization_id:current.organization_id});
+ if(error){status.textContent='تعذر تحميل الطلبات المقبولة: '+error.message;restaurantFoodOrders=[];select.innerHTML='<option value="">طلب خارجي / إدخال يدوي</option>';return;}
+ restaurantFoodOrders=data||[];
+ const orderIds=restaurantFoodOrders.map(x=>x.request_id);
+ if(orderIds.length){
+  const {data:lines,error:linesError}=await db.from('restaurant_order_items').select('request_id,item_name,variant_name,quantity,line_total_egp,addons').in('request_id',orderIds);
+  if(!linesError){
+   const grouped={};(lines||[]).forEach(line=>(grouped[line.request_id]??=[]).push(line));
+   restaurantFoodOrders=restaurantFoodOrders.map(order=>({...order,order_items:grouped[order.request_id]||[]}));
+  }
+ }
+ select.innerHTML='<option value="">طلب خارجي / إدخال يدوي</option>'+restaurantFoodOrders.map(x=>{
+  const total=(x.order_items||[]).reduce((n,line)=>n+Number(line.line_total_egp||0),0);
+  return '<option value="'+esc(x.request_id)+'">'+esc(x.request_title)+' — '+(total?total.toFixed(2)+' جنيه':'')+' — '+esc(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</option>';
+ }).join('');
+ status.textContent=restaurantFoodOrders.length?'متاح '+restaurantFoodOrders.length+' طلب جاهز لم يُنشأ له طلب مندوب بعد.':'لا توجد طلبات طعام جاهزة تنتظر مندوبًا حاليًا.';
+}
+$('#refreshFoodOrders')?.addEventListener('click',loadRestaurantFoodOrders);
+$('#sourceFoodOrder')?.addEventListener('change',()=>{
+ const row=restaurantFoodOrders.find(x=>x.request_id===$('#sourceFoodOrder').value);
+ if(!row)return;
+ $('#externalTitle').value=row.request_title;
+ $('#externalCity').value=current?.organizations.city||row.restaurant_city||'';
+ $('#dropoffCity').value=row.dropoff_city||row.restaurant_city||current?.organizations.city||'';
+ $('#dropName').value=row.contact_name||'';
+ $('#dropPhone').value=row.contact_phone||'';
+ $('#dropAddress').value=row.dropoff_address||'';
+ $('#dropLat').value=row.dropoff_latitude??'';
+ $('#dropLng').value=row.dropoff_longitude??'';
+ const orderLines=row.order_items||[];
+ $('#externalNotes').value='توصيل مرتبط بطلب طعام داخل معارف.\n'+(orderLines.length?'الأصناف: '+orderLines.map(x=>x.item_name+' × '+x.quantity+' ('+Number(x.line_total_egp||0).toFixed(2)+' جنيه)').join('، ')+'\nإجمالي الطعام: '+orderLines.reduce((n,x)=>n+Number(x.line_total_egp||0),0).toFixed(2)+' جنيه.':'راجع تفاصيل الطلب المحفوظة في معارف.');
+ $('#externalDeliveryStatus').textContent='تم تعبئة بيانات العميل وتفاصيل الطلب. راجع عنوان الاستلام وحدد موقع المطعم وموعد الجاهزية ثم اطلب المندوب.';
+});
+async function loadMenu(){const {data,error}=await db.from('restaurant_menu_items').select('*').eq('organization_id',current.organization_id).order('display_order').order('created_at',{ascending:false});if(error){$('#menuList').textContent='تعذر تحميل القائمة: '+error.message;return;}$('#menuList').innerHTML=(data||[]).map(x=>{const opts=Array.isArray(x.price_options)?x.price_options:[],extras=Array.isArray(x.addons)?x.addons:[];return '<article class="item"><strong>'+esc(x.name)+'</strong> — '+Number(x.price_egp).toFixed(2)+' جنيه <span class="muted">('+esc(x.category)+') '+(x.is_available?'متاح':'غير متاح')+'</span><p>'+esc(x.description)+'</p>'+(opts.length?'<p class="muted">الأسعار: '+opts.map(o=>esc(o.name)+' '+Number(o.price).toFixed(2)+' جنيه').join(' · ')+'</p>':'')+(extras.length?'<p class="muted">الإضافات: '+extras.map(a=>esc(typeof a==='string'?a:a.name)+' '+(typeof a==='string'?'':Number(a.price||0)+' جنيه')).join(' · ')+'</p>':'')+'<div class="row"><button class="btn light" data-edit-menu="'+esc(x.id)+'">تعديل</button><button class="btn light" data-toggle-menu="'+esc(x.id)+'" data-available="'+x.is_available+'">'+(x.is_available?'إيقاف مؤقت':'إتاحة')+'</button><button class="btn danger" data-delete-menu="'+esc(x.id)+'">حذف</button></div></article>';}).join('')||'<p class="muted">لم تضف أصنافًا بعد.</p>';window.menuRows=data||[];}
+function resetMenu(){$('#menuId').value='';$('#menuForm').reset();$('#menuCategory').value='عام';$('#menuAddons').value='';$('#menuPriceOptions').value='';$('#menuSave').textContent='حفظ الصنف';}
+function parsePricedLines(raw){const digits=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));return raw.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const i=line.lastIndexOf(':');if(i<1)throw new Error('اكتب كل سطر بالشكل: الاسم: السعر');const name=line.slice(0,i).trim(),price=Number(digits(line.slice(i+1).trim()).replace(/٫/g,'.'));if(!name||!Number.isFinite(price)||price<0)throw new Error('راجع اسم وسعر كل اختيار أو إضافة.');return {name,price};}).slice(0,30);}
+$('#externalDeliveryForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!current||current.organizations.account_type!=='restaurant'||!roleCanManage(current)){alert('تحتاج صلاحية مدير المطعم.');return;}
+ const btn=$('#externalDeliverySubmit'),note=$('#externalDeliveryStatus');
+ if(btn.disabled)return;
+ const point=(latId,lngId,label)=>{
+  const lat=Number($('#'+latId).value),lng=Number($('#'+lngId).value);
+  if(!Number.isFinite(lat)||lat < -90||lat > 90||!Number.isFinite(lng)||lng < -180||lng > 180)throw new Error('حدد موقع '+label+' على الخريطة أو استخدم GPS، ثم راجع الإحداثيات.');
+  return {lat,lng};
+ };
+ let createdId=null;
+ btn.disabled=true;btn.textContent='جارٍ إنشاء مهمة التوصيل...';
+ try{
+  const pickup=point('pickupLat','pickupLng','الاستلام'),dropoff=point('dropLat','dropLng','التسليم');
+  const ready=$('#pickupReadyAt').value?new Date($('#pickupReadyAt').value).toISOString():new Date().toISOString();
+  const args={
+   p_restaurant_organization_id:current.organization_id,
+   p_title:$('#externalTitle').value.trim(),p_city:$('#externalCity').value.trim(),
+   p_pickup_address:$('#pickupAddress').value.trim(),p_pickup_latitude:pickup.lat,
+   p_pickup_longitude:pickup.lng,p_ready_at:ready,
+   p_contact_name:$('#dropName').value.trim(),p_contact_phone:$('#dropPhone').value.trim(),
+   p_dropoff_address:$('#dropAddress').value.trim(),p_dropoff_latitude:dropoff.lat,
+   p_dropoff_longitude:dropoff.lng,p_notes:$('#externalNotes').value.trim()||null,
+   p_dropoff_city:$('#dropoffCity').value.trim()
+  };
+  const sourceFoodOrderId=$('#sourceFoodOrder').value;
+  const {data,error}=sourceFoodOrderId
+   ?await db.rpc('create_restaurant_food_order_delivery_request',{
+      p_restaurant_organization_id:current.organization_id,
+      p_food_order_request_id:sourceFoodOrderId,
+      p_title:$('#externalTitle').value.trim(),
+      p_pickup_address:$('#pickupAddress').value.trim(),
+      p_pickup_latitude:pickup.lat,p_pickup_longitude:pickup.lng,
+      p_ready_at:ready,p_dropoff_city:$('#dropoffCity').value.trim(),
+      p_notes:$('#externalNotes').value.trim()||null
+    })
+   :await db.rpc('create_external_delivery_request',args);
+  if(error)throw error;
+  if(!data)throw new Error('لم ترجع قاعدة البيانات رقم طلب المندوب.');
+  createdId=data;
+  note.textContent='تم إنشاء طلب المندوب رقم '+createdId+'. جارٍ التحقق من شركات التوصيل المطابقة...';
+  try{
+   const {data:partnerRows,error:partnerError}=await db.rpc('list_restaurant_external_delivery_status',{p_delivery_request_id:createdId});
+   if(partnerError)throw partnerError;
+   const rows=partnerRows||[];
+   if(!rows.length)note.textContent='تم تسجيل طلب المندوب رقم '+createdId+'، لكن لا توجد حاليًا شركة توصيل مسجلة تغطي خط السير. سيظل الطلب مسجلًا؛ لا تنشئه مرة أخرى. راجع تغطية الشركات من الإدارة.';
+   else{
+    const labels=rows.map(x=>x.company_name+' ('+(x.status==='pending'?'استلمت الطلب للمراجعة':x.status==='accepted'?'قبلت التنفيذ':x.status==='rejected'?'اعتذرت':x.status==='no_coverage'?'خارج نطاق التغطية':x.status==='waiting_turn'?'في انتظار دورها':'أُغلقت')+')');
+    note.textContent='تم إرسال طلب المندوب رقم '+createdId+' تلقائيًا إلى '+rows.length+' شركة تغطي خط السير. لا يلزمك اختيار شركة أو تحديد أجرة؛ الشركة التي تقبل التنفيذ تحسب أجرتها من تعريفتها وتكمل تعيين المندوب. '+labels.join('، ');
+   }
+  }catch(statusError){
+   note.textContent='تم إنشاء طلب المندوب رقم '+createdId+'، لكن تعذر تحميل حالة الشركات: '+(statusError.message||'خطأ اتصال')+'. لا تنشئ الطلب مرة أخرى؛ حدّث الصفحة أو راجع الطلب من لوحة الإدارة.';
+  }
+  e.currentTarget.reset();$('#externalCity').value=current.organizations.city||'';$('#dropoffCity').value=current.organizations.city||'';
+  await loadRestaurantFoodOrders();
+ }catch(error){
+  note.textContent=createdId?'تم إنشاء طلب المندوب رقم '+createdId+'، لكن حدث خطأ بعد الإنشاء. لا تعِد إرسال الطلب. التفاصيل: '+(error.message||'خطأ غير معروف'):'لم يتم إنشاء طلب المندوب: '+(error.message||'خطأ غير معروف')+' — بيانات النموذج ما زالت محفوظة.';
+ }finally{
+  btn.disabled=false;btn.textContent='اطلب مندوب من معارف';
+ }
+});
+$('#menuForm').addEventListener('submit',async e=>{e.preventDefault();if(!current||!roleCanManage(current))return;let priceOptions,addons;try{priceOptions=parsePricedLines($('#menuPriceOptions').value);addons=parsePricedLines($('#menuAddons').value);}catch(err){alert(err.message);return;}const row={organization_id:current.organization_id,name:$('#menuName').value.trim(),category:$('#menuCategory').value.trim()||'عام',price_egp:Number($('#menuPrice').value),description:$('#menuDescription').value.trim(),price_options:priceOptions,addons};const id=$('#menuId').value;const q=id?db.from('restaurant_menu_items').update(row).eq('id',id).eq('organization_id',current.organization_id):db.from('restaurant_menu_items').insert(row);const {error}=await q;if(error){alert('تعذر حفظ الصنف: '+error.message);return;}resetMenu();await loadMenu();});
+$('#menuCancel').addEventListener('click',resetMenu);
+$('#menuList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!current||!roleCanManage(current))return;const id=b.dataset.editMenu||b.dataset.toggleMenu||b.dataset.deleteMenu,row=(window.menuRows||[]).find(x=>x.id===id);if(!row)return;if(b.dataset.editMenu){$('#menuId').value=row.id;$('#menuName').value=row.name;$('#menuCategory').value=row.category;$('#menuPrice').value=row.price_egp;$('#menuDescription').value=row.description;$('#menuPriceOptions').value=(row.price_options||[]).map(x=>x.name+': '+x.price).join('\n');$('#menuAddons').value=(row.addons||[]).map(x=>typeof x==='string'?(x+': 0'):(x.name+': '+Number(x.price||0))).join('\n');$('#menuSave').textContent='حفظ التعديل';return;}if(b.dataset.toggleMenu){const {error}=await db.from('restaurant_menu_items').update({is_available:b.dataset.available!=='true'}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadMenu();return;}if(b.dataset.deleteMenu&&confirm('حذف هذا الصنف نهائيًا؟')){const {error}=await db.from('restaurant_menu_items').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadMenu();}});
+async function loadDeliveryPricing(){
+ if(!current||current.organizations.account_type!=='delivery_company')return;
+ const {data,error}=await db.rpc('get_delivery_pricing_rules',{p_organization_id:current.organization_id});
+ if(error){$('#deliveryPricingStatus').textContent='تعذر تحميل التعريفة: '+error.message;return;}
+ const rows=data||[],types=[['in_city','companyCity'],['intercity','companyIntercity']];
+ let usedFallback=false;
+ for(const [type,prefix] of types){
+  const row=rows.find(x=>x.trip_type===type&&x.organization_id===current.organization_id)||rows.find(x=>x.trip_type===type&&x.organization_id===null);
+  if(row){$('#'+prefix+'Base').value=row.base_fee_egp;$('#'+prefix+'Km').value=row.price_per_km_egp;$('#'+prefix+'Min').value=row.minimum_fee_egp;if(row.organization_id===null)usedFallback=true;}
+  else{$('#'+prefix+'Base').value='0';$('#'+prefix+'Km').value='';$('#'+prefix+'Min').value='0';}
+ }
+ $('#deliveryPricingStatus').textContent=rows.length?(usedFallback?'تم تحميل التعريفة المتاحة؛ بعض القيم من تعريفة معارف العامة. احفظ لتفعيل تعريفة شركتك.':'تم تحميل تعريفة شركتك الحالية.'):'لم تضبط تعريفة بعد. أدخل أسعارك لحساب عروض الكيلومتر.';
+}
+$('#deliveryPricingForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!current||!roleCanManage(current))return;
+ const values=[
+  {type:'in_city',base:Number($('#companyCityBase').value),km:Number($('#companyCityKm').value),min:Number($('#companyCityMin').value)},
+  {type:'intercity',base:Number($('#companyIntercityBase').value),km:Number($('#companyIntercityKm').value),min:Number($('#companyIntercityMin').value)}
+ ];
+ if(values.some(x=>![x.base,x.km,x.min].every(Number.isFinite)||x.base<0||x.km<=0||x.min<0)){alert('سعر الكيلومتر يجب أن يكون أكبر من صفر، وباقي القيم لا تقل عن صفر.');return;}
+ const button=$('#saveDeliveryPricing');button.disabled=true;button.textContent='جارٍ الحفظ...';
+ for(const v of values){
+  const {error}=await db.rpc('save_delivery_pricing_rule',{p_organization_id:current.organization_id,p_trip_type:v.type,p_base_fee_egp:v.base,p_price_per_km_egp:v.km,p_minimum_fee_egp:v.min});
+  if(error){$('#deliveryPricingStatus').textContent='تعذر حفظ التعريفة: '+error.message;button.disabled=false;button.textContent='حفظ تعريفة الشركة';return;}
+ }
+ $('#deliveryPricingStatus').textContent='تم حفظ تعريفة شركتك بنجاح، وستستخدم في عروض التوصيل الجديدة.';
+ button.disabled=false;button.textContent='حفظ تعريفة الشركة';await loadDeliveryPricing();
+});
+async function setGpsPoint(prefix){
+ try{const p=await MaarefRouting.getCurrentPosition();$('#'+prefix+'Lat').value=p.lat.toFixed(7);$('#'+prefix+'Lng').value=p.lng.toFixed(7);}
+ catch(e){alert('تعذر تحديد الموقع: '+e.message+' — تأكد من السماح للموقع.');}
+}
+$('#pickupGps').addEventListener('click',()=>setGpsPoint('pickup'));
+$('#dropoffGps').addEventListener('click',()=>setGpsPoint('drop'));
+async function renderExternalRouteMaps(){
+ if(!current||current.organizations.account_type!=='restaurant')return;
+ const defaults={lat:30.0444,lng:31.2357};
+ try{
+  await MaarefRouting.mountMap('externalPickupMap',{center:defaults,zoom:10,editable:'pickup',onPointChange:p=>{$('#pickupLat').value=p.lat.toFixed(7);$('#pickupLng').value=p.lng.toFixed(7);}});
+  await MaarefRouting.mountMap('externalDropoffMap',{center:defaults,zoom:10,editable:'dropoff',onPointChange:p=>{$('#dropLat').value=p.lat.toFixed(7);$('#dropLng').value=p.lng.toFixed(7);}});
+ }catch(e){$('#externalDeliveryStatus').textContent='تعذر تحميل الخرائط. يمكنك إدخال الإحداثيات يدويًا: '+e.message;}
+}
+async function loadAreas(){const {data,error}=await db.from('delivery_service_areas').select('*').eq('organization_id',current.organization_id).order('city').order('district');if(error){$('#areaList').textContent='تعذر تحميل المناطق: '+error.message;return;}window.areaRows=data||[];$('#areaList').innerHTML=(data||[]).map(x=>'<article class="item"><strong>'+esc(x.city)+(x.district?' — '+esc(x.district):'')+'</strong><p>'+esc(({food:'طعام',same_day:'في نفس اليوم',scheduled:'موعد محدد',express:'سريع',parcel:'طرود'}[x.service_type]||x.service_type))+' · '+Number(x.base_fee_egp).toFixed(2)+' جنيه · '+(x.estimated_minutes?x.estimated_minutes+' دقيقة':'المدة غير محددة')+' · '+(x.is_active?'نشطة':'موقوفة')+'</p><div class="row"><button class="btn light" data-edit-area="'+esc(x.id)+'">تعديل</button><button class="btn light" data-toggle-area="'+esc(x.id)+'" data-active="'+x.is_active+'">'+(x.is_active?'إيقاف':'تفعيل')+'</button><button class="btn danger" data-delete-area="'+esc(x.id)+'">حذف</button></div></article>').join('')||'<p class="muted">لم تضف مناطق توصيل بعد.</p>';}
+function resetArea(){$('#areaId').value='';$('#areaForm').reset();$('#areaFee').value='0';}
+$('#areaForm').addEventListener('submit',async e=>{e.preventDefault();if(!current||!roleCanManage(current))return;const row={organization_id:current.organization_id,city:$('#areaCity').value.trim(),district:$('#areaDistrict').value.trim()||null,service_type:$('#areaType').value,base_fee_egp:Number($('#areaFee').value),estimated_minutes:$('#areaMinutes').value?Number($('#areaMinutes').value):null};const id=$('#areaId').value;const q=id?db.from('delivery_service_areas').update(row).eq('id',id).eq('organization_id',current.organization_id):db.from('delivery_service_areas').insert(row);const {error}=await q;if(error){alert('تعذر حفظ المنطقة: '+error.message);return;}resetArea();await loadAreas();});
+$('#areaCancel').addEventListener('click',resetArea);
+$('#areaList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!current||!roleCanManage(current))return;const id=b.dataset.editArea||b.dataset.toggleArea||b.dataset.deleteArea,row=(window.areaRows||[]).find(x=>x.id===id);if(!row)return;if(b.dataset.editArea){$('#areaId').value=row.id;$('#areaCity').value=row.city;$('#areaDistrict').value=row.district||'';$('#areaType').value=row.service_type;$('#areaFee').value=row.base_fee_egp;$('#areaMinutes').value=row.estimated_minutes||'';return;}if(b.dataset.toggleArea){const {error}=await db.from('delivery_service_areas').update({is_active:b.dataset.active!=='true'}).eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();return;}if(b.dataset.deleteArea&&confirm('حذف منطقة التوصيل نهائيًا؟')){const {error}=await db.from('delivery_service_areas').delete().eq('id',id).eq('organization_id',current.organization_id);if(error)alert(error.message);else await loadAreas();}});
+$('#signIn').addEventListener('click',signIn);$('#orgSelect').addEventListener('change',chooseOrg);$('#signOut').addEventListener('click',async()=>{await db.auth.signOut();location.reload();});db.auth.getSession().then(({data})=>{user=data.session?.user||null;if(user)boot();});db.auth.onAuthStateChange((event,session)=>{user=session?.user||null;if(user)boot();else{$('#app').classList.add('hidden');$('#authCard').classList.remove('hidden');}});
+</script><script src="./maaref-chat.js?v=20261201-1"></script>
+<script src="./maaref-ai-widget.js?v=20261202-1"></script>
+</body></html>
