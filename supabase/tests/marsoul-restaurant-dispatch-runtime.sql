@@ -54,11 +54,11 @@ begin
   insert into public.marsoul_courier_profiles(user_id,display_name,phone,service_cities,approval_status)
   values(v_courier,'مندوب اختبار التوزيع','01000000002',array['العبور'],'approved');
   insert into public.marsoul_courier_presence(courier_user_id,is_available,latitude,longitude,city,location_permission,last_seen_at)
-  values(v_courier,true,30.15,31.47,'العبور','granted',now());
+  values(v_courier,true,30.149,31.469,'العبور','granted',now());
   insert into public.marsoul_courier_profiles(user_id,display_name,phone,service_cities,approval_status)
   values(v_courier2,'مندوب اختبار التوزيع الثاني','01000000005',array['العبور'],'approved');
   insert into public.marsoul_courier_presence(courier_user_id,is_available,latitude,longitude,city,location_permission,last_seen_at)
-  values(v_courier2,true,30.149,31.469,'العبور','granted',now());
+  values(v_courier2,true,30.151,31.471,'العبور','granted',now());
 
   insert into public.marsoul_zone_tariffs(id,version,city,pickup_area,dropoff_area,label,fee_egp,created_by)
   values(v_tariff,1,'العبور','الحي الأول','الحي الثاني','اختبار الحي الأول إلى الثاني',20,v_restaurant_user);
