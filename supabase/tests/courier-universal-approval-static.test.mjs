@@ -91,7 +91,8 @@ assert.match(taskVisibility, /لا يمكن عرض مسار مهمة لم يتم
 
 const runtime = readFileSync('supabase/tests/courier-approval-storage-and-rpc-runtime.test.sql', 'utf8');
 for (const required of [
-  "courier_application_documents_required_for_approval",
+  "platform_courier_documents_required_for_approval",
+  "company_courier_documents_required_for_approval",
   "platform_courier_profiles",
   "memberships",
   "courier_application_document_review_events",
