@@ -23,7 +23,7 @@ begin
   if position('public.platform_admins' in v_def) = 0 then
     raise exception 'support_list_agents() must derive owner identity from platform_admins';
   end if;
-  if not coalesce(v_config @> array['search_path='], false) then
+  if not coalesce(array_to_string(v_config, ',') like '%search_path=""%', false) then
     raise exception 'support_list_agents() must use an empty search_path';
   end if;
   if not has_function_privilege('authenticated', 'public.support_list_agents()', 'EXECUTE')
@@ -42,7 +42,7 @@ begin
   if v_def is null then
     raise exception 'admin_set_platform_staff(uuid,text[],boolean) is missing';
   end if;
-  if not coalesce(v_config @> array['search_path='], false) then
+  if not coalesce(array_to_string(v_config, ',') like '%search_path=""%', false) then
     raise exception 'admin_set_platform_staff() must use an empty search_path';
   end if;
   if position('private.is_platform_admin()' in v_def) = 0
