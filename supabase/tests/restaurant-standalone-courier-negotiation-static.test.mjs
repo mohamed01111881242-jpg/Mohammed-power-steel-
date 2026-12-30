@@ -73,7 +73,7 @@ assert.ok(sql.includes("'تم إسناد مهمة توصيل مطعم إليك'"
 const finalCreateStart = sql.lastIndexOf('create or replace function public.create_restaurant_standalone_courier_request(');
 const finalCreateEnd = sql.indexOf('end; $;', finalCreateStart);
 const finalCreate = sql.slice(finalCreateStart, finalCreateEnd);
-assert.ok(finalCreate.includes('public.delivery_request_pickup_locations%rowtype'),
+assert.ok(finalCreate.includes('public.restaurant_pickup_locations%rowtype'),
   'Standalone requests must use the persisted restaurant pickup location as the authoritative source');
 assert.ok(finalCreate.includes('where restaurant_organization_id=p_restaurant_organization_id'),
   'Standalone pickup GPS must be loaded for the requesting restaurant');
