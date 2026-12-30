@@ -180,6 +180,19 @@ begin
     raise exception 'Customer approval must be the step that accepts the courier counteroffer';
   end if;
 
+  if position('marsoul_auto_dispatch_approved_job' in lower(pg_get_functiondef(
+    'public.marsoul_customer_approve_fee(uuid,numeric)'::regprocedure
+  )))=0 or position('auto_geo_offer_created' in lower(pg_get_functiondef(
+    'public.marsoul_auto_dispatch_approved_job(uuid)'::regprocedure
+  )))=0 or position('limit 10' in lower(pg_get_functiondef(
+    'public.marsoul_auto_dispatch_approved_job(uuid)'::regprocedure
+  )))=0 then
+    raise exception 'Customer-approved non-restaurant jobs must automatically offer to nearest eligible couriers';
+  end if;
+  if has_function_privilege('authenticated','public.marsoul_auto_dispatch_approved_job(uuid)','execute') then
+    raise exception 'Internal automatic dispatch helper must not be directly executable by clients';
+  end if;
+
   if not exists (
     select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_assignment_per_job'
   ) or not exists (
