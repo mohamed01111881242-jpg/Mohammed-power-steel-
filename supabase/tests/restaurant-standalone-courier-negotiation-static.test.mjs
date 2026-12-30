@@ -87,4 +87,14 @@ assert.ok(finalAssignmentUpdate.includes("'restaurant-standalone-status:'||v_ass
   'Courier status notifications must be idempotent per assignment and stage');
 assert.ok(finalAssignmentUpdate.includes("m.member_role in ('owner','admin','manager')"),
   'Only restaurant management roles should receive operational delivery notifications');
+assert.ok(sql.includes("op.status in ('confirmed','preparing','ready')"),
+  'Food courier creation must be available from restaurant confirmation and preparation');
+assert.ok(sql.includes("v_parent_stage not in ('confirmed','preparing','ready')"),
+  'Sequential nearest-courier dispatch must not wait for the food order to be marked ready');
+assert.ok(restaurant.includes("orders.filter(x=>['confirmed','preparing','ready'].includes(x.order_status))"),
+  'Restaurant must refresh courier status while the kitchen is preparing the order');
+assert.ok(restaurant.includes("['confirmed','preparing'].includes(x.order_status)"),
+  'Restaurant must be able to request a courier immediately after order acceptance');
+assert.ok(restaurant.includes("Number(orders.find(x=>x.request_id===requestId)?.prep_minutes||20)"),
+  'Expected pickup time must account for the restaurant preparation estimate');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
