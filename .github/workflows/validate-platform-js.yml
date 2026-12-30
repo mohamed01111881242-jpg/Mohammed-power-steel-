@@ -31,6 +31,8 @@ on:
       - "supabase/migrations/20261230153000_revalidate_support_agent_permissions.sql"
       - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
       - "supabase/tests/support-assignment-owner-membership-static.test.mjs"
+      - "supabase/migrations/20261230234000_preserve_new_support_sla_deadline_when_pausing.sql"
+      - "supabase/tests/support-sla-pause-deadline-static.test.mjs"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
