@@ -65,13 +65,13 @@ jobs:
           supabase db dump --db-url="$SUPABASE_DB_URL" -f "$BACKUP_DIR/database/history_data.sql" --use-copy --data-only --schema supabase_migrations
           test -s "$BACKUP_DIR/database/history_schema.sql"
           test -s "$BACKUP_DIR/database/history_data.sql"
-      - name: Export Storage RLS policy inventory (read-only)
+      - name: Export managed-schema RLS policy inventory (read-only)
         env:
           BACKUP_DIR: ${{ steps.work.outputs.dir }}
         run: |
           set -euo pipefail
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT COALESCE(json_agg(json_build_object('schemaname', schemaname, 'tablename', tablename, 'policyname', policyname, 'permissive', permissive, 'roles', roles, 'cmd', cmd, 'qual', qual, 'with_check', with_check) ORDER BY tablename, policyname), '[]'::json)::text FROM pg_policies WHERE schemaname = 'storage';" > "$BACKUP_DIR/database/storage-policies.json"
-          test -s "$BACKUP_DIR/database/storage-policies.json"
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "SELECT COALESCE(json_agg(json_build_object('schemaname', schemaname, 'tablename', tablename, 'policyname', policyname, 'permissive', permissive, 'roles', roles, 'cmd', cmd, 'qual', qual, 'with_check', with_check) ORDER BY tablename, policyname), '[]'::json)::text FROM pg_policies WHERE schemaname IN ('auth', 'storage');" > "$BACKUP_DIR/database/managed-schema-policies.json"
+          test -s "$BACKUP_DIR/database/managed-schema-policies.json"
       - name: Export Storage objects and Auth user inventory (read-only)
         env:
           BACKUP_OUTPUT_DIR: ${{ steps.work.outputs.dir }}/platform
