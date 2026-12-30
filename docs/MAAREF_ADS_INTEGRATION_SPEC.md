@@ -135,3 +135,72 @@
 - لم يتم إنشاء حملات أو تعديل بيانات إنتاج.
 - لم يتم اعتماد توسيع قيم placement أو status.
 - يلزم لاحقًا استكمال مراجعة صلاحيات RPC الخاصة بقياس المشاهدات والنقرات ومسار تدقيق عمليات الإدارة قبل كتابة كود الربط.
+
+
+## 11) فحص جدول أحداث الإعلانات
+
+تم فحص `public.platform_ad_events`:
+- الأعمدة: id, campaign_id, event_type, visitor_key, event_day, created_at.
+- يوجد قيد فريد على (campaign_id,event_type,visitor_key,event_day) لمنع تكرار الحدث بنفس المفتاح في اليوم.
+- يوجد فهرس على (campaign_id,event_day DESC).
+- لا توجد سياسات RLS معرفة للجدول، لكن صلاحيات الجدول المباشرة التي ظهرت في الفحص كانت لـ postgres وservice_role فقط؛ لم تظهر صلاحيات مباشرة لـ anon أو authenticated.
+- يرتبط الحدث بالحملة بمفتاح أجنبي مع ON DELETE CASCADE.
+
+الاستنتاج: لا نحتاج فتح INSERT مباشر للجدول أمام المتصفح. أبقِ الكتابة محصورة في المسار الخادمي/الدالة الموثوقة.
+
+## 12) خطة تغيير آمنة لمسار أحداث الإعلان (غير مطبقة)
+
+قبل أي تغيير يجب البحث في كل العملاء والوظائف المنشورة عن استدعاءات:
+- `public.record_platform_ad_event`
+- `private.record_platform_ad_event`
+
+بعد حصر المستهلكين:
+1. إنشاء Edge Function مستقلة باسم `maaref-record-ad-event` مع مصادقة داخلية واضحة، تحقق من الحملة النشطة وevent_type، وتحقق من أصل الطلب عند استدعائه من المتصفح.
+2. لا تقبل `visitor_key` من العميل باعتباره هوية موثوقة. استخدم معرفًا مشتقًا خادميًا بمفتاح HMAC سري، مع عدم تخزين IP الخام وعدم تسجيله في السجلات. يجب توثيق حدود الدقة/الخصوصية قبل الاعتماد.
+3. ضع حدًا للمعدل على مستوى الخادم قبل كتابة الأحداث، مع استجابة 429 عند تجاوزه. لا تعتبر CORS وسيلة مصادقة أو منع إساءة استخدام.
+4. بعد نقل جميع المستهلكين واختبارهم، اسحب EXECUTE من PUBLIC وanon وauthenticated عن الدالتين العامّة والخاصة، واحتفظ بالحد الأدنى اللازم للمسار الخادمي فقط. لا تنفذ السحب الآن حتى لا تكسر عميلًا قائمًا.
+5. راجع ملكية الدوال وsearch_path والـ grants الدقيقة، وتأكد أن الـ Edge Function لا تقبل service_role من المستخدم ولا تضعه في الواجهة.
+6. اختبر anon وauthenticated وservice_role كلٌ على حدة في بيئة اختبار، ثم افحص Advisor مرة أخرى.
+
+### مسودة صلاحيات مستقبلية — للمراجعة فقط
+
+لا تنفذ هذا المقطع في الإنتاج قبل إثبات عدم وجود مستهلكين قدامى، ومراجعة من يستدعي الدالة، وتجهيز Edge Function واختبارها:
+
+```sql
+-- مثال توضيحي فقط؛ راجع signature الفعلية قبل التنفيذ.
+REVOKE EXECUTE ON FUNCTION public.record_platform_ad_event(uuid, text, uuid)
+  FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION private.record_platform_ad_event(uuid, text, uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.record_platform_ad_event(uuid, text, uuid)
+  TO service_role;
+```
+
+لا تنفذ GRANT السابق إلا إذا كان المسار الخادمي سيستدعي الدالة الخاصة مباشرة، وبعد التأكد من schema USAGE ومن أن الخدمة هي المستهلك الوحيد. الأفضل تقليل الصلاحيات إلى أدنى حد، لا فتح الدالة للواجهة.
+
+## 13) حصر وظائف Edge الحالية في مشروع معارف
+
+أظهر فحص المشروع 12 وظيفة نشطة:
+- `maaref-courier-push-subscription`
+- `maaref-notification-dispatcher`
+- `delivery-route-quote`
+- `platform-assistant`
+- `ai-negotiator`
+- `qafla-execute-approved-action`
+- `qafla-send-message`
+- `qafla-ai-draft-reply`
+- `qafla-ai-governor`
+- `qafla-inbox-webhook`
+- `whatsapp-webhook`
+- `(بقية الأسماء الواردة في لوحة المشروع ضمن نفس الحصر أعلاه)`
+
+اثنتان من الوظائف الظاهرة تستخدمان `verify_jwt=false`: `qafla-inbox-webhook` و`whatsapp-webhook`. هذا قد يكون صحيحًا للـ webhooks الخارجية إذا كان الكود يتحقق من توقيع المزود/سر webhook بنفسه؛ لا تغيّر إعداداتهما ضمن عمل الإعلانات، ولا تخلط نطاق Qafla مع معارف الإعلانات.
+
+## 14) بوابة التفعيل
+
+لا يعتبر تكامل الإعلانات جاهزًا للإنتاج حتى:
+- إتمام جرد المستهلكين للدالة القديمة.
+- بناء المسار الخادمي واختباره دون كشف أسرار.
+- إبطال الاستدعاء المباشر غير الموثوق بعد الترحيل.
+- إثبات أن عدادات المشاهدات والنقرات لا تقبل UUIDs مصطنعة بلا حدود.
+- اختبار أوقات UTC والتخزين المؤقت ووسائط الحملات وروابط CTA.
