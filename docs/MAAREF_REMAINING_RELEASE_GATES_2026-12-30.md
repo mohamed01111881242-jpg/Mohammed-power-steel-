@@ -81,3 +81,12 @@ The following evidence was added after the original audit snapshot. It narrows s
 ### Updated evidence interpretation
 
 The successful CI checks are useful and should be retained, but the following release gates remain unchanged: exact historical migration provenance, complete commercial and courier source replay, authenticated browser acceptance for each role, real backup plus isolated restore drill, Android physical-device acceptance, and a frozen candidate/artifact-to-SHA verification.
+
+
+### Courier approval guard CI follow-up — 2026-12-31
+
+- PR #127 latest inspected head: `3056a89e487afd9c5ccbe7b94406b508fe4fca95`.
+- Push workflow run `52853537174` completed successfully.
+- Pull-request workflow run `52853545913` completed successfully; its `static-contract` job passed.
+- The preceding run on commit `c5472ad43fe3cc8d1d07574197e8db31579b555e` failed because the test expected a trigger identifier that did not exist in the runtime SQL test. The assertion was corrected to check the actual independent and company trigger names; the subsequent push and pull-request runs above passed.
+- Scope remains **static source-contract only**. The SQL catalog test is intentionally withheld until a complete, provenance-verified disposable migration replay is available. No browser acceptance, production migration, merge, or deployment is implied.
