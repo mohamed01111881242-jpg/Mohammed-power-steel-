@@ -107,11 +107,11 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 6. #109 JavaScript passed, but its full replay was cancelled (run 52736208978). #110 JavaScript passed, but its full replay was cancelled (run 52736806964). Neither cancellation is a runtime pass; handoff state-transition and Qafla recovery tests remain open.
 7. #111 JavaScript and full disposable migration replay passed after its inventory update (runs 52740279824 and 52740279846).
 8. #99 protected-route cache regression test passed (run 52740592528); this does not prove Android real-device behavior or complete login/logout lifecycle.
-9. #89: direct file inspection found eight concatenated copies of the draft migration and a malformed activity_code guard. The migration was reconstructed as one canonical 221-line SQL transaction with a complete regex/type/exception guard and pushed to the branch. The latest branch head has no GitHub Actions run recorded, so this repair is not yet CI/replay verified. #95's review migration is a single 115-line transaction with a rollback-based test, but its current branch head also has no GitHub Actions run recorded. Cloudflare previously reported both previews as Failed / Not deployed. Both branches remain unverified; do not treat their SQL changes as passed. No workflow-dispatch action is available in this session.
+9. #89: direct file inspection found eight concatenated copies of the draft migration and a malformed activity_code guard. The migration was reconstructed as one canonical 221-line SQL transaction with a complete regex/type/exception guard. #95 was then synchronized with #89 using a two-parent merge commit (31cbd8cf4f6a89bef306c67158a2ba13175fe7bd); compare now reports 11 commits ahead and 0 behind. The canonical #89 migration is retained in #95 under its expected 20261230150000 filename. The new isolated workflow run 52743189166 failed at the fail-closed preflight before PostgreSQL startup; inline JavaScript passed. Exact blockers: duplicate versions 20261206023000 and 20261206030000, unversioned 20261127_directory_and_profiles.sql, SETUP.md historical source history not fully verified, and 12 courier/platform-delivery relations with no authoritative CREATE TABLE source. No SQL replay ran. Cloudflare previously reported both previews as Failed / Not deployed. Both PRs remain unverified; do not treat their SQL changes as passed.
 10. Supabase production access was unavailable to this session; no production database query or trip mutation was performed. The exact test trip ID was not established from repository data. A zero-row dry-run in disposable CI is not evidence that production has no open trips.
 
 ## Recommended completion sequence
-1. Obtain a successful isolated CI/replay for #89 and #95; diagnose their Cloudflare preview build failures separately from SQL validation.
+1. Resolve the five fail-closed preflight blockers (two duplicate migration versions, one unversioned migration, incomplete SETUP.md historical source record, and 12 missing courier/platform-delivery CREATE TABLE sources), then rerun isolated PostgreSQL replay for #89/#95; diagnose Cloudflare preview build failures separately.
 2. Complete #110 delivery proof runtime tests and #109 Qafla recovery tests on disposable databases/mocked providers.
 3. Resolve #105/#106 staff permission consistency, then #102/#107/#108 audit evidence.
 4. Reconcile the three-portal foundation (#90–#100) and merge only dependency-complete, tested slices.
@@ -120,8 +120,8 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 7. Promote production only after full checks, human review, and explicit release approval.
 
 ## Latest verification snapshot (2026-12-30)
-- #89: migration rebuilt from eight concatenated copies into one canonical 221-line transaction; activity_code guard repaired; current-head Actions run not found; Cloudflare preview build FAILED / not deployed.
-- #95: review migration sequenced after #89; current-head Actions runs not found; Cloudflare preview build FAILED / not deployed.
+- #89: migration rebuilt from eight concatenated copies into one canonical 221-line transaction; activity_code guard repaired; #95 now contains the same canonical migration. Latest #95 workflow run 52743189166 reached preflight, where the repository history was blocked before SQL replay; Cloudflare preview build FAILED / not deployed.
+- #95: synchronized onto latest #89 head by merge commit 31cbd8cf4f6a89bef306c67158a2ba13175fe7bd; compare is 11 ahead / 0 behind; review migration remains 115 lines with one transaction; isolated workflow run 52743189166 FAILED at preflight before SQL replay; inline JS PASS; Cloudflare preview build previously FAILED / not deployed.
 - #99: protected-route cache regression test PASS.
 - #104: JS PASS; disposable PostgreSQL replay PASS.
 - #105: JS PASS; Cloudflare static build PASS; disposable PostgreSQL replay PASS after retry.
