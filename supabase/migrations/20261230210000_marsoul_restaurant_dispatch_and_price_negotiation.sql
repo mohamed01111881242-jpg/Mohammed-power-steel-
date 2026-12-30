@@ -851,35 +851,6 @@ revoke all on function public.marsoul_list_my_offers() from public,anon;
 grant execute on function public.marsoul_list_my_offers() to authenticated;
 
 
--- Expose the courier's stated reason and the restaurant-approved proposed fee to the customer.
-drop function if exists public.marsoul_customer_list_pending_fees();
-create function public.marsoul_customer_list_pending_fees()
-returns table(job_id uuid,source_request_id uuid,trip_type text,road_distance_km numeric,
-  delivery_fee_egp numeric,previous_approved_fee_egp numeric,route_change_delta_fee_egp numeric,
-  pickup_city text,pickup_address text,dropoff_city text,dropoff_address text,created_at timestamptz,
-  courier_price_reason text,courier_proposed_fee_egp numeric)
-language sql stable security definer set search_path=''
-as $$
-  select j.id,j.source_request_id,j.trip_type,j.road_distance_km,j.delivery_fee_egp,
-    j.previous_approved_fee_egp,j.route_change_delta_fee_egp,
-    j.pickup_city,j.pickup_address,j.dropoff_city,j.dropoff_address,j.created_at,
-    a.courier_price_reason,a.courier_proposed_fee_egp
-  from public.marsoul_jobs j
-  left join lateral (
-    select x.courier_price_reason,x.courier_proposed_fee_egp
-    from public.marsoul_delivery_assignments x
-    where x.job_id=j.id and x.status='price_change_requested'
-      and x.restaurant_price_decision_at is not null
-    order by x.restaurant_price_decision_at desc limit 1
-  ) a on true
-  where j.customer_user_id=(select auth.uid())
-    and j.status='awaiting_customer_approval' and j.quote_valid
-  order by j.created_at desc limit 50;
-$$;
-revoke all on function public.marsoul_customer_list_pending_fees() from public,anon;
-grant execute on function public.marsoul_customer_list_pending_fees() to authenticated;
-
-
 -- Do not expose a handoff code until the courier has actually picked up the parcel/order.
 create or replace function public.marsoul_customer_issue_delivery_code(p_job_id uuid)
 returns jsonb language plpgsql security definer set search_path=''
