@@ -1,3 +1,7 @@
+-- Keep direct Data API access read-only for the platform owner; writes occur in guarded server functions.
+revoke all on table public.platform_admin_audit_log from public, anon, authenticated;
+grant select on table public.platform_admin_audit_log to authenticated;
+
 -- Make the platform audit trail append-only, including for privileged API roles.
 create or replace function private.reject_platform_admin_audit_mutation()
 returns trigger
