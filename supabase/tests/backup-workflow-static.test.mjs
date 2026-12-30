@@ -15,7 +15,7 @@ for (const required of [
   "database/schema.sql",
   "--data-only",
   "backup-supabase-assets.mjs",
-  "storage-policies.json",
+  "managed-schema-policies.json",
   "pg_policies",
   "postgresql-client",
   "gpg --batch",
@@ -44,7 +44,7 @@ for (const required of [
   "offline copy",
   "never target production",
   "Storage RLS policy inventory",
-  "storage-policies.json"
+  "managed-schema-policies.json"
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
 console.log("Backup workflow safeguards OK: scheduled/manual, encrypted, read-only, Storage-policy inventoried, and restore-gated.");
