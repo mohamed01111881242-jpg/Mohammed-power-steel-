@@ -14,6 +14,7 @@ permissions:
 jobs:
   chromium-portals:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -21,8 +22,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Playwright
-        run: npm install --no-save playwright
+      - name: Install Playwright Test
+        run: npm install --no-save @playwright/test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Start isolated static server
@@ -36,7 +37,12 @@ jobs:
           done
           cat /tmp/maaref-static-server.log
           exit 1
-      - name: Test customer, courier and admin portals in Chromium
+      - name: Run full Playwright portal suite
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          CI: "true"
+        run: npm run test:e2e
+      - name: Run isolated no-write smoke assertions
         env:
           MAAREF_TEST_BASE_URL: http://127.0.0.1:4173
         run: node scripts/portal-browser-smoke.mjs
