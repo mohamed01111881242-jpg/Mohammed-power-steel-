@@ -179,9 +179,11 @@ begin
     where r.id=p_food_order_request_id and r.request_type='food_order'
       and r.targeted_provider_organization_id=p_restaurant_organization_id
       and r.status in ('open','in_progress') for update;
-    if v_order.id is null or not exists(select 1 from public.restaurant_order_operations op
+    if v_order.id is null or (exists(select 1 from public.restaurant_order_operations op
+      where op.request_id=v_order.id and op.restaurant_organization_id=p_restaurant_organization_id)
+      and not exists(select 1 from public.restaurant_order_operations op
       where op.request_id=v_order.id and op.restaurant_organization_id=p_restaurant_organization_id
-        and op.status in ('confirmed','preparing','ready'))
+        and op.status in ('confirmed','preparing','ready')))
       or not exists(select 1 from public.restaurant_order_items i where i.request_id=v_order.id and i.restaurant_organization_id=p_restaurant_organization_id) then
       raise exception 'لا يوجد طلب طعام مقبول لدى هذا المطعم';
     end if;
