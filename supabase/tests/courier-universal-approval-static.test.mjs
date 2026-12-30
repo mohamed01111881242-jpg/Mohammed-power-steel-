@@ -72,4 +72,11 @@ assert.match(allCouriers, /if p_decision='rejected'[\s\S]*?set approval_status=c
   'rejecting a required document revokes new-task eligibility');
 assert.match(allCouriers, /Existing in-progress tasks may still complete/,
   'suspension preserves a safe completion path for already active deliveries');
+const taskVisibility = readFileSync('supabase/migrations/20261230235970_hide_unapproved_courier_offers.sql', 'utf8');
+assert.match(taskVisibility, /m\.courier_platform_approval_status='approved'[\s\S]*?cp\.company_status='active'/,
+  'company courier task lists require platform approval and active company status');
+assert.match(taskVisibility, /p\.approval_status='approved'[\s\S]*?a\.status in \('accepted','heading_to_pickup','picked_up','heading_to_customer'\)/,
+  'independent courier task lists hide new offers from unapproved accounts but preserve active deliveries');
+assert.match(taskVisibility, /لا يمكن عرض مسار مهمة لم يتم قبولها/,
+  'couriers cannot open routes for unaccepted offers');
 console.log('Universal courier approval and private-document static safeguards passed.');
