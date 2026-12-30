@@ -19,11 +19,11 @@ const helperEnd = sql.indexOf('$function$;', helperStart);
 assert.notEqual(helperStart, -1, 'department authorization helper must exist');
 assert.notEqual(helperEnd, -1, 'department authorization helper must be complete');
 const helper = sql.slice(helperStart, helperEnd);
-assert.match(helper, /s\\.is_active/i, 'inactive staff must lose support access');
-assert.match(helper, /support\\.read/i, 'support access requires support.read');
+assert.match(helper, /s\.is_active/i, 'inactive staff must lose support access');
+assert.match(helper, /support\.read/i, 'support access requires support.read');
 assert.match(helper, /support_departments/i, 'support access must be department scoped');
-assert.match(helper, /array\\['all'\\]/i, 'explicit all-departments scope must be supported');
-assert.match(helper, /array\\['general'\\]/i, 'general department scope must be supported');
+assert.match(helper, /array\['all'\]/i, 'explicit all-departments scope must be supported');
+assert.match(helper, /array\['general'\]/i, 'general department scope must be supported');
 
 for (const name of [
   'support_list_queue',
@@ -33,20 +33,20 @@ for (const name of [
   'support_reply_case',
 ]) {
   const body = functionBody(sql, migrationPath, name);
-  assert.match(body, /private\\.is_support_agent_for_department/i,
+  assert.match(body, /private\.is_support_agent_for_department/i,
     `public.${name} must enforce current active department membership server-side`);
-  assert.match(body, /support\\.manage/i,
+  assert.match(body, /support\.manage/i,
     `public.${name} must retain the explicit supervisor permission path`);
 }
 
 const latestSlaBody = functionBody(latestSlaSql, latestSlaPath, 'support_get_queue_sla_status');
-assert.match(latestSlaBody, /private\\.is_support_agent_for_department\\(auth\\.uid\\(\\),\\s*c\\.department\\)/i,
+assert.match(latestSlaBody, /private\.is_support_agent_for_department\(auth\.uid\(\),\s*c\.department\)/i,
   'latest SLA queue RPC must enforce current active department membership');
-assert.match(latestSlaBody, /support\\.manage/i,
+assert.match(latestSlaBody, /support\.manage/i,
   'latest SLA queue RPC must retain the explicit supervisor permission path');
 
 const transfer = functionBody(sql, migrationPath, 'support_transfer_case');
-assert.match(transfer, /is_support_agent_for_department\\(p_new_assignee,v_department\\)/i,
+assert.match(transfer, /is_support_agent_for_department\(p_new_assignee,v_department\)/i,
   'transfer targets must be active support agents in the ticket department');
 
 console.log('Support department-scope regression safeguards OK.');
