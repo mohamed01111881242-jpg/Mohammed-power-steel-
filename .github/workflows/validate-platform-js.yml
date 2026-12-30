@@ -34,6 +34,7 @@ on:
       - "supabase/tests/support-department-scope-regression-static.test.mjs"
       - "supabase/migrations/20261230233000_reapply_support_department_scope_to_sla_queue.sql"
       - "supabase/tests/platform-staff-legacy-permission-guard-static.test.mjs"
+      - "supabase/migrations/20261230234000_restrict_platform_user_directory_to_owner.sql"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
