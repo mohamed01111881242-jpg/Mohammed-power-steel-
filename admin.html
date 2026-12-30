@@ -265,15 +265,137 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .owner-command-card{min-width:0}
 }
 </style>
+
+<style id="maaref-unified-admin-dark-refresh">
+:root{color-scheme:dark;--bg:#081321;--panel:#111f31;--ink:#f2f6fb;--muted:#9aacc0;--green:#45c99a;--dark:#0d1a2a;--line:#263b53;--gold:#e8bd68;--blue:#80b7f4;--red:#f07b7b;--ad-shadow:0 12px 32px rgba(0,0,0,.16)}
+html,body{background:#081321!important;color:#f2f6fb!important}
+body{background:radial-gradient(ellipse at 82% -12%,rgba(39,111,104,.22),transparent 34%),linear-gradient(180deg,#091525,#081321)!important;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif!important}
+.app{grid-template-columns:270px minmax(0,1fr)!important;max-width:1800px!important;background:transparent}
+.side{display:flex;flex-direction:column;gap:15px;min-width:0;background:linear-gradient(180deg,#0e1c2d,#0a1625)!important;border-left:1px solid #26394e!important;padding:22px 16px!important;box-shadow:8px 0 28px rgba(0,0,0,.16)!important;z-index:80}
+.side .brand{font-size:17px;line-height:1.5;margin:4px 7px 10px!important;padding:0 5px 17px;border-bottom:1px solid #263b53;letter-spacing:0}
+.side .brand small{color:#9aacc0!important;font-size:11px}
+.admin-primary-nav{display:grid;gap:6px!important}
+.admin-primary-nav button{display:flex;align-items:center;min-height:45px!important;padding:10px 12px!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#c0cede!important;text-align:right;font-size:12px!important;font-weight:700!important;white-space:nowrap}
+.admin-primary-nav button.active,.admin-primary-nav button:hover{background:linear-gradient(90deg,rgba(69,201,154,.16),rgba(69,201,154,.04))!important;border-color:rgba(69,201,154,.25)!important;color:#75e2ba!important;box-shadow:none!important}
+.admin-primary-nav [data-admin-group="market"],.admin-primary-nav [data-admin-group="growth"]{display:flex!important}
+.side-note{position:static!important;margin:auto 2px 0!important;padding:13px!important;border:1px solid #2a4058;border-radius:13px;background:#14283b;color:#9aacc0!important;font-size:11px;line-height:1.7}
+.main{min-width:0;background:transparent!important}
+.top{position:sticky!important;top:0;z-index:90;min-height:72px;padding:12px 28px!important;background:rgba(9,21,36,.94)!important;color:#f2f6fb!important;border-bottom:1px solid rgba(54,78,104,.65)!important;box-shadow:0 5px 22px rgba(0,0,0,.12)!important;backdrop-filter:blur(14px)}
+.top strong{font-size:16px;font-weight:850}.top small{color:#9aacc0!important}
+.top a{background:#1c3d39!important;color:#a8f0d1!important;border:1px solid #32675a}
+.top .pill{background:#1c4438!important;color:#75e2ba!important}
+.workspace-subnav{position:sticky!important;top:72px;z-index:75;display:flex;gap:10px!important;align-items:center;padding:11px 24px!important;background:rgba(13,26,42,.96)!important;border-bottom:1px solid #263b53!important;box-shadow:0 7px 22px rgba(0,0,0,.12)!important;backdrop-filter:blur(14px)}
+.subnav-group{gap:7px!important;align-items:center}
+.subnav-group::before{font-size:10px;font-weight:900;color:#7895ad;letter-spacing:.3px;margin-left:3px}
+.subnav-group[data-admin-subgroup="overview"]::before{content:"الرئيسية"}
+.subnav-group[data-admin-subgroup="market"]::before{content:"السوق والقطاعات"}
+.subnav-group[data-admin-subgroup="operations"]::before{content:"التشغيل"}
+.subnav-group[data-admin-subgroup="growth"]::before{content:"النمو"}
+.subnav-group[data-admin-subgroup="platform"]::before{content:"إدارة المنصة"}
+#adminSubnav [data-admin-subgroup="market"]:not(.active),#adminSubnav [data-admin-subgroup="growth"]:not(.active){display:none!important}
+#adminSubnav [data-admin-subgroup="market"].active,#adminSubnav [data-admin-subgroup="growth"].active{display:flex!important}
+#adminSubnav [data-admin-subgroup="operations"] button[data-page="deliveryCompanies"]{display:inline-flex!important}
+.subnav-group button,.subnav-group a{border:1px solid #2a4058!important;border-radius:10px!important;padding:8px 12px!important;background:#142338!important;color:#c2d1e0!important;font-size:11px!important;font-weight:700!important;text-decoration:none}
+.subnav-group button.active,.subnav-group button:hover,.subnav-group a:hover{background:#1a493e!important;color:#80e3bc!important;border-color:#367c63!important}
+.wrap{max-width:1580px!important;padding:25px 28px 42px!important}
+.page{min-width:0;animation:maarefUnifiedIn .2s ease both}
+@keyframes maarefUnifiedIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.page h1,.page h2{color:#f2f6fb!important;line-height:1.4;letter-spacing:-.25px}
+.page h3,.page h4{color:#e8f0f8!important}
+.card,.metric,.exec-panel,.item,.owner-command-card,.owner-company-detail,.mrf-live-orders,.mrf-ops-panel,.owner-live-controls{background:linear-gradient(160deg,#14253a,#101e30)!important;color:#eaf1f8!important;border:1px solid #2a4058!important;border-radius:16px!important;box-shadow:var(--ad-shadow)!important}
+.card:hover,.metric:hover,.exec-panel:hover{border-color:#45627d!important;box-shadow:0 14px 32px rgba(0,0,0,.2)!important}
+.card p,.exec-panel p,.owner-command-card p,.owner-command-footer{color:#9aacc0!important}
+.muted,.top small{color:#9aacc0!important}
+.welcome,.exec-hero{background:linear-gradient(112deg,#123d3b,#182b43 80%)!important;border:1px solid rgba(74,157,137,.34)!important;border-radius:19px!important;box-shadow:var(--ad-shadow)!important}
+.welcome p,.exec-sub{color:#c2d2dc!important}
+.stat,.metric{background:linear-gradient(160deg,#14253a,#101e30)!important;color:#f2f6fb!important}
+.stat{color:#65d9ad!important}
+.metric-value,.metric-top,.metric-note{color:#eaf1f8!important}
+.section-head{margin-bottom:15px!important}
+.section-head h2{font-size:20px!important;font-weight:850!important}
+button{border-radius:10px!important;font-size:12px!important;font-weight:750!important;transition:filter .15s,transform .15s,border-color .15s!important}
+button:hover{filter:brightness(1.1)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #6ee0b6!important;outline-offset:2px}
+button.btn-light,.btn-light,.owner-command-link{background:#1b3548!important;color:#8de4c1!important;border:1px solid #34536b!important}
+button:disabled{opacity:.55!important}
+.field label{color:#b3c4d5!important;font-size:11px!important;font-weight:700}
+input,select,textarea,.field input,.field select,.field textarea{background:#0a1727!important;color:#eef4fa!important;border:1px solid #2a4058!important;border-radius:10px!important;min-height:41px}
+input::placeholder,textarea::placeholder{color:#71869c!important}
+.notice,.exec-lock{background:rgba(69,54,25,.42)!important;border:1px solid rgba(166,133,63,.45)!important;color:#f0d89e!important;border-radius:12px!important}
+.empty{background:rgba(7,18,31,.35)!important;border:1px dashed #38516b!important;color:#9aacc0!important}
+.pill{background:#1c4438!important;color:#75e2ba!important}
+.pill.tag-blue,.tag-blue{background:#203b59!important;color:#9bc7fb!important}
+.pill.tag-red,.tag-red{background:#482b2d!important;color:#ffaaa4!important}
+table,.exec-table{color:#e8f0f8!important;background:transparent!important}
+table thead,thead{background:rgba(7,18,31,.52)!important}
+td,th,.exec-table td,.exec-table th{border-color:#2a4058!important;color:#dce7f1!important}
+th,.exec-table th{color:#9aacc0!important}
+tbody tr:hover{background:rgba(112,158,189,.07)!important}
+.table-wrap{border:1px solid #2a4058!important;border-radius:12px;overflow:auto}
+.owner-command-card{min-height:142px}
+.owner-command-card:nth-child(4),.owner-command-card:nth-child(5){display:flex!important}
+.owner-command-primary{border-color:#3b7968!important;background:linear-gradient(145deg,#153c3a,#14253a)!important}
+.owner-command-icon,.metric-icon{background:#1d493e!important;color:#75e2ba!important}
+.owner-command-card strong{color:#eef6fa!important}
+.owner-command-footer{background:#142338!important;border:1px solid #2a4058!important;border-radius:12px}
+.owner-live-controls{background:#142338!important}
+.owner-admin-sidebar{background:#102a3c!important;color:#eef4fa!important}
+.owner-admin-sidebar>button{color:#dce8f2!important}
+.owner-admin-sidebar>button.active,.owner-admin-sidebar>button:hover{background:#1d493e!important}
+.exec-bar{background:linear-gradient(180deg,#62d9a9,#176d53)!important}
+.exec-track{background:#263b53!important}
+.exec-hrow,.exec-legend,.exec-bar-label,.exec-bar-value{color:#9aacc0!important}
+.finance-type.income{color:#65d9ad!important}.finance-type.expense{color:#ff9a8e!important}
+.mrf-live-order,.mrf-ops-list,.mrf-ops-panel{background:#142338!important;color:#eaf1f8!important;border-color:#2a4058!important}
+.mrf-live-order p,.mrf-live-order small{color:#b0c1d2!important}
+#cloudAuthCard{background:linear-gradient(160deg,#14253a,#101e30)!important}
+#cloudAuthCard h3{color:#eef4fa!important}
+#cloudAuthCard .muted{color:#9aacc0!important}
+#cloudOrgBox .owner-live-controls{background:#142338!important}
+#adminSubnav a[href="./bus-admin.html"]{background:#203b59!important;color:#9bc7fb!important;border-color:#385b80!important}
+@media(max-width:1100px){.app{grid-template-columns:235px minmax(0,1fr)!important}.wrap{padding:21px 18px 34px!important}.top{padding-inline:20px!important}}
+@media(max-width:850px){
+ .app{display:block!important}.side{position:sticky!important;top:0!important;height:auto!important;padding:9px 10px 8px!important;gap:5px!important;border-left:0!important;border-bottom:1px solid #26394e!important}
+ .side .brand{font-size:14px!important;margin:2px 4px 7px!important;padding:0 2px 8px!important;border-bottom:1px solid #263b53}
+ .admin-primary-nav{display:flex!important;overflow-x:auto;gap:5px!important;scrollbar-width:thin;padding-bottom:4px}
+ .admin-primary-nav button{flex:0 0 auto!important;min-height:36px!important;padding:7px 10px!important;font-size:10px!important}
+ .side-note{display:none}
+ .top{min-height:54px!important;padding:8px 12px!important}
+ .workspace-subnav{position:sticky!important;top:0!important;padding:8px 10px!important;overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:thin}
+ .subnav-group{flex:0 0 auto;flex-wrap:nowrap!important}
+ .subnav-group::before{display:none}
+ .subnav-group button,.subnav-group a{white-space:nowrap;padding:7px 9px!important;font-size:10px!important}
+ .wrap{padding:14px 11px 28px!important}
+ .page{padding-inline:0!important}
+ .owner-command-grid{grid-template-columns:1fr!important}
+ .formgrid{grid-template-columns:1fr!important}
+ .exec-panels,.exec-split{grid-template-columns:1fr!important}
+}
+@media(max-width:520px){
+ .top{align-items:flex-start!important;gap:8px!important}
+ .top a{font-size:10px!important;padding:7px 9px!important}
+ .wrap{padding-inline:9px!important}
+ .card,.metric,.exec-panel{padding:12px!important;border-radius:13px!important}
+ .section-head h2{font-size:17px!important}
+ .mrf-live-orders{padding:12px!important}
+ .mrf-live-orders-head{align-items:stretch}
+ .mrf-order-controls{display:flex;flex-wrap:wrap}
+ .mrf-order-controls button{flex:1 1 100%}
+ .finance-entry-row{grid-template-columns:1fr 1fr}
+ .finance-entry-row button{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+
 </head>
 <body>
 <div class="app">
 <aside class="side"><div class="brand">⚙ منصة المعارف<small>لوحة المالك وإدارة المنصة</small></div>
 <nav class="nav admin-primary-nav" aria-label="الأقسام الرئيسية">
 <button type="button" class="active" data-admin-group="overview">▣ الرئيسية</button>
-<button type="button" data-admin-group="market" class="admin-deferred-nav">▦ قطاعات مؤجلة</button>
+<button type="button" data-admin-group="market">▦ السوق والقطاعات</button>
 <button type="button" data-admin-group="operations">⚙ التشغيل</button>
-<button type="button" data-admin-group="growth" class="admin-deferred-nav">📈 النمو</button>
+<button type="button" data-admin-group="growth">📈 النمو والإعلانات</button>
 <button type="button" data-admin-group="platform">🧰 إدارة المنصة</button>
 </nav><div class="side-note">نسخة أولية متصلة بقاعدة البيانات السحابية<br>بعض التكاملات الخارجية لم تُفعّل بعد</div></aside>
 <main class="main"><header class="top"><div><strong>لوحة المالك وإدارة المنصة</strong><br><small id="pageSubtitle">تشغيل المطاعم والتوصيل والمندوبين والباص والحجوزات</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><a href="./provider.html" style="text-decoration:none;background:#e8f1eb;color:#176b4a;padding:8px 12px;border-radius:10px;font-weight:bold">فتح بوابة مقدم الخدمة ←</a><span class="pill">لوحة الإدارة</span></div></header>
