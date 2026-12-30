@@ -108,12 +108,14 @@ begin
     v_required := array_append(v_required,'driving_license');
     v_required := array_append(v_required,'vehicle_registration');
   end if;
-  if jsonb_typeof(coalesce(p_documents,'null'::jsonb)) <> 'array'
-     or jsonb_array_length(p_documents) <> cardinality(v_required) then
+  if jsonb_typeof(coalesce(p_documents,'null'::jsonb)) <> 'array' then
+    raise exception 'أكمل المستندات المطلوبة قبل إرسال الطلب';
+  end if;
+  if jsonb_array_length(p_documents) <> cardinality(v_required) then
     raise exception 'أكمل المستندات المطلوبة قبل إرسال الطلب';
   end if;
 
-  foreach v_doc in array array(select jsonb_array_elements(p_documents)) loop
+  for v_doc in select value from jsonb_array_elements(p_documents) as x(value) loop
     v_type := v_doc->>'document_type';
     v_path := v_doc->>'storage_path';
     v_mime := v_doc->>'mime_type';
@@ -168,7 +170,7 @@ begin
   end if;
 
   delete from public.marsoul_courier_documents
-  where courier_user_id=v_user and review_status='pending';
+  where courier_user_id=v_user and review_status in ('pending','rejected');
 
   for v_doc in select value from jsonb_array_elements(p_documents) loop
     insert into public.marsoul_courier_documents(
