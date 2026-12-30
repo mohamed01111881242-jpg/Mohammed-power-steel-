@@ -690,7 +690,9 @@ begin
     v_dispatch:=public.marsoul_auto_dispatch_approved_job(p_job_id);
   end if;
   return jsonb_build_object('status',coalesce(v_dispatch->>'status','ready'),
-    'approved_fee_egp',p_approved_fee_egp,'dispatch',v_dispatch);
+    'approved_fee_egp',p_approved_fee_egp,
+    'offers_created',coalesce((v_dispatch->>'offers_created')::integer,(v_dispatch->>'offers_sent')::integer,0),
+    'dispatch',v_dispatch);
 end;
 $$;
 
