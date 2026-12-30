@@ -87,53 +87,6 @@ begin
  return v_id;
 end; $$;
 
-create or replace function public.create_restaurant_standalone_courier_request(
- p_restaurant_organization_id uuid,p_title text,p_destination_city text,p_destination_area text,
- p_destination_address text default null,p_destination_latitude double precision default null,
- p_destination_longitude double precision default null,p_initial_price_egp numeric default null,p_notes text default null
-) returns uuid language plpgsql security definer set search_path=''
-as $$
-declare v_pickup public.delivery_request_pickup_locations%rowtype;
- v_tariff public.restaurant_courier_area_tariffs%rowtype;v_id uuid;v_price numeric;
-begin
- if auth.uid() is null or not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
-  or not exists(select 1 from public.organizations where id=p_restaurant_organization_id and account_type='restaurant') then
-  raise exception 'Restaurant manager access required' using errcode='42501';
- end if;
- if nullif(trim(p_title),'') is null or nullif(trim(p_destination_city),'') is null or nullif(trim(p_destination_area),'') is null then
-  raise exception 'Delivery title, destination city and area are required'; end if;
- if (p_destination_latitude is null) <> (p_destination_longitude is null)
-  or p_destination_latitude is not null and (p_destination_latitude not between -90 and 90 or p_destination_longitude not between -180 and 180) then
-  raise exception 'Destination GPS pin is invalid'; end if;
- select * into v_pickup from public.delivery_request_pickup_locations
-  where restaurant_organization_id=p_restaurant_organization_id
-  order by updated_at desc limit 1;
- if v_pickup.delivery_request_id is null or v_pickup.pickup_latitude is null or v_pickup.pickup_longitude is null then
-  raise exception 'Save the restaurant pickup GPS before requesting a courier'; end if;
- select * into v_tariff from public.restaurant_courier_area_tariffs
-  where is_active and lower(trim(destination_city))=lower(trim(p_destination_city))
-   and lower(trim(destination_area))=lower(trim(p_destination_area))
-  order by updated_at desc limit 1;
- if p_destination_latitude is null and v_tariff.id is null then
-  raise exception 'No active tariff is configured for this destination area';
- end if;
- if v_tariff.id is null and (p_initial_price_egp is null or p_initial_price_egp<=0) then
-  raise exception 'Enter a positive initial price when no destination tariff is configured';
- end if;
- v_price:=coalesce(p_initial_price_egp,v_tariff.base_fee_egp);
- if v_price<=0 then raise exception 'Initial delivery price must be positive'; end if;
- insert into public.restaurant_courier_requests(
-  restaurant_organization_id,created_by,title,pickup_address,pickup_latitude,pickup_longitude,
-  destination_city,destination_area,destination_address,destination_latitude,destination_longitude,
-  notes,tariff_id,initial_price_egp
- ) values(
-  p_restaurant_organization_id,auth.uid(),trim(p_title),v_pickup.pickup_address,v_pickup.pickup_latitude,v_pickup.pickup_longitude,
-  trim(p_destination_city),trim(p_destination_area),nullif(trim(p_destination_address),''),p_destination_latitude,p_destination_longitude,
-  nullif(trim(p_notes),''),v_tariff.id,v_price
- ) returning id into v_id;
- return v_id;
-end; $$;
-
 create or replace function public.list_available_restaurant_courier_requests()
 returns table(request_id uuid,restaurant_name text,title text,pickup_address text,pickup_latitude double precision,
  pickup_longitude double precision,destination_city text,destination_area text,destination_address text,
@@ -255,14 +208,12 @@ as $$
 $$;
 
 revoke all on function public.save_restaurant_courier_area_tariff(text,text,numeric) from public,anon;
-revoke all on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text) from public,anon;
 revoke all on function public.list_available_restaurant_courier_requests() from public,anon;
 revoke all on function public.counter_restaurant_courier_price(uuid,numeric,text) from public,anon;
 revoke all on function public.list_restaurant_standalone_courier_requests(uuid) from public,anon;
 revoke all on function public.decide_restaurant_courier_counter_price(uuid,uuid,text) from public,anon;
 revoke all on function public.list_my_restaurant_courier_negotiations() from public,anon;
 grant execute on function public.save_restaurant_courier_area_tariff(text,text,numeric) to authenticated;
-grant execute on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text) to authenticated;
 grant execute on function public.list_available_restaurant_courier_requests() to authenticated;
 grant execute on function public.counter_restaurant_courier_price(uuid,numeric,text) to authenticated;
 grant execute on function public.list_restaurant_standalone_courier_requests(uuid) to authenticated;
