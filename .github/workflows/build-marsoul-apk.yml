@@ -151,11 +151,6 @@ jobs:
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
                 return "started";
               }
-              @JavascriptInterface public void stopTracking() {
-                Intent i = new Intent(MainActivity.this, MarsoulLocationService.class);
-                i.setAction(MarsoulLocationService.ACTION_STOP);
-                startService(i);
-              }
             }
           }
           JAVA
