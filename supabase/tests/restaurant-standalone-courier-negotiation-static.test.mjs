@@ -48,4 +48,8 @@ assert.ok(sql.includes('Courier eligibility, fresh GPS or service-area coverage 
   'Restaurant acceptance must revalidate courier service-area coverage and eligibility');
 assert.ok(sql.includes("co.account_type='delivery_company'"),
   'Company-employed couriers must not leak into the independent platform courier lane');
+assert.ok(sql.includes('if p_destination_latitude is null and v_tariff.id is null'),
+  'A fixed area tariff is mandatory only when the destination pin is absent');
+assert.ok(sql.includes('Enter a positive initial price when no destination tariff is configured'),
+  'A pinned destination without a configured tariff must require an explicit initial price');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
