@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync('restaurant.html', 'utf8');
 const stageHandler = source.match(/\$\('#ordersList'\)\.addEventListener\('click',[\s\S]*?\n/);
 assert.ok(stageHandler, 'Restaurant order action handler must exist');
-assert.match(source, /x\.order_status==='confirmed'\?'<button data-send-courier=/,
-  'Accepted/confirmed orders must expose the immediate courier request action');
+assert.match(source, /\['confirmed','preparing'\]\.includes\(x\.order_status\)\?'<button data-send-courier=/,
+  'Accepted and preparing orders must expose the immediate courier request action');
 assert.match(source, /اطلب مندوب دلوقتي/,
   'The restaurant action must be clearly labelled for immediate courier dispatch');
 assert.match(source, /ds\.courier_eta_minutes/,
