@@ -18,6 +18,7 @@ on:
       - "supabase/tests/membership-role-escalation-diagnostic.sql"
       - "supabase/tests/platform-feature-controls-fail-closed.sql"
       - "supabase/tests/marsoul-independent-core-contract.sql"
+      - "supabase/tests/marsoul-cod-runtime.sql"
       - "supabase/tests/account-auth-isolation.integration.mjs"
       - "supabase/tests/provider-authenticated-isolation.browser.mjs"
       - "provider.html"
@@ -656,6 +657,9 @@ jobs:
 
       - name: Verify isolated Marsoul schema, RPC grants, tariff defaults, and separation
         run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsoul-independent-core-contract.sql
+
+      - name: Verify runtime Marsoul COD custody and restaurant remittance
+        run: docker exec -i supabase_db_maarefledger psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/tests/marsoul-cod-runtime.sql
 
       - name: Apply atomic restaurant checkout candidate against the full disposable production schema
         run: |
