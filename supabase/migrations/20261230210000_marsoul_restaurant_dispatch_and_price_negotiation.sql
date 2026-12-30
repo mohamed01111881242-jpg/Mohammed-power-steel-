@@ -155,7 +155,8 @@ declare
   v_tariff public.marsoul_zone_tariffs%rowtype;
   v_rule public.marsoul_pricing_rules%rowtype;
   v_fee numeric(12,2);
-  v_food_total numeric(12,2):=0;\n  v_existing_job uuid;
+  v_food_total numeric(12,2):=0;
+  v_existing_job uuid;
 begin
   if v_user is null or not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
      or not exists(select 1 from public.organizations where id=p_restaurant_organization_id and account_type='restaurant') then
@@ -187,7 +188,9 @@ begin
       or not exists(select 1 from public.restaurant_order_items i where i.request_id=v_order.id and i.restaurant_organization_id=p_restaurant_organization_id) then
       raise exception 'لا يوجد طلب طعام مقبول لدى هذا المطعم';
     end if;
-    select id into v_existing_job from public.marsoul_jobs where food_order_request_id=v_order.id and status not in ('delivered','cancelled','failed') limit 1;\n    if v_existing_job is not null then return jsonb_build_object('job_id',v_existing_job,'status','already_exists'); end if;\n    select * into v_handoff from public.delivery_handoff_details where request_id=v_order.id;
+    select id into v_existing_job from public.marsoul_jobs where food_order_request_id=v_order.id and status not in ('delivered','cancelled','failed') limit 1;
+    if v_existing_job is not null then return jsonb_build_object('job_id',v_existing_job,'status','already_exists'); end if;
+    select * into v_handoff from public.delivery_handoff_details where request_id=v_order.id;
     if v_handoff.request_id is null then raise exception 'بيانات عنوان العميل غير متاحة لهذا الطلب'; end if;
     v_customer:=v_order.created_by;
     p_dropoff_city:=coalesce(nullif(trim(v_handoff.dropoff_city),''),p_dropoff_city);
