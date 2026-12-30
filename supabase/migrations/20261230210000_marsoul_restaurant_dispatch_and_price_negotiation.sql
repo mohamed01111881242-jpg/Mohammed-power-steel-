@@ -89,23 +89,20 @@ begin
      or not private.has_org_role(v_job.restaurant_organization_id,array['owner','admin','manager']) then
     raise exception 'Restaurant manager access required' using errcode='42501';
   end if;
-  if v_job.pickup_latitude is null or v_job.pickup_longitude is null then
-    return;
-  end if;
   select numeric_value into v_speed from public.marsoul_settings where setting_key='courier_eta_average_speed_kmh';
   v_speed:=greatest(5,coalesce(v_speed,20));
   return query
   select p.user_id,p.display_name,p.vehicle_type,
-    round((2*6371*asin(sqrt(least(1,
+    case when v_job.pickup_latitude is null then null else round((2*6371*asin(sqrt(least(1,
       power(sin(radians((s.latitude-v_job.pickup_latitude)/2)),2)
       +cos(radians(v_job.pickup_latitude))*cos(radians(s.latitude))
       *power(sin(radians((s.longitude-v_job.pickup_longitude)/2)),2)
-    ))))::numeric,2) as distance_km,
-    greatest(1,ceil((2*6371*asin(sqrt(least(1,
+    ))))::numeric,2) end as distance_km,
+    case when v_job.pickup_latitude is null then null else greatest(1,ceil((2*6371*asin(sqrt(least(1,
       power(sin(radians((s.latitude-v_job.pickup_latitude)/2)),2)
       +cos(radians(v_job.pickup_latitude))*cos(radians(s.latitude))
       *power(sin(radians((s.longitude-v_job.pickup_longitude)/2)),2)
-    ))))*1.3/v_speed*60)::integer) as eta_minutes,
+    ))))*1.3/v_speed*60)::integer) end as eta_minutes,
     s.last_seen_at
   from public.marsoul_courier_profiles p
   join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
@@ -116,7 +113,7 @@ begin
     and not exists(select 1 from public.marsoul_delivery_assignments a
       where a.courier_user_id=p.user_id and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
       group by a.courier_user_id having count(*)>=2)
-  order by distance_km asc limit 10;
+  order by distance_km asc nulls last,s.last_seen_at desc limit 10;
 end;
 $$;
 
