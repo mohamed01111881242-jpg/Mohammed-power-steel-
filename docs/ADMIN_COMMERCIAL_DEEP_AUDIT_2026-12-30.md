@@ -103,3 +103,11 @@ Reviewed complete definitions for `admin_list_notification_batches()`, `admin_se
 - No production permission or function definition was changed.
 
 - A clean replay exposed that the hosted commercial owner directory and company/license lifecycle RPCs were not reproducibly represented in the migration chain. Candidate migration `20261230235970_restore_commercial_owner_company_admin_rpcs.sql` now restores the owner-gated functions and grants, followed by `20261230235980_require_active_tenant_for_live_license.sql` for the active-tenant issuance guard. The disposable runtime replay is being rerun; production remains untouched.
+
+
+## Release blocker — missing commercial migration source history (2026-12-30)
+- Production migration history contains 420 applied migration records, including 33 `commercial_*`/commercial support migrations dated 2026-12-19.
+- The release branch contains no matching commercial foundation migration SQL files. Production currently has the schema and RPCs, but the repository cannot recreate them from an empty database.
+- A disposable full replay failed at `20261230235970_restore_commercial_owner_company_admin_rpcs.sql` with `schema commercial does not exist`. The candidate owner-RPC and license-guard migrations and their runtime test were removed rather than masking the missing foundation or guessing its DDL.
+- This is a release-blocking migration-history drift. Recover the exact original 33 commercial migration SQL files from the source of truth (backup/repository history/authorized export), restore them in their original dependency order, then replay from an empty disposable Supabase instance. Do not apply a reconstructed guess to production.
+- Commercial admin UI work remains frontend-wired but backend lifecycle changes are not replay-verified. Production was only queried read-only; no production rows or schema were changed.
