@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import vm from "node:vm";
+
+const portals = [
+  {
+    file: "customer.html",
+    required: ["requestForm", "customerRequestList", "requestStatus"],
+  },
+  {
+    file: "courier.html",
+    required: ["workspace", "refreshTasks", "courierProofForm", "proofPhoto", "submitCourierProof"],
+  },
+  {
+    file: "admin.html",
+    required: ["cloudAuthCard", "adminCourierMetrics", "adminCourierLiveMap", "platformStaffList"],
+  },
+];
+
+let failures = 0;
+
+for (const portal of portals) {
+  const path = resolve(process.cwd(), portal.file);
+  let html;
+  try {
+    html = readFileSync(path, "utf8");
+  } catch (error) {
+    console.error("FAIL", portal.file, "cannot read file:", error.message);
+    failures++;
+    continue;
+  }
+
+  if (!/<!doctype html/i.test(html)) {
+    console.error("FAIL", portal.file, "missing HTML doctype");
+    failures++;
+  }
+  if (!/\bdir=["']rtl["']/i.test(html)) {
+    console.error("FAIL", portal.file, "missing RTL document direction");
+    failures++;
+  }
+
+  for (const id of portal.required) {
+    if (!new RegExp('\\bid=["\\']' + id + '["\\']', "i").test(html)) {
+      console.error("FAIL", portal.file, "missing required element #" + id);
+      failures++;
+    }
+  }
+
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+  let checked = 0;
+  for (let index = 0; index < scripts.length; index++) {
+    const attributes = scripts[index][1] || "";
+    const source = scripts[index][2] || "";
+    if (/\bsrc\s*=|type\s*=\s*["'](?:application\/json|application\/ld\+json|text\/template)["']/i.test(attributes)) continue;
+    if (/\btype\s*=\s*["']module["']/i.test(attributes)) continue;
+    if (!source.trim()) continue;
+    try {
+      new vm.Script(source, { filename: portal.file + "#inline-script-" + (index + 1) });
+      checked++;
+    } catch (error) {
+      console.error("FAIL", portal.file, "inline script", index + 1, error.message);
+      failures++;
+    }
+  }
+  console.log((failures ? "CHECKED" : "PASS"), portal.file, "- syntax-checked", checked, "inline scripts");
+}
+
+if (failures) {
+  console.error("Portal smoke checks failed:", failures);
+  process.exitCode = 1;
+} else {
+  console.log("All three portal smoke checks passed.");
+}
