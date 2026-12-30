@@ -1143,13 +1143,19 @@ async function loadCustomerRequests(){
   if(acceptedResult.error)throw acceptedResult.error;
   const acceptedIds=new Set((acceptedResult.data||[]).map(x=>x.request_id));
   const foodIds=requests.filter(x=>x.request_type==='food_order').map(x=>x.id);
-  let foodProgressById=new Map(),deliveryProgressById=new Map();
+  let foodProgressById=new Map(),deliveryProgressById=new Map(),serviceDeliveryProgressById=new Map();
   if(foodIds.length){
    const progressResult=await db.rpc('list_customer_food_order_progress',{p_request_ids:foodIds.slice(0,100)});
    if(!progressResult.error)foodProgressById=new Map((progressResult.data||[]).map(x=>[x.request_id,x]));
    const deliveryResult=await db.rpc('list_customer_food_order_delivery_progress',{p_request_ids:foodIds.slice(0,100)});
    if(!deliveryResult.error)deliveryProgressById=new Map((deliveryResult.data||[]).map(x=>[x.request_id,x]));
    else console.warn('Customer food delivery progress is not available yet. Apply the matching database migration:',deliveryResult.error.message);
+  }
+  const standaloneDeliveryIds=requests.filter(x=>x.request_type==='delivery').map(x=>x.id);
+  if(standaloneDeliveryIds.length){
+   const serviceDeliveryResult=await db.rpc('list_customer_delivery_progress',{p_request_ids:standaloneDeliveryIds.slice(0,100)});
+   if(!serviceDeliveryResult.error)serviceDeliveryProgressById=new Map((serviceDeliveryResult.data||[]).map(x=>[x.request_id,x]));
+   else console.warn('Standalone delivery progress RPC is not deployed yet:',serviceDeliveryResult.error.message);
   }
   let restaurantReviewsByRequest=new Map();
   const completedFoodIds=requests.filter(x=>x.request_type==='food_order'&&(x.status==='completed'||deliveryProgressById.get(x.id)?.delivery_state==='delivered')).map(x=>x.id);
@@ -1162,7 +1168,13 @@ async function loadCustomerRequests(){
    const budget=(r.budget_min!=null||r.budget_max!=null)?'<p class="muted">الميزانية: '+(r.budget_min!=null?Number(r.budget_min).toLocaleString('ar-EG'):'—')+' إلى '+(r.budget_max!=null?Number(r.budget_max).toLocaleString('ar-EG'):'—')+' جنيه</p>':'';
    const controls=canManage?'<div class="actions"><button type="button" class="light" data-customer-request-edit="'+esc(r.id)+'">تعديل الطلب</button><button type="button" style="background:#fff0ed;color:#a63232" data-customer-request-cancel="'+esc(r.id)+'">إلغاء الطلب</button></div>':(r.status==='open'&&acceptedIds.has(r.id)?'<p class="muted">تم قبول عرض على هذا الطلب؛ التعديل والإلغاء متوقفان لحماية الاتفاق.</p>':'');
    let foodProgressHtml='',deliveryProgressHtml='';
-   const progress=foodProgressById.get(r.id),delivery=deliveryProgressById.get(r.id);
+   const progress=foodProgressById.get(r.id),delivery=deliveryProgressById.get(r.id),serviceDelivery=serviceDeliveryProgressById.get(r.id);
+   if(r.request_type==='delivery'&&serviceDelivery){
+    const states={not_created:'لم تُنشأ مهمة التوصيل بعد',waiting_for_courier:'بانتظار إسناد مندوب',offered:'تم إرسال عرض لمندوب',accepted:'المندوب قبل المهمة',heading_to_pickup:'المندوب في طريقه للاستلام',picked_up:'تم استلام الشحنة',heading_to_customer:'المندوب في طريقه للتسليم',delivered:'تم التسليم بنجاح',needs_reassignment:'تعذر الإسناد السابق — جارٍ البحث عن بديل',cancelled:'تم إلغاء التوصيل',assignment_conflict:'تعارض في مسارات الإسناد — جارٍ مراجعة الإدارة'};
+    const state=serviceDelivery.delivery_state||'waiting_for_courier';
+    const conflict=serviceDelivery.assignment_conflict?'<p class="muted" style="color:#a63232;font-weight:700">تم رصد أكثر من مسار إسناد لهذا الطلب. لن نعرض تفاصيل المندوب حتى تتم المراجعة.</p>':'';
+    deliveryProgressHtml='<div style="margin:12px 0;padding:12px;border-radius:12px;background:#f1f7ff;border:1px solid #cbdcf2"><strong>🚚 متابعة طلب التوصيل</strong><p style="margin:8px 0;font-weight:800">'+esc(states[state]||'حالة التوصيل: '+state)+'</p>'+conflict+(serviceDelivery.updated_at?'<p class="muted" style="margin:4px 0">آخر تحديث: '+esc(new Date(serviceDelivery.updated_at).toLocaleString('ar-EG'))+'</p>':'')+'</div>';
+   }
    if(r.request_type==='food_order'&&r.status!=='cancelled'){
     if(progress){
      const stages=['confirmed','preparing','ready'],idx=stages.indexOf(progress.restaurant_status);
