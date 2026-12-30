@@ -331,16 +331,17 @@ $$;
 create or replace function public.marsoul_admin_offer_job(p_job_id uuid,p_courier_user_id uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $$
-declare v_assignment uuid; v_job_status text; v_active integer;
+declare v_assignment uuid; v_job_status text; v_pickup_city text; v_active integer;
 begin
   if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
-  select status into v_job_status from public.marsoul_jobs where id=p_job_id for update;
+  select status,pickup_city into v_job_status,v_pickup_city from public.marsoul_jobs where id=p_job_id for update;
   if v_job_status is null or v_job_status not in ('ready','dispatching') then raise exception 'Job is not dispatchable'; end if;
   if not exists(
     select 1 from public.marsoul_courier_profiles p join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
     where p.user_id=p_courier_user_id and p.approval_status='approved' and s.is_available
       and s.last_seen_at > now()-interval '2 minutes'
-  ) then raise exception 'Courier is not approved and currently available'; end if;
+      and exists(select 1 from unnest(p.service_cities) as city_name where lower(trim(city_name))=lower(trim(v_pickup_city)))
+  ) then raise exception 'Courier is not approved, online, or serving the pickup city'; end if;
   perform 1 from public.marsoul_courier_profiles where user_id=p_courier_user_id for update;
   select count(*) into v_active from public.marsoul_delivery_assignments
    where courier_user_id=p_courier_user_id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer');
