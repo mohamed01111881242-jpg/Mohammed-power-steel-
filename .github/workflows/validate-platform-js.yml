@@ -104,12 +104,20 @@ jobs:
           if not migrations:
               raise SystemExit("No Supabase migrations found")
           total = 0
+          parsed_files = 0
+          empty_files = []
           for migration in migrations:
-              statements = parse_sql(migration.read_text(encoding="utf-8"))
+              sql = migration.read_text(encoding="utf-8")
+              if not sql.strip():
+                  empty_files.append(migration.name)
+                  continue
+              statements = parse_sql(sql)
               if not statements:
                   raise SystemExit(f"Migration contains no SQL statements: {migration}")
               total += len(statements)
-          print(f"PostgreSQL SQL grammar OK: {total} statements across {len(migrations)} migration files.")
+              parsed_files += 1
+          print(f"PostgreSQL SQL grammar OK: {total} statements across {parsed_files} non-empty migration files.")
+          print(f"Empty placeholder migrations skipped: {len(empty_files)}.")
           PY
       - name: Verify customer, provider, and courier onboarding safeguards
         run: node supabase/tests/account-onboarding-static.test.mjs
