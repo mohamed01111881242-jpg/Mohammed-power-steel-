@@ -25,6 +25,8 @@ assert.ok(courier.includes("marsoul_get_my_job_route"), 'Route must be fetched t
 assert.ok(!courier.includes("list_my_platform_delivery_tasks"), 'Marsoul portal must not use direct Maaref courier RPCs');
 assert.ok(!admin.includes("platform_courier_"), 'Marsoul admin must not use direct Maaref courier tables/RPCs');
 assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/password');
+assert.ok(courier.includes("db.auth.signUp") && courier.includes('إنشاء حساب مندوب جديد'), 'Courier portal must expose a working new-account signup path');
+assert.ok(courier.includes('registerEmail') && courier.includes('registerPassword'), 'Courier signup must collect email and password before profile registration');
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
 assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
 assert.ok(customer.includes("data?.status==='dispatching'") && customer.includes('أقرب المندوبين المتاحين'), 'Customer approval page must explain automatic geo dispatch results');
