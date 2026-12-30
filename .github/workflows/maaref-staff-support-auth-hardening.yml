@@ -18,6 +18,10 @@ on:
   pull_request:
     branches: [main, integration/maaref-release]
     paths:
+      - "supabase/migrations/20261230235930_scope_support_roster_and_case_context.sql"
+      - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
+      - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
+      - "supabase/tests/support-department-scope-regression-static.test.mjs"
       - "supabase/migrations/20261230235941_harden_platform_staff_authorization.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
