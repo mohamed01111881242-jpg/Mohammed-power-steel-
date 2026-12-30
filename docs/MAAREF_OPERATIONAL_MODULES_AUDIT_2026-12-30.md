@@ -122,3 +122,18 @@ The Qafla page source was re-read at the current audit branch head. The followin
 7. The platform-admin approval workflow remains the only path for commercial company/application provisioning.
 
 **Disposition:** source-level finding only. No UI, migration, RLS policy, trigger, production database, or user data was changed. Runtime authorization remains unverified until the exact schema/policy source is recovered and the disposable PostgreSQL suite can replay it.
+
+
+### Commercial company administration UI — workflow separation checked
+
+The current candidate `commercial-companies.html` has three distinct operational areas:
+
+1. **Direct company creation:** the form labeled "إضافة شركة مباشرة" calls `commercial_owner_create_direct_tenant_for_email`. Its UI copy says the owner must already have a Maaref account and that creating the company does not issue a license or invoice automatically. This is a separate platform-admin action; it is not the customer self-service onboarding draft.
+2. **Pre-creation onboarding request:** the onboarding form calls `commercial_owner_save_company_onboarding_draft`, and its UI disables saving when the draft RPC is unavailable. It explicitly states that saving a draft does not create a company, membership, license, branch, or public page.
+3. **Review lifecycle:** the UI permits draft → submitted → reviewing, and rejection/cancellation. It does not expose an approval action. The review RPC itself rejects `approved`; final approval is reserved for a future atomic provisioning operation.
+
+The page's browser bootstrap initially checks for an authenticated session, then loads the company directory and commercial dashboard through RPCs. The UI alone is not the authorization boundary: the server-side RPCs must continue to enforce platform-admin authorization. Do not rely on hidden panels, login state, or button visibility as access control.
+
+**Remaining release gate:** the review migration and its SQL test have not passed a complete disposable PostgreSQL replay. The repository-wide migration preflight currently blocks before PostgreSQL startup. Therefore the review workflow is source-reviewed only, not runtime-validated or available as a proven live workflow.
+
+**No action taken:** no company was created, no request was submitted, no license was issued, and no production data or settings were changed.
