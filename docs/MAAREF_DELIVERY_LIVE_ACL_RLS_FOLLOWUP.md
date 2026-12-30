@@ -94,3 +94,49 @@ GitHub code search on the repository default branch returned no indexed matches 
 ## Safety boundary
 
 No production SQL writes, migration, data mutation, RLS change, grant change, Edge Function deployment, or PR merge was performed during this inspection.
+
+
+## Additional dispatch and table-access verification
+
+### Restaurant dispatch function
+
+The live `private.dispatch_ready_restaurant_food_order(uuid)` definition was inspected.
+
+Confirmed behavior:
+- Locks the delivery child and only accepts child states `open` or `in_progress`.
+- Requires the parent restaurant operation to be `ready`.
+- Stops if an accepted external company partner exists.
+- Requires valid pickup and dropoff coordinates.
+- Stops while an active company assignment exists.
+- Reuses the single platform assignment row; if it is declined/failed or its offer expires, it marks the old attempt and reassigns the row to the next eligible platform courier.
+- Platform couriers are selected using approval, availability, recent GPS, schedule, leave, service-area, zone, pending-offer, and active-task checks.
+- If no platform courier is available, the function returns `no_available_courier` and marks company fallback as released.
+- The function does not itself set the child request to `in_progress` when it creates the offer; the accepted-offer RPC does that later.
+
+This confirms platform assignment reuse is intentional for this dispatch lane. It does not establish that a cancelled child can safely be reopened when an old company assignment, handoff code, or proof exists.
+
+### RLS and table privileges for sensitive delivery tables
+
+A second live read checked `relrowsecurity` and role table privileges:
+
+| Table | RLS enabled | authenticated SELECT | authenticated INSERT/UPDATE |
+|---|---:|---:|---:|
+| delivery_courier_assignments | yes | yes | no / no |
+| delivery_dispatch_attempts | yes | no | no / no |
+| delivery_handoff_codes | yes | no | no / no |
+| delivery_handoff_proofs | yes | yes | no / no |
+| delivery_request_pickup_locations | yes | no | no / no |
+| delivery_route_details | yes | no | no / no |
+| platform_delivery_assignments | yes | no | no / no |
+| platform_delivery_dispatch_attempts | yes | no | no / no |
+
+No anon SELECT privilege appeared for these tables. For the tables with no authenticated SELECT privilege, access is expected to flow through approved RPCs or privileged server-side code rather than direct table reads. This is consistent with a restrictive access design, but every frontend consumer must be checked to ensure it uses the intended RPC and does not silently rely on direct table access.
+
+RLS is enabled on all eight tables in this check. FORCE ROW LEVEL SECURITY is false on each; table owners and privileged SECURITY DEFINER functions can still bypass RLS depending on execution role, so their bodies and grants remain part of the security boundary.
+
+## Revised remaining work
+
+1. Trace the exact frontend RPC usage from the restaurant order-ready action and courier screens on the feature branches; default-branch code search was insufficient.
+2. Trace company-partner acceptance and reassignment, especially how `restaurant_external_delivery_dispatch` interacts with the unique `delivery_courier_assignments` row.
+3. Inspect whether reopening a cancelled child invalidates stale handoff codes and whether existing proofs/assignments prevent a second delivery attempt.
+4. Build isolated tests for the above plus the completion guard conflict. No safe production fix can be selected until these tests are executed.
