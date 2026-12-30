@@ -24,8 +24,8 @@ begin
   if not found then raise exception 'Courier not found'; end if;
 
   if p_decision='approved' then
-    if v_profile.phone_verified_at is null then
-      raise exception 'لا يمكن اعتماد المندوب قبل تأكيد الهاتف';
+    if v_profile.email_verified_at is null then
+      raise exception 'لا يمكن اعتماد المندوب قبل تأكيد البريد الإلكتروني';
     end if;
     v_expected:=case when v_profile.vehicle_type in ('سيارة','دراجة نارية') then 5 else 3 end;
     select count(*) into v_doc_count
