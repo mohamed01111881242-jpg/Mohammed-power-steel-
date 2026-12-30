@@ -59,6 +59,28 @@ begin
     raise exception 'Private courier document storage policies are incomplete';
   end if;
 
+  if not exists(
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where not t.tgisinternal and n.nspname='public'
+      and c.relname='platform_courier_profiles'
+      and t.tgname='platform_courier_documents_required_for_approval'
+      and t.tgfoid='public.require_courier_application_documents_before_approval()'::regprocedure
+      and not t.tgisdisabled
+  ) or not exists(
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where not t.tgisinternal and n.nspname='public'
+      and c.relname='memberships'
+      and t.tgname='company_courier_documents_required_for_approval'
+      and t.tgfoid='public.require_courier_application_documents_before_approval()'::regprocedure
+      and not t.tgisdisabled
+  ) then
+    raise exception 'Required-document approval guards are not attached to both courier account types';
+  end if;
+
   if not exists(select 1 from pg_trigger where not tgisinternal and tgname='delivery_company_courier_platform_approval_presence')
      or not exists(select 1 from pg_trigger where not tgisinternal and tgname='delivery_company_courier_platform_approval_assignment')
      or not exists(select 1 from pg_trigger where not tgisinternal and tgname='platform_courier_approval_presence')
