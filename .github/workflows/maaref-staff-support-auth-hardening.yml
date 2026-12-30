@@ -5,7 +5,7 @@ on:
     branches:
       - fix/maaref-staff-support-auth-hardening-20261230
     paths:
-      - "supabase/migrations/20261230235940_harden_platform_staff_authorization.sql"
+      - "supabase/migrations/20261230235941_harden_platform_staff_authorization.sql"
       - "supabase/migrations/20261230235930_scope_support_roster_and_case_context.sql"
       - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
       - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
@@ -18,7 +18,7 @@ on:
   pull_request:
     branches: [main, integration/maaref-release]
     paths:
-      - "supabase/migrations/20261230235940_harden_platform_staff_authorization.sql"
+      - "supabase/migrations/20261230235941_harden_platform_staff_authorization.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
       - "admin.html"
@@ -67,7 +67,7 @@ jobs:
       - name: Apply candidate migration to disposable PostgreSQL
         env:
           PGPASSWORD: postgres
-        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/migrations/20261230235940_harden_platform_staff_authorization.sql
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/migrations/20261230235941_harden_platform_staff_authorization.sql
       - name: Run SQL catalog regression assertions
         env:
           PGPASSWORD: postgres
