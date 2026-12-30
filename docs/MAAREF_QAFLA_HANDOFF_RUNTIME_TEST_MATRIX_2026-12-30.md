@@ -115,3 +115,38 @@ Before adding a runtime shell script or CI workflow, inspect and verify the auth
 3. Required auth/storage schemas and triggers supplied by the local Supabase baseline.
 
 The test fixture must be built from those verified definitions and existing fixture conventions. Do not create guessed shadow tables or stub security-sensitive routines: doing so could make a passing test prove only the fixture rather than the product behavior. Once the authoritative schema is complete, split execution into a delivery runtime job and a Qafla mocked-provider job so one blocked domain does not cancel evidence for the other.
+
+
+## Authoritative-source audit — 2026-12-30
+
+### Delivery handoff source definitions found
+
+The repository contains these authoritative source files:
+- `supabase/tests/fixtures/main-replay-bootstrap/20261204005113_delivery_handoff_otp_proof_and_status_guard.sql`: initial definitions for `delivery_handoff_codes` and `delivery_handoff_proofs`, including unique assignment/source constraints and RLS.
+- `supabase/migrations/20261201200000_secure_delivery_handoff_details.sql`: private customer contact/address table and access RPC.
+- `supabase/migrations/20261201210000_delivery_courier_dispatch.sql`: company assignment and event table definitions.
+- `supabase/migrations/20261206010000_courier_private_handoff_proofs.sql`: private storage bucket, upload/read/delete policies, and proof RPC baseline.
+- `supabase/migrations/20261213143000_allow_delivery_handoff_to_individual_requester.sql`: individual requester and assigned-courier access rule for handoff details.
+- `supabase/migrations/20261213151500_enforce_customer_geofence_on_handoff_proof.sql`: 150m customer geofence trigger.
+- `supabase/migrations/20261213151700_fix_delivery_handoff_customer_identity.sql`: current code/proof RPC definitions on this branch; child request resolves to parent requester and completion updates parent and child when their status is open/in_progress.
+
+These sources are enough to design fixture cases, but not enough to claim the entire disposable schema is reproducible: the assignment tables, auth/storage baseline, organization/request tables, notification routines, platform assignment/event definitions, and their dependencies must all be available in the replay chain. The current replay preflight blockers described in the migration recovery plan still prevent a trustworthy full-chain execution.
+
+### Qafla source gap and execution boundary
+
+The repository contains `supabase/functions/qafla-execute-approved-action/index.ts` and `docs/QAFLA_SETUP.md`, but the recursive repository tree on this branch does not contain a migration defining the `qafla` schema, `qafla.ai_approval_requests`, `qafla.tenant_members`, `qafla.conversations`, `qafla.channels`, or `qafla.messages`. The Edge Function expects these objects to exist and uses the authenticated client in the `qafla` schema.
+
+The execution function currently calls Meta through a direct `fetch` to a Graph API endpoint; there is no injectable provider adapter in the function. A safe mocked-provider test therefore needs a deliberate test seam or an isolated local HTTP interception mechanism, plus authoritative Qafla schema provisioning source. Neither is present in the inspected source set. Do not call this function with production secrets or real Meta channels for testing.
+
+### Runtime safety observations to test, not silently change
+
+- Handoff proof inserts are protected by assignment and code row locks, and unique proof-per-assignment/source constraints. Concurrent tests should still prove the actual behavior and notification count.
+- The latest proof RPC resolves the parent request and requester, then updates both the delivery request and parent request when each is in `open` or `in_progress`. The trigger also enforces a 150m customer geofence. Tests must include parent/child mixed terminal states and ensure only eligible rows change.
+- Qafla claims an approved action by changing `execution_status` to `executing` before the external call. A thrown network error can leave the row in `executing`; this is fail-closed but requires manual/reconciliation handling.
+- After a successful provider response, message insertion and final approval-state update are separate database calls. The code records a local logging gap when message insertion fails, but does not expose an injectable deterministic failure point. A test must simulate these failures without sending a real message.
+
+### Gate decision
+
+Delivery: source-grounded fixture design can proceed, but executable runtime suite remains blocked until a complete disposable migration baseline is available.
+
+Qafla: executable runtime suite remains blocked until the missing schema provisioning source and a provider mock seam are supplied. No guessed shadow schema, real provider call, or production secret is permitted.
