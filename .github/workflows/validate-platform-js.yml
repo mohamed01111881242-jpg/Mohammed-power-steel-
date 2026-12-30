@@ -132,7 +132,4 @@ jobs:
       - name: Run isolated support authorization integration tests
         env:
           PGPASSWORD: postgres
-        run: |
-          psql --host 127.0.0.1 --username postgres --dbname maaref_test \\
-            --set ON_ERROR_STOP=1 \\
-            --file supabase/tests/support-scope-runtime.test.sql
+        run: psql --host 127.0.0.1 --username postgres --dbname maaref_test --set ON_ERROR_STOP=1 --file supabase/tests/support-scope-runtime.test.sql
