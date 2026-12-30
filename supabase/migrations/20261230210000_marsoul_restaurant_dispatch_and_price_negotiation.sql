@@ -573,6 +573,38 @@ begin
 end;
 $$;
 
+-- Include the courier's proposed amount and reason in the customer approval quote.
+drop function if exists public.marsoul_customer_list_pending_fees();
+create function public.marsoul_customer_list_pending_fees()
+returns table(
+  job_id uuid,source_request_id uuid,trip_type text,road_distance_km numeric,
+  delivery_fee_egp numeric,previous_approved_fee_egp numeric,route_change_delta_fee_egp numeric,
+  pickup_city text,pickup_address text,dropoff_city text,dropoff_address text,created_at timestamptz,
+  courier_price_reason text,courier_proposed_fee_egp numeric
+)
+language sql stable security definer set search_path=''
+as $$
+  select j.id,j.source_request_id,j.trip_type,j.road_distance_km,j.delivery_fee_egp,
+    j.previous_approved_fee_egp,j.route_change_delta_fee_egp,
+    j.pickup_city,j.pickup_address,j.dropoff_city,j.dropoff_address,j.created_at,
+    a.courier_price_reason,a.courier_proposed_fee_egp
+  from public.marsoul_jobs j
+  left join lateral (
+    select da.courier_price_reason,da.courier_proposed_fee_egp
+    from public.marsoul_delivery_assignments da
+    where da.job_id=j.id and da.status='price_change_requested'
+      and da.restaurant_price_decision_at is not null
+      and da.restaurant_price_decision_by is not null
+    order by da.restaurant_price_decision_at desc
+    limit 1
+  ) a on true
+  where j.customer_user_id=(select auth.uid())
+    and j.status='awaiting_customer_approval' and j.quote_valid
+  order by j.created_at desc limit 50;
+$$;
+revoke all on function public.marsoul_customer_list_pending_fees() from public,anon;
+grant execute on function public.marsoul_customer_list_pending_fees() to authenticated;
+
 grant execute on function public.marsoul_admin_save_zone_tariff(integer,text,text,text,text,numeric) to authenticated;
 grant execute on function public.marsoul_restaurant_list_zone_tariffs(uuid,text,text,text) to authenticated;
 revoke all on function public.marsoul_admin_save_zone_tariff(integer,text,text,text,text,numeric) from public,anon;
