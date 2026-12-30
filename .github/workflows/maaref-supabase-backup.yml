@@ -73,7 +73,7 @@ jobs:
           cp -a supabase/functions "$BACKUP_DIR/source/"
           [[ ! -f supabase/config.toml ]] || cp supabase/config.toml "$BACKUP_DIR/source/"
           git rev-parse HEAD > "$BACKUP_DIR/source/git-commit.txt"
-          find "$BACKUP_DIR" -type f -print0 | sort -z | xargs -0 sha256sum > "$BACKUP_DIR/SHA256SUMS"
+          find "$BACKUP_DIR" -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > "$BACKUP_DIR/SHA256SUMS"
       - name: Encrypt archive before upload
         id: encrypt
         env:
