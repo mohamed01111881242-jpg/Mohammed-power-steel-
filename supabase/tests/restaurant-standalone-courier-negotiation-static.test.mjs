@@ -136,4 +136,10 @@ assert.ok(finalAssignment.includes('where id=p_assignment_id and courier_user_id
 assert.ok(sql.includes("if v_pickup.restaurant_organization_id is null or v_pickup.gps_accuracy_m>100"),
   'Courier pickup must use a persisted accurate GPS location, not browser coordinates');
 
+const routing = readFileSync('maaref-delivery-routing.js', 'utf8');
+assert.ok(routing.includes('result.routePromise=getRoadRoute('),
+  'Map callers must be able to await completion of the asynchronous road route');
+assert.ok(courier.includes('if(mounted?.routePromise)await mounted.routePromise;'),
+  'Standalone courier UI must await the route before reading its ETA');
+
 console.log('Standalone restaurant courier negotiation safeguards OK.');
