@@ -1439,9 +1439,12 @@ async function startNativeCourierTracking(mode,orgId){
  return window.MaarefCourierNative.startTracking(data.session.access_token,data.session.refresh_token,mode,orgId||'','',user.id);
 }
 function requestNativeBackgroundLocation(){
- if(!window.MaarefCourierNative){alert('صلاحية الموقع في الخلفية تخص تطبيق أندرويد فقط.');return;}
+ if(!window.MaarefCourierNative){alert('التتبع الخلفي الأصلي غير متاح في نسخة التطبيق الحالية؛ لا تمنح إذن الموقع طوال الوقت من هذه الصفحة. استخدم الموقع أثناء فتح التطبيق فقط حتى يتم توفير خدمة أندرويد واختبارها.');return;}
  window.MaarefCourierNative.requestBackgroundPermission();
  alert('افتح إعدادات التطبيق، واختر الموقع ثم السماح طوال الوقت، وفعّل الإشعارات. بعد الرجوع اضغط تفعيل التوفر مرة أخرى.');
+}
+function stopNativeCourierTracking(){
+ try{const result=window.MaarefCourierNative?.stopTracking?.();if(result?.catch)result.catch(e=>console.warn('Native courier tracking stop failed',e));}catch(e){console.warn('Native courier tracking stop failed',e);}
 }
 
 // MAAREF FREE COURIER — independent platform fleet workflow
@@ -1699,7 +1702,7 @@ async function setAvailability(on){
  if(error){alert('تعذر تحديث حالتك: '+error.message);return;}
  if(on){const nativeResult=await startNativeCourierTracking('company',orgId);if(nativeResult!=='web_only'&&nativeResult!=='started'){await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});alert(nativeResult==='background_permission_required'?'يجب اختيار السماح بالموقع طوال الوقت من إعدادات التطبيق، ثم إعادة تفعيل التوفر.':'لم يبدأ تتبع الخلفية؛ تحقق من صلاحيات الموقع والإشعارات.');return;}}
  else if(window.MaarefCourierNative)window.MaarefCourierNative.stopTracking();
- availabilityEnabled=on;locationStatus=on?'تم تحديث الموقع ومتابعة الخلفية':'تم إيقاف مشاركة الموقع';$('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';updateCourierCommandHub();alert(on?'تم تفعيل التوفر. سيستمر تحديث الموقع والتنبيه بالمهام من خدمة أندرويد أثناء عملها بالخلفية.':'تم إيقاف استقبال المهام ومشاركة الموقع.');
+ availabilityEnabled=on;locationStatus=on?(window.MaarefCourierNative?'تم تحديث الموقع ومتابعة الخلفية':'يتم تحديث الموقع أثناء فتح التطبيق فقط؛ التتبع الخلفي غير متاح في هذه النسخة'):'تم إيقاف مشاركة الموقع';$('#availabilityText').textContent=on?'متاح لاستقبال المهام':'غير متاح';updateCourierCommandHub();alert(on?(window.MaarefCourierNative?'تم تفعيل التوفر ومتابعة الموقع بالخلفية عبر خدمة التطبيق.':'تم تفعيل التوفر. سيُحدّث الموقع أثناء فتح التطبيق فقط؛ لا يوجد تتبع خلفي أصلي في هذه النسخة.'):'تم إيقاف استقبال المهام ومشاركة الموقع.');
 }
 
 async function courierHeartbeat(){
@@ -1708,7 +1711,7 @@ async function courierHeartbeat(){
  try{
   const [companyOpen,shiftOpen,leaveResult]=await Promise.all([db.rpc('is_organization_open_now',{p_organization_id:orgId}),db.rpc('is_courier_scheduled_now',{p_organization_id:orgId,p_courier_user_id:user.id}),db.rpc('list_my_courier_leave_requests',{p_organization_id:orgId})]);
   const now=Date.now(),onLeave=(leaveResult.data||[]).some(x=>['approved','active'].includes(x.status)&&new Date(x.starts_at).getTime()<=now&&new Date(x.ends_at).getTime()>now);
-  if(companyOpen.error||shiftOpen.error||leaveResult.error||!companyOpen.data||!shiftOpen.data||onLeave){await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;$('#availabilityText').textContent='غير متاح';updateCourierCommandHub();return;}
+  if(companyOpen.error||shiftOpen.error||leaveResult.error||!companyOpen.data||!shiftOpen.data||onLeave){await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:false,p_latitude:null,p_longitude:null,p_city:null});availabilityEnabled=false;stopNativeCourierTracking();locationStatus='انتهت الوردية أو ساعات التشغيل؛ تم إيقاف مشاركة الموقع';$('#availabilityText').textContent='غير متاح';updateCourierCommandHub();return;}
   const pos=await getLocation();
   await db.rpc('update_courier_presence',{p_organization_id:orgId,p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null});
  }catch(e){console.warn('Courier location heartbeat unavailable',e);locationStatus='تعذر تحديث GPS مؤقتًا؛ التوفر محفوظ وآخر موقع سيظهر للإدارة باعتباره قديمًا حتى يعود الاتصال.';const state=$('#availabilityText');if(state)state.textContent='الموقع متوقف مؤقتًا — التوفر محفوظ';updateCourierCommandHub();}
