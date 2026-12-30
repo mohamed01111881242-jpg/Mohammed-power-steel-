@@ -88,6 +88,44 @@ assert.ok(finalCreate.includes('where restaurant_organization_id=p_restaurant_or
   'Standalone pickup GPS must be loaded for the requesting restaurant');
 assert.ok(finalCreate.includes('v_pickup.pickup_latitude') && finalCreate.includes('v_pickup.pickup_longitude'),
   'Client-provided pickup coordinates must not be trusted for courier dispatch');
+const latestFunction = (name) => {
+  const start = sql.lastIndexOf(`create or replace function public.${name}(`);
+  assert.notEqual(start, -1, `Expected RPC definition: ${name}`);
+  const next = sql.indexOf('\\ncreate or replace function ', start + 1);
+  return sql.slice(start, next === -1 ? sql.length : next);
+};
+const tariffRpc = latestFunction('save_restaurant_courier_area_tariff');
+assert.ok(tariffRpc.includes('private.is_platform_admin()'),
+  'Only platform administrators may configure restaurant courier tariffs');
+const createRpc = latestFunction('create_restaurant_standalone_courier_request');
+assert.ok(createRpc.includes("private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])"),
+  'Only restaurant owners, admins, and managers may create standalone courier requests');
+assert.ok(createRpc.includes("account_type='restaurant'"),
+  'Standalone courier requests must be scoped to a restaurant organization');
+const restaurantListRpc = latestFunction('list_restaurant_standalone_courier_requests');
+assert.ok(restaurantListRpc.includes('private.has_org_role(p_restaurant_organization_id,array[\'owner\',\'admin\',\'manager\'])'),
+  'Restaurant request history must be restricted to the requesting restaurant managers');
+const courierOffersRpc = latestFunction('list_available_restaurant_courier_requests');
+assert.ok(courierOffersRpc.includes('auth.uid()') && courierOffersRpc.includes("p.approval_status='approved'"),
+  'Only signed-in approved couriers may discover restaurant delivery offers');
+assert.ok(courierOffersRpc.includes("pr.location_permission='granted'") && courierOffersRpc.includes("pr.last_seen_at>now()-interval '3 minutes'"),
+  'Courier offer discovery must require fresh, granted GPS');
+assert.ok(courierOffersRpc.includes('private.normalize_maaref_city(r.destination_city)'),
+  'Courier offer discovery must be limited to the courier service areas');
+const counterRpc = latestFunction('counter_restaurant_courier_price');
+assert.ok(counterRpc.includes("p.approval_status='approved'") && counterRpc.includes('auth.uid()'),
+  'Only the currently authenticated approved courier may submit a counter-price');
+const decisionRpc = latestFunction('decide_restaurant_courier_counter_price');
+assert.ok(decisionRpc.includes('private.has_org_role(v_restaurant,array[\'owner\',\'admin\',\'manager\'])'),
+  'Only restaurant management may accept or reject a courier price');
+assert.ok(decisionRpc.includes("p.approval_status='approved'") && decisionRpc.includes('v_presence.last_seen_at<=now()-interval'),
+  'Restaurant acceptance must revalidate courier approval and fresh GPS');
+const courierAssignmentsRpc = latestFunction('list_my_restaurant_courier_assignments');
+assert.ok(courierAssignmentsRpc.includes('a.courier_user_id=auth.uid()'),
+  'Couriers may only read their own standalone assignments');
+const courierNegotiationsRpc = latestFunction('list_my_restaurant_courier_negotiations');
+assert.ok(courierNegotiationsRpc.includes('f.courier_user_id=auth.uid()') && courierNegotiationsRpc.includes('r.selected_courier_user_id=auth.uid()'),
+  'Couriers may only read requests they offered on or were assigned');
 const finalAssignmentUpdateStart = sql.lastIndexOf('create or replace function public.update_my_restaurant_courier_assignment(');
 const finalAssignmentUpdate = sql.slice(finalAssignmentUpdateStart);
 assert.ok(finalAssignmentUpdate.includes('private.queue_maaref_notification'),
