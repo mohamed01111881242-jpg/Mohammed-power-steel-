@@ -72,6 +72,7 @@ create table public.marsoul_jobs (
   delivery_fee_egp numeric(12,2) not null check (delivery_fee_egp >= 0),
   customer_user_id uuid not null references auth.users(id) on delete restrict,
   customer_approved_fee_egp numeric(12,2) check (customer_approved_fee_egp is null or customer_approved_fee_egp >= 0),
+  quote_valid boolean not null default false,
   pickup_city text not null,
   pickup_address text not null,
   pickup_latitude double precision,
@@ -113,7 +114,7 @@ begin
       raise exception 'لا يمكن تغيير العنوان بعد إرسال عرض مرسول أو قبول المهمة';
     end if;
     update public.marsoul_jobs
-      set customer_approved_fee_egp=null,status='awaiting_customer_approval',updated_at=now()
+      set customer_approved_fee_egp=null,quote_valid=false,status='awaiting_customer_approval',updated_at=now()
     where source_request_id=new.delivery_request_id
       and status in ('awaiting_customer_approval','ready');
   end if;
@@ -369,11 +370,11 @@ begin
   v_fee:=greatest(v_rule.minimum_fee_egp,v_rule.base_fee_egp+(v_rule.price_per_km_egp*v_road_distance_km));
 
   insert into public.marsoul_jobs(
-    source_request_id,trip_type,road_distance_km,pricing_rule_id,delivery_fee_egp,customer_user_id,
+    source_request_id,trip_type,road_distance_km,pricing_rule_id,delivery_fee_egp,customer_user_id,quote_valid,
     pickup_city,pickup_address,pickup_latitude,pickup_longitude,
     dropoff_city,dropoff_address,dropoff_latitude,dropoff_longitude,created_by,status
   ) values (
-    p_source_request_id,v_trip_type,v_road_distance_km,v_rule.id,v_fee,v_customer_user_id,
+    p_source_request_id,v_trip_type,v_road_distance_km,v_rule.id,v_fee,v_customer_user_id,true,
     trim(v_pickup_city),trim(v_pickup_address),v_pickup_latitude,v_pickup_longitude,
     trim(v_dropoff_city),trim(v_dropoff_address),v_dropoff_latitude,v_dropoff_longitude,
     (select auth.uid()),'awaiting_customer_approval'
@@ -381,7 +382,7 @@ begin
   on conflict(source_request_id) do update set
     trip_type=excluded.trip_type,road_distance_km=excluded.road_distance_km,
     pricing_rule_id=excluded.pricing_rule_id,delivery_fee_egp=excluded.delivery_fee_egp,
-    customer_user_id=excluded.customer_user_id,customer_approved_fee_egp=null,
+    customer_user_id=excluded.customer_user_id,customer_approved_fee_egp=null,quote_valid=true,
     pickup_city=excluded.pickup_city,pickup_address=excluded.pickup_address,
     pickup_latitude=excluded.pickup_latitude,pickup_longitude=excluded.pickup_longitude,
     dropoff_city=excluded.dropoff_city,dropoff_address=excluded.dropoff_address,
@@ -409,7 +410,7 @@ as $$
   select j.id,j.source_request_id,j.trip_type,j.road_distance_km,j.delivery_fee_egp,
     j.pickup_city,j.pickup_address,j.dropoff_city,j.dropoff_address,j.created_at
   from public.marsoul_jobs j
-  where j.customer_user_id=(select auth.uid()) and j.status='awaiting_customer_approval'
+  where j.customer_user_id=(select auth.uid()) and j.status='awaiting_customer_approval' and j.quote_valid
   order by j.created_at desc limit 50;
 $$;
 
@@ -422,6 +423,7 @@ begin
   select * into v_job from public.marsoul_jobs where id=p_job_id and customer_user_id=v_user for update;
   if v_job.id is null then raise exception 'Delivery quote not found' using errcode='42501'; end if;
   if v_job.status<>'awaiting_customer_approval' then return jsonb_build_object('status',v_job.status); end if;
+  if not v_job.quote_valid then raise exception 'تم تغيير مسار التوصيل؛ انتظر إعادة احتساب السعر'; end if;
   if p_approved_fee_egp is distinct from v_job.delivery_fee_egp then
     raise exception 'يجب الموافقة على قيمة عرض التوصيل المعروض بالكامل';
   end if;
@@ -466,11 +468,15 @@ $$;
 create or replace function public.marsoul_admin_offer_job(p_job_id uuid,p_courier_user_id uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $$
-declare v_assignment uuid; v_job_status text; v_pickup_city text; v_active integer;
+declare v_assignment uuid; v_job_status text; v_pickup_city text; v_active integer; v_quote_valid boolean; v_approved_fee numeric(12,2);
 begin
   if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
-  select status,pickup_city into v_job_status,v_pickup_city from public.marsoul_jobs where id=p_job_id for update;
-  if v_job_status is null or v_job_status not in ('ready','dispatching') then raise exception 'Job is not dispatchable'; end if;
+  select status,pickup_city,quote_valid,customer_approved_fee_egp
+    into v_job_status,v_pickup_city,v_quote_valid,v_approved_fee
+  from public.marsoul_jobs where id=p_job_id for update;
+  if v_job_status is null or v_job_status not in ('ready','dispatching') or not v_quote_valid or v_approved_fee is null then
+    raise exception 'Job is not dispatchable until the current customer quote is approved';
+  end if;
   if not exists(
     select 1 from public.marsoul_courier_profiles p join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
     where p.user_id=p_courier_user_id and p.approval_status='approved' and s.is_available
