@@ -26,6 +26,7 @@ assert.match(js,/commercial_owner_create_direct_tenant_for_email/,
   'direct company registration uses the owner-only backend RPC');
 assert.match(js,/commercial_owner_set_tenant_status/,
   'tenant activation and suspension use the owner-only backend RPC');
+assert.match(js,/syncInitialLicenseStatus[\s\S]*?option\.disabled=!canGoLive/, 'the UI prevents selecting trial or active license for a pending company');
 assert.match(js,/commercial_owner_issue_license/,
   'license issuance uses the owner-only backend RPC');
 assert.match(js,/commercial_owner_update_license/,
