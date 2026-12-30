@@ -27,7 +27,7 @@ assert.ok(!admin.includes("platform_courier_"), 'Marsoul admin must not use dire
 assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/password');
 assert.ok(courier.includes("db.auth.signUp") && courier.includes('إنشاء حساب مندوب جديد'), 'Courier portal must expose a working new-account signup path');
 assert.ok(courier.includes('registerEmail') && courier.includes('registerPassword'), 'Courier signup must collect email and password before profile registration');
-assert.ok(courier.includes('normalizeAuthEmail') && courier.includes('NFKC') && courier.includes('\\u200B-\\u200F'), 'Courier auth must normalize hidden Unicode direction/zero-width characters in email input');
+assert.ok(courier.includes('normalizeAuthEmail') && courier.includes('NFKC') && courier.includes('\\p{Cf}'), 'Courier auth must normalize hidden Unicode direction/zero-width characters in email input');
 assert.ok(courier.includes("test(email)"), 'Courier signup must reject malformed email before calling Supabase Auth');
 assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
 assert.ok(customer.includes('marsoul_customer_list_pending_fees') && customer.includes('marsoul_customer_approve_fee'), 'Customer approval page must use the protected fee approval RPCs');
