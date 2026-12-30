@@ -355,7 +355,7 @@ assert.match(supportSlaConsistencyMigration,
   /before insert or update of sla_due_at on public\.support_cases[\s\S]*?execute function private\.normalize_support_case_sla_deadline\(\)/i,
   'SLA normalization must cover ticket creation and every RPC deadline update');
 assert.match(supportSlaConsistencyMigration,
-  /revoke all on function private\.normalize_support_case_sla_deadline\(\)\\s*from public, anon, authenticated/i,
+  /revoke all on function private\.normalize_support_case_sla_deadline\(\)\s*from public, anon, authenticated/i,
   'the internal SLA trigger function must not be directly callable through the Data API');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
