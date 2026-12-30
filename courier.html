@@ -1586,6 +1586,45 @@ $('#freeCourierLeaveForm')?.addEventListener('submit',async e=>{
  alert('تم إرسال طلبك إلى إدارة معارف للمراجعة.');e.currentTarget.reset();await loadFreeCourierLeaveHistory();
 });
 
+const courierDocumentLabels={identity_front:'الهوية — الوجه الأمامي',identity_back:'الهوية — الوجه الخلفي',driving_license:'رخصة القيادة',vehicle_registration:'مستند المركبة',vehicle_photo:'صورة المركبة',other:'مستند آخر'};
+async function loadCourierApplicationDocuments(){
+ const host=$('#courierApplicationDocumentList');if(!host||!user)return;
+ const {data,error}=await db.from('courier_application_documents')
+  .select('id,document_type,mime_type,file_size_bytes,created_at')
+  .eq('courier_user_id',user.id).order('created_at',{ascending:false});
+ if(error){host.textContent='تعذر تحميل قائمة المستندات: '+error.message;return;}
+ host.innerHTML=(data||[]).map(d=>'<article class="task"><strong>'+esc(courierDocumentLabels[d.document_type]||d.document_type)+'</strong><p class="muted">'+esc(d.mime_type)+' · '+Math.ceil(Number(d.file_size_bytes||0)/1024)+' كيلوبايت · '+esc(new Date(d.created_at).toLocaleString('ar-EG'))+'</p><span class="pill">تم الرفع إلى التخزين الخاص</span></article>').join('')||'<p class="muted">لم ترفع مستندات بعد.</p>';
+}
+$('#courierApplicationDocumentForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=$('#courierApplicationDocumentUpload'),status=$('#courierApplicationDocumentStatus'),file=$('#courierApplicationDocumentFile')?.files?.[0];
+ if(!user){status.textContent='سجّل الدخول أولًا.';return;}
+ if(!file){status.textContent='اختر ملفًا قبل الرفع.';return;}
+ const allowed=['image/jpeg','image/png','image/webp','application/pdf'];
+ if(!allowed.includes(file.type)||file.size<=0||file.size>10*1024*1024){status.textContent='نوع الملف غير مسموح أو حجمه أكبر من 10 ميجابايت.';return;}
+ const freeProfile=!!freeCourierProfile;
+ const companyOrg=orgs.length?selectedOrgId:null;
+ if(!freeProfile&&!companyOrg){status.textContent='أكمل تسجيل المندوب أو انضم إلى شركة توصيل قبل رفع المستندات.';return;}
+ const type=$('#courierApplicationDocumentType').value;
+ const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf' })[file.type];
+ const objectPath=user.id+'/'+crypto.randomUUID()+'.'+ext;
+ button.disabled=true;status.textContent='جارٍ رفع الملف إلى التخزين الخاص...';
+ let uploaded=false;
+ try{
+  const {error:uploadError}=await db.storage.from('courier-application-documents').upload(objectPath,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;uploaded=true;
+  const {error:recordError}=await db.from('courier_application_documents').insert({
+   courier_user_id:user.id,organization_id:companyOrg,document_type:type,object_path:objectPath,mime_type:file.type,file_size_bytes:file.size
+  });
+  if(recordError)throw recordError;
+  status.textContent='تم رفع المستند وحفظ سجلّه بأمان. أكمل بقية المستندات المطلوبة قبل إرسال الاعتماد.';
+  e.currentTarget.reset();await loadCourierApplicationDocuments();
+ }catch(err){
+  if(uploaded)await db.storage.from('courier-application-documents').remove([objectPath]);
+  status.textContent='تعذر رفع المستند: '+(err?.message||'خطأ غير معروف');
+ }finally{button.disabled=false;}
+});
+
 async function loadFreeCourierWorkspace(){
  const host=$('#freeCourierStatus');if(!host||!user)return;
  const {data,error}=await db.rpc('get_my_platform_courier_profile');
@@ -1610,7 +1649,7 @@ $('#freeCourierRegisterForm')?.addEventListener('submit',async e=>{
  e.preventDefault();const b=$('#freeCourierSubmit');b.disabled=true;b.textContent='جارٍ إرسال طلب التسجيل...';
  const areas=$('#freeCourierAreas').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,20);
  const {data,error}=await db.rpc('register_platform_courier',{p_display_name:$('#freeCourierName').value.trim(),p_phone:$('#freeCourierPhone').value.trim(),p_vehicle_type:$('#freeCourierVehicle').value,p_service_areas:areas});
- if(error)alert('تعذر التسجيل: '+error.message);else{alert(data?.message||'تم إرسال طلبك للمراجعة.');$('#freeCourierRegisterForm').reset();await loadFreeCourierWorkspace();}
+ if(error)alert('تعذر التسجيل: '+error.message);else{alert(data?.message||'تم إرسال طلبك للمراجعة.');$('#freeCourierRegisterForm').reset();await loadFreeCourierWorkspace();await loadCourierApplicationDocuments();}
  b.disabled=false;b.textContent='التسجيل كمندوب حر';
 });
 async function setFreeCourierAvailability(on){
