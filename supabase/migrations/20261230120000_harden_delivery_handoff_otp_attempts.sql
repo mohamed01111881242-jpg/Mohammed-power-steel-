@@ -39,7 +39,10 @@ begin
  if found and v_old.sent_at>now()-interval '90 seconds' then
   raise exception 'تم إرسال الرمز مؤخرًا؛ انتظر قليلًا قبل إعادة الإرسال';
  end if;
- v_code:=lpad((100000+((('x'||encode(extensions.gen_random_bytes(4),'hex'))::bit(32)::bigint)%900000))::text,6,'0');
+ v_code:=lpad((100000+((get_byte(extensions.gen_random_bytes(4),0)::bigint*16777216
+  +get_byte(extensions.gen_random_bytes(4),1)::bigint*65536
+  +get_byte(extensions.gen_random_bytes(4),2)::bigint*256
+  +get_byte(extensions.gen_random_bytes(4),3)::bigint)%900000))::text,6,'0');
  v_hash:=encode(extensions.digest(v_code,'sha256'),'hex');
  v_expiry:=now()+interval '30 minutes';
  insert into public.delivery_handoff_codes(
