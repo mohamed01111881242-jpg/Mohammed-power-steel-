@@ -6,6 +6,7 @@ declare
   v_restaurant_user uuid:=gen_random_uuid();
   v_customer uuid:=gen_random_uuid();
   v_courier uuid:=gen_random_uuid();
+  v_courier2 uuid:=gen_random_uuid();
   v_outsider uuid:=gen_random_uuid();
   v_org uuid:=gen_random_uuid();
   v_tariff uuid:=gen_random_uuid();
@@ -38,6 +39,9 @@ begin
     (v_courier,'authenticated','authenticated','marsoul-dispatch-courier-'||v_courier||'@example.test',
      extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Courier"}'::jsonb,now(),now()),
+    (v_courier2,'authenticated','authenticated','marsoul-dispatch-courier2-'||v_courier2||'@example.test',
+     extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
+     '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Courier Two"}'::jsonb,now(),now()),
     (v_outsider,'authenticated','authenticated','marsoul-dispatch-outsider-'||v_outsider||'@example.test',
      extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Outsider"}'::jsonb,now(),now());
@@ -51,6 +55,10 @@ begin
   values(v_courier,'مندوب اختبار التوزيع','01000000002',array['العبور'],'approved');
   insert into public.marsoul_courier_presence(courier_user_id,is_available,latitude,longitude,city,location_permission,last_seen_at)
   values(v_courier,true,30.15,31.47,'العبور','granted',now());
+  insert into public.marsoul_courier_profiles(user_id,display_name,phone,service_cities,approval_status)
+  values(v_courier2,'مندوب اختبار التوزيع الثاني','01000000005',array['العبور'],'approved');
+  insert into public.marsoul_courier_presence(courier_user_id,is_available,latitude,longitude,city,location_permission,last_seen_at)
+  values(v_courier2,true,30.149,31.469,'العبور','granted',now());
 
   insert into public.marsoul_zone_tariffs(id,version,city,pickup_area,dropoff_area,label,fee_egp,created_by)
   values(v_tariff,1,'العبور','الحي الأول','الحي الثاني','اختبار الحي الأول إلى الثاني',20,v_restaurant_user);
@@ -240,7 +248,7 @@ begin
     raise exception 'Customer approval did not automatically dispatch the generic Marsoul job: %',v_result;
   end if;
   select count(*) into v_rows from public.marsoul_delivery_assignments
-  where job_id=v_generic_job and courier_user_id=v_courier and status='offered'
+  where job_id=v_generic_job and courier_user_id=v_courier2 and status='offered'
     and expires_at>now() and pickup_distance_km is not null and pickup_eta_minutes is not null;
   if v_rows<>1 then raise exception 'Automatic geo dispatch did not create one nearby courier offer with ETA'; end if;
 
