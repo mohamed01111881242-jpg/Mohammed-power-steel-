@@ -1,0 +1,32 @@
+name: Maaref staff and support authorization hardening
+
+on:
+  push:
+    branches:
+      - fix/maaref-staff-support-auth-hardening-20261230
+    paths:
+      - "supabase/migrations/20261230220000_harden_platform_staff_support_authorization.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
+      - ".github/workflows/maaref-staff-support-auth-hardening.yml"
+  pull_request:
+    branches: [main, integration/maaref-release]
+    paths:
+      - "supabase/migrations/20261230220000_harden_platform_staff_support_authorization.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
+      - ".github/workflows/maaref-staff-support-auth-hardening.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check migration and regression contract
+        run: node supabase/tests/platform-staff-support-auth-hardening-static.test.mjs
