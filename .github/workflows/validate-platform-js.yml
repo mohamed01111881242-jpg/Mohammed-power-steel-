@@ -28,6 +28,9 @@ on:
       - "supabase/migrations/20261212180000_service_request_timeline_audit.sql"
       - "supabase/migrations/20261212171706_revoke_direct_execution_of_internal_timeline_triggers.sql"
       - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
+      - "supabase/migrations/20261230170000_make_platform_admin_audit_log_append_only.sql"
+      - "supabase/migrations/20261230180000_audit_support_case_assignment_changes.sql"
+      - "supabase/tests/platform-admin-audit-append-only-static.test.mjs"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
@@ -79,5 +82,7 @@ jobs:
         run: node supabase/tests/account-onboarding-static.test.mjs
       - name: Verify customer and admin paired request lifecycle safeguards
         run: node supabase/tests/customer-admin-paired-flow-static.test.mjs
+      - name: Verify platform audit append-only safeguards
+        run: node supabase/tests/platform-admin-audit-append-only-static.test.mjs
       - name: Verify production deploy workflows require manual approval
         run: node supabase/tests/production-deploy-guard-static.test.mjs
