@@ -8,9 +8,9 @@ const files = [
 
 for (const file of files) {
   const sql = readFileSync(file, 'utf8');
-  assert.match(sql, /from\\s+public\\.platform_admins\\s+a/i,
+  assert.match(sql, /from\s+public\.platform_admins\s+a/i,
     `${file}: platform-owner assignment must use the authoritative platform_admins membership`);
-  assert.doesNotMatch(sql, /mohamed01111881242@gmail\\.com/i,
+  assert.doesNotMatch(sql, /mohamed01111881242@gmail\.com/i,
     `${file}: authorization must not depend on a hard-coded owner email`);
 }
 
