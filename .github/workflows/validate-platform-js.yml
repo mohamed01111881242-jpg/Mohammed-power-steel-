@@ -92,7 +92,7 @@ jobs:
         run: node supabase/tests/restaurant-on-demand-courier-static.test.mjs
       - name: Verify standalone restaurant courier price negotiation safeguards
         run: node supabase/tests/restaurant-standalone-courier-negotiation-static.test.mjs
-      - name: Parse restaurant courier migration SQL
+      - name: Parse all Supabase migration SQL
         shell: bash
         run: |
           python3 -m pip install --disable-pip-version-check pglast
