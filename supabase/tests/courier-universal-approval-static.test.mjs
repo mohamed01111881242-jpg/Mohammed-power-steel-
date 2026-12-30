@@ -31,4 +31,19 @@ assert.match(courier, /approval_status!=='approved'/,
 
 assert.match(migration, /verify_courier_application_document_object[\s\S]*?storage\.objects[\s\S]*?before insert on public\.courier_application_documents/,
   'document metadata cannot be forged without a real stored object');
+const hardening = readFileSync('supabase/migrations/20261230235940_harden_company_courier_approval_scope.sql', 'utf8');
+assert.match(hardening, /new\.provider_organization_id[\\s\\S]*?new\.courier_user_id/,
+  'assignment approval is checked against the exact delivery company');
+assert.match(hardening, /v_company_status is distinct from 'active'/,
+  'company-side suspension blocks courier availability and task execution');
+assert.match(hardening, /update of status, courier_user_id, provider_organization_id/,
+  'assignment reassignments cannot bypass approval by leaving status unchanged');
+assert.match(hardening, /update of is_available, organization_id, user_id/,
+  'presence identity or organization changes cannot bypass the approval gate');
+assert.match(hardening, /join public\.delivery_courier_profiles cp[\\s\\S]*?cp\.organization_id = m\.organization_id/,
+  'admin review queue contains only registered company couriers');
+assert.match(hardening, /platform_approved[\\s\\S]*?platform_rejected[\\s\\S]*?platform_suspended/,
+  'platform decisions have explicit audit event types');
+assert.match(hardening, /insert into public\.delivery_courier_profile_events[\\s\\S]*?previous_status[\\s\\S]*?review_note/,
+  'every platform review decision appends an auditable event');
 console.log('Universal courier approval and private-document static safeguards passed.');
