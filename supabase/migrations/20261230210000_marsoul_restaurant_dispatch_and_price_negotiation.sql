@@ -425,3 +425,49 @@ revoke all on function public.marsoul_courier_propose_price(uuid,numeric,text) f
 revoke all on function public.marsoul_restaurant_list_dispatches(uuid) from public,anon;
 revoke all on function public.marsoul_restaurant_review_price(uuid,boolean) from public,anon;
 revoke all on function public.marsoul_restaurant_dispatch_status_for_order(uuid) from public,anon;
+
+
+create or replace function public.marsoul_admin_save_zone_tariff(
+  p_version integer,p_city text,p_pickup_area text,p_dropoff_area text,p_label text,p_fee_egp numeric
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;
+begin
+  if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
+  if p_version<=0 or length(trim(coalesce(p_city,'')))<2 or length(trim(coalesce(p_pickup_area,'')))<2
+     or length(trim(coalesce(p_dropoff_area,'')))<2 or length(trim(coalesce(p_label,'')))<2
+     or p_fee_egp<0 then raise exception 'بيانات تعريفة المناطق غير صحيحة'; end if;
+  update public.marsoul_zone_tariffs set is_active=false
+  where lower(trim(city))=lower(trim(p_city))
+    and lower(trim(pickup_area))=lower(trim(p_pickup_area))
+    and lower(trim(dropoff_area))=lower(trim(p_dropoff_area))
+    and is_active;
+  insert into public.marsoul_zone_tariffs(version,city,pickup_area,dropoff_area,label,fee_egp,created_by)
+  values(p_version,trim(p_city),trim(p_pickup_area),trim(p_dropoff_area),trim(p_label),p_fee_egp,(select auth.uid()))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.marsoul_restaurant_list_zone_tariffs(
+  p_restaurant_organization_id uuid,p_city text,p_pickup_area text,p_dropoff_area text
+) returns table(tariff_id uuid,label text,fee_egp numeric,version integer)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+  if not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager']) then
+    raise exception 'Restaurant manager access required' using errcode='42501';
+  end if;
+  return query select t.id,t.label,t.fee_egp,t.version
+  from public.marsoul_zone_tariffs t
+  where t.is_active and lower(trim(t.city))=lower(trim(p_city))
+    and lower(trim(t.pickup_area))=lower(trim(p_pickup_area))
+    and lower(trim(t.dropoff_area))=lower(trim(p_dropoff_area))
+  order by t.fee_egp,t.version desc;
+end;
+$$;
+
+grant execute on function public.marsoul_admin_save_zone_tariff(integer,text,text,text,text,numeric) to authenticated;
+grant execute on function public.marsoul_restaurant_list_zone_tariffs(uuid,text,text,text) to authenticated;
+revoke all on function public.marsoul_admin_save_zone_tariff(integer,text,text,text,text,numeric) from public,anon;
+revoke all on function public.marsoul_restaurant_list_zone_tariffs(uuid,text,text,text) from public,anon;
