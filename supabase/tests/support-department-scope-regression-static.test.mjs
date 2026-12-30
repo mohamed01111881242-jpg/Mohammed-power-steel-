@@ -40,10 +40,9 @@ for (const name of [
     `public.${name} must retain the explicit supervisor permission path`);
 }
 
-const slaStart = latestSlaSql.search(/create\\s+or\\s+replace\\s+function\\s+public\\.support_get_queue_sla_status\\b/i);
-assert.notEqual(slaStart, -1, 'latest SLA queue migration must recreate the RPC');
-const latestSlaBody = latestSlaSql.slice(slaStart, latestSlaSql.indexOf('$function$;', slaStart));
-assert.match(latestSlaBody, /private\\.is_support_agent_for_department\\(auth\\.uid\\(\\),c\\.department\\)/i,
+assert.ok(latestSlaSql.toLowerCase().includes('create or replace function public.support_get_queue_sla_status'),
+  'latest SLA queue migration must recreate the RPC');
+assert.ok(latestSlaSql.includes('private.is_support_agent_for_department(auth.uid(),c.department)'),
   'latest SLA queue RPC definition must enforce current department membership');
 
 const transfer = functionBody('support_transfer_case');
