@@ -10,6 +10,7 @@ returns table (
   delivery_status text,
   assignment_source text,
   delivery_state text,
+  assignment_conflict boolean,
   updated_at timestamptz
 )
 language plpgsql
@@ -50,9 +51,12 @@ begin
   assignment_rows as (
     select d.*,
       coalesce(pa.status, ca.status) as assignment_status,
-      case when pa.id is not null then 'platform'
+      case when pa.id is not null and ca.id is not null then 'platform+company'
+           when pa.id is not null then 'platform'
            when ca.id is not null then 'company'
            else null end as source,
+      pa.id as platform_assignment_id,
+      ca.id as company_assignment_id,
       greatest(
         coalesce(d.delivery_updated_at, '-infinity'::timestamptz),
         coalesce(pa.updated_at, '-infinity'::timestamptz),
@@ -76,7 +80,7 @@ begin
         case when a.status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer') then 0 else 1 end,
         a.updated_at desc
       limit 1
-    ) ca on pa.id is null
+    ) ca on true
   )
   select
     a.parent_id,
@@ -85,6 +89,7 @@ begin
     a.delivery_status,
     a.source,
     case
+      when a.source = 'platform+company' then 'assignment_conflict'
       when a.parent_status = 'cancelled' or a.delivery_status = 'cancelled' then 'cancelled'
       when a.parent_status = 'completed' or a.delivery_status = 'completed' then 'delivered'
       when a.assignment_status = 'delivered' then 'delivered'
@@ -93,6 +98,7 @@ begin
       when a.delivery_id is null then 'not_created'
       else 'waiting_for_courier'
     end,
+    (a.platform_assignment_id is not null and a.company_assignment_id is not null),
     greatest(a.parent_updated_at, coalesce(a.last_update, a.parent_updated_at))
   from assignment_rows a;
 end;
