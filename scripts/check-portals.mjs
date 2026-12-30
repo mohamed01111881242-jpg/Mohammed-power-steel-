@@ -135,7 +135,7 @@ try {
     [/failed_attempts=v_attempts/, "atomic failed-attempt persistence"],
     [/interval '15 minutes'/, "temporary OTP lockout"],
     [/locked_until=null/, "OTP lockout clears after expiry"],
-    [/else public\\.delivery_handoff_codes\\.failed_attempts end/, "failed OTP attempts persist across code reissues"],
+    [/else public\.delivery_handoff_codes\.failed_attempts end/, "failed OTP attempts persist across code reissues"],
     [/v_old\.locked_until>now\(\)/, "lockout cannot be bypassed by immediate reissue"],
     [/invalid_code/, "structured invalid-code result"],
     [/returns jsonb language plpgsql security definer\s+set search_path=''/, "OTP request RPC uses an empty security-definer search path"],
