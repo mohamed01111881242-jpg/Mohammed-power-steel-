@@ -54,7 +54,11 @@ begin
     if not has_function_privilege('authenticated',v_proc,'execute') then
       raise exception 'Authenticated role cannot execute expected RPC %',v_name;
     end if;
-    if has_function_privilege('anon',v_proc,'execute') or has_function_privilege('public',v_proc,'execute') then
+    if has_function_privilege('anon',v_proc,'execute') or exists (
+      select 1 from pg_proc p
+      cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+      where p.oid=v_proc and acl.grantee=0 and acl.privilege_type='EXECUTE'
+    ) then
       raise exception 'Anonymous or PUBLIC execution remains on %',v_name;
     end if;
   end loop;
