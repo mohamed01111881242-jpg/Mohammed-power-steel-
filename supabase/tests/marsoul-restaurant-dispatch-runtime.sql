@@ -221,9 +221,12 @@ begin
     raise exception 'Food courier was not released after customer approved the increase: %',v_result;
   end if;
 
-  -- Generic Marsoul deliveries should automatically offer to the nearest eligible couriers after customer approval.
+  -- Generic public delivery fixture is created under the restaurant owner's authorized
+  -- subscription context; the customer remains the request creator.
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
   insert into public.service_requests(id,organization_id,created_by,request_type,title,details,city,status,is_public)
-  values(v_delivery_request,null,v_customer,'delivery','طلب توصيل عام للاختبار','اختبار التوزيع الجغرافي التلقائي','العبور','open',true);
+  values(v_delivery_request,v_org,v_customer,'delivery','طلب توصيل عام للاختبار','اختبار التوزيع الجغرافي التلقائي','العبور','open',true);
   insert into public.delivery_route_details(
     delivery_request_id,created_by,trip_type,pickup_address,pickup_latitude,pickup_longitude,
     dropoff_address,dropoff_latitude,dropoff_longitude,road_distance_meters,road_duration_seconds,dropoff_city
