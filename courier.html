@@ -1657,7 +1657,7 @@ async function platformCourierHeartbeat(){
   if(!schedule.data||onLeave){const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'disabled'});if(error)throw error;stopNativeCourierTracking();freeCourierProfile.is_available=false;const host=$('#freeCourierStatus');if(host)host.textContent=onLeave?'تم إيقاف التوفر بسبب إجازة معتمدة.':'انتهت ورديتك؛ تم إيقاف التوفر ومشاركة الموقع.';return;}
   const pos=await getLocation();const {error}=await db.rpc('set_platform_courier_presence',{p_is_available:true,p_latitude:pos.lat,p_longitude:pos.lng,p_city:null,p_location_permission:'granted'});if(error)throw error;
   const {error:dispatchError}=await db.rpc('dispatch_waiting_restaurant_food_orders');if(dispatchError)console.warn('Restaurant food-order dispatch check:',dispatchError.message);
- }catch(e){console.warn('Platform courier schedule/GPS heartbeat unavailable',e);const host=$('#freeCourierStatus');if(host)host.textContent='تعذر التحقق من جدول العمل أو تحديث GPS؛ لن يتم اعتبار الموقع حديثًا حتى يعود التحقق.';}
+ }catch(e){console.warn('Platform courier schedule/GPS heartbeat unavailable',e);stopNativeCourierTracking();try{await db.rpc('set_platform_courier_presence',{p_is_available:false,p_latitude:null,p_longitude:null,p_city:null,p_location_permission:'disabled'});}catch(stopError){console.warn('Could not persist platform courier offline state',stopError);}freeCourierProfile.is_available=false;const host=$('#freeCourierStatus');if(host)host.textContent='تعذر التحقق من جدول العمل أو تحديث GPS؛ أوقف التطبيق مشاركة الموقع احترازيًا. أعد تفعيل التوفر بعد عودة الاتصال والتحقق.';}
 }
 
 async function requestCourierPasswordReset(){
