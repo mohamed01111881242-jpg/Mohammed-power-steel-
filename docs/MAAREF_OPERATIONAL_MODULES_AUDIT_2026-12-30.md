@@ -96,3 +96,29 @@ Implementation constraints:
 
 ### Current implementation decision
 No SQL migration, cron job, Edge Function, or production database change is included in this PR. The existing booking state machine makes a blind 90-minute close unsafe while confirmed bookings remain. The next safe implementation step is a dry-run report plus isolated PostgreSQL fixtures and tests; enabling automatic mutation requires an explicit approved passenger-reconciliation policy and a verified server-side scheduler.
+
+
+### Qafla workspace creation — exact UI boundary verified
+
+The Qafla page source was re-read at the current audit branch head. The following is directly visible in `qafla.html`:
+
+- The setup form offers both `standalone` and `maaref` workspace sources.
+- The Maaref-linked option is disabled when the user has no organization membership; the organization list is loaded from `public.memberships` for the signed-in user with `owner/admin` roles.
+- `createTenant()` performs a browser-side insert into `public.tenants` with `name`, `source`, `maaref_organization_id`, and `created_by`.
+- After that insert, the browser upserts `ai_agent_settings` and then reloads the user's active `tenant_members` memberships.
+- The workspace selector itself is populated only from active `tenant_members` rows joined to active `tenants`.
+
+**Policy boundary:** this is Qafla CRM workspace creation, not proof that a Maaref commercial company/application has been licensed, provisioned, or activated. Keep these concepts separate. The Maaref platform rule remains that a customer request for a new commercial company/application must be reviewed and activated by Maaref administration; a Qafla tenant row must not silently grant a platform company, license, app identity, or production activation.
+
+**Unverified server-side requirements:** the UI source alone does not establish whether tenant INSERT is safely constrained by RLS, whether a trigger creates the matching owner membership atomically, whether standalone tenant creation is intentionally self-service, or whether `ai_agent_settings` upsert is restricted to the new tenant owner. Do not change these policies without the authoritative migration/policy source.
+
+**Required isolated tests before changing this flow:**
+1. A normal user may create only the exact class of Qafla CRM workspace explicitly permitted by product policy.
+2. A Maaref-linked workspace requires an active owner/admin membership in the selected organization.
+3. Tenant creation and owner-membership creation are atomic, or a failed membership step leaves no orphaned tenant.
+4. A user cannot attach a tenant to an organization they do not own/manage.
+5. Creating a Qafla tenant never creates or activates a Maaref commercial company, app, subscription, or license.
+6. Tenant data and AI settings remain inaccessible across tenant boundaries.
+7. The platform-admin approval workflow remains the only path for commercial company/application provisioning.
+
+**Disposition:** source-level finding only. No UI, migration, RLS policy, trigger, production database, or user data was changed. Runtime authorization remains unverified until the exact schema/policy source is recovered and the disposable PostgreSQL suite can replay it.
