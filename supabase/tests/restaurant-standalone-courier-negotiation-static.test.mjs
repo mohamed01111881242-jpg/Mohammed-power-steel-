@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const sql = readFileSync('supabase/migrations/20261230161000_restaurant_standalone_courier_price_negotiation.sql', 'utf8');
+const migrationFile = '20261230161000_restaurant_standalone_courier_price_negotiation.sql';
+const migrationVersion = migrationFile.split('_')[0];
+const matchingVersions = readdirSync('supabase/migrations').filter(name => name.startsWith(`${migrationVersion}_`));
+assert.deepEqual(matchingVersions, [migrationFile],
+  'The standalone courier migration version must be unique across the repository');
 const restaurant = readFileSync('restaurant.html', 'utf8');
 const courier = readFileSync('courier.html', 'utf8');
 assert.match(sql, /create table if not exists public\.restaurant_courier_area_tariffs/);
