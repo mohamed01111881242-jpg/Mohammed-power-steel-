@@ -99,6 +99,23 @@ assert.ok(reportBody.includes('private.is_org_member(p_organization_id)'),
 assert.ok(!reportBody.includes('admin_check_platform_permission'),
   'dashboard report must not consume legacy platform staff permission keys');
 
+const schedulePath = 'supabase/migrations/20261230236000_restrict_courier_schedule_visibility_to_owner.sql';
+const scheduleSql = readFileSync(schedulePath, 'utf8');
+for (const functionName of [
+  'is_courier_scheduled_now',
+  'is_platform_courier_scheduled_now',
+]) {
+  const functionStart = scheduleSql.toLowerCase().indexOf(`create or replace function public.${functionName}`);
+  assert.notEqual(functionStart, -1, `owner-guarded ${functionName} implementation must exist`);
+  const functionEnd = scheduleSql.indexOf('$function$;', functionStart);
+  assert.notEqual(functionEnd, -1, `${functionName} implementation must be complete`);
+  const functionBody = scheduleSql.slice(functionStart, functionEnd);
+  assert.ok(functionBody.includes('private.is_platform_admin()'),
+    `${functionName} global override must require platform owner membership`);
+  assert.ok(!functionBody.includes("admin_check_platform_permission('delivery.manage')"),
+    `legacy delivery.manage must not grant global schedule visibility through ${functionName}`);
+}
+
 const edgeFunctionPaths = [
   'supabase/functions/ai-negotiator/index.ts',
   'supabase/functions/delivery-route-quote/index.ts',
