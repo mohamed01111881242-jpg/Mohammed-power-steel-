@@ -82,3 +82,22 @@
 أضيف `20261230235000_restrict_courier_shift_admin_rpcs_to_owner.sql` لإعادة تعريف تنفيذي الدالتين داخل schema الخاص بحيث يشترطان `private.is_platform_admin()`، مع الإبقاء على واجهات public الحالية كـ wrappers invoker دون تغيير توقيعاتها. وأضيفت اختبارات مصدر تتحقق من عدم استخدام `admin_check_platform_permission` في هذين المسارين.
 
 هذا لا يعني أن جميع مفاتيح couriers أو جميع RPCs قد جرى تدقيقها؛ النتيجة تخص هذين المستهلكين المؤكدين فقط. يجب اختبار الرفض/السماح بحساب مالك وحساب موظف يحمل صلاحية legacy في بيئة PostgreSQL قبل الدمج.
+
+
+## تحقق إضافي من حدود المالية والتقارير وإدارة المندوبين
+تمت مراجعة تعريف RPC الأصلي `admin_list_platform_users(text,integer)` ومقارنته بالترحيل المضاف لتقييده: توقيع الوسائط وتعريف أعمدة `RETURNS TABLE` متطابقان، وكذلك منطق الحد الأقصى للنتائج وتجميع أسماء المؤسسات. هذا يقلل خطر فشل `CREATE OR REPLACE FUNCTION` بسبب تغيير نوع الإرجاع.
+
+كما تمت مراجعة هذه المسارات المحددة:
+- `admin_set_organization_moderation`: فحص مالك المنصة.
+- `review_platform_delivery_fee` و`list_pending_platform_delivery_fees`: فحص مالك المنصة.
+- `admin_get_courier_performance_score` و`admin_list_courier_live_map_points` و`admin_list_courier_reliability_alerts` و`admin_get_courier_control_detail`: فحص مالك المنصة.
+- `get_maaref_dashboard_report(uuid)`: يفرّق بين مالك المنصة وعضو المؤسسة والمندوب والعميل وفق نطاق كل مستخدم؛ لم يظهر في تعريفاته المفحوصة استهلاك مباشر لمفاتيح legacy الخاصة بموظفي المنصة.
+- واجهات المالية وتقارير المنصة التي نُقلت إلى schema الخاص هي wrappers من نوع SECURITY INVOKER تستدعي التنفيذ الخاص. لا تتوفر في ملفات الترحيل المفحوصة هنا كل التعريفات الأصلية للتنفيذ الخاص، لذلك لا أعتبر هذا وحده إثباتًا كاملًا لصحة حواجزها الداخلية.
+
+أضيفت اختبارات مصدر لهذه الدوال الإدارية المحددة حتى لا تتحول مستقبلًا إلى اعتماد على `admin_check_platform_permission` دون مراجعة. هذه الاختبارات لا تثبت صلاحيات PostgreSQL الفعلية ولا تغني عن اختبار runtime.
+
+### ما لا يزال غير محسوم
+- جرد كل RPC وEdge Function وواجهة مستهلكة لـ `admin_check_platform_permission` على كامل المستودع لم يكتمل بعد.
+- لم يتم إثبات أن جميع مفاتيح legacy غير مستخدمة.
+- لم يتم تغيير `private.has_platform_permission(text)` أو إزالة قيم legacy من القيود أو صفوف الموظفين.
+- لا تزال مراجعة التنفيذ الداخلي لبعض دوال المالية والتقارير الخاصة بحاجة إلى استرجاع مصدرها الأصلي واختبارها في قاعدة اختبار.
