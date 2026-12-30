@@ -127,7 +127,7 @@ begin
 
   -- Inspect the critical proof/collection guards in the deployed function definitions.
   -- These checks complement the migration replay; they do not replace runtime integration tests.
-  if position('customer_user_id = v_user' in lower(pg_get_functiondef(
+  if position('customer_user_id=v_user' in lower(pg_get_functiondef(
     'public.marsoul_customer_issue_delivery_code(uuid)'::regprocedure
   )))=0 then
     raise exception 'Customer delivery code must be restricted to the owning customer';
@@ -135,13 +135,13 @@ begin
 
   if position('interval ''10 minutes''' in lower(pg_get_functiondef(
     'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
-  )))=0 or position('delivery_proof_attempts >= 5' in lower(pg_get_functiondef(
+  )))=0 or position('delivery_proof_attempts>=5' in lower(pg_get_functiondef(
     'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
   )))=0 then
     raise exception 'Delivery proof expiry or attempt limit is missing';
   end if;
 
-  if position('p_collected_delivery_fee_egp > v_j.delivery_fee_egp' in lower(pg_get_functiondef(
+  if position('p_collected_delivery_fee_egp>v_j.delivery_fee_egp' in lower(pg_get_functiondef(
     'public.marsoul_courier_submit_delivery_proof(uuid,text,numeric)'::regprocedure
   )))=0 then
     raise exception 'Cash delivery-fee collection must not exceed the approved delivery fee';
