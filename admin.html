@@ -265,6 +265,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .owner-command-card{min-width:0}
 }
 </style>
+<style id="maaref-admin-login-gate">
+body:not(.admin-authenticated) .app{display:block!important}
+body:not(.admin-authenticated) .side,body:not(.admin-authenticated) .top,body:not(.admin-authenticated) #adminSubnav,body:not(.admin-authenticated) .page{display:none!important}
+body:not(.admin-authenticated) #cloudAuthCard{display:block!important;max-width:620px;margin:10vh auto 0!important;background:#111f31!important;color:#f2f6fb!important;border:1px solid #263b53!important;border-radius:18px!important;padding:24px!important}
+body:not(.admin-authenticated) #cloudAuthCard h3{color:#f2f6fb!important}
+body:not(.admin-authenticated) #cloudAuthCard .muted{color:#9aacc0!important}
+body:not(.admin-authenticated) #cloudAuthCard .field label{color:#c0cede!important}
+@media(max-width:680px){body:not(.admin-authenticated) #cloudAuthCard{margin:6vh 10px 0!important;padding:16px!important}}
+</style>
 
 <style id="maaref-unified-admin-dark-refresh">
 :root{color-scheme:dark;--bg:#081321;--panel:#111f31;--ink:#f2f6fb;--muted:#9aacc0;--green:#45c99a;--dark:#0d1a2a;--line:#263b53;--gold:#e8bd68;--blue:#80b7f4;--red:#f07b7b;--ad-shadow:0 12px 32px rgba(0,0,0,.16)}
@@ -1328,6 +1337,7 @@ if($('#financeEntryForm'))$('#financeEntryForm').elements.entry_date.value=new D
 function authStatus(msg,isError=false){$('#cloudAuthStatus').textContent=msg;$('#cloudAuthStatus').style.background=isError?'#fff0ed':'#fff7e6';}
 function adminEmailValue(){return $('#adminEmail').value.trim().toLowerCase();}
 async function refreshCloudSession(){
+ document.body.classList.remove('admin-authenticated');
  if(!cloud){authStatus('واجهة المنصة تعمل، لكن مكتبة الاتصال السحابي لم تُحمّل. تحقق من الإنترنت ثم حدّث الصفحة.',true);return;}
  const {data,error}=await cloud.auth.getSession();
  if(error){authStatus('تعذر فحص جلسة الدخول: '+error.message,true);return;}
@@ -1341,6 +1351,7 @@ async function refreshCloudSession(){
  authStatus('تم تسجيل الدخول. جارٍ التحقق من صلاحية إدارة المنصة...');
  const {data:adminAccess,error:adminError}=await cloud.rpc('get_platform_subscription_dashboard');
  if(adminError||!adminAccess){gate?.classList.remove('hidden');$('#cloudOrgBox').classList.add('hidden');authStatus('تم تسجيل الدخول، لكن هذا الحساب غير معتمد كمالك للمنصة. استخدم حساب مالك المنصة المعتمد.',true);return;}
+ document.body.classList.add('admin-authenticated');
  gate?.classList.add('hidden');$('#adminPassword').value='';
  $('#cloudOrgBox').classList.add('hidden');authStatus('تم التحقق من صلاحية مالك المنصة بنجاح.');
  await loadSubscriptionWorkspace();await loadWorkspaceData();await loadOwnerOrganizationControls();
