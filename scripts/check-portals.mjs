@@ -61,6 +61,13 @@ for (const portal of portals) {
     }
   }
 
+  for (const [pattern, label] of portal.patterns || []) {
+    if (!pattern.test(html)) {
+      console.error("FAIL", portal.file, "missing", label);
+      failures++;
+    }
+  }
+
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   let checked = 0;
   for (let index = 0; index < scripts.length; index++) {
