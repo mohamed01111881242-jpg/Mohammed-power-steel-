@@ -1067,7 +1067,21 @@ async function loadCustomerOffers(){
   host.innerHTML=rows.length?rows.map(o=>{const stateLabels={submitted:'عرض جديد — بانتظار قرارك',accepted:'وافقت على العرض',rejected:'رفضت العرض',withdrawn:'سحب مقدم الخدمة العرض'};const canDecide=o.status==='submitted'&&o.service_requests?.status==='open';return '<article class="card"><span class="pill">'+esc(stateLabels[o.status]||o.status||'عرض جديد')+'</span><h3>'+esc(o.service_requests?.title||'طلب خدمة')+'</h3><strong>'+esc(o.organizations?.name||'مقدم خدمة')+'</strong><p class="muted">📍 '+esc(o.organizations?.city||'')+' · '+(o.estimated_days?('مدة التنفيذ: '+o.estimated_days+' يوم'):'المدة حسب الاتفاق')+'</p><p>'+esc(o.details||'')+'</p><div class="actions"><strong>'+Number(o.price||0).toLocaleString('ar-EG')+' جنيه</strong></div>'+(canDecide?'<div class="actions offer-decision-actions"><button type="button" data-offer-decision="accepted" data-offer-id="'+esc(o.id)+'">موافقة على العرض</button><button type="button" class="light" data-offer-decision="rejected" data-offer-id="'+esc(o.id)+'">رفض العرض</button></div>':o.status==='submitted'?'<p class="muted">الطلب لم يعد مفتوحًا؛ لا يمكن اتخاذ قرار على هذا العرض.</p>':o.status==='accepted'?'<p class="notice">تم قبول هذا العرض، وأُغلقت العروض الأخرى على نفس الطلب.</p>':'')+'</article>';}).join(''):'<div class="empty">لا توجد عروض على طلباتك حتى الآن. انشر طلبًا وسيظهر أي عرض جديد هنا.</div>';
  }catch(e){host.innerHTML='<div class="empty">تعذر تحميل العروض الآن: '+esc(e.message||'حاول مرة أخرى')+'</div>';}
 }
-$('#customerOffersList').addEventListener('click',async e=>{const button=e.target.closest('[data-offer-decision]');if(!button)return;const offerId=button.dataset.offerId,decision=button.dataset.offerDecision;if(!offerId||!['accepted','rejected'].includes(decision))return;const verb=decision==='accepted'?'الموافقة على العرض':'رفض العرض';if(!confirm('هل أنت متأكد من '+verb+'؟'+(decision==='accepted'?' عند الموافقة سيتم رفض بقية العروض على نفس الطلب تلقائيًا.':'')))return;button.disabled=true;button.textContent='جارٍ التنفيذ...';const {error}=await db.rpc('respond_to_offer',{p_offer_id:offerId,p_decision:decision});if(error){alert('لم يتم تنفيذ القرار: '+error.message);button.disabled=false;button.textContent=decision==='accepted'?'موافقة على العرض':'رفض العرض';return;}alert(decision==='accepted'?'تم قبول العرض بنجاح.':'تم رفض العرض.');await loadCustomerOffers();await loadCustomerReport();await loadCustomerNegotiations();});
+$('#customerOffersList').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-offer-decision]');if(!button||button.disabled)return;
+ const offerId=button.dataset.offerId,decision=button.dataset.offerDecision;
+ if(!offerId||!['accepted','rejected'].includes(decision)||!db)return;
+ const verb=decision==='accepted'?'الموافقة على العرض':'رفض العرض';
+ if(!confirm('هل أنت متأكد من '+verb+'؟'+(decision==='accepted'?' عند الموافقة سيتم رفض بقية العروض على نفس الطلب تلقائيًا.':'')))return;
+ const originalText=button.textContent;button.disabled=true;button.textContent='جارٍ التنفيذ...';
+ let rpcError=null;
+ try{const result=await db.rpc('respond_to_offer',{p_offer_id:offerId,p_decision:decision});rpcError=result.error||null;}
+ catch(error){rpcError=error;}
+ if(rpcError){alert('لم يتم تنفيذ القرار: '+(rpcError.message||'تعذر الاتصال. حاول مرة أخرى.'));button.disabled=false;button.textContent=originalText|| (decision==='accepted'?'موافقة على العرض':'رفض العرض');return;}
+ alert(decision==='accepted'?'تم قبول العرض بنجاح.':'تم رفض العرض.');
+ const refreshes=await Promise.allSettled([loadCustomerOffers(),loadCustomerReport(),loadCustomerNegotiations()]);
+ if(refreshes.some(x=>x.status==='rejected'))console.warn('Offer decision saved, but one or more customer views could not refresh.',refreshes);
+});
 
 async function loadCustomerNegotiations(){
  const host=$('#customerNegotiationsList');if(!host)return;
@@ -1241,11 +1255,15 @@ $('#customerRequestList').addEventListener('click',async function(event){
  const requestId=cancel?cancel.dataset.customerRequestCancel:edit.dataset.customerRequestEdit;
  if(cancel){
   if(!confirm('هل تريد إلغاء هذا الطلب؟ سيختفي من الطلبات المفتوحة ولن يستقبل عروضًا جديدة.'))return;
-  cancel.disabled=true;cancel.textContent='جارٍ الإلغاء...';
-  const {error}=await db.rpc('customer_cancel_service_request',{p_request_id:requestId});
-  if(error){alert('تعذر إلغاء الطلب: '+error.message);cancel.disabled=false;cancel.textContent='إلغاء الطلب';return;}
+  if(!db||!requestId)return;
+  const originalText=cancel.textContent;cancel.disabled=true;cancel.textContent='جارٍ الإلغاء...';
+  let rpcError=null;
+  try{const result=await db.rpc('customer_cancel_service_request',{p_request_id:requestId});rpcError=result.error||null;}
+  catch(error){rpcError=error;}
+  if(rpcError){alert('تعذر إلغاء الطلب: '+(rpcError.message||'تعذر الاتصال. حاول مرة أخرى.'));cancel.disabled=false;cancel.textContent=originalText||'إلغاء الطلب';return;}
   alert('تم إلغاء الطلب بنجاح.');
-  await Promise.all([loadCustomerRequests(),loadCustomerReport(),loadCustomerOffers()]);
+  const refreshes=await Promise.allSettled([loadCustomerRequests(),loadCustomerReport(),loadCustomerOffers()]);
+  if(refreshes.some(x=>x.status==='rejected'))console.warn('Request cancellation saved, but one or more customer views could not refresh.',refreshes);
   return;
  }
  const card=edit.closest('article');
@@ -1266,11 +1284,15 @@ $('#customerRequestList').addEventListener('click',async function(event){
  const normalizeDigits=v=>v.replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٬,]/g,'');const parseBudget=v=>v.trim()===''?null:Number(normalizeDigits(v));
  const min=parseBudget(minText),max=parseBudget(maxText);
  if((min!==null&&!Number.isFinite(min))||(max!==null&&!Number.isFinite(max))){alert('أدخل ميزانية رقمية صحيحة أو اترك الحقل فارغًا.');return;}
- edit.disabled=true;edit.textContent='جارٍ الحفظ...';
- const {error}=await db.rpc('customer_update_service_request',{p_request_id:requestId,p_details:details,p_city:city,p_budget_min:min,p_budget_max:max});
- if(error){alert('تعذر تعديل الطلب: '+error.message);edit.disabled=false;edit.textContent='تعديل الطلب';return;}
+ if(!db||!requestId)return;
+ const originalText=edit.textContent;edit.disabled=true;edit.textContent='جارٍ الحفظ...';
+ let rpcError=null;
+ try{const result=await db.rpc('customer_update_service_request',{p_request_id:requestId,p_details:details,p_city:city,p_budget_min:min,p_budget_max:max});rpcError=result.error||null;}
+ catch(error){rpcError=error;}
+ if(rpcError){alert('تعذر تعديل الطلب: '+(rpcError.message||'تعذر الاتصال. حاول مرة أخرى.'));edit.disabled=false;edit.textContent=originalText||'تعديل الطلب';return;}
  alert('تم تعديل الطلب بنجاح.');
- await Promise.all([loadCustomerRequests(),loadCustomerReport(),loadCustomerOffers()]);
+ const refreshes=await Promise.allSettled([loadCustomerRequests(),loadCustomerReport(),loadCustomerOffers()]);
+ if(refreshes.some(x=>x.status==='rejected'))console.warn('Request update saved, but one or more customer views could not refresh.',refreshes);
 });
 
 function showStatus(msg,bad=false){$('#authStatus').textContent=msg;$('#authStatus').style.background=bad?'#fff0ed':'#fff8e8';}
