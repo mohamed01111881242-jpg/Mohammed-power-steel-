@@ -1,4 +1,5 @@
 name: Maaref staff and support authorization hardening
+# Keep staff permission allowlist and department-scope regressions in the same CI gate.
 
 on:
   push:
