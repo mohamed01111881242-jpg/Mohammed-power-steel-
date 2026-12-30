@@ -889,7 +889,7 @@ begin
     +(get_byte(v_random,1)::bigint*65536)
     +(get_byte(v_random,2)::bigint*256)
     +get_byte(v_random,3)::bigint
-  )%1000000,6,'0');
+  )%1000000)::text,6,'0');
   update public.marsoul_jobs
     set delivery_proof_code_hash=extensions.crypt(v_code,extensions.gen_salt('bf',10)),
         delivery_proof_issued_at=now(),delivery_proof_attempts=0,updated_at=now()
