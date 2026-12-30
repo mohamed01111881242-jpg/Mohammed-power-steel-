@@ -142,7 +142,7 @@ do $$ begin
  if (select department from public.support_cases where id='10000000-0000-0000-0000-000000000004') <> 'restaurants' then
   raise exception 'supervisor handoff did not move the case into the target department';
  end if;
-end $;
+end $$;
 
 reset role;
 rollback;
