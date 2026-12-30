@@ -50,6 +50,9 @@ begin
   end if;
   perform 1 from public.marsoul_jobs where id=p_job_id for update;
   if not found then raise exception 'مهمة مرسول غير موجودة'; end if;
+  update public.marsoul_partner_assists set status='expired',updated_at=now()
+    where job_id=p_job_id and status in ('awaiting_customer_approval','awaiting_partner_response','payment_required')
+      and expires_at<=now();
   select * into v_primary from public.marsoul_delivery_assignments
     where job_id=p_job_id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
     order by accepted_at nulls last,offered_at limit 1 for update;
@@ -64,9 +67,15 @@ begin
       and p.location_permission='granted' and p.last_seen_at>now()-interval '90 seconds') then
     raise exception 'الشريك المختار غير متاح أو لم يحدّث موقعه مؤخرًا';
   end if;
-  if (select count(*) from public.marsoul_delivery_assignments a
+  if
+    (select count(*) from public.marsoul_delivery_assignments a
       where a.courier_user_id=v_partner.user_id
-        and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer'))>=2 then
+        and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer'))
+    +
+    (select count(*) from public.marsoul_partner_assists a
+      where a.partner_courier_user_id=v_partner.user_id
+        and a.status in ('awaiting_partner_response','payment_required','active')
+        and a.expires_at>now())>=2 then
     raise exception 'الشريك لديه الحد الأقصى من المهام النشطة';
   end if;
   insert into public.marsoul_partner_assists(
