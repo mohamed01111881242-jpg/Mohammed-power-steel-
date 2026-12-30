@@ -59,7 +59,15 @@ assert.match(readFileSync('admin.html', 'utf8'), /data-courier-document-review[\
   'admin portal can approve or reject each uploaded document');
 assert.match(courier, /review_status,review_note[\s\S]*?بانتظار مراجعة إدارة معارف/,
   'courier portal displays the actual document review state');
-const allCouriers = readFileSync('supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql', 'utf8');
+
+const baseApproval = readFileSync('supabase/migrations/20261230190000_universal_courier_approval_and_private_documents.sql', 'utf8');
+assert.match(baseApproval, /create trigger platform_courier_documents_required_for_approval[\\s\\S]*?on public\\.platform_courier_profiles[\\s\\S]*?execute function public\\.require_courier_application_documents_before_approval\\(\\)/,
+  'independent courier approval is guarded by the required-document trigger');
+assert.match(baseApproval, /create trigger company_courier_documents_required_for_approval[\\s\\S]*?on public\\.memberships[\\s\\S]*?execute function public\\.require_courier_application_documents_before_approval\\(\\)/,
+  'company courier approval is guarded by the required-document trigger');
+assert.match(documentReview, /create or replace function public\\.require_courier_application_documents_before_approval\\(\\)/,
+  'document review migration preserves the approval guard when replacing its function body');
+\nconst allCouriers = readFileSync('supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql', 'utf8');
 assert.match(allCouriers, /platform_courier_approval_assignment[\s\S]*?platform_delivery_assignments/,
   'independent courier assignments are protected by a database trigger');
 assert.match(allCouriers, /platform_courier_approval_presence[\s\S]*?platform_courier_presence/,
