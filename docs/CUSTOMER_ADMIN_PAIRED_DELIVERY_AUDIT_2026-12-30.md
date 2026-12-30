@@ -69,3 +69,15 @@ Production readiness: not established.
   - Restaurant checkout remains fail-closed.
 - Ran equivalent source assertions against the current branch files in this session: 15/15 checks passed. This is a source-level check, not execution of the Node test file or an end-to-end browser test.
 - The static test is committed for later execution in a repository test environment.
+
+## Third paired batch — delegated staff permission mismatch
+- Found a concrete mismatch: the admin page offered transport, city, courier, safety, delivery, finance, subscriptions, and auditor presets, while the original `admin_set_platform_staff` allowlist and table constraint did not accept several of those values.
+- More importantly, the inspected courier, city, and safety administrative RPCs still check `private.is_platform_admin()`, not delegated staff permissions. Showing those roles as usable would overstate actual access.
+- The unified support RPCs do enforce `support.read` and `support.manage`; a new migration `20261230140000_enable_delegated_support_staff_permissions.sql` adds only those two codes to the staff constraint and owner-only grant RPC.
+- The migration has been committed to this PR branch but has NOT been applied to the connected database. Therefore the admin UI now fails closed: all staff permission checkboxes and presets remain disabled until the migration is applied and verified. Existing saved permissions remain visible; preset application does not clear disabled legacy values.
+- The remaining module permissions are explicitly described as owner-only until the relevant RPCs enforce delegated permissions. No broad grant was made.
+
+## Latest source-level verification
+- Rechecked 20 paired-flow and permission-gating assertions against the branch files: 20/20 passed.
+- This is static source verification only. The Node test file has been added to the repository but has not been executed in CI; no workflow run was returned.
+- Database migration application, staff-account behavior, browser interaction, and customer-to-admin end-to-end tests remain pending.
