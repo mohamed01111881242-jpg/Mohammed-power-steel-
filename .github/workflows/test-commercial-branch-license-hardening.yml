@@ -26,6 +26,23 @@ on:
       - "supabase/tests/commercial-addon-request-lifecycle-runtime.test.mjs"
       - "supabase/tests/commercial-reseller-operations-structural-checks.sql"
       - "supabase/tests/commercial-reseller-permissions-checks.sql"
+      - "supabase/tests/commercial-foundation-readonly-checks.sql"
+      - "supabase/tests/commercial-company-support-desk-checks.sql"
+      - "supabase/tests/commercial-finance-structural-checks.sql"
+      - "supabase/tests/commercial-invoice-billing-period-checks.sql"
+      - "supabase/tests/commercial-owner-access-policy-checks.sql"
+      - "supabase/tests/commercial-owner-admin-directory-checks.sql"
+      - "supabase/tests/commercial-owner-catalog-management-checks.sql"
+      - "supabase/tests/commercial-owner-company-management-checks.sql"
+      - "supabase/tests/commercial-owner-rpc-structural-checks.sql"
+      - "supabase/tests/commercial-plan-entitlement-controls-checks.sql"
+      - "supabase/tests/commercial-portal-structural-checks.sql"
+      - "supabase/tests/commercial-public-menu-visibility-migration-smoke.sql"
+      - "supabase/tests/commercial-public-tenant-storefront-checks.sql"
+      - "supabase/tests/commercial-tenant-company-portal-checks.sql"
+      - "supabase/tests/commercial-tenant-delivery-workspace-checks.sql"
+      - "supabase/tests/commercial-tenant-operating-unit-checks.sql"
+      - "supabase/tests/commercial-tenant-team-permission-checks.sql"
       - "docs/digital-menu-entitlement-enforcement-audit-20261223.md"
       - ".github/workflows/test-commercial-branch-license-hardening.yml"
 
@@ -102,6 +119,23 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-reseller-operations-structural-checks.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-reseller-permissions-checks.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-addon-request-lifecycle-contract.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-foundation-readonly-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-company-support-desk-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-finance-structural-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-invoice-billing-period-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-owner-access-policy-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-owner-admin-directory-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-owner-catalog-management-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-owner-company-management-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-owner-rpc-structural-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-plan-entitlement-controls-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-portal-structural-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-public-menu-visibility-migration-smoke.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-public-tenant-storefront-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-tenant-company-portal-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-tenant-delivery-workspace-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-tenant-operating-unit-checks.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/commercial-tenant-team-permission-checks.sql
 
       - name: Run real branch authorization matrix on disposable Supabase
         shell: bash
