@@ -1606,10 +1606,11 @@ const courierDocumentLabels={identity_front:'الهوية — الوجه الأ�
 async function loadCourierApplicationDocuments(){
  const host=$('#courierApplicationDocumentList');if(!host||!user)return;
  const {data,error}=await db.from('courier_application_documents')
-  .select('id,document_type,mime_type,file_size_bytes,created_at')
+  .select('id,document_type,mime_type,file_size_bytes,created_at,review_status,review_note')
   .eq('courier_user_id',user.id).order('created_at',{ascending:false});
  if(error){host.textContent='تعذر تحميل قائمة المستندات: '+error.message;return;}
- host.innerHTML=(data||[]).map(d=>'<article class="task"><strong>'+esc(courierDocumentLabels[d.document_type]||d.document_type)+'</strong><p class="muted">'+esc(d.mime_type)+' · '+Math.ceil(Number(d.file_size_bytes||0)/1024)+' كيلوبايت · '+esc(new Date(d.created_at).toLocaleString('ar-EG'))+'</p><span class="pill">تم الرفع إلى التخزين الخاص</span></article>').join('')||'<p class="muted">لم ترفع مستندات بعد.</p>';
+ const reviewLabels={pending:'بانتظار مراجعة إدارة معارف',approved:'تم اعتماد المستند',rejected:'المستند مرفوض — راجع الإدارة'};
+ host.innerHTML=(data||[]).map(d=>'<article class="task"><strong>'+esc(courierDocumentLabels[d.document_type]||d.document_type)+'</strong><p class="muted">'+esc(d.mime_type)+' · '+Math.ceil(Number(d.file_size_bytes||0)/1024)+' كيلوبايت · '+esc(new Date(d.created_at).toLocaleString('ar-EG'))+'</p><span class="pill">'+esc(reviewLabels[d.review_status]||d.review_status)+'</span>'+(d.review_note?'<p class="muted">ملاحظة المراجعة: '+esc(d.review_note)+'</p>':'')+'</article>').join('')||'<p class="muted">لم ترفع مستندات بعد.</p>';
 }
 $('#courierApplicationDocumentForm')?.addEventListener('submit',async e=>{
  e.preventDefault();
