@@ -47,7 +47,7 @@ test.describe('معارف — بوابات المستخدمين في Chromium', 
       ).toBeLessThanOrEqual(dimensions.viewport + 2);
     });
 
-    test(`${portal.name}: مدخل خدمة المندوب المؤقت يفتح النافذة الصحيحة`, async ({ page }) => {
+    test(`${portal.name}: خدمة المندوب المؤقت تحترم بوابة الدخول`, async ({ page }) => {
       // Keep the browser test isolated: no real Supabase reads or writes are sent.
       await page.route(/https:\/\/[^/]+\.supabase\.co\/.*/, async route => {
         await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
@@ -56,12 +56,14 @@ test.describe('معارف — بوابات المستخدمين في Chromium', 
       if (portal.tempEntry === 'launcher') {
         await expect(page.locator('#maarefTempCourierLauncher')).toBeVisible();
         await page.locator('#maarefTempCourierLauncher').click();
+        await expect(page.locator('#maarefTempCourierOverlay')).toHaveClass(/open/);
+        await expect(page.locator('#maarefTempCourierPanel')).toBeVisible();
+        await expect(page.locator('#maarefTempCourierClose')).toBeVisible();
       } else {
-        await page.locator('a[href="#temp-bookings"]').click();
+        await expect(page.locator('#maarefTempCourierOverlay')).not.toHaveClass(/open/);
+        await expect(page.locator('a[href="#temp-bookings"]')).toBeAttached();
+        await expect(page.locator('a[href="#temp-bookings"]')).toBeHidden();
       }
-      await expect(page.locator('#maarefTempCourierOverlay')).toHaveClass(/open/);
-      await expect(page.locator('#maarefTempCourierPanel')).toBeVisible();
-      await expect(page.locator('#maarefTempCourierClose')).toBeVisible();
     });
   }
 
