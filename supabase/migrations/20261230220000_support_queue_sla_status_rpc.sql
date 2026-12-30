@@ -1,5 +1,8 @@
 -- Expose only the current user's permitted support queue SLA deadlines.
-create or replace function public.support_get_queue_sla_status()
+-- Earlier support migrations define this RPC with a different OUT row type.
+-- Drop/recreate is required because PostgreSQL cannot replace a TABLE return type.
+drop function if exists public.support_get_queue_sla_status();
+create function public.support_get_queue_sla_status()
 returns table(case_id uuid,sla_due_at timestamptz,escalation_notified_at timestamptz)
 language plpgsql
 stable
