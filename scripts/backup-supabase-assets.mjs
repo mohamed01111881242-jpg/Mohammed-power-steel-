@@ -20,7 +20,7 @@ const segment = s => {
 };
 const encPath = s => s.split("/").map(encodeURIComponent).join("/");
 await mkdir(root, { recursive: true });
-const manifest = { project_url: base, created_at: new Date().toISOString(), storage: { buckets: [], objects: 0, bytes: 0 }, auth: { users: 0, pages: 0, scope: "user records/metadata only; no passwords, sessions, MFA secrets, or Auth provider settings" } };
+const manifest = { project_url: base, created_at: new Date().toISOString(), storage: { buckets: [], object_manifest: [], objects: 0, bytes: 0 }, auth: { users: 0, pages: 0, scope: "user records/metadata only; no passwords, sessions, MFA secrets, or Auth provider settings" } };
 const br = await call(base + "/storage/v1/bucket");
 const buckets = await br.json();
 if (!Array.isArray(buckets)) throw new Error("Invalid bucket listing");
@@ -28,7 +28,7 @@ for (const b of buckets) {
   const bucket = segment(b.name);
   const dir = path.join(root, "storage", bucket);
   await mkdir(dir, { recursive: true });
-  manifest.storage.buckets.push({ id: b.id ?? null, name: b.name, public: b.public ?? null, file_size_limit: b.file_size_limit ?? null, allowed_mime_types: b.allowed_mime_types ?? null });
+  manifest.storage.buckets.push({ id: b.id ?? null, name: b.name, public: b.public ?? null, file_size_limit: b.file_size_limit ?? null, allowed_mime_types: b.allowed_mime_types ?? null, owner: b.owner ?? null, created_at: b.created_at ?? null, updated_at: b.updated_at ?? null });
   const pending = [""], seen = new Set();
   while (pending.length) {
     const prefix = pending.pop();
@@ -47,7 +47,7 @@ for (const b of buckets) {
         const dest = path.join(dir, ...objectPath.split("/").map(segment));
         await mkdir(path.dirname(dest), { recursive: true });
         await writeFile(dest, bytes, { mode: 0o600 });
-        manifest.storage.objects++; manifest.storage.bytes += bytes.length;
+        manifest.storage.objects++; manifest.storage.bytes += bytes.length;\n        manifest.storage.object_manifest.push({ bucket, path: objectPath, size: bytes.length, metadata: e.metadata ?? null, created_at: e.created_at ?? null, updated_at: e.updated_at ?? null, last_accessed_at: e.last_accessed_at ?? null, id: e.id ?? null, version: e.version ?? null });
       }
       if (entries.length < 100) break;
       offset += entries.length;
