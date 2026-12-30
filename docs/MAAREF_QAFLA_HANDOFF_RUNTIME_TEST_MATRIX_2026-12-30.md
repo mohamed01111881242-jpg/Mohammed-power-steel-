@@ -194,3 +194,46 @@ Do not implement this seam until the repository's intended execution-state model
 - Approved semantics for ambiguous provider outcomes and manual reconciliation.
 
 Until these items exist, do not generate a fabricated migration or mark Qafla runtime tests as executable.
+
+
+## Delivery dispatch source verification — additional concrete assertions
+
+The full source of `supabase/migrations/20261201210000_delivery_courier_dispatch.sql` and `supabase/migrations/20261206010000_courier_private_handoff_proofs.sql` was inspected. These are authoritative definitions for the **company-courier** path in this repository (they do not establish the separate platform-courier schema).
+
+### Assignment and courier response
+
+- A delivery request must be `request_type='delivery'` and have an accepted offer from an organization whose `account_type='delivery_company'`.
+- Assignment is serialized by locking the service request and the courier membership row.
+- A courier is limited to two active assignments in `accepted | heading_to_pickup | picked_up | heading_to_customer`.
+- An offer expires after 45 seconds. A late response changes the assignment to `declined` and records an `expired` event.
+- Only the assigned courier may accept/decline or update the assignment.
+- Allowed progression is:
+  `accepted → heading_to_pickup → picked_up → heading_to_customer → delivered`.
+  Failure is permitted from accepted, heading_to_pickup, picked_up, and heading_to_customer.
+- Customer handoff details are withheld from the assigned courier until pickup; after pickup, the courier may retrieve them.
+
+### Proof-of-delivery constraints
+
+- The private storage bucket is `courier-handoff-proofs`, with an 8 MiB limit and JPEG/PNG/WebP allowlist.
+- The proof requires the assigned courier, an active `heading_to_customer` assignment, a six-digit unexpired unused code, a stored photo in the courier/assignment-specific folder, a non-empty JSON signature, recipient name, and valid GPS coordinates.
+- The proof row is unique per `(assignment_source, assignment_id)`.
+- Successful company-courier proof changes the assignment to `delivered`, records an assignment event, and attempts to complete the associated service request and queue a customer notification.
+- The current source has a 150m customer geofence guard in a later migration; the test must also exercise missing/poor-accuracy GPS and boundary distances using the exact trigger definition, not assume that coordinate validity alone is sufficient.
+
+### Runtime cases promoted from generic scenarios
+
+1. Assignment denied when no accepted delivery-company offer exists.
+2. Assignment denied to a non-member or a courier already at the two-active-task limit.
+3. Concurrent assignment/acceptance cannot exceed the two-task limit.
+4. Expired 45-second offer is declined and emits exactly one expiry event.
+5. Non-assigned courier cannot read handoff details or mutate assignment state.
+6. Handoff details remain hidden before pickup and become available after pickup.
+7. Invalid status transitions are rejected without event insertion.
+8. Proof rejects wrong courier, wrong source, wrong assignment, wrong/expired/used code, missing photo, foreign storage path, malformed signature, and invalid coordinates.
+9. Duplicate proof for the same assignment is rejected.
+10. Successful proof creates one proof, consumes the code, records the delivered event, updates assignment/request state, and queues one notification.
+11. Parent/child request cases verify which request identity is completed and notified; do not assume the parent and child are interchangeable.
+
+### Remaining boundary
+
+The migration references `platform_delivery_assignments` and `platform_delivery_events`, but their authoritative CREATE TABLE definitions remain missing from the replay source set identified by the preflight. Company-courier tests can be based on the definitions above once the complete disposable database baseline is available; platform-courier tests must remain blocked until their source definitions are recovered.
