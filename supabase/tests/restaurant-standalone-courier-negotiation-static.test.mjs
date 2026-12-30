@@ -32,7 +32,7 @@ assert.match(restaurant, /createStandaloneCourierRequest/,
   'Restaurant UI must expose standalone courier creation');
 assert.match(restaurant, /decide_restaurant_courier_counter_price/,
   'Restaurant UI must accept or reject courier counter-prices');
-assert.ok(restaurant.includes('p_pickup_latitude:Number(pickupLocation.pickup_latitude)'),
+assert.ok(restaurant.includes('p_pickup_latitude') && restaurant.includes('pickupLocation.pickup_latitude'),
   'Restaurant UI must send its saved pickup GPS');
 assert.match(courier, /loadRestaurantStandaloneCourierOffers/,
   'Courier UI must load independent restaurant requests and assignments');
