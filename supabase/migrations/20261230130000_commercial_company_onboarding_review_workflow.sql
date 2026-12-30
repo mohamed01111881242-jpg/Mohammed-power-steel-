@@ -21,7 +21,8 @@ begin
     raise exception 'platform owner permission required' using errcode = '42501';
   end if;
 
-  if p_request_id is null or p_status not in ('submitted','reviewing','rejected','cancelled') then
+  if p_request_id is null or p_status is null
+     or p_status not in ('submitted','reviewing','rejected','cancelled') then
     raise exception 'invalid company onboarding request or target status' using errcode = '22023';
   end if;
 
