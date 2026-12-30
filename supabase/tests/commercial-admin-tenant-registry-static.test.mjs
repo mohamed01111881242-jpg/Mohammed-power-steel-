@@ -31,6 +31,6 @@ assert.match(js,/commercial_owner_issue_license/,
 assert.match(js,/commercial_owner_update_license/,
   'license lifecycle updates use the owner-only backend RPC');
 const licenseGuard = readFileSync('supabase/migrations/20261230235980_require_active_tenant_for_live_license.sql','utf8');
-assert.match(licenseGuard,/v_tenant_status is distinct from 'active'[\\s\\S]*?p_status in \('trialing','active'\)/,
+assert.match(licenseGuard,/v_tenant_status is distinct from 'active'[\s\S]*?p_status in \('trialing','active'\)/,
   'database refuses trial or active licenses before tenant activation');
 console.log('Commercial tenant registry wiring checks passed.');
