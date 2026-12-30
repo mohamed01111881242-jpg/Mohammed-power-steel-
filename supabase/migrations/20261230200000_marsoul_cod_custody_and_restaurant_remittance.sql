@@ -95,6 +95,7 @@ declare
   v_restaurant_name text;
   v_customer_name text;
   v_customer_phone text;
+  v_already_paid boolean := false;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
 
@@ -112,31 +113,34 @@ begin
     return jsonb_build_object('status','not_required','message','لا توجد قيمة طلب طعام مستحقة الدفع في هذه المهمة');
   end if;
   if v_job.restaurant_paid_at is not null then
-    raise exception 'تم تسجيل دفع المطعم لهذه المهمة بالفعل';
+    if v_job.restaurant_paid_by is distinct from v_user then
+      raise exception 'تم تسجيل دفع المطعم بواسطة مندوب آخر';
+    end if;
+    v_already_paid:=true;
+  else
+    perform 1 from public.marsoul_courier_profiles where user_id=v_user for update;
+    select coalesce(sum(amount_egp),0)::numeric(12,2)
+      into v_custody
+    from public.marsoul_courier_wallet_ledger
+    where courier_user_id=v_user and account_type='custody';
+
+    if v_custody<v_job.cod_order_total_egp then
+      raise exception 'رصيد العهدة غير كافٍ لدفع المطعم. المطلوب % جنيه والمتاح % جنيه',
+        v_job.cod_order_total_egp,v_custody;
+    end if;
+
+    insert into public.marsoul_courier_wallet_ledger
+      (courier_user_id,job_id,account_type,entry_type,amount_egp,idempotency_key,description)
+    values
+      (v_user,v_job.id,'custody','restaurant_payment',-v_job.cod_order_total_egp,
+       'marsoul:job:'||v_job.id::text||':restaurant-payment',
+       'Courier paid restaurant from available custody')
+    on conflict(idempotency_key) do nothing;
+
+    update public.marsoul_jobs
+      set restaurant_paid_at=now(),restaurant_paid_by=v_user,updated_at=now()
+    where id=v_job.id and restaurant_paid_at is null;
   end if;
-
-  perform 1 from public.marsoul_courier_profiles where user_id=v_user for update;
-  select coalesce(sum(amount_egp),0)::numeric(12,2)
-    into v_custody
-  from public.marsoul_courier_wallet_ledger
-  where courier_user_id=v_user and account_type='custody';
-
-  if v_custody<v_job.cod_order_total_egp then
-    raise exception 'رصيد العهدة غير كافٍ لدفع المطعم. المطلوب % جنيه والمتاح % جنيه',
-      v_job.cod_order_total_egp,v_custody;
-  end if;
-
-  insert into public.marsoul_courier_wallet_ledger
-    (courier_user_id,job_id,account_type,entry_type,amount_egp,idempotency_key,description)
-  values
-    (v_user,v_job.id,'custody','restaurant_payment',-v_job.cod_order_total_egp,
-     'marsoul:job:'||v_job.id::text||':restaurant-payment',
-     'Courier paid restaurant from available custody')
-  on conflict(idempotency_key) do nothing;
-
-  update public.marsoul_jobs
-    set restaurant_paid_at=now(),restaurant_paid_by=v_user,updated_at=now()
-  where id=v_job.id and restaurant_paid_at is null;
 
   select coalesce(jsonb_agg(jsonb_build_object(
       'item_name',item_name,'variant_name',variant_name,'quantity',quantity,
@@ -152,12 +156,14 @@ begin
   select full_name,phone into v_customer_name,v_customer_phone
   from public.profiles where id=v_job.customer_user_id;
 
-  insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
-  values(v_job.id,v_assignment.id,v_user,'restaurant_paid_from_custody',
-    jsonb_build_object('amount_egp',v_job.cod_order_total_egp,'restaurant_organization_id',v_job.restaurant_organization_id));
+  if not v_already_paid then
+    insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
+    values(v_job.id,v_assignment.id,v_user,'restaurant_paid_from_custody',
+      jsonb_build_object('amount_egp',v_job.cod_order_total_egp,'restaurant_organization_id',v_job.restaurant_organization_id));
+  end if;
 
   return jsonb_build_object(
-    'status','restaurant_paid',
+    'status',case when v_already_paid then 'already_paid' else 'restaurant_paid' end,
     'restaurant_name',coalesce(v_restaurant_name,'المطعم'),
     'restaurant_organization_id',v_job.restaurant_organization_id,
     'food_order_request_id',v_job.food_order_request_id,
@@ -169,6 +175,57 @@ begin
   );
 end;
 $$;
+
+-- Pickup cannot be confirmed until any restaurant COD prepayment has been completed.
+create or replace function public.marsoul_update_job_status(p_assignment_id uuid,p_next_status text)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $
+declare
+  v_user uuid := (select auth.uid());
+  v_assignment public.marsoul_delivery_assignments%rowtype;
+  v_job public.marsoul_jobs%rowtype;
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  if p_next_status='delivered' then
+    raise exception 'تأكيد التسليم يتطلب رمز العميل من خلال إجراء إثبات التسليم';
+  end if;
+  select * into v_assignment
+  from public.marsoul_delivery_assignments
+  where id=p_assignment_id and courier_user_id=v_user
+  for update;
+  if v_assignment.id is null then raise exception 'Assignment not found' using errcode='42501'; end if;
+
+  if not (
+    (v_assignment.status='accepted' and p_next_status='heading_to_pickup') or
+    (v_assignment.status='heading_to_pickup' and p_next_status='picked_up') or
+    (v_assignment.status='picked_up' and p_next_status='heading_to_customer')
+  ) then
+    raise exception 'Invalid status transition';
+  end if;
+
+  if p_next_status='picked_up' then
+    select * into v_job from public.marsoul_jobs where id=v_assignment.job_id for update;
+    if v_job.cod_order_total_egp>0 and v_job.restaurant_paid_at is null then
+      raise exception 'يجب دفع المطعم من العهدة قبل تأكيد استلام طلب الطعام';
+    end if;
+  end if;
+
+  update public.marsoul_delivery_assignments
+    set status=p_next_status,updated_at=now(),
+        picked_up_at=case when p_next_status='picked_up' then now() else picked_up_at end
+  where id=v_assignment.id;
+  update public.marsoul_jobs
+    set status=case when p_next_status='picked_up' then 'picked_up' else status end,
+        updated_at=now()
+  where id=v_assignment.job_id;
+  insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type)
+  values(v_assignment.job_id,v_assignment.id,v_user,p_next_status);
+  return jsonb_build_object('status',p_next_status);
+end;
+$;
 
 -- Delivery proof now includes the complete COD amount. The full amount is recorded as cash
 -- in custody and as a matching amount owed to the restaurant. Delivery-fee cash remains separate.
