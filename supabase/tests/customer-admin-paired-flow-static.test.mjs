@@ -336,6 +336,8 @@ const supportPauseResumeSlaMigration = readFileSync(
   'supabase/migrations/20261230230000_pause_resume_support_case_sla.sql', 'utf8');
 const supportPausedQueueMigration = readFileSync(
   'supabase/migrations/20261230231000_include_paused_sla_in_queue_status.sql', 'utf8');
+const supportWaitAnalyticsMigration = readFileSync(
+  'supabase/migrations/20261230232000_support_wait_time_analytics.sql', 'utf8');
 const supportQueueSlaMigration = readFileSync(
   'supabase/migrations/20261230220000_support_queue_sla_status_rpc.sql', 'utf8');
 const supportSlaPolicyMigration = readFileSync(
@@ -456,5 +458,31 @@ assert.match(supportPausedQueueMigration,
 assert.match(supportUi,
   /موقوف أثناء الانتظار[\s\S]*?متبقٍ/i,
   'the support queue must distinguish paused SLA tickets from tickets without deadlines');
+
+// Waiting-time analytics must subtract paused periods and exclude paused tickets from overdue counts.
+assert.match(supportWaitAnalyticsMigration,
+  /add column if not exists sla_total_paused_seconds bigint not null default 0/i,
+  'support cases must accumulate total paused seconds');
+assert.match(supportPauseResumeSlaMigration,
+  /new\.sla_total_paused_seconds := coalesce\(old\.sla_total_paused_seconds,0\)\+v_pause_seconds/i,
+  'resuming must add the completed wait interval to cumulative paused time');
+assert.match(supportPauseResumeSlaMigration,
+  /total_paused_seconds[\s\S]*?new\.sla_total_paused_seconds/i,
+  'cumulative waiting time changes must be audited');
+assert.match(supportWaitAnalyticsMigration,
+  /avg_active_resolution_minutes numeric[\s\S]*?overdue_open_count bigint/i,
+  'quality metrics must expose active resolution time and overdue open cases');
+assert.match(supportWaitAnalyticsMigration,
+  /coalesce\(c\.sla_total_paused_seconds,0\)[\s\S]*?c\.sla_paused_at/i,
+  'analytics must include completed and currently active waiting periods');
+assert.match(supportWaitAnalyticsMigration,
+  /greatest\(0,extract\(epoch from\(coalesce\(c\.resolved_at,c\.closed_at\)-c\.created_at\)\)[\s\S]*?sla_total_paused_seconds/i,
+  'active resolution duration must subtract accumulated waiting time');
+assert.match(supportWaitAnalyticsMigration,
+  /c\.sla_due_at<=now\(\)/i,
+  'overdue open cases must be based on active deadlines, excluding paused tickets');
+assert.match(supportUi,
+  /متوسط وقت الانتظار[\s\S]*?متوسط وقت الحل الفعلي[\s\S]*?المتأخرة حاليًا/i,
+  'support quality dashboard must show wait time, active resolution time, and overdue cases');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
