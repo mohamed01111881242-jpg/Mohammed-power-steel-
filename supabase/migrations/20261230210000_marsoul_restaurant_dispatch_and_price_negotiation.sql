@@ -387,6 +387,7 @@ as $$
 declare
   v_a public.marsoul_delivery_assignments%rowtype;
   v_j public.marsoul_jobs%rowtype;
+  v_user uuid := (select auth.uid());
 begin
   select * into v_a from public.marsoul_delivery_assignments where id=p_assignment_id for update;
   if v_a.id is null or v_a.status<>'price_change_requested' then
@@ -396,30 +397,47 @@ begin
   if not private.has_org_role(v_j.restaurant_organization_id,array['owner','admin','manager']) then
     raise exception 'Restaurant manager access required' using errcode='42501';
   end if;
+
   if p_approve then
+    -- Restaurant approval is not customer approval. Re-quote the customer and hold the courier offer.
     update public.marsoul_jobs set delivery_fee_egp=v_a.courier_proposed_fee_egp,
       restaurant_approved_fee_egp=v_a.courier_proposed_fee_egp,
-      customer_approved_fee_egp=v_a.courier_proposed_fee_egp,updated_at=now()
+      customer_approved_fee_egp=null,quote_valid=true,
+      route_change_delta_fee_egp=v_a.courier_proposed_fee_egp-v_j.delivery_fee_egp,
+      status='awaiting_customer_approval',updated_at=now()
     where id=v_j.id and status in ('ready','dispatching');
-    update public.marsoul_delivery_assignments set status='accepted',responded_at=now(),accepted_at=now(),
-      restaurant_price_decision_at=now(),restaurant_price_decision_by=(select auth.uid()),updated_at=now()
+
+    update public.marsoul_delivery_assignments set
+      restaurant_price_decision_at=now(),restaurant_price_decision_by=v_user,
+      expires_at=now()+interval '10 minutes',updated_at=now()
     where id=v_a.id;
-    update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now()
+
+    update public.marsoul_delivery_assignments set status='expired',
+      responded_at=now(),updated_at=now()
     where job_id=v_j.id and id<>v_a.id and status in ('offered','price_change_requested');
-    update public.marsoul_jobs set status='assigned',updated_at=now() where id=v_j.id;
   else
     update public.marsoul_delivery_assignments set status='declined',responded_at=now(),
-      restaurant_price_decision_at=now(),restaurant_price_decision_by=(select auth.uid()),updated_at=now()
+      restaurant_price_decision_at=now(),restaurant_price_decision_by=v_user,updated_at=now()
     where id=v_a.id;
-    update public.marsoul_jobs set status=case when exists(select 1 from public.marsoul_delivery_assignments
-      where job_id=v_j.id and id<>v_a.id and status in ('offered','price_change_requested') and (status='price_change_requested' or expires_at>now()))
-      then 'dispatching' else 'ready' end,updated_at=now() where id=v_j.id;
+    update public.marsoul_jobs set status=case when exists(
+      select 1 from public.marsoul_delivery_assignments
+      where job_id=v_j.id and id<>v_a.id
+        and status in ('offered','price_change_requested') and expires_at>now()
+    ) then 'dispatching' else 'ready' end,updated_at=now()
+    where id=v_j.id;
   end if;
+
   insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
-  values(v_j.id,v_a.id,(select auth.uid()),case when p_approve then 'restaurant_approved_courier_price' else 'restaurant_rejected_courier_price' end,
-    jsonb_build_object('proposed_fee_egp',v_a.courier_proposed_fee_egp));
-  return jsonb_build_object('status',case when p_approve then 'approved' else 'rejected' end,
-    'fee_egp',case when p_approve then v_a.courier_proposed_fee_egp else v_j.delivery_fee_egp end);
+  values(v_j.id,v_a.id,v_user,
+    case when p_approve then 'restaurant_approved_courier_price_pending_customer' else 'restaurant_rejected_courier_price' end,
+    jsonb_build_object('previous_fee_egp',v_j.delivery_fee_egp,
+      'proposed_fee_egp',v_a.courier_proposed_fee_egp,
+      'customer_approval_required',p_approve));
+  return jsonb_build_object(
+    'status',case when p_approve then 'awaiting_customer_approval' else 'rejected' end,
+    'fee_egp',case when p_approve then v_a.courier_proposed_fee_egp else v_j.delivery_fee_egp end,
+    'customer_approval_required',p_approve
+  );
 end;
 $$;
 
@@ -494,6 +512,58 @@ begin
     and lower(trim(t.pickup_area))=lower(trim(p_pickup_area))
     and lower(trim(t.dropoff_area))=lower(trim(p_dropoff_area))
   order by t.fee_egp,t.version desc;
+end;
+$$;
+
+
+-- Customer must explicitly accept a courier-proposed price before the assignment is accepted.
+create or replace function public.marsoul_customer_approve_fee(p_job_id uuid,p_approved_fee_egp numeric)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare
+  v_job public.marsoul_jobs%rowtype;
+  v_user uuid := (select auth.uid());
+  v_assignment public.marsoul_delivery_assignments%rowtype;
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  select * into v_job from public.marsoul_jobs
+  where id=p_job_id and customer_user_id=v_user for update;
+  if v_job.id is null then raise exception 'Delivery quote not found' using errcode='42501'; end if;
+  if v_job.status<>'awaiting_customer_approval' then
+    return jsonb_build_object('status',v_job.status);
+  end if;
+  if not v_job.quote_valid then raise exception 'تم تغيير مسار التوصيل؛ انتظر إعادة احتساب السعر'; end if;
+  if p_approved_fee_egp is distinct from v_job.delivery_fee_egp then
+    raise exception 'يجب الموافقة على قيمة عرض التوصيل المعروض بالكامل';
+  end if;
+
+  select * into v_assignment from public.marsoul_delivery_assignments
+  where job_id=p_job_id and status='price_change_requested'
+    and restaurant_price_decision_at is not null
+    and restaurant_price_decision_by is not null
+  order by restaurant_price_decision_at desc
+  limit 1 for update;
+
+  if v_assignment.id is not null then
+    if v_assignment.expires_at<=now() then
+      raise exception 'انتهت مهلة عرض المندوب؛ اطلب عرضًا جديدًا من المطعم';
+    end if;
+    update public.marsoul_delivery_assignments set status='accepted',
+      accepted_at=now(),responded_at=now(),updated_at=now()
+    where id=v_assignment.id;
+    update public.marsoul_jobs set customer_approved_fee_egp=p_approved_fee_egp,
+      status='assigned',updated_at=now() where id=p_job_id;
+    insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
+    values(p_job_id,v_assignment.id,v_user,'customer_approved_courier_price',
+      jsonb_build_object('approved_fee_egp',p_approved_fee_egp,'courier_user_id',v_assignment.courier_user_id));
+    return jsonb_build_object('status','assigned','approved_fee_egp',p_approved_fee_egp);
+  end if;
+
+  update public.marsoul_jobs set customer_approved_fee_egp=p_approved_fee_egp,
+    status='ready',updated_at=now() where id=p_job_id;
+  insert into public.marsoul_delivery_events(job_id,actor_user_id,event_type,details)
+  values(p_job_id,v_user,'customer_fee_approved',jsonb_build_object('approved_fee_egp',p_approved_fee_egp));
+  return jsonb_build_object('status','ready','approved_fee_egp',p_approved_fee_egp);
 end;
 $$;
 
