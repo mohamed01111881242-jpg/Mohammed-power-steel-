@@ -192,7 +192,8 @@ begin
   end if;
   select * into v_a from public.marsoul_partner_assists where id=p_assist_id for update;
   if v_a.id is null or v_a.status<>'payment_required' or v_a.payment_status<>'pending'
-     or v_a.customer_approved_at is null or v_a.partner_accepted_at is null then
+     or v_a.customer_approved_at is null or v_a.partner_accepted_at is null
+     or v_a.expires_at<=now() then
     raise exception 'لا يمكن تأكيد الدفع قبل موافقة العميل وقبول الشريك';
   end if;
   update public.marsoul_partner_assists set status='active',payment_status='paid',
