@@ -56,3 +56,16 @@ Customer cache-key alignment: committed.
 Admin preview: deployed for the previous PR #97 head; newer commit deployment still pending confirmation.
 Customer-to-admin end-to-end test: not yet run.
 Production readiness: not established.
+
+## Second paired batch — regression guard
+- Added `supabase/tests/customer-admin-paired-flow-static.test.mjs` to protect the cross-interface contracts:
+  - Customer request history is filtered by both organization and creator.
+  - Customer offers and negotiation sessions are scoped to the customer organization.
+  - Customer negotiation messages are filtered by audience.
+  - Customer/provider offer decisions share `respond_to_offer`.
+  - Both parties use the agreement approval RPC.
+  - Staff list/edit, support queue, and audit log remain server-backed.
+  - Customer and admin load the same notification bundle revision.
+  - Restaurant checkout remains fail-closed.
+- Ran equivalent source assertions against the current branch files in this session: 15/15 checks passed. This is a source-level check, not execution of the Node test file or an end-to-end browser test.
+- The static test is committed for later execution in a repository test environment.
