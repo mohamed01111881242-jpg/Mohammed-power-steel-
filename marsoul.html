@@ -152,8 +152,13 @@ navigator.geolocation.getCurrentPosition(async p=>{lat=p.coords.latitude;lng=p.c
 if(profile?.is_available){const {error}=await db.rpc('marsoul_set_presence',{p_is_available:true,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'granted'});if(error){msg('authMessage','تعذر تحديث الموقع: '+error.message,true);reject(error);return;}}
 resolve({latitude:lat,longitude:lng,accuracy:p.coords.accuracy});
 },e=>{$('locationState').textContent='تعذر تحديد الموقع: '+e.message;reject(e);},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});});}
-async function startNativeTracking(){const bridge=window.MaarefMarsoulNative;if(!bridge?.startTracking)return true;const {data}=await db.auth.getSession();const session=data?.session;if(!session)return false;const result=bridge.startTracking(session.access_token,session.refresh_token,(profile?.service_cities||[])[0]||'',user?.id||'');if(result!=='started'){msg('authMessage','لم يبدأ تتبّع الخلفية: '+result,true);return false;}return true;}
-function stopNativeTracking(){try{window.MaarefMarsoulNative?.stopTracking?.();}catch(_){}}
+async function startNativeTracking(){
+ const bridge=window.MaarefMarsoulNative;if(!bridge?.postMessage)return !(window.Capacitor?.isNativePlatform?.());
+ const {data}=await db.auth.getSession(),session=data?.session;if(!session)return false;
+ const result=await new Promise(resolve=>{const timeout=setTimeout(()=>resolve({status:'bridge_timeout'}),8000);bridge.onmessage=event=>{clearTimeout(timeout);try{resolve(JSON.parse(event.data));}catch(_){resolve({status:'bridge_error'});}};bridge.postMessage(JSON.stringify({action:'startTracking',accessToken:session.access_token,refreshToken:session.refresh_token,city:(profile?.service_cities||[])[0]||'',userId:user?.id||''}));});
+ if(result.status!=='started'){msg('authMessage','لم يبدأ تتبّع الخلفية: '+result.status,true);return false;}return true;
+}
+function stopNativeTracking(){try{window.MaarefMarsoulNative?.postMessage?.(JSON.stringify({action:'stopTracking'}));}catch(_){}}
 async function setAvailability(on){if(on){if('Notification'in window&&Notification.permission==='default'){try{await Notification.requestPermission();}catch(_){}}try{await updateLocation();}catch(e){alert('اسمح بالوصول للموقع ثم حاول مرة أخرى.');return;}}
 const {error}=await db.rpc('marsoul_set_presence',{p_is_available:on,p_latitude:lat,p_longitude:lng,p_city:(profile?.service_cities||[])[0]||'',p_location_permission:on?'granted':'unknown'});
 if(error){alert(error.message);return;}if(on){const nativeReady=await startNativeTracking();if(!nativeReady){await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile?.service_cities||[])[0]||'',p_location_permission:'disabled'});await refreshProfile();alert('لم يتم تشغيل خدمة الموقع بالخلفية؛ لم نترك حسابك متاحًا لاستقبال المهام.');return;}}else stopNativeTracking();await refreshProfile();}
