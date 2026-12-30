@@ -764,3 +764,39 @@ as $$
 $$;
 revoke all on function public.marsoul_customer_list_pending_fees() from public,anon;
 grant execute on function public.marsoul_customer_list_pending_fees() to authenticated;
+
+
+-- Do not expose a handoff code until the courier has actually picked up the parcel/order.
+create or replace function public.marsoul_customer_issue_delivery_code(p_job_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_job public.marsoul_jobs%rowtype;
+  v_code text;
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  select * into v_job from public.marsoul_jobs
+   where id=p_job_id and customer_user_id=v_user for update;
+  if v_job.id is null then raise exception 'Delivery task not found' using errcode='42501'; end if;
+  if v_job.status<>'picked_up' then
+    raise exception 'رمز التسليم سيظهر بعد أن يؤكد المندوب استلام الطلب من المطعم';
+  end if;
+  if v_job.customer_delivery_confirmed_at is not null then
+    raise exception 'تم تأكيد التسليم بالفعل';
+  end if;
+  if v_job.delivery_proof_issued_at is not null and v_job.delivery_proof_issued_at > now()-interval '60 seconds' then
+    raise exception 'انتظر دقيقة قبل إصدار رمز جديد';
+  end if;
+  v_code:=lpad(floor(random()*1000000)::integer::text,6,'0');
+  update public.marsoul_jobs
+    set delivery_proof_code_hash=md5(id::text||':'||v_code||':'||v_user::text),
+        delivery_proof_issued_at=now(),delivery_proof_attempts=0,updated_at=now()
+  where id=p_job_id;
+  insert into public.marsoul_delivery_events(job_id,actor_user_id,event_type)
+  values(p_job_id,v_user,'customer_delivery_code_issued');
+  return jsonb_build_object('delivery_code',v_code,'expires_in_seconds',600);
+end;
+$$;
+revoke all on function public.marsoul_customer_issue_delivery_code(uuid) from public,anon;
+grant execute on function public.marsoul_customer_issue_delivery_code(uuid) to authenticated;
