@@ -141,6 +141,16 @@ create table public.marsoul_courier_wallet_ledger (
 create index marsoul_wallet_courier_created
   on public.marsoul_courier_wallet_ledger(courier_user_id,created_at desc);
 
+create table public.marsoul_platform_wallet_ledger (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid references public.marsoul_jobs(id) on delete restrict,
+  entry_type text not null check (entry_type in ('delivery_share','adjustment')),
+  amount_egp numeric(12,2) not null check (amount_egp <> 0),
+  idempotency_key text not null unique,
+  description text not null default '',
+  created_at timestamptz not null default now()
+);
+
 create table public.marsoul_courier_payout_requests (
   id uuid primary key default gen_random_uuid(),
   courier_user_id uuid not null references public.marsoul_courier_profiles(user_id) on delete restrict,
@@ -169,12 +179,14 @@ alter table public.marsoul_delivery_assignments enable row level security;
 alter table public.marsoul_delivery_events enable row level security;
 alter table public.marsoul_courier_wallet_ledger enable row level security;
 alter table public.marsoul_courier_payout_requests enable row level security;
+alter table public.marsoul_platform_wallet_ledger enable row level security;
 
 -- All reads and writes go through narrowly scoped RPCs; no direct table access.
 revoke all on public.marsoul_courier_profiles, public.marsoul_courier_presence,
   public.marsoul_pricing_rules, public.marsoul_settings, public.marsoul_jobs,
   public.marsoul_delivery_assignments, public.marsoul_delivery_events,
-  public.marsoul_courier_wallet_ledger, public.marsoul_courier_payout_requests
+  public.marsoul_courier_wallet_ledger, public.marsoul_courier_payout_requests,
+  public.marsoul_platform_wallet_ledger
 from anon, authenticated;
 
 create or replace function public.marsoul_register_courier(
@@ -318,8 +330,13 @@ begin
   select count(*) into v_active from public.marsoul_delivery_assignments
    where courier_user_id=p_courier_user_id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer');
   if v_active >= 2 then raise exception 'Courier has reached the two-active-task limit'; end if;
-  if exists(select 1 from public.marsoul_delivery_assignments where job_id=p_job_id and status in ('offered','accepted','heading_to_pickup','picked_up','heading_to_customer')) then
-    raise exception 'Job already has a live offer or assignment';
+  if exists(select 1 from public.marsoul_delivery_assignments where job_id=p_job_id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')) then
+    raise exception 'Job already has an accepted assignment';
+  end if;
+  update public.marsoul_delivery_assignments set status='expired',updated_at=now()
+    where job_id=p_job_id and status='offered' and expires_at <= now();
+  if exists(select 1 from public.marsoul_delivery_assignments where job_id=p_job_id and courier_user_id=p_courier_user_id and status='offered') then
+    raise exception 'Courier already has an active offer for this job';
   end if;
   insert into public.marsoul_delivery_assignments(job_id,courier_user_id)
   values(p_job_id,p_courier_user_id) returning id into v_assignment;
@@ -360,6 +377,11 @@ begin
     return jsonb_build_object('status','expired');
   end if;
   if p_accept then
+    perform 1 from public.marsoul_courier_profiles where user_id=v_user for update;
+    perform 1 from public.marsoul_jobs where id=v_a.job_id for update;
+    if exists(select 1 from public.marsoul_delivery_assignments where job_id=v_a.job_id and id<>v_a.id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')) then
+      raise exception 'تم قبول المهمة بواسطة مندوب آخر';
+    end if;
     select count(*) into v_count from public.marsoul_delivery_assignments
      where courier_user_id=v_user and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer');
     if v_count >= 2 then raise exception 'وصلت للحد الأقصى لمهمتين نشطتين'; end if;
@@ -416,8 +438,12 @@ begin
     insert into public.marsoul_courier_wallet_ledger(courier_user_id,job_id,account_type,entry_type,amount_egp,idempotency_key,description)
     values
       (v_user,v_a.job_id,'earnings','delivery_earning',v_net,'marsoul:job:'||v_a.job_id::text||':courier-earning','85% courier share'),
-      (v_user,v_a.job_id,'earnings','platform_share',-round((select delivery_fee_egp*0.15 from public.marsoul_jobs where id=v_a.job_id),2),'marsoul:job:'||v_a.job_id::text||':platform-share','15% Maaref share'),
       (v_user,v_a.job_id,'earnings','incentive',coalesce(v_incentive,4),'marsoul:job:'||v_a.job_id::text||':incentive','Admin-controlled completion incentive')
+    on conflict(idempotency_key) do nothing;
+    insert into public.marsoul_platform_wallet_ledger(job_id,entry_type,amount_egp,idempotency_key,description)
+    select v_a.job_id,'delivery_share',round(delivery_fee_egp*0.15,2),
+      'marsoul:job:'||v_a.job_id::text||':platform-share','15% Maaref share'
+    from public.marsoul_jobs where id=v_a.job_id
     on conflict(idempotency_key) do nothing;
   else
     update public.marsoul_delivery_assignments set status=p_next_status,updated_at=now(),
@@ -455,6 +481,7 @@ as $$
 declare v_user uuid := (select auth.uid()); v_wallet jsonb; v_id uuid;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  perform 1 from public.marsoul_courier_profiles where user_id=v_user for update;
   if p_amount_egp <= 0 or p_payout_method not in ('e_wallet','instapay') or
      length(trim(coalesce(p_destination_label,''))) < 2 or length(trim(coalesce(p_destination_reference,''))) < 5 then
     raise exception 'بيانات طلب الصرف غير صحيحة';
@@ -485,8 +512,36 @@ begin
     reviewed_at=now(),review_note=left(coalesce(p_note,''),500),
     paid_at=case when p_decision='paid' then now() else paid_at end
   where id=p_payout_id;
+  if p_decision='paid' then
+    insert into public.marsoul_courier_wallet_ledger(courier_user_id,account_type,entry_type,amount_egp,idempotency_key,description)
+    select courier_user_id,'earnings','payout',-amount_egp,'marsoul:payout:'||id::text,'Approved payout paid'
+    from public.marsoul_courier_payout_requests where id=p_payout_id
+    on conflict(idempotency_key) do nothing;
+  end if;
 end;
 $$;
+
+create or replace function public.marsoul_admin_post_courier_ledger_entry(
+  p_courier_user_id uuid,p_account_type text,p_entry_type text,p_amount_egp numeric,
+  p_idempotency_key text,p_description text
+) returns uuid language plpgsql security definer set search_path=''
+as $
+declare v_id uuid;
+begin
+  if not private.is_platform_admin() then raise exception 'Platform admin access required' using errcode='42501'; end if;
+  if p_account_type not in ('custody','collection_due','earnings') or p_amount_egp=0 or
+     length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Invalid ledger entry'; end if;
+  if not exists(select 1 from public.marsoul_courier_profiles where user_id=p_courier_user_id) then
+    raise exception 'Courier not found';
+  end if;
+  insert into public.marsoul_courier_wallet_ledger(
+    courier_user_id,account_type,entry_type,amount_egp,idempotency_key,description
+  ) values(p_courier_user_id,p_account_type,p_entry_type,p_amount_egp,p_idempotency_key,left(coalesce(p_description,''),500))
+  on conflict(idempotency_key) do update set idempotency_key=excluded.idempotency_key
+  returning id into v_id;
+  return v_id;
+end;
+$;
 
 create or replace function public.marsoul_admin_list_jobs()
 returns table(job_id uuid,source_request_id uuid,status text,trip_type text,road_distance_km numeric,
@@ -524,6 +579,7 @@ revoke all on function public.marsoul_get_my_wallet_summary() from public,anon;
 revoke all on function public.marsoul_request_payout(numeric,text,text,text) from public,anon;
 revoke all on function public.marsoul_admin_review_payout(uuid,text,text) from public,anon;
 revoke all on function public.marsoul_admin_list_jobs() from public,anon;
+revoke all on function public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text) from public,anon;
 
 grant execute on function public.marsoul_register_courier(text,text,text,text[]) to authenticated;
 grant execute on function public.marsoul_admin_review_courier(uuid,text,text) to authenticated;
@@ -540,3 +596,4 @@ grant execute on function public.marsoul_get_my_wallet_summary() to authenticate
 grant execute on function public.marsoul_request_payout(numeric,text,text,text) to authenticated;
 grant execute on function public.marsoul_admin_review_payout(uuid,text,text) to authenticated;
 grant execute on function public.marsoul_admin_list_jobs() to authenticated;
+grant execute on function public.marsoul_admin_post_courier_ledger_entry(uuid,text,text,numeric,text,text) to authenticated;
