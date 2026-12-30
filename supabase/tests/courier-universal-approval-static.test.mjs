@@ -113,4 +113,15 @@ assert.ok(courier.includes("file.size>10*1024*1024") && courier.includes("db.sto
   'courier portal enforces the 10 MiB limit before private document upload');
 assert.ok(readFileSync('admin.html', 'utf8').includes("createSignedUrl(d.object_path,120)"),
   'admin document previews use short-lived signed URLs');
+assert.match(taskVisibility, /where a\.courier_user_id=\(select auth\.uid\(\)\)/,
+  'courier task lists are restricted to the authenticated assigned courier');
+assert.match(taskVisibility, /create or replace function public\.get_platform_courier_route\(p_delivery_request_id uuid\)[\s\S]*?a\.courier_user_id=\(select auth\.uid\(\)\)/,
+  'route lookup is restricted to the authenticated courier assigned to the request');
+assert.match(taskVisibility, /v_status not in \('accepted','heading_to_pickup','picked_up','heading_to_customer','delivered'\)/,
+  'route details cannot be opened for a merely offered task');
+assert.match(taskVisibility, /case when v_status in \('picked_up','heading_to_customer','delivered'\) then coalesce\(rd\.dropoff_address,h\.dropoff_address\) else null end/,
+  'customer destination is withheld until pickup has occurred');
+assert.match(taskVisibility, /create or replace function public\.list_my_platform_delivery_tasks\(\)[\s\S]*?p\.approval_status='approved'/,
+  'independent courier task feed checks current platform approval');
+
 console.log('Universal courier approval and private-document static safeguards passed.');
