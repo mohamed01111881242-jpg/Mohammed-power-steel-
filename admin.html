@@ -672,6 +672,11 @@ tbody tr:hover{background:rgba(112,158,189,.07)!important}
  <div class="exec-panel"><div class="section-head"><h3>مناديب شركات التوصيل</h3><span class="muted">عرض الفريق والتحكم في التفعيل والإيقاف</span></div><div id="adminCompanyCourierRoster" class="list"><div class="empty">جارٍ التحميل...</div></div></div>
  <div class="exec-panel"><div class="section-head"><h3>مناديب معارف المستقلون</h3><span class="muted">اعتماد ورفض وإيقاف وإعادة تفعيل</span></div><div id="adminCourierRoster" class="list"><div class="empty">جارٍ التحميل...</div></div></div>
 </div>
+<div class="exec-panel" id="adminCompanyCourierApprovalPanel">
+ <div class="section-head"><div><h3>مراجعة اعتماد مندوبي شركات التوصيل</h3><p class="muted">موافقة الشركة لا تكفي وحدها؛ لا يعمل المندوب قبل اعتماد إدارة معارف ومراجعة مستنداته.</p></div><button type="button" class="btn-light" id="adminCompanyCourierApprovalRefresh">تحديث الطلبات</button></div>
+ <div id="adminCompanyCourierApprovalList" class="list"><div class="empty">جارٍ تحميل طلبات الاعتماد...</div></div>
+ <div id="adminCourierApplicationDocumentPreview" class="list" style="margin-top:12px"></div>
+</div>
 <div class="exec-panel"><div class="section-head"><h3>حجوزات المندوب المؤقت</h3><button class="btn-light" id="adminTempRefresh" type="button">تحديث الحجوزات والاعتراضات</button></div><div id="adminTempCourierBookings" class="list"></div></div>
 <div class="exec-panel"><h3>اعتراضات الحجوزات المؤقتة</h3><div id="adminTempCourierIncidents" class="list"></div></div>
 <div class="exec-panel"><div class="section-head"><div><h3>مركز دعم المندوبين</h3><p class="muted">استقبل البلاغات والطلبات من مندوبي الشركات ومعارف الحر، ورد عليها من لوحة الإدارة.</p></div><button type="button" class="btn-light" id="adminCourierSupportRefresh">تحديث طلبات الدعم</button></div>
@@ -3160,6 +3165,63 @@ if(nav){nav.addEventListener('click',()=>{if(window.MAAREF_ADMIN_USER_ID||docume
 <script src="./maaref-dashboard-tools.js?v=20261217-dashboard-tools-1" defer></script>
 <script src="./maaref-sla-audible-alerts.js?v=20261217-sla-alerts-1" defer></script>
 <script src="./maaref-admin-control-guard.js?v=20261217-control-guard-1" defer></script>
+<script>
+(function(){
+ 'use strict';
+ const db=window.MAAREF_AI_DB;if(!db)return;
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const labels={pending:'بانتظار اعتماد معارف',approved:'معتمد',rejected:'مرفوض',suspended:'موقوف'};
+ const docLabels={identity_front:'الهوية — الوجه الأمامي',identity_back:'الهوية — الوجه الخلفي',driving_license:'رخصة القيادة',vehicle_registration:'مستند المركبة',vehicle_photo:'صورة المركبة',other:'مستند آخر'};
+ async function loadCompanyCourierApprovals(){
+  const host=$('adminCompanyCourierApprovalList');if(!host)return;
+  host.innerHTML='<div class="empty">جارٍ تحميل طلبات الاعتماد...</div>';
+  const {data,error}=await db.rpc('admin_list_pending_company_courier_approvals');
+  if(error){host.innerHTML='<div class="notice">تعذر تحميل طلبات اعتماد مندوبي الشركات: '+esc(error.message)+'</div>';return;}
+  const rows=data||[];
+  host.innerHTML=rows.map(x=>{
+   const pending=x.approval_status==='pending';
+   const actions=pending
+    ?'<button data-company-courier-review="approved" data-user="'+esc(x.user_id)+'" data-org="'+esc(x.organization_id)+'">اعتماد بعد المراجعة</button><button class="btn-light" data-company-courier-review="rejected" data-user="'+esc(x.user_id)+'" data-org="'+esc(x.organization_id)+'">رفض</button>'
+    :x.approval_status==='approved'
+      ?'<button class="btn-light" data-company-courier-review="suspended" data-user="'+esc(x.user_id)+'" data-org="'+esc(x.organization_id)+'">إيقاف</button>'
+      :'<button data-company-courier-review="approved" data-user="'+esc(x.user_id)+'" data-org="'+esc(x.organization_id)+'">إعادة الاعتماد</button>';
+   return '<article class="item"><div><strong>'+esc(x.display_name||'مندوب شركة')+'</strong><p class="muted">'+esc(x.email||'')+' · '+esc(x.phone||'')+' · '+esc(x.organization_name||'شركة توصيل')+'</p><p><span class="pill">'+esc(labels[x.approval_status]||x.approval_status)+'</span> · '+esc(x.member_role)+'</p><p class="muted">تاريخ الطلب: '+esc(new Date(x.requested_at).toLocaleString('ar-EG'))+(x.review_note?' · ملاحظة: '+esc(x.review_note):'')+'</p></div><div class="actions"><button type="button" class="btn-light" data-company-courier-documents="'+esc(x.user_id)+'" data-org="'+esc(x.organization_id)+'">مراجعة المستندات</button>'+actions+'</div></article>';
+  }).join('')||'<div class="empty">لا توجد طلبات اعتماد لمندوبي الشركات.</div>';
+ }
+ async function showCourierDocuments(userId){
+  const host=$('adminCourierApplicationDocumentPreview');if(!host)return;
+  host.innerHTML='<div class="empty">جارٍ فتح المستندات الخاصة...</div>';
+  const {data,error}=await db.rpc('admin_list_courier_application_documents',{p_user_id:userId});
+  if(error){host.innerHTML='<div class="notice">تعذر تحميل المستندات: '+esc(error.message)+'</div>';return;}
+  const rows=data||[];
+  const signed=await Promise.all(rows.map(async d=>{
+   const {data:s,error:e}=await db.storage.from('courier-application-documents').createSignedUrl(d.object_path,120);
+   return {...d,url:e?null:s?.signedUrl,error:e?.message};
+  }));
+  host.innerHTML='<h4>مستندات المندوب — روابط معاينة مؤقتة</h4>'+signed.map(d=>'<article class="item"><div><strong>'+esc(docLabels[d.document_type]||d.document_type)+'</strong><p class="muted">'+esc(d.mime_type)+' · '+Math.ceil(Number(d.file_size_bytes||0)/1024)+' كيلوبايت · '+esc(new Date(d.created_at).toLocaleString('ar-EG'))+'</p></div>'+(d.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(d.url)+'">فتح المستند</a>':'<span class="muted">تعذر إنشاء رابط آمن: '+esc(d.error||'')+'</span>')+'</article>').join('')||'<div class="empty">لم يرفع المندوب مستندات بعد.</div>';
+ }
+ document.addEventListener('click',async e=>{
+  const docs=e.target.closest('[data-company-courier-documents]');
+  if(docs){await showCourierDocuments(docs.dataset.companyCourierDocuments);return;}
+  const review=e.target.closest('[data-company-courier-review]');
+  if(!review)return;
+  const decision=review.dataset.companyCourierReview;
+  const note=prompt('ملاحظة قرار إدارة معارف (اختياري):')||'';
+  if(!confirm('تأكيد '+({approved:'اعتماد',rejected:'رفض',suspended:'إيقاف'}[decision])+' المندوب؟'))return;
+  review.disabled=true;
+  const {error}=await db.rpc('admin_review_company_courier_approval',{
+   p_organization_id:review.dataset.org,p_user_id:review.dataset.user,p_decision:decision,p_note:note
+  });
+  if(error)alert('تعذر تنفيذ القرار: '+error.message);
+  await loadCompanyCourierApprovals();
+ });
+ $('adminCompanyCourierApprovalRefresh')?.addEventListener('click',loadCompanyCourierApprovals);
+ db.auth.getSession().then(({data})=>{if(data.session?.user)loadCompanyCourierApprovals();});
+ db.auth.onAuthStateChange((event,session)=>{if(session?.user)loadCompanyCourierApprovals();});
+})();
+</script>
+
 </body></html>
 <!-- Trigger GitHub Pages branch deployment -->
 
