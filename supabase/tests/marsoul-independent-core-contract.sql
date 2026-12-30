@@ -92,6 +92,14 @@ begin
   end if;
 
   if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='marsoul_jobs' and column_name='quote_valid'
+  ) then raise exception 'Marsoul quote validity guard is missing'; end if;
+  if not exists (
+    select 1 from pg_trigger where tgname='marsoul_guard_customer_route_change' and not tgisinternal
+  ) then raise exception 'Marsoul route-change invalidation trigger is missing'; end if;
+
+  if not exists (
     select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_assignment_per_job'
   ) or not exists (
     select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_offer_per_job_courier'
