@@ -2,10 +2,10 @@
 Date: 2026-12-30
 
 ## Purpose
-This is a read-only triage inventory of open pull requests. It does not merge, close, rebase, or deploy anything.
+Read-only triage inventory. It does not merge, close, rebase, or deploy production.
 
 ## Snapshot
-The repository API returned 68 open pull requests in the latest inventory. Many are stacked on feature branches rather than based on main, so a green mergeability flag alone is not evidence that they can be merged independently.
+The repository API returned 68 open pull requests in the latest inventory. Many are stacked on feature branches rather than based on main. A green mergeability flag alone is not evidence that they can be merged independently.
 
 ## Workstreams and dependency order
 
@@ -68,7 +68,7 @@ Acceptance: no real checkout or delivery activation until trusted route service,
 - #84 test-only combined migration chain
 - #104 read-only bus 90-minute closure diagnostic
 
-Acceptance: keep bus closure read-only until passenger reconciliation is proven. A trip with confirmed or boarded passengers must be blocked. No automatic no-show. Do not run a browser timer or mutate production trips from this diagnostic.
+Acceptance: keep bus closure read-only until passenger reconciliation is proven. A trip with confirmed or boarded passengers must be blocked. No automatic no-show. Do not mutate production trips from this diagnostic.
 
 ### E. Administration, AI, support, and growth
 - #5 customer AI negotiation
@@ -96,31 +96,35 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 - #49 safe Pages/provider release polish
 - #41 Pages artifact source exclusion
 - #39 verified-domain storefront branding
-- #40 Maawedak workspace proposal (must remain separate; no integration before explicit authorization)
+- #40 Maawedak workspace proposal (keep separate; no integration before explicit authorization)
 
 ## Immediate blockers and safe decisions
 1. The open PR set is too large to merge as a batch. Several PRs depend on other feature branches; merging them directly into main can bypass prerequisites.
-2. #104's latest full disposable PostgreSQL replay and JavaScript validation both passed (run 52738378224 and 52738378195). The diagnostic remains read-only; a passing dry-run is not a production trip mutation.
-3. #105's JavaScript and Cloudflare static checks passed, but its full replay failed before migration execution: Supabase local stack startup hit Docker registry rate limits and a host port 54322 address-in-use conflict. This is an environment/startup failure, not evidence that the staff UI change failed a SQL assertion. Re-run only after isolating the runner/port and registry availability.
-4. #106's JavaScript and full disposable migration replay passed (run 52734433043 and 52734432959); the platform staff permission contract completed in the replay.
+2. #104 JavaScript validation and full disposable PostgreSQL replay passed (runs 52738378195 and 52738378224). The diagnostic remains read-only; a passing dry-run is not a production trip mutation.
+3. #105 JavaScript, Cloudflare static build, and full disposable PostgreSQL replay all passed. The replay initially hit Docker registry rate limiting and port 54322 conflict, then the retry completed successfully (run 52734114344).
+4. #106 JavaScript and full disposable migration replay passed (runs 52734433043 and 52734432959).
 5. #107 and #108 both have successful JavaScript and full disposable migration replay runs (respectively 52734734165/52734734276 and 52735329748/52735329794).
-6. #109's JavaScript check passed, but its full replay was cancelled (run 52736208978). #110's JavaScript check passed, but its full replay was cancelled (run 52736806964). Neither cancellation is a runtime pass; the handoff state-transition and Qafla recovery tests remain open.
-7. #111's own JavaScript and full disposable migration replay passed (run 52738432404 and 52738432348).
-8. Supabase production access was unavailable to this session; no production database query or trip mutation was performed. The exact test trip ID was not established from repository data. The bus dry-run returning zero rows in disposable CI is not evidence that production has no open trips.
+6. #109 JavaScript passed, but its full replay was cancelled (run 52736208978). #110 JavaScript passed, but its full replay was cancelled (run 52736806964). Neither cancellation is a runtime pass; handoff state-transition and Qafla recovery tests remain open.
+7. #111 JavaScript and full disposable migration replay passed after its inventory update (runs 52740279824 and 52740279846).
+8. #99 protected-route cache regression test passed (run 52740592528); this does not prove Android real-device behavior or complete login/logout lifecycle.
+9. #89 and #95 received SQL migration corrections and migration timestamp sequencing. Their current head commits have no GitHub Actions runs recorded. Cloudflare reported both builds as Failed / Not deployed. These branches therefore remain unverified; do not treat their SQL changes as passed. The workflow files include workflow_dispatch, but no dispatch action is available in this session.
+10. Supabase production access was unavailable to this session; no production database query or trip mutation was performed. The exact test trip ID was not established from repository data. A zero-row dry-run in disposable CI is not evidence that production has no open trips.
 
 ## Recommended completion sequence
-1. Reconnect Supabase project access and identify the exact test trip using route/date/status and trip ID; close only that explicitly authorized test trip after confirming it is not a real passenger service.
-2. Complete and pass #104 read-only SQL diagnostics.
-3. Complete #110 delivery proof tests and #109 Qafla recovery tests on disposable databases/mocked providers.
-4. Resolve #105/#106 staff permission consistency, then #102/#107/#108 audit evidence.
-5. Reconcile the three-portal foundation (#90–#100) and merge only dependency-complete, tested slices.
-6. Work through delivery/restaurant chain (#64–#72, #56, #61–#62, #100, #109–#110).
-7. Work through bookings/bus/sports and remaining admin/AI/support workstreams.
-8. Promote production only after full checks, human review, and explicit release approval.
+1. Obtain a successful isolated CI/replay for #89 and #95; diagnose their Cloudflare preview build failures separately from SQL validation.
+2. Complete #110 delivery proof runtime tests and #109 Qafla recovery tests on disposable databases/mocked providers.
+3. Resolve #105/#106 staff permission consistency, then #102/#107/#108 audit evidence.
+4. Reconcile the three-portal foundation (#90–#100) and merge only dependency-complete, tested slices.
+5. Work through delivery/restaurant chain (#64–#72, #56, #61–#62, #100, #109–#110).
+6. Work through bookings/bus/sports and remaining admin/AI/support workstreams.
+7. Promote production only after full checks, human review, and explicit release approval.
 
 ## Latest verification snapshot (2026-12-30)
+- #89: SQL correction committed; current-head Actions runs not found; Cloudflare preview build FAILED / not deployed.
+- #95: review migration sequenced after #89; current-head Actions runs not found; Cloudflare preview build FAILED / not deployed.
+- #99: protected-route cache regression test PASS.
 - #104: JS PASS; disposable PostgreSQL replay PASS.
-- #105: JS PASS; Cloudflare static build PASS; disposable PostgreSQL replay BLOCKED at local Supabase startup by registry rate limiting and host port 54322 already in use.
+- #105: JS PASS; Cloudflare static build PASS; disposable PostgreSQL replay PASS after retry.
 - #106: JS PASS; disposable PostgreSQL replay PASS.
 - #107: JS PASS; disposable PostgreSQL replay PASS.
 - #108: JS PASS; disposable PostgreSQL replay PASS.
@@ -128,7 +132,7 @@ Acceptance: login must gate dashboard visibility; admin actions must be permissi
 - #110: JS PASS; disposable PostgreSQL replay CANCELLED.
 - #111: JS PASS; disposable PostgreSQL replay PASS.
 
-A green mergeability flag does not override branch dependencies or cancelled/failed runtime checks. Keep these PRs open and draft until each acceptance gate is met.
+A green mergeability flag does not override branch dependencies or cancelled/failed/missing checks. Keep these PRs open and draft until each acceptance gate is met.
 
 ## Explicit non-actions
 - No PR was merged or closed by this inventory.
