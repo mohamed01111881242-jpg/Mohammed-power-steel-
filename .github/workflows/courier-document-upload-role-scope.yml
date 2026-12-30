@@ -1,0 +1,31 @@
+name: Courier document upload role-scope checks
+
+on:
+  pull_request:
+    branches:
+      - release/maaref-clean-predeploy-20261230
+    paths:
+      - "supabase/migrations/20261231120000_scope_courier_document_uploads_to_registered_couriers.sql"
+      - "supabase/tests/courier-document-upload-role-scope-static.test.mjs"
+      - ".github/workflows/courier-document-upload-role-scope.yml"
+  push:
+    branches:
+      - fix/maaref-courier-document-upload-role-scope-20261231
+    paths:
+      - "supabase/migrations/20261231120000_scope_courier_document_uploads_to_registered_couriers.sql"
+      - "supabase/tests/courier-document-upload-role-scope-static.test.mjs"
+      - ".github/workflows/courier-document-upload-role-scope.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify courier document upload role scope
+        run: node supabase/tests/courier-document-upload-role-scope-static.test.mjs
