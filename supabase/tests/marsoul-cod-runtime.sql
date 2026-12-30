@@ -15,6 +15,7 @@ declare
   v_assignment uuid := gen_random_uuid();
   v_pricing_rule uuid;
   v_code text;
+  v_code_hash text;
   v_result jsonb;
   v_custody numeric(12,2);
   v_collection_due numeric(12,2);
@@ -152,6 +153,15 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_courier::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_courier,'role','authenticated')::text,true);
+  select delivery_proof_code_hash into v_code_hash from public.marsoul_jobs where id=v_job;
+  if v_code_hash not like '$2a$10$%' and v_code_hash not like '$2b$10$%' then
+    raise exception 'Delivery proof code must be stored as a bcrypt hash';
+  end if;
+  v_result:=public.marsoul_courier_submit_delivery_proof(
+    v_assignment,case when v_code='000000' then '000001' else '000000' end,20,150);
+  if v_result->>'status'<>'invalid_code' or (v_result->>'attempts_remaining')::integer<>4 then
+    raise exception 'Incorrect delivery code must be rejected and counted: %',v_result;
+  end if;
   v_result:=public.marsoul_courier_submit_delivery_proof(v_assignment,v_code,20,150);
   if v_result->>'status'<>'delivered' or (v_result->>'restaurant_remittance_due_egp')::numeric<>150 then
     raise exception 'COD delivery proof did not create the expected remittance debt: %',v_result;
