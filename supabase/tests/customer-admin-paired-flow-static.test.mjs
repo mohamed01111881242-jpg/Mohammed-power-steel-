@@ -13,6 +13,8 @@ const staffPermissionsMigration = readFileSync(
   'supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql', 'utf8');
 const supportMigration = readFileSync(
   'supabase/migrations/20261213170000_unified_support_ticketing_and_assignment.sql', 'utf8');
+const supportPermissionRecheckMigration = readFileSync(
+  'supabase/migrations/20261230153000_revalidate_support_agent_permissions.sql', 'utf8');
 const timelineMigration = readFileSync(
   'supabase/migrations/20261212180000_service_request_timeline_audit.sql', 'utf8');
 const timelineHardeningMigration = readFileSync(
@@ -215,5 +217,21 @@ assert.match(foodHandoffMigration, /p_dropoff_latitude not between -90 and 90[\s
   'food handoff coordinates must be range-validated on the server');
 assert.match(foodHandoffMigration, /revoke all on function public\.save_food_order_handoff\([\s\S]*?\) from public, anon/i,
   'anonymous callers must not invoke the food handoff write RPC');
+
+// Revoked/deactivated support agents must not retain access through an old assignment.
+assert.match(supportPermissionRecheckMigration, /auth\.uid\(\) = v_case\.assigned_to[\s\S]*?admin_check_platform_permission\('support\.read'\)/,
+  'assigned agents must still hold support.read before reading case messages');
+assert.match(supportPermissionRecheckMigration, /not v_is_assigned_agent[\s\S]*?not v_manager/,
+  'case message reads must reject unprivileged former assignees');
+assert.match(supportPermissionRecheckMigration, /not m\.is_internal or v_manager or v_is_assigned_agent/,
+  'internal notes must remain hidden from requesters and unauthorized users');
+assert.match(supportPermissionRecheckMigration, /if not v_is_assigned_agent and not v_manager then/,
+  'assignment history must require current agent permission or supervisor permission');
+assert.match(supportPermissionRecheckMigration, /v_current is distinct from auth\.uid\(\)[\s\S]*?admin_check_platform_permission\('support\.read'\)/,
+  'case transfer must reject former assignees whose support.read permission was revoked');
+assert.match(supportPermissionRecheckMigration, /s\.is_active[\s\S]*?'support\.read'=any\(s\.permissions\)/,
+  'transfer targets must be active agents with current support.read permission');
+assert.match(supportPermissionRecheckMigration, /revoke all on function public\.support_get_case_messages\(uuid\) from public,anon/i,
+  'case message RPC must not be executable by anonymous users');
 
 console.log('Customer/admin paired workflow static contract checks passed.');
