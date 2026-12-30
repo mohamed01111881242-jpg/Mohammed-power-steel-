@@ -12,6 +12,7 @@ on:
       - "courier.html"
       - "marsoul.html"
       - "marsoul-admin.html"
+      - "marsoul-approval.html"
       - "supabase/tests/marsoul-ui-static.test.mjs"
       - "business-tools.html"
       - "admin.html"
@@ -54,7 +55,7 @@ jobs:
           import subprocess
           import tempfile
 
-          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "marsoul.html", "marsoul-admin.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
+          files = ["customer.html", "restaurant-checkout.html", "restaurant.html", "provider.html", "courier.html", "marsoul.html", "marsoul-admin.html", "marsoul-approval.html", "business-tools.html", "admin.html", "bus-admin.html", "bus.html", "bus-routes-admin.html", "city-admin.html", "app.html", "supervisor.html", "qafla.html"]
           with tempfile.TemporaryDirectory() as temp:
               count = 0
               for name in files:
