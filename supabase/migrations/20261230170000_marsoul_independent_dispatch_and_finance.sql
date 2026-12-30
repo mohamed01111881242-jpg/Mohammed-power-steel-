@@ -72,6 +72,9 @@ create table public.marsoul_jobs (
   delivery_fee_egp numeric(12,2) not null check (delivery_fee_egp >= 0),
   customer_user_id uuid not null references auth.users(id) on delete restrict,
   customer_approved_fee_egp numeric(12,2) check (customer_approved_fee_egp is null or customer_approved_fee_egp >= 0),
+  previous_approved_fee_egp numeric(12,2),
+  previous_approved_distance_km numeric(10,2),
+  route_change_delta_fee_egp numeric(12,2) not null default 0,
   quote_valid boolean not null default false,
   pickup_city text not null,
   pickup_address text not null,
@@ -114,7 +117,9 @@ begin
       raise exception 'لا يمكن تغيير العنوان بعد إرسال عرض مرسول أو قبول المهمة';
     end if;
     update public.marsoul_jobs
-      set customer_approved_fee_egp=null,quote_valid=false,status='awaiting_customer_approval',updated_at=now()
+      set previous_approved_fee_egp=coalesce(customer_approved_fee_egp,previous_approved_fee_egp),
+        previous_approved_distance_km=road_distance_km,customer_approved_fee_egp=null,
+        quote_valid=false,status='awaiting_customer_approval',updated_at=now()
     where source_request_id=new.delivery_request_id
       and status in ('awaiting_customer_approval','ready');
   end if;
@@ -370,11 +375,12 @@ begin
   v_fee:=greatest(v_rule.minimum_fee_egp,v_rule.base_fee_egp+(v_rule.price_per_km_egp*v_road_distance_km));
 
   insert into public.marsoul_jobs(
-    source_request_id,trip_type,road_distance_km,pricing_rule_id,delivery_fee_egp,customer_user_id,quote_valid,
+    source_request_id,trip_type,road_distance_km,pricing_rule_id,delivery_fee_egp,customer_user_id,
+    route_change_delta_fee_egp,quote_valid,
     pickup_city,pickup_address,pickup_latitude,pickup_longitude,
     dropoff_city,dropoff_address,dropoff_latitude,dropoff_longitude,created_by,status
   ) values (
-    p_source_request_id,v_trip_type,v_road_distance_km,v_rule.id,v_fee,v_customer_user_id,true,
+    p_source_request_id,v_trip_type,v_road_distance_km,v_rule.id,v_fee,v_customer_user_id,v_fee,true,
     trim(v_pickup_city),trim(v_pickup_address),v_pickup_latitude,v_pickup_longitude,
     trim(v_dropoff_city),trim(v_dropoff_address),v_dropoff_latitude,v_dropoff_longitude,
     (select auth.uid()),'awaiting_customer_approval'
@@ -382,13 +388,14 @@ begin
   on conflict(source_request_id) do update set
     trip_type=excluded.trip_type,road_distance_km=excluded.road_distance_km,
     pricing_rule_id=excluded.pricing_rule_id,delivery_fee_egp=excluded.delivery_fee_egp,
-    customer_user_id=excluded.customer_user_id,customer_approved_fee_egp=null,quote_valid=true,
+    customer_user_id=excluded.customer_user_id,customer_approved_fee_egp=null,
+    route_change_delta_fee_egp=excluded.delivery_fee_egp-coalesce(public.marsoul_jobs.previous_approved_fee_egp,0),quote_valid=true,
     pickup_city=excluded.pickup_city,pickup_address=excluded.pickup_address,
     pickup_latitude=excluded.pickup_latitude,pickup_longitude=excluded.pickup_longitude,
     dropoff_city=excluded.dropoff_city,dropoff_address=excluded.dropoff_address,
     dropoff_latitude=excluded.dropoff_latitude,dropoff_longitude=excluded.dropoff_longitude,
     created_by=excluded.created_by,status='awaiting_customer_approval',updated_at=now()
-  where public.marsoul_jobs.status in ('awaiting_customer_approval','ready')
+  where public.marsoul_jobs.status='awaiting_customer_approval' and not public.marsoul_jobs.quote_valid
   returning id into v_job;
 
   if v_job is null then raise exception 'لا يمكن إعادة تسعير مهمة بعد بدء التوزيع'; end if;
@@ -404,10 +411,12 @@ $marsoul$;
 
 create or replace function public.marsoul_customer_list_pending_fees()
 returns table(job_id uuid,source_request_id uuid,trip_type text,road_distance_km numeric,
-  delivery_fee_egp numeric,pickup_city text,pickup_address text,dropoff_city text,dropoff_address text,created_at timestamptz)
+  delivery_fee_egp numeric,previous_approved_fee_egp numeric,route_change_delta_fee_egp numeric,
+  pickup_city text,pickup_address text,dropoff_city text,dropoff_address text,created_at timestamptz)
 language sql stable security definer set search_path=''
 as $$
   select j.id,j.source_request_id,j.trip_type,j.road_distance_km,j.delivery_fee_egp,
+    j.previous_approved_fee_egp,j.route_change_delta_fee_egp,
     j.pickup_city,j.pickup_address,j.dropoff_city,j.dropoff_address,j.created_at
   from public.marsoul_jobs j
   where j.customer_user_id=(select auth.uid()) and j.status='awaiting_customer_approval' and j.quote_valid
