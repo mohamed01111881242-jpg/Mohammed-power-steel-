@@ -52,4 +52,16 @@ assert.ok(sql.includes('if p_destination_latitude is null and v_tariff.id is nul
   'A fixed area tariff is mandatory only when the destination pin is absent');
 assert.ok(sql.includes('Enter a positive initial price when no destination tariff is configured'),
   'A pinned destination without a configured tariff must require an explicit initial price');
+assert.ok(sql.includes('restaurant_courier_assignments a where a.courier_user_id=auth.uid()'),
+  'Standalone assignments must count toward the platform courier workload ceiling');
+assert.ok(sql.includes('Your active delivery capacity is full'),
+  'Couriers at capacity must not submit new counter-price offers');
+assert.ok(sql.includes('Courier active delivery capacity is full'),
+  'Restaurant acceptance must recheck the courier workload ceiling');
+assert.ok(sql.includes("public.is_platform_courier_scheduled_now(v_user)"),
+  'Available restaurant offers must respect the platform courier work schedule');
+assert.ok(sql.includes("l.status='approved' and l.starts_at<=now() and l.ends_at>now()"),
+  'Courier availability must exclude approved leave windows');
+assert.ok(sql.includes("update public.platform_courier_presence set is_available=(v_active+1<2)"),
+  'Accepting a standalone task must synchronize courier availability with shared capacity');
 console.log('Standalone restaurant courier negotiation safeguards OK.');
