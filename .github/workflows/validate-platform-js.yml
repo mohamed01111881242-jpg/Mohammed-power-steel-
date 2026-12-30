@@ -24,6 +24,10 @@ on:
       - "maaref-temp-courier.js"
       - "supabase/tests/restaurant-delivery-partner-sla-ui-static.test.mjs"
       - "supabase/tests/account-onboarding-static.test.mjs"
+      - "supabase/tests/backup-workflow-static.test.mjs"
+      - "scripts/backup-supabase-assets.mjs"
+      - "docs/MAAREF_BACKUP_DISASTER_RECOVERY.md"
+      - ".github/workflows/maaref-supabase-backup.yml"
       - ".github/workflows/validate-platform-js.yml"
       - ".github/workflows/deploy-pages.yml"
   pull_request:
