@@ -7,6 +7,11 @@ declare
   v_customer uuid:=gen_random_uuid();
   v_courier uuid:=gen_random_uuid();
   v_courier2 uuid:=gen_random_uuid();
+  v_courier3 uuid:=gen_random_uuid();
+  v_courier4 uuid:=gen_random_uuid();
+  v_retry_job uuid;
+  v_retry_result jsonb;
+  v_retry_count integer;
   v_outsider uuid:=gen_random_uuid();
   v_org uuid:=gen_random_uuid();
   v_tariff uuid:=gen_random_uuid();
@@ -42,6 +47,12 @@ begin
     (v_courier2,'authenticated','authenticated','marsoul-dispatch-courier2-'||v_courier2||'@example.test',
      extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Courier Two"}'::jsonb,now(),now()),
+    (v_courier3,'authenticated','authenticated','marsoul-dispatch-courier3-'||v_courier3||'@example.test',
+     extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
+     '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Courier Three"}'::jsonb,now(),now()),
+    (v_courier4,'authenticated','authenticated','marsoul-dispatch-courier4-'||v_courier4||'@example.test',
+     extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
+     '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Courier Four"}'::jsonb,now(),now()),
     (v_outsider,'authenticated','authenticated','marsoul-dispatch-outsider-'||v_outsider||'@example.test',
      extensions.crypt('test-password',extensions.gen_salt('bf')),now(),
      '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"Dispatch Outsider"}'::jsonb,now(),now());
@@ -59,6 +70,14 @@ begin
   values(v_courier2,'مندوب اختبار التوزيع الثاني','01000000005',array['العبور'],'approved');
   insert into public.marsoul_courier_presence(courier_user_id,is_available,latitude,longitude,city,location_permission,last_seen_at)
   values(v_courier2,true,30.151,31.471,'العبور','granted',now());
+  insert into public.marsoul_courier_profiles(user_id,display_name,phone,service_cities,approval_status)
+  values(v_courier3,'مندوب اختبار التوزيع الثالث','01000000006',array['العبور'],'approved');
+  insert into public.marsoul_courier_presence(courier_user_id,is_available,latitude,longitude,city,location_permission,last_seen_at)
+  values(v_courier3,true,30.148,31.469,'العبور','granted',now());
+  insert into public.marsoul_courier_profiles(user_id,display_name,phone,service_cities,approval_status)
+  values(v_courier4,'مندوب اختبار التوزيع الرابع','01000000007',array['العبور'],'approved');
+  insert into public.marsoul_courier_presence(courier_user_id,is_available,latitude,longitude,city,location_permission,last_seen_at)
+  values(v_courier4,true,30.147,31.469,'العبور','granted',now());
 
   insert into public.marsoul_zone_tariffs(id,version,city,pickup_area,dropoff_area,label,fee_egp,created_by)
   values(v_tariff,1,'العبور','الحي الأول','الحي الثاني','اختبار الحي الأول إلى الثاني',20,v_restaurant_user);
@@ -259,6 +278,38 @@ begin
   where job_id=v_generic_job and courier_user_id=v_courier2 and status='offered'
     and expires_at>now() and pickup_distance_km is not null and pickup_eta_minutes is not null;
   if v_rows<>1 then raise exception 'Automatic geo dispatch did not create one nearby courier offer with ETA'; end if;
+
+  -- Retry regression: first wave is limited to three couriers; after their 45-second
+  -- offers expire, the scheduler must advance to the fourth courier, never recycle the first three.
+  perform set_config('request.jwt.claim.sub',v_restaurant_user::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
+  v_result:=public.marsoul_restaurant_create_job(
+    v_org,'restaurant_standalone',null,'شحنة اختبار إعادة التوزيع',
+    'العبور','الحي الأول','عنوان استلام إعادة التوزيع',30.149,31.469,
+    'العبور','الحي الثاني','عنوان تسليم إعادة التوزيع',30.151,31.471,
+    'مستلم إعادة التوزيع','01000000008',v_tariff,now()
+  );
+  v_retry_job:=(v_result->>'job_id')::uuid;
+  v_result:=public.marsoul_restaurant_dispatch_job(v_retry_job);
+  if coalesce((v_result->>'offers_sent')::integer,0)<>3 then
+    raise exception 'Initial dispatch wave must offer at most three couriers: %',v_result;
+  end if;
+  update public.marsoul_delivery_assignments
+    set expires_at=now()-interval '1 second'
+  where job_id=v_retry_job and status='offered';
+  v_retry_result:=private.marsoul_restaurant_dispatch_retry_tick();
+  if (v_retry_result->>'processed_jobs')::integer<1 then
+    raise exception 'Scheduler did not process the expired restaurant dispatch: %',v_retry_result;
+  end if;
+  select count(*),count(distinct courier_user_id)
+    into v_rows,v_retry_count
+  from public.marsoul_delivery_assignments where job_id=v_retry_job;
+  if v_rows<>4 or v_retry_count<>4 then
+    raise exception 'Retry must advance to the fourth unique courier without recycling expired offers; rows %, unique %',v_rows,v_retry_count;
+  end if;
+  select count(*) into v_rows from public.marsoul_delivery_assignments
+    where job_id=v_retry_job and status='offered' and expires_at>now();
+  if v_rows<>1 then raise exception 'Retry must create exactly one live offer for the next courier; got %',v_rows; end if;
 
 end;
 $test$;
