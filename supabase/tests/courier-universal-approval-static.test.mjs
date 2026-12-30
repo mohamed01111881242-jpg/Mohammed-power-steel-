@@ -46,4 +46,17 @@ assert.match(hardening, /platform_approved[\\s\\S]*?platform_rejected[\\s\\S]*?p
   'platform decisions have explicit audit event types');
 assert.match(hardening, /insert into public\.delivery_courier_profile_events[\\s\\S]*?previous_status[\\s\\S]*?review_note/,
   'every platform review decision appends an auditable event');
+const documentReview = readFileSync('supabase/migrations/20261230235950_add_courier_document_review_workflow.sql', 'utf8');
+assert.match(documentReview, /review_status text not null default 'pending'/,
+  'each submitted document starts in a pending review state');
+assert.match(documentReview, /admin_review_courier_application_document[\\s\\S]*?courier_application_document_review_events/,
+  'document decisions are written through an authorized admin RPC and audit event');
+assert.match(documentReview, /before update or delete on public\.courier_application_document_review_events/,
+  'document review audit events are append-only');
+assert.match(documentReview, /d\.review_status='approved'[\\s\\S]*?d\.reviewed_by is not null[\\s\\S]*?d\.reviewed_at is not null/,
+  'courier activation requires individually reviewed documents');
+assert.match(readFileSync('admin.html', 'utf8'), /data-courier-document-review[\\s\\S]*?admin_review_courier_application_document/,
+  'admin portal can approve or reject each uploaded document');
+assert.match(courier, /review_status,review_note[\\s\\S]*?بانتظار مراجعة إدارة معارف/,
+  'courier portal displays the actual document review state');
 console.log('Universal courier approval and private-document static safeguards passed.');
