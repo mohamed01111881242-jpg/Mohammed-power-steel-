@@ -199,10 +199,9 @@ begin
   if p_new_assignee is not null then
     select private.is_support_agent_for_department(p_new_assignee,v_department)
       or exists (
+        -- Platform-owner membership is authoritative; email can change.
         select 1 from public.platform_admins a
-        join auth.users u on u.id=a.user_id
         where a.user_id=p_new_assignee
-          and lower(u.email)='mohamed01111881242@gmail.com'
       )
     into v_target_ok;
     if not coalesce(v_target_ok,false) then
