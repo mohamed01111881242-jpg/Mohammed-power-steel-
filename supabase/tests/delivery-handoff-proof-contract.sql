@@ -53,6 +53,33 @@ begin
     raise exception 'anon must not execute delivery proof RPC';
   end if;
 
+  -- The standard completion RPC must remain stricter than a raw status update.
+  declare
+    v_complete regprocedure := 'public.complete_service_request(uuid)'::regprocedure;
+    v_complete_src text;
+    v_complete_definer boolean;
+  begin
+    select pg_get_functiondef(v_complete), p.prosecdef
+      into v_complete_src, v_complete_definer
+    from pg_proc p where p.oid = v_complete;
+    if not v_complete_definer then
+      raise exception 'complete_service_request must remain SECURITY DEFINER';
+    end if;
+    if position("v_status <> 'in_progress'" in v_complete_src) = 0 then
+      raise exception 'completion RPC must reject requests outside in_progress';
+    end if;
+    if position("o.status = 'accepted'" in v_complete_src) = 0 then
+      raise exception 'completion RPC must require an accepted offer';
+    end if;
+    if position("private.has_org_role" in v_complete_src) = 0 then
+      raise exception 'completion RPC must enforce customer organization role';
+    end if;
+    if not has_function_privilege('authenticated',v_complete,'EXECUTE')
+       or has_function_privilege('anon',v_complete,'EXECUTE') then
+      raise exception 'completion RPC execute grants are not correctly scoped';
+    end if;
+  end;
+
   if not exists (
     select 1 from pg_constraint c
     where c.conrelid='public.delivery_handoff_proofs'::regclass
