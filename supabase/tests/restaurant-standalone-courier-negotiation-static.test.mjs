@@ -91,7 +91,7 @@ assert.ok(finalCreate.includes('v_pickup.pickup_latitude') && finalCreate.includ
 const latestFunction = (name) => {
   const start = sql.lastIndexOf(`create or replace function public.${name}(`);
   assert.notEqual(start, -1, `Expected RPC definition: ${name}`);
-  const next = sql.indexOf('\\ncreate or replace function ', start + 1);
+  const next = sql.indexOf('\ncreate or replace function ', start + 1);
   return sql.slice(start, next === -1 ? sql.length : next);
 };
 const tariffRpc = latestFunction('save_restaurant_courier_area_tariff');
