@@ -695,6 +695,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  <div class="card"><h4>طلباتي وحالة المراجعة</h4><div id="myCourierApplications" class="list">لا توجد طلبات حتى الآن.</div></div>
 </section>
 
+<section class="card" id="courierApplicationDocuments">
+ <div class="top"><div><h3>📄 مستندات اعتماد المندوب</h3><p class="muted">ارفع صور الهوية ورخصة القيادة ومستند المركبة. الملفات خاصة ولا يراها إلا حسابك ومراجعو إدارة معارف المصرح لهم.</p></div><span class="pill">تخزين خاص</span></div>
+ <form id="courierApplicationDocumentForm" class="grid">
+  <label class="field">نوع المستند
+   <select id="courierApplicationDocumentType" required>
+    <option value="identity_front">صورة الهوية — الوجه الأمامي</option>
+    <option value="identity_back">صورة الهوية — الوجه الخلفي</option>
+    <option value="driving_license">رخصة القيادة</option>
+    <option value="vehicle_registration">رخصة / مستند المركبة</option>
+    <option value="vehicle_photo">صورة المركبة</option>
+   </select>
+  </label>
+  <label class="field">الصورة أو ملف PDF
+   <input id="courierApplicationDocumentFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+   <small class="muted">JPG أو PNG أو WebP أو PDF — بحد أقصى 10 ميجابايت للملف.</small>
+  </label>
+  <div class="actions"><button type="submit" id="courierApplicationDocumentUpload">رفع المستند بأمان</button></div>
+ </form>
+ <p id="courierApplicationDocumentStatus" class="notice">يلزم رفع الهوية ورخصة القيادة ومستند المركبة قبل اعتماد الحساب.</p>
+ <div id="courierApplicationDocumentList" class="list">جارٍ تحميل المستندات...</div>
+</section>
+
 <section class="card" id="freeCourierWorkspace" style="border:1px solid #d6e7dc;background:linear-gradient(145deg,#fff,#f5fbf7)">
  <div class="top"><div><h3>⭐ المندوب الحر — فريق معارف</h3><p class="muted">اعمل مباشرة مع المنصة دون الانضمام لشركة توصيل. الحساب يخضع لاعتماد إدارة معارف.</p></div><span class="pill">إشراف معارف</span></div>
  <div id="freeCourierStatus" class="notice">جارٍ التحقق من حالة حساب المندوب الحر...</div>
