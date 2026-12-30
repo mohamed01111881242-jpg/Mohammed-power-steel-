@@ -1,0 +1,265 @@
+-- Standalone restaurant courier requests with explicit price negotiation.
+-- Destination GPS is optional; area tariffs are used when no destination pin is supplied.
+create table if not exists public.restaurant_courier_area_tariffs (
+  id uuid primary key default gen_random_uuid(),
+  destination_city text not null check (length(trim(destination_city)) between 2 and 100),
+  destination_area text not null check (length(trim(destination_area)) between 2 and 120),
+  base_fee_egp numeric(12,2) not null check (base_fee_egp > 0),
+  is_active boolean not null default true,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists restaurant_courier_area_tariffs_active_uidx
+  on public.restaurant_courier_area_tariffs(lower(trim(destination_city)),lower(trim(destination_area)))
+  where is_active;
+alter table public.restaurant_courier_area_tariffs enable row level security;
+revoke all on public.restaurant_courier_area_tariffs from public,anon,authenticated;
+
+create table if not exists public.restaurant_courier_requests (
+  id uuid primary key default gen_random_uuid(),
+  restaurant_organization_id uuid not null references public.organizations(id) on delete cascade,
+  created_by uuid not null references auth.users(id) on delete restrict,
+  title text not null check (length(trim(title)) between 3 and 180),
+  pickup_address text not null check (length(trim(pickup_address)) between 3 and 500),
+  pickup_latitude double precision not null check (pickup_latitude between -90 and 90),
+  pickup_longitude double precision not null check (pickup_longitude between -180 and 180),
+  destination_city text not null check (length(trim(destination_city)) between 2 and 100),
+  destination_area text not null check (length(trim(destination_area)) between 2 and 120),
+  destination_address text,
+  destination_latitude double precision,
+  destination_longitude double precision,
+  notes text,
+  tariff_id uuid references public.restaurant_courier_area_tariffs(id) on delete restrict,
+  initial_price_egp numeric(12,2) not null check (initial_price_egp > 0),
+  agreed_price_egp numeric(12,2),
+  status text not null default 'open'
+    check (status in ('open','price_countered','accepted','rejected','cancelled','completed')),
+  selected_courier_user_id uuid references auth.users(id) on delete restrict,
+  accepted_offer_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  check ((destination_latitude is null) = (destination_longitude is null)),
+  check (destination_latitude is null or destination_latitude between -90 and 90),
+  check (destination_longitude is null or destination_longitude between -180 and 180),
+  check (agreed_price_egp is null or agreed_price_egp > 0),
+  check (status <> 'accepted' or (selected_courier_user_id is not null and agreed_price_egp is not null and accepted_at is not null))
+);
+create index if not exists restaurant_courier_requests_restaurant_idx
+  on public.restaurant_courier_requests(restaurant_organization_id,created_at desc);
+create index if not exists restaurant_courier_requests_open_idx
+  on public.restaurant_courier_requests(status,created_at desc)
+  where status in ('open','price_countered');
+alter table public.restaurant_courier_requests enable row level security;
+revoke all on public.restaurant_courier_requests from public,anon,authenticated;
+
+create table if not exists public.restaurant_courier_price_offers (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.restaurant_courier_requests(id) on delete cascade,
+  courier_user_id uuid not null references auth.users(id) on delete restrict,
+  proposed_price_egp numeric(12,2) not null check (proposed_price_egp > 0),
+  reason text not null check (length(trim(reason)) between 3 and 500),
+  status text not null default 'pending' check (status in ('pending','accepted','rejected','superseded')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz,
+  unique(request_id,courier_user_id,id)
+);
+create index if not exists restaurant_courier_price_offers_request_idx
+  on public.restaurant_courier_price_offers(request_id,created_at desc);
+alter table public.restaurant_courier_price_offers enable row level security;
+revoke all on public.restaurant_courier_price_offers from public,anon,authenticated;
+
+create or replace function public.save_restaurant_courier_area_tariff(
+ p_destination_city text,p_destination_area text,p_base_fee_egp numeric
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;
+begin
+ if not private.is_platform_admin() then raise exception 'Platform administrator access required' using errcode='42501'; end if;
+ if nullif(trim(p_destination_city),'') is null or nullif(trim(p_destination_area),'') is null
+   or p_base_fee_egp is null or p_base_fee_egp<=0 then raise exception 'Valid destination area and positive tariff are required'; end if;
+ update public.restaurant_courier_area_tariffs set is_active=false,updated_at=now()
+  where lower(trim(destination_city))=lower(trim(p_destination_city))
+    and lower(trim(destination_area))=lower(trim(p_destination_area)) and is_active;
+ insert into public.restaurant_courier_area_tariffs(destination_city,destination_area,base_fee_egp,created_by)
+ values(trim(p_destination_city),trim(p_destination_area),p_base_fee_egp,auth.uid()) returning id into v_id;
+ return v_id;
+end; $$;
+
+create or replace function public.create_restaurant_standalone_courier_request(
+ p_restaurant_organization_id uuid,p_title text,p_destination_city text,p_destination_area text,
+ p_destination_address text default null,p_destination_latitude double precision default null,
+ p_destination_longitude double precision default null,p_initial_price_egp numeric default null,p_notes text default null
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_pickup public.delivery_request_pickup_locations%rowtype;
+ v_tariff public.restaurant_courier_area_tariffs%rowtype;v_id uuid;v_price numeric;
+begin
+ if auth.uid() is null or not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager'])
+  or not exists(select 1 from public.organizations where id=p_restaurant_organization_id and account_type='restaurant') then
+  raise exception 'Restaurant manager access required' using errcode='42501';
+ end if;
+ if nullif(trim(p_title),'') is null or nullif(trim(p_destination_city),'') is null or nullif(trim(p_destination_area),'') is null then
+  raise exception 'Delivery title, destination city and area are required'; end if;
+ if (p_destination_latitude is null) <> (p_destination_longitude is null)
+  or p_destination_latitude is not null and (p_destination_latitude not between -90 and 90 or p_destination_longitude not between -180 and 180) then
+  raise exception 'Destination GPS pin is invalid'; end if;
+ select * into v_pickup from public.delivery_request_pickup_locations
+  where restaurant_organization_id=p_restaurant_organization_id
+  order by updated_at desc limit 1;
+ if v_pickup.delivery_request_id is null or v_pickup.pickup_latitude is null or v_pickup.pickup_longitude is null then
+  raise exception 'Save the restaurant pickup GPS before requesting a courier'; end if;
+ select * into v_tariff from public.restaurant_courier_area_tariffs
+  where is_active and lower(trim(destination_city))=lower(trim(p_destination_city))
+   and lower(trim(destination_area))=lower(trim(p_destination_area))
+  order by updated_at desc limit 1;
+ if v_tariff.id is null then raise exception 'No active tariff is configured for this destination area'; end if;
+ v_price:=coalesce(p_initial_price_egp,v_tariff.base_fee_egp);
+ if v_price<=0 then raise exception 'Initial delivery price must be positive'; end if;
+ insert into public.restaurant_courier_requests(
+  restaurant_organization_id,created_by,title,pickup_address,pickup_latitude,pickup_longitude,
+  destination_city,destination_area,destination_address,destination_latitude,destination_longitude,
+  notes,tariff_id,initial_price_egp
+ ) values(
+  p_restaurant_organization_id,auth.uid(),trim(p_title),v_pickup.pickup_address,v_pickup.pickup_latitude,v_pickup.pickup_longitude,
+  trim(p_destination_city),trim(p_destination_area),nullif(trim(p_destination_address),''),p_destination_latitude,p_destination_longitude,
+  nullif(trim(p_notes),''),v_tariff.id,v_price
+ ) returning id into v_id;
+ return v_id;
+end; $$;
+
+create or replace function public.list_available_restaurant_courier_requests()
+returns table(request_id uuid,restaurant_name text,title text,pickup_address text,pickup_latitude double precision,
+ pickup_longitude double precision,destination_city text,destination_area text,destination_address text,
+ has_destination_pin boolean,initial_price_egp numeric,distance_to_pickup_km numeric,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $$
+declare v_user uuid:=auth.uid();v_lat double precision;v_lng double precision;
+begin
+ if v_user is null or not exists(select 1 from public.platform_courier_profiles p
+  join public.platform_courier_presence pr on pr.user_id=p.user_id
+  where p.user_id=v_user and p.approval_status='approved' and pr.is_available
+   and pr.last_seen_at>now()-interval '3 minutes' and pr.current_latitude is not null and pr.current_longitude is not null) then
+  raise exception 'Approved available courier with fresh GPS is required' using errcode='42501';
+ end if;
+ select pr.current_latitude,pr.current_longitude into v_lat,v_lng
+  from public.platform_courier_presence pr where pr.user_id=v_user;
+ return query
+ select r.id,o.name,r.title,r.pickup_address,r.pickup_latitude,r.pickup_longitude,
+  r.destination_city,r.destination_area,r.destination_address,(r.destination_latitude is not null),
+  r.initial_price_egp,
+  round((6371*2*asin(sqrt(least(1,
+   power(sin(radians(r.pickup_latitude-v_lat)/2),2)+cos(radians(v_lat))*cos(radians(r.pickup_latitude))*power(sin(radians(r.pickup_longitude-v_lng)/2),2)
+  ))))::numeric,2),r.created_at
+ from public.restaurant_courier_requests r
+ join public.organizations o on o.id=r.restaurant_organization_id
+ where r.status='open'
+  and exists(select 1 from public.platform_courier_profiles p where p.user_id=v_user
+   and exists(select 1 from unnest(p.service_areas) a where private.normalize_maaref_city(a)=private.normalize_maaref_city(r.destination_city)
+    or private.normalize_maaref_city(a) like '%'||private.normalize_maaref_city(r.destination_city)||'%'
+    or private.normalize_maaref_city(r.destination_city) like '%'||private.normalize_maaref_city(a)||'%'))
+  and not exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=r.id and f.courier_user_id=v_user and f.status in ('pending','accepted'))
+ order by
+  (6371*2*asin(sqrt(least(1,power(sin(radians(r.pickup_latitude-v_lat)/2),2)+cos(radians(v_lat))*cos(radians(r.pickup_latitude))*power(sin(radians(r.pickup_longitude-v_lng)/2),2))))),
+  r.created_at
+ limit 50;
+end; $$;
+
+create or replace function public.counter_restaurant_courier_price(
+ p_request_id uuid,p_proposed_price_egp numeric,p_reason text
+) returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_id uuid;
+begin
+ if auth.uid() is null or not exists(select 1 from public.platform_courier_profiles p
+  join public.platform_courier_presence pr on pr.user_id=p.user_id
+  where p.user_id=auth.uid() and p.approval_status='approved' and pr.is_available
+   and pr.last_seen_at>now()-interval '3 minutes') then
+  raise exception 'Approved available courier with fresh GPS is required' using errcode='42501';
+ end if;
+ if p_proposed_price_egp is null or p_proposed_price_egp<=0 or nullif(trim(p_reason),'') is null then
+  raise exception 'A positive counter-price and reason are required'; end if;
+ perform 1 from public.restaurant_courier_requests where id=p_request_id and status='open' for update;
+ if not found then raise exception 'This request is no longer open for price offers'; end if;
+ insert into public.restaurant_courier_price_offers(request_id,courier_user_id,proposed_price_egp,reason)
+ values(p_request_id,auth.uid(),p_proposed_price_egp,trim(p_reason)) returning id into v_id;
+ update public.restaurant_courier_requests set status='price_countered',updated_at=now() where id=p_request_id;
+ return v_id;
+end; $$;
+
+create or replace function public.list_restaurant_standalone_courier_requests(p_restaurant_organization_id uuid)
+returns table(request_id uuid,title text,destination_city text,destination_area text,destination_address text,
+ has_destination_pin boolean,initial_price_egp numeric,status text,selected_courier_user_id uuid,
+ agreed_price_egp numeric,offer_id uuid,courier_user_id uuid,counter_price_egp numeric,counter_reason text,offer_status text,created_at timestamptz)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if not private.has_org_role(p_restaurant_organization_id,array['owner','admin','manager']) then
+  raise exception 'Restaurant manager access required' using errcode='42501'; end if;
+ return query
+ select r.id,r.title,r.destination_city,r.destination_area,r.destination_address,
+  (r.destination_latitude is not null),r.initial_price_egp,r.status,r.selected_courier_user_id,r.agreed_price_egp,
+  f.id,f.courier_user_id,f.proposed_price_egp,f.reason,f.status,r.created_at
+ from public.restaurant_courier_requests r left join public.restaurant_courier_price_offers f
+  on f.request_id=r.id and f.status in ('pending','accepted','rejected')
+ where r.restaurant_organization_id=p_restaurant_organization_id
+ order by r.created_at desc,f.created_at desc;
+end; $$;
+
+create or replace function public.decide_restaurant_courier_counter_price(
+ p_request_id uuid,p_offer_id uuid,p_decision text
+) returns text language plpgsql security definer set search_path=''
+as $$
+declare v_offer public.restaurant_courier_price_offers%rowtype;v_restaurant uuid;
+begin
+ if p_decision not in ('accepted','rejected') then raise exception 'Decision must be accepted or rejected'; end if;
+ select restaurant_organization_id into v_restaurant from public.restaurant_courier_requests
+  where id=p_request_id for update;
+ if v_restaurant is null or not private.has_org_role(v_restaurant,array['owner','admin','manager']) then
+  raise exception 'Restaurant manager access required' using errcode='42501'; end if;
+ select * into v_offer from public.restaurant_courier_price_offers
+  where id=p_offer_id and request_id=p_request_id and status='pending' for update;
+ if v_offer.id is null then raise exception 'Counter-price is no longer pending'; end if;
+ if p_decision='accepted' then
+  update public.restaurant_courier_price_offers set status='accepted',decided_at=now() where id=v_offer.id;
+  update public.restaurant_courier_price_offers set status='superseded',decided_at=now()
+   where request_id=p_request_id and id<>v_offer.id and status='pending';
+  update public.restaurant_courier_requests set status='accepted',selected_courier_user_id=v_offer.courier_user_id,
+   agreed_price_egp=v_offer.proposed_price_egp,accepted_offer_id=v_offer.id,accepted_at=now(),updated_at=now()
+   where id=p_request_id;
+  return 'accepted';
+ end if;
+ update public.restaurant_courier_price_offers set status='rejected',decided_at=now() where id=v_offer.id;
+ update public.restaurant_courier_requests set status='open',updated_at=now() where id=p_request_id
+  and not exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=p_request_id and f.status='pending');
+ return 'rejected';
+end; $$;
+
+create or replace function public.list_my_restaurant_courier_negotiations()
+returns table(request_id uuid,title text,pickup_address text,destination_city text,destination_area text,
+ destination_address text,initial_price_egp numeric,agreed_price_egp numeric,status text,created_at timestamptz)
+language sql stable security definer set search_path=''
+as $$
+ select r.id,r.title,r.pickup_address,r.destination_city,r.destination_area,r.destination_address,
+  r.initial_price_egp,r.agreed_price_egp,r.status,r.created_at
+ from public.restaurant_courier_requests r
+ where r.selected_courier_user_id=auth.uid()
+   or exists(select 1 from public.restaurant_courier_price_offers f where f.request_id=r.id and f.courier_user_id=auth.uid())
+ order by r.created_at desc limit 100;
+$$;
+
+revoke all on function public.save_restaurant_courier_area_tariff(text,text,numeric) from public,anon;
+revoke all on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text) from public,anon;
+revoke all on function public.list_available_restaurant_courier_requests() from public,anon;
+revoke all on function public.counter_restaurant_courier_price(uuid,numeric,text) from public,anon;
+revoke all on function public.list_restaurant_standalone_courier_requests(uuid) from public,anon;
+revoke all on function public.decide_restaurant_courier_counter_price(uuid,uuid,text) from public,anon;
+revoke all on function public.list_my_restaurant_courier_negotiations() from public,anon;
+grant execute on function public.save_restaurant_courier_area_tariff(text,text,numeric) to authenticated;
+grant execute on function public.create_restaurant_standalone_courier_request(uuid,text,text,text,text,double precision,double precision,numeric,text) to authenticated;
+grant execute on function public.list_available_restaurant_courier_requests() to authenticated;
+grant execute on function public.counter_restaurant_courier_price(uuid,numeric,text) to authenticated;
+grant execute on function public.list_restaurant_standalone_courier_requests(uuid) to authenticated;
+grant execute on function public.decide_restaurant_courier_counter_price(uuid,uuid,text) to authenticated;
+grant execute on function public.list_my_restaurant_courier_negotiations() to authenticated;
