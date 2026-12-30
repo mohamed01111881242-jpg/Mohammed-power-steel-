@@ -176,6 +176,29 @@ try {
   failures++;
 }
 
+const platformStatusMigrationPath = resolve(process.cwd(), "supabase/migrations/20261230140000_harden_platform_delivery_status_rpc.sql");
+try {
+  const statusSql = readFileSync(platformStatusMigrationPath, "utf8");
+  for (const [pattern, label] of [
+    [/public\\.update_platform_delivery_status\\([\\s\\S]*?set search_path=''/, "platform status RPC uses empty search_path"],
+    [/v_a\\.courier_user_id is distinct from v_user/, "only the assigned courier may update status"],
+    [/for update/, "assignment row is locked during status transition"],
+    [/delivery_handoff_proofs[\\s\\S]*?assignment_source='platform'/, "delivery requires platform handoff proof"],
+    [/تسلسل حالة المهمة غير صحيح/, "invalid state transitions are rejected"],
+    [/revoke all on function public\\.update_platform_delivery_status\\(uuid,text\\) from public,anon,authenticated/, "platform status RPC grants are reset"],
+    [/grant execute on function public\\.update_platform_delivery_status\\(uuid,text\\) to authenticated/, "platform status RPC is granted only to authenticated"],
+  ]) {
+    if (!pattern.test(statusSql)) {
+      console.error("FAIL platform-status migration missing", label);
+      failures++;
+    }
+  }
+  console.log("CHECKED platform status RPC hardening migration - static contract checks only");
+} catch (error) {
+  console.error("FAIL platform-status hardening migration unavailable:", error.message);
+  failures++;
+}
+
 const courierBuildPath = resolve(process.cwd(), ".github/workflows/build-courier-apk.yml");
 try {
   const workflow = readFileSync(courierBuildPath, "utf8");
