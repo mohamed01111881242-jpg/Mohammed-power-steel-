@@ -774,6 +774,7 @@ declare
   v_user uuid := (select auth.uid());
   v_job public.marsoul_jobs%rowtype;
   v_code text;
+  v_random bytea;
 begin
   if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
   select * into v_job from public.marsoul_jobs
@@ -788,11 +789,12 @@ begin
   if v_job.delivery_proof_issued_at is not null and v_job.delivery_proof_issued_at > now()-interval '60 seconds' then
     raise exception 'انتظر دقيقة قبل إصدار رمز جديد';
   end if;
+  v_random:=extensions.gen_random_bytes(4);
   v_code:=lpad((
-    (get_byte(extensions.gen_random_bytes(4),0)::bigint*16777216)
-    +(get_byte(extensions.gen_random_bytes(4),1)::bigint*65536)
-    +(get_byte(extensions.gen_random_bytes(4),2)::bigint*256)
-    +get_byte(extensions.gen_random_bytes(4),3)::bigint
+    (get_byte(v_random,0)::bigint*16777216)
+    +(get_byte(v_random,1)::bigint*65536)
+    +(get_byte(v_random,2)::bigint*256)
+    +get_byte(v_random,3)::bigint
   )%1000000,6,'0');
   update public.marsoul_jobs
     set delivery_proof_code_hash=extensions.crypt(v_code,extensions.gen_salt('bf',10)),
