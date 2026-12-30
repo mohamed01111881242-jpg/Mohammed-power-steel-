@@ -239,6 +239,13 @@ assert.match(supportPermissionRecheckMigration, /revoke all on function public\.
   'case message RPC must not be executable by anonymous users');
 
 
+assert.match(appendOnlyAuditMigration,
+  /revoke all on table public\\.platform_admin_audit_log from public, anon, authenticated/i,
+  'public, anonymous, and authenticated roles must not receive direct audit mutation privileges');
+assert.match(appendOnlyAuditMigration,
+  /grant select on table public\\.platform_admin_audit_log to authenticated/i,
+  'authenticated reads remain gated by the owner-only RLS policy');
+
 // Audit rows cannot be changed or removed, even through privileged API roles.
 assert.match(appendOnlyAuditMigration,
   /create or replace function private\.reject_platform_admin_audit_mutation\(\)[\s\S]*?raise exception 'platform_admin_audit_log is append-only'/i,
