@@ -517,7 +517,8 @@ begin
       return jsonb_build_object('status','assigned','fee_egp',v_a.courier_proposed_fee_egp,
         'customer_approval_required',false);
     end if;
-    -- For a food order, the restaurant cannot increase the customer's approved price alone.
+
+    -- For a food order, restaurant acceptance cannot increase the customer's approved price alone.
     update public.marsoul_jobs set delivery_fee_egp=v_a.courier_proposed_fee_egp,
       previous_approved_fee_egp=v_j.delivery_fee_egp,
       restaurant_approved_fee_egp=v_a.courier_proposed_fee_egp,
