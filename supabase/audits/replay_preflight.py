@@ -128,6 +128,59 @@ def main() -> int:
     else:
         blockers.append("One-time directory/profile bootstrap file is missing.")
 
+    # Guard the company-draft migration against accidental duplicated/trailing
+    # SQL fragments and malformed activity-code validation.
+    company_draft = MIGRATIONS / "20261230120000_commercial_company_onboarding_drafts.sql"
+    if company_draft.exists():
+        draft_sql = company_draft.read_text(encoding="utf-8").rstrip()
+        if len(re.findall(r"(?im)^commit\\s*;", draft_sql)) != 1 or not draft_sql.endswith("commit;"):
+            blockers.append("Company onboarding draft migration must contain exactly one final COMMIT and no trailing SQL fragments.")
+        if not re.search(
+            r"(?s)activity_code.*?!~\\s*'\\^\\[a-z\\]\\[a-z0-9_\\]\\{1,63\\}\\
+    # catalog. References, ALTER TABLE statements, policies, and RPC bodies do
+    # not count as table creation. This is static and deliberately fail-closed.
+    sql_sources = [BASE_SCHEMA, SUBSCRIPTIONS, *migration_files]
+    create_table_pattern = re.compile(
+        r"\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z_][a-z0-9_]*)",
+        re.IGNORECASE,
+    )
+    created_public_tables: set[str] = set()
+    for sql_path in sql_sources:
+        if sql_path.exists():
+            source_text = sql_path.read_text(encoding="utf-8")
+            created_public_tables.update(
+                match.group(1).lower()
+                for match in create_table_pattern.finditer(source_text)
+            )
+    missing_platform_tables = [
+        name for name in EXPECTED_COURIER_REPLAY_RELATIONS
+        if name not in created_public_tables
+    ]
+    if missing_platform_tables:
+        blockers.append(
+            "No authoritative CREATE TABLE source was found in bootstrap/migrations for live-catalog courier/platform-delivery relations: "
+            + ", ".join(missing_platform_tables)
+        )
+
+    print()
+    if blockers:
+        print(f"RESULT: BLOCKED ({len(blockers)} issue(s)); no SQL replay is permitted.")
+        for item in blockers:
+            fail(item)
+        print()
+        print("This preflight is intentionally fail-closed. Resolve each item with a reviewed source-history decision; do not bypass it by enabling migrations.")
+        return 1
+
+    print("RESULT: PASS — static checks only. This does not prove migration runtime or RLS safety.")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
+\\)\\s+then",
+            draft_sql,
+        ):
+            blockers.append("Company onboarding draft migration is missing the complete activity-code validation expression.")
+
     # Check for authoritative CREATE TABLE sources for the platform courier
     # catalog. References, ALTER TABLE statements, policies, and RPC bodies do
     # not count as table creation. This is static and deliberately fail-closed.
