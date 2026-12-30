@@ -165,6 +165,21 @@ begin
     raise exception 'Restaurant remittance confirmation must be tenant-scoped and close collection debt';
   end if;
 
+  if position('customer_approved_fee_egp=null' in lower(pg_get_functiondef(
+    'public.marsoul_restaurant_review_price(uuid,boolean)'::regprocedure
+  )))=0 or position('awaiting_customer_approval' in lower(pg_get_functiondef(
+    'public.marsoul_restaurant_review_price(uuid,boolean)'::regprocedure
+  )))=0 then
+    raise exception 'Restaurant acceptance of a courier counteroffer must still require customer approval';
+  end if;
+  if position('customer_approved_courier_price' in lower(pg_get_functiondef(
+    'public.marsoul_customer_approve_fee(uuid,numeric)'::regprocedure
+  )))=0 or position('status=''assigned''' in lower(pg_get_functiondef(
+    'public.marsoul_customer_approve_fee(uuid,numeric)'::regprocedure
+  )))=0 then
+    raise exception 'Customer approval must be the step that accepts the courier counteroffer';
+  end if;
+
   if not exists (
     select 1 from pg_indexes where schemaname='public' and indexname='marsoul_one_live_assignment_per_job'
   ) or not exists (
