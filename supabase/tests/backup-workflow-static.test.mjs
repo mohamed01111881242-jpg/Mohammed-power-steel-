@@ -44,7 +44,7 @@ for (const required of [
   "mandatory before any production change",
   "offline copy",
   "never target production",
-  "Storage RLS policy inventory",
+  "Managed-schema RLS policy inventory",
   "managed-schema-policies.json"
 ]) assert.ok(runbook.includes(required), "Missing restore-gate limitation: " + required);
 
