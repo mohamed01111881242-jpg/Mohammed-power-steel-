@@ -149,6 +149,29 @@ try {
   failures++;
 }
 
+const courierBuildPath = resolve(process.cwd(), ".github/workflows/build-courier-apk.yml");
+try {
+  const workflow = readFileSync(courierBuildPath, "utf8");
+  for (const [pattern, label] of [
+    [/pull_request:/, "courier APK build on pull requests"],
+    [/class CourierLocationService extends Service/, "native foreground location service source"],
+    [/class MainActivity extends BridgeActivity/, "native JavaScript bridge source"],
+    [/FOREGROUND_SERVICE_LOCATION/, "Android location foreground-service permission"],
+    [/android:foregroundServiceType="location"/, "location foreground-service manifest declaration"],
+    [/catch\(Exception e\)\s*\{\s*\/\/ Fail closed[\s\S]*?return false;/, "native shift validation fails closed"],
+    [/is_platform_courier_scheduled_now/, "native platform courier schedule validation"],
+  ]) {
+    if (!pattern.test(workflow)) {
+      console.error("FAIL courier Android workflow missing", label);
+      failures++;
+    }
+  }
+  console.log("CHECKED courier Android workflow - static source checks only");
+} catch (error) {
+  console.error("FAIL courier Android workflow unavailable:", error.message);
+  failures++;
+}
+
 if (failures) {
   console.error("Portal smoke checks failed:", failures);
   process.exitCode = 1;
