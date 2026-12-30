@@ -11,6 +11,7 @@ on:
       - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
       - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
       - "supabase/tests/support-department-scope-regression-static.test.mjs"
+      - "supabase/tests/support-transfer-rpc-runtime.test.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
       - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
       - "admin.html"
@@ -82,3 +83,12 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/support-department-scope-runtime-checks.sql
+
+      - name: Create isolated database for support transfer RPC test
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres maaref_support_transfer_test
+      - name: Run actual support transfer RPC behavior test
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_support_transfer_test -f supabase/tests/support-transfer-rpc-runtime.test.sql
