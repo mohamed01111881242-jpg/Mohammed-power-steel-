@@ -7,6 +7,9 @@ on:
       - 'provider.html'
       - 'maaref-temp-courier.js'
       - '.github/workflows/build-courier-apk.yml'
+      - 'scripts/check-portals.mjs'
+      - 'supabase/migrations/*courier*.sql'
+      - 'supabase/migrations/*handoff*.sql'
   push:
     branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26]
     paths:
@@ -15,6 +18,9 @@ on:
       - 'maaref-temp-courier.js'
       - 'provider.html'
       - '.github/workflows/build-courier-apk.yml'
+      - 'scripts/check-portals.mjs'
+      - 'supabase/migrations/*courier*.sql'
+      - 'supabase/migrations/*handoff*.sql'
   workflow_dispatch:
 
 permissions:
