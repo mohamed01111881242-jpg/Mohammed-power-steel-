@@ -28,18 +28,20 @@ button.secondary,.linkbtn.secondary{background:#e8eef4;color:var(--navy)}button.
 <section id="auth" class="card">
 <h2>دخول المندوب</h2><p class="muted">استخدم بريدك وكلمة المرور. التسجيل لا يفعّل الحساب قبل مراجعة الإدارة.</p>
 <div class="grid"><div><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div></div>
-<div class="actions"><button id="login">دخول</button><button class="secondary" id="logoutHidden" disabled>خروج</button></div>
+<div class="actions"><button id="login">دخول</button><button class="secondary" id="showRegister">إنشاء حساب مندوب جديد</button></div>
 <div id="authMessage" class="notice">سجّل الدخول للمتابعة.</div>
 </section>
 
 <section id="register" class="card hidden">
-<h2>تسجيل مندوب مرسول</h2><p class="muted">أدخل بياناتك لطلب الانضمام. لا يمكن استقبال مهام قبل موافقة الإدارة.</p>
+<h2>إنشاء حساب مندوب مرسول</h2><p class="muted">أنشئ حسابًا بالبريد وكلمة المرور، ثم أدخل بياناتك. الحساب لا يستقبل مهامًا قبل موافقة الإدارة.</p>
 <div class="grid">
+<div><label>البريد الإلكتروني للحساب</label><input id="registerEmail" type="email" autocomplete="email"></div>
+<div><label>كلمة المرور (8 أحرف على الأقل)</label><input id="registerPassword" type="password" autocomplete="new-password" minlength="8"></div>
 <div><label>الاسم</label><input id="displayName" autocomplete="name"></div>
 <div><label>الهاتف</label><input id="phone" inputmode="tel" autocomplete="tel"></div>
 <div><label>نوع المركبة</label><select id="vehicle"><option value="">اختر</option><option>دراجة نارية</option><option>سيارة</option><option>دراجة</option><option>أخرى</option></select></div>
 <div><label>مدن العمل (افصل بفاصلة)</label><input id="cities" placeholder="العبور، القاهرة"></div>
-</div><div class="actions"><button id="submitRegistration">إرسال طلب التسجيل</button></div>
+</div><div class="actions"><button id="createAccount">إنشاء الحساب وإرسال الطلب</button><button class="secondary" id="backToLogin" type="button">العودة لتسجيل الدخول</button><button id="submitRegistration" class="hidden" type="button">إرسال بيانات المندوب</button></div>
 <div id="registerMessage" class="notice"></div>
 </section>
 
@@ -74,11 +76,11 @@ const URL='https://llkxjglbxxsrhagjfhqx.supabase.co';
 const KEY='sb_publishable_Z4CXAYTHYLxM5jHWC42blQ_vMIJYqAY';
 const db=window.supabase.createClient(URL,KEY);
 const $=id=>document.getElementById(id);
-let user=null,profile=null,watchId=null,map=null,marker=null,lat=null,lng=null,refreshTimer=null,knownOfferIds=new Set(),offerBaseline=false;
+let user=null,profile=null,watchId=null,map=null,marker=null,lat=null,lng=null,refreshTimer=null,knownOfferIds=new Set(),offerBaseline=false,signupMode=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const msg=(id,t,bad=false)=>{$(id).textContent=t;$(id).className='notice '+(bad?'error':'success');};
 const statusName=s=>({offered:'عرض جديد',accepted:'تم القبول',heading_to_pickup:'في الطريق للاستلام',picked_up:'تم الاستلام',heading_to_customer:'في الطريق للعميل',delivered:'تم التسليم',declined:'مرفوض',expired:'انتهى العرض'}[s]||s);
-function showApp(on){$('auth').classList.toggle('hidden',on);$('app').classList.toggle('hidden',!on);$('register').classList.toggle('hidden',!on||!!profile);}
+function showApp(on){$('auth').classList.toggle('hidden',on||signupMode);$('app').classList.toggle('hidden',!on);$('register').classList.toggle('hidden',!(signupMode||(on&&!profile)));$('createAccount').classList.toggle('hidden',!!user);$('submitRegistration').classList.toggle('hidden',!user);$('backToLogin').classList.toggle('hidden',!!user);}
 function initMap(){if(map||!window.L)return;map=L.map('map').setView([30.15,31.47],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);}
 async function refreshProfile(){const {data,error}=await db.rpc('marsoul_get_my_profile');if(error)throw error;profile=data?.[0]||null;if(!profile){showApp(true);$('register').classList.remove('hidden');$('app').classList.add('hidden');return;}
 showApp(true);$('welcome').textContent='أهلًا '+profile.display_name;$('approval').textContent='حالة الاعتماد: '+({pending:'بانتظار موافقة الإدارة',approved:'حساب معتمد',suspended:'الحساب موقوف',rejected:'الطلب مرفوض'}[profile.approval_status]||profile.approval_status);
@@ -114,6 +116,9 @@ async function login(){const {data,error}=await db.auth.signInWithPassword({emai
 async function loadSession(){try{await refreshProfile();if(profile?.approval_status==='approved'){initMap();await loadWallet();if(profile.is_available&&window.MaarefMarsoulNative){const ready=await startNativeTracking();if(!ready){await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'disabled'});await refreshProfile();}}if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>{loadOffers();if(profile?.is_available&&!window.MaarefMarsoulNative)updateLocation();},12000);}}catch(e){msg('authMessage',e.message,true);}}
 async function logout(){if(profile?.is_available){try{await db.rpc('marsoul_set_presence',{p_is_available:false,p_latitude:lat,p_longitude:lng,p_city:(profile.service_cities||[])[0]||'',p_location_permission:'disabled'});}catch(_){}}stopNativeTracking();if(watchId!==null)navigator.geolocation.clearWatch(watchId);if(refreshTimer)clearInterval(refreshTimer);await db.auth.signOut();user=null;profile=null;$('connectionState').textContent='غير متصل';showApp(false);}
 $('login').onclick=login;$('logout').onclick=logout;
+$('showRegister').onclick=()=>{signupMode=true;showApp(false);msg('registerMessage','أنشئ الحساب بالبريد وكلمة المرور، ثم أكمل بيانات المندوب.',false);};
+$('backToLogin').onclick=()=>{signupMode=false;showApp(false);};
+$('createAccount').onclick=async()=>{const email=$('registerEmail').value.trim(),password=$('registerPassword').value;if(!email||password.length<8){msg('registerMessage','أدخل بريدًا صحيحًا وكلمة مرور لا تقل عن 8 أحرف.',true);return;}const {data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'marsoul_courier',display_name:$('displayName').value.trim()}}});if(error){msg('registerMessage',error.message,true);return;}if(data.session&&data.user){user=data.user;signupMode=false;$('connectionState').textContent='متصل';const result=await db.rpc('marsoul_register_courier',{p_display_name:$('displayName').value,p_phone:$('phone').value,p_vehicle_type:$('vehicle').value,p_service_cities:$('cities').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean)});if(result.error){msg('registerMessage','تم إنشاء الحساب، لكن تعذر حفظ طلب المندوب: '+result.error.message,true);await loadSession();return;}msg('registerMessage','تم إنشاء الحساب وإرسال طلب الانضمام. انتظر موافقة الإدارة.',false);await loadSession();}else{msg('registerMessage','تم إنشاء الحساب. افتح رسالة التأكيد في بريدك الإلكتروني، وبعد تأكيده ارجع لتطبيق مرسول وسجّل الدخول بنفس البريد وكلمة المرور، ثم أكمل بيانات المندوب.',false);}};
 $('submitRegistration').onclick=async()=>{const {data,error}=await db.rpc('marsoul_register_courier',{p_display_name:$('displayName').value,p_phone:$('phone').value,p_vehicle_type:$('vehicle').value,p_service_cities:$('cities').value.split(/[،,]/).map(x=>x.trim()).filter(Boolean)});if(error){msg('registerMessage',error.message,true);return;}msg('registerMessage','تم إرسال طلبك. انتظر موافقة الإدارة.');await refreshProfile();};
 $('toggleAvailability').onclick=()=>setAvailability(!profile?.is_available);$('refreshLocation').onclick=updateLocation;$('refreshOffers').onclick=loadOffers;$('refreshWallet').onclick=loadWallet;
 $('requestPayout').onclick=async()=>{const {data,error}=await db.rpc('marsoul_request_payout',{p_amount_egp:Number($('payoutAmount').value),p_payout_method:$('payoutMethod').value,p_destination_label:$('payoutLabel').value,p_destination_reference:$('payoutRef').value});if(error){msg('payoutMessage',error.message,true);return;}msg('payoutMessage','تم إرسال طلب الصرف للمراجعة. رقم الطلب: '+data);await loadWallet();};
