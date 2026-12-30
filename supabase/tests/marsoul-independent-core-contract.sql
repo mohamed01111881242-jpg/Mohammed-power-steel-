@@ -102,10 +102,10 @@ begin
   ) then
     raise exception 'Private courier document read policy is missing';
   end if;
-  if position('phone_confirmed_at' in lower(pg_get_functiondef(
+  if position('email_confirmed_at' in lower(pg_get_functiondef(
     'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)'::regprocedure
   )))=0 then
-    raise exception 'Courier application must require a verified Auth phone';
+    raise exception 'Courier application must require a confirmed Auth email';
   end if;
 
   if exists (
@@ -308,19 +308,19 @@ begin
   ) then
     raise exception 'Legacy courier registration RPC must not bypass verified onboarding';
   end if;
-  if position('phone_confirmed_at' in lower(pg_get_functiondef(
+  if position('email_confirmed_at' in lower(pg_get_functiondef(
     'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)'::regprocedure
   )))=0 or position('storage.objects' in lower(pg_get_functiondef(
     'public.marsoul_submit_courier_application(text,text,text,text[],jsonb)'::regprocedure
   )))=0 then
-    raise exception 'Application submission must verify Auth phone and uploaded Storage objects';
+    raise exception 'Application submission must verify Auth email and uploaded Storage objects';
   end if;
-  if position('phone_verified_at' in lower(pg_get_functiondef(
+  if position('email_verified_at' in lower(pg_get_functiondef(
     'public.marsoul_admin_review_courier(uuid,text,text)'::regprocedure
   )))=0 or position('review_status=''approved''' in lower(pg_get_functiondef(
     'public.marsoul_admin_review_courier(uuid,text,text)'::regprocedure
   )))=0 then
-    raise exception 'Courier approval must require verified phone and approved documents';
+    raise exception 'Courier approval must require confirmed email and approved documents';
   end if;
   if position('private.is_platform_admin' in lower(pg_get_functiondef(
     'public.marsoul_admin_list_courier_documents(uuid)'::regprocedure
