@@ -93,6 +93,6 @@ begin
           else 'ELIGIBLE_FOR_REVIEW_ONLY' end <> 'BLOCKED_BOARDED_PASSENGERS' then
     raise exception 'FAIL: boarded passengers must block closure';
   end if;
-end $;
+end $$;
 
 rollback;
