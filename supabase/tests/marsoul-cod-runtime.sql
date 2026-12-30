@@ -44,8 +44,12 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_restaurant_user,'role','authenticated')::text,true);
   insert into public.organizations(id,name,account_type,city,created_by)
   values(v_restaurant,'Marsoul COD Runtime Test Restaurant','restaurant','العبور',v_restaurant_user);
+  -- Bootstrap the test tenant membership without invoking the production subscription guard;
+  -- this is fixture setup only, inside a disposable database and a transaction that is rolled back.
+  alter table public.memberships disable trigger user;
   insert into public.memberships(organization_id,user_id,member_role)
   values(v_restaurant,v_restaurant_user,'owner') on conflict do nothing;
+  alter table public.memberships enable trigger user;
 
   perform set_config('request.jwt.claim.sub',v_customer::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
