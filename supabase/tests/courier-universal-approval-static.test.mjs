@@ -59,4 +59,17 @@ assert.match(readFileSync('admin.html', 'utf8'), /data-courier-document-review[\
   'admin portal can approve or reject each uploaded document');
 assert.match(courier, /review_status,review_note[\s\S]*?بانتظار مراجعة إدارة معارف/,
   'courier portal displays the actual document review state');
+const allCouriers = readFileSync('supabase/migrations/20261230235960_enforce_all_courier_approval_states.sql', 'utf8');
+assert.match(allCouriers, /platform_courier_approval_assignment[\\s\\S]*?platform_delivery_assignments/,
+  'independent courier assignments are protected by a database trigger');
+assert.match(allCouriers, /platform_courier_approval_presence[\\s\\S]*?platform_courier_presence/,
+  'independent courier availability is protected by a database trigger');
+assert.match(allCouriers, /old\.status not in \('accepted','heading_to_pickup','picked_up','heading_to_customer'\)/,
+  'unapproved couriers cannot accept new offers after suspension');
+assert.match(allCouriers, /old\.courier_user_id is distinct from new\.courier_user_id/,
+  'suspended couriers cannot take over another courier assignment');
+assert.match(allCouriers, /if p_decision='rejected'[\\s\\S]*?set approval_status=case when approval_status='approved' then 'suspended' else 'rejected' end/,
+  'rejecting a required document revokes new-task eligibility');
+assert.match(allCouriers, /Existing in-progress tasks may still complete/,
+  'suspension preserves a safe completion path for already active deliveries');
 console.log('Universal courier approval and private-document static safeguards passed.');
