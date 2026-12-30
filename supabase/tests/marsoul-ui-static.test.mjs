@@ -35,6 +35,7 @@ assert.ok(courier.includes('data-pay-restaurant') && courier.includes('marsoul_c
 assert.ok(courier.includes('p_collected_cod_egp'), 'Courier delivery proof must record the approved food-order COD amount');
 assert.ok(owner.includes('./marsoul-admin.html'), 'Owner dashboard must link to the separate Marsoul admin console');
 assert.ok(restaurant.includes('marsoul_restaurant_list_pending_cod_remittances') && restaurant.includes('marsoul_restaurant_confirm_cod_remittance'), 'Restaurant workspace must list and confirm Marsoul COD remittances');
+assert.ok(restaurant.includes('marsoul_restaurant_nearby_couriers') && restaurant.includes('أقرب مندوب متاح'), 'Restaurant must preview the nearest available courier and GPS ETA after creating a dispatch');
 assert.ok(restaurant.includes('marsoul_restaurant_create_job') && restaurant.includes('marsoul_restaurant_dispatch_job'), 'Restaurant workspace must create and dispatch Marsoul jobs itself');
 assert.ok(restaurant.includes('marsoul_restaurant_list_zone_tariffs'), 'Restaurant must choose an admin-defined zone tariff');
 assert.ok(restaurant.includes('marsoul_restaurant_review_price'), 'Restaurant must approve or reject courier price increases');
