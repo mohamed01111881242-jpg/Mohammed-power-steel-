@@ -124,4 +124,14 @@ assert.match(taskVisibility, /case when v_status in \('picked_up','heading_to_cu
 assert.match(taskVisibility, /create or replace function public\.list_my_platform_delivery_tasks\(\)[\s\S]*?p\.approval_status='approved'/,
   'independent courier task feed checks current platform approval');
 
+assert.match(documentReview, /create or replace function public\.admin_review_courier_application_document\([\s\S]*?admin_check_platform_permission\('couriers\.manage'\)/,
+  'document review decisions require the platform couriers.manage permission');
+assert.match(documentReview, /create function public\.admin_list_courier_application_documents\([\s\S]*?admin_check_platform_permission\('couriers\.read'\)/,
+  'document listing requires the platform couriers.read permission');
+const adminPortal = readFileSync('admin.html', 'utf8');
+assert.match(adminPortal, /admin_list_courier_application_documents[\s\S]*?createSignedUrl\(d\.object_path,120\)/,
+  'the admin portal obtains document metadata through the authorized RPC before requesting short-lived previews');
+assert.match(adminPortal, /admin_review_courier_application_document[\s\S]*?admin_review_company_courier_approval/,
+  'the admin portal routes document and company approval decisions through dedicated server RPCs');
+
 console.log('Universal courier approval and private-document static safeguards passed.');
