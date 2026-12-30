@@ -155,4 +155,33 @@ assert.match(customer, /window\.openMaarefSupport==='function'[\s\S]*?window\.op
 assert.match(supportWidget, /window\.openMaarefSupport/,
   'support widget must publish the public open action consumed by customer navigation');
 
+// Customer request submission: authenticate, guard duplicate clicks, and always release UI state.
+assert.match(customer, /if\(customerRequestSubmitting\)return;/,
+  'customer request submission must reject duplicate in-flight submits');
+assert.match(customer, /const \{data:sessionState,error:sessionError\}=await db\.auth\.getSession\(\)/,
+  'customer request submission must verify the active authenticated session');
+assert.match(customer, /const orgId=await ensureCustomerOrg\(activeUser\)/,
+  'customer request submission must resolve the authenticated customer organization');
+assert.match(customer, /from\('service_requests'\)\.insert\(\{organization_id:orgId,created_by:activeUser\.id/,
+  'customer request must be persisted under the authenticated user and organization');
+assert.match(customer, /finally\{customerRequestSubmitting=false;if\(submitButton\)\{submitButton\.disabled=false;submitButton\.textContent='انشر طلبي';\}\}/,
+  'customer submit lock and button must be released on every return or exception');
+
+// Delivery contact/address and coordinates must be saved through scoped handoff RPCs, not request metadata.
+const requestInsert = customer.match(/from\('service_requests'\)\.insert\(\{[\s\S]*?\}\)\.select\('id'\)\.single\(\)/)?.[0] || '';
+assert.doesNotMatch(requestInsert, /deliveryDropoffAddress|deliveryPickupAddress|deliveryLatitude|deliveryLongitude|contact_phone|dropoff_address|latitude|longitude/i,
+  'private delivery handoff details must not be embedded in the general service request row');
+assert.match(customer, /rpc\('save_food_order_handoff',\{p_request_id:created\.id[\s\S]*?p_dropoff_address:/,
+  'food order delivery details must be saved through the dedicated handoff RPC');
+assert.match(customer, /rpc\('save_delivery_handoff',\{p_request_id:created\.id[\s\S]*?p_dropoff_address:/,
+  'parcel delivery details must be saved through the dedicated handoff RPC');
+assert.match(customer, /rpc\('save_customer_parcel_route',\{[\s\S]*?p_pickup_latitude:[\s\S]*?p_dropoff_latitude:/,
+  'parcel route coordinates must be stored through the dedicated route RPC');
+
+// Partial post-create failures must tell the customer to keep the request ID and never resubmit blindly.
+assert.match(customer, /لا تعِد نشر الطلب[\s\S]{0,100}created\.id/,
+  'post-create food order failures must warn against duplicate request creation');
+assert.match(customer, /لا تنشره مرة أخرى[\s\S]{0,100}created\.id/,
+  'post-create delivery failures must preserve the original request ID and prevent blind resubmission');
+
 console.log('Customer/admin paired workflow static contract checks passed.');
