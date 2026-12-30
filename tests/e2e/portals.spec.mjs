@@ -116,4 +116,44 @@ test.describe('معارف — بوابات المستخدمين في Chromium', 
     await context.close();
   });
 
+
+  test('محاكاة طلبات على الهاتف: دورة الطلب كاملة دون تجاوز عرض الشاشة', async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const customer = await context.newPage();
+    await customer.goto('/customer.html', { waitUntil: 'domcontentloaded' });
+    await customer.getByRole('button', { name: /محاكاة طلبات/ }).tap();
+    await customer.getByRole('button', { name: 'أضف' }).first().tap();
+    await customer.locator('#mrfDemoAddress').fill('عنوان تجريبي — اختبار الهاتف');
+    await customer.locator('#mrfDemoPlaceOrder').tap();
+    await expect(customer.locator('#mrfTalabatPanel')).toContainText('DEMO-');
+    const customerWidth = await customer.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      panel: document.querySelector('#mrfTalabatPanel').scrollWidth,
+    }));
+    expect(customerWidth.panel).toBeLessThanOrEqual(customerWidth.viewport + 2);
+
+    const admin = await context.newPage();
+    await admin.goto('/admin.html', { waitUntil: 'domcontentloaded' });
+    await admin.getByRole('button', { name: /محاكاة طلبات/ }).tap();
+    for (const action of ['accepted', 'preparing', 'ready', 'assigned']) {
+      await admin.locator('[data-admin-action="' + action + '"]').tap();
+    }
+
+    const courier = await context.newPage();
+    await courier.goto('/courier.html', { waitUntil: 'domcontentloaded' });
+    await courier.getByRole('button', { name: /محاكاة طلبات/ }).tap();
+    for (const action of ['picked_up', 'on_the_way', 'delivered']) {
+      await courier.locator('[data-courier-action="' + action + '"]').tap();
+    }
+
+    await customer.reload({ waitUntil: 'domcontentloaded' });
+    await customer.getByRole('button', { name: /محاكاة طلبات/ }).tap();
+    await expect(customer.locator('#mrfTalabatPanel')).toContainText('تم التسليم');
+    await context.close();
+  });
+
 });
