@@ -1,6 +1,12 @@
 name: Build Maaref Courier Android APK
 
 on:
+  pull_request:
+    paths:
+      - 'courier.html'
+      - 'provider.html'
+      - 'maaref-temp-courier.js'
+      - '.github/workflows/build-courier-apk.yml'
   push:
     branches: [main, promotion/restaurant-delivery-priority-sla-main-2026-12-26]
     paths:
@@ -311,7 +317,10 @@ jobs:
                   return "true".equals(schedule.trim())&&"true".equals(company.trim());
                 }
                 return "true".equals(requestRpc("is_platform_courier_scheduled_now",new JSONObject().put("p_courier_user_id",userId).toString()).trim());
-              }catch(Exception e){return true;}
+              }catch(Exception e){
+                // Fail closed: a schedule RPC/network error must never keep background GPS sharing enabled.
+                return false;
+              }
             }
             private long iso(String value){
               String[] patterns={"yyyy-MM-dd'T'HH:mm:ss.SSSXXX","yyyy-MM-dd'T'HH:mm:ssXXX","yyyy-MM-dd'T'HH:mm:ss.SSS'Z'","yyyy-MM-dd'T'HH:mm:ss'Z'"};
