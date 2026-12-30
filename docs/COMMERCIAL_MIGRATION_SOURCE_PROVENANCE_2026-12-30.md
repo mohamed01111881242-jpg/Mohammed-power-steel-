@@ -106,3 +106,20 @@ CI follow-up on feature branch head `f903210f21431662fb74ec327c51025cb52bfef6` f
 - Exact historical SQL provenance: **not proven**; at least the sampled support desk file has a post-ledger correction.
 - Commercial runtime test coverage: test files and workflow definitions exist, but no successful exact-head run for the commercial branch/license hardening workflow is evidenced here.
 - The release branch remains blocked. Do not copy, rename, or replay the current feature source set into the release branch until the original production-applied SQL bytes or an authorized canonical source are established and the exact candidate passes isolated replay.
+
+
+## Workflow migration-coverage audit (additional blocker)
+
+The feature branch workflow `.github/workflows/test-commercial-branch-license-hardening.yml` was inspected directly (blob `1db48659df599c201f98c3bc5582f7512b317233`). Its migration loop applies only `20261217*.sql` and `20261223*.sql` (with one explicitly skipped notification file). It does **not** apply the commercial support migrations dated `20261218*.sql`, nor the later commercial deltas dated `20261221*.sql` and `20261222*.sql`.
+
+The feature branch currently contains 39 commercial-named migration files:
+- 25 files dated 2026-12-17,
+- 7 files dated 2026-12-18,
+- 1 file dated 2026-12-21,
+- 1 file dated 2026-12-22,
+- 4 files dated 2026-12-23,
+- 1 additional 2026-12-17 timestamped storefront file included in the 25 count.
+
+Therefore, even if the isolated commercial workflow passes, its current migration loop is not a complete replay of the 39-file commercial source set. In particular, the seven support-desk migrations are absent from that loop. The workflow also uses a hand-selected baseline and does not establish a verified byte-for-byte production history. Treat its scope as a focused branch/license test slice, not full commercial-chain acceptance.
+
+The safe remediation is to build a separate candidate workflow that explicitly enumerates the approved commercial migration set in dependency order, includes all seven support migrations and the two intermediate commercial deltas where appropriate, and fails closed if any expected file is missing. It must run only against disposable local Supabase. Do not silently broaden the existing feature workflow or run this candidate against production.
