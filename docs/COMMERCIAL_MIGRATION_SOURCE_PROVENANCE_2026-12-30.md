@@ -86,3 +86,23 @@ These files are not among the 33 hosted commercial ledger rows. Their current so
 - Six later migrations are separately classified above.
 - No production database, records, secrets, or deployment targets were changed.
 - PR #124 remains draft and unmerged.
+
+
+## Commit-history and CI follow-up (read-only)
+
+The feature branch head inspected for this follow-up is `f903210f21431662fb74ec327c51025cb52bfef6`.
+
+Representative Git history checks show why filename matching cannot be treated as proof of production provenance:
+
+- Foundation file `20261217180000_commercial_catalog_licensing_foundation.sql` is present at commit `aeaa423f5511efe4c3bf90016f7b7e6b7dc9d486` (2026-12-17 19:43:24Z) with blob `93639758a2e9dcdd81e92c68692690ab6f817a19`. The current feature branch copy has the same blob SHA, so this sampled file has not changed since that commit.
+- Support desk file `20261218100000_commercial_company_support_desk.sql` has a pre-fix blob `cf775689e9ba34c805172d3473dac1651cbb3ae9` at parent commit `ff945c656be37ac6bcab5328998057de120cf6b7`. A later commit `9cfa09d8d845c9a088dc9c6e61900594e518f926` (2026-12-19 19:52:40Z) changed the file to blob `82adb47d9512462c06661106b138f127d43ecac2` to fix SQL dollar quoting. The corresponding hosted ledger version is `20261219195107`, earlier than that fix commit timestamp. This is a concrete chronology mismatch: the current corrected source cannot be assumed to be the exact bytes executed for that ledger row.
+- A later repository tree-preservation commit on 2026-12-23 retained the current feature tree; this does not itself prove production applied the later file bytes.
+
+CI follow-up on feature branch head `f903210f21431662fb74ec327c51025cb52bfef6` found one push-triggered run, `Deploy isolated Maaref commercial support preview` (run 51560232974, success). This is a preview deployment, not a commercial migration/runtime test. No push-triggered run for `Isolated commercial branch and license hardening` was returned for that head. The workflow definition exists and would run on a matching push or manual dispatch, but the available GitHub connector does not expose a workflow-dispatch action in this session. Therefore the runtime tests found in the feature branch have **not been proven to have run successfully on this exact feature head**.
+
+## Updated decision
+
+- Name mapping: complete for 33/33.
+- Exact historical SQL provenance: **not proven**; at least the sampled support desk file has a post-ledger correction.
+- Commercial runtime test coverage: test files and workflow definitions exist, but no successful exact-head run for the commercial branch/license hardening workflow is evidenced here.
+- The release branch remains blocked. Do not copy, rename, or replay the current feature source set into the release branch until the original production-applied SQL bytes or an authorized canonical source are established and the exact candidate passes isolated replay.
