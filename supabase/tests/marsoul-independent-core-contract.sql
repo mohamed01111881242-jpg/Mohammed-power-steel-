@@ -18,7 +18,7 @@ declare
     'public.marsoul_customer_approve_fee(uuid,numeric)',
     'public.marsoul_admin_review_courier(uuid,text,text)',
     'public.marsoul_set_presence(boolean,double precision,double precision,text,text)',
-    'public.marsoul_admin_create_job(uuid,text,numeric,text,text,double precision,double precision,text,text,double precision,double precision)',
+    'public.marsoul_admin_create_job(uuid)',
     'public.marsoul_admin_save_pricing_rule(integer,text,numeric,numeric,numeric,timestamp with time zone)',
     'public.marsoul_admin_set_incentive(numeric)',
     'public.marsoul_admin_offer_job(uuid,uuid)',
