@@ -129,4 +129,16 @@ const restaurantCheckout = readFileSync('restaurant-checkout.html', 'utf8');
 assert.match(restaurantCheckout, /const ATOMIC_FOOD_ORDER_RELEASE_ENABLED=false/,
   'atomic restaurant checkout must remain fail-closed pending release approval');
 
+// Marketplace promotions expose a real countdown and expire from the customer view.
+assert.match(customer, /data-promo-ends-at=/,
+  'each valid marketplace promotion must expose its end timestamp to the countdown'); 
+assert.match(customer, /function updateMarketplacePromotionCountdowns\(\)/,
+  'customer promotions must have a live countdown updater');
+assert.match(customer, /window\.setInterval\(updateMarketplacePromotionCountdowns,1000\)/,
+  'promotion countdowns must refresh every second');
+assert.match(customer, /marketplacePromotionsCache=marketplacePromotionsCache\.filter\(p=>\{const end=Date\.parse\(p\.ends_at\);return Number\.isFinite\(end\)&&end>now;\}\)/,
+  'expired promotions must be removed from the in-memory customer results');
+assert.match(customer, /node\.closest\('\.market-promo-card'\)\?\.remove\(\)/,
+  'expired promotion cards must be removed immediately from the visible list');
+
 console.log('Customer/admin paired workflow static contract checks passed.');
