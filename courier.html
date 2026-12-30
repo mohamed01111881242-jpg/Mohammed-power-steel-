@@ -1394,6 +1394,22 @@ async function loadOrgs(){
  updateCourierCommandHub();
  setCourierAuthenticated(user);
  const hasCompany=orgs.length>0;
+ if(hasCompany){
+  const {data:approvalRows,error:approvalError}=await db.from('memberships')
+   .select('courier_platform_approval_status')
+   .eq('user_id',user.id).eq('organization_id',selectedOrgId).limit(1);
+  if(approvalError){
+   $('#courierOperations').classList.add('hidden');
+   showProviderWorkspaceNotice('تعذر التحقق من اعتماد إدارة معارف. تم إيقاف واجهة المهام مؤقتًا حتى اكتمال التحقق: '+approvalError.message);
+   await loadCourierApplicationDocuments();return;
+  }
+  const platformApproval=approvalRows?.[0]?.courier_platform_approval_status||'pending';
+  if(platformApproval!=='approved'){
+   $('#courierOperations').classList.add('hidden');
+   showProviderWorkspaceNotice(platformApproval==='rejected'?'تم رفض طلب اعتمادك من إدارة معارف. تواصل مع الإدارة لمعرفة السبب.':platformApproval==='suspended'?'تم إيقاف اعتمادك من إدارة معارف؛ لا يمكنك استقبال المهام حاليًا.':'وافقت الشركة على انضمامك، وطلبك الآن بانتظار اعتماد إدارة معارف. لن تظهر لك المهام قبل الاعتماد.');
+   await loadCourierApplicationDocuments();return;
+  }
+ }
  $('#courierOperations').classList.remove('hidden');
  $('#joinCompaniesPanel').classList.toggle('hidden',hasCompany);
  $('#jobOrganizationsPanel').classList.toggle('hidden',hasCompany);
