@@ -85,8 +85,8 @@ insert into public.support_cases(id,requester_user_id,assigned_to,department) va
  ('10000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000002','transport');
 
 grant usage on schema public,private,auth to authenticated;
-grant execute on all functions in schema public to authenticated;
-grant execute on all functions in schema private to authenticated;
+grant execute on function public.admin_check_platform_permission(text) to authenticated;
+-- Do not grant the private department predicate to authenticated; the SECURITY DEFINER RPC invokes it as owner.
 set local role authenticated;
 
 -- Matching agent transfers to active peer in the same department.
