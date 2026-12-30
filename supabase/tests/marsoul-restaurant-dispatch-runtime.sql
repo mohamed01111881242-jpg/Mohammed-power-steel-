@@ -15,6 +15,8 @@ declare
   v_fee numeric(12,2);
   v_eta integer;
   v_code text;
+  v_customer_reason text;
+  v_customer_fee numeric(12,2);
   v_blocked boolean:=false;
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -92,6 +94,11 @@ begin
      or (select customer_approved_fee_egp from public.marsoul_jobs where id=v_job) is not null
      or (select status from public.marsoul_jobs where id=v_job)<>'awaiting_customer_approval' then
     raise exception 'Restaurant acceptance incorrectly bypassed customer approval';
+  end if;
+  select courier_price_reason,courier_proposed_fee_egp into v_customer_reason,v_customer_fee
+  from public.marsoul_customer_list_pending_fees() where job_id=v_job;
+  if v_customer_reason<>'المسافة والانتظار عند الاستلام' or v_customer_fee<>25 then
+    raise exception 'Customer approval screen does not disclose courier price reason and proposed fee';
   end if;
   -- The standalone restaurant is the customer of this delivery and must explicitly accept the new fee.
   v_result:=public.marsoul_customer_approve_fee(v_job,25);
