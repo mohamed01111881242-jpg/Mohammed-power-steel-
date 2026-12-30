@@ -649,6 +649,10 @@ begin
   or v_presence.last_seen_at<=now()-interval '3 minutes'
   or v_presence.current_latitude is null or v_presence.current_longitude is null then
   raise exception 'Available courier with fresh granted GPS is required' using errcode='42501'; end if;
+ if not public.is_platform_courier_scheduled_now(auth.uid())
+  or exists(select 1 from public.platform_courier_leave_requests l where l.courier_user_id=auth.uid()
+   and l.status='approved' and l.starts_at<=now() and l.ends_at>now()) then
+  raise exception 'Courier is outside the approved work schedule or on approved leave'; end if;
  if exists(select 1 from public.platform_delivery_assignments a
   where a.courier_user_id=auth.uid() and a.status='offered')
   or exists(select 1 from public.restaurant_courier_price_offers f
@@ -702,6 +706,10 @@ begin
    or v_presence.last_seen_at<=now()-interval '3 minutes'
    or v_presence.current_latitude is null or v_presence.current_longitude is null then
    raise exception 'Courier is no longer available with fresh granted GPS'; end if;
+  if not public.is_platform_courier_scheduled_now(v_offer.courier_user_id)
+   or exists(select 1 from public.platform_courier_leave_requests l where l.courier_user_id=v_offer.courier_user_id
+    and l.status='approved' and l.starts_at<=now() and l.ends_at>now()) then
+   raise exception 'Courier is outside the approved work schedule or on approved leave'; end if;
   if not exists(select 1 from public.platform_courier_profiles p where p.user_id=v_offer.courier_user_id
    and cardinality(coalesce(p.service_areas,'{}'::text[]))>0
    and exists(select 1 from unnest(p.service_areas) a where
