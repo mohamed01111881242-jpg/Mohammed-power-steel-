@@ -1524,6 +1524,7 @@ async function loadRestaurantStandaloneCourierOffers(){
    const here=await MaarefRouting.getCurrentPosition();
    const pickup={lat:Number(task.pickup_latitude),lng:Number(task.pickup_longitude)};
    const mounted=await MaarefRouting.mountMap('standalone-courier-map-'+task.assignment_id,{current:here,pickup,from:here,to:pickup,zoom:13,height:'190px'});
+   if(mounted?.routePromise)await mounted.routePromise;
    info.textContent=mounted?.route?'الطريق إلى المطعم: '+mounted.route.distanceKm.toFixed(1)+' كم · '+Math.ceil(mounted.route.durationMinutes)+' دقيقة تقريبًا.':'تم تحديد موقع الاستلام؛ تعذر حساب زمن الطريق الآن.';
   }catch(err){info.textContent='زمن الوصول غير متاح الآن: '+(err?.message||err);}
  }
