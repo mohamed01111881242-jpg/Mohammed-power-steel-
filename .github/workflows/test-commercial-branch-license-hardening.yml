@@ -14,6 +14,9 @@ on:
       - "supabase/schema.sql"
       - "supabase/subscriptions.sql"
       - "supabase/migrations/20261217*.sql"
+      - "supabase/migrations/20261218*.sql"
+      - "supabase/migrations/20261221*.sql"
+      - "supabase/migrations/20261222*.sql"
       - "supabase/migrations/20261223*.sql"
       - "supabase/tests/commercial-tenant-restaurant-branch-checks.sql"
       - "supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs"
@@ -23,8 +26,6 @@ on:
       - "supabase/tests/commercial-addon-request-lifecycle-runtime.test.mjs"
       - "supabase/tests/commercial-reseller-operations-structural-checks.sql"
       - "supabase/tests/commercial-reseller-permissions-checks.sql"
-      # Keep this workflow path-triggered for isolated owner/reseller release checks.
-      # Verify the current owner, branch, license and add-on lifecycle changes in isolated PostgreSQL.
       - "docs/digital-menu-entitlement-enforcement-audit-20261223.md"
       - ".github/workflows/test-commercial-branch-license-hardening.yml"
 
@@ -62,7 +63,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Load documented baseline and commercial migration chain
+      - name: Load documented baseline and full commercial source chain
         shell: bash
         run: |
           set -euo pipefail
@@ -70,18 +71,18 @@ jobs:
           : "${DB_URL:?Missing local DB_URL}"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/subscriptions.sql
-          # This exact historical source establishes the private schema and admin helper
-          # required by the later commercial migrations.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql
-          # Organizations.is_listed, specialties and service-area fields are established here.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127190000_cloud_marketplace_onboarding_and_matching.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127191500_authenticated_business_directory.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130130000_enable_restaurant_and_delivery_sectors.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130180000_restaurant_menu_and_delivery_areas.sql
-          for migration in supabase/migrations/20261217*.sql supabase/migrations/20261223*.sql; do
+          for migration in \
+            supabase/migrations/20261217*.sql \
+            supabase/migrations/20261218*.sql \
+            supabase/migrations/20261221*.sql \
+            supabase/migrations/20261222*.sql \
+            supabase/migrations/20261223*.sql; do
             [ -f "$migration" ] || continue
-            # This notification migration depends on the full notification history and is
-            # outside this focused commercial test slice; it is not silently altered.
             if [[ "$migration" == "supabase/migrations/20261217034452_complete_notification_event_dispatch.sql" ]]; then
               echo "Skipping unrelated notification migration in focused commercial test slice: $migration"
               continue
