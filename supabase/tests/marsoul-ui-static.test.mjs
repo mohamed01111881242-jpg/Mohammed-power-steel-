@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const courier = fs.readFileSync('marsoul.html','utf8');
+const admin = fs.readFileSync('marsoul-admin.html','utf8');
+
+for (const rpc of [
+  'marsoul_get_my_profile','marsoul_register_courier','marsoul_set_presence',
+  'marsoul_list_my_offers','marsoul_respond_to_offer','marsoul_get_my_job_route',
+  'marsoul_update_job_status','marsoul_get_my_wallet_summary','marsoul_request_payout'
+]) assert.ok(courier.includes(rpc), 'Courier portal missing RPC: '+rpc);
+
+for (const rpc of [
+  'marsoul_admin_list_couriers','marsoul_admin_list_unassigned_requests',
+  'marsoul_admin_create_job','marsoul_admin_offer_job','marsoul_admin_list_jobs',
+  'marsoul_admin_list_payouts','marsoul_admin_review_payout',
+  'marsoul_admin_save_pricing_rule','marsoul_admin_set_incentive'
+]) assert.ok(admin.includes(rpc), 'Admin portal missing RPC: '+rpc);
+
+assert.ok(courier.includes("expires_at"), 'Courier offer expiry must be displayed');
+assert.ok(courier.includes("marsoul_get_my_job_route"), 'Route must be fetched through the post-accept RPC');
+assert.ok(!courier.includes("list_my_platform_delivery_tasks"), 'Marsoul portal must not use direct Maaref courier RPCs');
+assert.ok(!admin.includes("platform_courier_"), 'Marsoul admin must not use direct Maaref courier tables/RPCs');
+assert.ok(courier.includes("signInWithPassword"), 'Courier login must use email/password');
+assert.ok(admin.includes("signInWithPassword"), 'Admin login must use email/password');
+
+console.log('Marsoul UI static contract passed.');
