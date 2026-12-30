@@ -322,7 +322,7 @@ begin
 
   v_road_distance_km:=round(v_road_distance_km::numeric/1000,2);
   v_trip_type:=case
-    when private.normalize_maaref_city(v_pickup_city)=private.normalize_maaref_city(v_dropoff_city)
+    when lower(trim(v_pickup_city))=lower(trim(v_dropoff_city))
       then 'intra_city'
     else 'inter_city'
   end;
