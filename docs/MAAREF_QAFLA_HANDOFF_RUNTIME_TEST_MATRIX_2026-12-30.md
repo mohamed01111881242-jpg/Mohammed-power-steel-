@@ -96,3 +96,22 @@ The suite is acceptable only when all required scenarios pass in the disposable 
 - Sending WhatsApp/Meta messages or any other external action.
 - Creating real customer/courier assignments.
 - Marking the platform production-ready based solely on static catalog checks.
+
+
+## CI harness discovery — 2026-12-30
+
+The repository already contains a proven pattern for disposable PostgreSQL runtime tests:
+- `supabase/tests/restaurant-delivery-real-concurrency-fixture.sql` seeds synthetic users, organizations, memberships, requests, and delivery dispatch rows.
+- `supabase/tests/restaurant-delivery-real-concurrency.sh` invokes actual RPCs from two independent local PostgreSQL sessions and asserts the persisted result.
+- `supabase/tests/restaurant-delivery-partner-sla-runtime.sh` runs deterministic SQL assertions against the local Supabase database container.
+
+This is a suitable *harness pattern*, not a reusable Qafla/handoff fixture: its schema and entities are specific to restaurant delivery. The current repository workflow inventory does not expose a dedicated Qafla/handoff runtime workflow, and the current PR head has no associated `pull_request` workflow run. Therefore this matrix remains a specification and has not been executed.
+
+### Required next implementation gate
+
+Before adding a runtime shell script or CI workflow, inspect and verify the authoritative source definitions for:
+1. `delivery_handoff_codes`, `delivery_handoff_proofs`, both assignment tables, both event tables, the private storage bucket/policies, and the notification queue routine.
+2. The exact Qafla approval table, execution Edge Function, provider adapter boundary, and reconciliation persistence.
+3. Required auth/storage schemas and triggers supplied by the local Supabase baseline.
+
+The test fixture must be built from those verified definitions and existing fixture conventions. Do not create guessed shadow tables or stub security-sensitive routines: doing so could make a passing test prove only the fixture rather than the product behavior. Once the authoritative schema is complete, split execution into a delivery runtime job and a Qafla mocked-provider job so one blocked domain does not cancel evidence for the other.
