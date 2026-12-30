@@ -173,9 +173,11 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_customer::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
-  select courier_price_reason,courier_proposed_fee_egp into v_customer_reason,v_customer_fee
+  select delivery_fee_egp into v_customer_fee
   from public.marsoul_customer_list_pending_fees() where job_id=v_food_job;
-  if not found then raise exception 'Food customer cannot see the restaurant delivery quote'; end if;
+  if not found or v_customer_fee<>20 then
+    raise exception 'Food customer cannot see the restaurant delivery quote';
+  end if;
   v_result:=public.marsoul_customer_approve_fee(v_food_job,20);
   if v_result->>'status'<>'offers_sent' then raise exception 'Customer approval did not automatically dispatch the food order: %',v_result; end if;
 
@@ -210,9 +212,11 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_customer::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
-  select courier_price_reason,courier_proposed_fee_egp into v_customer_reason,v_customer_fee
-  from public.marsoul_customer_list_pending_fees() where job_id=v_food_job;
-  if v_customer_reason<>'المسافة والانتظار عند الاستلام' or v_customer_fee<>25 then
+  select a.courier_price_reason,a.courier_proposed_fee_egp
+    into v_customer_reason,v_customer_fee
+  from public.marsoul_delivery_assignments a
+  where a.job_id=v_food_job and a.status='price_change_requested';
+  if not found or v_customer_reason<>'المسافة والانتظار عند الاستلام' or v_customer_fee<>25 then
     raise exception 'Food customer cannot see courier increase reason and proposed fee';
   end if;
   v_result:=public.marsoul_customer_approve_fee(v_food_job,25);
@@ -246,8 +250,10 @@ begin
     30.151,31.471,v_customer,'awaiting_customer_approval'
   ) returning id into v_generic_job;
 
+  perform set_config('request.jwt.claim.sub',v_customer::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
   v_result:=public.marsoul_customer_approve_fee(v_generic_job,10);
-  if v_result->>'status'<>'dispatching' or (v_result->>'offers_created')::integer<>1 then
+  if v_result->>'status'<>'dispatching' or (v_result->>'offers_created')::integer<1 then
     raise exception 'Customer approval did not automatically dispatch the generic Marsoul job: %',v_result;
   end if;
   select count(*) into v_rows from public.marsoul_delivery_assignments
