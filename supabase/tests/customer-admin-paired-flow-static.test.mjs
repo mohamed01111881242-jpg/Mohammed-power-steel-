@@ -384,7 +384,7 @@ assert.match(supportSlaPolicyMigration,
   /previous_response_minutes[\s\S]*?p_response_minutes/i,
   'SLA policy changes must audit old and new response durations');
 assert.match(supportSlaPolicyMigration,
-  /support\.sla_policy\.update[\s\S]*?platform_admin_audit_log/i,
+  /insert into public\.platform_admin_audit_log[\s\S]*?'support\.sla_policy\.update'/i,
   'SLA policy changes must be written to the central platform audit log');
 assert.match(supportSlaPolicyMigration,
   /select p\.response_minutes into v_minutes[\s\S]*?support_sla_policies/i,
