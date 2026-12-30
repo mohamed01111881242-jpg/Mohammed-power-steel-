@@ -77,6 +77,12 @@ assert.match(customer, /Promise\.allSettled\(\[loadCustomerRequests\(\),loadCust
   'customer action refresh failures must not be reported as failed server mutations');
 assert.match(admin, /rpc\('respond_to_offer',\s*\{p_offer_id:offerId,p_decision:decision\}\)/,
   'provider offer decisions must use the same respond_to_offer RPC');
+assert.match(admin, /const pendingProviderOfferDecisions=new Set\(\)/,
+  'provider offer decisions must block duplicate submissions per offer');
+assert.match(admin, /try\{const result=await cloud\.rpc\('respond_to_offer'[\s\S]*?catch\(error\)\{rpcError=error;\}/,
+  'provider offer decisions must recover from rejected network promises');
+assert.match(customer, /try\{result=await db\.rpc\('approve_negotiated_agreement'[\s\S]*?catch\(error\)\{rpcError=error;\}/,
+  'customer agreement approval must recover from rejected network promises');
 
 // Agreement approval and staff/support administration must remain server-backed.
 assert.match(customer, /rpc\('approve_negotiated_agreement'/,
