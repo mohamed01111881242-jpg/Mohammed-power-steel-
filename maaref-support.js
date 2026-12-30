@@ -140,6 +140,9 @@ window.openMaarefSupport=async function(tab='new'){
  showTab(tab==='mine'?'mine':'new');
 };
 fab.addEventListener('click',()=>window.openMaarefSupport('new'));
+const openSupportFromHash=()=>{if(location.hash==='#support-center')window.openMaarefSupport('new');};
+window.addEventListener('hashchange',openSupportFromHash);
+openSupportFromHash();
 $('maarefSupportClose').addEventListener('click',()=>shade.classList.remove('open'));
 shade.addEventListener('click',e=>{if(e.target===shade)shade.classList.remove('open');});
 shade.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
