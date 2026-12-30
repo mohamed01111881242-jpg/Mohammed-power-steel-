@@ -212,10 +212,9 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_customer::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_customer,'role','authenticated')::text,true);
-  select a.courier_price_reason,a.courier_proposed_fee_egp
+  select courier_price_reason,courier_proposed_fee_egp
     into v_customer_reason,v_customer_fee
-  from public.marsoul_delivery_assignments a
-  where a.job_id=v_food_job and a.status='price_change_requested';
+  from public.marsoul_customer_list_pending_fees() where job_id=v_food_job;
   if not found or v_customer_reason<>'المسافة والانتظار عند الاستلام' or v_customer_fee<>25 then
     raise exception 'Food customer cannot see courier increase reason and proposed fee';
   end if;
