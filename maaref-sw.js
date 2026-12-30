@@ -1,5 +1,8 @@
-const CACHE_NAME='maaref-shell-v7';
-const SHELL=['./','./index.html','./customer.html','./provider.html','./courier.html','./app.html','./qafla.html','./maaref.webmanifest','./maaref-icon.svg'];
+const CACHE_NAME='maaref-shell-v8';
+// Cache only public app shells. Authenticated operational portals must stay network-only.
+const SHELL=['./','./index.html','./customer.html','./app.html','./maaref.webmanifest','./maaref-icon.svg'];
+const PROTECTED_PORTAL=/\/(?:admin|provider|courier|business-tools|bus)\.html$/i;
+function isProtectedPortal(url){return PROTECTED_PORTAL.test(url.pathname);}
 
 self.addEventListener('install',event=>{
  event.waitUntil(
@@ -25,6 +28,11 @@ self.addEventListener('fetch',event=>{
 
  if(req.mode==='navigate'){
   event.respondWith((async()=>{
+   // Never persist authenticated role portals in the offline cache.
+   if(isProtectedPortal(url)){
+    try{return await fetch(req,{cache:'no-store',redirect:'follow'});}
+    catch(_){return await caches.match(new URL('./index.html',self.registration.scope).href) || Response.error();}
+   }
    try{
     const response=await fetch(req,{cache:'no-store',redirect:'follow'});
     if(response.ok){

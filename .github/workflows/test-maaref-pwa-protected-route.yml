@@ -1,0 +1,26 @@
+name: Maaref protected portal cache regression
+on:
+  push:
+    branches:
+      - fix/maaref-pwa-protected-route-cache-20261230
+    paths:
+      - "maaref-sw.js"
+      - "tests/maaref-sw-protected-route.test.cjs"
+      - ".github/workflows/test-maaref-pwa-protected-route.yml"
+  pull_request:
+    paths:
+      - "maaref-sw.js"
+      - "tests/maaref-sw-protected-route.test.cjs"
+      - ".github/workflows/test-maaref-pwa-protected-route.yml"
+permissions:
+  contents: read
+jobs:
+  protected-route-cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run service worker protected-route regression
+        run: node tests/maaref-sw-protected-route.test.cjs
