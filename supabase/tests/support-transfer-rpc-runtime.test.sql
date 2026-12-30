@@ -109,7 +109,9 @@ end $$;
 do $$ declare denied boolean; begin
  denied:=false;
  begin perform public.support_transfer_case('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000004','wrong department');
- exception when insufficient_privilege then denied:=true; end;
+ exception when raise_exception then
+   if sqlerrm like 'Target user is not an active support agent%' then denied:=true; else raise; end if;
+ end;
  if not denied then raise exception 'cross-department target unexpectedly accepted'; end if;
  denied:=false;
  begin perform public.support_transfer_case('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000005','inactive target');
@@ -135,7 +137,10 @@ do $$ begin
  if not public.support_transfer_case('10000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000004','supervisor reassignment') then
   raise exception 'supervisor cross-department transfer failed';
  end if;
-end $$;
+ if (select department from public.support_cases where id='10000000-0000-0000-0000-000000000004') <> 'restaurants' then
+  raise exception 'supervisor handoff did not move the case into the target department';
+ end if;
+end $;
 
 reset role;
 rollback;
