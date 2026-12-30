@@ -665,7 +665,7 @@ begin
     and a.status in ('assigned','heading_to_pickup','picked_up','heading_to_destination'))
  into v_active;
  if v_active>=2 then raise exception 'Your active delivery capacity is full'; end if;
- perform 1 from public.restaurant_courier_requests r where r.id=p_request_id and r.status='open' for update;
+ perform 1 from public.restaurant_courier_requests r where r.id=p_request_id and r.status in ('open','price_countered') for update;
  if not found then raise exception 'This request is no longer open for price offers'; end if;
  if not exists(select 1 from public.restaurant_courier_requests r
   join public.platform_courier_profiles p on p.user_id=auth.uid()
@@ -798,7 +798,7 @@ begin
   ))))::numeric,2),r.created_at
  from public.restaurant_courier_requests r
  join public.organizations o on o.id=r.restaurant_organization_id
- where r.status='open'
+ where r.status in ('open','price_countered')
   and exists(select 1 from public.platform_courier_profiles p where p.user_id=v_user
    and cardinality(coalesce(p.service_areas,'{}'::text[]))>0
    and exists(select 1 from unnest(p.service_areas) a where
