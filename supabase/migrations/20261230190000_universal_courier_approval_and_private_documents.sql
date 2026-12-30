@@ -197,6 +197,60 @@ create trigger delivery_company_courier_platform_approval_assignment
 before insert or update of status on public.delivery_courier_assignments
 for each row execute function public.enforce_delivery_company_courier_platform_approval();
 
+create or replace function public.require_courier_application_documents_before_approval()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_user_id uuid;
+  v_org_id uuid;
+  v_required_count integer;
+begin
+  if tg_table_name = 'platform_courier_profiles' then
+    if new.approval_status = 'approved' and old.approval_status is distinct from 'approved' then
+      v_user_id := new.user_id;
+      v_org_id := null;
+    end if;
+  elsif tg_table_name = 'memberships' then
+    if new.courier_platform_approval_status = 'approved'
+       and old.courier_platform_approval_status is distinct from 'approved' then
+      if exists (select 1 from public.organizations o
+        where o.id = new.organization_id and o.account_type = 'delivery_company') then
+        v_user_id := new.user_id;
+        v_org_id := new.organization_id;
+      end if;
+    end if;
+  end if;
+
+  if v_user_id is not null then
+    select count(distinct d.document_type)::integer into v_required_count
+    from public.courier_application_documents d
+    where d.courier_user_id = v_user_id
+      and d.organization_id is not distinct from v_org_id
+      and d.document_type in ('identity_front','driving_license','vehicle_registration');
+    if v_required_count < 3 then
+      raise exception 'لا يمكن اعتماد المندوب قبل رفع صورة الهوية ورخصة القيادة ومستند المركبة'
+        using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists platform_courier_documents_required_for_approval
+  on public.platform_courier_profiles;
+create trigger platform_courier_documents_required_for_approval
+before update of approval_status on public.platform_courier_profiles
+for each row execute function public.require_courier_application_documents_before_approval();
+
+drop trigger if exists company_courier_documents_required_for_approval
+  on public.memberships;
+create trigger company_courier_documents_required_for_approval
+before update of courier_platform_approval_status on public.memberships
+for each row execute function public.require_courier_application_documents_before_approval();
+
 create or replace function public.admin_list_pending_company_courier_approvals()
 returns table (
   organization_id uuid,
