@@ -46,3 +46,12 @@ jobs:
         env:
           MAAREF_TEST_BASE_URL: http://127.0.0.1:4173
         run: node scripts/portal-browser-smoke.mjs
+
+      - name: Upload portal visual snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maaref-three-portals-visual-snapshots
+          path: visual-acceptance/*.png
+          if-no-files-found: warn
+          retention-days: 14
