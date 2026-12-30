@@ -124,6 +124,91 @@ begin
 end;
 $$;
 
+-- Automatically offer newly customer-approved non-restaurant Marsoul jobs to the three nearest eligible couriers.
+-- Restaurant-originated orders remain gated by the restaurant's own dispatch approval.
+create or replace function public.marsoul_auto_dispatch_approved_job(p_job_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare
+  v_job public.marsoul_jobs%rowtype;
+  v_candidate record;
+  v_active integer;
+  v_offers integer:=0;
+  v_speed numeric;
+  v_assignment uuid;
+begin
+  select * into v_job from public.marsoul_jobs where id=p_job_id for update;
+  if v_job.id is null or v_job.customer_user_id is distinct from (select auth.uid()) then
+    raise exception 'Customer-owned delivery job required' using errcode='42501';
+  end if;
+  if v_job.restaurant_organization_id is not null then
+    return jsonb_build_object('status','restaurant_dispatch_required','offers_created',0);
+  end if;
+  if v_job.status not in ('ready','dispatching') or not v_job.quote_valid
+     or v_job.customer_approved_fee_egp is distinct from v_job.delivery_fee_egp then
+    raise exception 'Current customer-approved quote is required before dispatch';
+  end if;
+  if exists(select 1 from public.marsoul_delivery_assignments
+    where job_id=p_job_id and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')) then
+    return jsonb_build_object('status','already_assigned','offers_created',0);
+  end if;
+
+  update public.marsoul_delivery_assignments set status='expired',responded_at=now(),updated_at=now()
+  where job_id=p_job_id and status='offered' and expires_at<=now();
+  select numeric_value into v_speed from public.marsoul_settings where setting_key='courier_eta_average_speed_kmh';
+  v_speed:=greatest(5,coalesce(v_speed,20));
+
+  for v_candidate in
+    select p.user_id,
+      round((2*6371*asin(sqrt(least(1,
+        power(sin(radians((s.latitude-v_job.pickup_latitude)/2)),2)
+        +cos(radians(v_job.pickup_latitude))*cos(radians(s.latitude))
+        *power(sin(radians((s.longitude-v_job.pickup_longitude)/2)),2)
+      ))))::numeric,2) as distance_km
+    from public.marsoul_courier_profiles p
+    join public.marsoul_courier_presence s on s.courier_user_id=p.user_id
+    where p.approval_status='approved' and s.is_available
+      and s.location_permission='granted' and s.latitude is not null
+      and s.last_seen_at>now()-interval '90 seconds'
+      and exists(select 1 from unnest(p.service_cities) c where lower(trim(c))=lower(trim(v_job.pickup_city)))
+      and not exists(select 1 from public.marsoul_delivery_assignments a
+        where a.courier_user_id=p.user_id and a.status in ('accepted','heading_to_pickup','picked_up','heading_to_customer')
+        group by a.courier_user_id having count(*)>=2)
+      and not exists(select 1 from public.marsoul_delivery_assignments a
+        where a.job_id=p_job_id and a.courier_user_id=p.user_id and a.status='offered' and a.expires_at>now())
+    order by distance_km asc,s.last_seen_at desc
+    limit 10
+  loop
+    perform 1 from public.marsoul_courier_profiles where user_id=v_candidate.user_id for update;
+    select count(*) into v_active from public.marsoul_delivery_assignments
+    where courier_user_id=v_candidate.user_id
+      and status in ('accepted','heading_to_pickup','picked_up','heading_to_customer');
+    if v_active>=2 then continue; end if;
+    if exists(select 1 from public.marsoul_delivery_assignments
+      where job_id=p_job_id and courier_user_id=v_candidate.user_id and status='offered' and expires_at>now()) then
+      continue;
+    end if;
+
+    insert into public.marsoul_delivery_assignments(job_id,courier_user_id,pickup_distance_km,pickup_eta_minutes)
+    values(p_job_id,v_candidate.user_id,v_candidate.distance_km,
+      greatest(1,ceil(v_candidate.distance_km*1.3/v_speed*60)::integer))
+    returning id into v_assignment;
+    insert into public.marsoul_delivery_events(job_id,assignment_id,actor_user_id,event_type,details)
+    values(p_job_id,v_assignment,(select auth.uid()),'auto_geo_offer_created',
+      jsonb_build_object('distance_km',v_candidate.distance_km,'offer_window_seconds',45));
+    v_offers:=v_offers+1;
+    exit when v_offers>=3;
+  end loop;
+
+  if v_offers>0 then
+    update public.marsoul_jobs set status='dispatching',updated_at=now() where id=p_job_id;
+  end if;
+  return jsonb_build_object('status',case when v_offers>0 then 'dispatching' else 'ready' end,
+    'offers_created',v_offers,'offer_window_seconds',45);
+end;
+$$;
+revoke all on function public.marsoul_auto_dispatch_approved_job(uuid) from public,anon,authenticated;
+
 create or replace function public.marsoul_restaurant_create_job(
   p_restaurant_organization_id uuid,
   p_job_kind text,
@@ -601,7 +686,7 @@ begin
   if v_job.restaurant_organization_id is not null then
     v_dispatch:=public.marsoul_restaurant_dispatch_job(p_job_id);
   else
-    v_dispatch:=jsonb_build_object('status','ready');
+    v_dispatch:=public.marsoul_auto_dispatch_approved_job(p_job_id);
   end if;
   return jsonb_build_object('status',coalesce(v_dispatch->>'status','ready'),
     'approved_fee_egp',p_approved_fee_egp,'dispatch',v_dispatch);
