@@ -98,3 +98,12 @@ The successful CI checks are useful and should be retained, but the following re
 - Commit `5109c298ab7e38a4d58204635ea5d1ed8bef902d` expanded the static contract to assert authenticated-courier scoping for task lists and route lookups, rejection of unaccepted-offer route access, withholding of customer destination until pickup, and current approval checks for the independent courier feed. Both push run `52858418173` and pull-request run `52858425678` passed.
 - Commit `56178b0f2b0ed4206ca10d172c70652e63694c50` expanded workflow path filters so changes to the company/independent approval migrations, task visibility migration, and courier/admin portal files also trigger the regression workflow. Both push run `52858454284` and pull-request run `52858461802` passed.
 - These are static source-contract checks only. They do not execute the SQL catalog/runtime test or prove authenticated browser behavior. The SQL runtime test remains gated on a complete, provenance-verified disposable replay.
+
+
+### Courier document upload least-privilege follow-up — 2026-12-31
+
+- Source review found that the original company document insert policies accepted any membership in a delivery-company organization, rather than requiring the submitting user to be a registered courier staff member with a matching `delivery_courier_profiles` row.
+- Opened draft PR #128: `https://github.com/mohamed01111881242-jpg/Mohammed-power-steel-/pull/128`, head `0ae78589f5972d1f0ad5ce1e8b21853ac5a58844`, based on the clean pre-deployment release branch.
+- Candidate migration `20261231120000_scope_courier_document_uploads_to_registered_couriers.sql` tightens both document metadata insert and private Storage object insert policies. It preserves the independent-courier path and the authenticated user's UUID folder restriction.
+- Static contract passed on both push run `52858626611` and pull-request run `52858642194`.
+- This is a source-level least-privilege fix only. Disposable SQL runtime replay, role-isolated browser upload tests, and production deployment remain outstanding. PR #128 is draft/open/unmerged.
