@@ -48,6 +48,10 @@ assert.match(latestSlaBody, /support\.manage/i,
 const transfer = functionBody(sql, migrationPath, 'support_transfer_case');
 assert.match(transfer, /is_support_agent_for_department\(p_new_assignee,v_department\)/i,
   'transfer targets must be active support agents in the ticket department');
+assert.match(transfer, /elsif v_manager[\s\S]*?cardinality\(s\.support_departments\)=1[\s\S]*?support_departments\[1\]/i,
+  'supervisors may hand off only to an active agent with one explicit target department');
+assert.match(transfer, /department=coalesce\(v_target_department,v_department\)/i,
+  'cross-department supervisor handoff must move the case department with its assignment');
 
 console.log('Support department-scope regression safeguards OK.');
 
@@ -84,5 +88,14 @@ assert.match(caseContext, /Support case not found or access denied/i,
   'missing and unauthorized case IDs must use the same response to prevent case enumeration');
 assert.equal((caseContext.match(/Support case not found or access denied/gi) || []).length, 2,
   'both missing-case and unauthorized-case branches must use the same response');
+
+const transferRuntimePath = 'supabase/tests/support-transfer-rpc-runtime.test.sql';
+const transferRuntime = readFileSync(transferRuntimePath, 'utf8');
+assert.doesNotMatch(transferRuntime,/^do \$ declare/m,
+  'runtime SQL DO blocks must use a complete dollar quote delimiter');
+assert.equal((transferRuntime.match(/\bdo \$\$/g) || []).length, 5,
+  'runtime SQL harness must retain all five DO behavior blocks');
+assert.doesNotMatch(transferRuntime, /^end \$;$/m,
+  'runtime SQL DO blocks must close with the complete dollar quote delimiter');
 
 console.log('Support roster and related case-context scope safeguards OK.');

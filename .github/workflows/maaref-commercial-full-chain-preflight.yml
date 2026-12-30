@@ -1,0 +1,101 @@
+name: Candidate full commercial migration replay (disposable only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maaref-commercial-full-chain-preflight
+  cancel-in-progress: true
+
+jobs:
+  disposable-commercial-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout audit gate and validator
+        uses: actions/checkout@v4
+
+      - name: Checkout commercial source branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/maaref-commercial-platform
+          path: commercial-source
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate exact 39-file inventory and ordering
+        working-directory: commercial-source
+        run: node ../scripts/ci/verify-commercial-migration-inventory.mjs
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start disposable local Supabase
+        id: local_supabase
+        run: supabase start --yes
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Apply baseline and all 39 commercial candidates locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          : "${DB_URL:?Missing local DB_URL}"
+          cd commercial-source
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/subscriptions.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127173046_subscription_policy_and_private_rls_helpers.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127190000_cloud_marketplace_onboarding_and_matching.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261127191500_authenticated_business_directory.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130130000_enable_restaurant_and_delivery_sectors.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130180000_restaurant_menu_and_delivery_areas.sql
+          count=0
+          for migration in supabase/migrations/*commercial*.sql; do
+            [ -f "$migration" ] || continue
+            echo "Applying disposable candidate: $migration"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            count=$((count + 1))
+          done
+          test "$count" -eq 39
+
+      - name: Run commercial structural checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          cd commercial-source
+          for test_file in \
+            supabase/tests/commercial-tenant-restaurant-branch-checks.sql \
+            supabase/tests/commercial-owner-license-management-checks.sql \
+            supabase/tests/commercial-license-and-branch-release-hardening-checks.sql \
+            supabase/tests/commercial-reseller-operations-structural-checks.sql \
+            supabase/tests/commercial-reseller-permissions-checks.sql \
+            supabase/tests/commercial-addon-request-lifecycle-contract.sql; do
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$test_file"
+          done
+
+      - name: Run commercial runtime matrices
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          cd commercial-source
+          export API_URL ANON_KEY SERVICE_ROLE_KEY DB_URL
+          node supabase/tests/commercial-tenant-branch-permission-runtime.test.mjs
+          node supabase/tests/commercial-license-issuance-runtime.test.mjs
+          node supabase/tests/commercial-addon-request-lifecycle-runtime.test.mjs
+
+      - name: Stop disposable Supabase
+        if: always() && steps.local_supabase.outcome == 'success'
+        run: supabase stop --no-backup

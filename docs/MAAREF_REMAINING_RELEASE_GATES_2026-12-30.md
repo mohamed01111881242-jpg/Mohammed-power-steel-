@@ -1,0 +1,70 @@
+# Maaref remaining release gates — 2026-12-30
+
+## Decision
+
+**NOT READY FOR official production operation.** This register consolidates the outstanding acceptance gates from `MAAREF_PREDEPLOY_ACCEPTANCE_CHECKLIST_2026-12-30.md`, the commercial admin deep audit, the commercial support release-gate review, and the read-only production migration/catalog checks.
+
+This is a branch-only documentation update. It does not merge PR #124, deploy a preview or production alias, apply a migration, change Supabase, or alter customer/company data.
+
+## Verified automated evidence
+
+- PR #124 head `dc7c99692d5d336dbf894c05ef287838943edd1a`: JavaScript and isolated support/courier safeguards passed.
+- The disposable full migration replay workflow passed on that PR head. This proves the replay and tests in that workflow's declared scope only; it does not prove all commercial feature-branch migrations or live UI journeys.
+- Cloudflare Workers static package dry-run passed. It is not a deployment.
+- The feature branch has commercial license/add-on runtime test source files and a workflow definition. A matching successful exact-head run for that workflow was not found in the inspected feature-head workflow runs.
+- The commercial support preview deployment workflow succeeded on feature head `f903210f21431662fb74ec327c51025cb52bfef6`; this is not proof of authenticated owner/staff UI acceptance.
+
+## Remaining acceptance gates
+
+| Area | Current evidence | Required before official release |
+|---|---|---|
+| Candidate identity and artifacts | PR #124 is draft/open; no verified production source commit/artifact binding | Freeze one approved SHA; verify every preview artifact maps to that SHA and contains no unrelated project |
+| Customer | Source/static safeguards only; no full real-account journey evidence | Test signup/login/recovery, create/cancel/reopen, ownership isolation, notifications and audit trail |
+| Provider / organization | Database tenant isolation and concurrency tests exist; authenticated provider UI journey not established for this exact candidate | Two independent tenant sessions in a local/disposable backend; exercise offers, accept/reject, status, handoff and cross-tenant denial |
+| Courier | Private document bucket and approval gates exist in candidate; static/CI evidence only for selected paths | Independent and company courier real-account journeys; wrong-user/wrong-company storage denial; replacement/resubmission; task RPC denial before approval; suspension/withdrawal and in-progress-task handling |
+| Platform owner and delegated staff | Admin gate and permission safeguards exist; no real owner/non-owner JWT browser acceptance | Owner and non-owner tests; create/disable staff; capability enforcement; department scope; audit immutability; no global access without explicit server permission |
+| Support | Runtime/static checks exist for selected scope/SLA logic; no full UI journey evidence | Two departments/tenants, requester/agent/supervisor/owner sessions; internal-note privacy; transfer, SLA pause/resume/escalation; consented assisted access must remain disabled until secure time-boxed mechanism is implemented |
+| Bus / transport | Auto-close policy and prior safeguards are documented | Verify booking, driver offers, capacity, trip auto-close after 90 minutes, notifications, and live-trip change locks with real role sessions |
+| Commercial catalog / tenant workspace | 33 name-matched migration candidates located; six later deltas classified; live function catalog shows several deltas absent | Establish exact historic SQL provenance, resolve migration order, run disposable full chain, run commercial RLS/RPC runtime matrix, and test company → plan → license → branch → invoice/settlement with owner and tenant JWTs |
+| Notifications / realtime | RPC authorization and queue logic reviewed; no live delivery evidence | Verify recipient isolation, realtime tenant scoping, push preference, retry/duplicate/failure handling and acknowledgement stopping sound |
+| Android / devices | APK build/signing evidence is not physical acceptance | Install on supported Android devices; verify login, camera/file upload, GPS, background behavior, push/sound, role navigation and end-to-end task lifecycle |
+| Operations / recovery | No verified production backup/restore drill or final rollback evidence | Confirm backup and restore procedure, forward-fix-only migration plan, monitoring, support contact, smoke-test and staged rollback procedure |
+
+## Commercial migration provenance status
+
+- 33/33 production commercial ledger rows have one same-name SQL candidate on `feature/maaref-commercial-platform`.
+- Name matching is not byte-level historical proof. Supabase's migration ledger does not include SQL content hashes.
+- A sampled support migration was modified in a commit at 2026-12-19 19:52:40Z, later than its hosted ledger version timestamp 20261219195107. The current corrected source cannot be assumed to be the exact bytes originally executed.
+- Six later feature-branch commercial migrations are outside those 33 ledger rows. Live catalog inspection found:
+  - audit correction function/triggers absent under inspected names;
+  - restaurant/delivery permission catalog effect present;
+  - separate direct-tenant contact-email signature absent;
+  - public menu visibility correction absent in inspected function bodies;
+  - hardened license issuance guards absent in inspected function body;
+  - add-on request table/RPC lifecycle absent.
+- Do not copy, timestamp-rewrite, mark-as-applied, repair the production ledger, or run any of these migrations against production. First recover the exact production-applied SQL from an authorized source (backup, deployment artifact, immutable commit or approved export) and document the chain.
+
+## Hard stop / safety boundaries
+
+1. No merge of PR #124 until the required checks and acceptance gates are satisfied.
+2. No production migration, SQL write, RLS/grant change, production data mutation, or secret rotation without explicit approval.
+3. No paid browser automation, paid hosting, paid domain, or paid email plan under the current zero-budget constraint.
+4. No use of production credentials or production Auth accounts for automated browser tests.
+5. No assertion of "production ready" based only on static tests, local disposable replay, or unauthenticated preview.
+6. No integration with Maaref/other projects as part of this release gate.
+
+## Immediate safe sequence
+
+1. Recover and verify original commercial migration SQL provenance for all 33 rows, including pre- and post-correction file blobs.
+2. Build an exact, ordered disposable replay candidate from the approved source chain; run full migrations and all commercial structural/runtime tests.
+3. Wire test-only local Supabase configuration into the customer, provider, courier, owner and support browser tests; provision synthetic identities only inside disposable CI.
+4. Run role-isolated browser tests and preserve sanitized logs/screenshots as CI artifacts; never export credentials.
+5. Complete Android physical-device acceptance and operational backup/restore/rollback rehearsal.
+6. Re-run all checks against one frozen release SHA, then present a separate production deployment proposal for explicit approval.
+
+## Current disposition
+
+- PR #124: draft/open/unmerged.
+- Production Supabase: read-only during this audit.
+- Commercial source provenance: name mapping complete; exact historical byte provenance unresolved.
+- Official release: blocked.

@@ -1,0 +1,94 @@
+name: Maaref staff and support authorization hardening
+# Keep staff permission allowlist and department-scope regressions in the same CI gate.
+
+on:
+  push:
+    branches:
+      - fix/maaref-staff-support-auth-hardening-20261230
+    paths:
+      - "supabase/migrations/20261230235941_harden_platform_staff_authorization.sql"
+      - "supabase/migrations/20261230235930_scope_support_roster_and_case_context.sql"
+      - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
+      - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
+      - "supabase/tests/support-department-scope-regression-static.test.mjs"
+      - "supabase/tests/support-transfer-rpc-runtime.test.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
+      - "admin.html"
+      - "supabase/tests/platform-staff-support-auth-hardening-bootstrap.sql"
+      - ".github/workflows/maaref-staff-support-auth-hardening.yml"
+  pull_request:
+    branches: [main, integration/maaref-release]
+    paths:
+      - "supabase/migrations/20261230235930_scope_support_roster_and_case_context.sql"
+      - "supabase/migrations/20261230160000_enforce_support_department_scope.sql"
+      - "supabase/migrations/20261230140000_enable_delegated_support_staff_permissions.sql"
+      - "supabase/tests/support-department-scope-regression-static.test.mjs"
+      - "supabase/migrations/20261230235941_harden_platform_staff_authorization.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-checks.sql"
+      - "supabase/tests/platform-staff-support-auth-hardening-static.test.mjs"
+      - "admin.html"
+      - "supabase/tests/platform-staff-support-auth-hardening-bootstrap.sql"
+      - ".github/workflows/maaref-staff-support-auth-hardening.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check migration and regression contract
+        run: |
+          node supabase/tests/platform-staff-support-auth-hardening-static.test.mjs
+          node supabase/tests/support-department-scope-regression-static.test.mjs
+
+  disposable-postgres-runtime:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: maaref_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d maaref_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Bootstrap isolated catalog harness
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/platform-staff-support-auth-hardening-bootstrap.sql
+      - name: Apply candidate migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/migrations/20261230235941_harden_platform_staff_authorization.sql
+      - name: Run SQL catalog regression assertions
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/platform-staff-support-auth-hardening-checks.sql
+
+      - name: Run disposable support department behavior checks
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_test -f supabase/tests/support-department-scope-runtime-checks.sql
+
+      - name: Create isolated database for support transfer RPC test
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres maaref_support_transfer_test
+      - name: Run actual support transfer RPC behavior test
+        env:
+          PGPASSWORD: postgres
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d maaref_support_transfer_test -f supabase/tests/support-transfer-rpc-runtime.test.sql
