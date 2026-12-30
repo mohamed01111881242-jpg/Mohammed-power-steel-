@@ -67,3 +67,32 @@ No migration was applied, no production settings or secrets were changed, no rea
 ### Qafla tenant approval boundary
 - The page inserts into `public.tenants` and then upserts `public.ai_agent_settings` as the authenticated user. This review did not establish the full RLS policy/membership trigger chain for those tables, so it cannot certify who may create a tenant or whether a newly created space is always reviewed.
 - Treat Qafla CRM workspaces as a separate concept from Maaref platform company/application provisioning. Before changing the flow, inspect the exact table policies and membership-creation trigger/RPC on a disposable database. Do not simply block all Qafla workspace creation or silently grant platform activation rights.
+
+
+### Bus 90-minute worker acceptance matrix (proposal; not yet implemented)
+The currently reviewed schema has only the statuses `open`, `full`, `completed`, and `cancelled`; bookings use `confirmed`, `boarded`, `cancelled`, and `no_show`. The worker must not invent new trip/booking states or treat `full` as ended.
+
+| Scenario | Expected outcome |
+|---|---|
+| Trip age 89m59s | Not eligible; unchanged |
+| Trip age exactly 90m | Eligible for reconciliation |
+| Trip age greater than 90m | Eligible for reconciliation |
+| Trip already completed/cancelled | No-op |
+| Confirmed booking still exists | Do not close; emit an auditable blocked result and notify the authorized operations queue |
+| Only boarded/cancelled/no_show bookings remain | May close only after the product owner approves that policy and the worker calls the same guarded close path |
+| Worker runs twice or overlaps | One terminal transition only; second run is a no-op |
+| Two workers claim same trip | Row-level lock / `SKIP LOCKED` or equivalent claim prevents double processing |
+| Caller is anon/authenticated browser user | Cannot invoke privileged worker |
+| Large backlog | Bounded batch, observable continuation, no unbounded table lock |
+
+Implementation constraints:
+1. Do not modify `bus_end_trip` to silently bypass its confirmed-booking guard.
+2. A service worker must use a narrowly scoped server-only credential; never put service-role credentials in HTML, browser JavaScript, or a public endpoint.
+3. Prefer a dry-run query/report first. It should return candidate trip IDs, age, status, unresolved confirmed booking count, and a blocked/eligible reason without mutating rows.
+4. The mutation phase must lock the trip row, re-check age and status inside the transaction, re-check booking state, and update `status='completed'`, `ended_at`, and `updated_at` atomically only when safe.
+5. Record an audit event for both successful closures and blocked trips. Do not fabricate a passenger no-show; no-show remains a driver/admin action under the existing booking workflow.
+6. Inject a test clock or pass a controlled timestamp into a private test helper so the 89m59s / 90m / >90m boundary is deterministic.
+7. Before scheduling, verify the actual scheduler product/configuration, invocation authentication, retry behavior, monitoring, and rollback path. No scheduler configuration was found in the reviewed repository tree; this is not proof that none exists in the connected Supabase account.
+
+### Current implementation decision
+No SQL migration, cron job, Edge Function, or production database change is included in this PR. The existing booking state machine makes a blind 90-minute close unsafe while confirmed bookings remain. The next safe implementation step is a dry-run report plus isolated PostgreSQL fixtures and tests; enabling automatic mutation requires an explicit approved passenger-reconciliation policy and a verified server-side scheduler.
